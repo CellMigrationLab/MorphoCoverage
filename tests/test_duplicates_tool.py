@@ -299,6 +299,8 @@ def test_recording_a_verdict_keeps_one_sorted_entry_per_pair(tmp_path):
 
 def test_a_pass_that_cannot_run_is_skipped_with_its_reason(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    # npx present (stood in for, so the test does not need Node.js), the model absent
+    monkeypatch.setattr(REVIEW.shutil, "which", lambda name: f"/usr/bin/{name}")
     clones, status = REVIEW.run_pass("semantic", [tmp_path], tmp_path)
     assert clones == [] and "not downloaded" in status
     monkeypatch.setattr(REVIEW.shutil, "which", lambda name: None)
