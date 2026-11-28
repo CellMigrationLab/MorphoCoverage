@@ -350,6 +350,7 @@ src/morphocoverage/
         __init__.py        # the subpackage's public names
         variability.py     # FOV variability: variance components, design effect, unusual FOVs
         object_rules.py    # mean-precision rule and JCS descriptor spread with random objects and whole FOVs
+        _whole_field_draws.py  # private: whole fields drawn until the rule's objects (prefix found chunk by chunk), not drawn beyond RULE_DRAW_LIMIT times the objects acquired (issue 646)
         _control_means.py  # private: the control means per repeat behind the rule's reference, and the caution when the repeats' means differ
         contrast.py        # each condition against the control: per repeat, across repeats, cell-level; question 9
         _contrast_rows.py  # private: its per-repeat rows: each contrast's test, effect sizes and JCS draws, the sides the cell-level test pools

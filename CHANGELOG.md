@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- **#646. The mean-precision check no longer draws for minutes when one field is an outlier.**
+  When the rule asks for more than `RULE_DRAW_LIMIT` (100) times the objects a group acquired,
+  its row of `object_rule_check` reads "not assessable: the rule asks for N cells, X times the M
+  acquired (more than 100 times), so whole fields were not drawn", and nothing is drawn. On the
+  v27 export, a DrugA field raised by 100 over a control mean of 0.25 made the rule ask for 11
+  and 45 million cells, drawn 4,000 times each for more than 15 minutes; it now takes under a
+  second. Rows at or below the limit are unchanged, draw for draw. The limit is the owner's to
+  confirm.
 - **The reference check reads a PDF date with a local offset as a stamp.** `reference_compare`
   removed only `/CreationDate (D:...Z)`, so on a machine off UTC (`+03'00'`) every PDF, and every
   page carrying one, was reported as changed: 382 false differences on the #646 change, 0 once

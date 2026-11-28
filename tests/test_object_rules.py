@@ -529,7 +529,7 @@ def test_the_jcb_check_full_keeps_every_number_and_the_short_names_misses(founda
 def _fovs_until_before_646(
     sizes: np.ndarray, sums: np.ndarray, n: int, draws: int, rng: np.random.Generator
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``object_rules._fovs_until`` as it was before issue 646, kept as the reference."""
+    """``_whole_field_draws.fovs_until`` as it was before issue 646, kept as the reference."""
     means, obtained, used = np.empty(draws), np.empty(draws), np.empty(draws)
     batch = max(4, 2 * math.ceil(n / max(sizes.mean(), 1e-12)) + 4)
     for d in range(draws):
@@ -551,7 +551,7 @@ def test_fovs_until_draws_exactly_as_before_646(case: int) -> None:
     # one object to prefixes crossing several chunks and draws needing several batches: the
     # means, objects and fields of every draw are equal bit for bit, and so is the
     # generator's state afterwards (the next group or target draws the same numbers).
-    from morphocoverage.sampling_unit.object_rules import _PREFIX_CHUNK, _fovs_until
+    from morphocoverage.sampling_unit._whole_field_draws import _PREFIX_CHUNK, fovs_until
 
     make = np.random.default_rng(case)
     fields = int(make.integers(2, 40))
@@ -566,7 +566,54 @@ def test_fovs_until_draws_exactly_as_before_646(case: int) -> None:
     draws = 3 if n > _PREFIX_CHUNK else 40
     before, after = np.random.default_rng(case + 100), np.random.default_rng(case + 100)
     expected = _fovs_until_before_646(sizes, sums, n, draws, before)
-    got = _fovs_until(sizes, sums, n, draws, after)
+    got = fovs_until(sizes, sums, n, draws, after)
     for old, new in zip(expected, got, strict=True):
         np.testing.assert_array_equal(new, old)
     assert after.bit_generator.state == before.bit_generator.state
+
+
+@pytest.mark.parametrize("extra", [-1, 0, 1])
+def test_the_rule_is_drawn_up_to_the_limit_and_not_beyond(extra: int) -> None:
+    from morphocoverage.sampling_unit._whole_field_draws import (
+        RULE_DRAW_LIMIT,
+        beyond_draw_limit,
+    )
+
+    acquired = 20
+    n = RULE_DRAW_LIMIT * acquired + extra
+    said = beyond_draw_limit(n, acquired, "cells")
+    if extra <= 0:  # just below and at the limit: drawn as ever
+        assert said is None
+    else:  # just above: the numbers said, the ratio never reading as the limit itself
+        assert said == (
+            f"not assessable: the rule asks for {n} cells, {RULE_DRAW_LIMIT}.1 times the 20 "
+            f"acquired (more than {RULE_DRAW_LIMIT} times), so whole fields were not drawn"
+        )
+
+
+def test_an_outlier_field_over_a_small_control_mean_is_not_drawn_for_minutes() -> None:
+    # Issue 646: on the v27 export, a DrugA field raised by 100 over the control mean of
+    # repeat rep1 (0.25) made the rule ask for 11 and 45 million cells, and the report drew
+    # them for more than 15 minutes.
+    import time
+
+    from _helpers_morphofeature_exports import with_feature
+
+    from morphocoverage.sampling_unit._whole_field_draws import RULE_DRAW_LIMIT
+
+    objects, fovs = with_feature("v27")
+    field = (objects["condition"] == "DrugA") & (objects["biological_repeat"] == "rep1")
+    objects.loc[
+        field & (objects["position_id"] == objects.loc[field, "position_id"].iloc[0]), "x"
+    ] += 100
+    started = time.perf_counter()
+    result = object_rule_check(objects, fovs, feature="x", control={"condition": "CTRL"})
+    assert time.perf_counter() - started < 30  # before: more than 15 minutes
+    table = result.table
+    skipped = table[table["status"].str.contains("so whole fields were not drawn")]
+    assert len(skipped) == 2  # DrugA in rep1, both targets
+    for row in skipped.itertuples():
+        asked = int(row.status.split("asks for ")[1].split(" ")[0])
+        assert asked > RULE_DRAW_LIMIT * row.observations
+    drawn = table[table["status"] == "ok"]
+    assert (drawn["rule_objects"] <= RULE_DRAW_LIMIT * drawn["observations"]).all()
