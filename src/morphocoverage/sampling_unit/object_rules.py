@@ -95,6 +95,7 @@ from ._unit_text import (
     object_rule_full,
     object_rule_parts,
 )
+from ._whole_field_draws import beyond_draw_limit, fovs_until
 from .contrast_sampling import MIN_FIELDS
 
 DESCRIPTORS = ("mean", "median", "SD", "IQR")
@@ -194,43 +195,6 @@ def _canonical_fov_values(data: ValidatedInput, feature: str) -> list[np.ndarray
     depends on the tables' row order (``canonical_fields``)."""
     values = fov_values(data, data.feature_values(feature))
     return [np.sort(values[i]) for i in canonical_fields(data)]
-
-
-def _fovs_until(
-    sizes: np.ndarray, sums: np.ndarray, n: int, draws: int, rng: np.random.Generator
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Mean, objects and FOVs of whole FOVs drawn with replacement until ``n`` objects."""
-    means, obtained, used = np.empty(draws), np.empty(draws), np.empty(draws)
-    # enough FOVs per batch for most draws to reach n in one go
-    batch = max(4, 2 * math.ceil(n / max(sizes.mean(), 1e-12)) + 4)
-    counts = sizes.astype(np.int64)  # whole objects per field: exact integer prefix sums
-    for d in range(draws):
-        count, total, k = 0, 0.0, 0
-        while count < n:
-            # The same random draws as before (one batch per pass, its unused tail
-            # discarded), but the prefix reaching n is found chunk by chunk, so the tail is
-            # never gathered or summed (issue 646).
-            picks = rng.integers(0, len(sizes), size=batch)
-            stop, count = _prefix_reaching(counts, picks, n, count)
-            total += float(sums[picks[:stop]].sum())  # one sum: the same rounding as before
-            k += stop
-        means[d], obtained[d], used[d] = total / count, count, k
-    return means, obtained, used
-
-
-_PREFIX_CHUNK = 1 << 14
-
-
-def _prefix_reaching(counts: np.ndarray, picks: np.ndarray, n: int, count: int) -> tuple[int, int]:
-    """The length of the shortest prefix of ``picks`` whose objects bring ``count`` to ``n``
-    (all of ``picks`` when none does), and the count after it."""
-    for start in range(0, len(picks), _PREFIX_CHUNK):
-        cum = np.cumsum(counts[picks[start : start + _PREFIX_CHUNK]])
-        hit = int(np.searchsorted(cum, n - count))  # first reaching n
-        if hit < len(cum):
-            return start + hit + 1, count + int(cum[hit])
-        count += int(cum[-1])
-    return len(picks), count
 
 
 def object_rule_check(
@@ -387,8 +351,11 @@ def _target_row(
     if spread_is_zero(sd, relative):
         return {**base, "status": _CONSTANT}
     n = max(1, jcb_required_objects(sd, target))
+    too_many = beyond_draw_limit(n, base["observations"], context.words)
+    if too_many is not None:
+        return {**base, "status": too_many}
     rng = group_rng(context.random_state, group, int(target * 1e6))
-    means, obtained, used = _fovs_until(
+    means, obtained, used = fovs_until(
         fields.sizes, fields.sums / reference, n, context.n_draws, rng
     )
     real = float(means.std(ddof=1))
