@@ -97,6 +97,25 @@ def test_the_normaliser_removes_the_stamps_and_nothing_else(tmp_path):
     assert b"Generated" not in reference_compare.normalised(before / "job/report.html")
 
 
+@pytest.mark.parametrize("zone", ["Z", "+03'00'", "-05'30'", ""])
+def test_a_pdf_date_with_a_local_offset_is_a_stamp_too(tmp_path, zone):
+    # A machine off UTC writes /CreationDate (D:20261128205345+03'00'): every PDF, and every
+    # page carrying one, read as changed before (382 false differences, issue 646's check).
+    def pdf(date: str) -> bytes:
+        return PDF.replace(b"D:20261013112751Z", f"D:{date}{zone}".encode())
+
+    before = _write(tmp_path / "before", {"fig.pdf": pdf("20261128205345")})
+    after = _write(tmp_path / "after", {"fig.pdf": pdf("20261128210407")})
+    before_page = _write(
+        tmp_path / "pb", {"r.html": _page("2026-11-28 18:53", pdf("20261128205345"))}
+    )
+    after_page = _write(
+        tmp_path / "pa", {"r.html": _page("2026-11-28 19:04", pdf("20261128210407"))}
+    )
+    assert reference_compare.differences(before, after) == []
+    assert reference_compare.differences(before_page, after_page) == []
+
+
 def test_a_changed_byte_is_reported_with_the_count(tmp_path, capsys):
     before = _tree(tmp_path / "before", "2026-10-13 11:27", "20261013112751", 870)
     after = _tree(tmp_path / "after", "2026-10-13 11:27", "20261013112751", 870)

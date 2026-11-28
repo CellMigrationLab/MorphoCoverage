@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- **The reference check reads a PDF date with a local offset as a stamp.** `reference_compare`
+  removed only `/CreationDate (D:...Z)`, so on a machine off UTC (`+03'00'`) every PDF, and every
+  page carrying one, was reported as changed: 382 false differences on the #646 change, 0 once
+  fixed.
 - **#649. Embedding-only reports find their populations.** A Setup without a readout or an
   explainable feature (the other feature tables alone) was refused in the populations
   (`feature_cols must contain at least one explicitly selected feature`) whenever a group was
@@ -16,6 +20,12 @@
 
 ### Changed
 
+- **#646 (partly), #501. The whole-field draws of the mean-precision check are about twice as
+  fast, draw for draw.** `object_rules._fovs_until` finds the prefix of each batch that reaches
+  the rule's objects chunk by chunk and never gathers the unused tail. It keeps the same random
+  numbers, batches and sums, so every output is equal bit for bit (a test against the former
+  version on seeded fields, the outlier case included). The time is still proportional to the
+  objects the rule asks for, so #646's outlier case stays slow.
 - **#644. UMAP layout is explicit; embeddings do not change.** `embedding._umap` now passes
   `compatibility_layout=True` to `umap.UMAP`, for the maps' UMAP and the UMAP the populations
   (question 10) are clustered on. `True` is the umap-learn 0.5 layout and the 0.6 default,
