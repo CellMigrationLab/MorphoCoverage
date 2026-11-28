@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -522,3 +524,49 @@ def test_the_jcb_check_full_keeps_every_number_and_the_short_names_misses(founda
     missed = ok[~ok["meets_target"].astype(bool)]
     # A strong field effect: the rule's promise breaks with whole fields.
     assert len(missed) and "misses its target with whole fields" in short
+
+
+def _fovs_until_before_646(
+    sizes: np.ndarray, sums: np.ndarray, n: int, draws: int, rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``object_rules._fovs_until`` as it was before issue 646, kept as the reference."""
+    means, obtained, used = np.empty(draws), np.empty(draws), np.empty(draws)
+    batch = max(4, 2 * math.ceil(n / max(sizes.mean(), 1e-12)) + 4)
+    for d in range(draws):
+        count, total, k = 0, 0.0, 0
+        while count < n:
+            picks = rng.integers(0, len(sizes), size=batch)
+            stop = np.searchsorted(count + np.cumsum(sizes[picks]), n)
+            chosen = picks[: stop + 1] if stop < batch else picks
+            count += int(sizes[chosen].sum())
+            total += float(sums[chosen].sum())
+            k += len(chosen)
+        means[d], obtained[d], used[d] = total / count, count, k
+    return means, obtained, used
+
+
+@pytest.mark.parametrize("case", range(24))
+def test_fovs_until_draws_exactly_as_before_646(case: int) -> None:
+    # Seeded random fields, with empty fields, one outlier field (issue 646) and targets from
+    # one object to prefixes crossing several chunks and draws needing several batches: the
+    # means, objects and fields of every draw are equal bit for bit, and so is the
+    # generator's state afterwards (the next group or target draws the same numbers).
+    from morphocoverage.sampling_unit.object_rules import _PREFIX_CHUNK, _fovs_until
+
+    make = np.random.default_rng(case)
+    fields = int(make.integers(2, 40))
+    sizes = make.integers(0, 30, size=fields).astype(float)
+    sizes[make.integers(fields)] = max(1.0, sizes.max())  # at least one field with objects
+    if case % 3 == 0:  # mostly empty fields: draws often need a second batch
+        sizes[make.random(fields) < 0.8] = 0.0
+        sizes[0] = 1.0 + make.integers(200)
+    sums = sizes * make.uniform(0.1, 2.0, size=fields)
+    sums[make.integers(fields)] += 100.0 * sizes.max()  # the outlier field
+    n = int([1, 7, 300, 5 * _PREFIX_CHUNK][case % 4] * (1 + make.integers(3)))
+    draws = 3 if n > _PREFIX_CHUNK else 40
+    before, after = np.random.default_rng(case + 100), np.random.default_rng(case + 100)
+    expected = _fovs_until_before_646(sizes, sums, n, draws, before)
+    got = _fovs_until(sizes, sums, n, draws, after)
+    for old, new in zip(expected, got, strict=True):
+        np.testing.assert_array_equal(new, old)
+    assert after.bit_generator.state == before.bit_generator.state

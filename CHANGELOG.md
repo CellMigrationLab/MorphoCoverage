@@ -16,6 +16,12 @@
 
 ### Changed
 
+- **#646 (partly), #501. The whole-field draws of the mean-precision check are about twice as
+  fast, draw for draw.** `object_rules._fovs_until` finds the prefix of each batch that reaches
+  the rule's objects chunk by chunk and never gathers the unused tail. It keeps the same random
+  numbers, batches and sums, so every output is equal bit for bit (a test against the former
+  version on seeded fields, the outlier case included). The time is still proportional to the
+  objects the rule asks for, so #646's outlier case stays slow.
 - **#644. UMAP layout is explicit; embeddings do not change.** `embedding._umap` now passes
   `compatibility_layout=True` to `umap.UMAP`, for the maps' UMAP and the UMAP the populations
   (question 10) are clustered on. `True` is the umap-learn 0.5 layout and the 0.6 default,

@@ -203,17 +203,34 @@ def _fovs_until(
     means, obtained, used = np.empty(draws), np.empty(draws), np.empty(draws)
     # enough FOVs per batch for most draws to reach n in one go
     batch = max(4, 2 * math.ceil(n / max(sizes.mean(), 1e-12)) + 4)
+    counts = sizes.astype(np.int64)  # whole objects per field: exact integer prefix sums
     for d in range(draws):
         count, total, k = 0, 0.0, 0
         while count < n:
+            # The same random draws as before (one batch per pass, its unused tail
+            # discarded), but the prefix reaching n is found chunk by chunk, so the tail is
+            # never gathered or summed (issue 646).
             picks = rng.integers(0, len(sizes), size=batch)
-            stop = np.searchsorted(count + np.cumsum(sizes[picks]), n)  # first reaching n
-            chosen = picks[: stop + 1] if stop < batch else picks
-            count += int(sizes[chosen].sum())
-            total += float(sums[chosen].sum())
-            k += len(chosen)
+            stop, count = _prefix_reaching(counts, picks, n, count)
+            total += float(sums[picks[:stop]].sum())  # one sum: the same rounding as before
+            k += stop
         means[d], obtained[d], used[d] = total / count, count, k
     return means, obtained, used
+
+
+_PREFIX_CHUNK = 1 << 14
+
+
+def _prefix_reaching(counts: np.ndarray, picks: np.ndarray, n: int, count: int) -> tuple[int, int]:
+    """The length of the shortest prefix of ``picks`` whose objects bring ``count`` to ``n``
+    (all of ``picks`` when none does), and the count after it."""
+    for start in range(0, len(picks), _PREFIX_CHUNK):
+        cum = np.cumsum(counts[picks[start : start + _PREFIX_CHUNK]])
+        hit = int(np.searchsorted(cum, n - count))  # first reaching n
+        if hit < len(cum):
+            return start + hit + 1, count + int(cum[hit])
+        count += int(cum[-1])
+    return len(picks), count
 
 
 def object_rule_check(
