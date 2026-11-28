@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- **The reference check reads a PDF date with a local offset as a stamp.** `reference_compare`
+  removed only `/CreationDate (D:...Z)`, so on a machine off UTC (`+03'00'`) every PDF, and every
+  page carrying one, was reported as changed: 382 false differences on the #646 change, 0 once
+  fixed.
 - **#649. Embedding-only reports find their populations.** A Setup without a readout or an
   explainable feature (the other feature tables alone) was refused in the populations
   (`feature_cols must contain at least one explicitly selected feature`) whenever a group was

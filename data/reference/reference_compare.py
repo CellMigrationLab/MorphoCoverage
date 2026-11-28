@@ -17,7 +17,8 @@ import base64
 import re
 from pathlib import Path
 
-PDF_STAMP = re.compile(rb"/CreationDate \(D:\d+Z\)")
+# A PDF date ends in Z (UTC) or in the local offset, +03'00' (matplotlib writes either).
+PDF_STAMP = re.compile(rb"/CreationDate \(D:\d+(?:Z|[+-]\d\d'\d\d'?)?\)")
 PAGE_STAMP = re.compile(rb"Generated \d{4}-\d\d-\d\d \d\d:\d\d UTC")
 EMBEDDED_PDF = re.compile(rb'"application/pdf","([A-Za-z0-9+/=]+)"')
 REPLAY_TIME = re.compile(rb"(replays?) \d+ s\)")
