@@ -16,7 +16,7 @@ import numpy as np
 from .._wording import number
 
 # The rule's objects, as a multiple of the objects acquired, beyond which whole fields are not
-# drawn (issue 646; the owner's value to confirm). At the limit itself the draws still run.
+# drawn (issue 646; set by the owner, 2026-11-28). At the limit itself the draws still run.
 RULE_DRAW_LIMIT = 100
 
 
