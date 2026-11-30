@@ -259,7 +259,8 @@ is not tested a second time: its share is compared in "Do the conditions
 differ?", and the card says so. The PCA and UMAP ring each population and group (click its legend
 entry to hide it), can be coloured by condition, population or any feature, and,
 around points drawn with the lasso, list the conditions and populations they
-come from and the features that set them apart (Cohen's d).
+come from (no effect size: every Cohen's d of the report is computed in Python,
+by `statistics.cohen_d`, as in the condition matrices; #656).
 
 Read against the conditions (owner, 2026-10-06, audit 10): a condition more or less common
 in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.024)", ⚠️,

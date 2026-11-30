@@ -237,7 +237,9 @@ def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(sc
     first = data["sets"][data["values"][0]]["PCA"]
     assert len(first["pop"]) == len(first["x"]) and set(first["z"]) == set(FEATURES)
     assert '<select class="colour-by">' in page and '<option value="population">' in page
-    assert "Features that set them apart" in page and "circle-open" in page
+    # The lasso computes no d in the browser (#656): the d are the condition matrices'.
+    assert "set them apart" not in page and "circle-open" in page
+    assert "<th>by chance</th>" in page
 
 
 def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():

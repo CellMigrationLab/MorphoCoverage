@@ -434,7 +434,7 @@ def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:
         + '<button type="button" class="dl full">Enlarge</button>'
         '<span class="note">Click an entry in the legend to hide it, double-click to show '
         "it alone; draw around points (the lasso is on) to see which conditions and "
-        "populations they come from and which features set them apart; colour the map by a "
+        "populations they come from; colour the map by a "
         "feature to see where its high and low values sit; ◯ rings a population.</span></div>"
     )
 
