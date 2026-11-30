@@ -4,6 +4,19 @@
 
 ### Fixed
 
+- **#659. The guided session keeps identity columns as text when it reads a CSV.** `guide`
+  (and its feature-table question) read every CSV with plain `pd.read_csv`, so `position_id`
+  `001` and `01` both became the number 1: two fields merged silently (or, with a repeated
+  label, the tables were refused as duplicates). The contract's string identity columns
+  (`condition`, `biological_repeat`, `technical_repeat`, `position_id`, `image_file`,
+  `fov_id`, `repeat_group`, `condition_id`, `technical_repeat_id`) and the `fov_col` and
+  `group_cols` given to `guide` are now read as text; `label_id`, `patch_id`, `z`/`t`/`c`,
+  coordinates and every other column keep their types, and an empty cell stays missing (never
+  the text `"nan"`), refused where an identity needs a value. Expected difference: CSV tables
+  whose identifiers differ only by leading zeros now give more fields and groups; numeric
+  identity labels read from CSV are text (`"1"`, ordered as text: `"10"` before `"2"`), and
+  answers saved by an earlier session for a CSV table are not reused (its checksum changes).
+  DataFrames given to `guide` are taken as they are. Parquet tables are not read yet (D8).
 - **#646. The mean-precision check no longer draws for minutes when one field is an outlier.**
   When the rule asks for more than `RULE_DRAW_LIMIT` (100) times the objects a group acquired,
   its row of `object_rule_check` reads "not assessable: the rule asks for N cells, X times the M

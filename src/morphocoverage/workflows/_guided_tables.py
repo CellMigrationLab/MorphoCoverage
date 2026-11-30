@@ -15,7 +15,7 @@ table without a tag is non-explainable), and ``changed`` names the table that di
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,12 @@ from ..feature_tables import (
     identity_text,
     read_tag,
 )
+from ..metadata import (
+    CANONICAL_ID_COLUMNS,
+    MORPHOBRICKS_FOV_CANDIDATES,
+    MORPHOBRICKS_GROUP_COLUMNS,
+    column_names,
+)
 from . import _guided_ask as q
 
 QUESTION = (
@@ -41,22 +47,47 @@ TAG_QUESTION = (
 )
 # Each table: its DataFrame, the path it was read from (None for a DataFrame) and its tag.
 Tables = dict[str, tuple[pd.DataFrame, str | None, str]]
+# The identity columns a CSV is read with as text (#659), the shared contract's string columns
+# (docs/common/data_format.md): the groups, the field identifiers and the description's IDs, so
+# position_id "001" and "01" stay two fields. Never guessed from the data: label_id, patch_id,
+# z/t/c, coordinates and every other column keep the type pandas reads; an empty cell stays
+# missing (refused where an identity must have a value), never the text "nan".
+TEXT_IDENTITY = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMNS)
 
 
-def read_table(source: Any, name: str = "feature table") -> tuple[pd.DataFrame, str | None]:
+def text_identity(fields: Mapping[str, Any]) -> tuple[str, ...]:
+    """``TEXT_IDENTITY`` with the identity the caller declares among the ``Setup`` fields
+    given to ``guide``: its ``fov_col`` and ``group_cols``."""
+    groups = column_names(fields.get("group_cols"), "group_cols") or ()
+    declared = [fields.get("fov_col"), *groups]
+    return tuple(dict.fromkeys([*TEXT_IDENTITY, *(c for c in declared if c is not None)]))
+
+
+def read_table(
+    source: Any, name: str = "feature table", text: Sequence[str] = TEXT_IDENTITY
+) -> tuple[pd.DataFrame, str | None]:
     """A table given as a DataFrame or a CSV path, and its path; ``name`` says which table
-    a missing file was meant to be."""
+    a missing file was meant to be. A CSV's ``text`` columns are read as text (#659); a
+    DataFrame is taken as it is."""
     if isinstance(source, pd.DataFrame):
         return source, None
     path = Path(str(source)).expanduser()
     if not path.exists():
         raise FileNotFoundError(f"the {name} {str(path)!r} does not exist")
-    return pd.read_csv(path), str(path)
+    return pd.read_csv(path, dtype=dict.fromkeys(text, str)), str(path)
 
 
-def read_tables(given: Mapping[str, Any] | None) -> Tables:
+def read_given(
+    source: Any, name: str, text: Sequence[str] = TEXT_IDENTITY
+) -> tuple[pd.DataFrame | None, str | None]:
+    """``read_table`` of a table that may not be given: ``(None, None)`` for ``None``."""
+    return (None, None) if source is None else read_table(source, name, text)
+
+
+def read_tables(given: Mapping[str, Any] | None, text: Sequence[str] = TEXT_IDENTITY) -> Tables:
     """The tables given to ``guide`` by name, read: each a DataFrame or a CSV path,
-    non-explainable, or either with its tag, ``(source, "explainable")``."""
+    non-explainable, or either with its tag, ``(source, "explainable")``; a CSV's ``text``
+    columns as text."""
     tables: Tables = {}
     for name, source in (given or {}).items():
         tag: str | None = NON_EXPLAINABLE_TAG
@@ -64,7 +95,7 @@ def read_tables(given: Mapping[str, Any] | None) -> Tables:
             source, tag = source[0], read_tag(source[1])
         if tag is None:
             raise ValueError(f"tag the table {name!r} 'explainable' or 'non-explainable'")
-        tables[name] = (*read_table(source), tag)
+        tables[name] = (*read_table(source, text=text), tag)
     return tables
 
 
@@ -78,8 +109,10 @@ def ask_tables(
     say: Callable[[str], None],
     objects: pd.DataFrame,
     fovs: pd.DataFrame | None,
+    text: Sequence[str] = TEXT_IDENTITY,
 ) -> Tables:
-    """The other feature tables, asked for one at a time, each checked with the others."""
+    """The other feature tables, asked for one at a time, each checked with the others; a
+    CSV's ``text`` columns read as text."""
     tables: Tables = {}
     if not q.yes_no(ask, say, QUESTION, False):
         return tables
@@ -88,7 +121,7 @@ def ask_tables(
         if not path:
             return tables
         try:
-            table, read = read_table(path)
+            table, read = read_table(path, text=text)
         except (OSError, ValueError) as error:  # fallback: asked again, with what was wrong
             say(f"It cannot be read: {error}.")
             continue
@@ -172,13 +205,16 @@ def changed(saved: Mapping[str, Any], dataset: Mapping[str, Any]) -> list[str]:
 __all__ = [
     "QUESTION",
     "TAG_QUESTION",
+    "TEXT_IDENTITY",
     "Tables",
     "ask_tables",
     "changed",
     "entries",
     "identity",
+    "read_given",
     "read_table",
     "read_tables",
     "tag_of",
     "tagged",
+    "text_identity",
 ]
