@@ -283,6 +283,16 @@ def test_plotly_strings_escape_only_what_html_reads():
     assert "'&quot;'" not in script and "/[&<>]/g" in script
 
 
+def test_the_lasso_computes_no_effect_size_in_the_browser():
+    # #656 (owner, 2026-11-30): every d of the report is statistics.cohen_d's, in Python; the
+    # lasso names the conditions, fields and populations of the points drawn around.
+    script = PLOTLY_SCRIPT
+    assert "featureRows" not in script and "/ sd" not in script and "Cohen" not in script
+    assert "set them apart" not in script
+    for kept in ("<th>by chance</th>", "<p>Populations: ", "drawn around, from "):
+        assert kept in script
+
+
 def test_the_runtime_estimate_is_said_in_minutes():
     # As measured on 4 cores: about 13 min and 50 min (stress runs, 2026-10-02 and -05).
     assert 9 * 60 <= rough_runtime(300, 3) <= 14 * 60

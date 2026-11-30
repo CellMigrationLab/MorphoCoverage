@@ -77,15 +77,17 @@ from ._guided_controls import ask_experiment
 from ._guided_described import ask_any_controls, ask_targets
 from ._guided_runtime import rough_runtime
 from ._guided_tables import (
+    TEXT_IDENTITY,
     Tables,
     ask_tables,
     changed,
     entries,
     identity,
-    read_table,
+    read_given,
     read_tables,
     tag_of,
     tagged,
+    text_identity,
 )
 from ._html_data import EMBED_BUDGET
 from .html_report import html_report, zip_results
@@ -341,18 +343,13 @@ class GuidedResult:
     stopped: str | None = None
 
 
-def _read(source: Any, name: str) -> tuple[pd.DataFrame | None, str | None]:
-    if source is None:
-        return None, None
-    return read_table(source, name)
-
-
 def _load(
     ask: q.Ask,
     say: q.Say,
     objects: pd.DataFrame | str | Path | None,
     fovs: pd.DataFrame | str | Path | None,
     given: Mapping[str, Any] | None = None,
+    text: Sequence[str] = TEXT_IDENTITY,
 ) -> tuple[pd.DataFrame, pd.DataFrame | None, Tables, dict[str, Any]]:
     # Interactive (paths asked or given, as from a terminal): the other tables are asked too.
     asked = not isinstance(objects, pd.DataFrame)
@@ -361,11 +358,13 @@ def _load(
         objects = path
         if fovs is None:
             fovs = q.text(ask, "Path to the FOV table (Enter if there is none):") or None
-    objects, objects_path = _read(objects, "observation table")
-    fovs, fovs_path = _read(fovs, "FOV table")
+    # The declared identity columns of a CSV read as text: "001" and "01" are two fields (#659).
+    objects, objects_path = read_given(objects, "observation table", text)
+    fovs, fovs_path = read_given(fovs, "FOV table", text)
     say(f"Loaded {len(objects)} rows and {len(objects.columns)} columns.")
     # Other feature tables: asked for with the paths, else as given (owner, 2026-10-05).
-    tables = ask_tables(ask, say, objects, fovs) if asked and given is None else read_tables(given)
+    asked = asked and given is None
+    tables = ask_tables(ask, say, objects, fovs, text) if asked else read_tables(given, text)
     dataset = {
         "objects": objects_path,
         "fovs": fovs_path,
@@ -511,7 +510,9 @@ def guide(
     ``description`` is a MorphoFeature export's experiment description (``read_experiment``):
     see ``_guided_described``.
     """
-    objects, fovs, tables, dataset = _load(ask, say, objects, fovs, feature_tables)
+    objects, fovs, tables, dataset = _load(
+        ask, say, objects, fovs, feature_tables, text_identity(setup_fields)
+    )
     if description is not None and description.block is not None:
         dataset["description"] = description.block.description_sha256
     others = tagged(tables) or None

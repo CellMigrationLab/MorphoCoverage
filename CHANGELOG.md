@@ -4,6 +4,23 @@
 
 ### Fixed
 
+- **#659. The guided session keeps identity columns as text when it reads a CSV.** `guide`
+  (and its feature-table question) read every CSV with plain `pd.read_csv`, so `position_id`
+  `001` and `01` both became the number 1: two fields merged silently (or, with a repeated
+  label, the tables were refused as duplicates). The contract's string identity columns
+  (`condition`, `biological_repeat`, `technical_repeat`, `position_id`, `image_file`,
+  `fov_id`, `repeat_group`, `condition_id`, `technical_repeat_id`) and the `fov_col` and
+  `group_cols` given to `guide` are now read as text; `label_id`, `patch_id`, `z`/`t`/`c`,
+  coordinates and every other column keep their types, and an empty cell stays missing (never
+  the text `"nan"`), refused where an identity needs a value. Expected difference: CSV tables
+  whose identifiers differ only by leading zeros now give more fields and groups; numeric
+  identity labels read from CSV are text (`"1"`, ordered as text: `"10"` before `"2"`), and
+  answers saved by an earlier session for a CSV table are not reused (its checksum changes).
+  DataFrames given to `guide` are taken as they are, so a DataFrame observation table whose
+  identity columns are numeric, given with CSV feature or field tables (now read as text), is
+  refused with the column that disagrees instead of being joined: give both as text, or both as
+  DataFrames. A one-shot `group_cols` (a generator) is read once and kept, never used up before
+  the setup reads it. Parquet tables are not read yet (D8).
 - **#646. The mean-precision check no longer draws for minutes when one field is an outlier.**
   When the rule asks for more than `RULE_DRAW_LIMIT` (100) times the objects a group acquired,
   its row of `object_rule_check` reads "not assessable: the rule asks for N cells, X times the M
@@ -28,6 +45,14 @@
 
 ### Changed
 
+- **#656. The lasso on the PCA and UMAP no longer shows an effect size.** Its "Features that
+  set them apart" table computed a Cohen's d in the browser over the average of the two
+  variances, not the pooled variance of `statistics.cohen_d`, so it could differ from the
+  report's d under the same name. It is removed (owner, 2026-11-30): every d of the report is
+  `statistics.cohen_d`'s, computed in Python; read the condition matrices and the heatmap for
+  it. The lasso still lists the conditions, fields and populations of the points drawn
+  around. Expected difference: the HTML page only (the lasso panel and two help sentences);
+  no number of any result or text report changes.
 - **#646 (partly), #501. The whole-field draws of the mean-precision check are about twice as
   fast, draw for draw.** `object_rules._fovs_until` finds the prefix of each batch that reaches
   the rule's objects chunk by chunk and never gathers the unused tail. It keeps the same random

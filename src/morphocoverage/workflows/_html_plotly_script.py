@@ -274,46 +274,11 @@ PLOTLY_SCRIPT = r"""
       });
       return hidden;
     }
-    function featureRows(set, picked) {
-      if (!set.z || !data.features.length) return '';
-      var mine = {}, rows = [];
-      picked.forEach(function (i) { mine[i] = true; });
-      data.features.forEach(function (f) {
-        var z = set.z[f]; if (!z) return;
-        var a = 0, b = 0, na = 0, nb = 0, va = 0, vb = 0;
-        // A point without the value (null, on another table's map) is left out.
-        z.forEach(function (v, i) {
-          if (v === null) return;
-          if (mine[i]) { a += v; na++; } else { b += v; nb++; }
-        });
-        if (na < 2 || nb < 2) return;
-        a /= na; b /= nb;
-        z.forEach(function (v, i) {
-          if (v === null) return;
-          if (mine[i]) va += (v - a) * (v - a); else vb += (v - b) * (v - b);
-        });
-        var sd = Math.sqrt((va / (na - 1) + vb / (nb - 1)) / 2);
-        if (sd > 0) rows.push([f, (a - b) / sd]);
-      });
-      rows.sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); });
-      rows = rows.slice(0, 6);
-      if (!rows.length) return '';
-      var widest = Math.max.apply(null, rows.map(function (r) { return Math.abs(r[1]); })) || 1;
-      return '<p><strong>Features that set them apart</strong> (Cohen\'s d, the points drawn ' +
-        'around against the other points shown):</p><div class="table-wrap"><table><thead>' +
-        '<tr><th>feature</th><th>d</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
-          return '<tr><td>' + escape(r[0]) + '</td><td class="num">' + (r[1] > 0 ? '+' : '') +
-            r[1].toFixed(2) + '</td><td><span class="bar" style="width:' +
-            (Math.abs(r[1]) / widest * 100).toFixed(0) + '%;background:' +
-            (r[1] > 0 ? '#c2185b' : '#1565c0') + '"></span> ' +
-            (r[1] > 0 ? 'higher' : 'lower') + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-    }
     function describe(selected) {
       if (!selected) {
         panel.innerHTML = '<p class="note">Draw around points with the mouse (or a finger) ' +
-          'to see which conditions and populations they come from and which features set ' +
-          'them apart; double-click the plot to clear.</p>';
+          'to see which conditions and populations they come from; double-click the plot ' +
+          'to clear.</p>';
         return;
       }
       var set = current(), hidden = hiddenConditions(), seen = {}, picked = [];
@@ -355,7 +320,7 @@ PLOTLY_SCRIPT = r"""
         '</strong> drawn around, from ' + nf + ' field' + (nf === 1 ? '' : 's') + '.</p>' +
         '<div class="table-wrap"><table><thead><tr><th>condition</th><th>points</th>' +
         '<th>share</th><th>by chance</th><th>ratio</th></tr></thead><tbody>' + rows +
-        '</tbody></table></div>' + pops + featureRows(set, picked) + '<p class="note">' +
+        '</tbody></table></div>' + pops + '<p class="note">' +
         'Share: of the points drawn around. By chance: the condition\'s share of every point ' +
         'shown. A ratio above 1: the condition is more common here than in the whole plot. ' +
         'A pattern to read with the tests, not a test.</p>';
