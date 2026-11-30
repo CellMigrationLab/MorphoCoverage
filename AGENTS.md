@@ -602,7 +602,7 @@ quickstart must never infer an unobserved FOV or biological repeat silently.
 
 The schedule is [`docs/common/roadmap.md`](docs/common/roadmap.md). Its decisions, taken by the owner on 2026-10-13 (DEC-n are the roadmap's ids):
 
-- DEC-1, DEC-21: the benchmark app lives in its own private repository, `guijacquemet/MorphoCoverage-Benchmark`, where GitHub Actions run; its builds read this repository with a read-only token stored as an Actions secret. This repository keeps the local gate of section 13 while its Actions are blocked.
+- DEC-1, DEC-21: the benchmark app lives in its own private repository, `guijacquemet/MorphoCoverage-Benchmark`, where GitHub Actions run; its builds read this repository with a read-only token stored as an Actions secret. This repository keeps the local gate of section 13 beside its own Actions, which run a subset (section 13).
 - DEC-2: the ECM tables are development data.
 - DEC-3: the audit history gains a paragraph per later audit and a table of renamed test files; its earlier paragraphs stay as written.
 - DEC-4: the deep held-out acquisition (DS-1) follows the roadmap's DATA-2 specification.
@@ -731,7 +731,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions do not run on this repository today: its billing limit blocks them (DEC-1). Until they run again, every pull request description pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660), within the minutes its billing allows. `.github/workflows/tests.yml` runs on each pull request that changes more than documentation: lint, formatting, the install and import, the guard tests and `tools/audit.py --check-against` the base; the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, and a documentation-only one runs nothing there, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py
