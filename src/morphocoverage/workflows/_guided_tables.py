@@ -15,7 +15,7 @@ table without a tag is non-explainable), and ``changed`` names the table that di
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -55,10 +55,14 @@ Tables = dict[str, tuple[pd.DataFrame, str | None, str]]
 TEXT_IDENTITY = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMNS)
 
 
-def text_identity(fields: Mapping[str, Any]) -> tuple[str, ...]:
+def text_identity(fields: MutableMapping[str, Any]) -> tuple[str, ...]:
     """``TEXT_IDENTITY`` with the identity the caller declares among the ``Setup`` fields
-    given to ``guide``: its ``fov_col`` and ``group_cols``."""
-    groups = column_names(fields.get("group_cols"), "group_cols") or ()
+    given to ``guide``: its ``fov_col`` and ``group_cols``. ``group_cols`` is read once and
+    stored back as a tuple, so a one-shot iterable (a generator) is not used up here and then
+    seen as empty by ``Setup``, which would pool every group."""
+    if "group_cols" in fields:
+        fields["group_cols"] = column_names(fields["group_cols"], "group_cols")
+    groups = fields.get("group_cols") or ()
     declared = [fields.get("fov_col"), *groups]
     return tuple(dict.fromkeys([*TEXT_IDENTITY, *(c for c in declared if c is not None)]))
 

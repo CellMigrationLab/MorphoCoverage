@@ -89,3 +89,15 @@ def test_declared_group_columns_are_text_and_others_are_not_guessed(tmp_path):
     assert objects["plate"].tolist() == [1, 2, 3, 4]
     with pytest.raises(TypeError):
         text_identity({"group_cols": "well"})
+
+
+def test_group_cols_given_as_a_generator_still_reach_the_setup():
+    """``text_identity`` reads ``group_cols`` once and stores it back (#664 review): a
+    generator is not used up before ``Setup`` reads it, which would pool every group."""
+    from morphocoverage.workflows._guided_tables import text_identity
+    from morphocoverage.workflows.setup import Setup
+
+    fields = {"group_cols": (c for c in ["dish"]), "fov_col": "position_id"}
+    assert "dish" in text_identity(fields)
+    assert fields["group_cols"] == ("dish",)
+    assert Setup(**fields).group_cols == ("dish",)

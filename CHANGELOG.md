@@ -16,7 +16,11 @@
   whose identifiers differ only by leading zeros now give more fields and groups; numeric
   identity labels read from CSV are text (`"1"`, ordered as text: `"10"` before `"2"`), and
   answers saved by an earlier session for a CSV table are not reused (its checksum changes).
-  DataFrames given to `guide` are taken as they are. Parquet tables are not read yet (D8).
+  DataFrames given to `guide` are taken as they are, so a DataFrame observation table whose
+  identity columns are numeric, given with CSV feature or field tables (now read as text), is
+  refused with the column that disagrees instead of being joined: give both as text, or both as
+  DataFrames. A one-shot `group_cols` (a generator) is read once and kept, never used up before
+  the setup reads it. Parquet tables are not read yet (D8).
 - **#646. The mean-precision check no longer draws for minutes when one field is an outlier.**
   When the rule asks for more than `RULE_DRAW_LIMIT` (100) times the objects a group acquired,
   its row of `object_rule_check` reads "not assessable: the rule asks for N cells, X times the M
