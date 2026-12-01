@@ -1,0 +1,106 @@
+# MorphoCoverage's settings (MorphoBricks-Spec ADR 0011): one table per setting, with its help,
+# its unit and, unless it is off by default, its default. Read by morphocoverage.settings.
+#
+# [common]: the run of `morphocoverage run <feature_output>` (ADR 0007): the object set, the
+# guided session's answers (workflows.guided.Answers) and the worker processes.
+# [objective] and [rare]: ObjectiveConfig and its RareTarget (sufficiency_report, live sessions).
+# [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...)).
+settings_version = 1
+
+[common.object_set]
+unit = ""
+help = "The object set of the feature output whose objects are the observations."
+
+[common.aim]
+unit = ""
+help = "What to compare: population, fingerprint, both, label or fingerprint_label."
+
+[common.features]
+unit = ""
+help = "The explainable features to assess, by column name; empty with other feature tables only."
+
+[common.readout]
+unit = ""
+help = "The readout, one of the features; left out when no feature is given."
+
+[common.observation_unit]
+unit = ""
+help = "What one row of the observation table is (cell, nucleus, patch, object, ...)."
+
+[common.control]
+unit = ""
+help = "The control, {condition = ...}; left out, the experiment description's references."
+
+[common.control_parents]
+unit = ""
+help = "With several controls: each control's parent control (Setup.control_parents)."
+
+[common.master_control]
+unit = ""
+help = "With several controls: the master control (Setup.master_control)."
+
+[common.positive]
+unit = ""
+help = "A positive control, {condition = ...}: a condition known to change the phenotype."
+
+[common.fingerprint_tolerance]
+unit = "1"
+help = "The share the covariance of the standardised features must stay within."
+
+[common.rare_label]
+unit = ""
+help = "A true/false column marking a phenotype: its share is the rare target."
+
+[common.scales]
+unit = ""
+help = "Each feature's test scale, ratio or difference (Setup.scales)."
+
+[common.experiment]
+unit = ""
+help = "Each condition's experiment, when sets are corrected apart (Setup.experiment)."
+
+[common.targets]
+unit = ""
+help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."
+
+[common.n_jobs]
+default = 1
+unit = "1"
+help = "Worker processes for the report (-1: every CPU); the results do not depend on it."
+
+[objective.objective]
+default = "population"
+unit = ""
+help = "The sampling objective (SamplingObjective): population, distribution, rare_discovery, ..."
+
+[rare.detection_probability]
+unit = "1"
+help = "The chance of seeing the rare state in a FOV that holds it (RareTarget)."
+
+[rare.min_fov_occurrences]
+unit = "1"
+help = "The FOVs in which the rare state must be seen (RareTarget)."
+
+[rare.phenotype]
+unit = ""
+help = "How the rare state is defined: a labelled column or the estimator's resolution."
+
+[rare.object_prevalence]
+unit = "1"
+help = "The share of objects in the rare state (RareTarget)."
+
+[rare.fov_incidence]
+unit = "1"
+help = "The share of FOVs holding the rare state (RareTarget)."
+
+[calibration.fov_counts]
+unit = "1"
+help = "The numbers of FOVs to predict the chance of something new from (CalibrationSettings)."
+
+[calibration.draws]
+unit = "1"
+help = "The random subsets per count and group (CalibrationSettings)."
+
+[calibration.random_state]
+unit = "1"
+help = "The seed of the subsets (CalibrationSettings)."

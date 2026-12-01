@@ -1,0 +1,159 @@
+"""Settings as one editable file: load, modify, run (MorphoBricks-Spec ADR 0011).
+
+The same verbs as every MorphoBricks brick, through the vendored module
+(``morphocoverage._brick_settings``, never edited) and the packaged ``defaults.toml``:
+``default_settings`` and ``load_settings`` give the settings (the defaults, or a file or mapping
+merged onto them), ``update_settings`` changes them, ``save_settings`` writes them whole (TOML,
+or JSON by suffix) and ``request_parameters`` gives the flat values of one section overlaid on
+``common``. A file may hold only what it changes; a setting off by default has no ``default`` in
+``defaults.toml`` and is left out until a file sets it.
+
+The sections (ADR 0011, migration row 7):
+
+- ``common``: the run of ``morphocoverage run <feature_output>`` (ADR 0007): ``object_set``,
+  the guided session's answers (``workflows.guided.Answers``: ``aim``, ``features``,
+  ``readout``, ``observation_unit``, the controls, ...) and ``n_jobs``. The entry
+  (``morphocoverage.workflows.entry``) checks them against its declaration and the feature
+  output, and never fills in a ``defaults.toml`` default (ADR 0007 R2);
+- ``objective`` and ``rare``: ``ObjectiveConfig`` and its ``RareTarget``
+  (``objective_config``), for ``sufficiency_report``, ``run_strategies`` and the live session;
+- ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
+  ``sufficiency_report(..., calibration=...)``.
+
+The module checks the structure; ``objective_config`` and ``calibration_settings`` build the
+configuration objects, which check every value (``load_settings`` and ``update_settings`` build
+them too, so a value they refuse is refused when the file is read). Refusals are
+``SettingsError`` (a ``ValueError``), naming the setting.
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from collections.abc import Mapping
+from functools import cache
+from importlib.resources import files
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+from . import _brick_settings as brick
+from ._brick_settings import SettingsError
+from .objectives import ObjectiveConfig, RareTarget
+from .sufficiency import CalibrationSettings
+
+DEFAULTS_FILE = "defaults.toml"
+COMMON = brick.COMMON
+OBJECTIVE, RARE, CALIBRATION = "objective", "rare", "calibration"
+SECTIONS = (COMMON, OBJECTIVE, RARE, CALIBRATION)
+CALIBRATION_KEYS = ("fov_counts", "draws", "random_state")
+
+
+@cache
+def _declared() -> Mapping[str, Mapping[str, brick.Entry]]:
+    """The packaged defaults file, ``{section: {key: Entry}}``, read once, read-only."""
+    text = files("morphocoverage").joinpath(DEFAULTS_FILE).read_text(encoding="utf-8")
+    sections = brick.read_defaults(tomllib.loads(text))
+    return MappingProxyType({name: MappingProxyType(e) for name, e in sections.items()})
+
+
+def declared() -> dict[str, dict[str, brick.Entry]]:
+    """Every declared setting with its default, unit and help, ``{section: {key: Entry}}``."""
+    return {section: dict(entries) for section, entries in _declared().items()}
+
+
+def _checked(settings: dict[str, Any]) -> dict[str, Any]:
+    """``settings`` once the configuration objects accept their sections, or refused."""
+    objective_config(settings)
+    calibration_settings(settings)
+    return settings
+
+
+def default_settings(sections: list[str] | None = None) -> dict[str, Any]:
+    """The settings at their defaults: ``common`` and ``sections`` (every section when None)."""
+    return brick.default_settings(_declared(), sections)
+
+
+def load_settings(
+    source: str | os.PathLike | Mapping | None = None, sections: list[str] | None = None
+) -> dict[str, Any]:
+    """A settings file (TOML, or JSON by suffix) or mapping merged onto the defaults.
+
+    None gives the defaults. An unknown section or key is refused, naming it, and so is a value
+    ``ObjectiveConfig``, ``RareTarget`` or ``CalibrationSettings`` refuses (``SettingsError``).
+    """
+    if source is None:
+        return default_settings(sections)
+    return _checked(brick.load_settings(source, _declared(), sections))
+
+
+def update_settings(settings: Mapping, changes: Mapping) -> dict[str, Any]:
+    """``settings`` with ``changes`` (``{section: {key: value}}``) merged in, checked; the
+    "modify" step: ``settings`` is left as it was, and nothing changes on a refusal."""
+    return _checked(brick.update_settings(settings, changes, _declared()))
+
+
+def save_settings(settings: Mapping, path: str | os.PathLike) -> Path:
+    """Write the whole ``settings`` to ``path`` (TOML, or JSON by suffix), checked; return it.
+
+    TOML has no null: a setting set to None is refused for a ``.toml`` path (leave it out).
+    """
+    _checked(dict(settings))
+    return brick.save_settings(settings, path)
+
+
+def request_parameters(settings: Mapping, section: str | None = None) -> dict[str, Any]:
+    """The flat values of one request: ``common`` overlaid with ``section``."""
+    return brick.request_parameters(settings, section)
+
+
+def _built(kind: type, values: Mapping[str, Any], section: str) -> Any:
+    """``kind(**values)``, its refusal a ``SettingsError`` naming the section."""
+    try:
+        return kind(**values)
+    except (TypeError, ValueError) as error:
+        raise SettingsError(f"[{section}]: {error}") from error
+
+
+def objective_config(settings: Mapping) -> ObjectiveConfig:
+    """The ``ObjectiveConfig`` of ``settings``: ``[objective]`` (its default when absent), with
+    the ``RareTarget`` of ``[rare]`` when that section sets any value."""
+    objective = dict(settings.get(OBJECTIVE) or default_settings([OBJECTIVE])[OBJECTIVE])
+    rare_values = dict(settings.get(RARE) or {})
+    rare = _built(RareTarget, rare_values, RARE) if rare_values else None
+    return _built(ObjectiveConfig, {**objective, "rare": rare}, OBJECTIVE)
+
+
+def calibration_settings(settings: Mapping) -> CalibrationSettings | None:
+    """The ``CalibrationSettings`` of ``[calibration]``, or None when it sets nothing; refused
+    when it sets some of ``fov_counts``, ``draws`` and ``random_state`` but not all (none has
+    a default: each is the user's choice)."""
+    values = dict(settings.get(CALIBRATION) or {})
+    if not values:
+        return None
+    missing = [key for key in CALIBRATION_KEYS if key not in values]
+    if missing:
+        raise SettingsError(f"[{CALIBRATION}] sets some values but not {missing}")
+    counts = values["fov_counts"]
+    if not isinstance(counts, list | tuple) or not counts:
+        raise SettingsError(f"[{CALIBRATION}] fov_counts must be a non-empty list of FOV counts")
+    return _built(CalibrationSettings, {**values, "fov_counts": tuple(counts)}, CALIBRATION)
+
+
+__all__ = [
+    "CALIBRATION",
+    "COMMON",
+    "DEFAULTS_FILE",
+    "OBJECTIVE",
+    "RARE",
+    "SECTIONS",
+    "SettingsError",
+    "calibration_settings",
+    "declared",
+    "default_settings",
+    "load_settings",
+    "objective_config",
+    "request_parameters",
+    "save_settings",
+    "update_settings",
+]
