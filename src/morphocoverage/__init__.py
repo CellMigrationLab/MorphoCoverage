@@ -1,4 +1,11 @@
-"""MorphoCoverage: FOV-aware phenotypic sampling analysis."""
+"""MorphoCoverage: FOV-aware phenotypic sampling analysis.
+
+``run_folder`` is the entry on a feature output (MorphoBricks-Spec ADR 0007,
+``morphocoverage.workflows.entry``); it is loaded on first use, so ``import morphocoverage``
+stays without the report's plotting libraries.
+"""
+
+from typing import Any
 
 from .data_check import DataCheck, Problem, check_tables, validate_input_tables
 from .evidence import Availability, Component, Direction, Evidence, Quantity
@@ -70,6 +77,16 @@ __all__ = [
     "plan_objects_to_average",
     "planes_as_features",
     "redecide",
+    "run_folder",
     "run_strategies",
     "validate_input_tables",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    """``run_folder``, imported from ``workflows.entry`` on first use (see the module)."""
+    if name == "run_folder":
+        from .workflows.entry import run_folder
+
+        return run_folder
+    raise AttributeError(f"module 'morphocoverage' has no attribute {name!r}")

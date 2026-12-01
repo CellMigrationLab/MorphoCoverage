@@ -260,6 +260,8 @@ src/morphocoverage/
     _caveats.py            # private: the two kinds of caveat (cautions about these data, standing assumptions) and how a section states them
     _repeat_alias.py       # private: `refuse_repeat_alias`, the refusal of the former column name `repeat`, naming `biological_repeat`
     _condition_ids.py      # private: conditions named by their `condition_id` (`checked_condition_ids`), a folder label refused with its ID, a name matching no condition refused (#628); `PairingRefused`
+    settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration]; [common] is the entry's
+    _brick_settings.py     # private, vendored byte for byte from MorphoBricks-Spec tools/brick_settings.py (ADR 0011), pinned by `_brick_settings.PIN`; never edited
     described.py           # MC-2: the experiment block of MorphoFeature's coverage.json (schema_version 3) read beside the FOV table (`read_experiment`): the default controls (the description's references; chains as chains), the target suggestions (used only once confirmed), every refusal of the block note section 4 (`DescriptionRefused`)
     _described_shape.py    # private: the experiment block's exact shape (keys, types, hex digests, IDs), its versions and refusal codes (MC-2)
     _repeat_groups.py      # private: `paired_tables`, repeats paired by their `repeat_group`, never by folder label (#617), conditions named by their `condition_id`, each folder kept beside its ID (`Pairing`, `with_folders`); `PairingRefused` with its `code` when absent or ambiguous
@@ -443,6 +445,14 @@ src/morphocoverage/
         _guided_described.py  # private: guide(description=...): the description's default controls instead of the control questions, its target suggestions confirmed, edited or left (Enter leaves them; #631)
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
+        entry.py           # run_folder: the entry on a feature output (Spec ADR 0007 J2, E8): settings, structure checks, output, reuse or refusal, the guided report, the record
+        cli.py             # the `morphocoverage` console script: run, check, settings (ADR 0007 J2, R2)
+        _entry_settings.py # private: the entry's declaration (defaults.toml + entry_settings.json), its settings and sources, the file to fill
+        _entry_export.py   # private: a feature output read by its tables' structure (coverage/<set>/coverage.json, objects, fovs, tables); EXPORT_MISSING, EXPORT_MALFORMED
+        _entry_errors.py   # private: the ENTRY_* refusals, texts copied from preprocessing's constructors (Q11), tested against them in the test environment only
+        _entry_record.py   # private: morphobricks_entry.json (the shared record schema, written with MorphoCoverage's own code), its identity, reuse or refusal (RE10)
+        _entry_identity.py # private: the record's code identity (the installed files hashed against RECORD, the libraries by RECORD digest)
+        _entry_publish.py  # private: the output's place (RE9, ENTRY_OUTPUT_PLACE), the staging folder and the exclusive publication
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)

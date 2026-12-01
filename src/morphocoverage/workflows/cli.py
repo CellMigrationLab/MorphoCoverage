@@ -1,0 +1,158 @@
+"""The ``morphocoverage`` command (MorphoBricks-Spec ADR 0007 J2, revision R2; ADR 0011).
+
+Usage::
+
+    morphocoverage run   FEATURE_OUTPUT [--output DIR] [--settings FILE|OUTPUT]
+                         [--set <section>.<key>=<TOML value> ...]
+    morphocoverage check FEATURE_OUTPUT [same options]
+    morphocoverage settings -o FILE [--run-folder FEATURE_OUTPUT]
+
+``run`` and ``check`` call ``workflows.entry.run_folder`` (``check`` computes and writes
+nothing). ``FEATURE_OUTPUT`` is a feature brick's output (MorphoFeature's run folder with its
+MorphoCoverage export), never a preprocessing run folder. ``--settings`` is a settings file or an
+earlier output (its recorded settings); ``--set`` changes one value on the command line, after the
+file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with ``--run-folder``
+(the name of the one contract: here the feature output), the file to fill for that output, with a
+``"<CHOOSE: ...>"`` placeholder for each required setting.
+
+Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
+``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
+``fix``, ``subjects``). The guided session keeps its own command,
+``python -m morphocoverage.workflows``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tomllib
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from .._condition_ids import PairingRefused
+from .._described_shape import DescriptionRefused
+from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
+from ._entry_record import canonical_json
+from .entry import run_folder, write_settings
+
+PROGRAM = "morphocoverage"
+REFUSALS = (EntryError, DescriptionRefused, PairingRefused, FileExistsError)
+
+
+def parser() -> argparse.ArgumentParser:
+    """The command line's parser (its actions are the flags the declaration test lists)."""
+    main = argparse.ArgumentParser(prog=PROGRAM, description=__doc__.split("\n\n")[0])
+    commands = main.add_subparsers(dest="command", required=True)
+    for name, text in (("run", "report on a feature output"), ("check", "check only")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("feature_output", help="a feature brick's output folder")
+        command.add_argument("--output", help="the output folder (default: next to the input)")
+        command.add_argument("--settings", help="a settings file, or an earlier output")
+        command.add_argument(
+            "--set",
+            action="append",
+            default=[],
+            metavar="SECTION.KEY=VALUE",
+            help="one setting, its value in TOML (repeatable)",
+        )
+    settings = commands.add_parser("settings", help="write a settings file to fill")
+    settings.add_argument("-o", "--output", required=True, help="the file to write (TOML)")
+    settings.add_argument("--run-folder", help="the feature output to write the file for")
+    return main
+
+
+def _changes(items: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """The ``--set`` values as settings, ``{section: {key: value}}``; a malformed one refused."""
+    changes: dict[str, dict[str, Any]] = {}
+    problems = []
+    for item in items:
+        name, _, text = item.partition("=")
+        section, _, key = name.strip().partition(".")
+        try:
+            value = tomllib.loads(f"value = {text.strip()}")["value"]
+        except tomllib.TOMLDecodeError as error:  # fallback: refused below, every problem
+            reason = f"{text!r} is not a TOML value ({error})"
+            fix = "Write --set <section>.<key>=<TOML value>."
+            problems.append(InvalidSetting(name or item, reason, fix))
+            continue
+        if not section or not key:
+            problems.append(InvalidSetting(item, "not <section>.<key>=<value>", "Name the key."))
+            continue
+        changes.setdefault(section, {})[key] = value
+    if problems:
+        raise entry_setting_invalid(problems)
+    return changes
+
+
+def _read(path: Path) -> dict[str, Any]:
+    """A settings file as a mapping (TOML, or JSON by suffix)."""
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text) if path.suffix.lower() == ".json" else tomllib.loads(text)
+    if not isinstance(data, dict):
+        raise TypeError(f"{path} must hold a table at the top level")
+    return data
+
+
+def _settings(arguments: argparse.Namespace) -> Any:
+    """What the entry is given: the file or earlier output, with the ``--set`` changes."""
+    if not arguments.set:
+        return arguments.settings
+    if arguments.settings is not None and Path(arguments.settings).is_dir():
+        reason = "--set changes a settings file, not an earlier output"
+        fix = "Give that output's settings_used.toml with --settings, then --set."
+        raise entry_setting_invalid([InvalidSetting("--set", reason, fix)])
+    base: dict[str, Any] = {}
+    if arguments.settings is not None:
+        try:
+            base = _read(Path(arguments.settings))
+        except (OSError, ValueError, TypeError) as error:
+            reason, fix = str(error), "Correct the settings file."
+            raise entry_setting_invalid([InvalidSetting("settings", reason, fix)]) from error
+    for section, values in _changes(arguments.set).items():
+        current = base.get(section) if isinstance(base.get(section), dict) else {}
+        base[section] = {**current, **values}
+    return base
+
+
+def _refusal(error: Exception) -> str:
+    """The one JSON object written on stderr for a refusal."""
+    if isinstance(error, EntryError):
+        return canonical_json(error.as_json())
+    code = getattr(error, "code", None)
+    return canonical_json({"code": code, "message": str(error), "fix": "", "subjects": []})
+
+
+def _run(arguments: argparse.Namespace) -> dict[str, Any]:
+    """Run the command; the JSON object written on stdout."""
+    if arguments.command == "settings":
+        path = write_settings(arguments.output, arguments.run_folder)
+        return {"settings": str(path)}
+    result = run_folder(
+        arguments.feature_output,
+        arguments.output,
+        check=arguments.command == "check",
+        settings=_settings(arguments),
+    )
+    return {
+        "output": str(result.output),
+        "reused": result.reused,
+        "identity": result.record["identity"],
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run ``morphocoverage``; the exit status (0 done or reused, 1 refused)."""
+    arguments = parser().parse_args(argv)
+    try:
+        found = _run(arguments)
+    except REFUSALS as error:  # fallback: the refusal is the JSON on stderr, exit 1
+        print(_refusal(error), file=sys.stderr)
+        return 1
+    print(json.dumps(found, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

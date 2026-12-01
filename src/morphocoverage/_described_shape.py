@@ -33,6 +33,13 @@ MISSING = "experiment_block_missing"
 DISAGREES = "experiment_block_disagrees_with_fovs"
 TWO_DESCRIPTIONS = "experiment_descriptions_differ"
 UNCONFIRMED = "suggestion_not_confirmed"
+# The entry's structure checks of a feature output (``workflows.entry``, ADR 0007 E8): no export
+# at the path (a run folder given in its place included), or a table it names missing; an export
+# whose coverage.json or tables are not of the shape MorphoFeature writes; tables that the data
+# check refuses.
+EXPORT_MISSING = "coverage_export_missing"
+EXPORT_MALFORMED = "coverage_export_malformed"
+TABLES_REFUSED = "coverage_tables_refused"
 
 # The versions this MorphoCoverage reads: coverage.json 3 (MF-5b), descriptions 1.
 COVERAGE_VERSION = 3
@@ -273,9 +280,12 @@ __all__ = [
     "DESCRIPTION_VERSION",
     "DESCRIPTION_VERSION_UNKNOWN",
     "DISAGREES",
+    "EXPORT_MALFORMED",
+    "EXPORT_MISSING",
     "MALFORMED",
     "MISSING",
     "NOT_EXPORTED",
+    "TABLES_REFUSED",
     "TWO_DESCRIPTIONS",
     "UNCONFIRMED",
     "DescriptionRefused",

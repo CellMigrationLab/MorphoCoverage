@@ -1,0 +1,172 @@
+{
+  "common.object_set": {
+    "type": "string",
+    "allowed": {
+      "from_export": "object_sets"
+    },
+    "required": "always",
+    "affects_values": true
+  },
+  "common.aim": {
+    "type": "string",
+    "allowed": [
+      "population",
+      "fingerprint",
+      "both",
+      "label",
+      "fingerprint_label"
+    ],
+    "required": "always",
+    "affects_values": true
+  },
+  "common.features": {
+    "type": "list[string]",
+    "allowed": {
+      "from_export": "feature_columns"
+    },
+    "required": "always",
+    "affects_values": true
+  },
+  "common.readout": {
+    "type": "string",
+    "allowed": {
+      "from_export": "feature_columns"
+    },
+    "required": {
+      "when": {
+        "setting": "common.features",
+        "nonempty": true
+      }
+    },
+    "affects_values": true
+  },
+  "common.observation_unit": {
+    "type": "string",
+    "allowed": {
+      "from_export": "observation_units"
+    },
+    "required": "always",
+    "affects_values": true
+  },
+  "common.control": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.control_parents": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.master_control": {
+    "type": "string",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.positive": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.fingerprint_tolerance": {
+    "type": "number",
+    "required": {
+      "when": {
+        "setting": "common.aim",
+        "in": [
+          "fingerprint",
+          "both",
+          "fingerprint_label"
+        ]
+      }
+    },
+    "affects_values": true
+  },
+  "common.rare_label": {
+    "type": "string",
+    "required": {
+      "when": {
+        "setting": "common.aim",
+        "in": [
+          "label",
+          "fingerprint_label"
+        ]
+      }
+    },
+    "affects_values": true
+  },
+  "common.scales": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.experiment": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.targets": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "common.n_jobs": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": false
+  },
+  "objective.objective": {
+    "type": "string",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "rare.detection_probability": {
+    "type": "number",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "rare.min_fov_occurrences": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "rare.phenotype": {
+    "type": "string",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "rare.object_prevalence": {
+    "type": "number",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "rare.fov_incidence": {
+    "type": "number",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "calibration.fov_counts": {
+    "type": "list[integer]",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "calibration.draws": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  },
+  "calibration.random_state": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": false,
+    "outside_entry": "used by sufficiency_report and the live session, not by the entry's report, whose objective follows common.aim"
+  }
+}
