@@ -15,7 +15,7 @@ Evidence was first gathered from CellPatcher, fiberfeatures and NucleiSky at the
   - one TIFF per z-plane: every plane file shares the same `position_id`;
   - one ND2/CZI/LIF containing multiple stage positions: each position must have its own `position_id`, even though `image_file` is shared.
 - **`image_file` is storage provenance, not the fundamental scientific definition of an FOV.** It remains a valid fallback identifier only when one file corresponds to exactly one spatial position.
-- **FOV identity is therefore normally `(condition, biological_repeat, position_id)` when `position_id` exists, otherwise `(condition, biological_repeat, image_file)` when the one-file/one-position assumption holds** (with `technical_repeat` after `biological_repeat` when present).
+- **The MorphoBricks FOV key has four fields, in this order: `(condition, biological_repeat, technical_repeat, position_id)`** (ecosystem decisions D02/D85; `morphobricks_preprocessing.discovery.FOV_KEY`). A missing level is written `single`, so every table carries all four. MorphoCoverage's reader takes the identity columns it finds (`technical_repeat` and `position_id` are optional there, an entirely empty one read as absent), then the FOV column, which is `position_id` when it exists; `image_file` stays a fallback in place of `position_id` only when the one-file/one-position assumption holds.
 - **`image_file` holds the file name (basename), not a machine-specific path.** If a path is needed, store it separately as `image_path`.
 
 ### Slice-by-slice or multidimensional feature extraction
