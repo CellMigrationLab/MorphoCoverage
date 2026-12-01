@@ -5,8 +5,8 @@ MorphoFeature (MF-5b, ``coverage.json`` ``schema_version`` 3) ends each exported
 description the run read: its SHA-256, the ``conditions`` and ``repeats`` digests, the
 conditions with their source folders, each condition's ``reference`` (its control), the repeat
 groups with their source repeats, and the descriptive ``target``/``treatment_key`` of each
-condition (format: MorphoFeature's design note
-``docs/restart/designs/coverage-experiment-block-2026-11-12.md``, section 2). The block names
+condition (format: the design note of MorphoBricks-Spec
+``docs/coverage-experiment-block.md``, section 2). The block names
 identities only; nothing here is ever inferred from a folder name.
 
 ``read_experiment(coverage, fovs)`` reads the ``coverage.json`` of every export of one

@@ -2,10 +2,10 @@
 
 The golden exports (``tests/morphofeature_exports``) are MorphoFeature main's (MF-5b): each
 ``coverage.json`` is ``schema_version`` 3 and ends with the ``experiment`` block of MorphoFeature's
-design note ``coverage-experiment-block-2026-11-12.md``. Each refusal of its section 4 and each
-default is tested here: the controls default to the description's ``references`` (a chain, ``v10``,
-compared as a chain), a user's control overrides them and the report says so, and the target
-suggestions are used only once the user confirms them (``v27``).
+design note MorphoBricks-Spec ``docs/coverage-experiment-block.md``. Each refusal of its section 4
+and each default is tested here: the controls default to the description's ``references`` (a chain,
+``v10``, compared as a chain), a user's control overrides them and the report says so, and the
+target suggestions are used only once the user confirms them (``v27``).
 """
 
 from __future__ import annotations
