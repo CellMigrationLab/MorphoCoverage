@@ -48,7 +48,7 @@ MorphoBricks ecosystem rules (shared with the other MorphoBricks repositories):
 - **Never rename shared CSV columns** (`position_id`, `image_file`, `z` or `z0`/`z1`, `c`, `t` (all 0-based), `condition`, `biological_repeat`, `technical_repeat`, the canonical IDs beside them `repeat_group`, `condition_id`, `technical_repeat_id`, and `mask_file`, `patch_file` as provenance). Other repos depend on them. The biological repeat's column was renamed from `repeat` to `biological_repeat` by the project owner on 2026-09-30; the former name is refused, naming `biological_repeat` (owner ruling 14, 2026-11-10; `_repeat_alias.refuse_repeat_alias`, section 5). MorphoCoverage rejects near-miss spellings such as `Biological_Repeat`, `bio_repeat` or `tec_repeat` ("did you mean ...?") rather than renaming them.
 - **Never hard-code machine-specific paths.** Use function arguments, config or environment variables; tests locate repository data relative to the test file.
 - **Never break public interfaces** (anything in `morphocoverage.__all__`) without explicit user approval.
-- **Keep public functionality usable as an imported dependency and from notebooks.** A CLI of the package's own is not built: the command line, like napari, Fiji and QuPath, comes through LabConstrictor's Tools bridge (owner, 2026-10-13, DEC-17; section 18).
+- **Keep public functionality usable as an imported dependency and from notebooks.** The package's one command line of its own is the `morphocoverage` console script of MorphoBricks-Spec ADR 0007 J2 (`run`, `check`, `settings` on a feature output; `workflows/cli.py`, which only calls `workflows.entry.run_folder` and `write_settings`), beside `python -m morphocoverage.workflows` (the guided session); every other command-line use, like napari, Fiji and QuPath, comes through LabConstrictor's Tools bridge (owner, 2026-10-13, DEC-17; section 18). ADR 0007's owner decision of 19 November 2026 supersedes "a CLI of the package's own is not built".
 
 Scientific rules:
 
@@ -193,7 +193,9 @@ An optional shared column that is empty in every row (`position_id`, `technical_
 
 ### Outputs
 
-MorphoCoverage currently produces in-memory result objects (`StrategyResult`, `SequentialResult`, each result carrying its `Evidence`), not files. No other repository consumes its output yet. Define a file format here before any downstream repository depends on it.
+MorphoCoverage currently produces in-memory result objects (`StrategyResult`, `SequentialResult`, each result carrying its `Evidence`), and, from its entry (ADR 0007), one output folder. No other repository consumes its output yet. Define a file format here before any downstream repository depends on it.
+
+**The entry on a feature output** (MorphoBricks-Spec ADR 0007 "MorphoCoverage" and E8, owner decision of 19 November 2026): `morphocoverage.run_folder(feature_output, output=None, *, check=False, settings=None)` and `morphocoverage run|check <feature_output>`. Its one path is a feature brick's output, MorphoFeature's run folder with its MorphoCoverage export (`coverage/<object set>/coverage.json`, schema 3, `objects`, `fovs` and the feature tables, CSV or Parquet); it opens no run folder and imports and declares no MorphoBricks package (an import scan and the dependency list are tested, `tests/test_entry_conformance.py`). Its structure checks are its own refusals (`DescriptionRefused` with its code, `EXPORT_MISSING`, `EXPORT_MALFORMED`, `TABLES_REFUSED` included), before anything is computed. Its settings are the ADR 0011 file (`defaults.toml` + `entry_settings.json`, section `[common]`: the object set, the guided session's answers, `n_jobs`); `defaults.toml`'s defaults are never applied by the entry. Its output, `<feature output name>__morphocoverage` next to the input, holds the guided report (`report.html`, `figures/`, `report_short.txt`, `report_full.txt`, `scan.txt`, `morphocoverage_answers.json`), `settings_used.toml` and, last, `morphobricks_entry.json`, the shared record schema written with MorphoCoverage's own code (`workflows/_entry_record.py`): its identity is the SHA-256 of every table read, the code and the settings that affect values, so a moved feature output with the same tables is reused, and any other identity is refused, never overwritten. The `ENTRY_*` texts are copied from preprocessing's constructors (`workflows/_entry_errors.py`): change them only there, then copy; the tests compare them, and the record with preprocessing's checker, when preprocessing's entry pieces are installed.
 
 ## 6. Architecture principles
 
@@ -838,7 +840,7 @@ Scientific and computational benchmarking are separate dimensions. Runtime is fi
 
 Inputs: a phenotype-observation feature table from any step-2 tool, plus a FOV table that lists every acquired spatial position, including positions without observations. Current step-1/step-2 outputs do not yet emit such a table; `docs/common/morphobricks_fov_contract.md` lists what they need to change.
 
-Usage contexts: the importable API and notebooks; napari, Fiji, QuPath and the command line through LabConstrictor's Tools bridge, whose tools call the API (owner, 2026-10-13, DEC-17; roadmap BRICK-5).
+Usage contexts: the importable API and notebooks; napari, Fiji, QuPath and the command line through LabConstrictor's Tools bridge, whose tools call the API (owner, 2026-10-13, DEC-17; roadmap BRICK-5). The pipeline reaches MorphoCoverage through its entry on a feature output (`morphocoverage run <feature_output>`, section 5), after MorphoFeature's own entry has validated the run folder.
 
 ## 19. Glossary
 
