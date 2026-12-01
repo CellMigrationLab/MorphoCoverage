@@ -2,11 +2,10 @@
 
 MorphoFeature's MF-5b writes the block as the last key of each exported ``coverage.json``
 (``schema_version`` 3). Its format is fixed by the design note
-``docs/restart/designs/coverage-experiment-block-2026-11-12.md`` (MorphoFeature, branch
-``claude/restart-doc``), section 2: exactly these keys at every level, none added and none
-left out (a value is ``null`` instead), every SHA-256 and digest 64 lower-case hex digits,
-every condition ID of ``references``, ``repeat_groups`` and ``suggestions`` a key of
-``conditions``, and every ``references`` value a key of ``conditions`` or ``null``, never the
+MorphoBricks-Spec ``docs/coverage-experiment-block.md``, section 2: exactly these keys at every
+level, none added and none left out (a value is ``null`` instead), every SHA-256 and digest 64
+lower-case hex digits, every condition ID of ``references``, ``repeat_groups`` and ``suggestions`` a
+key of ``conditions``, and every ``references`` value a key of ``conditions`` or ``null``, never the
 condition itself and never in a cycle (``A -> B -> A``, or longer; #631).
 
 ``parsed_block`` reads a block or refuses it (``DescriptionRefused``, note section 4): an
