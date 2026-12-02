@@ -46,13 +46,13 @@ The report opens with the foundation every other answer rests on: a microscope a
 The pipeline's entry (MorphoBricks-Spec ADR 0007, version 0.2.0): give MorphoCoverage the output of a feature brick, MorphoFeature's run folder with its MorphoCoverage export, never a preprocessing run folder. It reads the export's tables, checks their structure and writes the guided report into `<feature output name>__morphocoverage` next to it, with the settings used and a run record (`morphobricks_entry.json`); a second run with the same tables, code and settings reuses that output, and anything else is refused, never overwritten.
 
 ```bash
-morphocoverage settings -o settings.toml --run-folder run__morphofeature   # the file to fill
+morphocoverage settings -o settings.toml --feature-output run__morphofeature   # the file to fill
 morphocoverage check run__morphofeature --settings settings.toml           # every check, nothing written
 morphocoverage run run__morphofeature --settings settings.toml
 morphocoverage run run__morphofeature --settings run__morphofeature__morphocoverage  # the same settings again
 ```
 
-From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]` hold `ObjectiveConfig` and `CalibrationSettings` for the library's own calls. A refusal is one JSON object on stderr with its `code` (exit status 1).
+`--feature-output` also has the name every brick gives its input, `--run-folder`; give one of them, not both. From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]` hold `ObjectiveConfig` and `CalibrationSettings` for the library's own calls. A refusal is one JSON object on stderr with its `code` (exit status 1).
 
 ## Project boundary
 

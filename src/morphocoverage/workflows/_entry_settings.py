@@ -20,7 +20,7 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
   A setting outside the entry (``[objective]``, ``[rare]``, ``[calibration]``) is accepted only
   at its default, recorded and not used; any other value is refused, never ignored.
-- **The file to fill** (``template``): ``morphocoverage settings -o FILE --run-folder OUTPUT``:
+- **The file to fill** (``template``): ``morphocoverage settings -o FILE --feature-output OUTPUT``:
   every value given or defaulted, a ``"<CHOOSE: ...>"`` placeholder with the allowed values for
   each setting that is always required, and each conditionally required one as a comment.
 """

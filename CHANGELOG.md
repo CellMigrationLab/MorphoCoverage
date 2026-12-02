@@ -38,8 +38,9 @@
   guided answers, `n_jobs`), `[objective]` and `[rare]` (`ObjectiveConfig` and its
   `RareTarget`) and `[calibration]` (`CalibrationSettings`). The ADR 0011 module is vendored
   byte for byte as `_brick_settings.py` with its own `_brick_settings.PIN`.
-  `morphocoverage settings -o FILE` writes every default; with `--run-folder FEATURE_OUTPUT`,
-  the file to fill for the entry, a `"<CHOOSE: ...>"` placeholder listing the allowed values
+  `morphocoverage settings -o FILE` writes every default; with `--feature-output
+  FEATURE_OUTPUT` (or its other name `--run-folder`, every brick's name for the input; both
+  given is refused, owner decision of 2 December 2026, B7 Q5), the file to fill for the entry, a `"<CHOOSE: ...>"` placeholder listing the allowed values
   for each required setting.
 
 ### Changed

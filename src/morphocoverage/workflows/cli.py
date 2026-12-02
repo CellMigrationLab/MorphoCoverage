@@ -5,15 +5,17 @@ Usage::
     morphocoverage run   FEATURE_OUTPUT [--output DIR] [--settings FILE|OUTPUT]
                          [--set <section>.<key>=<TOML value> ...]
     morphocoverage check FEATURE_OUTPUT [same options]
-    morphocoverage settings -o FILE [--run-folder FEATURE_OUTPUT]
+    morphocoverage settings -o FILE [--feature-output FEATURE_OUTPUT]
 
 ``run`` and ``check`` call ``workflows.entry.run_folder`` (``check`` computes and writes
 nothing). ``FEATURE_OUTPUT`` is a feature brick's output (MorphoFeature's run folder with its
 MorphoCoverage export), never a preprocessing run folder. ``--settings`` is a settings file or an
 earlier output (its recorded settings); ``--set`` changes one value on the command line, after the
-file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with ``--run-folder``
-(the name of the one contract: here the feature output), the file to fill for that output, with a
-``"<CHOOSE: ...>"`` placeholder for each required setting.
+file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with
+``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a ``"<CHOOSE: ...>"``
+placeholder for each required setting. ``--run-folder``, the name of the one contract in every
+brick, is accepted as its other name (owner decision of 2 December 2026, B7 Q5); giving both is
+refused (``ENTRY_SETTING_INVALID``).
 
 Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
 ``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
@@ -59,8 +61,23 @@ def parser() -> argparse.ArgumentParser:
         )
     settings = commands.add_parser("settings", help="write a settings file to fill")
     settings.add_argument("-o", "--output", required=True, help="the file to write (TOML)")
-    settings.add_argument("--run-folder", help="the feature output to write the file for")
+    settings.add_argument(
+        "--feature-output", help="the feature output (a feature brick's output) to write it for"
+    )
+    settings.add_argument(
+        "--run-folder", help="the same as --feature-output (every brick's name for the input)"
+    )
     return main
+
+
+def _feature_output(arguments: argparse.Namespace) -> str | None:
+    """The feature output of ``settings``: ``--feature-output`` or its other name
+    ``--run-folder``; both given is refused."""
+    if arguments.feature_output is not None and arguments.run_folder is not None:
+        reason = "given with --run-folder, its other name"
+        fix = "Give the feature output once, with --feature-output."
+        raise entry_setting_invalid([InvalidSetting("--feature-output", reason, fix)])
+    return arguments.feature_output or arguments.run_folder
 
 
 def _changes(items: Sequence[str]) -> dict[str, dict[str, Any]]:
@@ -127,7 +144,7 @@ def _refusal(error: Exception) -> str:
 def _run(arguments: argparse.Namespace) -> dict[str, Any]:
     """Run the command; the JSON object written on stdout."""
     if arguments.command == "settings":
-        path = write_settings(arguments.output, arguments.run_folder)
+        path = write_settings(arguments.output, _feature_output(arguments))
         return {"settings": str(path)}
     result = run_folder(
         arguments.feature_output,

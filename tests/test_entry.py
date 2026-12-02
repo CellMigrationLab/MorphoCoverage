@@ -204,7 +204,7 @@ def test_every_command_line_flag_is_a_path_or_the_settings() -> None:
     assert flags == {
         "run": {"feature_output", "output", "settings", "set"},
         "check": {"feature_output", "output", "settings", "set"},
-        "settings": {"output", "run_folder"},
+        "settings": {"output", "feature_output", "run_folder"},
     }
 
 

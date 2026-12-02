@@ -61,3 +61,25 @@ def test_settings_writes_the_defaults_or_the_file_to_fill(tmp_path, capsys) -> N
     assert "<CHOOSE:" in target.read_text(encoding="utf-8")
     capsys.readouterr()
     assert main(["settings", "-o", str(target), "--run-folder", str(source)]) == 1
+
+
+@pytest.mark.parametrize("flag", ["--feature-output", "--run-folder"])
+def test_the_feature_output_has_two_names_and_both_are_refused(tmp_path, capsys, flag) -> None:
+    source = feature_output(tmp_path)
+    target = tmp_path / "fill.toml"
+    assert main(["settings", "-o", str(target), flag, str(source)]) == 0
+    assert 'object_set = "Cells"' in target.read_text(encoding="utf-8")
+    capsys.readouterr()
+    both = ["--feature-output", str(source), "--run-folder", str(source)]
+    assert main(["settings", "-o", str(tmp_path / "both.toml"), *both]) == 1
+    refusal = json.loads(capsys.readouterr().err)
+    assert refusal["code"] == "ENTRY_SETTING_INVALID"
+    assert refusal["subjects"] == ["--feature-output"]
+    assert not (tmp_path / "both.toml").exists()
+
+
+def test_the_help_names_feature_output_first(capsys) -> None:
+    with pytest.raises(SystemExit):
+        main(["settings", "--help"])
+    shown = capsys.readouterr().out
+    assert shown.index("--feature-output") < shown.index("--run-folder")

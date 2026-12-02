@@ -298,9 +298,10 @@ def write_settings(
     path: str | os.PathLike, feature_output: str | os.PathLike | None = None
 ) -> Path:
     """Write a settings file to fill (``morphocoverage settings -o FILE``): every setting at its
-    default (ADR 0011); with ``feature_output`` (``--run-folder``), the entry's file: the
-    export's allowed values in each ``"<CHOOSE: ...>"`` placeholder (step 1 runs first). An
-    existing file is refused (``FileExistsError``)."""
+    default (ADR 0011); with ``feature_output`` (``--feature-output``, or its other name
+    ``--run-folder``), the entry's file: the export's allowed values in each
+    ``"<CHOOSE: ...>"`` placeholder (step 1 runs first). An existing file is refused
+    (``FileExistsError``)."""
     if feature_output is None:
         defaults = default_settings()
         text = brick.dumps({k: v for k, v in defaults.items() if k != "settings_version"})
