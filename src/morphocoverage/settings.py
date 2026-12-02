@@ -20,6 +20,12 @@ The sections (ADR 0011, migration row 7):
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
   ``sufficiency_report(..., calibration=...)``.
 
+Every key of ``objective``, ``rare`` and ``calibration`` is off by default (no ``default`` in
+``defaults.toml``): ``objective_config`` gives ``ObjectiveConfig``'s own default objective
+(population) when ``[objective]`` is absent, and the entry then follows the objective the
+declared targets make. The entry uses them as settings like ``common``'s (owner decision of 2
+December 2026): ``Setup``'s ``sampling_objective``, ``rare`` and ``calibration``.
+
 The module checks the structure; ``objective_config`` and ``calibration_settings`` build the
 configuration objects, which check every value (``load_settings`` and ``update_settings`` build
 them too, so a value they refuse is refused when the file is read). Refusals are
@@ -116,9 +122,10 @@ def _built(kind: type, values: Mapping[str, Any], section: str) -> Any:
 
 
 def objective_config(settings: Mapping) -> ObjectiveConfig:
-    """The ``ObjectiveConfig`` of ``settings``: ``[objective]`` (its default when absent), with
-    the ``RareTarget`` of ``[rare]`` when that section sets any value."""
-    objective = dict(settings.get(OBJECTIVE) or default_settings([OBJECTIVE])[OBJECTIVE])
+    """The ``ObjectiveConfig`` of ``settings``: ``[objective]`` (``ObjectiveConfig``'s default
+    objective when absent), with the ``RareTarget`` of ``[rare]`` when that section sets any
+    value."""
+    objective = dict(settings.get(OBJECTIVE) or {})
     rare_values = dict(settings.get(RARE) or {})
     rare = _built(RareTarget, rare_values, RARE) if rare_values else None
     return _built(ObjectiveConfig, {**objective, "rare": rare}, OBJECTIVE)

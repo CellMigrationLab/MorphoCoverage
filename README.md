@@ -52,7 +52,7 @@ morphocoverage run run__morphofeature --settings settings.toml
 morphocoverage run run__morphofeature --settings run__morphofeature__morphocoverage  # the same settings again
 ```
 
-`--feature-output` also has the name every brick gives its input, `--run-folder`; give one of them, not both. From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]` hold `ObjectiveConfig` and `CalibrationSettings` for the library's own calls. A refusal is one JSON object on stderr with its `code` (exit status 1).
+`--feature-output` also has the name every brick gives its input, `--run-folder`; give one of them, not both. From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]`, off unless given, hold the objective a stop must cover (by default the one the declared targets make), the rare target (in place of the preset that `rare_label` makes) and the calibration of the next-field prediction; the entry records each one given and its output depends on it, and the library builds `ObjectiveConfig` and `CalibrationSettings` from them. A refusal is one JSON object on stderr with its `code` (exit status 1).
 
 ## Project boundary
 

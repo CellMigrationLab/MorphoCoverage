@@ -50,6 +50,7 @@ Limits:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -99,6 +100,12 @@ def _check_settings(
         raise TypeError("random_state must be an integer seed")
     check_seed(random_state)
     return sorted({int(count) for count in counts})
+
+
+def check_calibration(novelty: SupportNoveltyEstimator, settings: Any) -> None:
+    """Refuse ``CalibrationSettings`` (``fov_counts``, ``draws``, ``random_state``) that
+    ``calibrate_next_fov_novelty`` would refuse for ``novelty``, before anything is computed."""
+    _check_settings(novelty, settings.fov_counts, settings.draws, settings.random_state)
 
 
 def _draw(
@@ -243,4 +250,4 @@ def pool_calibration(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-__all__ = ["calibrate_next_fov_novelty", "pool_calibration"]
+__all__ = ["calibrate_next_fov_novelty", "check_calibration", "pool_calibration"]

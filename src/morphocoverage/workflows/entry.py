@@ -24,7 +24,10 @@ The steps; every refusal comes before anything is computed or written:
    codes), the experiment description against the FOV table (``read_experiment``), the data
    check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
    ``ENTRY_SETTING_INVALID`` item). The guided session's answers (``workflows.guided.Answers``)
-   are the settings of ``[common]``: the saved answers are the recorded settings.
+   are the settings of ``[common]``: the saved answers are its recorded settings.
+   ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
+   ``sampling_objective``, ``rare`` (in place of the guided preset of ``common.rare_label``) and
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4).
 4. The output (``<parent>/<feature output name>__morphocoverage`` by default,
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
    nothing computed or written; another is never overwritten (``_entry_record``).
@@ -48,7 +51,8 @@ from typing import Any
 from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ..described import read_experiment
-from ..settings import default_settings
+from ..objectives import RareTarget
+from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
 from ._entry_errors import InvalidSetting, entry_setting_invalid
 from ._entry_export import (
     ExportedSet,
@@ -172,14 +176,37 @@ def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet)
     return Answers(loaded_correctly=True, dataset=dataset, **given)
 
 
-def _invalid(error: Exception) -> Exception:
+def _invalid(error: Exception, subject: str = "settings") -> Exception:
     """A value the answers or their ``Setup`` refuse, as one ``ENTRY_SETTING_INVALID`` item."""
     reason = " ".join(str(error).split()).rstrip(".")
-    return entry_setting_invalid([InvalidSetting("settings", reason, SETTINGS_FIX)])
+    return entry_setting_invalid([InvalidSetting(subject, reason, SETTINGS_FIX)])
+
+
+def configured(values: EntrySettings) -> dict[str, Any]:
+    """The ``Setup`` fields ``[objective]``, ``[rare]`` and ``[calibration]`` give, those given
+    only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``) and ``calibration``; a value
+    they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
+    sections = values.as_settings()
+    found: dict[str, Any] = {}
+    if OBJECTIVE in sections:
+        found["sampling_objective"] = sections[OBJECTIVE]["objective"]
+    if RARE in sections:
+        try:
+            found["rare"] = RareTarget(**sections[RARE])
+        except (TypeError, ValueError) as error:
+            raise _invalid(error, RARE) from error
+    try:
+        calibration = calibration_settings(sections)
+    except ValueError as error:  # SettingsError
+        raise _invalid(error, CALIBRATION) from error
+    if calibration is not None:
+        found["calibration"] = calibration
+    return found
 
 
 def prepare(output: FeatureOutput, values: EntrySettings) -> Prepared:
     """Step 3: the set's structure checked and its ``Setup`` made (see the module)."""
+    fields = configured(values)
     exported = read_set(output, values.common("object_set"))
     tables = read_tables(exported)
     description = read_experiment(exported.coverage, tables.fovs)
@@ -198,7 +225,7 @@ def prepare(output: FeatureOutput, values: EntrySettings) -> Prepared:
         message = f"{exported.folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
     try:
-        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1))
+        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
     return Prepared(exported, tables, values, answers, scan, setup)
@@ -322,6 +349,7 @@ __all__ = [
     "SETTINGS_USED",
     "EntryResult",
     "Prepared",
+    "configured",
     "prepare",
     "resolve_settings",
     "run_folder",

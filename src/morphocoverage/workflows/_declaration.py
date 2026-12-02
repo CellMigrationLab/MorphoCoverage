@@ -136,10 +136,18 @@ def _live_decision(setup: Setup) -> str:
     return (
         f"Live decision: {NO_TARGET_WORDS}."
         if not targets
-        else f"Live decision: a stop needs every declared target ({targets}); a rule decides "
+        else f"Live decision: a stop needs {_needed(setup)} ({targets}); a rule decides "
         "only the targets it has evidence about, and a target no rule decides stays "
         "unsupported rather than assumed adequate."
     )
+
+
+def _needed(setup: Setup) -> str:
+    """What a stop needs: every declared target, or the declared objective's targets."""
+    chosen = setup.sampling_objective
+    if chosen is None:
+        return "every declared target"
+    return f"the targets of the declared objective, {chosen.value}"
 
 
 # An embedding-only Setup's normalisation (owner, 2026-10-06).
@@ -581,7 +589,7 @@ def _live_decision_short(setup: Setup) -> str:
     return (
         f"Live decision: {NO_TARGET_WORDS}."
         if not targets
-        else f"Live decision: a stop needs every declared target ({targets}); a target no "
+        else f"Live decision: a stop needs {_needed(setup)} ({targets}); a target no "
         "rule decides stays unsupported, never assumed adequate."
     )
 

@@ -36,12 +36,23 @@
   `save_settings` (TOML, or JSON by suffix), `request_parameters`, `objective_config` and
   `calibration_settings`. Sections: `[common]` (the entry's settings: the object set, the
   guided answers, `n_jobs`), `[objective]` and `[rare]` (`ObjectiveConfig` and its
-  `RareTarget`) and `[calibration]` (`CalibrationSettings`). The ADR 0011 module is vendored
-  byte for byte as `_brick_settings.py` with its own `_brick_settings.PIN`.
+  `RareTarget`) and `[calibration]` (`CalibrationSettings`), each key of the last three off by
+  default (`objective_config` then gives `ObjectiveConfig`'s population). The ADR 0011 module
+  is vendored byte for byte as `_brick_settings.py` with its own `_brick_settings.PIN`.
   `morphocoverage settings -o FILE` writes every default; with `--feature-output
   FEATURE_OUTPUT` (or its other name `--run-folder`, every brick's name for the input; both
-  given is refused, owner decision of 2 December 2026, B7 Q5), the file to fill for the entry, a `"<CHOOSE: ...>"` placeholder listing the allowed values
-  for each required setting.
+  given is refused, owner decision of 2 December 2026, B7 Q5), the file to fill for the entry:
+  a `"<CHOOSE: ...>"` placeholder listing the allowed values for each required setting, and
+  each optional setting named in a comment.
+- **`[objective]`, `[rare]` and `[calibration]` are entry settings** (owner decision of 2
+  December 2026, B7 Q4): declared, settable, recorded and part of the identity, like
+  `[common]`'s. Off unless given; given, they are the new `Setup` fields `sampling_objective`
+  (the objective a stop must cover, in place of the one the declared targets make) and
+  `calibration` (`CalibrationSettings`: the report's next-field prediction checked by
+  shuffling; it needs a definition of new and `fov_counts` of at least its `min_fovs`), and
+  `Setup.rare` (a whole `RareTarget`, in place of the guided preset of `common.rare_label`).
+  A value `Setup` refuses is `ENTRY_SETTING_INVALID`, before anything is computed.
+  `calibration.check_calibration` gives that refusal before the report runs.
 
 ### Changed
 

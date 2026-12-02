@@ -3,8 +3,10 @@
 #
 # [common]: the run of `morphocoverage run <feature_output>` (ADR 0007): the object set, the
 # guided session's answers (workflows.guided.Answers) and the worker processes.
-# [objective] and [rare]: ObjectiveConfig and its RareTarget (sufficiency_report, live sessions).
-# [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...)).
+# [objective] and [rare]: ObjectiveConfig and its RareTarget (sufficiency_report, live sessions;
+# in the entry, Setup.sampling_objective and Setup.rare).
+# [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...); in the entry,
+# Setup.calibration). Each is off by default: the entry uses what [common] declares.
 settings_version = 1
 
 [common.object_set]
@@ -69,9 +71,8 @@ unit = "1"
 help = "Worker processes for the report (-1: every CPU); the results do not depend on it."
 
 [objective.objective]
-default = "population"
 unit = ""
-help = "The sampling objective (SamplingObjective): population, distribution, rare_discovery, ..."
+help = "The objective a stop must cover; off: the declared targets' (SamplingObjective)."
 
 [rare.detection_probability]
 unit = "1"

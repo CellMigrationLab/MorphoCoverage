@@ -151,7 +151,10 @@ def test_the_file_to_fill_then_the_settings_reproduce_the_output(computed, tmp_p
     _refused("ENTRY_SETTING_MISSING", source, tmp_path / "out", settings=path)
     filled = text.replace(text.split("aim = ")[1].split("\n")[0], '"population"')
     filled = filled.replace(filled.split("features = ")[1].split("\n")[0], '["x"]')
-    filled = filled.replace("[objective]", 'readout = "x"\n\n[objective]')
+    filled = filled.replace(
+        'observation_unit = "object"\n', 'observation_unit = "object"\nreadout = "x"\n'
+    )
+    assert "[objective] objective: population | distribution" in filled  # optional, named
     path.write_text(filled, encoding="utf-8")
     again = entry.run_folder(source, result.output, settings=path)
     assert again.reused and again.record["identity"] == result.record["identity"]
@@ -335,24 +338,115 @@ def test_every_problem_of_a_given_setting_is_refused(computed, common, subject) 
     assert subject in error.subjects
 
 
-def test_a_setting_the_entry_does_not_use_is_refused_unless_at_its_default(
-    computed, tmp_path
-) -> None:
-    source = computed[0]
-    default = {**SETTINGS, "objective": {"objective": "population"}}
-    checked = entry.run_folder(source, tmp_path / "new", settings=default, check=True)
-    assert checked.record["settings"]["objective.objective"] == {
-        "value": "population",
-        "source": "given",
-        "equals_default": True,
-        "affects_values": False,
-    }
-    assert checked.record["identity"] == computed[1].record["identity"]  # not identity
-    other = {**SETTINGS, "objective": {"objective": "distribution"}}
-    error = _refused("ENTRY_SETTING_INVALID", source, settings=other, check=True)
-    assert "not used by the entry" in str(error)
-    rare = {**SETTINGS, "rare": {"phenotype": "mitotic"}}
-    _refused("ENTRY_SETTING_INVALID", source, settings=rare, check=True)
+# --- [objective], [rare] and [calibration]: settings like [common]'s (owner, 2 December 2026) ---
+
+CONFIGURED = {
+    "common": {**SETTINGS["common"], "aim": "both", "fingerprint_tolerance": 0.2},
+    "objective": {"objective": "balanced"},
+    "rare": {
+        "detection_probability": 0.9,
+        "min_fov_occurrences": 2,
+        "phenotype": "mitotic",
+        "object_prevalence": 0.05,
+    },
+    "calibration": {"fov_counts": [5], "draws": 3, "random_state": 0},
+}
+
+
+@pytest.fixture(scope="module")
+def configured(computed, tmp_path_factory):
+    """The entry's output with [objective], [rare] and [calibration] given (computed once)."""
+    target = tmp_path_factory.mktemp("configured") / "out"
+    patch = pytest.MonkeyPatch()
+    patch.setattr(entry, "brick_identity", certain_identity)
+    try:
+        return entry.run_folder(computed[0], target, settings=CONFIGURED)
+    finally:
+        patch.undo()
+
+
+def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -> None:
+    settings = configured.record["settings"]
+    for section in ("objective", "rare", "calibration"):
+        for key, value in CONFIGURED[section].items():
+            recorded = settings[f"{section}.{key}"]
+            assert recorded["source"] == "given" and recorded["affects_values"] is True
+            found = recorded["value"]
+            assert (list(found) if isinstance(value, list) else found) == value
+    used = (configured.output / entry.SETTINGS_USED).read_text(encoding="utf-8")
+    assert "[rare]\n" in used and 'objective = "balanced"' in used and "fov_counts = [5]" in used
+
+
+def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) -> None:
+    from morphocoverage import ObjectiveConfig, RareTarget, SamplingObjective
+    from morphocoverage.settings import calibration_settings
+
+    source = entry.open_feature_output(computed[0])
+    prepared = entry.prepare(source, entry.resolve_settings(source, CONFIGURED))
+    setup = prepared.setup
+    assert setup.sampling_objective is SamplingObjective.BALANCED
+    assert setup.rare == RareTarget(**CONFIGURED["rare"])
+    assert setup.calibration == calibration_settings(CONFIGURED)
+    assert setup.objective() == ObjectiveConfig("balanced", rare=setup.rare)
+
+
+def test_the_other_sections_change_the_report(computed, configured) -> None:
+    # E3: the values reach the report (beside the identity): the rare target, the objective
+    # a stop needs, and the calibration's check of the next-field prediction.
+    text = (configured.output / "report_full.txt").read_text(encoding="utf-8")
+    plain = (computed[1].output / "report_full.txt").read_text(encoding="utf-8")
+    for line in (
+        "Rare phenotype: mitotic, present in 5% of objects",
+        "a stop needs the targets of the declared objective, balanced",
+        "Check on this dataset: from 5 random fields",
+    ):
+        assert line in " ".join(text.split()), line
+        assert line not in " ".join(plain.split()), line
+
+
+def test_the_other_sections_rerun_reuse_and_a_changed_value_is_named(configured) -> None:
+    source = configured.record["run_folder"]["path"]
+    again = entry.run_folder(source, configured.output, settings=CONFIGURED, check=True)
+    assert again.reused
+    for section, key, value in (
+        ("objective", "objective", "all"),
+        ("rare", "phenotype", "dividing"),
+        ("calibration", "draws", 4),
+    ):
+        changed = {**CONFIGURED, section: {**CONFIGURED[section], key: value}}
+        error = _refused(
+            "ENTRY_OUTPUT_EXISTS", source, configured.output, settings=changed, check=True
+        )
+        assert f"settings.{section}.{key}" in error.subjects
+
+
+def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) -> None:
+    # population is the objective aim = population makes: given, it is still a setting.
+    given = {**SETTINGS, "objective": {"objective": "population"}}
+    error = _refused("ENTRY_OUTPUT_EXISTS", computed[0], settings=given, check=True)
+    assert "settings.objective.objective" in error.subjects
+
+
+@pytest.mark.parametrize(
+    ("section", "values", "named"),
+    [
+        ("objective", {"objective": "most"}, "objective.objective"),
+        ("objective", {"objective": "rare_discovery"}, "rare component"),  # no rare target
+        ("rare", {"phenotype": "mitotic"}, "rare"),  # not a whole RareTarget
+        ("calibration", {"draws": 3}, "calibration"),
+        ("calibration", {"fov_counts": [5], "draws": 3, "random_state": 0}, "definition of new"),
+    ],
+)
+def test_an_other_section_the_setup_refuses_is_invalid(computed, section, values, named) -> None:
+    settings = {**SETTINGS, section: values}
+    error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+    assert named in str(error)
+
+
+def test_a_calibration_below_the_definitions_minimum_is_refused_before_computing(computed) -> None:
+    settings = {**CONFIGURED, "calibration": {**CONFIGURED["calibration"], "fov_counts": [2]}}
+    error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+    assert "min_fovs" in str(error)
 
 
 # --- E8: the structure checks, before anything is computed -----------------------------------

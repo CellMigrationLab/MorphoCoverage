@@ -49,11 +49,12 @@ def test_the_defaults_file_equals_the_dataclass_fields(section, kind) -> None:
     assert defaults == _field_defaults(kind)
 
 
-def test_the_objective_default_is_objective_configs() -> None:
+def test_the_objective_is_off_by_default_and_then_objective_configs() -> None:
     declared = mcs.declared()["objective"]
     fields = {f.name for f in dataclasses.fields(ObjectiveConfig)} - {"rare"}
     assert set(declared) == fields
-    assert declared["objective"].default == ObjectiveConfig().objective.value
+    assert not declared["objective"].has_default  # the entry: the declared targets' objective
+    assert mcs.objective_config({}) == ObjectiveConfig()
 
 
 def test_load_modify_save_load_gives_the_same_parameters(tmp_path) -> None:

@@ -9,20 +9,21 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``entry_settings.json`` keyed ``<section>.<key>``: ``type``, ``allowed`` (a list, or
   ``{"from_export": <source>}``: ``object_sets``, ``feature_columns`` or ``observation_units``
   of the feature output), ``required`` (``"always"``, ``"never"`` or ``{"when": {"setting":
-  <key>, "nonempty": true}}`` or ``{"when": {"setting": <key>, "in": [...]}}``),
-  ``affects_values`` and, for a setting the entry does not use, ``outside_entry`` (why). The two
-  key sets are equal (``declaration``); no ``default`` is declared, since none of the Spec's
-  closed list applies to MorphoCoverage.
+  <key>, "nonempty": true}}`` or ``{"when": {"setting": <key>, "in": [...]}}``) and
+  ``affects_values``. The two key sets are equal (``declaration``); no ``default`` is declared,
+  since none of the Spec's closed list applies to MorphoCoverage.
 - **The values and their sources** (``resolve``): ``given`` (read with ADR 0011's
   ``set_values``, nothing added), ``record`` (an earlier output's), ``fixed`` (the one allowed
   value from the feature output) or ``execution_default`` (``n_jobs``, an execution setting,
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
-  A setting outside the entry (``[objective]``, ``[rare]``, ``[calibration]``) is accepted only
-  at its default, recorded and not used; any other value is refused, never ignored.
+  ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like ``[common]``'s (owner
+  decision of 2 December 2026, B7 Q4): off unless given, then used (``Setup``'s
+  ``sampling_objective``, ``rare`` and ``calibration``), recorded and part of the identity.
 - **The file to fill** (``template``): ``morphocoverage settings -o FILE --feature-output OUTPUT``:
   every value given or defaulted, a ``"<CHOOSE: ...>"`` placeholder with the allowed values for
-  each setting that is always required, and each conditionally required one as a comment.
+  each setting that is always required, each conditionally required one as a comment, and each
+  optional one, off by default, as a comment naming it.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ PLACEHOLDER = "<CHOOSE:"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
 EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
 TYPES = ("string", "integer", "number", "boolean", "table", "list[string]", "list[integer]")
-_FIELDS = {"type", "allowed", "required", "affects_values", "outside_entry"}
+_FIELDS = {"type", "allowed", "required", "affects_values"}
 _FIX = "Give one of the allowed values."
 Allowed = Callable[[str], tuple | None]
 
@@ -63,8 +64,8 @@ class DeclarationError(ValueError):
 @dataclass(frozen=True)
 class Declared:
     """One declared setting: ``key`` (``<section>.<key>``), its ``type``, static ``allowed``
-    values or ``from_export`` source, ``required``, ``affects_values``, ``outside_entry`` (why
-    the entry does not use it, or None), and ``defaults.toml``'s ``help`` and default."""
+    values or ``from_export`` source, ``required``, ``affects_values``, and ``defaults.toml``'s
+    ``help`` and default."""
 
     key: str
     type: str
@@ -72,7 +73,6 @@ class Declared:
     from_export: str | None
     required: Any
     affects_values: bool
-    outside_entry: str | None
     help: str
     has_default: bool
     default: Any
@@ -98,7 +98,6 @@ def _declared(key: str, entry: Mapping[str, Any], default: brick.Entry) -> Decla
         from_export=source,
         required=entry.get("required", "never"),
         affects_values=entry["affects_values"],
-        outside_entry=entry.get("outside_entry"),
         help=default.help,
         has_default=default.has_default,
         default=default.default,
@@ -202,11 +201,6 @@ def _problem(declared: Declared, value: object, allowed: tuple | None) -> Invali
     if isinstance(value, str) and value.startswith(PLACEHOLDER):
         reason = "still a placeholder; it is not required here"
         return InvalidSetting(key, reason, "Choose a value or remove the line.")
-    if declared.outside_entry is not None and (
-        not declared.has_default or value != declared.default
-    ):
-        reason = f"not used by the entry ({declared.outside_entry})"
-        return InvalidSetting(key, reason, "Remove it from the settings given to the entry.")
     if not _type_ok(declared, value):
         return InvalidSetting(key, f"{value!r} is not of type {declared.type}", _FIX)
     items = value if isinstance(value, list) else [value]
@@ -236,7 +230,7 @@ def _filled(
         return recorded[declared.key], RECORD
     if declared.required != "never" and allowed is not None and len(allowed) == 1:
         return allowed[0], FIXED
-    if not declared.affects_values and declared.outside_entry is None and declared.has_default:
+    if not declared.affects_values and declared.has_default:
         return declared.default, EXECUTION_DEFAULT
     return None
 
@@ -290,6 +284,7 @@ def template(allowed_of: Allowed) -> str:
     ``load_settings`` reads, and ``resolve`` refuses a placeholder left in it."""
     sections: dict[str, dict[str, object]] = {}
     later: list[str] = []
+    optional: list[str] = []
     for key, declared in declaration().items():
         section, name = key.split(".", 1)
         allowed = allowed_values(declared, allowed_of)
@@ -300,13 +295,18 @@ def template(allowed_of: Allowed) -> str:
         elif declared.required == "always":
             value = f"{PLACEHOLDER} {' | '.join(_shown(declared, allowed_of)) or declared.help}>"
         else:
+            choices = " | ".join(_shown(declared, allowed_of)) or declared.help
             if declared.required != "never":
-                choices = " | ".join(_shown(declared, allowed_of)) or declared.help
                 later.append(f'#   {name} = "{PLACEHOLDER} {choices}>"  ({key})')
+            else:
+                optional.append(f"#   [{section}] {name}: {choices}")
             continue
         sections.setdefault(section, {})[name] = value
     text = brick.dumps(sections)
     if later:
         heading = "# Required with some values above: add each that applies under [common]:"
         text += f"\n{heading}\n" + "\n".join(later) + "\n"
+    if optional:
+        heading = "# Optional, off unless given: add a line under its section to set it:"
+        text += f"\n{heading}\n" + "\n".join(optional) + "\n"
     return text
