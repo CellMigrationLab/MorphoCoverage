@@ -27,7 +27,9 @@ The steps; every refusal comes before anything is computed or written:
    are the settings of ``[common]``: the saved answers are its recorded settings.
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``common.rare_label``) and
-   ``calibration`` (owner decision of 2 December 2026, B7 Q4).
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
+   made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
+   setting (``_entry_inventory``, row E5).
 4. The output (``<parent>/<feature output name>__morphocoverage`` by default,
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
    nothing computed or written; another is never overwritten (``_entry_record``).

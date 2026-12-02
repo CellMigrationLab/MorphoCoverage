@@ -200,6 +200,7 @@ def test_every_answer_field_is_a_setting_or_a_fact_of_the_tables() -> None:
 
 
 def test_every_command_line_flag_is_a_path_or_the_settings() -> None:
+    from morphocoverage.workflows._entry_inventory import COMMAND_FLAGS
     from morphocoverage.workflows.cli import parser
 
     commands = parser()._subparsers._group_actions[0].choices
@@ -209,6 +210,59 @@ def test_every_command_line_flag_is_a_path_or_the_settings() -> None:
         "check": {"feature_output", "output", "settings", "set"},
         "settings": {"output", "feature_output", "run_folder"},
     }
+    assert flags == {name: set(found) for name, found in COMMAND_FLAGS.items()}
+
+
+# --- E5: the declaration inventory of the full Setup (owner, 2 December 2026, B7 Q6) ---------
+
+
+def test_every_setup_field_is_in_the_inventory_with_its_kind() -> None:
+    from morphocoverage.workflows import _entry_inventory as inventory
+
+    assert set(inventory.SETUP_FIELDS) == {f.name for f in dataclasses.fields(Setup)}
+    assert {item.kind for item in inventory.SETUP_FIELDS.values()} <= set(inventory.KINDS)
+    for name, item in inventory.SETUP_FIELDS.items():
+        assert bool(item.settings) == (item.kind in (inventory.SETTING, inventory.FROM_SETTINGS))
+        assert item.why, name
+
+
+def test_the_inventory_names_every_declared_setting_and_only_those() -> None:
+    from morphocoverage.workflows import _entry_inventory as inventory
+
+    named = {key for item in inventory.SETUP_FIELDS.values() for key in item.settings}
+    assert named | set(inventory.OTHER_SETTINGS) == set(declaration())
+
+
+def test_a_fixed_field_is_setups_default_in_every_entry_run(computed) -> None:
+    from morphocoverage.workflows import _entry_inventory as inventory
+
+    source = entry.open_feature_output(computed[0])
+    defaults = {f.name: f.default for f in dataclasses.fields(Setup)}
+    fixed = {k: v for k, v in inventory.SETUP_FIELDS.items() if v.fixed}
+    assert fixed and all(item.value == defaults[name] for name, item in fixed.items())
+    for settings in (SETTINGS, CONFIGURED):
+        setup = entry.prepare(source, entry.resolve_settings(source, settings)).setup
+        assert {name: getattr(setup, name) for name in fixed} == {
+            name: item.value for name, item in fixed.items()
+        }
+
+
+@pytest.mark.parametrize(
+    "name",
+    sorted(f.name for f in dataclasses.fields(Setup) if f"common.{f.name}" not in declaration()),
+)
+def test_a_setup_field_that_is_no_common_setting_is_refused_never_ignored(computed, name) -> None:
+    settings = {"common": {**SETTINGS["common"], name: 1}}
+    error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+    assert name in str(error)
+
+
+def test_every_run_folder_parameter_is_in_the_inventory() -> None:
+    import inspect
+
+    from morphocoverage.workflows._entry_inventory import RUN_FOLDER_PARAMETERS
+
+    assert list(inspect.signature(entry.run_folder).parameters) == list(RUN_FOLDER_PARAMETERS)
 
 
 # --- E6: rerun -----------------------------------------------------------------------------

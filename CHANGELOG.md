@@ -53,6 +53,14 @@
   `Setup.rare` (a whole `RareTarget`, in place of the guided preset of `common.rare_label`).
   A value `Setup` refuses is `ENTRY_SETTING_INVALID`, before anything is computed.
   `calibration.check_calibration` gives that refusal before the report runs.
+- **The entry's declaration inventory of the full `Setup`** (row E5; owner decision of 2
+  December 2026, B7 Q6): `workflows/_entry_inventory.py` lists every `Setup` field as a
+  setting, made from settings (the aim's targets, the definition of new), a fact of the export
+  (the FOV key, the feature tables and their tags, the experiment description) or fixed at
+  `Setup`'s default (`normalize`, `rules`, `random_state`, `minimum_detection`, ...), which a
+  settings file cannot set (refused, never ignored); with `run_folder`'s parameters and the
+  command line's flags. Tests pin it against `dataclasses.fields(Setup)`, the declaration and
+  the `Setup` of entry runs.
 
 ### Changed
 

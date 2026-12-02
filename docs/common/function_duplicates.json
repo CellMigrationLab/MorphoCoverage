@@ -217,7 +217,8 @@
     "_control = (OWN, MASTER_RAW, ACROSS)",
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
-    "sampling_unit.populations = ('main', 'group')"
+    "sampling_unit.populations = ('main', 'group')",
+    "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
    "LABEL_COLUMN": [
     "_within_identity = 'label_id'",
