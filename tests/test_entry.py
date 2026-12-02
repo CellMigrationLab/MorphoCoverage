@@ -21,6 +21,7 @@ from _helpers_entry import (
     certain_identity,
     coverage_record,
     feature_output,
+    write_manifest,
     write_record,
 )
 
@@ -241,6 +242,7 @@ def test_a_changed_table_is_another_identity_and_a_moved_one_is_not(computed, tm
     table = pd.read_csv(shape)
     table.loc[0, "x"] += 1.0
     table.to_csv(shape, index=False)
+    write_manifest(moved)  # as MorphoFeature records a run written again
     error = _refused("ENTRY_OUTPUT_EXISTS", moved, result.output, settings=SETTINGS)
     assert f"run_folder.tables.coverage/{SET}/tables/shape.csv" in error.subjects
 
@@ -371,6 +373,7 @@ def _broken(tmp_path: Path, change) -> Path:
     change(export, record)
     if record:
         write_record(export, record)
+    write_manifest(source)  # the change as MorphoFeature would have written it
     return source
 
 
@@ -394,6 +397,66 @@ def test_a_malformed_export_is_refused_with_its_code(tmp_path, change, code) -> 
     source = _broken(tmp_path, change)
     _refused(code, source, settings=SETTINGS)
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+
+
+# --- the export verified against run_manifest.json (owner, 2 December 2026, B7 Q7) -------------
+
+
+def _shape_changed(export: Path) -> None:
+    """One byte of the feature table changed after MorphoFeature wrote it."""
+    shape = export / "tables" / "shape.csv"
+    data = bytearray(shape.read_bytes())
+    data[-2] = ord("7") if data[-2] != ord("7") else ord("8")
+    shape.write_bytes(bytes(data))
+
+
+@pytest.mark.parametrize("name", ["coverage.json", "objects.csv", "fovs.csv", "tables/shape.csv"])
+def test_a_file_changed_after_the_manifest_is_refused_naming_it(tmp_path, name) -> None:
+    source = feature_output(tmp_path)
+    path = source / "coverage" / SET / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    error = _refused(described.EXPORT_MALFORMED, source, settings=SETTINGS)
+    assert f"coverage/{SET}/{name}" in str(error) and "SHA-256" in str(error)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+
+
+def test_one_changed_byte_is_refused_before_any_value_is_read(tmp_path, monkeypatch) -> None:
+    from morphocoverage.workflows import _entry_export
+
+    source = feature_output(tmp_path)
+    _shape_changed(source / "coverage" / SET)
+    read: list[str] = []
+    original = _entry_export.read_table
+
+    def spy(path: str, *args):
+        read.append(path)
+        return original(path, *args)
+
+    monkeypatch.setattr(_entry_export, "read_table", spy)
+    error = _refused(described.EXPORT_MALFORMED, source, settings=SETTINGS, check=True)
+    assert f"coverage/{SET}/tables/shape.csv" in str(error)
+    assert read and not [p for p in read if p.endswith("shape.csv")]
+
+
+@pytest.mark.parametrize("missing", ["entry", "digest", "manifest", "files"])
+def test_a_missing_digest_is_refused_naming_the_file(tmp_path, missing) -> None:
+    source = feature_output(tmp_path)
+    manifest_path = source / "run_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    named = f"coverage/{SET}/fovs.csv"
+    if missing == "entry":
+        del manifest["files"][named]
+    elif missing == "digest":
+        del manifest["files"][named]["sha256"]
+    elif missing == "files":
+        del manifest["files"]
+        named = "run_manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    if missing == "manifest":
+        manifest_path.unlink()
+        named = "run_manifest.json"
+    error = _refused(described.EXPORT_MALFORMED, source, settings=SETTINGS, check=True)
+    assert named in str(error)
 
 
 def test_a_description_that_does_not_fit_the_fov_table_is_refused(tmp_path) -> None:
@@ -427,6 +490,7 @@ def test_a_parquet_export_is_read_like_a_csv_one(computed, tmp_path) -> None:
 def test_several_object_sets_make_the_set_a_required_setting(tmp_path) -> None:
     source = feature_output(tmp_path)
     shutil.copytree(source / "coverage" / SET, source / "coverage" / "Nuclei")
+    write_manifest(source)
     error = _refused("ENTRY_SETTING_MISSING", source, settings=SETTINGS)
     assert "common.object_set (Cells | Nuclei)" in str(error)
     chosen = {"common": {**SETTINGS["common"], "object_set": "Nuclei"}}

@@ -3,15 +3,19 @@
 ``run_folder(feature_output, settings=...)`` is MorphoCoverage's entry, under the name every
 brick's entry has (the one contract; ADR 0007 "MorphoCoverage", owner decision of 19 November
 2026). Its one required path is a **feature output**, not a run folder: MorphoFeature's run
-folder holding its MorphoCoverage export (``_entry_export``). It opens no run folder, reads no
-image and imports neither preprocessing nor normalization: upstream validation is the feature
-brick's, done before, and MorphoCoverage validates its tables' structure and goes on. The
-command line's ``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
+folder holding its MorphoCoverage export (``_entry_export``). It opens no preprocessing run
+folder, reads no image and imports neither preprocessing nor normalization: upstream validation
+is the feature brick's, done before, and MorphoCoverage verifies each file it reads against the
+digests of MorphoFeature's ``run_manifest.json``, validates its tables' structure and goes on.
+The command line's ``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
 
 The steps; every refusal comes before anything is computed or written:
 
 1. The feature output: an export at the path (``DescriptionRefused`` ``EXPORT_MISSING``; a
-   run folder given in its place is refused here).
+   run folder given in its place is refused here) and a readable ``run_manifest.json`` with
+   its files' digests (``EXPORT_MALFORMED``). Each file of the export is verified against its
+   digest before any of its values is read, in this step and the next (``EXPORT_MALFORMED``,
+   naming the file).
 2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else
    ``ENTRY_SETTING_MISSING``, with the allowed values from the export (its object sets, its
    feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;

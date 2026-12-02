@@ -9,9 +9,13 @@
   settings=None)` and the console script `morphocoverage run|check <feature_output>`. The one
   required path is a feature brick's output, MorphoFeature's run folder holding its
   MorphoCoverage export (`coverage/<object set>/coverage.json`, schema 3, with `objects`,
-  `fovs` and the feature tables, CSV or Parquet), never a preprocessing run folder: no run
-  folder, image or run manifest is opened, and no MorphoBricks library is imported or declared
-  (the dependencies are unchanged). Its structure checks are the existing refusals
+  `fovs` and the feature tables, CSV or Parquet), never a preprocessing run folder: no
+  preprocessing run folder or image is opened, and no MorphoBricks library is imported or
+  declared (the dependencies are unchanged). Every file the entry reads is first verified
+  against the SHA-256 that MorphoFeature's `run_manifest.json` records for it (owner decision of
+  2 December 2026, B7 Q7): a changed byte, a file the manifest gives no digest for, or no
+  readable manifest is `coverage_export_malformed`, naming the file, before any of its values
+  is read. Its structure checks are the existing refusals
   (`DescriptionRefused` with its codes, the data check), plus three codes of the same family:
   `coverage_export_missing` (no export at the path, a run folder given in its place included, or
   a table missing), `coverage_export_malformed` and `coverage_tables_refused`. The guided
