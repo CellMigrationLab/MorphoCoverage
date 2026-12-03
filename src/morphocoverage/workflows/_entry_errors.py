@@ -1,0 +1,267 @@
+"""The entry refusals of MorphoBricks-Spec ADR 0007, copied from preprocessing (question 11).
+
+MorphoCoverage pins no MorphoBricks library (owner decision of 19 November 2026; ADR 0007
+"MorphoCoverage"), so the ``ENTRY_*`` refusals it raises for its own settings and output carry
+the code and the exact text of morphobricks-preprocessing's constructors
+(``morphobricks_preprocessing.entry_errors``, at the v0.10.0 wave), copied here.
+``tests/test_entry_conformance.py`` compares every text with preprocessing's constructor for
+the same arguments when preprocessing is installed in the test environment, never at run time.
+Change a text only in preprocessing, then copy it again.
+
+Each constructor returns an ``EntryError``: a ``ValueError`` with ``code``, ``message`` (its
+``str()``), ``fix`` and ``subjects``, the four keys of the one JSON object the command line writes
+on stderr when it refuses (``EntryError.as_json``). The texts are ADR 0007's with its revision
+R2's mapping: a "choice" is a "setting", given with a settings file (``settings=``,
+``--settings FILE``) or ``--set <section>.<key>=<value>``; ``morphocoverage settings -o FILE
+--run-folder FEATURE_OUTPUT`` writes a file to fill. The constructors' text names ``--run-folder
+RUN``: the option keeps the name of the one contract (the feature output is MorphoCoverage's run
+folder, ADR 0007 "MorphoCoverage").
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+SETTING_MISSING = "ENTRY_SETTING_MISSING"
+SETTING_INVALID = "ENTRY_SETTING_INVALID"
+OUTPUT_PLACE = "ENTRY_OUTPUT_PLACE"
+OUTPUT_EXISTS = "ENTRY_OUTPUT_EXISTS"
+OUTPUT_INCOMPLETE = "ENTRY_OUTPUT_INCOMPLETE"
+IDENTITY_UNCERTAIN = "ENTRY_IDENTITY_UNCERTAIN"
+ENTRY_CODES = (
+    SETTING_MISSING,
+    SETTING_INVALID,
+    OUTPUT_PLACE,
+    OUTPUT_EXISTS,
+    OUTPUT_INCOMPLETE,
+    IDENTITY_UNCERTAIN,
+)
+"""Every code of the family, in the order of ADR 0007's table."""
+
+UNCERTAIN_CODE = "code"
+"""ADR 0007 ``ENTRY_IDENTITY_UNCERTAIN`` cases (a)-(c): the installed code."""
+UNCERTAIN_RECORD = "record"
+"""Case (d): a record of an unknown entry version, or whose own identity is uncertain."""
+UNCERTAIN_MOVED = "moved"
+"""Case (e): a moved experiment or masks folder whose content was not verified."""
+_UNCERTAIN_CASES = (UNCERTAIN_CODE, UNCERTAIN_RECORD, UNCERTAIN_MOVED)
+_NOTHING = "Nothing was read or written."
+
+
+class EntryError(ValueError):
+    """A brick's entry refused: the ADR 0007 code, its message, the fix and what it is about.
+
+    Build one with the constructor of its code, never directly, so its text is the ADR's.
+
+    Attributes
+    ----------
+    code
+        One of :data:`ENTRY_CODES`.
+    message
+        The full text (also ``str()``), starting with ``"<code>: "``.
+    fix
+        What to do, as the message ends with it.
+    subjects
+        What the refusal names (setting keys, the output folder, the differing fields), in
+        order. A caller adds its own (MorphoFeature: the provider) with :meth:`with_subjects`,
+        never by rewording the message.
+    """
+
+    def __init__(self, code: str, message: str, fix: str, subjects: Sequence[str] = ()) -> None:
+        if code not in ENTRY_CODES:
+            raise ValueError(f"{code!r} is not an ENTRY_* code")
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.fix = fix
+        self.subjects = tuple(subjects)
+
+    def __reduce__(self) -> tuple:
+        """Pickle with every field, so a worker can raise it to its parent."""
+        return (type(self), (self.code, self.message, self.fix, self.subjects))
+
+    def as_json(self) -> dict[str, object]:
+        """Return the one JSON object a command line writes on stderr when it refuses."""
+        return {
+            "code": self.code,
+            "message": self.message,
+            "fix": self.fix,
+            "subjects": list(self.subjects),
+        }
+
+    def with_subjects(self, *subjects: str) -> EntryError:
+        """Return the same refusal with ``subjects`` added after its own; the text unchanged."""
+        return EntryError(self.code, self.message, self.fix, (*self.subjects, *subjects))
+
+
+@dataclass(frozen=True)
+class MissingSetting:
+    """One setting a run needs and nobody gave: its key, allowed values and help.
+
+    Attributes
+    ----------
+    key
+        ``<section>.<name>``.
+    allowed
+        The allowed values as the message shows them (from the folder or the declaration);
+        empty when any value of the type is allowed.
+    help
+        The declaration's one sentence.
+    """
+
+    key: str
+    allowed: tuple[str, ...] = ()
+    help: str = ""
+
+    def shown(self) -> str:
+        """Return ``key (allowed)``, or ``key (help)`` without a list of values."""
+        detail = " | ".join(self.allowed) if self.allowed else self.help
+        return f"{self.key} ({detail})" if detail else self.key
+
+
+def entry_setting_missing(brick: str, missing: Sequence[MissingSetting]) -> EntryError:
+    """Return ``ENTRY_SETTING_MISSING``: every required setting that no file gives, at once.
+
+    A setting is missing when no settings file, earlier output, Spec default, notebook device or
+    single allowed value gives it, ``defaults.toml`` notwithstanding (ADR 0007 R2), or when the
+    file still holds a ``"<CHOOSE: ...>"`` placeholder.
+    """
+    if not missing:
+        raise ValueError("ENTRY_SETTING_MISSING names at least one setting")
+    fix = (
+        "Give each once (settings=, --settings FILE, or --set <section>.<key>=<value>; "
+        f"{brick} settings -o FILE --run-folder RUN writes one to fill)."
+    )
+    listed = "; ".join(item.shown() for item in missing)
+    return EntryError(
+        SETTING_MISSING,
+        f"{SETTING_MISSING}: {brick} needs {len(missing)} setting(s) that have no default: "
+        f"{listed}. {fix} {_NOTHING}",
+        fix,
+        tuple(item.key for item in missing),
+    )
+
+
+@dataclass(frozen=True)
+class InvalidSetting:
+    """One problem of a given setting: its key, why, and what to do.
+
+    Build a recorded fact's with :func:`recorded_fact`.
+    """
+
+    key: str
+    reason: str
+    fix: str
+
+    def line(self) -> str:
+        """Return the problem's line of ``ENTRY_SETTING_INVALID``."""
+        return f"{SETTING_INVALID}: {self.key}: {self.reason}. {self.fix}"
+
+
+def recorded_fact(key: str, where: str) -> InvalidSetting:
+    """Return the problem of a fact the run records (a channel index, ...) given as a setting."""
+    return InvalidSetting(
+        key,
+        f"{key} is read from the run folder ({where}); it is not a setting",
+        "Change it in preprocessing and run it again.",
+    )
+
+
+def entry_setting_invalid(problems: Sequence[InvalidSetting]) -> EntryError:
+    """Return ``ENTRY_SETTING_INVALID``: one line per problem, every problem at once.
+
+    An unknown name, a value outside the allowed set or of the wrong type, a fact the run
+    records, a setting not applicable to this folder, or a structure refusal of the settings
+    file (ADR 0011 ``SettingsError``, its message as the reason).
+    """
+    if not problems:
+        raise ValueError("ENTRY_SETTING_INVALID names at least one problem")
+    fixes = " ".join(dict.fromkeys(problem.fix for problem in problems))
+    return EntryError(
+        SETTING_INVALID,
+        "\n".join(problem.line() for problem in problems),
+        fixes,
+        tuple(dict.fromkeys(problem.key for problem in problems)),
+    )
+
+
+def entry_output_place(output: str | Path, what: str, path: str | Path) -> EntryError:
+    """Return ``ENTRY_OUTPUT_PLACE``: the output is inside ``what`` (a run, experiment, ...).
+
+    ``what`` names the place: ``"the run folder"``, ``"the experiment folder"``, ``"the masks
+    folder"``, ``"another entry output"`` or ``"a file"`` (the output path is a file).
+    """
+    fix = "Give another --output."
+    return EntryError(
+        OUTPUT_PLACE,
+        f"{OUTPUT_PLACE}: {output} is inside {what} ({path}); an output is written next to the "
+        f"run folder. {fix}",
+        fix,
+        (str(output), str(path)),
+    )
+
+
+def entry_output_exists(output: str | Path, brick: str, differences: Sequence[str]) -> EntryError:
+    """Return ``ENTRY_OUTPUT_EXISTS``: a complete output of another identity, each field named."""
+    if not differences:
+        raise ValueError("ENTRY_OUTPUT_EXISTS names at least one difference")
+    fix = "Give another --output, or remove that folder yourself; an output is never overwritten."
+    return EntryError(
+        OUTPUT_EXISTS,
+        f"{OUTPUT_EXISTS}: {output} already holds a {brick} output computed with other inputs: "
+        f"{', '.join(differences)}. {fix}",
+        fix,
+        (str(output), *differences),
+    )
+
+
+def entry_output_incomplete(output: str | Path, brick: str, reason: str) -> EntryError:
+    """Return ``ENTRY_OUTPUT_INCOMPLETE``: no readable record, a file that differs, an extra one."""
+    fix = "Remove it yourself or give another --output; it is never overwritten or reused."
+    return EntryError(
+        OUTPUT_INCOMPLETE,
+        f"{OUTPUT_INCOMPLETE}: {output} is not a complete {brick} output ({reason}). {fix}",
+        fix,
+        (str(output),),
+    )
+
+
+def entry_identity_uncertain(
+    output: str | Path, reason: str, case: str, brick: str = "the brick"
+) -> EntryError:
+    """Return ``ENTRY_IDENTITY_UNCERTAIN``: the output cannot be compared with this run.
+
+    Parameters
+    ----------
+    output
+        The existing output.
+    reason
+        Why (for example ``"editable install of cellpatcher"``).
+    case
+        :data:`UNCERTAIN_CODE` (ADR cases (a)-(c)), :data:`UNCERTAIN_RECORD` ((d)) or
+        :data:`UNCERTAIN_MOVED` ((e)); it chooses the fix.
+    brick
+        The brick's distribution name, for case (a)-(c)'s fix.
+    """
+    if case not in _UNCERTAIN_CASES:
+        raise ValueError(f"{case!r} is not one of {_UNCERTAIN_CASES}")
+    fix = {
+        UNCERTAIN_CODE: (
+            f"Install a released {brick} (not editable, its files as its RECORD lists them), "
+            "or give another --output."
+        ),
+        UNCERTAIN_RECORD: "Give another --output.",
+        UNCERTAIN_MOVED: (
+            "Open the run folder with the experiment and masks folders at the location the "
+            "output records, or give another --output."
+        ),
+    }[case]
+    return EntryError(
+        IDENTITY_UNCERTAIN,
+        f"{IDENTITY_UNCERTAIN}: the output {output} cannot be compared with this run ({reason}), "
+        f"so it is neither reused nor overwritten. {fix}",
+        fix,
+        (str(output),),
+    )

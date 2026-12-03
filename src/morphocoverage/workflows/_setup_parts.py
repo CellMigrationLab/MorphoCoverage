@@ -18,10 +18,13 @@ from .._checks import check_seed, is_integer, is_number
 from .._control import comparison_label
 from .._parallel import check_n_jobs
 from .._repeat_alias import refuse_repeat_alias
+from ..calibration import check_calibration
+from ..evidence import Component
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..objectives import ObjectiveConfig, SamplingObjective
+from ..objectives import REQUIRED_COMPONENTS, ObjectiveConfig, SamplingObjective
 from ..statistics import SCALES
 from ..strategies import SupportNoveltyEstimator
+from ..sufficiency import CalibrationSettings
 from ..transforms import RobustStandardize, Standardize
 
 if TYPE_CHECKING:
@@ -265,8 +268,13 @@ def setup_objective(setup: Setup) -> ObjectiveConfig:
     component (``no_target``: nothing decides a stop). The live decision and every replay
     run under it, so a rule that has no evidence about a declared target cannot alone say
     stop, and a target no rule decides stays ``unsupported`` in the decision view rather
-    than being assumed adequate.
+    than being assumed adequate. A declared ``sampling_objective`` is the objective in its
+    place, its rare component ``rare``.
     """
+    if setup.sampling_objective is not None:
+        chosen = SamplingObjective(setup.sampling_objective)
+        rare = setup.rare if Component.RARE in REQUIRED_COMPONENTS[chosen] else None
+        return ObjectiveConfig(chosen, rare=rare)
     if not setup.mean_target:  # no mean: the fingerprint and the rare phenotype only
         if setup.rare is None and not setup.fingerprint:
             # No target at all: no component, nothing decides a stop (audit 10, owner,
@@ -286,12 +294,42 @@ def setup_objective(setup: Setup) -> ObjectiveConfig:
     return ObjectiveConfig(SamplingObjective.POPULATION)
 
 
+def check_objective_and_calibration(setup: Setup) -> None:
+    """Store ``sampling_objective`` as a ``SamplingObjective`` and refuse one that is not, or
+    whose rare component has no ``rare`` target; refuse ``calibration`` that is not
+    ``CalibrationSettings``, or without ``novelty`` to check."""
+    if setup.sampling_objective is not None:
+        try:
+            chosen = SamplingObjective(setup.sampling_objective)
+        except ValueError:
+            allowed = [o.value for o in SamplingObjective]
+            raise ValueError(
+                f"sampling_objective {setup.sampling_objective!r} is not one of {allowed}"
+            ) from None
+        object.__setattr__(setup, "sampling_objective", chosen)
+        if Component.RARE in REQUIRED_COMPONENTS[chosen] and setup.rare is None:
+            raise ValueError(
+                f"sampling_objective {chosen.value!r} has a rare component: declare rare too"
+            )
+    if setup.calibration is None:
+        return
+    if not isinstance(setup.calibration, CalibrationSettings):
+        raise TypeError("calibration must be CalibrationSettings")
+    if setup.novelty is None:
+        raise ValueError(
+            "calibration checks the next-field prediction, which needs a definition of new: "
+            "declare novelty (or features with a fingerprint or a positive control)"
+        )
+    check_calibration(setup.novelty, setup.calibration)
+
+
 __all__ = [
     "MANY_NOVELTY_FEATURES",
     "PositiveControl",
     "check_embedding_only",
     "check_experiment",
     "check_few_fovs",
+    "check_objective_and_calibration",
     "check_positive",
     "check_presets",
     "check_scales",

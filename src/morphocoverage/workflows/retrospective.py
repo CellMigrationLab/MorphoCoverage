@@ -241,6 +241,8 @@ def _sufficiency(
         novelty=combined if novelty is not None else None,
         novelty_target=novelty_target,
         few_fovs=setup.resolved_few_fovs if novelty is not None else None,
+        # Setup refuses a calibration without novelty: the prediction it checks.
+        calibration=setup.calibration if novelty is not None else None,
         acquisition_order_col=setup.acquisition_order_col,
         # "New" is judged on the declared features only, as in the controls and the
         # inspection; the rules read the readout.

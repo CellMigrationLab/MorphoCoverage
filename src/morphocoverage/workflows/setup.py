@@ -40,7 +40,7 @@ from ..metadata import (
     resolve_fov_col,
 )
 from ..normalize import normalize_to_control, normalize_to_own
-from ..objectives import ObjectiveConfig, RareTarget
+from ..objectives import ObjectiveConfig, RareTarget, SamplingObjective
 from ..outcomes import RareStateDetected, RelativeMeanError
 from ..retrospective.criteria import OutcomeCriterion
 from ..retrospective.hierarchy import SamplingHierarchy
@@ -48,6 +48,7 @@ from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit, unit_words
 from ..strategies import ScalarPrecisionStrategy, SupportNoveltyEstimator, SupportNoveltyStrategy
 from ..strategies.base import SamplingStrategy
 from ..strategies.support_novelty import UPPER_QUANTITY
+from ..sufficiency import CalibrationSettings
 from ._contrasts import (
     check_controls,
     compares,
@@ -75,6 +76,7 @@ from ._setup_parts import (
     check_embedding_only,
     check_experiment,
     check_few_fovs,
+    check_objective_and_calibration,
     check_positive,
     check_presets,
     check_scales,
@@ -203,6 +205,13 @@ class Setup:
       integer, a computational setting, not a scientific one.
     - ``n_jobs``: worker processes for the analyses that can use them (``-1``: every CPU); results
       are identical for every value.
+    - ``sampling_objective``: the objective a stop must cover (a ``SamplingObjective`` or its
+      value), in place of the one the declared targets make (``objective()``); its rare
+      component is ``rare``, required when it has one. ``None`` (the default): the declared
+      targets' objective. The live session's ``objective=`` narrows it in the same way.
+    - ``calibration``: ``CalibrationSettings`` to check the report's next-field prediction by
+      shuffling (``sufficiency_report(..., calibration=...)``); it needs ``novelty``. ``None``
+      (the default): not checked.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
@@ -244,6 +253,8 @@ class Setup:
     experiment: str | Mapping[Any, Any] | None = None
     described: ControlSource | None = field(default=None, compare=False)
     targets: Mapping[Any, str] | None = None
+    sampling_objective: SamplingObjective | str | None = None
+    calibration: CalibrationSettings | None = None
 
     def __post_init__(self) -> None:
         normalise_sequences(self)
@@ -279,6 +290,7 @@ class Setup:
         check_scales(self)
         check_experiment(self)
         check_declared_columns(self)
+        check_objective_and_calibration(self)
 
     def scale_of(self, feature: str | None) -> str | None:
         """The declared scale of ``feature`` (``scales``), ``None`` for the automatic rule."""

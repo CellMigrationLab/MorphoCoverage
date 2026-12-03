@@ -1,6 +1,74 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (3 December 2026; the MorphoBricks v0.10.0 release)
+
+### Added
+
+- **The entry on a feature output (MorphoBricks-Spec ADR 0007 J2 and E8; owner decision of 19
+  November 2026).** `morphocoverage.run_folder(feature_output, output=None, *, check=False,
+  settings=None)` and the console script `morphocoverage run|check <feature_output>`. The one
+  required path is a feature brick's output, MorphoFeature's run folder holding its
+  MorphoCoverage export (`coverage/<object set>/coverage.json`, schema 3, with `objects`,
+  `fovs` and the feature tables, CSV or Parquet), never a preprocessing run folder: no
+  preprocessing run folder or image is opened, and no MorphoBricks library is imported or
+  declared (the dependencies are unchanged). Every file the entry reads is first verified
+  against the SHA-256 that MorphoFeature's `run_manifest.json` records for it (owner decision of
+  2 December 2026, B7 Q7): a changed byte, a file the manifest gives no digest for, or no
+  readable manifest is `coverage_export_malformed`, naming the file, before any of its values
+  is read. Its structure checks are the existing refusals
+  (`DescriptionRefused` with its codes, the data check), plus three codes of the same family:
+  `coverage_export_missing` (no export at the path, a run folder given in its place included, or
+  a table missing), `coverage_export_malformed` and `coverage_tables_refused`. The guided
+  session's answers are the settings of `[common]`; the run writes the guided report (the page,
+  its figures, the short and full text, the scan, the saved answers) with `settings_used.toml`
+  and, last, `morphobricks_entry.json` into `<feature output name>__morphocoverage` next to the
+  input, published by one exclusive rename. A rerun with the same tables, code and settings is
+  reused, nothing written; any other identity is refused (`ENTRY_OUTPUT_EXISTS`, naming the
+  field), an output not as its record lists it is `ENTRY_OUTPUT_INCOMPLETE`, and an uncertain
+  code identity (an editable install, a source tree) is never reused
+  (`ENTRY_IDENTITY_UNCERTAIN`). The `ENTRY_*` texts are copied from preprocessing's
+  constructors (question 11) and tested against them, and the record against preprocessing's
+  checker, in the test environment only. The record and the reuse rule are implemented here,
+  with the same schema and identity rule as preprocessing's, since MorphoCoverage pins no
+  MorphoBricks package.
+- **Settings as one file (MorphoBricks-Spec ADR 0011, migration row 7).** `defaults.toml`
+  (package data) and `morphocoverage.settings`: `load_settings`, `update_settings`,
+  `save_settings` (TOML, or JSON by suffix), `request_parameters`, `objective_config` and
+  `calibration_settings`. Sections: `[common]` (the entry's settings: the object set, the
+  guided answers, `n_jobs`), `[objective]` and `[rare]` (`ObjectiveConfig` and its
+  `RareTarget`) and `[calibration]` (`CalibrationSettings`), each key of the last three off by
+  default (`objective_config` then gives `ObjectiveConfig`'s population). The ADR 0011 module
+  is vendored byte for byte as `_brick_settings.py` with its own `_brick_settings.PIN`.
+  `morphocoverage settings -o FILE` writes every default; with `--feature-output
+  FEATURE_OUTPUT` (or its other name `--run-folder`, every brick's name for the input; both
+  given is refused, owner decision of 2 December 2026, B7 Q5), the file to fill for the entry:
+  a `"<CHOOSE: ...>"` placeholder listing the allowed values for each required setting, and
+  each optional setting named in a comment.
+- **`[objective]`, `[rare]` and `[calibration]` are entry settings** (owner decision of 2
+  December 2026, B7 Q4): declared, settable, recorded and part of the identity, like
+  `[common]`'s. Off unless given; given, they are the new `Setup` fields `sampling_objective`
+  (the objective a stop must cover, in place of the one the declared targets make) and
+  `calibration` (`CalibrationSettings`: the report's next-field prediction checked by
+  shuffling; it needs a definition of new and `fov_counts` of at least its `min_fovs`), and
+  `Setup.rare` (a whole `RareTarget`, in place of the guided preset of `common.rare_label`).
+  A value `Setup` refuses is `ENTRY_SETTING_INVALID`, before anything is computed.
+  `calibration.check_calibration` gives that refusal before the report runs.
+- **The entry's declaration inventory of the full `Setup`** (row E5; owner decision of 2
+  December 2026, B7 Q6): `workflows/_entry_inventory.py` lists every `Setup` field as a
+  setting, made from settings (the aim's targets, the definition of new), a fact of the export
+  (the FOV key, the feature tables and their tags, the experiment description) or fixed at
+  `Setup`'s default (`normalize`, `rules`, `random_state`, `minimum_detection`, ...), which a
+  settings file cannot set (refused, never ignored); with `run_folder`'s parameters and the
+  command line's flags. Tests pin it against `dataclasses.fields(Setup)`, the declaration and
+  the `Setup` of entry runs.
+
+### Changed
+
+- **Version 0.2.0** (the wave's next minor for every brick). `morphocoverage.__all__` gains
+  `run_folder`, loaded on first use, so `import morphocoverage` still loads no plotting
+  library. AGENTS.md section 3 no longer says the package has no command line of its own: ADR
+  0007 J2 asks for the `morphocoverage` console script (`python -m morphocoverage.workflows`,
+  the guided session, is unchanged).
 
 ### Fixed
 

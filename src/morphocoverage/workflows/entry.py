@@ -1,0 +1,359 @@
+"""MorphoCoverage on a feature output: the entry of MorphoBricks-Spec ADR 0007 (J2, E8, R2).
+
+``run_folder(feature_output, settings=...)`` is MorphoCoverage's entry, under the name every
+brick's entry has (the one contract; ADR 0007 "MorphoCoverage", owner decision of 19 November
+2026). Its one required path is a **feature output**, not a run folder: MorphoFeature's run
+folder holding its MorphoCoverage export (``_entry_export``). It opens no preprocessing run
+folder, reads no image and imports neither preprocessing nor normalization: upstream validation
+is the feature brick's, done before, and MorphoCoverage verifies each file it reads against the
+digests of MorphoFeature's ``run_manifest.json``, validates its tables' structure and goes on.
+The command line's ``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
+
+The steps; every refusal comes before anything is computed or written:
+
+1. The feature output: an export at the path (``DescriptionRefused`` ``EXPORT_MISSING``; a
+   run folder given in its place is refused here) and a readable ``run_manifest.json`` with
+   its files' digests (``EXPORT_MALFORMED``). Each file of the export is verified against its
+   digest before any of its values is read, in this step and the next (``EXPORT_MALFORMED``,
+   naming the file).
+2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else
+   ``ENTRY_SETTING_MISSING``, with the allowed values from the export (its object sets, its
+   feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;
+   ``common.n_jobs``, an execution setting, keeps its default when not given.
+3. The set's structure: its ``coverage.json`` and tables (``DescriptionRefused`` with its
+   codes), the experiment description against the FOV table (``read_experiment``), the data
+   check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
+   ``ENTRY_SETTING_INVALID`` item). The guided session's answers (``workflows.guided.Answers``)
+   are the settings of ``[common]``: the saved answers are its recorded settings.
+   ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
+   ``sampling_objective``, ``rare`` (in place of the guided preset of ``common.rare_label``) and
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
+   made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
+   setting (``_entry_inventory``, row E5).
+4. The output (``<parent>/<feature output name>__morphocoverage`` by default,
+   ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
+   nothing computed or written; another is never overwritten (``_entry_record``).
+5. The report of the guided session (``report``, its text and page, the scan and the saved
+   answers) into a staging folder beside the output, with ``settings_used.toml`` and, last,
+   ``morphobricks_entry.json``; then one exclusive rename publishes it (``_entry_publish``).
+
+``check=True`` stops after step 4. Results of two acquisitions are never assembled: one entry
+run reads one exported set, and every result records its acquisition (``_acquisition``).
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .. import _brick_settings as brick
+from .._described_shape import TABLES_REFUSED, DescriptionRefused
+from ..described import read_experiment
+from ..objectives import RareTarget
+from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
+from ._entry_errors import InvalidSetting, entry_setting_invalid
+from ._entry_export import (
+    ExportedSet,
+    ExportTables,
+    FeatureOutput,
+    open_feature_output,
+    read_set,
+    read_tables,
+)
+from ._entry_identity import brick_identity, thread_setting
+from ._entry_publish import check_output_place, default_output, publish, staging_folder
+from ._entry_record import (
+    ENTRY_FILENAME,
+    EntryResult,
+    build_record,
+    check_entry_record,
+    output_files,
+    recorded_settings,
+    reuse_or_refuse,
+    write_entry_record,
+)
+from ._entry_settings import EntrySettings, given_values, resolve, template
+from ._guided_tables import entries, tagged
+from .guided import ANSWERS_FILE, Answers, save_answers, table_checksum
+from .scan import DesignScan, scan_design
+from .setup import Setup
+
+BRICK_ID = "morphocoverage"
+DISTRIBUTION = "morphocoverage"
+SETTINGS_USED = "settings_used.toml"
+SCAN_FILE = "scan.txt"
+SETTINGS_FIX = "Correct the settings file."
+# The answers' fields the settings of [common] give (the others are facts of the tables).
+ANSWER_SETTINGS = (
+    "control",
+    "aim",
+    "features",
+    "readout",
+    "observation_unit",
+    "fingerprint_tolerance",
+    "positive",
+    "control_parents",
+    "master_control",
+    "rare_label",
+    "scales",
+    "experiment",
+    "targets",
+)
+# The answers' fields that are not settings: the dataset they were given for and the file's own.
+ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """What step 3 found: the set, its tables, the settings, the answers, scan and ``Setup``."""
+
+    exported: ExportedSet
+    tables: ExportTables
+    values: EntrySettings
+    answers: Answers
+    scan: DesignScan
+    setup: Setup
+
+
+def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:
+    """``(settings to read, recorded settings)``: an earlier entry output (a folder holding
+    ``morphobricks_entry.json``) gives its record's settings; a file or mapping is read."""
+    if settings is None or isinstance(settings, Mapping):
+        return settings, None
+    path = Path(settings)
+    if path.is_dir():
+        return None, recorded_settings(check_entry_record(path / ENTRY_FILENAME))
+    return path, None
+
+
+def _allowed_of(output: FeatureOutput, chosen: object) -> Any:
+    """The allowed values from the export, by source; the set's own only once it is known."""
+    exported = read_set(output, chosen) if chosen in output.sets else None
+
+    def allowed(source: str) -> tuple | None:
+        if source == "object_sets":
+            return output.sets
+        if exported is None:
+            return None
+        if source == "feature_columns":
+            return exported.feature_columns
+        unit = exported.observation_unit
+        return None if unit is None else (unit,)
+
+    return allowed
+
+
+def resolve_settings(
+    output: FeatureOutput, settings: str | os.PathLike | Mapping | None
+) -> EntrySettings:
+    """Step 2: the settings of a run on ``output`` (see the module), or refused."""
+    source, recorded = _given(settings)
+    given, problems = given_values(source)
+    key = f"{brick.COMMON}.object_set"
+    chosen = given.get(key, (recorded or {}).get(key))
+    if chosen is None and len(output.sets) == 1:
+        chosen = output.sets[0]
+    return resolve(given, problems, _allowed_of(output, chosen), recorded)
+
+
+def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet) -> Answers:
+    """The guided session's answers these settings give, for these tables."""
+    dataset = {
+        "objects": f"{exported.object_set}/objects",
+        "fovs": f"{exported.object_set}/fovs",
+        "rows": len(tables.objects),
+        "checksum": table_checksum(tables.objects),
+        "fovs_checksum": table_checksum(tables.fovs),
+        "feature_tables": entries(tables.tables, tables.objects),
+    }
+    block = exported.coverage.experiment
+    if block is not None:
+        dataset["description"] = block.description_sha256
+    given = {name: values.common(name) for name in ANSWER_SETTINGS}
+    given["features"] = list(given["features"] or [])
+    return Answers(loaded_correctly=True, dataset=dataset, **given)
+
+
+def _invalid(error: Exception, subject: str = "settings") -> Exception:
+    """A value the answers or their ``Setup`` refuse, as one ``ENTRY_SETTING_INVALID`` item."""
+    reason = " ".join(str(error).split()).rstrip(".")
+    return entry_setting_invalid([InvalidSetting(subject, reason, SETTINGS_FIX)])
+
+
+def configured(values: EntrySettings) -> dict[str, Any]:
+    """The ``Setup`` fields ``[objective]``, ``[rare]`` and ``[calibration]`` give, those given
+    only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``) and ``calibration``; a value
+    they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
+    sections = values.as_settings()
+    found: dict[str, Any] = {}
+    if OBJECTIVE in sections:
+        found["sampling_objective"] = sections[OBJECTIVE]["objective"]
+    if RARE in sections:
+        try:
+            found["rare"] = RareTarget(**sections[RARE])
+        except (TypeError, ValueError) as error:
+            raise _invalid(error, RARE) from error
+    try:
+        calibration = calibration_settings(sections)
+    except ValueError as error:  # SettingsError
+        raise _invalid(error, CALIBRATION) from error
+    if calibration is not None:
+        found["calibration"] = calibration
+    return found
+
+
+def prepare(output: FeatureOutput, values: EntrySettings) -> Prepared:
+    """Step 3: the set's structure checked and its ``Setup`` made (see the module)."""
+    fields = configured(values)
+    exported = read_set(output, values.common("object_set"))
+    tables = read_tables(exported)
+    description = read_experiment(exported.coverage, tables.fovs)
+    try:
+        answers = _answers(values, tables, exported)
+    except (TypeError, ValueError) as error:
+        raise _invalid(error) from error
+    scan = scan_design(
+        tables.objects,
+        tables.fovs,
+        observation_unit=answers.observation_unit,
+        feature_tables=tagged(tables.tables) or None,
+        description=description,
+    )
+    if not scan.data_check.ok:
+        message = f"{exported.folder}: {scan.data_check.summary(detail='full')}"
+        raise DescriptionRefused(TABLES_REFUSED, message)
+    try:
+        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
+    except (TypeError, ValueError) as error:
+        raise _invalid(error) from error
+    return Prepared(exported, tables, values, answers, scan, setup)
+
+
+def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]:
+    """The run record of this call (``outputs`` empty before anything is computed)."""
+    exported = prepared.exported
+    return build_record(
+        brick=brick_identity(DISTRIBUTION, BRICK_ID),
+        feature_output={
+            "path": str(exported.output.path),
+            "object_set": exported.object_set,
+            "tables": dict(prepared.tables.digests),
+            "plane_histograms": {},
+        },
+        source={"feature_output_identity": exported.output.identity},
+        settings=prepared.values.record(),
+        outputs=outputs,
+        execution={"n_jobs": prepared.setup.n_jobs, "threads": thread_setting()},
+    )
+
+
+def run_folder(
+    feature_output: str | os.PathLike,
+    output: str | os.PathLike | None = None,
+    *,
+    check: bool = False,
+    settings: str | os.PathLike | Mapping | None = None,
+) -> EntryResult:
+    """Report on a feature output with these settings, or reuse an equal output (ADR 0007).
+
+    ``feature_output`` is a feature brick's output (MorphoFeature's run folder with its
+    MorphoCoverage export), the only required path. ``output`` is where the output goes, by
+    default ``<parent>/<feature output name>__morphocoverage``. ``check=True`` makes every check
+    and refusal and computes and writes nothing. ``settings`` is a settings file (TOML, or JSON
+    by suffix), an ADR 0011 mapping (``{"common": {...}}``) or an earlier entry output, whose
+    recorded settings are taken again.
+
+    Returns the ``EntryResult``: the output, whether it was reused, and its record. Raises
+    ``DescriptionRefused`` (the export's structure, its codes), ``EntryError`` (the ``ENTRY_*``
+    refusals) and ``PairingRefused`` as the analyses raise it, each before anything is written.
+    """
+    source = open_feature_output(Path(feature_output))
+    values = resolve_settings(source, settings)
+    prepared = prepare(source, values)
+    target = default_output(source.path, BRICK_ID) if output is None else Path(output)
+    target = check_output_place(target, source.path)
+    planned = _record(prepared, {})
+    reused = reuse_or_refuse(target, planned)
+    if reused is not None:
+        return reused
+    if check:
+        return EntryResult(target, False, planned)
+    return _compute(prepared, target)
+
+
+def _write_report(prepared: Prepared, folder: Path) -> None:
+    """The guided session's files of one report in ``folder``: the scan, the saved answers,
+    the report's short and full text, and its page with its figures."""
+    from .html_report import html_report
+    from .retrospective import report
+
+    scan = prepared.scan
+    (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
+    save_answers(folder, prepared.answers)
+    result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
+    (folder / "report_short.txt").write_text(result.summary() + "\n", encoding="utf-8")
+    (folder / "report_full.txt").write_text(result.summary(detail="full") + "\n", encoding="utf-8")
+    attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
+    html_report(result, scan.objects, scan.fovs, folder, attach=attach)
+
+
+def _compute(prepared: Prepared, target: Path) -> EntryResult:
+    """Step 5: compute into a staging folder, write the record last, publish it exclusively."""
+    staging = staging_folder(target)
+    try:
+        _write_report(prepared, staging)
+        brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
+        record = _record(prepared, output_files(staging))
+        write_entry_record(staging, record)
+        published = publish(staging, target)
+    finally:
+        # A published staging folder was renamed onto the output, a losing one removed by
+        # publish; one left by a failure is removed here, never the output.
+        if staging.exists():
+            shutil.rmtree(staging)
+    if not published:  # another call published first: decide again against it
+        reused = reuse_or_refuse(target, _record(prepared, {}))
+        if reused is None:  # fallback: the other output vanished; never written over
+            raise FileNotFoundError(f"{target} was published by another run, then removed")
+        return reused
+    return EntryResult(target, False, record)
+
+
+def write_settings(
+    path: str | os.PathLike, feature_output: str | os.PathLike | None = None
+) -> Path:
+    """Write a settings file to fill (``morphocoverage settings -o FILE``): every setting at its
+    default (ADR 0011); with ``feature_output`` (``--feature-output``, or its other name
+    ``--run-folder``), the entry's file: the export's allowed values in each
+    ``"<CHOOSE: ...>"`` placeholder (step 1 runs first). An existing file is refused
+    (``FileExistsError``)."""
+    if feature_output is None:
+        defaults = default_settings()
+        text = brick.dumps({k: v for k, v in defaults.items() if k != "settings_version"})
+    else:
+        source = open_feature_output(Path(feature_output))
+        chosen = source.sets[0] if len(source.sets) == 1 else None
+        text = template(_allowed_of(source, chosen))
+    target = Path(path)
+    with open(target, "x", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    return target
+
+
+__all__ = [
+    "ANSWER_FACTS",
+    "ANSWER_SETTINGS",
+    "BRICK_ID",
+    "SETTINGS_USED",
+    "EntryResult",
+    "Prepared",
+    "configured",
+    "prepare",
+    "resolve_settings",
+    "run_folder",
+    "write_settings",
+]

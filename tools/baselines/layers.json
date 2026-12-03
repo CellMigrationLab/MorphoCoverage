@@ -1,5 +1,6 @@
 {
  "violations": {
+  "__init__ -> workflows.entry (local)": "morphocoverage.run_folder, the entry of Spec ADR 0007 under every brick's name, loaded on first use so the core imports no workflow",
   "plots_pairwise -> sampling_unit.contrast_cells (runtime)": "the pairwise plots draw the per-cell and per-repeat contrasts of sampling_unit (the recorded exception to the core's rule)",
   "plots_pairwise -> sampling_unit.contrast_repeats (runtime)": "the pairwise plots draw the per-cell and per-repeat contrasts of sampling_unit (the recorded exception to the core's rule)"
  },

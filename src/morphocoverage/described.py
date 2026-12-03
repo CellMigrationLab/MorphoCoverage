@@ -48,6 +48,12 @@ Refused (``DescriptionRefused``, its ``code`` naming the reason; note section 4)
    2026);
 6. a suggestion used before it is confirmed (``UNCONFIRMED``, ``Setup(targets=...)``).
 
+The entry on a feature output (``workflows.entry``, Spec ADR 0007 E8) adds three structure
+codes of the same family: no export at the path, a run folder given in its place included, or a
+table its ``coverage.json`` names missing (``EXPORT_MISSING``); a ``coverage.json`` or a table
+not of the shape MorphoFeature writes (``EXPORT_MALFORMED``); tables the data check refuses
+(``TABLES_REFUSED``).
+
 A control named by its folder label is refused by the workflows, as before
 (``condition_named_by_folder_label``, MC-1): the IDs are matched exactly.
 """
@@ -67,9 +73,12 @@ from ._described_shape import (
     COVERAGE_VERSION_UNKNOWN,
     DESCRIPTION_VERSION_UNKNOWN,
     DISAGREES,
+    EXPORT_MALFORMED,
+    EXPORT_MISSING,
     MALFORMED,
     MISSING,
     NOT_EXPORTED,
+    TABLES_REFUSED,
     TWO_DESCRIPTIONS,
     UNCONFIRMED,
     DescriptionRefused,
@@ -500,9 +509,12 @@ __all__ = [
     "COVERAGE_VERSION_UNKNOWN",
     "DESCRIPTION_VERSION_UNKNOWN",
     "DISAGREES",
+    "EXPORT_MALFORMED",
+    "EXPORT_MISSING",
     "MALFORMED",
     "MISSING",
     "NOT_EXPORTED",
+    "TABLES_REFUSED",
     "TWO_DESCRIPTIONS",
     "UNCONFIRMED",
     "UNPAIRED",

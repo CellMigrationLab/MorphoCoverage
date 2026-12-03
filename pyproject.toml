@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morphocoverage"
-version = "0.1.0"
+version = "0.2.0"
 description = "FOV-aware assessment of phenotypic sampling completeness for quantitative and smart microscopy."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,10 @@ dependencies = [
     "umap-learn>=0.6",
 ]
 
+[project.scripts]
+# The entry on a feature output (MorphoBricks-Spec ADR 0007 J2): run, check, settings.
+morphocoverage = "morphocoverage.workflows.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-xdist>=3.5", "ruff==0.16.8"]
 # The benchmark's comparators (data/simulations/decisions, docs/common/validation.md): never
@@ -32,6 +36,8 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
+# The settings (Spec ADR 0011) and the entry's declaration (ADR 0007 R2), read at run time.
+"morphocoverage" = ["defaults.toml", "entry_settings.json", "_brick_settings.PIN"]
 # The plotly.js bundle the HTML report embeds (workflows/assets/README.md).
 "morphocoverage.workflows" = ["assets/*.js", "assets/PLOTLY_LICENSE", "assets/README.md"]
 

@@ -41,6 +41,19 @@ MorphoCoverage reads two linked tables, one row per acquired field and one row p
 
 The report opens with the foundation every other answer rests on: a microscope acquires phenotype observations through spatial fields, not as an arbitrary random sample of individual objects, and whether that matters for a dataset is measured, not assumed (the Foundation section of [`docs/report/questions.md`](docs/report/questions.md); plain-language results: [`docs/report/objects_or_fields.md`](docs/report/objects_or_fields.md)). Everything except LIVE is retrospective.
 
+## Run on a feature output
+
+The pipeline's entry (MorphoBricks-Spec ADR 0007, version 0.2.0): give MorphoCoverage the output of a feature brick, MorphoFeature's run folder with its MorphoCoverage export, never a preprocessing run folder. It reads the export's tables, checks their structure and writes the guided report into `<feature output name>__morphocoverage` next to it, with the settings used and a run record (`morphobricks_entry.json`); a second run with the same tables, code and settings reuses that output, and anything else is refused, never overwritten.
+
+```bash
+morphocoverage settings -o settings.toml --feature-output run__morphofeature   # the file to fill
+morphocoverage check run__morphofeature --settings settings.toml           # every check, nothing written
+morphocoverage run run__morphofeature --settings settings.toml
+morphocoverage run run__morphofeature --settings run__morphofeature__morphocoverage  # the same settings again
+```
+
+`--feature-output` also has the name every brick gives its input, `--run-folder`; give one of them, not both. From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]`, off unless given, hold the objective a stop must cover (by default the one the declared targets make), the rare target (in place of the preset that `rare_label` makes) and the calibration of the next-field prediction; the entry records each one given and its output depends on it, and the library builds `ObjectiveConfig` and `CalibrationSettings` from them. A refusal is one JSON object on stderr with its `code` (exit status 1).
+
 ## Project boundary
 
 MorphoCoverage consumes numeric phenotype feature tables together with FOV identity and optional grouping metadata. A feature row is a generic **observation**: it may be a cell, nucleus, patch, slice-level measurement, FOV summary, embedding, or another declared unit.
@@ -204,7 +217,7 @@ Read [`docs/common/project_aim.md`](docs/common/project_aim.md) for the detailed
 
 ## Development
 
-Python 3.11+ is required. Runtime dependencies: `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
+Python 3.11+ is required. Runtime dependencies (unchanged in 0.2.0; no MorphoBricks package): `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
 
 ```bash
 python -m pip install -e ".[dev]"

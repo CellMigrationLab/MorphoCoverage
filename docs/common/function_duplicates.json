@@ -119,6 +119,10 @@
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
     "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
    ],
+   "COMMON": [
+    "_brick_settings = 'common'",
+    "settings = brick.COMMON"
+   ],
    "CRITERIA": [
     "data.crick_idr.heldout_idr0139 = [OutcomeCriterion(RelativeMeanError(FASCIN_RATIO), 0.05, 'lower_is_better', 'the",
     "data.crick_idr.reliability_idr0028 = (OutcomeCriterion(RelativeMeanError(RATIO), 0.05, 'lower_is_better', 'the well m",
@@ -213,7 +217,8 @@
     "_control = (OWN, MASTER_RAW, ACROSS)",
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
-    "sampling_unit.populations = ('main', 'group')"
+    "sampling_unit.populations = ('main', 'group')",
+    "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
    "LABEL_COLUMN": [
     "_within_identity = 'label_id'",

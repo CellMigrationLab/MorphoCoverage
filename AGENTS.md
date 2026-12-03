@@ -48,7 +48,7 @@ MorphoBricks ecosystem rules (shared with the other MorphoBricks repositories):
 - **Never rename shared CSV columns** (`position_id`, `image_file`, `z` or `z0`/`z1`, `c`, `t` (all 0-based), `condition`, `biological_repeat`, `technical_repeat`, the canonical IDs beside them `repeat_group`, `condition_id`, `technical_repeat_id`, and `mask_file`, `patch_file` as provenance). Other repos depend on them. The biological repeat's column was renamed from `repeat` to `biological_repeat` by the project owner on 2026-09-30; the former name is refused, naming `biological_repeat` (owner ruling 14, 2026-11-10; `_repeat_alias.refuse_repeat_alias`, section 5). MorphoCoverage rejects near-miss spellings such as `Biological_Repeat`, `bio_repeat` or `tec_repeat` ("did you mean ...?") rather than renaming them.
 - **Never hard-code machine-specific paths.** Use function arguments, config or environment variables; tests locate repository data relative to the test file.
 - **Never break public interfaces** (anything in `morphocoverage.__all__`) without explicit user approval.
-- **Keep public functionality usable as an imported dependency and from notebooks.** A CLI of the package's own is not built: the command line, like napari, Fiji and QuPath, comes through LabConstrictor's Tools bridge (owner, 2026-10-13, DEC-17; section 18).
+- **Keep public functionality usable as an imported dependency and from notebooks.** The package's one command line of its own is the `morphocoverage` console script of MorphoBricks-Spec ADR 0007 J2 (`run`, `check`, `settings` on a feature output; `workflows/cli.py`, which only calls `workflows.entry.run_folder` and `write_settings`), beside `python -m morphocoverage.workflows` (the guided session); every other command-line use, like napari, Fiji and QuPath, comes through LabConstrictor's Tools bridge (owner, 2026-10-13, DEC-17; section 18). ADR 0007's owner decision of 19 November 2026 supersedes "a CLI of the package's own is not built".
 
 Scientific rules:
 
@@ -193,7 +193,9 @@ An optional shared column that is empty in every row (`position_id`, `technical_
 
 ### Outputs
 
-MorphoCoverage currently produces in-memory result objects (`StrategyResult`, `SequentialResult`, each result carrying its `Evidence`), not files. No other repository consumes its output yet. Define a file format here before any downstream repository depends on it.
+MorphoCoverage currently produces in-memory result objects (`StrategyResult`, `SequentialResult`, each result carrying its `Evidence`), and, from its entry (ADR 0007), one output folder. No other repository consumes its output yet. Define a file format here before any downstream repository depends on it.
+
+**The entry on a feature output** (MorphoBricks-Spec ADR 0007 "MorphoCoverage" and E8, owner decision of 19 November 2026): `morphocoverage.run_folder(feature_output, output=None, *, check=False, settings=None)` and `morphocoverage run|check <feature_output>`. Its one path is a feature brick's output, MorphoFeature's run folder with its MorphoCoverage export (`coverage/<object set>/coverage.json`, schema 3, `objects`, `fovs` and the feature tables, CSV or Parquet); it opens no preprocessing run folder and imports and declares no MorphoBricks package (an import scan and the dependency list are tested, `tests/test_entry_conformance.py`). Every file it reads is first verified against the SHA-256 MorphoFeature's `run_manifest.json` records for it (owner decision of 2 December 2026): a changed byte, a missing digest or no readable manifest is `EXPORT_MALFORMED`, naming the file, before any of its values is read. Its structure checks are its own refusals (`DescriptionRefused` with its code, `EXPORT_MISSING`, `EXPORT_MALFORMED`, `TABLES_REFUSED` included), before anything is computed. Its settings are the ADR 0011 file (`defaults.toml` + `entry_settings.json`; `[common]`: the object set, the guided session's answers, `n_jobs`; `[objective]`, `[rare]`, `[calibration]`: off unless given, then `Setup.sampling_objective`, `Setup.rare` and `Setup.calibration`, owner decision of 2 December 2026); `defaults.toml`'s defaults are never applied by the entry, and every `Setup` field is in its declaration inventory (`workflows/_entry_inventory.py`, row E5): a setting, made from settings, a fact of the export, or fixed at `Setup`'s default and refused as a setting. Its output, `<feature output name>__morphocoverage` next to the input, holds the guided report (`report.html`, `figures/`, `report_short.txt`, `report_full.txt`, `scan.txt`, `morphocoverage_answers.json`), `settings_used.toml` and, last, `morphobricks_entry.json`, the shared record schema written with MorphoCoverage's own code (`workflows/_entry_record.py`): its identity is the SHA-256 of every table read, the code and the settings that affect values, so a moved feature output with the same tables is reused, and any other identity is refused, never overwritten. The `ENTRY_*` texts are copied from preprocessing's constructors (`workflows/_entry_errors.py`): change them only there, then copy; the tests compare them, and the record with preprocessing's checker, when preprocessing's entry pieces are installed.
 
 ## 6. Architecture principles
 
@@ -260,6 +262,8 @@ src/morphocoverage/
     _caveats.py            # private: the two kinds of caveat (cautions about these data, standing assumptions) and how a section states them
     _repeat_alias.py       # private: `refuse_repeat_alias`, the refusal of the former column name `repeat`, naming `biological_repeat`
     _condition_ids.py      # private: conditions named by their `condition_id` (`checked_condition_ids`), a folder label refused with its ID, a name matching no condition refused (#628); `PairingRefused`
+    settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration] (off by default); every section is the entry's
+    _brick_settings.py     # private, vendored byte for byte from MorphoBricks-Spec tools/brick_settings.py (ADR 0011), pinned by `_brick_settings.PIN`; never edited
     described.py           # MC-2: the experiment block of MorphoFeature's coverage.json (schema_version 3) read beside the FOV table (`read_experiment`): the default controls (the description's references; chains as chains), the target suggestions (used only once confirmed), every refusal of the block note section 4 (`DescriptionRefused`)
     _described_shape.py    # private: the experiment block's exact shape (keys, types, hex digests, IDs), its versions and refusal codes (MC-2)
     _repeat_groups.py      # private: `paired_tables`, repeats paired by their `repeat_group`, never by folder label (#617), conditions named by their `condition_id`, each folder kept beside its ID (`Pairing`, `with_folders`); `PairingRefused` with its `code` when absent or ambiguous
@@ -443,6 +447,15 @@ src/morphocoverage/
         _guided_described.py  # private: guide(description=...): the description's default controls instead of the control questions, its target suggestions confirmed, edited or left (Enter leaves them; #631)
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
+        entry.py           # run_folder: the entry on a feature output (Spec ADR 0007 J2, E8): settings, structure checks, output, reuse or refusal, the guided report, the record
+        cli.py             # the `morphocoverage` console script: run, check, settings (ADR 0007 J2, R2)
+        _entry_settings.py # private: the entry's declaration (defaults.toml + entry_settings.json), its settings and sources, the file to fill
+        _entry_export.py   # private: a feature output read by its tables' structure (coverage/<set>/coverage.json, objects, fovs, tables), each file verified against run_manifest.json first; EXPORT_MISSING, EXPORT_MALFORMED
+        _entry_inventory.py # private: the E5 inventory of the entry: every Setup field (a setting, made from settings, from the export, or fixed and refused as a setting), run_folder's parameters, the CLI flags
+        _entry_errors.py   # private: the ENTRY_* refusals, texts copied from preprocessing's constructors (Q11), tested against them in the test environment only
+        _entry_record.py   # private: morphobricks_entry.json (the shared record schema, written with MorphoCoverage's own code), its identity, reuse or refusal (RE10)
+        _entry_identity.py # private: the record's code identity (the installed files hashed against RECORD, the libraries by RECORD digest)
+        _entry_publish.py  # private: the output's place (RE9, ENTRY_OUTPUT_PLACE), the staging folder and the exclusive publication
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)
@@ -828,7 +841,7 @@ Scientific and computational benchmarking are separate dimensions. Runtime is fi
 
 Inputs: a phenotype-observation feature table from any step-2 tool, plus a FOV table that lists every acquired spatial position, including positions without observations. Current step-1/step-2 outputs do not yet emit such a table; `docs/common/morphobricks_fov_contract.md` lists what they need to change.
 
-Usage contexts: the importable API and notebooks; napari, Fiji, QuPath and the command line through LabConstrictor's Tools bridge, whose tools call the API (owner, 2026-10-13, DEC-17; roadmap BRICK-5).
+Usage contexts: the importable API and notebooks; napari, Fiji, QuPath and the command line through LabConstrictor's Tools bridge, whose tools call the API (owner, 2026-10-13, DEC-17; roadmap BRICK-5). The pipeline reaches MorphoCoverage through its entry on a feature output (`morphocoverage run <feature_output>`, section 5), after MorphoFeature's own entry has validated the run folder.
 
 ## 19. Glossary
 
