@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (MorphoBricks v0.10.0 wave; not tagged yet)
+## 0.2.0 (3 December 2026; the MorphoBricks v0.10.0 release)
 
 ### Added
 
