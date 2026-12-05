@@ -12,6 +12,50 @@
   statistics. The report's caution now comes from `paired_test_note`; its text is unchanged.
   No result changes.
 
+### Changed
+
+- **The label check's separating features are `statistics.cohen_d`.** The Cohen's d of each
+  feature, labelled cells against the others (`workflows._label_control`), divided by the
+  plain average of the two variances, `sqrt((s1² + s2²) / 2)`. It now uses the pooled variance
+  weighted by each side's `n - 1`, as every other Cohen's d of the package does. A feature
+  whose pooled SD is zero up to rounding is dropped, as an exact zero was before. Values change
+  when the labelled and unlabelled counts differ and so do their variances, which is the usual
+  case for a rare label; with equal counts they are unchanged.
+- **The three |d| randomization tests share one rule for zero spread, ties and the p**
+  (`sampling_unit._null_counts`). The field-level test (`condition_contrast`,
+  `feature_ranking`), the cell-level test (`contrast_cells.cell_randomization`) and the
+  balanced test (`_balanced`) keep their fast vectorised arithmetic. Each now reads a spread as
+  zero by `statistics.spread_is_zero`'s rule (an SD of at most `RELATIVE_TOLERANCE` of the
+  values' mean absolute value). Each judges ties with the field-level test's relative
+  tolerance and gives `(k + 1) / (B + 1)` from one function. The p-values of ordinary data are
+  unchanged at the same seed: a test pins them, and 420 results on 30 random datasets, offsets
+  of 1e3 included, are bit-identical to 0.2.0. Only near-constant or few-valued features move:
+  - the cell-level null now counts a shuffle that leaves neither side any spread as a perfect
+    separation (an infinite |d|) when the means differ. Before, rounding could make that
+    shuffle's pooled variance slightly negative. Its square root was then NaN and the shuffle
+    was not counted, so p came out too small (two-valued data: 0.458 against the exact 0.486);
+  - the cell-level and balanced tests compare ties with the relative tolerance in place of an
+    absolute 1e-12;
+  - a draw of the balanced test is undefined when its pooled SD is zero by that rule, judged
+    against the test's observations. Before, the rule was a pooled variance under 1e-13 of the
+    centred values' mean square.
+- **The cell-level test's normalised version refuses the control means `normalize` refuses.**
+  `contrast_cells.normalised` divided by any control mean above 0. It now applies
+  `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
+  normalised test when a repeat's control mean is undefined, negative or zero up to rounding.
+  The last case is the one that changes: a positive mean that is rounding noise of zero
+  (control values of both signs) now gives NaN instead of an enormous fold change.
+- **`transforms.RobustStandardize` reads its scale from `_robust_sd.robust_sd`.** Its rule
+  (the SD where the MAD is at rounding level) is now that module's `"novelty"` rule, so the
+  MAD and its fallback are computed in one place. The transform's values are unchanged
+  (bit-identical in a test), since benchmark module P10 has not yet decided on its rule.
+
+### Removed
+
+- **`statistics.effective_sd_upper_bound_factor`** (owner-approved). Nothing used it after the
+  FOV-unit JCB bound switched to a bootstrap of whole fields (2026-10-05). Use
+  `statistics.sd_upper_bound_factor` for an integer number of degrees of freedom.
+
 ## 0.2.0 (3 December 2026; the MorphoBricks v0.10.0 release)
 
 ### Added

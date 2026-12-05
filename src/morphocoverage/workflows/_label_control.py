@@ -13,7 +13,8 @@ overall (what a feature set blind to it gives). A cell whose label is missing is
 is in neither share (owner, 2026-10-05). Another field, so that cells of one
 field, alike for reasons of that field, do not recognize each other. The check uses
 ``Setup.minimum_detection`` as a positive control does. The features that separate the
-state most are given with their Cohen's d (labelled against the other cells).
+state most are given with their Cohen's d (labelled against the other cells,
+``statistics.cohen_d``: the pooled variance weighted by each side's ``n - 1``).
 
 The check reads within each condition (owner, 2026-10-06, audit 10, C26): the nearest cell
 is one of another field and the same condition, the chance is the share labelled within the
@@ -46,6 +47,7 @@ from ..embedding import robust_scale
 from ..feature_tables import mfa_weights
 from ..metadata import CONDITION_COLUMN
 from ..schema import fov_positions, validate_input_tables
+from ..statistics import cohen_d
 from ._feature_space import explainable_space
 
 if TYPE_CHECKING:
@@ -139,9 +141,14 @@ def label_control(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> La
     reason = "" if assessed else f"no labelled {unit} has a {unit} of another field"
     values = pd.DataFrame(matrix[known], columns=features)
     values = values - _unlabelled_centres(values, marked, conditions)
-    inside, outside = values[marked], values[~marked]
-    pooled = np.sqrt((inside.var(ddof=1) + outside.var(ddof=1)) / 2)
-    separation = ((inside.mean() - outside.mean()) / pooled.replace(0, np.nan)).dropna()
+    inside, outside = values[marked].to_numpy(), values[~marked].to_numpy()
+    # statistics.cohen_d per feature: the pooled variance weighted by n - 1, NaN (dropped)
+    # without spread (before, the plain average of the two variances).
+    separation = pd.Series(
+        [cohen_d(inside[:, j], outside[:, j]) for j in range(len(features))],
+        index=features,
+        dtype=float,
+    ).dropna()
     separation = separation.reindex(separation.abs().sort_values(ascending=False).index)
     return LabelControl(
         recognized=recognized,

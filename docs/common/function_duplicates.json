@@ -149,10 +149,6 @@
     "data.crick_idr.positive_control = 20",
     "sampling_unit.distribution = 50"
    ],
-   "D_CAP": [
-    "plots_pairwise = 2.0",
-    "workflows._html_sections = 2.0"
-   ],
    "EFFECTS": [
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
@@ -266,10 +262,6 @@
     "sampling_unit.contrast_sampling = 5",
     "workflows._fingerprint_space = 4"
    ],
-   "MIN_REPEATS": [
-    "sampling_unit.contrast_repeats = 3",
-    "sampling_unit.whole_table = 3"
-   ],
    "MISSING": [
     "_described_shape = 'experiment_block_missing'",
     "data.simulations.decisions.design = ('none', 'mcar', 'mar', 'mnar', 'condition')"
@@ -297,6 +289,10 @@
    "NOT_ASSESSED": [
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
+   ],
+   "NOVELTY": [
+    "_robust_sd = 'novelty'",
+    "data.crick_idr.frequency_control = SupportNoveltyEstimator(1.0 * np.sqrt(30), 1, Standardize(), 2, 3)"
    ],
    "NO_CONTROL": [
     "_control = 'no control is declared: comparisons are available only for explicitly requested",
@@ -515,22 +511,6 @@
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",
     "data.simulations.decisions.runner: 20261006"
-   ],
-   "214": [
-    "plots_pairwise: 214",
-    "workflows._html_sections: 214"
-   ],
-   "227": [
-    "plots_pairwise: 227",
-    "workflows._html_sections: 227"
-   ],
-   "236": [
-    "plots_pairwise: 236",
-    "workflows._html_sections: 236"
-   ],
-   "239": [
-    "plots_pairwise: 239",
-    "workflows._html_sections: 239"
    ],
    "384": [
     "data.simulations.decisions.p3_embedding: 384",

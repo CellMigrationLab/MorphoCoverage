@@ -49,7 +49,7 @@ from .._seeds import group_key
 from .._wording import column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
-from ..statistics import RELATIVE_TOLERANCE, cohen_d, mean_is_zero
+from ..statistics import cohen_d, mean_is_zero
 from ._groups import (  # noqa: F401  (re-exported: the contrast and ranking import them here)
     Described,
     contrasts_of,
@@ -58,6 +58,7 @@ from ._groups import (  # noqa: F401  (re-exported: the contrast and ranking imp
     reference_of,
     sides,
 )
+from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations, tie_tolerance
 
 FIELD = "field"
 # Assignments enumerated exactly, whatever n_permutations asks for: below this many the
@@ -349,10 +350,10 @@ def _separations(items: list[np.ndarray], inside: np.ndarray) -> np.ndarray:
     assignment ``a``. Sums are taken around the grand mean, so the pooled
     variance does not lose digits, and a side's sums are computed the same
     way as its mirror's, so an assignment and its mirror give the same |d|.
-    Rounding-noise spreads and differences are judged as in ``separation_d``.
+    Rounding-noise spreads and differences are judged as in ``separation_d``
+    (``_null_counts.separations``).
     """
     means = np.concatenate(items)
-    tolerance = RELATIVE_TOLERANCE * float(np.mean(np.abs(means)))
     centre = float(means.mean())
     counts = np.array([len(i) for i in items], dtype=float)
     sums = np.array([np.sum(i - centre) for i in items])
@@ -364,40 +365,12 @@ def _separations(items: list[np.ndarray], inside: np.ndarray) -> np.ndarray:
 
     n1, s1, q1 = side(inside)
     n2, s2, q2 = side(~inside)
-    # fallback: an empty side or no spread: NaN separation
+    # fallback: an empty side: NaN, masked below
     with np.errstate(divide="ignore", invalid="ignore"):
         m1, m2 = s1 / n1, s2 / n2
         pooled = ((q1 - s1 * m1) + (q2 - s2 * m2)) / (n1 + n2 - 2)
-        sd = np.sqrt(np.maximum(pooled, 0.0))
-        difference = m1 - m2
-        d = np.abs(difference / sd)
-    flat = ~(sd > tolerance)
-    same = (np.abs(difference) <= tolerance) | (difference == 0)
-    d = np.where(flat, np.where(same, np.nan, np.inf), d)
+    d = separations(m1 - m2, pooled, magnitude(means))
     return np.where((n1 < 2) | (n2 < 2), np.nan, d)
-
-
-def _extreme(statistic: np.ndarray, observed: float, tolerance: float) -> int:
-    """How many statistics are at least as extreme as the observed one.
-
-    Ties count, also when rounding put them just below (by ``tolerance``,
-    relative), and an infinite statistic equals an infinite observed one;
-    NaN never counts.
-    """
-    hit = statistic == observed
-    if np.isfinite(observed):
-        hit |= statistic >= observed - tolerance * observed
-    return int(np.count_nonzero(hit))
-
-
-def _tie_tolerance(items: list[np.ndarray]) -> float:
-    """The relative tolerance of a tie between two |d|: ``RELATIVE_TOLERANCE`` scaled by
-    how far the values sit from zero in units of their spread (``max(1, |mean| / SD)``),
-    since centring values with a large offset loses that many digits."""
-    means = np.concatenate(items)
-    spread = float(np.std(means))
-    ratio = float(np.mean(np.abs(means))) / spread if spread > 0 else 1.0
-    return RELATIVE_TOLERANCE * max(1.0, ratio)
 
 
 def _assignments(chosen: Iterator[tuple[int, ...]] | np.ndarray, n: int) -> Iterator[np.ndarray]:
@@ -446,7 +419,7 @@ def permutation_p(
     observation. The observed |d| is the statistic of the observed
     assignment computed by the same code as every shuffle (``_separations``),
     so it always counts itself, whatever constant the values carry; ties are
-    judged with ``_tie_tolerance``.
+    judged with ``_null_counts.tie_tolerance``.
 
     ``by_unit`` shuffles whole technical repeats (each keeps its fields; those
     without observations carry no label that matters and are left out);
@@ -465,19 +438,19 @@ def permutation_p(
     observed = float(_separations(items, _membership([list(range(n_treated))], n))[0])
     if np.isnan(observed):
         return 1.0  # the observed sides do not separate at all (a flat feature)
-    tolerance = _tie_tolerance(items)
+    tolerance = tie_tolerance(np.concatenate(items))
     if is_exact(total, n_permutations):
         extreme = sum(
-            _extreme(_separations(items, inside), observed, tolerance)
+            count_extreme(_separations(items, inside), observed, tolerance)
             for inside in _assignments(combinations(range(n), n_treated), n)
         )
         return max(extreme / total, floor)
     draws = np.array([rng.permutation(n)[:n_treated] for _ in range(n_permutations)])
     extreme = sum(
-        _extreme(_separations(items, inside), observed, tolerance)
+        count_extreme(_separations(items, inside), observed, tolerance)
         for inside in _assignments(draws, n)
     )
-    return max((extreme + 1) / (n_permutations + 1), floor)
+    return max(monte_carlo_p(extreme, n_permutations), floor)
 
 
 def relabellings(

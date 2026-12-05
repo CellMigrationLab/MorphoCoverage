@@ -16,7 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._checks import is_integer, is_number
+from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
     SCALES,
@@ -524,23 +524,6 @@ def kish_effective_fields(counts: np.ndarray) -> float:
     return round(float(np.sum(counts)) ** 2 / squares, 9) if squares > 0 else 0.0
 
 
-@lru_cache(maxsize=4096)
-def effective_sd_upper_bound_factor(df: float, confidence: float = 0.95) -> float:
-    """``sd_upper_bound_factor`` for a real number of degrees of freedom of at least 1.
-
-    The same chi-square bound, ``sqrt(df / chi2.ppf((1 - confidence) / 2, df))``,
-    for a degrees-of-freedom basis that need not be whole, such as Kish's
-    effective number of fields minus one (``kish_effective_fields``; the
-    FOV-unit JCB bound used it until a bootstrap of whole fields replaced it,
-    owner, 2026-10-05); at an integer it equals ``sd_upper_bound_factor``.
-    """
-    if not (is_number(df) and df >= 1):
-        raise ValueError("df must be a number of at least 1")
-    if not 0 < confidence < 1:
-        raise ValueError("confidence must be between 0 and 1")
-    return math.sqrt(df / stats.chi2.ppf((1 - confidence) / 2, df))
-
-
 def median_standard_error(values: np.ndarray) -> float | None:
     """The Monte Carlo standard error of the median of ``values``, or None below two values.
 
@@ -572,7 +555,6 @@ __all__ = [
     "contrasts_text",
     "describe",
     "design_effect",
-    "effective_sd_upper_bound_factor",
     "excess_kurtosis",
     "field_sample",
     "field_weighted_mean_se",

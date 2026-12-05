@@ -27,13 +27,12 @@ from typing import Any
 
 import numpy as np
 
+from ._null_counts import count_extreme, monte_carlo_p, tie_tolerance, zero_spread
+
 # Labellings handled at once: about this many values drawn, gathered and multiplied a block.
 _VALUES_PER_BLOCK = 2_000_000
 # The block of labellings the earlier loop drew its keys in, from this many values a block.
 _FORMER_BLOCK_VALUES = 4_000_000
-# A pooled variance this small a share of the mean square of the shifted values is zero
-# (rounding of the sums of squares), as the earlier ``pooled > 0`` read an exact zero.
-_ZERO_VARIANCE = 1e-13
 
 
 def picks(sizes: list[int], keep: int, draws: int, rng: np.random.Generator) -> list[Any]:
@@ -61,7 +60,9 @@ class BalancedDesign:
     and their squares, its treated count and its observed control mean; the observations a
     draw keeps a repeat on each side, the draws and the generator they were drawn from (so a
     test kept for its rerun holds its values only, not its draws), whether the values are
-    normalised, and the block of labellings the earlier loop drew its keys in."""
+    normalised, the block of labellings the earlier loop drew its keys in, per repeat the sum
+    of the absolute values (the scale ``_null_counts.zero_spread`` judges a spread on) and the
+    relative tolerance of a tie (``_null_counts.tie_tolerance``)."""
 
     shifted: list[np.ndarray]
     squared: list[np.ndarray]
@@ -72,6 +73,8 @@ class BalancedDesign:
     draws_from: np.random.Generator
     normalise: bool
     former_block: int
+    absolute_sums: list[float]
+    tie: float
 
     @classmethod
     def of(
@@ -92,6 +95,9 @@ class BalancedDesign:
         centres = means if normalise else [float(np.concatenate(pools).mean())] * len(pools)
         shifted = [pool - centre for pool, centre in zip(pools, centres, strict=True)]
         keep = (min(treated_sizes), min(control_sizes))
+        # Ties judged on the values the statistic reads: normalised, each repeat over its
+        # control's mean.
+        read = [p / m for p, m in zip(pools, means, strict=True)] if normalise else pools
         # A side whose every repeat holds the fewest is one draw of every observation.
         width = sum(len(pool) for pool in pools) * max(
             1 if all(n == k for n in sizes) else n_draws
@@ -107,6 +113,8 @@ class BalancedDesign:
             draws_from=copy.deepcopy(rng),
             normalise=normalise,
             former_block=max(1, _FORMER_BLOCK_VALUES // width),
+            absolute_sums=[float(np.abs(pool).sum()) for pool in pools],
+            tie=tie_tolerance(np.concatenate(read)),
         )
         return design, design.matrices(design.draws(rng))
 
@@ -134,9 +142,16 @@ class BalancedDesign:
     def statistic(self, orders: list[np.ndarray], taken: Taken) -> np.ndarray:
         """The median Cohen's d over the draws (``taken``) for each labelling: ``orders``
         holds, per repeat, a ``(labellings, n)`` permutation of its pooled values (treated
-        positions first); a labelling whose every draw is undefined gives NaN."""
+        positions first); a labelling whose every draw is undefined gives NaN.
+
+        A draw is undefined when its pooled SD is zero up to rounding
+        (``_null_counts.zero_spread``, ``statistics.spread_is_zero``'s rule), judged against
+        the mean absolute value of every observation of the test (normalised, as the
+        labelling divides them): when every repeat holds the fewest on both sides, the one
+        draw is every observation and the statistic is ``statistics.cohen_d``."""
         sums = [0.0, 0.0]
         squares = [0.0, 0.0]
+        magnitude: Any = 0.0
         for index, order in enumerate(orders):
             n_t = self.treated_sizes[index]
             values, squared = self.shifted[index][order], self.squared[index][order]
@@ -146,6 +161,9 @@ class BalancedDesign:
                 mean = self.control_means[index] + control
                 # x / m - 1 = y / m + (m0 / m - 1), y = x - m0: the shift stays exact.
                 scale, offset = 1.0 / mean, -control / mean
+                magnitude = magnitude + self.absolute_sums[index] * np.abs(scale)
+            else:
+                magnitude = magnitude + self.absolute_sums[index]
             for side, columns in enumerate((slice(None, n_t), slice(n_t, None))):
                 matrix = taken[side][index]
                 total = values[:, columns] @ matrix
@@ -161,10 +179,11 @@ class BalancedDesign:
         deviation_a = squares[0] - sums[0] ** 2 / n_a
         deviation_b = squares[1] - sums[1] ** 2 / n_b
         pooled = (deviation_a + deviation_b) / (n_a + n_b - 2)
-        floor = _ZERO_VARIANCE * (squares[0] + squares[1]) / (n_a + n_b)
+        sd = np.sqrt(np.maximum(pooled, 0.0))
+        flat = zero_spread(sd, magnitude / sum(len(v) for v in self.shifted))
         # fallback: a draw without spread: NaN, left out of the median
         with np.errstate(divide="ignore", invalid="ignore"):
-            d = np.where(pooled > floor, (sums[0] / n_a - sums[1] / n_b) / np.sqrt(pooled), np.nan)
+            d = np.where(flat, np.nan, (sums[0] / n_a - sums[1] / n_b) / sd)
         finite = np.isfinite(d).any(axis=1)
         median = np.full(len(d), np.nan)
         median[finite] = np.nanmedian(d[finite], axis=1)
@@ -204,8 +223,9 @@ class BalancedDesign:
         rng: np.random.Generator,
         taken: Taken | None = None,
     ) -> float:
-        """The permutation p, ``(extreme + 1) / (B + 1)`` over ``B`` labellings; a labelling
-        whose statistic is undefined counts as extreme. ``taken``: the draws' matrices,
+        """The permutation p, ``(extreme + 1) / (B + 1)`` over ``B`` labellings; ties within
+        the design's relative tolerance count, and a labelling whose statistic is undefined
+        counts as extreme (``_null_counts.count_extreme``). ``taken``: the draws' matrices,
         drawn again when not given."""
         if not np.isfinite(observed):
             return np.nan
@@ -217,8 +237,8 @@ class BalancedDesign:
         for start in range(0, n_permutations, step):
             orders = self.labellings(min(step, n_permutations - start), rng)
             null = self.statistic(orders, taken)
-            extreme += int(np.sum(~(np.abs(null) < abs(observed) - 1e-12)))
-        return (extreme + 1) / (n_permutations + 1)
+            extreme += count_extreme(np.abs(null), abs(observed), self.tie, True)
+        return monte_carlo_p(extreme, n_permutations)
 
 
 @dataclass(frozen=True)

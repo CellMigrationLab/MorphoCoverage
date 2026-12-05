@@ -43,7 +43,7 @@ from .._seeds import group_rng
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..schema import fov_positions
-from ..statistics import benjamini_hochberg, log_scale, paired_t
+from ..statistics import benjamini_hochberg, log_scale, paired_t, repeat_values
 from ._reach import reachable
 from ._units import side_units
 from .contrast_repeats import MIN_REPEATS, sign_flip_test
@@ -102,21 +102,18 @@ def _effects(
     kind: str, sides: list[np.ndarray], log: bool | None = None
 ) -> tuple[str, np.ndarray, float]:
     """``(values, effects, fold change)``: per repeat, on the log scale when the feature is
-    read on it (``log``; ``None``: every mean positive), else the raw difference (of
-    differences); the fold change on the log scale."""
+    read on it (``log``; ``None``: ``statistics.log_scale`` of these means, every mean
+    positive), else the raw difference (of differences), each pair by
+    ``statistics.repeat_values``; the fold change on the log scale, NaN on the raw one."""
     means = np.array(sides, dtype=float)
-    positive = means.size > 0 and bool((means > 0).all()) if log is None else log
-    if kind == MASTER_RAW and positive:
-        # On the feature's scale, as the fold change printed beside it (audit 10, owner,
-        # 2026-10-06; before, the raw difference was tested beside a fold change).
-        effects = np.log(means[0] / means[1])
-        return NORMALISED, effects, float(np.exp(effects.mean()))
-    if kind == MASTER_RAW:
-        return RAW, means[0] - means[1], np.nan
-    if positive:
-        effects = np.log(means[0] / means[1]) - np.log(means[2] / means[3])
-        return NORMALISED, effects, float(np.exp(effects.mean()))
-    return RAW, (means[0] - means[1]) - (means[2] - means[3]), np.nan
+    log = log_scale(means) if log is None else log
+    # On the feature's scale, as the fold change printed beside it (audit 10, owner,
+    # 2026-10-06; before, the raw difference was tested beside a fold change).
+    values, effects, _ = repeat_values(means[0], means[1], log)
+    if kind != MASTER_RAW:
+        effects = effects - repeat_values(means[2], means[3], log)[1]
+    fold = float(np.exp(effects.mean())) if values == NORMALISED else np.nan
+    return values, effects, fold
 
 
 def _sides(row: Mapping[str, Any]) -> tuple[Any, ...]:

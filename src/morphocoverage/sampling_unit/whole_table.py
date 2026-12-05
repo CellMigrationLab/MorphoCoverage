@@ -79,8 +79,8 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN,
 from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import ALPHA
 from ._experiments import corrected, declared, experiments
+from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 
-MIN_REPEATS = 3
 # The distinct label assignments a shuffle needs for a p of 0.05: the distance is the same
 # with every label swapped, so the smallest p is about 2 over their number.
 MIN_ASSIGNMENTS = 40
@@ -119,7 +119,7 @@ FEW_CONTROL = 3
 def sign_floor(repeats: int) -> float:
     """The smallest p an exact sign-flip test of ``repeats`` projections can give, ``2^(1-n)``:
     a labelling and its negation give the same projections (audit 10, owner, 2026-10-06)."""
-    return float(2.0 ** (1 - repeats)) if repeats >= 1 else float("nan")
+    return sign_flip_floor(repeats) if repeats >= 1 else float("nan")
 
 
 def projections(deltas: np.ndarray) -> np.ndarray:

@@ -33,6 +33,7 @@ from ..sampling_unit.distribution import (
     tests_words,
 )
 from ..schema import observation_words
+from ..statistics import ALPHA
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -87,7 +88,7 @@ def _consistent(rows: pd.DataFrame, tested: bool = True) -> pd.DataFrame:
     """Statistics on one side of the control in every repeat, tested and not significant,
     from ``TREND_REPEATS`` repeats, as the per-feature trend (owner, 2026-10-06, audit 8);
     or, with ``tested=False``, not tested: fewer than ``MIN_REPEATS`` usable repeats."""
-    alpha = 0.05
+    alpha = ALPHA
     same = (rows["lower"] == rows["repeats"]) | (rows["higher"] == rows["repeats"])
     kept = rows["q"].notna() & (rows["repeats"] >= TREND_REPEATS) if tested else rows["q"].isna()
     return rows[same & (rows["repeats"] > 1) & kept & ~(rows["q"] <= alpha)]
@@ -138,7 +139,7 @@ def split_words(result: DistributionContrast | None, condition: Any) -> str:
 
 
 def _condition_line(condition: Any, rows: pd.DataFrame, result: DistributionContrast) -> str:
-    significant = rows[rows["q"] <= 0.05]
+    significant = rows[rows["q"] <= ALPHA]
     trend = _consistent(rows)
     trend = trend[~trend["feature"].isin(significant["feature"])]
     untested = _consistent(rows, tested=False)

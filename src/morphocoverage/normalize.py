@@ -104,17 +104,26 @@ def _repeat_column(given: str | None, repeat_col: str | None, columns: pd.Index)
     )
 
 
+def control_mean_refusal(mean: float, values: np.ndarray) -> str | None:
+    """Why a control mean cannot divide values, or ``None`` when it can: ``"undefined"``
+    (not finite), ``"zero"`` (up to rounding, judged against the control ``values`` it came
+    from) or ``"negative (m)"``. The one rule of every division by a control mean."""
+    if not np.isfinite(mean):
+        return "undefined"
+    if mean_is_zero(mean, np.asarray(values, dtype=float)):
+        return "zero"
+    if mean < 0:
+        return f"negative ({mean:.3g})"
+    return None
+
+
 def _refused_means(means: pd.Series, chosen: pd.DataFrame, feature_cols: Sequence[str]) -> list:
     """(feature, reason) for every control mean that cannot divide the values."""
     refused = []
     for column in feature_cols:
-        mean = means[column]
-        if not np.isfinite(mean):
-            refused.append((column, "undefined"))
-        elif mean_is_zero(mean, chosen[column].to_numpy(dtype=float)):
-            refused.append((column, "zero"))
-        elif mean < 0:
-            refused.append((column, f"negative ({mean:.3g})"))
+        reason = control_mean_refusal(means[column], chosen[column].to_numpy(dtype=float))
+        if reason:
+            refused.append((column, reason))
     return refused
 
 
@@ -439,6 +448,7 @@ __all__ = [
     "CONTROL_MEAN",
     "METHODS",
     "control_mean_problem",
+    "control_mean_refusal",
     "control_means",
     "negative_values_sentence",
     "normalize_to_control",

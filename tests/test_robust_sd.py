@@ -74,7 +74,7 @@ def test_stands_out_falls_back_to_the_sd_where_the_mad_is_zero():
 
 
 def test_an_unknown_rule_is_refused():
-    with pytest.raises(ValueError, match="rule must be 'detector' or 'geometry'"):
+    with pytest.raises(ValueError, match="rule must be 'detector', 'geometry' or 'novelty'"):
         robust_sd(np.ones(3), "floor")
 
 
