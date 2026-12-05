@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
+  `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
+  `feature_discovery`'s tests hold no paired p, the report's own caution, or None) and the
+  constants `EFFECT_CAP`, `GATE_ALPHA` and `N_PERMUTATIONS`. fiberfeatures depends on
+  MorphoCoverage and calls `feature_discovery` with them instead of keeping a copy of its
+  statistics. The report's caution now comes from `paired_test_note`; its text is unchanged.
+  No result changes.
+
 ## 0.2.0 (3 December 2026; the MorphoBricks v0.10.0 release)
 
 ### Added

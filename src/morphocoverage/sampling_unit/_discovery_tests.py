@@ -135,6 +135,23 @@ def near_identical(tests: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     return flags, medians
 
 
+def paired_test_note(tests: pd.DataFrame) -> str | None:
+    """Why no test of ``feature_discovery``'s ``tests`` has a paired p, as the report says it
+    (its caution), or None when one has. The reason comes from the repeats held, never from the
+    p being missing (issue 90)."""
+    if not len(tests) or tests["p_paired"].notna().any():
+        return None
+    if bool((tests["repeats"] < MIN_REPEATS).all()):
+        return (
+            f"No paired test: fewer than {MIN_REPEATS} biological repeats hold a condition "
+            "and the control."
+        )
+    return (
+        "No paired test: the repeat effects do not vary (or a value is missing), "
+        "so the test has no variance to use."
+    )
+
+
 def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
     """The tests significant across repeats (paired q at most ``alpha``) that rest on
     ``MIN_REPEATS`` near-identical repeats (``near_identical``)."""
@@ -314,6 +331,7 @@ __all__ = [
     "NO_SPREAD",
     "POOLED_CONTROL",
     "control_only_repeats",
+    "paired_test_note",
     "tested_rows",
     "uncompared_repeats",
 ]

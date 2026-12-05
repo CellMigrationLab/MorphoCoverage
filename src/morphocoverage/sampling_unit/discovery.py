@@ -72,6 +72,7 @@ from ._common import groups, validated
 from ._discovery_gate import _gated
 from ._discovery_tests import (
     control_only_repeats,
+    paired_test_note,
     resting,
     resting_words,
     tested_rows,
@@ -459,16 +460,9 @@ class FeatureDiscovery:
                 "repeats) decides significance."
             )
         ]
-        if len(self.tests) and self.tests["p_paired"].isna().all():
-            # The reason from the repeats held, never from the p being missing (issue 90).
-            few = bool((self.tests["repeats"] < MIN_REPEATS).all())
-            cautions.append(
-                f"No paired test: fewer than {MIN_REPEATS} biological repeats hold a condition "
-                "and the control."
-                if few
-                else "No paired test: the repeat effects do not vary (or a value is missing), "
-                "so the test has no variance to use."
-            )
+        note = paired_test_note(self.tests)
+        if note:
+            cautions.append(note)
         mixed = self.tests[self.tests["passes"] & (self.tests["lower"] > 0)]
         mixed = mixed[mixed["higher"] > 0]
         if len(mixed):

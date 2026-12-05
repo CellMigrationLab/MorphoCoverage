@@ -25,6 +25,11 @@ report, before its questions (``docs/report/questions.md``):
 - ``feature_ranking``: the same tests for every declared feature, gated by
   Benjamini-Hochberg q-values and ranked by |d| as fiberfeatures scores a
   feature set, to choose which features the report plots (REPORT, R7).
+- ``feature_discovery``: the ranking the report draws its features by, the
+  cell-level gate with the paired test beside it. fiberfeatures scores its
+  parameter search with it (its coverage screen) and reads it with
+  ``smallest_p`` (the gate's floor), ``paired_test_note`` (why no paired test
+  ran) and ``EFFECT_CAP``, ``GATE_ALPHA`` and ``N_PERMUTATIONS``.
 
 All are retrospective (they use every acquired FOV) and group-local: each
 analysis group is assessed on its own data, except that ``object_rule_check``
@@ -35,9 +40,11 @@ The results on the committed data, in plain language, are in
 ``docs/report/objects_or_fields.md``.
 """
 
+from ._discovery_tests import paired_test_note
+from ._units import smallest_p
 from .clustering import FOVClustering, UnusualObjects, fov_clustering, unusual_objects
 from .contrast import ConditionContrast, condition_contrast
-from .discovery import FeatureDiscovery, feature_discovery
+from .discovery import N_PERMUTATIONS, FeatureDiscovery, feature_discovery
 from .object_rules import (
     DESCRIPTORS,
     RANDOM_OBJECTS,
@@ -48,11 +55,14 @@ from .object_rules import (
     object_rule_check,
 )
 from .populations import Populations, find_populations
-from .ranking import FeatureRanking, feature_ranking
+from .ranking import EFFECT_CAP, GATE_ALPHA, FeatureRanking, feature_ranking
 from .variability import FOVVariability, fov_variability
 
 __all__ = [
     "DESCRIPTORS",
+    "EFFECT_CAP",
+    "GATE_ALPHA",
+    "N_PERMUTATIONS",
     "RANDOM_OBJECTS",
     "WHOLE_FOVS",
     "ConditionContrast",
@@ -72,5 +82,7 @@ __all__ = [
     "fov_clustering",
     "fov_variability",
     "object_rule_check",
+    "paired_test_note",
+    "smallest_p",
     "unusual_objects",
 ]
