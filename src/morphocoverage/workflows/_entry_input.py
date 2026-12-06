@@ -1,0 +1,110 @@
+"""The entry's two inputs (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026, T1, T9,
+T10): a feature output or a feature table, decided by what the path is.
+
+A folder holding ``coverage/<object set>/coverage.json`` is a **feature output** (read by
+``_entry_export``, unchanged); a file is a **feature table** (read by ``table_input``). No file's
+content is read to decide, and anything else is ``coverage_input_missing``, naming both kinds.
+Each input refuses the settings of the other (``ENTRY_SETTING_INVALID``): ``[table]`` with a
+feature output, whose tables are read as exported; ``common.object_set`` with a table, which is
+one object set.
+
+A feature table's part of the run record (T9): its identity is the SHA-256 of each file read
+(``run_folder.tables``, by role), with the ``[table]`` settings among the recorded settings;
+``plane_histograms`` is empty, and ``input_kind`` is ``"feature_table"``. A table has no
+producer manifest, so no digest is verified against one; its path and files are information
+(``source``). The report says what the table could not give (T5, T7): fields without
+observations, when the FOV table was rebuilt, and the feature columns with no value.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+
+from .._described_shape import INPUT_MISSING, DescriptionRefused
+from ._entry_export import COVERAGE_DIR, FeatureOutput, exported_sets, open_feature_output
+from ._entry_settings import declaration
+from .table_input import TABLE_ABSENT, LoadedTable
+
+FEATURE_TABLE = "feature_table"
+TABLE_SECTION = "table"
+# The settings of a feature table, refused with a feature output (T1).
+OUTPUT_ABSENT = MappingProxyType(
+    {
+        key: "a feature table's setting; a feature output's tables are read as exported"
+        for key in declaration()
+        if key.split(".", 1)[0] == TABLE_SECTION
+    }
+)
+TABLE_ABSENT_SETTINGS = MappingProxyType(TABLE_ABSENT)
+REBUILT_NOTE = (
+    "The FOV table was rebuilt from the observations (no table.fovs was given): fields without "
+    "observations cannot be counted, so the effort is undercounted and every sampling answer "
+    "is optimistic. Name the acquisition's FOV table with table.fovs."
+)
+
+
+@dataclass(frozen=True)
+class FeatureTable:
+    """A feature table given to the entry: its file's ``path``."""
+
+    path: Path
+
+
+def open_input(path: Path) -> FeatureOutput | FeatureTable:
+    """The input at ``path`` by what it is (see the module), or ``coverage_input_missing``."""
+    if path.is_dir() and exported_sets(path):
+        return open_feature_output(path)
+    if path.is_file():
+        return FeatureTable(path.resolve())
+    what = "a folder without an export" if path.is_dir() else "not there"
+    raise DescriptionRefused(
+        INPUT_MISSING,
+        f"{path} is neither a feature output nor a feature table ({what}). Give a feature "
+        f"output, a folder holding {COVERAGE_DIR}/<object set>/coverage.json (MorphoFeature's "
+        "run folder with its MorphoCoverage export), or a feature table, one file of "
+        "observations (.csv, .tsv, .tab or .parquet); a preprocessing run folder is neither",
+    )
+
+
+def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict]:
+    """The record's ``run_folder`` and ``source`` parts of a feature table (see the module)."""
+    run_folder = {
+        "path": str(table.path),
+        "input_kind": FEATURE_TABLE,
+        "tables": dict(sorted(loaded.digests.items())),
+        "fovs_from_observations": loaded.fovs_from_observations,
+        "dropped_feature_columns": list(loaded.dropped),
+        "plane_histograms": {},
+    }
+    source = {
+        "input_kind": FEATURE_TABLE,
+        "path": str(table.path),
+        "files": dict(sorted(loaded.files.items())),
+        "provenance": "the user's: a feature table has no producer manifest to verify against",
+    }
+    return run_folder, source
+
+
+def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
+    """What the report says the table could not give (T5, T7), first."""
+    notes = [REBUILT_NOTE] if loaded.fovs_from_observations else []
+    if loaded.dropped:
+        notes.append(
+            "Feature columns that hold no value in any row were dropped: "
+            f"{', '.join(loaded.dropped)}."
+        )
+    return tuple(notes)
+
+
+__all__ = [
+    "FEATURE_TABLE",
+    "OUTPUT_ABSENT",
+    "REBUILT_NOTE",
+    "TABLE_ABSENT_SETTINGS",
+    "FeatureTable",
+    "open_input",
+    "table_notes",
+    "table_parts",
+]

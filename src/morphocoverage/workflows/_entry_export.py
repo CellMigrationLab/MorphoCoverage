@@ -104,14 +104,18 @@ def _entry_identity(path: Path) -> str | None:
     return identity if isinstance(identity, str) else None
 
 
+def exported_sets(path: Path) -> tuple[str, ...]:
+    """The object sets with a ``coverage/<object set>/coverage.json`` at ``path`` (none: it is
+    no feature output)."""
+    folder = path / COVERAGE_DIR
+    if not folder.is_dir():
+        return ()
+    return tuple(sorted(d.name for d in folder.iterdir() if (d / COVERAGE_FILE).is_file()))
+
+
 def open_feature_output(path: Path) -> FeatureOutput:
     """The feature output at ``path``, or ``EXPORT_MISSING`` when it holds no export."""
-    folder = path / COVERAGE_DIR
-    sets = (
-        tuple(sorted(d.name for d in folder.iterdir() if (d / COVERAGE_FILE).is_file()))
-        if folder.is_dir()
-        else ()
-    )
+    sets = exported_sets(path)
     if not sets:
         raise _refused(
             EXPORT_MISSING,

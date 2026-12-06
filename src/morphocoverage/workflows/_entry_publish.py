@@ -2,7 +2,8 @@
 "Publication"), as preprocessing's ``entry_publish`` does for the bricks that pin it.
 
 The output is ``<parent>/<feature output name>__morphocoverage`` by default (RE9 applied to
-MorphoCoverage's input, ADR 0007 "MorphoCoverage"), never a file, nor inside the feature output
+MorphoCoverage's input, ADR 0007 "MorphoCoverage"; a feature table's ``<table stem>``, T10),
+never a file, nor inside the feature output
 or another entry output (``ENTRY_OUTPUT_PLACE``). It is computed into a staging folder in its
 parent, its record written last, then moved onto its path in one rename that fails when the path
 exists (``renameat2`` with ``RENAME_NOREPLACE`` on Linux; elsewhere an exclusive ``mkdir`` of the
@@ -26,9 +27,10 @@ _RENAME_NOREPLACE = 1
 
 
 def default_output(feature_output: Path, brick_id: str) -> Path:
-    """``<parent>/<feature output name>__<brick_id>`` (RE9)."""
+    """``<parent>/<feature output name>__<brick_id>``, a feature table's
+    ``<parent>/<table stem>__<brick_id>`` (RE9)."""
     source = feature_output.resolve()
-    return source.parent / f"{source.name}__{brick_id}"
+    return source.parent / f"{source.stem if source.is_file() else source.name}__{brick_id}"
 
 
 def _inside(path: Path, folder: Path) -> bool:

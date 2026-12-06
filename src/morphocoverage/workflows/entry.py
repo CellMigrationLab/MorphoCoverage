@@ -1,25 +1,29 @@
-"""MorphoCoverage on a feature output: the entry of MorphoBricks-Spec ADR 0007 (J2, E8, R2).
+"""MorphoCoverage on a feature output or a feature table: the entry of MorphoBricks-Spec ADR 0007
+(J2, E8, R2; amendment of 5 December 2026, T1-T13).
 
 ``run_folder(feature_output, settings=...)`` is MorphoCoverage's entry, under the name every
 brick's entry has (the one contract; ADR 0007 "MorphoCoverage", owner decision of 19 November
 2026). Its one required path is a **feature output**, not a run folder: MorphoFeature's run
-folder holding its MorphoCoverage export (``_entry_export``). It opens no preprocessing run
-folder, reads no image and imports neither preprocessing nor normalization: upstream validation
-is the feature brick's, done before, and MorphoCoverage verifies each file it reads against the
-digests of MorphoFeature's ``run_manifest.json``, validates its tables' structure and goes on.
-The command line's ``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
+folder holding its MorphoCoverage export (``_entry_export``), or a **feature table**, one file
+of observations from any brick or software (``table_input``), decided by what the path is
+(``_entry_input``). It opens no preprocessing run folder, reads no image and imports neither
+preprocessing nor normalization: upstream validation is the feature brick's, done before, and
+MorphoCoverage verifies each file of an export against the digests of MorphoFeature's
+``run_manifest.json``, validates its tables' structure and goes on. The command line's
+``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
 
 The steps; every refusal comes before anything is computed or written:
 
-1. The feature output: an export at the path (``DescriptionRefused`` ``EXPORT_MISSING``; a
-   run folder given in its place is refused here) and a readable ``run_manifest.json`` with
+1. The input: a feature output (a folder with an export) or a feature table (a file), else
+   ``coverage_input_missing``. A feature output's ``run_manifest.json`` must be readable, with
    its files' digests (``EXPORT_MALFORMED``). Each file of the export is verified against its
    digest before any of its values is read, in this step and the next (``EXPORT_MALFORMED``,
    naming the file).
 2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else
    ``ENTRY_SETTING_MISSING``, with the allowed values from the export (its object sets, its
    feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;
-   ``common.n_jobs``, an execution setting, keeps its default when not given.
+   ``common.n_jobs``, an execution setting, keeps its default when not given. ``[table]`` is
+   refused with a feature output, ``common.object_set`` with a feature table.
 3. The set's structure: its ``coverage.json`` and tables (``DescriptionRefused`` with its
    codes), the experiment description against the FOV table (``read_experiment``), the data
    check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
@@ -29,8 +33,11 @@ The steps; every refusal comes before anything is computed or written:
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``common.rare_label``) and
    ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
    made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
-   setting (``_entry_inventory``, row E5).
-4. The output (``<parent>/<feature output name>__morphocoverage`` by default,
+   setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
+   (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
+   ``common.control`` (T10).
+4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
+   ``<table stem>__morphocoverage``,
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
    nothing computed or written; another is never overwritten (``_entry_record``).
 5. The report of the guided session (``report``, its text and page, the scan and the saved
@@ -38,7 +45,8 @@ The steps; every refusal comes before anything is computed or written:
    ``morphobricks_entry.json``; then one exclusive rename publishes it (``_entry_publish``).
 
 ``check=True`` stops after step 4. Results of two acquisitions are never assembled: one entry
-run reads one exported set, and every result records its acquisition (``_acquisition``).
+run reads one exported set or one table, and every result records its acquisition
+(``_acquisition``).
 """
 
 from __future__ import annotations
@@ -65,6 +73,14 @@ from ._entry_export import (
     read_tables,
 )
 from ._entry_identity import brick_identity, thread_setting
+from ._entry_input import (
+    OUTPUT_ABSENT,
+    TABLE_ABSENT_SETTINGS,
+    FeatureTable,
+    open_input,
+    table_notes,
+    table_parts,
+)
 from ._entry_publish import check_output_place, default_output, publish, staging_folder
 from ._entry_record import (
     ENTRY_FILENAME,
@@ -79,8 +95,9 @@ from ._entry_record import (
 from ._entry_settings import EntrySettings, given_values, resolve, template
 from ._guided_tables import entries, tagged
 from .guided import ANSWERS_FILE, Answers, save_answers, table_checksum
-from .scan import DesignScan, scan_design
+from .scan import Declared, DesignScan, scan_declared, scan_design
 from .setup import Setup
+from .table_input import LoadedTable, check_table, load_table
 
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
@@ -109,14 +126,16 @@ ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
 
 @dataclass(frozen=True)
 class Prepared:
-    """What step 3 found: the set, its tables, the settings, the answers, scan and ``Setup``."""
+    """What step 3 found: the settings, the answers, scan and ``Setup``, the record's parts of
+    the input read (``run_folder`` and ``source``) and what the report says first (``notes``)."""
 
-    exported: ExportedSet
-    tables: ExportTables
     values: EntrySettings
     answers: Answers
     scan: DesignScan
     setup: Setup
+    run_folder: Mapping[str, object]
+    source: Mapping[str, object]
+    notes: tuple[str, ...] = ()
 
 
 def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:
@@ -148,16 +167,18 @@ def _allowed_of(output: FeatureOutput, chosen: object) -> Any:
 
 
 def resolve_settings(
-    output: FeatureOutput, settings: str | os.PathLike | Mapping | None
+    output: FeatureOutput | FeatureTable, settings: str | os.PathLike | Mapping | None
 ) -> EntrySettings:
     """Step 2: the settings of a run on ``output`` (see the module), or refused."""
     source, recorded = _given(settings)
     given, problems = given_values(source)
+    if isinstance(output, FeatureTable):  # nothing to choose from: any value of its type
+        return resolve(given, problems, lambda _: None, recorded, TABLE_ABSENT_SETTINGS)
     key = f"{brick.COMMON}.object_set"
     chosen = given.get(key, (recorded or {}).get(key))
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
-    return resolve(given, problems, _allowed_of(output, chosen), recorded)
+    return resolve(given, problems, _allowed_of(output, chosen), recorded, OUTPUT_ABSENT)
 
 
 def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet) -> Answers:
@@ -173,9 +194,19 @@ def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet)
     block = exported.coverage.experiment
     if block is not None:
         dataset["description"] = block.description_sha256
+    return _given_answers(values, dataset)
+
+
+def _given_answers(
+    values: EntrySettings, dataset: dict[str, Any], dropped: tuple[str, ...] = ()
+) -> Answers:
+    """The answers of ``[common]`` for ``dataset``, without the ``dropped`` feature columns."""
     given = {name: values.common(name) for name in ANSWER_SETTINGS}
-    given["features"] = list(given["features"] or [])
-    return Answers(loaded_correctly=True, dataset=dataset, **given)
+    given["features"] = [f for f in given["features"] or [] if f not in dropped]
+    try:
+        return Answers(loaded_correctly=True, dataset=dataset, **given)
+    except (TypeError, ValueError) as error:
+        raise _invalid(error) from error
 
 
 def _invalid(error: Exception, subject: str = "settings") -> Exception:
@@ -206,16 +237,27 @@ def configured(values: EntrySettings) -> dict[str, Any]:
     return found
 
 
-def prepare(output: FeatureOutput, values: EntrySettings) -> Prepared:
-    """Step 3: the set's structure checked and its ``Setup`` made (see the module)."""
+def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: object) -> Setup:
+    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``)."""
     fields = configured(values)
+    if not scan.data_check.ok:
+        message = f"{folder}: {scan.data_check.summary(detail='full')}"
+        raise DescriptionRefused(TABLES_REFUSED, message)
+    try:
+        return answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
+    except (TypeError, ValueError) as error:
+        raise _invalid(error) from error
+
+
+def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prepared:
+    """Step 3: the set's structure checked and its ``Setup`` made (see the module)."""
+    if isinstance(output, FeatureTable):
+        return prepare_table(output, values)
+    configured(values)
     exported = read_set(output, values.common("object_set"))
     tables = read_tables(exported)
     description = read_experiment(exported.coverage, tables.fovs)
-    try:
-        answers = _answers(values, tables, exported)
-    except (TypeError, ValueError) as error:
-        raise _invalid(error) from error
+    answers = _answers(values, tables, exported)
     scan = scan_design(
         tables.objects,
         tables.fovs,
@@ -223,28 +265,53 @@ def prepare(output: FeatureOutput, values: EntrySettings) -> Prepared:
         feature_tables=tagged(tables.tables) or None,
         description=description,
     )
-    if not scan.data_check.ok:
-        message = f"{exported.folder}: {scan.data_check.summary(detail='full')}"
-        raise DescriptionRefused(TABLES_REFUSED, message)
-    try:
-        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
-    except (TypeError, ValueError) as error:
-        raise _invalid(error) from error
-    return Prepared(exported, tables, values, answers, scan, setup)
+    setup = _setup(values, answers, scan, exported.folder)
+    run_folder = {
+        "path": str(exported.output.path),
+        "object_set": exported.object_set,
+        "tables": dict(tables.digests),
+        "plane_histograms": {},
+    }
+    source = {"feature_output_identity": exported.output.identity}
+    return Prepared(values, answers, scan, setup, run_folder, source)
+
+
+def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
+    """The answers' dataset of a feature table: its files, rows and checksums."""
+    return {
+        "objects": Path(loaded.files["observations"]).name,
+        "fovs": Path(loaded.files["fovs"]).name if "fovs" in loaded.files else None,
+        "rows": len(loaded.objects),
+        "checksum": table_checksum(loaded.objects),
+        "fovs_checksum": None if loaded.fovs_from_observations else table_checksum(loaded.fovs),
+        "feature_tables": {},
+    }
+
+
+def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
+    """Step 3 on a feature table: ``load_table``'s tables, its control ``common.control``
+    alone (T10), the ``Setup`` the answers make on them."""
+    configured(values)
+    loaded = load_table(table.path, values.as_settings())
+    readout = values.common("readout")
+    if readout in loaded.dropped:
+        reason = f"the column {readout!r} holds no value in any row"
+        fix = "Choose a readout among the feature columns with values."
+        raise entry_setting_invalid([InvalidSetting("common.readout", reason, fix)])
+    answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
+    told = Declared(observation_unit=answers.observation_unit, group_cols=loaded.group_cols)
+    scan = scan_declared(loaded.objects, loaded.fovs, told)
+    setup = _setup(values, answers, scan, table.path)
+    run_folder, source = table_parts(table, loaded)
+    return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 
 
 def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]:
     """The run record of this call (``outputs`` empty before anything is computed)."""
-    exported = prepared.exported
     return build_record(
         brick=brick_identity(DISTRIBUTION, BRICK_ID),
-        feature_output={
-            "path": str(exported.output.path),
-            "object_set": exported.object_set,
-            "tables": dict(prepared.tables.digests),
-            "plane_histograms": {},
-        },
-        source={"feature_output_identity": exported.output.identity},
+        feature_output=prepared.run_folder,
+        source=prepared.source,
         settings=prepared.values.record(),
         outputs=outputs,
         execution={"n_jobs": prepared.setup.n_jobs, "threads": thread_setting()},
@@ -258,20 +325,25 @@ def run_folder(
     check: bool = False,
     settings: str | os.PathLike | Mapping | None = None,
 ) -> EntryResult:
-    """Report on a feature output with these settings, or reuse an equal output (ADR 0007).
+    """Report on a feature output or a feature table with these settings, or reuse an equal
+    output (ADR 0007).
 
-    ``feature_output`` is a feature brick's output (MorphoFeature's run folder with its
-    MorphoCoverage export), the only required path. ``output`` is where the output goes, by
-    default ``<parent>/<feature output name>__morphocoverage``. ``check=True`` makes every check
-    and refusal and computes and writes nothing. ``settings`` is a settings file (TOML, or JSON
-    by suffix), an ADR 0011 mapping (``{"common": {...}}``) or an earlier entry output, whose
-    recorded settings are taken again.
+    ``feature_output``, the only required path, is a feature brick's output (MorphoFeature's run
+    folder with its MorphoCoverage export) or a feature table (one file of observations, CSV,
+    TSV or Parquet, read with the settings' ``[table]``; ``load_table``). ``output`` is where the
+    output goes, by default ``<parent>/<feature output name>__morphocoverage`` (a table's
+    ``<table stem>__morphocoverage``). ``check=True`` makes every check and refusal and computes
+    and writes nothing. ``settings`` is a settings file (TOML, or JSON by suffix), an ADR 0011
+    mapping (``{"common": {...}}``) or an earlier entry output, whose recorded settings are
+    taken again.
 
     Returns the ``EntryResult``: the output, whether it was reused, and its record. Raises
-    ``DescriptionRefused`` (the export's structure, its codes), ``EntryError`` (the ``ENTRY_*``
-    refusals) and ``PairingRefused`` as the analyses raise it, each before anything is written.
+    ``DescriptionRefused`` (the input's structure, its codes: ``coverage_input_missing``,
+    ``coverage_table_unreadable``, ``coverage_tables_refused``, the export's), ``EntryError``
+    (the ``ENTRY_*`` refusals) and ``PairingRefused`` as the analyses raise it, each before
+    anything is written.
     """
-    source = open_feature_output(Path(feature_output))
+    source = open_input(Path(feature_output))
     values = resolve_settings(source, settings)
     prepared = prepare(source, values)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
@@ -291,12 +363,13 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
     from .html_report import html_report
     from .retrospective import report
 
-    scan = prepared.scan
+    scan, notes = prepared.scan, list(prepared.notes)
     (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
     save_answers(folder, prepared.answers)
     result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
-    (folder / "report_short.txt").write_text(result.summary() + "\n", encoding="utf-8")
-    (folder / "report_full.txt").write_text(result.summary(detail="full") + "\n", encoding="utf-8")
+    for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
+        text = "\n\n".join([*notes, result.summary(detail=detail)])
+        (folder / name).write_text(text + "\n", encoding="utf-8")
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
     html_report(result, scan.objects, scan.fovs, folder, attach=attach)
 
@@ -351,7 +424,9 @@ __all__ = [
     "SETTINGS_USED",
     "EntryResult",
     "Prepared",
+    "check_table",
     "configured",
+    "load_table",
     "prepare",
     "resolve_settings",
     "run_folder",

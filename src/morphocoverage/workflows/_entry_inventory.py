@@ -108,7 +108,10 @@ SETUP_FIELDS = MappingProxyType(
         "stage_cols": _fixed(None, "the export records no stage coordinates"),
         "fov_col": Inventoried(FROM_EXPORT, (), "the FOV key's position_id, as the scan finds it"),
         "group_cols": Inventoried(
-            FROM_EXPORT, (), "the FOV key's condition and repeat columns, as the scan finds them"
+            FROM_EXPORT,
+            (),
+            "the FOV key's condition and repeat columns, as the scan finds them, with a feature "
+            "table's table.group_cols beside them",
         ),
         "observation_unit": _setting(
             "common.observation_unit", why="common.observation_unit, one of the export's units"
@@ -139,13 +142,23 @@ SETUP_FIELDS = MappingProxyType(
     }
 )
 
-# The settings that are no Setup field: the object set chooses the export's tables.
-OTHER_SETTINGS = MappingProxyType({"common.object_set": "the exported object set read"})
+# The settings that are no Setup field: the object set chooses the export's tables; [table] how
+# a feature table is read (Spec ADR 0007 T2-T6), its digests the input's identity.
+OTHER_SETTINGS = MappingProxyType(
+    {
+        "common.object_set": "the exported object set read",
+        "table.format": "a feature table's format (else its extension)",
+        "table.fovs": "a feature table's FOV table (else rebuilt from the observations)",
+        "table.columns": "a feature table's columns under other names, renamed",
+        "table.group_cols": "a feature table's columns analysed apart (Setup.group_cols)",
+        "table.select": "a feature table's rows of one value",
+    }
+)
 
 RUN_FOLDER_PARAMETERS = MappingProxyType(
     {
-        "feature_output": "the one required path (a feature output)",
-        "output": "the output folder (default: next to the feature output)",
+        "feature_output": "the one required path (a feature output or a feature table)",
+        "output": "the output folder (default: next to the input)",
         "check": "check and refuse only; nothing computed or written",
         "settings": "the settings: a file, a mapping or an earlier output",
     }
