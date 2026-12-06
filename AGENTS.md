@@ -543,6 +543,10 @@ tools/                     # the code audits: ast only, import nothing from the 
     baselines/             # the ratchets: lines, complexity, arguments, no_docstring, fallbacks (unmarked); accepted.json (each admitted entry with its
                            # reason and date), renames.json (moves with edits); duplicates.json (accepted identical groups with a reason),
                            # duplicates_reviewed.json (reviewed jscpd pairs and verdicts), layers.json (recorded edges with a reason)
+    gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
+                           # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
+    gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
+    gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
     crick_idr/             # Crick/IDR feature tables (idr0028 development, idr0139 held out), their analyses and results

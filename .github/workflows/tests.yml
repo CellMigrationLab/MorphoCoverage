@@ -87,6 +87,14 @@ jobs:
       - name: Baselines only tighten
         if: github.event_name == 'pull_request'
         run: python tools/audit.py --check-against HEAD^1
+      - name: ADR 0014 gates (the Spec's, vendored in tools/gates/)
+        run: python tools/gates/gates.py
+      - name: ADR 0014 gate baseline and register only tighten (G2)
+        if: github.event_name == 'pull_request'
+        run: python tools/gates/gates.py --check-against HEAD^1
       - name: Whole suite (on demand and weekly)
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
-        run: pytest
+        run: pytest --junitxml=tests.xml
+      - name: Every test the ADR 0014 gates rely on passed (G1)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+        run: python tools/gates/gates.py --test-report tests.xml
