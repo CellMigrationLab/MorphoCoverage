@@ -25,7 +25,9 @@
   weighted by each side's `n - 1`, as every other Cohen's d of the package does. A feature
   whose pooled SD is zero up to rounding is dropped, as an exact zero was before. Values change
   when the labelled and unlabelled counts differ and so do their variances, which is the usual
-  case for a rare label; with equal counts they are unchanged.
+  case for a rare label. With equal counts the value is unchanged, except that a feature whose
+  spread is tiny but not zero (at most `RELATIVE_TOLERANCE` of its mean absolute value) is now
+  dropped as zero spread instead of giving a very large d.
 - **The three |d| randomization tests share one rule for zero spread, ties and the p**
   (`sampling_unit._null_counts`). The field-level test (`condition_contrast`,
   `feature_ranking`), the cell-level test (`contrast_cells.cell_randomization`) and the
@@ -34,7 +36,10 @@
   values' mean absolute value). Each judges ties with the field-level test's relative
   tolerance and gives `(k + 1) / (B + 1)` from one function. The p-values of ordinary data are
   unchanged at the same seed: a test pins them, and 420 results on 30 random datasets, offsets
-  of 1e3 included, are bit-identical to 0.2.0. Only near-constant or few-valued features move:
+  of 1e3 included, are bit-identical to 0.2.0. In those tests and in
+  `data/reference/statistics_0_2_0_comparison.json`, only near-constant or few-valued features
+  moved. That is an observation on the tested data, not a guarantee; the rules that can move a
+  value are these:
   - the cell-level null now counts a shuffle that leaves neither side any spread as a perfect
     separation (an infinite |d|) when the means differ. Before, rounding could make that
     shuffle's pooled variance slightly negative. Its square root was then NaN and the shuffle
