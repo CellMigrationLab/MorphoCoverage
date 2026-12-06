@@ -44,14 +44,29 @@ def _scale(values: np.ndarray) -> float:
     return float(np.mean(np.abs(finite))) if len(finite) else 0.0
 
 
+def mean_is_zero_at(mean: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
+    """Where a mean is zero up to rounding: at most ``RELATIVE_TOLERANCE`` times ``scale`` (the
+    values' mean absolute value) in size, or exactly 0. The rule of ``mean_is_zero``, element
+    by element; NaN is not zero."""
+    mean = np.asarray(mean, dtype=float)
+    return (np.abs(mean) <= RELATIVE_TOLERANCE * np.asarray(scale, dtype=float)) | (mean == 0)
+
+
+def spread_is_zero_at(sd: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
+    """Where a standard deviation is zero up to rounding: not above ``RELATIVE_TOLERANCE``
+    times ``scale`` (the values' mean absolute value). The rule of ``spread_is_zero``, element
+    by element; NaN counts as zero."""
+    return ~(np.asarray(sd, dtype=float) > RELATIVE_TOLERANCE * np.asarray(scale, dtype=float))
+
+
 def mean_is_zero(mean: float, values: np.ndarray) -> bool:
     """Whether ``mean`` is zero up to rounding, judged against the values it came from."""
-    return abs(mean) <= RELATIVE_TOLERANCE * _scale(values) or mean == 0
+    return bool(mean_is_zero_at(mean, _scale(values)))
 
 
 def spread_is_zero(sd: float, values: np.ndarray) -> bool:
     """Whether a standard deviation is zero up to rounding (a constant feature)."""
-    return not sd > RELATIVE_TOLERANCE * _scale(values)
+    return bool(spread_is_zero_at(sd, _scale(values)))
 
 
 PAPER_DESCRIPTORS = ("mean", "median", "sd", "iqr")
@@ -566,6 +581,7 @@ __all__ = [
     "kish_effective_fields",
     "log_scale",
     "mean_is_zero",
+    "mean_is_zero_at",
     "median_standard_error",
     "nested_variance_components",
     "object_weighted_mean_se",
@@ -576,5 +592,6 @@ __all__ = [
     "sd_upper_bound_factor",
     "small_sample_widening",
     "spread_is_zero",
+    "spread_is_zero_at",
     "srs_relative_rmse",
 ]
