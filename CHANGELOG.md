@@ -7,9 +7,9 @@
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
   `feature_discovery`'s tests hold no paired p, the report's own caution, or None) and the
-  constants `EFFECT_CAP`, `GATE_ALPHA` and `N_PERMUTATIONS`. fiberfeatures depends on
-  MorphoCoverage and calls `feature_discovery` with them instead of keeping a copy of its
-  statistics. The report's caution now comes from `paired_test_note`; its text is unchanged.
+  constants `EFFECT_CAP`, `GATE_ALPHA` and `N_PERMUTATIONS`. They are there so that
+  fiberfeatures can call `feature_discovery` instead of keeping a copy of its statistics; that
+  migration is not done yet (fiberfeatures still holds copies), and needs a measured parity check. The report's caution now comes from `paired_test_note`; its text is unchanged.
   No result changes.
 - **`statistics.spread_is_zero_at(sd, scale)` and `statistics.mean_is_zero_at(mean, scale)`**
   (also in `statistics.__all__`): the vectorised forms of the zero-spread and zero-mean rules.
