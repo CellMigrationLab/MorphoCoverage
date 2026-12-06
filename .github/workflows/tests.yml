@@ -2,8 +2,10 @@ name: tests
 
 # Minimal on GitHub (owner, 2026-10-05): the whole suite runs locally before every push, so a
 # pull request only checks lint, formatting, that the package installs and imports, the guard
-# tests (module size, type hints, the function index and its ratchets) and that the ratchet
-# baselines only tightened against the base branch (audit 12). A newer push to the same pull
+# tests (module size, type hints, the function index and its ratchets), that the ratchet
+# baselines only tightened against the base branch (audit 12), and the ADR 0014 gates with every
+# test their register names (the route and refusal tests, with the entry's tests beside them),
+# whose JUnit report the gates read (G1, G10). A newer push to the same pull
 # request cancels the run still going; nothing runs on a push to main. The whole suite runs
 # only on demand (Actions tab, "Run workflow") and weekly (Mondays 04:11 UTC), because the repository is
 # private and Actions minutes are billed (owner, 2026-11-12). By hand: `gh workflow run tests.yml --ref <branch>`
@@ -20,6 +22,8 @@ on:
       - "docs/common/function_duplicates.json"
       # The vendored Spec copy is checked byte for byte, its Markdown files included.
       - "tests/spec_fixtures/**"
+      # The vendored gates are checked byte for byte too, their README included.
+      - "tools/gates/**"
   workflow_dispatch:
     inputs:
       full:
@@ -62,6 +66,26 @@ jobs:
       - name: The copy hashes to its PIN.toml (offline pin test)
         run: python -m pip install pytest && python -m pytest -p no:cacheprovider --noconftest -o addopts="" tests/test_spec_pin.py
 
+  gates-pin:
+    # The vendored ADR 0014 gates (tools/gates/) must be the Spec's at the commit tools/gates.PIN
+    # names: vendor_gates.py --check changes nothing and names each difference (the Spec's
+    # tools/gates/README.md, "Wiring"; the same step as MorphoFeature's gates.yml).
+    # tests/test_gates_pin.py proves the copy offline, with the whole suite.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the Spec (full history, to find the pinned commit)
+        uses: actions/checkout@v4
+        with:
+          repository: CellMigrationLab/MorphoBricks-Spec
+          path: spec
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: The vendored gates are the Spec's at their pin
+        run: python spec/tools/vendor_gates.py --into . --check
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 90 # the whole suite takes about 13 minutes on 4 cores
@@ -87,6 +111,27 @@ jobs:
       - name: Baselines only tighten
         if: github.event_name == 'pull_request'
         run: python tools/audit.py --check-against HEAD^1
+      - name: ADR 0014 gates (the Spec's, vendored in tools/gates/)
+        run: python tools/gates/gates.py
+      - name: Notebook and optional readers (the notebook's kernel and widgets; pyarrow, for a parquet feature output)
+        run: python -m pip install nbclient nbformat ipykernel ipywidgets pyarrow
+      - name: ADR 0014 G9 notebooks (every notebook runs, or is excluded in the register with a reason)
+        run: python tools/gates/notebooks.py
+      - name: ADR 0014 gate baseline and register only tighten (G2)
+        if: github.event_name == 'pull_request'
+        run: python tools/gates/gates.py --check-against HEAD^1
+      - name: Registered route tests (ADR 0014 G10; on pull requests)
+        # Every file holding a test of a [[routes]] or [[refusals]] row of tools/gates_register.toml,
+        # read from the register, and the entry's own tests (the parquet export among them); a
+        # skipped registered test fails the next step.
+        if: github.event_name == 'pull_request'
+        run: |
+          FILES=$(python -c "import sys; sys.path.insert(0, 'tools/gates'); import gates; from pathlib import Path; brick = gates.load(Path.cwd(), gates.DEFAULT_REGISTER); print(' '.join(sorted({test.split('::')[0] for test in gates.gate_tests(brick)})))")
+          test -n "$FILES"
+          pytest -rs --junitxml=tests.xml $FILES tests/test_entry.py tests/test_entry_cli.py tests/test_entry_conformance.py
       - name: Whole suite (on demand and weekly)
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
-        run: pytest
+        run: pytest -rs --junitxml=tests.xml
+      - name: Every test the ADR 0014 gates rely on passed (G1)
+        if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+        run: python tools/gates/gates.py --test-report tests.xml

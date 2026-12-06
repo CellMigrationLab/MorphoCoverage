@@ -26,6 +26,7 @@ from ..sampling_unit.reading_text import (
 )
 from ..sampling_unit.reagents_text import reagents_headline
 from ..schema import observation_words
+from ..statistics import ALPHA
 
 Answer = tuple[Status, str]
 
@@ -51,8 +52,8 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
         text += f" ({lower} lower, {higher} higher than the control)"
     tested = across[across["p_paired_t"].notna()]
     if len(tested):
-        differ = int((tested["q_paired_t"] <= 0.05).sum())
-        normalised = int((tested["q_paired_t_normalised"] <= 0.05).sum())
+        differ = int((tested["q_paired_t"] <= ALPHA).sum())
+        normalised = int((tested["q_paired_t_normalised"] <= ALPHA).sum())
         text += (
             f"; paired t on the repeat means, raw / normalised: {differ} / {normalised} of "
             f"{len(tested)} at q ≤ 0.05"
@@ -94,7 +95,7 @@ def _trends(tests: pd.DataFrame) -> str:
     needed = {"repeats", "lower", "higher", "q_paired", "condition", "feature"}
     if not len(tests) or not needed <= set(tests.columns):
         return ""
-    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["q_paired"] <= 0.05)]
+    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["q_paired"] <= ALPHA)]
     parts = []
     for side in ("higher", "lower"):
         rows = held[held[side] == held["repeats"]]
@@ -159,7 +160,7 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
     untested = table[table["status"] != "ok"]
     within = "within repeats: " if across is not None and len(across) else ""
     if len(tested):
-        differ = int((tested["p_bonferroni"] <= 0.05).sum())
+        differ = int((tested["p_bonferroni"] <= ALPHA).sum())
         parts.append(f"{within}{differ} of {len(tested)} tested differ (Bonferroni p ≤ 0.05)")
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:

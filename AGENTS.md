@@ -15,7 +15,7 @@
 | Lint | `python -m ruff check src tests data` and `python -m ruff format --check src tests data` (ruff pinned in `pyproject.toml`; run it as `python -m ruff`, since a `ruff` on the PATH may be another version and format differently; lines at most 100 characters) |
 | Install / environment | `python -m pip install -e ".[dev]"` |
 
-Key dependencies: `numpy`, `pandas`, `scipy`, `matplotlib` (runtime; imported only by `morphocoverage.plots`, `plots_embedding` and `workflows/figures.py`, so importing `morphocoverage.workflows` loads it while the core, `retrospective` and `sampling_unit` do not; added 2026-09-26 at the project owner's request for the PlotsOfData-style figures), `umap-learn` (runtime, required; imported only inside `embedding._umap`, since loading it takes seconds; added 2026-10-01 at the project owner's request for the UMAP beside the PCA, which brings scikit-learn and numba in as its own dependencies), `scikit-learn` (runtime, required, 1.3 or later for HDBSCAN; imported only inside `sampling_unit.populations._cluster` and `sampling_unit._population_rule` (a group's feature rule), with umap-learn inside `populations._embedding`; declared 2026-10-02 at the project owner's request to find the populations of question 10); `pytest`, `ruff` (development, with `pytest-xdist` to run the suite on every CPU). Prefer a well-established implementation from these libraries over hand-written numerics (Benjamini-Hochberg is scipy's `false_discovery_control`; a 2026-10-02 survey kept the rest hand-written for a stated reason: field-nested resampling, incremental moments, exact enumeration, a U-statistic, or speed). The package imports scikit-learn in one place only (HDBSCAN for the populations), and there is deliberately no Torch dependency: Torch is held back until an estimator demonstrably needs GPU acceleration, and would then be an optional backend with an explicit `device` that raises when unavailable, never a silent CPU fallback.
+Key dependencies: `numpy`, `pandas`, `scipy`, `matplotlib` (runtime; imported only by `morphocoverage.plots`, `plots_embedding`, `workflows/figures.py` and `workflows/notebook_figures.py` (which `morphocoverage.workflows` does not import), so importing `morphocoverage.workflows` loads it while the core, `retrospective` and `sampling_unit` do not; added 2026-09-26 at the project owner's request for the PlotsOfData-style figures), `umap-learn` (runtime, required; imported only inside `embedding._umap`, since loading it takes seconds; added 2026-10-01 at the project owner's request for the UMAP beside the PCA, which brings scikit-learn and numba in as its own dependencies), `scikit-learn` (runtime, required, 1.3 or later for HDBSCAN; imported only inside `sampling_unit.populations._cluster` and `sampling_unit._population_rule` (a group's feature rule), with umap-learn inside `populations._embedding`; declared 2026-10-02 at the project owner's request to find the populations of question 10); `pytest`, `ruff` (development, with `pytest-xdist` to run the suite on every CPU). Prefer a well-established implementation from these libraries over hand-written numerics (Benjamini-Hochberg is scipy's `false_discovery_control`; a 2026-10-02 survey kept the rest hand-written for a stated reason: field-nested resampling, incremental moments, exact enumeration, a U-statistic, or speed). The package imports scikit-learn in one place only (HDBSCAN for the populations), and there is deliberately no Torch dependency: Torch is held back until an estimator demonstrably needs GPU acceleration, and would then be an optional backend with an explicit `device` that raises when unavailable, never a silent CPU fallback.
 
 MorphoCoverage is deliberately independent of CellPatcher, fiberfeatures, Nyxus, CellProfiler, DINO, Torch, microscopy file formats, segmentation tools, and microscope-control software.
 
@@ -483,6 +483,8 @@ src/morphocoverage/
         _live_order.py     # private: the live session that runs the order check of each group's fields so far
         _live_watch.py     # private: when LiveFolder.watch stops: its arguments checked, a field's results ending its group
         _live_text.py      # private: the text of one live update (LiveUpdate.summary)
+        notebook_steps.py  # the example notebook's steps that are not one workflow call: its boxes read, the positive control, the overview, the CSVs saved, the LIVE replay (S5)
+        notebook_figures.py  # the example notebook's figures, built without pyplot (display only)
         _shared.py         # private: input checks, orders, rule replays on raw values, outcomes on normalised ones
         _shared_parts.py   # private: steps of the analyses in _shared: unusual observations and their clustering, the feature discovery and ranking
     strategies/
@@ -527,6 +529,8 @@ tests/
     test_parallel.py       # n_jobs > 1 gives the results of n_jobs = 1
     test_docs.py           # the documentation's examples run and print what they say
     test_notebooks.py      # example notebooks compile, import existing names, carry no outputs
+    test_notebook_route.py  # the example notebook, run on tests/notebook_tables, writes the files of the same calls from Python (ADR 0014 S6, G10)
+    test_notebook_steps.py  # the notebook's steps and figures on small tables
     conftest.py            # one BLAS thread per test process; the module fixtures several test modules share
 
 tools/                     # the code audits: ast only, import nothing from the package, same result on every Python version
@@ -543,6 +547,10 @@ tools/                     # the code audits: ast only, import nothing from the 
     baselines/             # the ratchets: lines, complexity, arguments, no_docstring, fallbacks (unmarked); accepted.json (each admitted entry with its
                            # reason and date), renames.json (moves with edits); duplicates.json (accepted identical groups with a reason),
                            # duplicates_reviewed.json (reviewed jscpd pairs and verdicts), layers.json (recorded edges with a reason)
+    gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
+                           # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
+    gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
+    gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
     crick_idr/             # Crick/IDR feature tables (idr0028 development, idr0139 held out), their analyses and results
@@ -745,7 +753,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660), within the minutes its billing allows. `.github/workflows/tests.yml` runs on each pull request that changes more than documentation: lint, formatting, the install and import, the guard tests and `tools/audit.py --check-against` the base; the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, and a documentation-only one runs nothing there, every pull request description still pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660), within the minutes its billing allows. `.github/workflows/tests.yml` runs on each pull request that changes more than documentation: lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, and a documentation-only one runs nothing there, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py
@@ -758,7 +766,7 @@ Beside the gate, a change that must not change behaviour (a refactor, a clean-up
 
 **The Spec pin.** `tests/spec_fixtures` is MorphoBricks-Spec's test material at the commit its `PIN.toml` names, re-pinned only with the Spec's `tools/vendor.py` in a reviewed pull request (the Spec's `docs/vendoring.md`); `tests/test_spec_pin.py` checks the copy offline, the `spec-pin` job of `tests.yml` runs `vendor.py --check` against the Spec, and `.github/workflows/spec-freshness.yml` opens an issue each week when the pin is behind Spec main (it never blocks).
 
-When Actions run, `.github/workflows/tests.yml` checks a pull request for lint, formatting, the install, the import, the same guard tests and the baseline check (`--check-against HEAD^1`), also when it changes only the generated index, and skips one that changes only documentation; the whole suite runs on demand from the Actions tab and weekly on Mondays at 04:11 UTC (owner 2026-10-05; guards owner 2026-10-12; weekly run owner 2026-11-12, to keep the private repository's Actions minutes down).
+When Actions run, `.github/workflows/tests.yml` checks a pull request for lint, formatting, the install, the import, the same guard tests, the baseline check (`--check-against HEAD^1`), the ADR 0014 gates and their registered route tests (`gates.py --test-report`), also when it changes only the generated index, and skips one that changes only documentation; the whole suite runs on demand from the Actions tab and weekly on Mondays at 04:11 UTC (owner 2026-10-05; guards owner 2026-10-12; weekly run owner 2026-11-12, to keep the private repository's Actions minutes down).
 
 Never claim a command passed unless it actually ran successfully.
 
