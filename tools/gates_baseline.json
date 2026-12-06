@@ -1,0 +1,1389 @@
+{
+ "entries": {
+  "G4 src/morphocoverage/benchmark.py::permuted_fovs calls permutation draw": {
+   "file": "src/morphocoverage/benchmark.py",
+   "function": "permuted_fovs",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/calibration.py::calibrate_next_fov_novelty calls permutation draw": {
+   "file": "src/morphocoverage/calibration.py",
+   "function": "calibrate_next_fov_novelty",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/embedding.py::_sample calls resampling draw": {
+   "file": "src/morphocoverage/embedding.py",
+   "function": "_sample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/multivariate_outcomes.py::_subsample calls resampling draw": {
+   "file": "src/morphocoverage/multivariate_outcomes.py",
+   "function": "_subsample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/order_check.py::_moran calls permutation draw": {
+   "file": "src/morphocoverage/order_check.py",
+   "function": "_moran",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/order_check.py::_spearman calls scipy.stats.spearmanr": {
+   "file": "src/morphocoverage/order_check.py",
+   "function": "_spearman",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.spearmanr"
+  },
+  "G4 src/morphocoverage/outcomes.py::RandomObjectRelativeError.evaluate calls var with ddof": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "RandomObjectRelativeError.evaluate",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/reservoir.py::ReservoirSplit.split calls resampling draw": {
+   "file": "src/morphocoverage/reservoir.py",
+   "function": "ReservoirSplit.split",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/_control_draws.py::_draws calls permutation draw": {
+   "file": "src/morphocoverage/retrospective/_control_draws.py",
+   "function": "_draws",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/retrospective/_control_draws.py::_planted calls resampling draw": {
+   "file": "src/morphocoverage/retrospective/_control_draws.py",
+   "function": "_planted",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/_new_states.py::_null calls scipy.stats.ppf": {
+   "file": "src/morphocoverage/retrospective/_new_states.py",
+   "function": "_null",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.ppf"
+  },
+  "G4 src/morphocoverage/retrospective/_stage_neighbours.py::neighbour_rows calls nanstd with ddof": {
+   "file": "src/morphocoverage/retrospective/_stage_neighbours.py",
+   "function": "neighbour_rows",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls nanstd with ddof"
+  },
+  "G4 src/morphocoverage/retrospective/_value_checks.py::_alike_p calls scipy.stats.cdf": {
+   "file": "src/morphocoverage/retrospective/_value_checks.py",
+   "function": "_alike_p",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.cdf"
+  },
+  "G4 src/morphocoverage/retrospective/effect_preservation.py::_preserved_share calls resampling draw": {
+   "file": "src/morphocoverage/retrospective/effect_preservation.py",
+   "function": "_preserved_share",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/effect_preservation.py::_split_side calls permutation draw": {
+   "file": "src/morphocoverage/retrospective/effect_preservation.py",
+   "function": "_split_side",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/retrospective/effort.py::_resample calls resampling draw": {
+   "file": "src/morphocoverage/retrospective/effort.py",
+   "function": "_resample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/effort_design.py::between_technical_repeats calls var with ddof": {
+   "file": "src/morphocoverage/retrospective/effort_design.py",
+   "function": "between_technical_repeats",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/retrospective/frontier.py::_adaptivity calls scipy.stats.spearmanr": {
+   "file": "src/morphocoverage/retrospective/frontier.py",
+   "function": "_adaptivity",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.spearmanr"
+  },
+  "G4 src/morphocoverage/retrospective/frontier_bootstrap.py::_bootstrap calls resampling draw": {
+   "file": "src/morphocoverage/retrospective/frontier_bootstrap.py",
+   "function": "_bootstrap",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/protocol.py::_exact calls scipy.stats.binomtest": {
+   "file": "src/morphocoverage/retrospective/protocol.py",
+   "function": "_exact",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.binomtest"
+  },
+  "G4 src/morphocoverage/retrospective/reliability.py::_curve_row calls std with ddof": {
+   "file": "src/morphocoverage/retrospective/reliability.py",
+   "function": "_curve_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/retrospective/reliability.py::_split_draws calls resampling draw": {
+   "file": "src/morphocoverage/retrospective/reliability.py",
+   "function": "_split_draws",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/retrospective/spatial.py::_group_row calls var with ddof": {
+   "file": "src/morphocoverage/retrospective/spatial.py",
+   "function": "_group_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/retrospective/spatial.py::_shuffled_distances calls permutation draw": {
+   "file": "src/morphocoverage/retrospective/spatial.py",
+   "function": "_shuffled_distances",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_balanced.py::picks calls permutation keys": {
+   "file": "src/morphocoverage/sampling_unit/_balanced.py",
+   "function": "picks",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation keys"
+  },
+  "G4 src/morphocoverage/sampling_unit/_cell_chance.py::chance_without_effect calls scipy.stats.isf": {
+   "file": "src/morphocoverage/sampling_unit/_cell_chance.py",
+   "function": "chance_without_effect",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.isf"
+  },
+  "G4 src/morphocoverage/sampling_unit/_cell_chance.py::chance_without_effect calls scipy.stats.sf": {
+   "file": "src/morphocoverage/sampling_unit/_cell_chance.py",
+   "function": "chance_without_effect",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/sampling_unit/_contrast_rows.py::_effect_rows calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_contrast_rows.py",
+   "function": "_effect_rows",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_contrast_rows.py::_unit_sample calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/_contrast_rows.py",
+   "function": "_unit_sample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_contrast_rows.py::_unit_sample calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_contrast_rows.py",
+   "function": "_unit_sample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_discovery_tests.py::_effect calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/_discovery_tests.py",
+   "function": "_effect",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/_outliers.py::_leave_one_field_out calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_outliers.py",
+   "function": "_leave_one_field_out",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_outliers.py::_leave_one_group_out calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_outliers.py",
+   "function": "_leave_one_group_out",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_outliers.py::reference_sample calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_outliers.py",
+   "function": "reference_sample",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_population_rule.py::_folds calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/_population_rule.py",
+   "function": "_folds",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_units.py::permutation_p calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/_units.py",
+   "function": "permutation_p",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/_whole_field_draws.py::fovs_until calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/_whole_field_draws.py",
+   "function": "fovs_until",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/acquisition.py::<module> calls scipy.stats.sf": {
+   "file": "src/morphocoverage/sampling_unit/acquisition.py",
+   "function": "<module>",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/sampling_unit/clustering.py::_state_row calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/clustering.py",
+   "function": "_state_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/clustering.py::_state_row calls scipy.stats.hypergeom": {
+   "file": "src/morphocoverage/sampling_unit/clustering.py",
+   "function": "_state_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.hypergeom"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_repeats.py::sign_flip_test calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/contrast_repeats.py",
+   "function": "sign_flip_test",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::_draw calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/contrast_sampling.py",
+   "function": "_draw",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::_variance calls var with ddof": {
+   "file": "src/morphocoverage/sampling_unit/contrast_sampling.py",
+   "function": "_variance",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::noncentral_d_interval.gap calls scipy.stats.cdf": {
+   "file": "src/morphocoverage/sampling_unit/contrast_sampling.py",
+   "function": "noncentral_d_interval.gap",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.cdf"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::noncentral_d_interval.gap calls scipy.stats.sf": {
+   "file": "src/morphocoverage/sampling_unit/contrast_sampling.py",
+   "function": "noncentral_d_interval.gap",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::sampling_row calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/contrast_sampling.py",
+   "function": "sampling_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/distribution.py::_drawn calls permutation keys": {
+   "file": "src/morphocoverage/sampling_unit/distribution.py",
+   "function": "_drawn",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls permutation keys"
+  },
+  "G4 src/morphocoverage/sampling_unit/distribution.py::_statistics calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/distribution.py",
+   "function": "_statistics",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/object_rules.py::_spreads calls resampling draw": {
+   "file": "src/morphocoverage/sampling_unit/object_rules.py",
+   "function": "_spreads",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/sampling_unit/object_rules.py::_target_row calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/object_rules.py",
+   "function": "_target_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/repeat_plan.py::<module> calls scipy.stats.ppf": {
+   "file": "src/morphocoverage/sampling_unit/repeat_plan.py",
+   "function": "<module>",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.ppf"
+  },
+  "G4 src/morphocoverage/sampling_unit/repeat_plan.py::_plan calls var with ddof": {
+   "file": "src/morphocoverage/sampling_unit/repeat_plan.py",
+   "function": "_plan",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/repeat_plan.py::paired_power calls scipy.stats.ppf": {
+   "file": "src/morphocoverage/sampling_unit/repeat_plan.py",
+   "function": "paired_power",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.ppf"
+  },
+  "G4 src/morphocoverage/sampling_unit/repeat_plan.py::paired_power calls scipy.stats.sf": {
+   "file": "src/morphocoverage/sampling_unit/repeat_plan.py",
+   "function": "paired_power",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/sampling_unit/variability.py::_components calls scipy.stats.f_oneway": {
+   "file": "src/morphocoverage/sampling_unit/variability.py",
+   "function": "_components",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.f_oneway"
+  },
+  "G4 src/morphocoverage/sampling_unit/variability.py::_components calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/variability.py",
+   "function": "_components",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 3,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/variability.py::_group_row calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/variability.py",
+   "function": "_group_row",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/variability.py::_one_per_field calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/variability.py",
+   "function": "_one_per_field",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/whole_table.py::repeat_test calls scipy.stats.sf": {
+   "file": "src/morphocoverage/sampling_unit/whole_table.py",
+   "function": "repeat_test",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/sampling_unit/whole_table.py::repeat_test calls std with ddof": {
+   "file": "src/morphocoverage/sampling_unit/whole_table.py",
+   "function": "repeat_test",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/sampling_unit/whole_table.py::shuffle_test calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/whole_table.py",
+   "function": "shuffle_test",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/strategies/_averaging_cv.py::_bootstrap_upper calls resampling draw": {
+   "file": "src/morphocoverage/strategies/_averaging_cv.py",
+   "function": "_bootstrap_upper",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.rankdata": {
+   "file": "src/morphocoverage/strategies/_averaging_cv.py",
+   "function": "_spearman",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls scipy.stats.rankdata"
+  },
+  "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.spearmanr": {
+   "file": "src/morphocoverage/strategies/_averaging_cv.py",
+   "function": "_spearman",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.spearmanr"
+  },
+  "G4 src/morphocoverage/strategies/_averaging_cv.py::object_averaging_cv calls std with ddof": {
+   "file": "src/morphocoverage/strategies/_averaging_cv.py",
+   "function": "object_averaging_cv",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/strategies/_descriptor_resamples.py::_describe_many calls std with ddof": {
+   "file": "src/morphocoverage/strategies/_descriptor_resamples.py",
+   "function": "_describe_many",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/strategies/_descriptor_resamples.py::_fov_resamples calls resampling draw": {
+   "file": "src/morphocoverage/strategies/_descriptor_resamples.py",
+   "function": "_fov_resamples",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/strategies/_descriptor_resamples.py::_object_resamples calls resampling draw": {
+   "file": "src/morphocoverage/strategies/_descriptor_resamples.py",
+   "function": "_object_resamples",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapEstimator._standard_error calls std with ddof": {
+   "file": "src/morphocoverage/strategies/fov_bootstrap.py",
+   "function": "FOVBootstrapEstimator._standard_error",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapEstimator._weights calls resampling draw": {
+   "file": "src/morphocoverage/strategies/fov_bootstrap.py",
+   "function": "FOVBootstrapEstimator._weights",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G4 src/morphocoverage/strategies/jcb_planning.py::_within_sample_cv calls std with ddof": {
+   "file": "src/morphocoverage/strategies/jcb_planning.py",
+   "function": "_within_sample_cv",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/strategies/rare_incidence.py::incidence_risk calls scipy.stats.sf": {
+   "file": "src/morphocoverage/strategies/rare_incidence.py",
+   "function": "incidence_risk",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls scipy.stats.sf"
+  },
+  "G4 src/morphocoverage/transforms.py::BlockWeights.fit_matrix calls var with ddof": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "BlockWeights.fit_matrix",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls var with ddof"
+  },
+  "G4 src/morphocoverage/transforms.py::Standardize.fit_matrix calls std with ddof": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "Standardize.fit_matrix",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls std with ddof"
+  },
+  "G4 src/morphocoverage/workflows/_enough_targets.py::_split_errors calls permutation draw": {
+   "file": "src/morphocoverage/workflows/_enough_targets.py",
+   "function": "_split_errors",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
+  "G4 src/morphocoverage/workflows/_html_plotly.py::_points calls resampling draw": {
+   "file": "src/morphocoverage/workflows/_html_plotly.py",
+   "function": "_points",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "calls resampling draw"
+  },
+  "G5 src/morphocoverage/_data_rules.py::_check_spellings body ~ src/morphocoverage/metadata.py::check_canonical_spellings": {
+   "file": "src/morphocoverage/_data_rules.py",
+   "function": "_check_spellings",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 8,
+   "what": "body ~ src/morphocoverage/metadata.py::check_canonical_spellings"
+  },
+  "G5 src/morphocoverage/_integrity_match.py::longest_run body ~ src/morphocoverage/_integrity_match.py::repeated_run": {
+   "file": "src/morphocoverage/_integrity_match.py",
+   "function": "longest_run",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 13,
+   "what": "body ~ src/morphocoverage/_integrity_match.py::repeated_run"
+  },
+  "G5 src/morphocoverage/data_check.py::validate_input_tables clone ~ src/morphocoverage/schema.py::_validate_input_tables": {
+   "file": "src/morphocoverage/data_check.py",
+   "function": "validate_input_tables",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 57,
+   "what": "clone ~ src/morphocoverage/schema.py::_validate_input_tables"
+  },
+  "G5 src/morphocoverage/normalize.py::control_mean_problem clone ~ src/morphocoverage/normalize.py::control_means": {
+   "file": "src/morphocoverage/normalize.py",
+   "function": "control_mean_problem",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 83,
+   "what": "clone ~ src/morphocoverage/normalize.py::control_means"
+  },
+  "G5 src/morphocoverage/normalize.py::control_mean_problem clone ~ src/morphocoverage/normalize.py::normalize_to_control": {
+   "file": "src/morphocoverage/normalize.py",
+   "function": "control_mean_problem",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 83,
+   "what": "clone ~ src/morphocoverage/normalize.py::normalize_to_control"
+  },
+  "G5 src/morphocoverage/normalize.py::control_means clone ~ src/morphocoverage/normalize.py::normalize_to_control": {
+   "file": "src/morphocoverage/normalize.py",
+   "function": "control_means",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 87,
+   "what": "clone ~ src/morphocoverage/normalize.py::normalize_to_control"
+  },
+  "G5 src/morphocoverage/outcomes.py::OutcomeMetric clone ~ src/morphocoverage/policies.py::DecisionPolicy": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "OutcomeMetric",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/policies.py::DecisionPolicy"
+  },
+  "G5 src/morphocoverage/outcomes.py::OutcomeMetric clone ~ src/morphocoverage/strategies/base.py::Estimator": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "OutcomeMetric",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/strategies/base.py::Estimator"
+  },
+  "G5 src/morphocoverage/outcomes.py::OutcomeMetric clone ~ src/morphocoverage/transforms.py::FeatureTransform": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "OutcomeMetric",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 50,
+   "what": "clone ~ src/morphocoverage/transforms.py::FeatureTransform"
+  },
+  "G5 src/morphocoverage/outcomes.py::RandomObjectRelativeError clone ~ src/morphocoverage/outcomes.py::RelativeMeanError": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "RandomObjectRelativeError",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 111,
+   "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError"
+  },
+  "G5 src/morphocoverage/outcomes.py::RandomObjectRelativeError.name clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.name": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "RandomObjectRelativeError.name",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 50,
+   "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.name"
+  },
+  "G5 src/morphocoverage/outcomes.py::RandomObjectRelativeError.parameters clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.parameters": {
+   "file": "src/morphocoverage/outcomes.py",
+   "function": "RandomObjectRelativeError.parameters",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 56,
+   "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.parameters"
+  },
+  "G5 src/morphocoverage/plots_embedding.py::_arrows clone ~ src/morphocoverage/workflows/_html_map_sets.py::_arrows": {
+   "file": "src/morphocoverage/plots_embedding.py",
+   "function": "_arrows",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 53,
+   "what": "clone ~ src/morphocoverage/workflows/_html_map_sets.py::_arrows"
+  },
+  "G5 src/morphocoverage/policies.py::DecisionPolicy clone ~ src/morphocoverage/strategies/base.py::Estimator": {
+   "file": "src/morphocoverage/policies.py",
+   "function": "DecisionPolicy",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 53,
+   "what": "clone ~ src/morphocoverage/strategies/base.py::Estimator"
+  },
+  "G5 src/morphocoverage/policies.py::DecisionPolicy clone ~ src/morphocoverage/transforms.py::FeatureTransform": {
+   "file": "src/morphocoverage/policies.py",
+   "function": "DecisionPolicy",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 50,
+   "what": "clone ~ src/morphocoverage/transforms.py::FeatureTransform"
+  },
+  "G5 src/morphocoverage/results.py::_component_entry clone ~ src/morphocoverage/workflows/_live_text.py::_cautions": {
+   "file": "src/morphocoverage/results.py",
+   "function": "_component_entry",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 52,
+   "what": "clone ~ src/morphocoverage/workflows/_live_text.py::_cautions"
+  },
+  "G5 src/morphocoverage/retrospective/_replay_parts.py::_replayable clone ~ src/morphocoverage/retrospective/reliability.py::_usable_groups": {
+   "file": "src/morphocoverage/retrospective/_replay_parts.py",
+   "function": "_replayable",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 71,
+   "what": "clone ~ src/morphocoverage/retrospective/reliability.py::_usable_groups"
+  },
+  "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/calibration.py::StoppingCalibration": {
+   "file": "src/morphocoverage/retrospective/adequacy.py",
+   "function": "AdequacyResult",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 55,
+   "what": "clone ~ src/morphocoverage/retrospective/calibration.py::StoppingCalibration"
+  },
+  "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/effort.py::EffortResult": {
+   "file": "src/morphocoverage/retrospective/adequacy.py",
+   "function": "AdequacyResult",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/retrospective/effort.py::EffortResult"
+  },
+  "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult": {
+   "file": "src/morphocoverage/retrospective/adequacy.py",
+   "function": "AdequacyResult",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 56,
+   "what": "clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult"
+  },
+  "G5 src/morphocoverage/retrospective/adequacy_text.py::_full_rules clone ~ src/morphocoverage/retrospective/adequacy_text.py::_rules_table": {
+   "file": "src/morphocoverage/retrospective/adequacy_text.py",
+   "function": "_full_rules",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/retrospective/adequacy_text.py::_rules_table"
+  },
+  "G5 src/morphocoverage/retrospective/calibration.py::StoppingCalibration clone ~ src/morphocoverage/retrospective/effort.py::EffortResult": {
+   "file": "src/morphocoverage/retrospective/calibration.py",
+   "function": "StoppingCalibration",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 50,
+   "what": "clone ~ src/morphocoverage/retrospective/effort.py::EffortResult"
+  },
+  "G5 src/morphocoverage/retrospective/calibration.py::StoppingCalibration clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult": {
+   "file": "src/morphocoverage/retrospective/calibration.py",
+   "function": "StoppingCalibration",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 62,
+   "what": "clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult"
+  },
+  "G5 src/morphocoverage/retrospective/effect_preservation.py::effect_preservation clone ~ src/morphocoverage/sampling_unit/contrast.py::condition_contrast": {
+   "file": "src/morphocoverage/retrospective/effect_preservation.py",
+   "function": "effect_preservation",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 55,
+   "what": "clone ~ src/morphocoverage/sampling_unit/contrast.py::condition_contrast"
+  },
+  "G5 src/morphocoverage/retrospective/effort.py::EffortResult clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult": {
+   "file": "src/morphocoverage/retrospective/effort.py",
+   "function": "EffortResult",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult"
+  },
+  "G5 src/morphocoverage/retrospective/effort_text.py::_allocation_cell clone ~ src/morphocoverage/retrospective/effort_text.py::_allocation_line": {
+   "file": "src/morphocoverage/retrospective/effort_text.py",
+   "function": "_allocation_cell",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/retrospective/effort_text.py::_allocation_line"
+  },
+  "G5 src/morphocoverage/retrospective/replay.py::_by_group clone ~ src/morphocoverage/retrospective/replay.py::_by_run": {
+   "file": "src/morphocoverage/retrospective/replay.py",
+   "function": "_by_group",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 78,
+   "what": "clone ~ src/morphocoverage/retrospective/replay.py::_by_run"
+  },
+  "G5 src/morphocoverage/retrospective/replay.py::_replay_group clone ~ src/morphocoverage/retrospective/replay.py::_runs": {
+   "file": "src/morphocoverage/retrospective/replay.py",
+   "function": "_replay_group",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "clone ~ src/morphocoverage/retrospective/replay.py::_runs"
+  },
+  "G5 src/morphocoverage/sampling_unit/contrast.py::condition_contrast clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {
+   "file": "src/morphocoverage/sampling_unit/contrast.py",
+   "function": "condition_contrast",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 59,
+   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
+  },
+  "G5 src/morphocoverage/sampling_unit/contrast_cells.py::_balance clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test": {
+   "file": "src/morphocoverage/sampling_unit/contrast_cells.py",
+   "function": "_balance",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 76,
+   "what": "clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test"
+  },
+  "G5 src/morphocoverage/sampling_unit/discovery.py::<module> clone ~ src/morphocoverage/sampling_unit/ranking.py::<module>": {
+   "file": "src/morphocoverage/sampling_unit/discovery.py",
+   "function": "<module>",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 56,
+   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::<module>"
+  },
+  "G5 src/morphocoverage/sampling_unit/discovery.py::FeatureDiscovery.short_parts clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts": {
+   "file": "src/morphocoverage/sampling_unit/discovery.py",
+   "function": "FeatureDiscovery.short_parts",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 67,
+   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts"
+  },
+  "G5 src/morphocoverage/sampling_unit/discovery.py::feature_discovery clone ~ src/morphocoverage/sampling_unit/distribution.py::distribution_contrast": {
+   "file": "src/morphocoverage/sampling_unit/discovery.py",
+   "function": "feature_discovery",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 60,
+   "what": "clone ~ src/morphocoverage/sampling_unit/distribution.py::distribution_contrast"
+  },
+  "G5 src/morphocoverage/sampling_unit/discovery.py::feature_discovery clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {
+   "file": "src/morphocoverage/sampling_unit/discovery.py",
+   "function": "feature_discovery",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 276,
+   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
+  },
+  "G5 src/morphocoverage/sampling_unit/distribution.py::distribution_contrast clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {
+   "file": "src/morphocoverage/sampling_unit/distribution.py",
+   "function": "distribution_contrast",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 60,
+   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
+  },
+  "G5 src/morphocoverage/sampling_unit/legend_text.py::_values body ~ src/morphocoverage/separation.py::Separation.well_line": {
+   "file": "src/morphocoverage/sampling_unit/legend_text.py",
+   "function": "_values",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 6,
+   "what": "body ~ src/morphocoverage/separation.py::Separation.well_line"
+  },
+  "G5 src/morphocoverage/statistics.py::bootstrap_fields clone ~ src/morphocoverage/statistics.py::bootstrap_nested": {
+   "file": "src/morphocoverage/statistics.py",
+   "function": "bootstrap_fields",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 59,
+   "what": "clone ~ src/morphocoverage/statistics.py::bootstrap_nested"
+  },
+  "G5 src/morphocoverage/strategies/base.py::Estimator clone ~ src/morphocoverage/transforms.py::FeatureTransform": {
+   "file": "src/morphocoverage/strategies/base.py",
+   "function": "Estimator",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 50,
+   "what": "clone ~ src/morphocoverage/transforms.py::FeatureTransform"
+  },
+  "G5 src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapEstimator.__post_init__ clone ~ src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapStrategy.__post_init__": {
+   "file": "src/morphocoverage/strategies/fov_bootstrap.py",
+   "function": "FOVBootstrapEstimator.__post_init__",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 60,
+   "what": "clone ~ src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapStrategy.__post_init__"
+  },
+  "G5 src/morphocoverage/strategies/scalar_precision.py::ScalarPrecisionEstimator.__post_init__ clone ~ src/morphocoverage/strategies/scalar_precision.py::ScalarPrecisionStrategy.__post_init__": {
+   "file": "src/morphocoverage/strategies/scalar_precision.py",
+   "function": "ScalarPrecisionEstimator.__post_init__",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 55,
+   "what": "clone ~ src/morphocoverage/strategies/scalar_precision.py::ScalarPrecisionStrategy.__post_init__"
+  },
+  "G5 src/morphocoverage/strategies/stabilization.py::DescriptorSpreadEstimator.__post_init__ clone ~ src/morphocoverage/strategies/stabilization.py::DescriptorSpreadStrategy.__post_init__": {
+   "file": "src/morphocoverage/strategies/stabilization.py",
+   "function": "DescriptorSpreadEstimator.__post_init__",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 58,
+   "what": "clone ~ src/morphocoverage/strategies/stabilization.py::DescriptorSpreadStrategy.__post_init__"
+  },
+  "G5 src/morphocoverage/strategies/support_novelty.py::SupportNoveltyEstimator clone ~ src/morphocoverage/strategies/support_novelty.py::SupportNoveltyStrategy": {
+   "file": "src/morphocoverage/strategies/support_novelty.py",
+   "function": "SupportNoveltyEstimator",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 52,
+   "what": "clone ~ src/morphocoverage/strategies/support_novelty.py::SupportNoveltyStrategy"
+  },
+  "G5 src/morphocoverage/transforms.py::BlockWeights.output_width clone ~ src/morphocoverage/transforms.py::RobustStandardize.output_width": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "BlockWeights.output_width",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 54,
+   "what": "clone ~ src/morphocoverage/transforms.py::RobustStandardize.output_width"
+  },
+  "G5 src/morphocoverage/transforms.py::BlockWeights.output_width clone ~ src/morphocoverage/transforms.py::Standardize.output_width": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "BlockWeights.output_width",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 54,
+   "what": "clone ~ src/morphocoverage/transforms.py::Standardize.output_width"
+  },
+  "G5 src/morphocoverage/transforms.py::PCA.fit_matrix clone ~ src/morphocoverage/transforms.py::RobustStandardize.fit_matrix": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "PCA.fit_matrix",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 53,
+   "what": "clone ~ src/morphocoverage/transforms.py::RobustStandardize.fit_matrix"
+  },
+  "G5 src/morphocoverage/transforms.py::PCA.fit_matrix clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "PCA.fit_matrix",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 53,
+   "what": "clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix"
+  },
+  "G5 src/morphocoverage/transforms.py::RobustStandardize.fit_matrix clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "RobustStandardize.fit_matrix",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 63,
+   "what": "clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix"
+  },
+  "G5 src/morphocoverage/transforms.py::RobustStandardize.output_width clone ~ src/morphocoverage/transforms.py::Standardize.output_width": {
+   "file": "src/morphocoverage/transforms.py",
+   "function": "RobustStandardize.output_width",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 63,
+   "what": "clone ~ src/morphocoverage/transforms.py::Standardize.output_width"
+  },
+  "G5 src/morphocoverage/workflows/_declaration.py::_order body ~ src/morphocoverage/workflows/_declaration.py::_order_short": {
+   "file": "src/morphocoverage/workflows/_declaration.py",
+   "function": "_order",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 10,
+   "what": "body ~ src/morphocoverage/workflows/_declaration.py::_order_short"
+  },
+  "G5 src/morphocoverage/workflows/_declaration_rare.py::rare_line body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short": {
+   "file": "src/morphocoverage/workflows/_declaration_rare.py",
+   "function": "rare_line",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 19,
+   "what": "body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short"
+  },
+  "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
+   "file": "src/morphocoverage/workflows/_html_across.py",
+   "function": "_tests_frame",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 59,
+   "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
+  },
+  "G5 src/morphocoverage/workflows/_html_figures.py::file_stem body ~ src/morphocoverage/workflows/figures.py::_file_name": {
+   "file": "src/morphocoverage/workflows/_html_figures.py",
+   "function": "file_stem",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 7,
+   "what": "body ~ src/morphocoverage/workflows/figures.py::_file_name"
+  },
+  "G5 src/morphocoverage/workflows/_html_plotly.py::_paired_panel clone ~ src/morphocoverage/workflows/_html_plotly.py::_pairwise": {
+   "file": "src/morphocoverage/workflows/_html_plotly.py",
+   "function": "_paired_panel",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 100,
+   "what": "clone ~ src/morphocoverage/workflows/_html_plotly.py::_pairwise"
+  },
+  "G5 src/morphocoverage/workflows/_results.py::Plan clone ~ src/morphocoverage/workflows/_results.py::Report": {
+   "file": "src/morphocoverage/workflows/_results.py",
+   "function": "Plan",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 66,
+   "what": "clone ~ src/morphocoverage/workflows/_results.py::Report"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::_against literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "_against",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::_baseline_text literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "_baseline_text",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::_full_lines literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "_full_lines",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::_interval literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "_interval",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::_interval_words literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "_interval_words",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/frontier_text.py::level_status literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/frontier_text.py",
+   "function": "level_status",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/report_status_conditions.py::_contrast_parts literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
+   "function": "_contrast_parts",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/report_status_conditions.py::_trends literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
+   "function": "_trends",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "literal ALPHA"
+  },
+  "G6 src/morphocoverage/retrospective/report_status_conditions.py::across_headline literal ALPHA": {
+   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
+   "function": "across_headline",
+   "gate": "G6",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "literal ALPHA"
+  },
+  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage._condition_ids": {
+   "file": "src/morphocoverage/workflows/cli.py",
+   "function": "<imports>",
+   "gate": "G8",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports morphocoverage._condition_ids"
+  },
+  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage._described_shape": {
+   "file": "src/morphocoverage/workflows/cli.py",
+   "function": "<imports>",
+   "gate": "G8",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports morphocoverage._described_shape"
+  },
+  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_errors": {
+   "file": "src/morphocoverage/workflows/cli.py",
+   "function": "<imports>",
+   "gate": "G8",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports morphocoverage.workflows._entry_errors"
+  },
+  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_record": {
+   "file": "src/morphocoverage/workflows/cli.py",
+   "function": "<imports>",
+   "gate": "G8",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports morphocoverage.workflows._entry_record"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Declare the dataset comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Declare the dataset",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 4,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Declare the dataset lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Declare the dataset",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 51,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Declare the dataset own refusal (raise)": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Declare the dataset",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "own refusal (raise)"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Helper utilities (plots)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) def": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Helper utilities (plots)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 4,
+   "what": "def"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Helper utilities (plots)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 71,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Helper utilities (plots)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 5,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies calls pandas.set_option": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "calls pandas.set_option"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies def": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "def"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies imports numpy": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports numpy"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies imports pandas": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports pandas"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 68,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies own refusal (raise)": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Initialize Environment & Install Dependencies",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "own refusal (raise)"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Load the data imports datasets": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Load the data",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "imports datasets"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Load the data lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Load the data",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 17,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Look at the acquisition, as MorphoCoverage sees it lambda": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Look at the acquisition, as MorphoCoverage sees it",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "lambda"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Look at the acquisition, as MorphoCoverage sees it lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Look at the acquisition, as MorphoCoverage sees it",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 18,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option A: Watch a live folder",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder def": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option A: Watch a live folder",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "def"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option A: Watch a live folder",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 25,
+   "what": "lines"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option A: Watch a live folder",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option B: Feed in-memory tables comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option B: Feed in-memory tables",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option B: Feed in-memory tables loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Option B: Feed in-memory tables",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Plot: effort against risk, per rule family loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Plot: effort against risk, per rule family",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Plot: every nucleus a point, the interval from fields (PlotsOfData style) loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Plot: every nucleus a point, the interval from fields (PlotsOfData style)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Run OPTIMISE comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Run OPTIMISE",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Save the results as CSV comprehension": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Save the results as CSV",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 1,
+   "what": "comprehension"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Save the results as CSV loop": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Save the results as CSV",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 2,
+   "what": "loop"
+  },
+  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Set the declaration (then run the next cell) lines": {
+   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
+   "function": "#Set the declaration (then run the next cell)",
+   "gate": "G9",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "size": 22,
+   "what": "lines"
+  }
+ },
+ "schema": 1
+}

@@ -1,0 +1,188 @@
+# The register of MorphoCoverage's canonical math and the configuration of the Spec's shared ADR 0014
+# gates (G3; tools/gates/, vendored, never edited here; the format is in tools/gates/README.md). A new
+# formula, edge rule or constant is added here, with its home, before it is used anywhere else.
+#
+# The brick's own audit (tools/audit.py and tools/baselines/: the function index, duplicates, layers,
+# fallbacks, size ratchets) keeps running beside the gates; tools/gates_baseline.json is the gates'.
+
+[brick]
+package = "morphocoverage"
+# The example notebook is the shipped route; data/simulations holds the benchmark's Colab notebook,
+# a validation script, not a route of the brick.
+notebooks = ["notebooks/**/*.ipynb"]
+exclude = ["tests/spec_fixtures/**"]
+
+# G3: canonical math: the statistics every strategy, sampling unit and report calls.
+[[math]]
+name = "describe"
+home = "morphocoverage.statistics"
+what = "the paper's descriptors of a sample: mean, median, SD (ddof 1) and IQR"
+edge_rules = "fewer than two values: SD undefined (NaN), never 0"
+
+[[math]]
+name = "cohen_d"
+home = "morphocoverage.statistics"
+what = "Cohen's d with the pooled SD (ddof 1)"
+edge_rules = "zero pooled spread: undefined (spread_is_zero), never infinite"
+
+[[math]]
+name = "spread_is_zero_at"
+home = "morphocoverage.statistics"
+what = "the edge rule for a zero spread, vectorised: an SD not above RELATIVE_TOLERANCE times the values' mean absolute value (spread_is_zero is its scalar form)"
+edge_rules = "NaN counts as zero spread; exactly at the tolerance is zero; the |d| randomization engines call it, never a copy"
+
+[[math]]
+name = "mean_is_zero_at"
+home = "morphocoverage.statistics"
+what = "the edge rule for a zero difference of means, vectorised: at most RELATIVE_TOLERANCE times the values' mean absolute value, or exactly 0 (mean_is_zero is its scalar form)"
+edge_rules = "NaN is not zero; exactly at the tolerance is zero; the |d| randomization engines call it, never a copy"
+
+[[math]]
+name = "benjamini_hochberg"
+home = "morphocoverage.statistics"
+what = "Benjamini-Hochberg adjusted p-values (scipy's false_discovery_control)"
+edge_rules = "NaN p-values stay NaN and are not counted"
+
+[[math]]
+name = "bootstrap_fields"
+home = "morphocoverage.statistics"
+what = "the field-level bootstrap: fields resampled with replacement"
+edge_rules = "one field: no spread to resample"
+
+[[math]]
+name = "bootstrap_nested"
+home = "morphocoverage.statistics"
+what = "the nested bootstrap over repeats, then fields"
+edge_rules = "a level with one unit is not resampled"
+
+[[math]]
+name = "nested_variance_components"
+home = "morphocoverage.statistics"
+what = "variance components of nested levels"
+edge_rules = "a negative component is reported, never clipped"
+
+[[math]]
+name = "field_weighted_mean_se"
+home = "morphocoverage.statistics"
+what = "the mean of field means and its standard error"
+edge_rules = "one field: SE undefined"
+
+[[math]]
+name = "object_weighted_mean_se"
+home = "morphocoverage.statistics"
+what = "the object-weighted mean and its ratio-estimator standard error"
+edge_rules = "fields with no object are left out"
+
+[[math]]
+name = "median_standard_error"
+home = "morphocoverage.statistics"
+what = "the standard error of the median"
+edge_rules = "too few values: None"
+
+[[math]]
+name = "robust_sd"
+home = "morphocoverage._robust_sd"
+what = "MAD times MAD_TO_SD, with the rule's fallback (detector, geometry, novelty)"
+edge_rules = "zero MAD: the rule's fallback; constant columns (CONSTANT_RELATIVE_SPREAD) named"
+
+[[math]]
+name = "paired_t"
+home = "morphocoverage._repeat_statistics"
+what = "the two-sided paired t-test over biological repeats"
+edge_rules = "a missing value or no variation: NaN"
+
+[[math]]
+name = "repeat_effect"
+home = "morphocoverage._repeat_statistics"
+what = "the mean repeat contrast with its t interval"
+edge_rules = "fewer than two repeats: no interval"
+
+[[math]]
+name = "bimodality_coefficient"
+home = "morphocoverage._repeat_statistics"
+what = "Sarle's bimodality coefficient, compared with BIMODAL"
+edge_rules = "too few values or no spread: NaN"
+
+[[math]]
+name = "interval"
+home = "morphocoverage.bounds"
+what = "exact (Clopper-Pearson) binomial bounds"
+edge_rules = "0 and n successes give the one-sided bound"
+
+[[math]]
+name = "sliced_wasserstein"
+home = "morphocoverage.distances"
+what = "the sliced Wasserstein distance over random directions"
+edge_rules = "the directions are seeded (random_directions)"
+
+# G6: scientific constants, each assigned once in its home.
+[[constants]]
+name = "ALPHA"
+home = "morphocoverage.statistics"
+value = 0.05
+
+[[constants]]
+name = "MAD_TO_SD"
+home = "morphocoverage._robust_sd"
+value = 1.482602218505602
+
+[[constants]]
+name = "MAD_FLOOR"
+home = "morphocoverage._robust_sd"
+value = 0.25
+# BIMODAL (5 / 9, morphocoverage._repeat_statistics) is an expression; G3 checks literal values.
+
+# G4: the statistics modules call every primitive. Draws elsewhere (strategies, sampling units,
+# retrospective) are in the baseline, to move to these homes or be registered.
+[primitives]
+extra = []
+
+[primitives.homes]
+"morphocoverage.statistics" = ["*"]
+"morphocoverage._robust_sd" = ["*"]
+"morphocoverage._repeat_statistics" = ["*"]
+"morphocoverage.bounds" = ["*"]
+"morphocoverage.distances" = ["*"]
+
+# G8, G9: the command line is the wrapper (the code-rules "ui" layer in pyproject.toml).
+[wrappers]
+layers = ["ui"]
+commands = ["morphocoverage.workflows.cli.main"]
+forbidden_imports = ["numpy", "pandas", "scipy"]
+display_imports = ["IPython", "ipywidgets", "matplotlib", "plotly", "google.colab"]
+display_calls = []
+
+# G10: routes.
+[route_callables]
+python = "run_folder"
+cli = "main"
+
+[[routes]]
+name = "cli"
+ships = "script:morphocoverage"
+tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
+
+[[routes]]
+name = "notebook"
+ships = "notebook:notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
+tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
+
+[[refusals]]
+code = "ENTRY_SETTING_MISSING"
+rule = "a required setting (common.aim, common.features) not given"
+applies_to = ["python", "cli"]
+tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_as_the_python_route"]
+
+[[refusals]]
+code = "ENTRY_SETTING_INVALID"
+rule = "a setting outside its choices"
+applies_to = ["python", "cli"]
+tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_as_the_python_route"]
+
+# G9: notebook execution (tools/gates/notebooks.py).
+[notebooks]
+timeout = 900
+
+[[notebooks.excluded]]
+path = "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
+why = "reads the example data (data/crick_idr) and runs the whole report; a fast run through the shared runner is a follow-up (S9 migration, 6 December 2026)"

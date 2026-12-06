@@ -4,6 +4,13 @@
 
 ### Added
 
+- **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
+  `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
+  beside the brick's own audit, against `tools/gates_baseline.json` (175 existing findings, to
+  shrink) with the register `tools/gates_register.toml`. `pyproject.toml` gives each module its
+  layer for G8. `tests/test_route_equivalence.py` checks that `morphocoverage run` writes every
+  file `run_folder` writes and refuses with the same codes. No result changes.
+
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
   `feature_discovery`'s tests hold no paired p, the report's own caution, or None) and the
