@@ -1088,30 +1088,6 @@
    "size": 1,
    "what": "literal ALPHA"
   },
-  "G6 src/morphocoverage/retrospective/report_status_conditions.py::_contrast_parts literal ALPHA": {
-   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
-   "function": "_contrast_parts",
-   "gate": "G6",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "literal ALPHA"
-  },
-  "G6 src/morphocoverage/retrospective/report_status_conditions.py::_trends literal ALPHA": {
-   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
-   "function": "_trends",
-   "gate": "G6",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "literal ALPHA"
-  },
-  "G6 src/morphocoverage/retrospective/report_status_conditions.py::across_headline literal ALPHA": {
-   "file": "src/morphocoverage/retrospective/report_status_conditions.py",
-   "function": "across_headline",
-   "gate": "G6",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "literal ALPHA"
-  },
   "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage._condition_ids": {
    "file": "src/morphocoverage/workflows/cli.py",
    "function": "<imports>",
@@ -1189,7 +1165,7 @@
    "function": "#Initialize Environment & Install Dependencies",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 53,
+   "size": 47,
    "what": "lines"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies loop": {

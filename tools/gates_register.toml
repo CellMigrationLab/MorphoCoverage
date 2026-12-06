@@ -166,6 +166,8 @@ tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_pyth
 # OPTIMISE with the benchmark, LIVE), not run_folder's task on a feature output. Its test executes
 # it with the [[notebooks.run]] replacements below and compares every file it saves with the same
 # calls made from Python on the same tables (S5, S6).
+# G10 asks for the Spec fixtures; this route reads tables, not a run folder (the notebook never
+# calls run_folder), so its test uses idr0028 tables instead.
 [[routes]]
 name = "notebook"
 ships = "notebook:notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
@@ -192,7 +194,7 @@ path = "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Exam
 cwd = "{work}"
 timeout = 300
 env = { SOURCE_DATE_EPOCH = "0" }
-why = "speed-ups only (the steps and their defaults are the notebook's): four wells of 12 fields (tests/notebook_tables), fewer field counts and bootstrap resamples, no wait between simulated fields; run in the temporary folder, which gets its outputs"
+why = "speed-ups and inputs (the steps and their defaults are the notebook's): four wells of 12 fields (tests/notebook_tables) read through the notebook's own CSV branch; groups and observation unit set to the bundled dataset's declared values (data/crick_idr/datasets.py), which the Example branch reads from the dataset itself; fewer field counts and bootstrap resamples; no wait between simulated fields; run in the temporary folder, which gets its outputs. The Example branch (load(\"idr0028_screenB\")) is not run in CI"
 
 [notebooks.run.replace]
 'description="Data:"' = 'value="My own CSV files", description="Data:"'

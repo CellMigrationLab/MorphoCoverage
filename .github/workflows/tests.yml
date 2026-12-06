@@ -22,6 +22,8 @@ on:
       - "docs/common/function_duplicates.json"
       # The vendored Spec copy is checked byte for byte, its Markdown files included.
       - "tests/spec_fixtures/**"
+      # The vendored gates are checked byte for byte too, their README included.
+      - "tools/gates/**"
   workflow_dispatch:
     inputs:
       full:
