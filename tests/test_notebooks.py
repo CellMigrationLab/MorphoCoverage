@@ -1,18 +1,23 @@
-"""The example notebooks stay in step with the package (they are run by hand, not here).
+"""The example notebooks stay in step with the package.
 
-Executing a notebook needs Jupyter and matplotlib, which are not dependencies; these
-checks only make sure every code cell still compiles, every name it imports from
-MorphoCoverage exists, and no outputs are committed.
+Executing a notebook needs Jupyter and ipywidgets, which are not dependencies: the shared
+runner executes it in CI (``tools/gates/notebooks.py``), and ``test_notebook_route.py``
+compares its files with the Python route. These checks only make sure every code cell still
+compiles, every name it imports from MorphoCoverage exists, and no outputs are committed.
 """
 
 from __future__ import annotations
 
 import ast
 import importlib
+import importlib.util
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
+
+from morphocoverage.workflows.notebook_steps import positive_control
 
 NOTEBOOKS = sorted((Path(__file__).resolve().parents[1] / "notebooks").glob("*/*.ipynb"))
 
@@ -52,7 +57,10 @@ def test_every_imported_morphocoverage_name_exists(path):
             ):
                 module = importlib.import_module(node.module)
                 for alias in node.names:
-                    assert hasattr(module, alias.name), f"{node.module}.{alias.name}"
+                    # A name of the module, or a submodule imported by name (``notebook_steps``).
+                    assert hasattr(module, alias.name) or importlib.util.find_spec(
+                        f"{node.module}.{alias.name}"
+                    ), f"{node.module}.{alias.name}"
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.stem)
@@ -78,16 +86,15 @@ def test_notebooks_run_in_both_colab_and_jupyterlab(path):
 
 def test_the_workflows_example_pairs_the_positive_control_by_repeat_group_640():
     # The folder label (biological_repeat) is never a pairing (#617): the example taught it.
+    # Its declaration builds the positive control with notebook_steps.positive_control.
     path = next(p for p in NOTEBOOKS if p.stem == "MorphoCoverage_Workflows_Example")
-    declaration = next(s for s in _code_cells(path) if "PositiveControl(" in s and "Setup(" in s)
-    calls = [
-        node
-        for node in ast.walk(ast.parse(_python(declaration)))
-        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "PositiveControl"
-    ]
-    assert calls
-    for call in calls:
-        pair_cols = next(k.value for k in call.keywords if k.arg == "pair_cols")
-        assert ast.literal_eval(pair_cols) == ("repeat_group",)
+    declaration = next(s for s in _code_cells(path) if "Setup(" in s and "positive=" in s)
+    assert "positive=notebook_steps.positive_control(fovs," in declaration
+    fovs = pd.DataFrame({"condition": ["MOCK", "YAP"], "repeat_group": ["1", "1"]})
+    control = positive_control(fovs, "YAP", negative="MOCK", novelty=object())
+    assert control.pair_cols == ("repeat_group",)
     # Without the column the declaration stops, never falling back to the folder label.
-    assert '"repeat_group" not in fovs.columns' in declaration and "raise ValueError" in declaration
+    with pytest.raises(ValueError, match="repeat_group"):
+        positive_control(
+            fovs.drop(columns="repeat_group"), "YAP", negative="MOCK", novelty=object()
+        )

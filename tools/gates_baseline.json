@@ -1149,7 +1149,7 @@
    "function": "#Declare the dataset",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 4,
+   "size": 1,
    "what": "comprehension"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Declare the dataset lines": {
@@ -1157,48 +1157,8 @@
    "function": "#Declare the dataset",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 51,
+   "size": 28,
    "what": "lines"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Declare the dataset own refusal (raise)": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Declare the dataset",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "own refusal (raise)"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) comprehension": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Helper utilities (plots)",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "comprehension"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) def": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Helper utilities (plots)",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 4,
-   "what": "def"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) lines": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Helper utilities (plots)",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 71,
-   "what": "lines"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Helper utilities (plots) loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Helper utilities (plots)",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 5,
-   "what": "loop"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies calls pandas.set_option": {
    "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
@@ -1216,14 +1176,6 @@
    "size": 1,
    "what": "def"
   },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies imports numpy": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Initialize Environment & Install Dependencies",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "imports numpy"
-  },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies imports pandas": {
    "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
    "function": "#Initialize Environment & Install Dependencies",
@@ -1237,7 +1189,7 @@
    "function": "#Initialize Environment & Install Dependencies",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 68,
+   "size": 53,
    "what": "lines"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies loop": {
@@ -1271,110 +1223,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 17,
    "what": "lines"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Look at the acquisition, as MorphoCoverage sees it lambda": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Look at the acquisition, as MorphoCoverage sees it",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "lambda"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Look at the acquisition, as MorphoCoverage sees it lines": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Look at the acquisition, as MorphoCoverage sees it",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 18,
-   "what": "lines"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder comprehension": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option A: Watch a live folder",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "comprehension"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder def": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option A: Watch a live folder",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "def"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder lines": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option A: Watch a live folder",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 25,
-   "what": "lines"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option A: Watch a live folder loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option A: Watch a live folder",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "loop"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option B: Feed in-memory tables comprehension": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option B: Feed in-memory tables",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "comprehension"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Option B: Feed in-memory tables loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Option B: Feed in-memory tables",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "loop"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Plot: effort against risk, per rule family loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Plot: effort against risk, per rule family",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "loop"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Plot: every nucleus a point, the interval from fields (PlotsOfData style) loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Plot: every nucleus a point, the interval from fields (PlotsOfData style)",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "loop"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Run OPTIMISE comprehension": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Run OPTIMISE",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "comprehension"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Save the results as CSV comprehension": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Save the results as CSV",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "comprehension"
-  },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Save the results as CSV loop": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Save the results as CSV",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "loop"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Set the declaration (then run the next cell) lines": {
    "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",

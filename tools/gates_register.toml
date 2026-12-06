@@ -162,15 +162,14 @@ name = "cli"
 ships = "script:morphocoverage"
 tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
 
-# The example notebook is a tutorial of the workflows on two tables (REPORT, OPTIMISE with its
-# benchmark, LIVE), not run_folder's task on a feature output: no cell calls run_folder, and the
-# test named below runs the command line and run_folder, not the notebook. G10 counts every
-# notebook as a route, so the row stays until the owner decides (PR #668: a notebook-vs-API test
-# of its own task, or the notebook rebuilt on run_folder).
+# The example notebook is a tutorial of the workflows on two tables (REPORT with its web page,
+# OPTIMISE with the benchmark, LIVE), not run_folder's task on a feature output. Its test executes
+# it with the [[notebooks.run]] replacements below and compares every file it saves with the same
+# calls made from Python on the same tables (S5, S6).
 [[routes]]
 name = "notebook"
 ships = "notebook:notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
-tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
+tests = ["tests/test_notebook_route.py::test_the_notebook_writes_the_python_route_s_files"]
 
 [[refusals]]
 code = "ENTRY_SETTING_MISSING"
@@ -188,6 +187,20 @@ tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_as_the_
 [notebooks]
 timeout = 900
 
-[[notebooks.excluded]]
+[[notebooks.run]]
 path = "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
-why = "reads the example data (data/crick_idr) and runs the whole report; a fast run through the shared runner is a follow-up (S9 migration, 6 December 2026)"
+cwd = "{work}"
+timeout = 300
+env = { SOURCE_DATE_EPOCH = "0" }
+why = "speed-ups only (the steps and their defaults are the notebook's): four wells of 12 fields (tests/notebook_tables), fewer field counts and bootstrap resamples, no wait between simulated fields; run in the temporary folder, which gets its outputs"
+
+[notebooks.run.replace]
+'description="Data:"' = 'value="My own CSV files", description="Data:"'
+'value="path/to/features.csv"' = 'value="{root}/tests/notebook_tables/objects.csv.gz"'
+'value="path/to/fovs.csv"' = 'value="{root}/tests/notebook_tables/fovs.csv.gz"'
+'"condition, biological_repeat"' = '"condition, biological_repeat, technical_repeat"'
+'value=dataset.observation_unit if dataset is not None else ""' = 'value="nucleus"'
+'value="2, 4, 8, 12"' = 'value="2, 4"'
+'value=500, description="Bootstrap resamples:"' = 'value=20, description="Bootstrap resamples:"'
+'n_boot=300' = 'n_boot=20'
+'value=0.5, step=0.1' = 'value=0.0, step=0.1'

@@ -10,6 +10,16 @@
   shrink) with the register `tools/gates_register.toml`. `pyproject.toml` gives each module its
   layer for G8. `tests/test_route_equivalence.py` checks that `morphocoverage run` writes every
   file `run_folder` writes and refuses with the same codes. No result changes.
+- **The example notebook runs in CI and is compared with the Python route.** Its logic moved
+  into two public modules that `morphocoverage.workflows` does not import or re-export:
+  `workflows.notebook_steps` (reading the boxes' text, the features by prefix, the recorded order
+  and stage, the positive control with its `repeat_group` pairing, the acquisition overview,
+  `save_results`, and the LIVE replay `first_group`/`play_into_folder`/`feed_tables`) and
+  `workflows.notebook_figures` (its four figures, built without pyplot). Its cells call them.
+  The shared runner executes it on `tests/notebook_tables` (four wells of idr0028 screen B),
+  with the register's speed-up replacements. `tests/test_notebook_route.py` compares every file
+  it saves (49) with the same calls made from Python. Its files are the same as before the
+  change (all 49 compared). No result changes.
 
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
