@@ -7,6 +7,9 @@
 # in the entry, Setup.sampling_objective and Setup.rare).
 # [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...); in the entry,
 # Setup.calibration). Each is off by default: the entry uses what [common] declares.
+# [table]: how `morphocoverage run <feature table>` reads a feature table (Spec ADR 0007 T2-T6):
+# its format, its FOV table, columns under other names, columns analysed apart or selected. Off
+# by default, and refused with a feature output, whose tables are read as exported.
 settings_version = 1
 
 [common.object_set]
@@ -105,3 +108,23 @@ help = "The random subsets per count and group (CalibrationSettings)."
 [calibration.random_state]
 unit = "1"
 help = "The seed of the subsets (CalibrationSettings)."
+
+[table.format]
+unit = ""
+help = "The feature table's format, csv, tsv or parquet; left out, its extension says it."
+
+[table.fovs]
+unit = ""
+help = "The FOV table of every acquired field (a path, from the table's folder); else rebuilt."
+
+[table.columns]
+unit = ""
+help = "Columns under other names, {data-format name = \"column\"}, renamed before the check."
+
+[table.group_cols]
+unit = ""
+help = "Columns whose each value is analysed apart (a channel), beside condition and repeats."
+
+[table.select]
+unit = ""
+help = "The rows to keep, {column = value}: the rows of one value (one channel, one plane)."

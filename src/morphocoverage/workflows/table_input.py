@@ -1,0 +1,357 @@
+"""A feature table from any brick or software, checked and loaded (MorphoBricks-Spec ADR 0007,
+amendment of 5 December 2026, T2-T8).
+
+``check_table(path, settings)`` and ``load_table(path, settings)`` read one file of observations
+(and, with ``table.fovs`` or ``fovs=``, its FOV table) by the rules MorphoCoverage's data format
+already sets (``docs/common/data_format.md``); neither adds a rule of its own. Both:
+
+1. read the settings' ``[common]`` and ``[table]`` values (``ENTRY_SETTING_INVALID`` for a value
+   of the wrong type, ``common.object_set`` included: a table is one object set, T3);
+2. read the file(s) (T2): CSV (``.csv``), TSV (``.tsv``, ``.tab``) or Parquet (``.parquet``), by
+   the extension or ``table.format`` (then the format of both files), the delimiter never
+   sniffed; the identity columns of a CSV or TSV as text (#659, ``_guided_tables.read_table``).
+   Parquet needs ``pyarrow``; without it, an unknown extension (``.xlsx`` included), a file that
+   cannot be parsed or a FOV table that is not there, ``coverage_table_unreadable``;
+3. rename the columns ``[table.columns]`` maps (T4), ``{data-format name = "column"}``, in both
+   tables; a mapped column in neither is ``coverage_table_unreadable``. A column that looks like
+   a key and is not mapped stays the validator's near miss, whose fix offers the mapping line;
+4. keep the rows ``table.select`` names (T6), ``{column = value}``, the values compared as text;
+   the selected column, now of one value, is then removed unless it is a data-format column
+   (an identity column or ``z``/``c``/``t``). No row with the value is ``ENTRY_SETTING_INVALID``
+   with the values found. ``table.group_cols`` are analysed apart beside the condition and
+   repeat columns (the library's ``group_cols``);
+5. drop each named feature column (``common.features`` and ``common.readout``) that holds no
+   value in any row, and list it (T7); a column with some values keeps every value, missing
+   ones included (no imputation).
+
+Then ``check_table`` runs ``check_tables`` and returns its ``DataCheck``: every problem with its
+fix, never raising for bad data. ``load_table`` raises ``coverage_tables_refused`` with every
+problem ``check_table`` finds, else returns the ``LoadedTable``: without a FOV table, the one
+``fov_table_from_observations`` rebuilds (with its warning; ``fovs_from_observations``), in
+which fields without observations cannot be counted (T5).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import warnings
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
+from ..data_check import DataCheck, check_tables, validate_input_tables
+from ..metadata import WITHIN_FOV_METADATA_COLUMNS, column_has_values
+from ..schema import MissingFovTableWarning, fov_table_from_observations
+from ._entry_errors import InvalidSetting, entry_setting_invalid
+from ._entry_record import file_sha256
+from ._entry_settings import given_checked
+from ._guided_tables import TEXT_IDENTITY, read_table, text_identity
+from ._scan_parts import groups_with_values
+
+FORMATS = {".csv": "csv", ".tsv": "tsv", ".tab": "tsv", ".parquet": "parquet"}
+SEPARATORS = {"csv": ",", "tsv": "\t"}
+SPREADSHEETS = (".xlsx", ".xlsm", ".xls", ".ods")
+PYARROW_INSTALL = "pip install pyarrow"
+# A table is one object set (T3): the setting that chooses one is refused with a table.
+TABLE_ABSENT = {"common.object_set": "a feature table is one object set; it chooses none"}
+OBSERVATIONS, FOVS = "observations", "fovs"
+
+
+@dataclass(frozen=True)
+class LoadedTable:
+    """A feature table as ``load_table`` returns it: the observation and FOV tables (columns
+    mapped, rows selected, empty feature columns dropped), the ``feature_columns`` kept, the
+    SHA-256 of each file read and its path (``digests`` and ``files``, by role: ``observations``
+    and, when a FOV table was read, ``fovs``), what was ``mapped`` (data-format name -> column),
+    ``selected`` (column -> value) and ``dropped`` (the empty feature columns), the
+    ``group_cols`` analysed apart beside the condition and repeat columns, whether the FOV table
+    was rebuilt from the observations (``fovs_from_observations``) and the data ``check``."""
+
+    objects: pd.DataFrame
+    fovs: pd.DataFrame
+    feature_columns: tuple[str, ...]
+    digests: Mapping[str, str]
+    files: Mapping[str, str]
+    mapped: Mapping[str, str]
+    selected: Mapping[str, Any]
+    dropped: tuple[str, ...]
+    group_cols: tuple[str, ...]
+    fovs_from_observations: bool
+    check: DataCheck
+
+
+@dataclass(frozen=True)
+class _Read:
+    """The tables read, mapped, selected and dropped, and the settings that did it."""
+
+    objects: pd.DataFrame
+    fovs: pd.DataFrame | None
+    features: tuple[str, ...]
+    given: Mapping[str, object]
+    digests: dict[str, str]
+    files: dict[str, str]
+    dropped: tuple[str, ...]
+
+
+def unreadable(message: str) -> DescriptionRefused:
+    """``coverage_table_unreadable`` with ``message``."""
+    return DescriptionRefused(TABLE_UNREADABLE, message)
+
+
+def _invalid(key: str, reason: str, fix: str) -> Exception:
+    return entry_setting_invalid([InvalidSetting(key, reason, fix)])
+
+
+def table_format(path: Path, given: object) -> str:
+    """The format of ``path``: ``table.format`` when given, else its extension (T2)."""
+    if isinstance(given, str):
+        return given
+    suffix = path.suffix.lower()
+    if suffix in FORMATS:
+        return FORMATS[suffix]
+    advice = " Save the sheet as CSV: MorphoCoverage reads no spreadsheet." * (
+        suffix in SPREADSHEETS
+    )
+    raise unreadable(
+        f"{path}: {suffix or 'no extension'} is not a feature table's format; MorphoCoverage "
+        f"reads {', '.join(FORMATS)} (or the format named with table.format: csv, tsv or "
+        f"parquet), never another by guess.{advice}"
+    )
+
+
+def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> pd.DataFrame:
+    """One file in its format; the identity ``text`` columns of a CSV or TSV as text (#659)."""
+    if not path.is_file():
+        raise unreadable(f"{path}: the {what} is not there")
+    if fmt == "parquet" and importlib.util.find_spec("pyarrow") is None:
+        raise unreadable(
+            f"{path}: the {what} is Parquet, which needs pyarrow, not installed: "
+            f"{PYARROW_INSTALL} (or save the table as CSV)"
+        )
+    try:
+        if fmt == "parquet":
+            return pd.read_parquet(path, engine="pyarrow")
+        return read_table(str(path), what, text, sep=SEPARATORS[fmt])[0]
+    except (OSError, ValueError) as error:  # ParserError, UnicodeDecodeError, ArrowInvalid
+        raise unreadable(f"{path}: the {what} cannot be read as {fmt} ({error})") from error
+
+
+def _mapping(given: Mapping[str, object]) -> dict[str, str]:
+    """``[table.columns]`` as data-format name -> column; each value one column, mapped once."""
+    columns = dict(given.get("table.columns") or {})
+    wrong = sorted(k for k, v in columns.items() if not isinstance(v, str) or not v)
+    if wrong:
+        reason = f"{wrong[0]!r} is not mapped to a column name"
+        raise _invalid("table.columns", reason, 'Write each line as name = "column".')
+    sources = list(columns.values())
+    twice = sorted({s for s in sources if sources.count(s) > 1})
+    if twice:
+        reason = f"the column {twice[0]!r} is mapped to more than one name"
+        raise _invalid("table.columns", reason, "Map each column to one name.")
+    return columns
+
+
+def _selection(given: Mapping[str, object]) -> dict[str, str]:
+    """``table.select`` as column -> value, each value text or a whole number."""
+    selected = dict(given.get("table.select") or {})
+    for column, value in selected.items():
+        if isinstance(value, bool) or not isinstance(value, str | int):
+            reason = f"{column} = {value!r} is not one value (text or a whole number)"
+            raise _invalid("table.select", reason, 'Write {column = "value"}.')
+    return selected
+
+
+def _text_columns(
+    columns: Mapping[str, str], selected: Mapping[str, Any], group_cols: Sequence[str]
+) -> list[str]:
+    """The columns read as text: the identity columns (#659), the group and selected columns,
+    each under its own name and, when mapped, under the name in the file."""
+    names = [*text_identity({"group_cols": group_cols}), *selected]
+    return list(dict.fromkeys([*names, *(columns[n] for n in names if n in columns)]))
+
+
+def _renamed(
+    tables: dict[str, pd.DataFrame | None], columns: Mapping[str, str], path: Path
+) -> dict[str, pd.DataFrame | None]:
+    """Each table with the mapped columns renamed (T4); a mapped column in neither table is
+    ``coverage_table_unreadable``."""
+    present = {c for t in tables.values() if t is not None for c in t.columns}
+    missing = [f"{name} = {source!r}" for name, source in columns.items() if source not in present]
+    if missing:
+        raise unreadable(
+            f"{path}: [table.columns] maps a column that is not there: {', '.join(missing)}. "
+            f"Its columns are {sorted(map(str, present))}"
+        )
+    inverse = {source: name for name, source in columns.items()}
+    return {k: None if t is None else t.rename(columns=inverse) for k, t in tables.items()}
+
+
+def _rows_of(table: pd.DataFrame, column: str, value: object) -> pd.Series:
+    """The rows whose ``column`` holds ``value``, compared as text."""
+    return table[column].notna() & (table[column].astype(str) == str(value))
+
+
+def _selected(
+    tables: dict[str, pd.DataFrame | None], selected: Mapping[str, Any], path: Path
+) -> dict[str, pd.DataFrame | None]:
+    """The rows of each selected value (T6), in each table that has the column; the selected
+    column removed unless it is a data-format column."""
+    kept = {*TEXT_IDENTITY, *WITHIN_FOV_METADATA_COLUMNS}
+    for column, value in selected.items():
+        objects = tables[OBSERVATIONS]
+        if column not in objects.columns:
+            raise unreadable(f"{path}: table.select names {column!r}, not a column of the table")
+        if not _rows_of(objects, column, value).any():
+            found = sorted({str(v) for v in objects[column].dropna()})[:10]
+            reason = f"no row has {column} = {value!r}; its values are {found}"
+            raise _invalid("table.select", reason, "Give one of the values found.")
+        for role, table in tables.items():
+            if table is not None and column in table.columns:
+                table = table.loc[_rows_of(table, column, value)]
+                tables[role] = table if column in kept else table.drop(columns=column)
+    return tables
+
+
+def _fovs_path(path: Path, given: object, fovs: str | os.PathLike | None) -> Path | None:
+    """The FOV table's path: ``fovs=`` or ``table.fovs`` (from the table's folder), not both."""
+    named = None if given is None else path.parent / str(given)
+    if fovs is not None and named is not None and Path(fovs).resolve() != named.resolve():
+        reason = f"fovs={str(fovs)!r} and table.fovs = {given!r} name two FOV tables"
+        raise _invalid("table.fovs", reason, "Name the FOV table once.")
+    return Path(fovs) if fovs is not None else named
+
+
+def _features(given: Mapping[str, object]) -> tuple[str, ...]:
+    """The named feature columns: ``common.features``, then ``common.readout``."""
+    named = [*(given.get("common.features") or ()), given.get("common.readout")]
+    return tuple(dict.fromkeys(str(c) for c in named if c is not None))
+
+
+def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None) -> _Read:
+    """Steps 1-5 of the module."""
+    path = Path(path)
+    given = given_checked(settings, TABLE_ABSENT)
+    columns, selected = _mapping(given), _selection(given)
+    text = _text_columns(columns, selected, list(given.get("table.group_cols") or ()))
+    table_format(path, given.get("table.format"))  # the table's own format first
+    files = {OBSERVATIONS: path}
+    fovs_path = _fovs_path(path, given.get("table.fovs"), fovs)
+    if fovs_path is not None:
+        files[FOVS] = fovs_path
+    tables: dict[str, pd.DataFrame | None] = {FOVS: None}
+    for role, file in files.items():
+        what = "FOV table" if role == FOVS else "observation table"
+        tables[role] = _read_file(file, table_format(file, given.get("table.format")), text, what)
+    tables = _selected(_renamed(tables, columns, path), selected, path)
+    objects, named = tables[OBSERVATIONS], _features(given)
+    dropped = tuple(c for c in named if c in objects.columns and not column_has_values(objects, c))
+    return _Read(
+        objects.drop(columns=list(dropped)).reset_index(drop=True),
+        None if tables[FOVS] is None else tables[FOVS].reset_index(drop=True),
+        tuple(c for c in named if c not in dropped),
+        given,
+        {role: file_sha256(file) for role, file in files.items()},
+        {role: str(file) for role, file in files.items()},
+        dropped,
+    )
+
+
+def _group_cols(read: _Read) -> tuple[str, ...]:
+    """``table.group_cols``: the columns analysed apart beside the condition and repeats."""
+    return tuple(read.given.get("table.group_cols") or ())
+
+
+def _check(read: _Read) -> DataCheck:
+    """``check_tables`` on the tables read, with the settings' features, groups, unit and
+    control."""
+    return check_tables(
+        read.objects,
+        read.fovs,
+        feature_cols=list(read.features),
+        group_cols=_check_groups(read),
+        observation_unit=read.given.get("common.observation_unit"),
+        control=read.given.get("common.control"),
+    )
+
+
+def check_table(
+    path: str | os.PathLike,
+    settings: str | os.PathLike | Mapping | None = None,
+    *,
+    fovs: str | os.PathLike | None = None,
+) -> DataCheck:
+    """Check a feature table (see the module): every problem ``check_tables`` finds, with its
+    fix, never raising for bad data.
+
+    ``settings`` is a settings file (TOML, or JSON by suffix) or an ADR 0011 mapping; its
+    ``[table]`` section says how to read the table and ``[common]`` names the features, the
+    observation unit and the control. ``fovs`` is the FOV table (as ``table.fovs``). Raises
+    ``coverage_table_unreadable`` (``DescriptionRefused``) for a file that cannot be read and
+    ``ENTRY_SETTING_INVALID`` for a setting of the wrong type.
+    """
+    return _check(_read(path, settings, fovs))
+
+
+def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
+    """The FOV table ``fov_table_from_observations`` rebuilds on the validator's field key
+    (it warns that fields without observations are missing)."""
+    with warnings.catch_warnings():
+        # fallback: fov_table_from_observations, next, warns the same, once
+        warnings.simplefilter("ignore", MissingFovTableWarning)
+        validated = validate_input_tables(
+            read.objects,
+            feature_cols=list(read.features),
+            group_cols=_check_groups(read),
+            observation_unit=read.given.get("common.observation_unit"),
+        )
+    return fov_table_from_observations(read.objects, validated.fov_key)
+
+
+def _check_groups(read: _Read) -> list[str] | None:
+    """The group columns given to the validator: the found ones and ``table.group_cols``, or
+    None (the validator's own) without them."""
+    extra = _group_cols(read)
+    if not extra:
+        return None
+    return list(dict.fromkeys([*groups_with_values(read.objects, read.fovs), *extra]))
+
+
+def load_table(
+    path: str | os.PathLike,
+    settings: str | os.PathLike | Mapping | None = None,
+    *,
+    fovs: str | os.PathLike | None = None,
+) -> LoadedTable:
+    """Load a feature table (see the module), or refuse it with every problem ``check_table``
+    finds (``coverage_tables_refused``).
+
+    Arguments as ``check_table``. Returns the ``LoadedTable``: the tables, the feature columns,
+    the SHA-256 of each file read, and what was mapped, selected and dropped. Without a FOV
+    table, the one rebuilt from the observations, with its warning.
+    """
+    read = _read(path, settings, fovs)
+    check = _check(read)
+    if not check.ok:
+        raise DescriptionRefused(TABLES_REFUSED, f"{path}: {check.summary(detail='full')}")
+    rebuilt = read.fovs is None
+    return LoadedTable(
+        objects=read.objects,
+        fovs=_rebuilt_fovs(read) if rebuilt else read.fovs,
+        feature_columns=read.features,
+        digests=read.digests,
+        files=read.files,
+        mapped=_mapping(read.given),
+        selected=_selection(read.given),
+        dropped=read.dropped,
+        group_cols=_group_cols(read),
+        fovs_from_observations=rebuilt,
+        check=check,
+    )
+
+
+__all__ = ["FORMATS", "LoadedTable", "check_table", "load_table", "table_format", "unreadable"]

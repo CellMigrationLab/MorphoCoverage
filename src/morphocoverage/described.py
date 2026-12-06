@@ -52,7 +52,9 @@ The entry on a feature output (``workflows.entry``, Spec ADR 0007 E8) adds three
 codes of the same family: no export at the path, a run folder given in its place included, or a
 table its ``coverage.json`` names missing (``EXPORT_MISSING``); a ``coverage.json`` or a table
 not of the shape MorphoFeature writes (``EXPORT_MALFORMED``); tables the data check refuses
-(``TABLES_REFUSED``).
+(``TABLES_REFUSED``). On a feature table (ADR 0007 T11) it adds two more: a path that is neither
+a feature output nor a file (``INPUT_MISSING``) and a table that cannot be read
+(``TABLE_UNREADABLE``).
 
 A control named by its folder label is refused by the workflows, as before
 (``condition_named_by_folder_label``, MC-1): the IDs are matched exactly.
@@ -75,9 +77,11 @@ from ._described_shape import (
     DISAGREES,
     EXPORT_MALFORMED,
     EXPORT_MISSING,
+    INPUT_MISSING,
     MALFORMED,
     MISSING,
     NOT_EXPORTED,
+    TABLE_UNREADABLE,
     TABLES_REFUSED,
     TWO_DESCRIPTIONS,
     UNCONFIRMED,
@@ -511,10 +515,12 @@ __all__ = [
     "DISAGREES",
     "EXPORT_MALFORMED",
     "EXPORT_MISSING",
+    "INPUT_MISSING",
     "MALFORMED",
     "MISSING",
     "NOT_EXPORTED",
     "TABLES_REFUSED",
+    "TABLE_UNREADABLE",
     "TWO_DESCRIPTIONS",
     "UNCONFIRMED",
     "UNPAIRED",
