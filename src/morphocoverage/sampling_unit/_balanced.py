@@ -33,6 +33,12 @@ from ._null_counts import count_extreme, monte_carlo_p, tie_tolerance, zero_spre
 _VALUES_PER_BLOCK = 2_000_000
 # The block of labellings the earlier loop drew its keys in, from this many values a block.
 _FORMER_BLOCK_VALUES = 4_000_000
+# A pooled variance this small a share of the mean square of the shifted values is below
+# what the sums of squares resolve (their rounding), so it is read as zero beside
+# ``statistics.spread_is_zero``'s rule: a draw of constant values (zeros, say) whose shift
+# is set by observations the draw leaves out keeps a rounding variance there, which that
+# rule alone would divide by (the 0.2.0 floor; ChatGPT review bj).
+_ZERO_VARIANCE = 1e-13
 
 
 def picks(sizes: list[int], keep: int, draws: int, rng: np.random.Generator) -> list[Any]:
@@ -60,9 +66,10 @@ class BalancedDesign:
     and their squares, its treated count and its observed control mean; the observations a
     draw keeps a repeat on each side, the draws and the generator they were drawn from (so a
     test kept for its rerun holds its values only, not its draws), whether the values are
-    normalised, the block of labellings the earlier loop drew its keys in, per repeat the sum
-    of the absolute values (the scale ``_null_counts.zero_spread`` judges a spread on) and the
-    relative tolerance of a tie (``_null_counts.tie_tolerance``)."""
+    normalised, the block of labellings the earlier loop drew its keys in, per repeat the
+    absolute values (whose mean over a draw's observations is the scale
+    ``_null_counts.zero_spread`` judges that draw's spread on) and the relative tolerance of a
+    tie (``_null_counts.tie_tolerance``)."""
 
     shifted: list[np.ndarray]
     squared: list[np.ndarray]
@@ -73,7 +80,7 @@ class BalancedDesign:
     draws_from: np.random.Generator
     normalise: bool
     former_block: int
-    absolute_sums: list[float]
+    absolute: list[np.ndarray]
     tie: float
 
     @classmethod
@@ -113,7 +120,7 @@ class BalancedDesign:
             draws_from=copy.deepcopy(rng),
             normalise=normalise,
             former_block=max(1, _FORMER_BLOCK_VALUES // width),
-            absolute_sums=[float(np.abs(pool).sum()) for pool in pools],
+            absolute=[np.abs(pool) for pool in pools],
             tie=tie_tolerance(np.concatenate(read)),
         )
         return design, design.matrices(design.draws(rng))
@@ -142,32 +149,45 @@ class BalancedDesign:
     def statistic(self, orders: list[np.ndarray], taken: Taken) -> np.ndarray:
         """The median Cohen's d over the draws (``taken``) for each labelling: ``orders``
         holds, per repeat, a ``(labellings, n)`` permutation of its pooled values (treated
-        positions first); a labelling whose every draw is undefined gives NaN.
+        positions first); a labelling whose every draw is undefined gives NaN."""
+        d = self.draw_d(orders, taken)
+        finite = np.isfinite(d).any(axis=1)
+        median = np.full(len(d), np.nan)
+        median[finite] = np.nanmedian(d[finite], axis=1)
+        return median
+
+    def draw_d(self, orders: list[np.ndarray], taken: Taken) -> np.ndarray:
+        """The Cohen's d of every draw (``taken``) for each labelling (``orders``, as in
+        ``statistic``): a ``(labellings, draws)`` array, NaN where a draw is undefined.
 
         A draw is undefined when its pooled SD is zero up to rounding
         (``_null_counts.zero_spread``, ``statistics.spread_is_zero``'s rule), judged against
-        the mean absolute value of every observation of the test (normalised, as the
-        labelling divides them): when every repeat holds the fewest on both sides, the one
-        draw is every observation and the statistic is ``statistics.cohen_d``."""
+        the mean absolute value of the observations that draw takes on its two sides
+        (normalised, as the labelling divides them), as ``statistics.cohen_d`` judges those
+        two sides; also when its pooled variance is below what the sums of squares resolve
+        (``_ZERO_VARIANCE``). When every repeat holds the fewest on both sides, the one draw
+        is every observation and the statistic is ``statistics.cohen_d``."""
         sums = [0.0, 0.0]
         squares = [0.0, 0.0]
         magnitude: Any = 0.0
         for index, order in enumerate(orders):
             n_t = self.treated_sizes[index]
             values, squared = self.shifted[index][order], self.squared[index][order]
+            absolute = self.absolute[index][order]
             scale = offset = None
             if self.normalise:
                 control = values[:, n_t:].mean(axis=1, keepdims=True)
                 mean = self.control_means[index] + control
                 # x / m - 1 = y / m + (m0 / m - 1), y = x - m0: the shift stays exact.
                 scale, offset = 1.0 / mean, -control / mean
-                magnitude = magnitude + self.absolute_sums[index] * np.abs(scale)
-            else:
-                magnitude = magnitude + self.absolute_sums[index]
             for side, columns in enumerate((slice(None, n_t), slice(n_t, None))):
                 matrix = taken[side][index]
                 total = values[:, columns] @ matrix
                 square = squared[:, columns] @ matrix
+                taken_absolute = absolute[:, columns] @ matrix
+                magnitude = magnitude + (
+                    taken_absolute if scale is None else np.abs(scale) * taken_absolute
+                )
                 if scale is not None:
                     count = self.keep[side]
                     square = scale**2 * square + 2 * scale * offset * total + count * offset**2
@@ -180,14 +200,11 @@ class BalancedDesign:
         deviation_b = squares[1] - sums[1] ** 2 / n_b
         pooled = (deviation_a + deviation_b) / (n_a + n_b - 2)
         sd = np.sqrt(np.maximum(pooled, 0.0))
-        flat = zero_spread(sd, magnitude / sum(len(v) for v in self.shifted))
+        floor = _ZERO_VARIANCE * (squares[0] + squares[1]) / (n_a + n_b)
+        flat = zero_spread(sd, magnitude / (n_a + n_b)) | ~(pooled > floor)
         # fallback: a draw without spread: NaN, left out of the median
         with np.errstate(divide="ignore", invalid="ignore"):
-            d = np.where(flat, np.nan, (sums[0] / n_a - sums[1] / n_b) / sd)
-        finite = np.isfinite(d).any(axis=1)
-        median = np.full(len(d), np.nan)
-        median[finite] = np.nanmedian(d[finite], axis=1)
-        return median
+            return np.where(flat, np.nan, (sums[0] / n_a - sums[1] / n_b) / sd)
 
     def observed(self, taken: Taken) -> float:
         """The statistic of the labelling as observed."""

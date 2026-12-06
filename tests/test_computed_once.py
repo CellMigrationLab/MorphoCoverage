@@ -51,6 +51,49 @@ def test_the_across_rows_read_the_canonical_log_ratios_with_identical_numbers(se
     assert found[2] == expected[2] or (np.isnan(found[2]) and np.isnan(expected[2]))
 
 
+# Values given by ``_effects`` at 0.2.0 (3173588) on means with a missing one (ChatGPT review bj):
+# a missing mean keeps the raw scale when the scale is read from the means (``log=None``).
+_ACROSS = "across_normalised"
+_MISSING_MEAN_AT_0_2_0 = [
+    (MASTER_RAW, [[2.0, np.nan], [1.0, 1.0]], "raw", [1.0, np.nan]),
+    (_ACROSS, [[2.0, np.nan], [1.0, 1.0], [3.0, 3.0], [1.5, 1.5]], "raw", [-0.5, np.nan]),
+    (_ACROSS, [[2.0, 4.0], [1.0, 1.0], [3.0, 3.0], [1.5, np.nan]], "raw", [-0.5, np.nan]),
+]
+
+
+@pytest.mark.parametrize(("kind", "sides", "values", "effects"), _MISSING_MEAN_AT_0_2_0)
+def test_a_missing_mean_keeps_the_raw_scale_as_at_0_2_0(kind, sides, values, effects):
+    """``statistics.log_scale`` sets missing values aside, so reading the scale through it
+    would turn ``[2, NaN]`` against ``[1, 1]`` into the log ratios ``[log 2, NaN]``; the
+    0.2.0 rule, every mean positive with NaN not positive, gives the raw differences."""
+    found = _effects(kind, sides)
+    assert found[0] == values == _old_effects(kind, sides)[0]
+    np.testing.assert_array_equal(found[1], effects)
+    assert np.isnan(found[2])
+
+
+def test_a_missing_repeat_mean_never_reaches_the_effects():
+    """The public route (``_row``, behind ``across_rows`` and ``across_features``) compares
+    only the repeats whose every side has a finite mean, so ``_effects`` sees no NaN there."""
+    from morphocoverage.sampling_unit.contrast_across import _row
+
+    entry = {
+        "kind": MASTER_RAW,
+        "condition": "a",
+        "reference": "m",
+        "condition_control": None,
+        "reference_control": None,
+        "family": "f",
+        "label": "a vs m (raw)",
+    }
+    means = {("a", "R1"): 2.0, ("a", "R2"): np.nan, ("a", "R3"): 3.0, ("a", "R4"): 4.0}
+    means |= {("m", r): 1.0 for r in ("R1", "R2", "R3", "R4")}
+    row = _row(entry, means, ["R1", "R2", "R3", "R4"], 0)
+    assert row["held"] == ["R1", "R3", "R4"]
+    assert row["values"] == "normalised"
+    np.testing.assert_allclose(row["effects"], np.log([2.0, 3.0, 4.0]))
+
+
 def test_the_label_check_separation_is_cohen_d_with_unequal_groups():
     """The separating features are ``statistics.cohen_d`` (the pooled variance weighted by
     ``n - 1``), not the plain average of the two variances: 10% of the cells labelled, with
