@@ -2,7 +2,29 @@
 
 ## Unreleased
 
+Targets v0.3.0.
+
 ### Added
+
+- **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
+  T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
+  ...)` take a feature output, unchanged, or a feature table: one CSV, TSV or Parquet file of
+  observations from any brick or software, decided by what the path is. A new `[table]` settings
+  section says how to read it: `format`, `fovs` (its FOV table; without one, the table is
+  rebuilt from the observations, recorded as `fovs_from_observations` and said first in the
+  report), `columns` (other column names, mapped explicitly), `group_cols` and `select` (rows
+  of several channels or planes). A named feature column with no value is dropped and listed.
+  The output is `<table stem>__morphocoverage`; its record's identity is the SHA-256 of each file
+  read with the settings (`input_kind = "feature_table"`). The near-miss fix now also gives the
+  settings line (`[table.columns]`, or `table.group_cols` / `table.select`).
+- **`morphocoverage.check_table(path, settings=None, *, fovs=None)`** (a `DataCheck`, by
+  `check_tables`) and **`morphocoverage.load_table(...)`** (a `LoadedTable`: the tables, the
+  feature columns, the SHA-256 of each file, what was mapped, selected and dropped), in
+  `morphocoverage.__all__` (module `workflows.table_input`).
+- **Two refusal codes**: `coverage_input_missing` (the path is neither a feature output nor a
+  file) and `coverage_table_unreadable` (an unknown extension, `.xlsx` included; Parquet without
+  pyarrow; a file that cannot be parsed; a column the settings name that is not there). A table
+  the data format refuses is `coverage_tables_refused`, as before.
 
 - **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
   `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
@@ -35,6 +57,12 @@
   `sampling_unit._null_counts` calls them instead of keeping a copy of the rules.
 
 ### Changed
+
+- **A path that is neither a feature output nor a file** (a preprocessing run folder, a path
+  that is not there) is now `coverage_input_missing` (Spec ADR 0007 T1), no longer
+  `coverage_export_missing`, which stays for an export whose table or object set is missing.
+  The feature output route, its verification against `run_manifest.json` and its other codes
+  are unchanged.
 
 - **The label check's separating features are `statistics.cohen_d`.** The Cohen's d of each
   feature, labelled cells against the others (`workflows._label_control`), divided by the
