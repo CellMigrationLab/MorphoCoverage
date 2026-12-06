@@ -685,7 +685,7 @@
    "function": "RandomObjectRelativeError",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 112,
+   "size": 111,
    "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError"
   },
   "G5 src/morphocoverage/outcomes.py::RandomObjectRelativeError.name clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.name": {
@@ -693,7 +693,7 @@
    "function": "RandomObjectRelativeError.name",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 56,
+   "size": 50,
    "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.name"
   },
   "G5 src/morphocoverage/outcomes.py::RandomObjectRelativeError.parameters clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.parameters": {
@@ -816,14 +816,6 @@
    "size": 51,
    "what": "clone ~ src/morphocoverage/retrospective/effort_text.py::_allocation_line"
   },
-  "G5 src/morphocoverage/retrospective/overview.py::DatasetOverview._closing_lines clone ~ src/morphocoverage/retrospective/overview.py::DatasetOverview.short_lines": {
-   "file": "src/morphocoverage/retrospective/overview.py",
-   "function": "DatasetOverview._closing_lines",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 58,
-   "what": "clone ~ src/morphocoverage/retrospective/overview.py::DatasetOverview.short_lines"
-  },
   "G5 src/morphocoverage/retrospective/replay.py::_by_group clone ~ src/morphocoverage/retrospective/replay.py::_by_run": {
    "file": "src/morphocoverage/retrospective/replay.py",
    "function": "_by_group",
@@ -925,7 +917,7 @@
    "function": "FOVBootstrapEstimator.__post_init__",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 67,
+   "size": 60,
    "what": "clone ~ src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapStrategy.__post_init__"
   },
   "G5 src/morphocoverage/strategies/scalar_precision.py::ScalarPrecisionEstimator.__post_init__ clone ~ src/morphocoverage/strategies/scalar_precision.py::ScalarPrecisionStrategy.__post_init__": {
@@ -941,7 +933,7 @@
    "function": "DescriptorSpreadEstimator.__post_init__",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 65,
+   "size": 58,
    "what": "clone ~ src/morphocoverage/strategies/stabilization.py::DescriptorSpreadStrategy.__post_init__"
   },
   "G5 src/morphocoverage/strategies/support_novelty.py::SupportNoveltyEstimator clone ~ src/morphocoverage/strategies/support_novelty.py::SupportNoveltyStrategy": {
@@ -973,7 +965,7 @@
    "function": "PCA.fit_matrix",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 58,
+   "size": 53,
    "what": "clone ~ src/morphocoverage/transforms.py::RobustStandardize.fit_matrix"
   },
   "G5 src/morphocoverage/transforms.py::PCA.fit_matrix clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix": {
@@ -981,7 +973,7 @@
    "function": "PCA.fit_matrix",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 58,
+   "size": 53,
    "what": "clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix"
   },
   "G5 src/morphocoverage/transforms.py::RobustStandardize.fit_matrix clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix": {
@@ -989,7 +981,7 @@
    "function": "RobustStandardize.fit_matrix",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 68,
+   "size": 63,
    "what": "clone ~ src/morphocoverage/transforms.py::Standardize.fit_matrix"
   },
   "G5 src/morphocoverage/transforms.py::RobustStandardize.output_width clone ~ src/morphocoverage/transforms.py::Standardize.output_width": {
@@ -1015,14 +1007,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 19,
    "what": "body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short"
-  },
-  "G5 src/morphocoverage/workflows/_declaration_rare.py::rare_line clone ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short": {
-   "file": "src/morphocoverage/workflows/_declaration_rare.py",
-   "function": "rare_line",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 57,
-   "what": "clone ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short"
   },
   "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
    "file": "src/morphocoverage/workflows/_html_across.py",
