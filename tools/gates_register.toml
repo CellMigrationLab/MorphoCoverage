@@ -26,6 +26,18 @@ what = "Cohen's d with the pooled SD (ddof 1)"
 edge_rules = "zero pooled spread: undefined (spread_is_zero), never infinite"
 
 [[math]]
+name = "spread_is_zero_at"
+home = "morphocoverage.statistics"
+what = "the edge rule for a zero spread, vectorised: an SD not above RELATIVE_TOLERANCE times the values' mean absolute value (spread_is_zero is its scalar form)"
+edge_rules = "NaN counts as zero spread; exactly at the tolerance is zero; the |d| randomization engines call it, never a copy"
+
+[[math]]
+name = "mean_is_zero_at"
+home = "morphocoverage.statistics"
+what = "the edge rule for a zero difference of means, vectorised: at most RELATIVE_TOLERANCE times the values' mean absolute value, or exactly 0 (mean_is_zero is its scalar form)"
+edge_rules = "NaN is not zero; exactly at the tolerance is zero; the |d| randomization engines call it, never a copy"
+
+[[math]]
 name = "benjamini_hochberg"
 home = "morphocoverage.statistics"
 what = "Benjamini-Hochberg adjusted p-values (scipy's false_discovery_control)"
