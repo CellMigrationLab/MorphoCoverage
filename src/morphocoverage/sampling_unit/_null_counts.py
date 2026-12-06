@@ -5,12 +5,14 @@ own way for speed: ``_units`` (field means or whole technical repeats, the condi
 contrast and the feature ranking), ``contrast_cells.cell_randomization`` (the observations,
 Plot&Stats) and ``_balanced`` (the median d over balanced draws). Their statistic is
 computed once per labelling by sums, so it is not a call of ``statistics.cohen_d``; the
-rules that decide what such a sum means are written here once, so the three agree with each
-other and with ``statistics``:
+rules that decide what such a sum means are those of ``statistics``, which this module calls
+(``statistics.spread_is_zero_at`` and ``statistics.mean_is_zero_at``, the vectorised forms of
+``spread_is_zero`` and ``mean_is_zero``) and does not copy, so the three engines agree with
+each other and with ``statistics``:
 
-- a spread is zero when ``statistics.spread_is_zero`` says so: an SD at most
+- a spread is zero when ``statistics.spread_is_zero_at`` says so: an SD at most
   ``RELATIVE_TOLERANCE`` of the values' mean absolute value (``zero_spread``), and a
-  difference of means is zero as ``statistics.mean_is_zero`` says (``separations``, the
+  difference of means is zero as ``statistics.mean_is_zero_at`` says (``separations``, the
   vectorised ``_units.separation_d``: a perfect separation is an infinite |d|, equal means
   without spread undefined);
 - two |d| tie within a relative tolerance that grows with the values' offset in units of
@@ -25,7 +27,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..statistics import RELATIVE_TOLERANCE, _scale
+from ..statistics import RELATIVE_TOLERANCE, _scale, mean_is_zero_at, spread_is_zero_at
 
 
 def magnitude(values: np.ndarray) -> float:
@@ -35,10 +37,9 @@ def magnitude(values: np.ndarray) -> float:
 
 
 def zero_spread(sd: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
-    """Where an SD is zero up to rounding: not above ``RELATIVE_TOLERANCE`` times ``scale``
-    (``magnitude`` of the values), ``statistics.spread_is_zero`` element by element; NaN
-    counts as zero."""
-    return ~(np.asarray(sd, dtype=float) > RELATIVE_TOLERANCE * np.asarray(scale, dtype=float))
+    """Where an SD is zero up to rounding (``magnitude`` of the values as ``scale``):
+    ``statistics.spread_is_zero_at``."""
+    return spread_is_zero_at(sd, scale)
 
 
 def separations(difference: np.ndarray, pooled: np.ndarray, scale: float) -> np.ndarray:
@@ -50,7 +51,7 @@ def separations(difference: np.ndarray, pooled: np.ndarray, scale: float) -> np.
     # fallback: zero spread gives inf or NaN, replaced just below by the rule of separation_d
     with np.errstate(divide="ignore", invalid="ignore"):
         d = np.abs(difference / sd)
-    same = (np.abs(difference) <= RELATIVE_TOLERANCE * scale) | (difference == 0)
+    same = mean_is_zero_at(difference, scale)
     return np.where(zero_spread(sd, scale), np.where(same, np.nan, np.inf), d)
 
 

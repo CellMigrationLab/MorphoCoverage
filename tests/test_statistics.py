@@ -523,3 +523,60 @@ def test_repeat_effect_refuses_a_level_outside_0_1_and_infinite_contrasts_528():
     missing = repeat_effect("raw", np.array([0.1, np.nan, 0.2]))  # missing: no interval, kept
     assert np.isnan(missing["ci_low"]) and np.isnan(missing["ci_high"])
     assert repeat_effect("raw", contrasts, level=0.9)["ci_low"] < 0.2
+
+
+def _edge_pairs():
+    tol = statistics.RELATIVE_TOLERANCE
+    rng = np.random.default_rng(7)
+    scale = np.concatenate([rng.uniform(0, 5, 60), [0.0, 1.0, 1e-300, 1e300, np.nan, np.inf]])
+    bound = tol * scale
+    # exactly at the tolerance and one ulp either side of it
+    around = np.concatenate([bound, np.nextafter(bound, np.inf), np.nextafter(bound, -np.inf)])
+    scales = np.tile(scale, 3)
+    odd = np.array([0.0, -0.0, -1.0, 1.0, np.nan, np.inf, -np.inf, 1e-13, -1e-13])
+    return (
+        np.concatenate([around, np.repeat(odd, len(scale))]),
+        np.concatenate([scales, np.tile(scale, len(odd))]),
+    )
+
+
+def test_spread_and_mean_predicates_agree_element_wise_with_the_scalar_rules():
+    rng = np.random.default_rng(3)
+    for _ in range(50):
+        values = rng.normal(rng.uniform(-3, 3), rng.uniform(0, 2), size=int(rng.integers(2, 30)))
+        values[rng.random(len(values)) < 0.1] = np.nan
+        scale = statistics._scale(values)
+        stats = np.concatenate(
+            [[0.0, np.nan, np.inf, -1.0, scale * 1e-12], rng.normal(size=20) * 1e-12]
+        )
+        spread = statistics.spread_is_zero_at(stats, scale)
+        mean = statistics.mean_is_zero_at(stats, scale)
+        for k, x in enumerate(stats):
+            assert spread[k] == statistics.spread_is_zero(float(x), values)
+            assert mean[k] == statistics.mean_is_zero(float(x), values)
+
+
+def test_spread_and_mean_predicates_on_boundaries_and_odd_values():
+    tol = statistics.RELATIVE_TOLERANCE
+    stat, scale = _edge_pairs()
+    with np.errstate(invalid="ignore"):
+        spread = statistics.spread_is_zero_at(stat, scale)
+        mean = statistics.mean_is_zero_at(stat, scale)
+    for k in range(len(stat)):
+        values = np.array([scale[k]])  # a single finite value has this scale, NaN/inf have 0
+        if not np.isfinite(scale[k]):
+            continue
+        assert spread[k] == statistics.spread_is_zero(float(stat[k]), values)
+        assert mean[k] == statistics.mean_is_zero(float(stat[k]), values)
+    # the stated rules: at the tolerance is zero, one ulp above is not
+    bound = tol * 2.0
+    s = np.array([bound, np.nextafter(bound, np.inf), np.nextafter(bound, 0.0)])
+    assert statistics.spread_is_zero_at(s, 2.0).tolist() == [True, False, True]
+    assert statistics.mean_is_zero_at(s, 2.0).tolist() == [True, False, True]
+    assert statistics.spread_is_zero_at(np.nan, 1.0)  # NaN counts as zero spread
+    assert not statistics.mean_is_zero_at(np.nan, 1.0)  # NaN is not a zero mean
+    assert statistics.spread_is_zero_at(-1.0, 1.0)
+    assert statistics.mean_is_zero_at(-0.0, 0.0)
+    assert not statistics.spread_is_zero_at(np.inf, 1.0)
+    assert not statistics.mean_is_zero_at(-np.inf, 1.0)
+    assert all(n in statistics.__all__ for n in ("spread_is_zero_at", "mean_is_zero_at"))

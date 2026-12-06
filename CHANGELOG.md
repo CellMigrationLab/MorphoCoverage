@@ -18,6 +18,11 @@
   MorphoCoverage and calls `feature_discovery` with them instead of keeping a copy of its
   statistics. The report's caution now comes from `paired_test_note`; its text is unchanged.
   No result changes.
+- **`statistics.spread_is_zero_at(sd, scale)` and `statistics.mean_is_zero_at(mean, scale)`**
+  (also in `statistics.__all__`): the vectorised forms of the zero-spread and zero-mean rules.
+  `spread_is_zero` and `mean_is_zero` now call them, with the same values (including NaN and
+  the boundary at `RELATIVE_TOLERANCE` times the scale), and the |d| randomization engines'
+  `sampling_unit._null_counts` calls them instead of keeping a copy of the rules.
 
 ### Changed
 
@@ -59,9 +64,12 @@
 
 ### Removed
 
-- **`statistics.effective_sd_upper_bound_factor`** (owner-approved). Nothing used it after the
-  FOV-unit JCB bound switched to a bootstrap of whole fields (2026-10-05). Use
-  `statistics.sd_upper_bound_factor` for an integer number of degrees of freedom.
+- **Breaking change to the public API: `statistics.effective_sd_upper_bound_factor` is removed**
+  (owner-approved; it was in `statistics.__all__`). Nothing in the package used it after the
+  FOV-unit JCB bound switched to a bootstrap of whole fields (2026-10-05). Replacement:
+  `statistics.sd_upper_bound_factor(df, confidence)`, which takes an integer number of degrees
+  of freedom and raises `ValueError` for a fractional one (the removed function accepted any
+  real `df >= 1`), so a caller with a fractional `df` must choose its own rounding.
 
 ## 0.2.0 (3 December 2026; the MorphoBricks v0.10.0 release)
 
