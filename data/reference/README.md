@@ -120,3 +120,17 @@ each, 56 and 42 min in all in these runs, so `--skip idr` should take about 25 m
 
 A `TMPDIR` path longer than about 70 characters breaks the worker pools of the `idr` scripts
 (`OSError: AF_UNIX path too long`); keep the default or a short one.
+
+## The statistics of 0.2.0 against the consolidation
+
+[`tools/compare_statistics_0_2_0.py`](../../tools/compare_statistics_0_2_0.py) is a narrower
+check for the statistics consolidation (ADR 0014 S2, PR #669): nine seeded synthetic datasets
+(ordinary, offsets of 1e3 and 1e6, few-valued Poisson counts, near-constant, with missing
+values, unequal repeats, a control whose mean is rounding noise of zero, near-constant values
+with outliers a balanced draw leaves out) through `feature_discovery`, `feature_ranking`,
+`condition_contrast`, `contrast_cells.cell_randomization`, the balanced test and the label
+check, each feature's d, p, q and gate written exactly. `run` uses the package on
+`PYTHONPATH` (a `git worktree` of 0.2.0, 3173588, then the change), `diff` lists every value
+that differs with the CHANGELOG entry that explains it and exits with 1 on an unexplained one.
+[`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json) is its summary for
+the pull request: 987 values, 26 changed, each explained.

@@ -1,0 +1,262 @@
+{
+ "what": "tools/compare_statistics_0_2_0.py diff: every value that differs",
+ "before": "0.2.0 (3173588)",
+ "after": "PR #669 with the second review fixes (ChatGPT bj)",
+ "environment": {
+  "python": "3.11.18",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "pandas": "3.1.2"
+ },
+ "n_permutations": 499,
+ "datasets": [
+  "control_cancellation",
+  "nan_containing",
+  "near_constant",
+  "offset_1e3",
+  "offset_1e6",
+  "omitted_outliers",
+  "ordinary",
+  "poisson_few_valued",
+  "unequal_repeats"
+ ],
+ "values_compared": 987,
+ "values_changed": 26,
+ "unexplained": 0,
+ "changes": [
+  {
+   "dataset": "control_cancellation",
+   "route": "feature_discovery",
+   "key": "x|drug",
+   "column": "d",
+   "before": 0.9276289939539919,
+   "after": 1.6864402476885325,
+   "explained_by": "Changed: the cell-level test's normalised version refuses the control means normalize refuses"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "feature_discovery",
+   "key": "x|drug",
+   "column": "normalised",
+   "before": true,
+   "after": false,
+   "explained_by": "Changed: the cell-level test's normalised version refuses the control means normalize refuses"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": -0.06838827871005515,
+   "after": -0.06730985458127565,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "label_check",
+   "key": "x",
+   "column": "d",
+   "before": 0.24040584875944296,
+   "after": 0.22860823805179661,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "balanced",
+   "key": "near_1e_12|normalised",
+   "column": "p",
+   "before": 0.413,
+   "after": 0.605,
+   "explained_by": "Changed: the three |d| randomization tests share one rule for zero spread, ties and the p (the cell-level and balanced tests compare ties with the relative tolerance)"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "balanced",
+   "key": "near_1e_12|raw",
+   "column": "p",
+   "before": 0.414,
+   "after": 0.605,
+   "explained_by": "Changed: the three |d| randomization tests share one rule for zero spread, ties and the p (the cell-level and balanced tests compare ties with the relative tolerance)"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "cell_randomization",
+   "key": "near_1e_12",
+   "column": "p",
+   "before": 0.418,
+   "after": 0.608,
+   "explained_by": "Changed: the three |d| randomization tests share one rule for zero spread, ties and the p (the cell-level and balanced tests compare ties with the relative tolerance)"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "feature_discovery",
+   "key": "near_1e_12|drug",
+   "column": "p_cells",
+   "before": 0.398,
+   "after": 0.58,
+   "explained_by": "Changed: the three |d| randomization tests share one rule for zero spread, ties and the p (the cell-level and balanced tests compare ties with the relative tolerance)"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "feature_discovery",
+   "key": "near_1e_12|drug",
+   "column": "q_cells",
+   "before": 0.398,
+   "after": 0.58,
+   "explained_by": "Changed: the three |d| randomization tests share one rule for zero spread, ties and the p (the cell-level and balanced tests compare ties with the relative tolerance)"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": 0.2251551576536785,
+   "after": 0.21249806081507794,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "key": "constant_0_1",
+   "column": "d",
+   "before": -0.2434718624593258,
+   "after": -0.2425009692027139,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "key": "near_1e_12",
+   "column": "d",
+   "before": 0.07296766103728489,
+   "after": 0.06996585709611243,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "key": "rare_counts",
+   "column": "d",
+   "before": -0.36044964523125256,
+   "after": -0.2783621428055605,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "offset_1e3",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": 0.02252677390637687,
+   "after": 0.02271969302528648,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "offset_1e3",
+   "route": "label_check",
+   "key": "b",
+   "column": "d",
+   "before": -0.08779187898168977,
+   "after": -0.08588599272812375,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "offset_1e6",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": -0.19946161597615283,
+   "after": -0.1939985792958645,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "offset_1e6",
+   "route": "label_check",
+   "key": "b",
+   "column": "d",
+   "before": -0.21887238186940014,
+   "after": -0.20941555020401678,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": -0.0952127178782511,
+   "after": -0.09814095819827344,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "label_check",
+   "key": "near",
+   "column": "d",
+   "before": -0.14619709550807625,
+   "after": -0.11031596708522565,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": -0.19688785462255523,
+   "after": -0.19513465647924075,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "key": "b",
+   "column": "d",
+   "before": 0.28853157797688844,
+   "after": 0.27601939771571476,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "key": "g",
+   "column": "d",
+   "before": 0.26556692721171354,
+   "after": 0.247784521965493,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "poisson_few_valued",
+   "route": "label_check",
+   "key": "p1",
+   "column": "d",
+   "before": -0.06726245341013842,
+   "after": -0.06690034480247414,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "poisson_few_valued",
+   "route": "label_check",
+   "key": "p2",
+   "column": "d",
+   "before": -0.11476732727176077,
+   "after": -0.12148986183738851,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "unequal_repeats",
+   "route": "label_check",
+   "key": "a",
+   "column": "d",
+   "before": 0.19152741045302416,
+   "after": 0.1793600347932161,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  },
+  {
+   "dataset": "unequal_repeats",
+   "route": "label_check",
+   "key": "rare_counts",
+   "column": "d",
+   "before": -0.21701736310611403,
+   "after": -0.18686533674890385,
+   "explained_by": "Changed: the label check's separating features are statistics.cohen_d"
+  }
+ ]
+}

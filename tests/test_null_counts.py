@@ -140,6 +140,90 @@ def test_the_balanced_engine_observes_the_median_cohen_d_of_its_draws(seed):
     assert design.observed(taken) == pytest.approx(float(np.median(d)), rel=1e-9)
 
 
+def _draw_d_by_loop(design, pools, treated_sizes, orders, normalise):
+    """Each draw's ``statistics.cohen_d`` on the two sides it takes, labelling by labelling:
+    the loop the balanced engine's matrix products stand for."""
+    picks_t, picks_c = design.draws()
+    n_draws = max(len(p) for p in (*picks_t, *picks_c))
+    found = np.full((len(orders[0]), n_draws), np.nan)
+    for row in range(len(orders[0])):
+        shuffled = [pool[order[row]] for pool, order in zip(pools, orders, strict=True)]
+        if normalise:
+            shuffled = [v / v[n:].mean() for v, n in zip(shuffled, treated_sizes, strict=True)]
+        for k in range(n_draws):
+            sides = [
+                np.concatenate(
+                    [part[p[min(k, len(p) - 1)]] for part, p in zip(parts, picks, strict=True)]
+                )
+                for parts, picks in (
+                    ([v[:n] for v, n in zip(shuffled, treated_sizes, strict=True)], picks_t),
+                    ([v[n:] for v, n in zip(shuffled, treated_sizes, strict=True)], picks_c),
+                )
+            ]
+            found[row, k] = cohen_d(*sides)
+    return found
+
+
+# Unequal repeats, near-constant or constant values, and observations far from the rest that a
+# draw may leave out (ChatGPT review bj): each draw's zero spread must be judged on the two
+# sides it takes, as ``cohen_d`` judges them, not on every observation of the test.
+_NEAR = np.random.default_rng(4)
+_NEAR_CONSTANT = {
+    # spread 3e-12 of a level of 1: not zero for cohen_d; outliers of both signs left out by
+    # most draws raised the mean absolute value of the whole test about 80 times
+    "near constant, outliers": (
+        [
+            np.r_[1 + 3e-12 * _NEAR.normal(size=14), 1001.0, -999.0],
+            1 + 3e-12 * _NEAR.normal(size=9),
+        ],
+        [1 + 3e-12 * _NEAR.normal(size=10), 1 + 3e-12 * _NEAR.normal(size=8)],
+        (False,),
+    ),
+    # normalised: each repeat over its control mean, spread 5e-12, an outlier left out
+    "near constant, normalised": (
+        [np.r_[1 + 5e-12 * _NEAR.normal(size=14), 900.0], 1 + 5e-12 * _NEAR.normal(size=9)],
+        [1 + 5e-12 * _NEAR.normal(size=10), 1 + 5e-12 * _NEAR.normal(size=8)],
+        (True,),
+    ),
+    # a count mostly 0: draws without the counts have no spread, whatever shift the counts set
+    "zeros, outliers": (
+        [np.r_[np.zeros(10), 3.0, 5.0], np.zeros(8), np.r_[np.zeros(9), 7.0]],
+        [np.r_[np.zeros(9), 4.0], np.zeros(7), np.zeros(11)],
+        (False,),
+    ),
+    "constant 0.1, outliers": (
+        [np.r_[np.full(10, 0.1), 50.0, 60.0], np.full(8, 0.1), np.r_[np.full(9, 0.1), 70.0]],
+        [np.r_[np.full(9, 0.1), 40.0], np.full(7, 0.1), np.full(11, 0.1)],
+        (False, True),
+    ),
+    "two constants, outliers": (
+        [np.r_[np.full(10, 1.0), 1000.0, 1200.0], np.full(8, 1.0)],
+        [np.full(9, 2.0), np.full(7, 2.0)],
+        (False, True),
+    ),
+}
+
+
+@pytest.mark.parametrize("name", _NEAR_CONSTANT)
+def test_each_balanced_draw_judges_zero_spread_on_its_own_sides(name):
+    treated, control, versions = _NEAR_CONSTANT[name]
+    pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
+    sizes = [len(t) for t in treated]
+    for normalise in versions:
+        design, taken = BalancedDesign.of(pools, sizes, 40, np.random.default_rng(0), normalise)
+        shuffled = design.labellings(30, np.random.default_rng(1))
+        orders = [
+            np.concatenate([np.arange(len(p))[None, :], o])
+            for p, o in zip(pools, shuffled, strict=True)
+        ]
+        found = np.broadcast_to(design.draw_d(orders, taken), (31, 40))
+        expected = _draw_d_by_loop(design, pools, sizes, orders, normalise)
+        np.testing.assert_array_equal(np.isnan(found), np.isnan(expected))
+        # the d itself of a spread of 1e-12 of the level is as precise as the sums allow
+        finite = np.isfinite(expected)
+        np.testing.assert_allclose(found[finite], expected[finite], rtol=1e-6, atol=1e-3)
+
+
 def test_a_constant_feature_gets_no_balanced_p():
     treated, control = [np.full(6, 0.1), np.full(6, 0.1)], [np.full(5, 0.1), np.full(5, 0.1)]
     d, p = balanced_draws(treated, control, np.random.default_rng(0))[:2]

@@ -102,11 +102,15 @@ def _effects(
     kind: str, sides: list[np.ndarray], log: bool | None = None
 ) -> tuple[str, np.ndarray, float]:
     """``(values, effects, fold change)``: per repeat, on the log scale when the feature is
-    read on it (``log``; ``None``: ``statistics.log_scale`` of these means, every mean
-    positive), else the raw difference (of differences), each pair by
+    read on it (``log``; ``None``: every one of these means positive, a missing mean not
+    positive, as in 0.2.0), else the raw difference (of differences), each pair by
     ``statistics.repeat_values``; the fold change on the log scale, NaN on the raw one."""
     means = np.array(sides, dtype=float)
-    log = log_scale(means) if log is None else log
+    if log is None:
+        # Not statistics.log_scale, which sets missing values aside: here a missing mean
+        # keeps the raw scale, the 0.2.0 rule (ChatGPT review bj; ``_row`` passes finite
+        # means only, so this is not reached from the public routes).
+        log = means.size > 0 and bool((means > 0).all())
     # On the feature's scale, as the fold change printed beside it (audit 10, owner,
     # 2026-10-06; before, the raw difference was tested beside a fold change).
     values, effects, _ = repeat_values(means[0], means[1], log)

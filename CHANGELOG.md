@@ -49,8 +49,15 @@
   - the cell-level and balanced tests compare ties with the relative tolerance in place of an
     absolute 1e-12;
   - a draw of the balanced test is undefined when its pooled SD is zero by that rule, judged
-    against the test's observations. Before, the rule was a pooled variance under 1e-13 of the
-    centred values' mean square.
+    against the mean absolute value of the observations that draw takes on its two sides
+    (`n_a + n_b` of them), as `statistics.cohen_d` judges those sides. Before, the rule was
+    only a pooled variance under 1e-13 of the centred values' mean square; that floor is kept
+    beside the new rule, since it is what the engine's sums of squares resolve (a draw of
+    zeros whose centre is set by observations it leaves out keeps a rounding variance there).
+    A draw changes only when its SD is at most 1e-12 of its own mean absolute value and above
+    that floor (second review, ChatGPT bj: the first version of this change judged every
+    draw against all of the test's observations, so an outlier a draw left out could make
+    its spread zero, and dropped the floor, so such a draw of zeros got a d from rounding).
 - **The cell-level test's normalised version refuses the control means `normalize` refuses.**
   `contrast_cells.normalised` divided by any control mean above 0. It now applies
   `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
