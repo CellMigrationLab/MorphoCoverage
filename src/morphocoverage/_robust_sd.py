@@ -1,4 +1,4 @@
-"""The robust SD of a sample or of each column, under one of two rules (private; re-exported
+"""The robust SD of a sample or of each column, under one of three rules (private; re-exported
 by ``statistics``; owner, 2026-10-12, after audit 12).
 
 Every robust scale of the package is the MAD times a constant that makes it a Gaussian SD.
@@ -18,9 +18,11 @@ job of the scale:
   tied, as a ReLU output, has a tiny non-zero MAD and would otherwise carry thousands of
   times the weight of the others (audit 7B: 830,000 times).
 
-The novelty transform (``transforms.RobustStandardize``) keeps its own rule, the SD where
-the MAD is at rounding level, until benchmark module P10 decides between the floor and the
-alternatives.
+- ``"novelty"``, the novelty transform's (``transforms.RobustStandardize``): the MAD, and
+  the SD where the MAD is at rounding level (at most ``CONSTANT_RELATIVE_SPREAD`` of the
+  larger of the column's absolute median and its SD). It keeps this rule until benchmark
+  module P10 decides between the floor and the alternatives; it is written here so that the
+  MAD and its fallback are computed in one place.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ MAD_FLOOR = 0.25
 CONSTANT_RELATIVE_SPREAD = 1e-7
 DETECTOR = "detector"
 GEOMETRY = "geometry"
+NOVELTY = "novelty"
 
 
 def constant_columns(matrix: np.ndarray) -> np.ndarray:
@@ -61,21 +64,36 @@ def constant_columns(matrix: np.ndarray) -> np.ndarray:
 def robust_sd(values: np.ndarray, rule: str, mad_to_sd: float = MAD_TO_SD) -> np.ndarray | float:
     """The robust SD of ``values`` (a float for one sample, one per column of a matrix
     without missing values): ``mad_to_sd`` times the median absolute deviation, with the
-    ``rule``'s fallback, ``DETECTOR`` or ``GEOMETRY`` (see the module). Each caller keeps
-    the constant it had, ``MAD_TO_SD`` or ``MAD_TO_SD_ROUNDED``: changing only the constant
-    moved the populations of a column of many tied counts (audit 12)."""
+    ``rule``'s fallback, ``DETECTOR``, ``GEOMETRY`` or ``NOVELTY`` (see the module). Each
+    caller keeps the constant it had, ``MAD_TO_SD`` or ``MAD_TO_SD_ROUNDED``: changing only
+    the constant moved the populations of a column of many tied counts (audit 12)."""
+    return robust_sd_fallback(values, rule, mad_to_sd)[0]
+
+
+def robust_sd_fallback(
+    values: np.ndarray, rule: str, mad_to_sd: float = MAD_TO_SD
+) -> tuple[np.ndarray | float, np.ndarray | bool]:
+    """``robust_sd`` and where its ``rule`` set the MAD aside (for the SD, or for 0 under
+    ``GEOMETRY`` on a constant column), so a caller can record which columns were."""
     values = np.asarray(values, dtype=float)
-    mad = mad_to_sd * np.median(np.abs(values - np.median(values, axis=0)), axis=0)
+    median = np.median(values, axis=0)
+    mad = mad_to_sd * np.median(np.abs(values - median), axis=0)
     sd = values.std(axis=0, ddof=1) if len(values) > 1 else np.zeros_like(mad)
     if rule == DETECTOR:
-        scale = np.where(mad > 0, mad, sd)
+        fallback = ~(mad > 0)
     elif rule == GEOMETRY:
-        scale = np.where(mad >= MAD_FLOOR * sd, mad, sd)
-        if len(values):
-            scale = np.where(constant_columns(values), 0.0, scale)
+        fallback = ~(mad >= MAD_FLOOR * sd)
+    elif rule == NOVELTY:
+        fallback = mad <= CONSTANT_RELATIVE_SPREAD * np.maximum(np.abs(median), sd)
     else:
-        raise ValueError(f"rule must be {DETECTOR!r} or {GEOMETRY!r}, not {rule!r}")
-    return float(scale) if scale.ndim == 0 else scale
+        raise ValueError(f"rule must be {DETECTOR!r}, {GEOMETRY!r} or {NOVELTY!r}, not {rule!r}")
+    scale = np.where(fallback, sd, mad)
+    if rule == GEOMETRY and len(values):
+        constant = constant_columns(values)
+        scale, fallback = np.where(constant, 0.0, scale), fallback | constant
+    if scale.ndim == 0:
+        return float(scale), bool(fallback)
+    return scale, fallback
 
 
 __all__ = [
@@ -85,6 +103,8 @@ __all__ = [
     "MAD_FLOOR",
     "MAD_TO_SD",
     "MAD_TO_SD_ROUNDED",
+    "NOVELTY",
     "constant_columns",
     "robust_sd",
+    "robust_sd_fallback",
 ]

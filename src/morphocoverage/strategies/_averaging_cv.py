@@ -26,6 +26,7 @@ from scipy import stats
 
 from .._repeat_statistics import sarle
 from ..statistics import (
+    ALPHA,
     RELATIVE_TOLERANCE,
     jcb_required_objects,
     kish_effective_fields,
@@ -224,7 +225,7 @@ def _field_size_check(
         return {}
     rho, p_value = _spearman(sizes, means)
     found: dict[str, Any] = {"field_size_correlation": rho, "field_size_correlation_p": p_value}
-    if p_value < 0.05:
+    if p_value < ALPHA:
         found["field_size_warning"] = (
             f"field size and field mean are related (Spearman rho {rho:.2f}, p = "
             f"{p_value:.2g}, over {len(sizes)} fields with {rows}): the per-field averaging CV "

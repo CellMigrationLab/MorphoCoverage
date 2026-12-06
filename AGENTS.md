@@ -287,7 +287,7 @@ src/morphocoverage/
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops
     statistics.py          # shared statistics, written once: effect sizes, tolerances, whole-field sampling and bootstrap, variance components, design effect, JCB counts, detection counts, field-level JCB estimands
     _repeat_statistics.py  # private, re-exported by statistics: the paired test across repeats, the values it compares (log ratios or differences), Sarle's bimodality and kurtosis
-    _robust_sd.py          # private, re-exported by statistics: the robust SD under two named rules, detector (the SD only where the MAD is 0: acquisition, influence) and geometry (the SD under a quarter-SD MAD, constant columns 0: the maps' robust_scale), and the constant-column test (owner, 2026-10-12)
+    _robust_sd.py          # private, re-exported by statistics: the robust SD under three named rules, detector (the SD only where the MAD is 0: acquisition, influence), geometry (the SD under a quarter-SD MAD, constant columns 0: the maps' robust_scale) and novelty (the SD where the MAD is at rounding level: RobustStandardize), and the constant-column test (owner, 2026-10-12)
     normalize.py           # features divided by the control condition's mean, biological repeat by biological repeat
     plots.py               # PlotsOfData-style figures, intervals from resampling whole fields (matplotlib)
     glossary.py            # the report's glossary: every test, rule and term in plain words, with its papers
@@ -385,6 +385,7 @@ src/morphocoverage/
         populations.py     # question 10: groups of every cell pooled (HDBSCAN on a UMAP, kept when their neighbours on all features are inside)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
         _units.py          # private: sides, units and the randomization test shared by contrast and ranking
+        _null_counts.py    # private: what the three |d| randomization tests share: zero spread, ties, (k + 1) / (B + 1)
         _groups.py         # private: the analysis groups and each comparison's two sides (one control, or (condition, control) pairs)
         unusual.py         # unusual (out-of-distribution) objects against a declared reference (unusual_objects)
         acquisition.py     # acquisition anomalies: fields far from their condition and repeat on the test scale, quality control

@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from ..statistics import ALPHA
+from ..statistics import ALPHA, cluster_size
 
 # The variation between repeats assumed when one repeat cannot estimate it (observation SDs).
 TYPICAL_BETWEEN = (0.25, 0.5)
@@ -22,9 +22,9 @@ TYPICAL_BETWEEN = (0.25, 0.5)
 
 def effective_per_well(sizes: list[int]) -> float:
     """The observations per well a pooled test weighs the repeats by: ``sum(n^2) / sum(n)``
-    (``n`` when every repeat holds ``n``; near the largest when one repeat dominates)."""
-    counts = np.asarray(sizes, float)
-    return float((counts**2).sum() / counts.sum())
+    (``n`` when every repeat holds ``n``; near the largest when one repeat dominates), the
+    cluster size of ``statistics.cluster_size``."""
+    return cluster_size(np.asarray(sizes, float))
 
 
 def _chances(per_well: float, between_sd: float) -> tuple[float, float]:

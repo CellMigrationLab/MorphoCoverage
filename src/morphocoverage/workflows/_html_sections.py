@@ -28,6 +28,7 @@ import numpy as np
 
 from .._style import Status, rule_label
 from .._wording import count, listing, p_value, rate, shortened
+from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
 from ..retrospective.report_resolved import _needing, _table, _unassessed, between_wells
 from ..retrospective.report_status import group_word
@@ -165,11 +166,6 @@ def intros_for(
 def titles_for(units: str, one: str) -> dict[str, str]:
     """``TITLES`` in the words of the report's observations."""
     return {key: in_units(title, units, one) for key, title in TITLES.items()}
-
-
-# The heatmap's diverging colours (lower than the control, higher), and its neutral middle.
-LOWER, HIGHER, MIDDLE = (42, 120, 214), (227, 73, 72), (240, 239, 236)
-D_CAP = 2.0
 
 
 def hidden(status: Status | None, headline: str) -> bool:

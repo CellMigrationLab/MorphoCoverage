@@ -41,7 +41,12 @@ import numpy as np
 
 from ._checks import check_flag, is_integer, is_positive_finite
 from ._frozen import owned
-from ._robust_sd import CONSTANT_RELATIVE_SPREAD, constant_columns
+from ._robust_sd import (
+    CONSTANT_RELATIVE_SPREAD,
+    NOVELTY,
+    constant_columns,
+    robust_sd_fallback,
+)
 from ._wording import listing
 from .provenance import class_identity, config_hash, describe
 from .schema import ValidatedInput
@@ -256,11 +261,8 @@ class RobustStandardize(FeatureTransform):
         if constant:
             return constant
         median = np.median(matrix, axis=0)
-        scale = MAD_TO_SD * np.median(np.abs(matrix - median), axis=0)
-        sd = matrix.std(axis=0, ddof=1)
         # A MAD at rounding level is no scale: such a feature is scaled by its SD.
-        no_mad = scale <= CONSTANT_RELATIVE_SPREAD * np.maximum(np.abs(median), sd)
-        scale = np.where(no_mad, sd, scale)
+        scale, no_mad = robust_sd_fallback(matrix, NOVELTY, MAD_TO_SD)
         state = {
             "median": _floats(median),
             "scale": _floats(scale),

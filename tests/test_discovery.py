@@ -97,6 +97,17 @@ def test_with_two_repeats_there_is_no_paired_gate():
     assert "No paired test: fewer than 3 biological repeats" in " ".join(result.summary().split())
 
 
+def test_the_paired_test_note_is_the_report_caution_and_public():
+    from morphocoverage.sampling_unit import paired_test_note
+
+    few = _discovery(*_tables(n_repeats=2))
+    note = paired_test_note(few.tests)
+    assert note.startswith("No paired test: fewer than 3 biological repeats")
+    assert " ".join(note.split()) in " ".join(few.summary().split())
+    assert paired_test_note(_discovery(*_tables()).tests) is None
+    assert paired_test_note(few.tests.iloc[:0]) is None
+
+
 def test_cdm_shape_ranks_features_with_one_well_per_condition():
     data = catalog.load("cct8_cdm_morphology")
     result = feature_discovery(

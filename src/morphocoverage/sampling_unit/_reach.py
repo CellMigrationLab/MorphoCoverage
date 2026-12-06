@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ..statistics import ALPHA
 
-def reachable(floors: pd.Series, alpha: float = 0.05) -> pd.Series:
+
+def reachable(floors: pd.Series, alpha: float = ALPHA) -> pd.Series:
     """Which tests can reach ``alpha`` once corrected over the tests kept: their smallest
     possible p times the number kept is at most ``alpha``, so a test can pass however the
     others fall, under Bonferroni and Benjamini-Hochberg alike (dropping a test lowers the

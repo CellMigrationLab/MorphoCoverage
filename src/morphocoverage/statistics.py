@@ -16,7 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._checks import is_integer, is_number
+from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
     SCALES,
@@ -44,14 +44,29 @@ def _scale(values: np.ndarray) -> float:
     return float(np.mean(np.abs(finite))) if len(finite) else 0.0
 
 
+def mean_is_zero_at(mean: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
+    """Where a mean is zero up to rounding: at most ``RELATIVE_TOLERANCE`` times ``scale`` (the
+    values' mean absolute value) in size, or exactly 0. The rule of ``mean_is_zero``, element
+    by element; NaN is not zero."""
+    mean = np.asarray(mean, dtype=float)
+    return (np.abs(mean) <= RELATIVE_TOLERANCE * np.asarray(scale, dtype=float)) | (mean == 0)
+
+
+def spread_is_zero_at(sd: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
+    """Where a standard deviation is zero up to rounding: not above ``RELATIVE_TOLERANCE``
+    times ``scale`` (the values' mean absolute value). The rule of ``spread_is_zero``, element
+    by element; NaN counts as zero."""
+    return ~(np.asarray(sd, dtype=float) > RELATIVE_TOLERANCE * np.asarray(scale, dtype=float))
+
+
 def mean_is_zero(mean: float, values: np.ndarray) -> bool:
     """Whether ``mean`` is zero up to rounding, judged against the values it came from."""
-    return abs(mean) <= RELATIVE_TOLERANCE * _scale(values) or mean == 0
+    return bool(mean_is_zero_at(mean, _scale(values)))
 
 
 def spread_is_zero(sd: float, values: np.ndarray) -> bool:
     """Whether a standard deviation is zero up to rounding (a constant feature)."""
-    return not sd > RELATIVE_TOLERANCE * _scale(values)
+    return bool(spread_is_zero_at(sd, _scale(values)))
 
 
 PAPER_DESCRIPTORS = ("mean", "median", "sd", "iqr")
@@ -524,23 +539,6 @@ def kish_effective_fields(counts: np.ndarray) -> float:
     return round(float(np.sum(counts)) ** 2 / squares, 9) if squares > 0 else 0.0
 
 
-@lru_cache(maxsize=4096)
-def effective_sd_upper_bound_factor(df: float, confidence: float = 0.95) -> float:
-    """``sd_upper_bound_factor`` for a real number of degrees of freedom of at least 1.
-
-    The same chi-square bound, ``sqrt(df / chi2.ppf((1 - confidence) / 2, df))``,
-    for a degrees-of-freedom basis that need not be whole, such as Kish's
-    effective number of fields minus one (``kish_effective_fields``; the
-    FOV-unit JCB bound used it until a bootstrap of whole fields replaced it,
-    owner, 2026-10-05); at an integer it equals ``sd_upper_bound_factor``.
-    """
-    if not (is_number(df) and df >= 1):
-        raise ValueError("df must be a number of at least 1")
-    if not 0 < confidence < 1:
-        raise ValueError("confidence must be between 0 and 1")
-    return math.sqrt(df / stats.chi2.ppf((1 - confidence) / 2, df))
-
-
 def median_standard_error(values: np.ndarray) -> float | None:
     """The Monte Carlo standard error of the median of ``values``, or None below two values.
 
@@ -572,7 +570,6 @@ __all__ = [
     "contrasts_text",
     "describe",
     "design_effect",
-    "effective_sd_upper_bound_factor",
     "excess_kurtosis",
     "field_sample",
     "field_weighted_mean_se",
@@ -584,6 +581,7 @@ __all__ = [
     "kish_effective_fields",
     "log_scale",
     "mean_is_zero",
+    "mean_is_zero_at",
     "median_standard_error",
     "nested_variance_components",
     "object_weighted_mean_se",
@@ -594,5 +592,6 @@ __all__ = [
     "sd_upper_bound_factor",
     "small_sample_widening",
     "spread_is_zero",
+    "spread_is_zero_at",
     "srs_relative_rmse",
 ]

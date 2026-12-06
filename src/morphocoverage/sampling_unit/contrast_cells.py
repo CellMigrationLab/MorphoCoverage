@@ -16,7 +16,8 @@ value divided by the mean of the control of its own repeat (the control's
 values by their own repeat's mean too), so a scale that both wells of a repeat
 share (a staining or imaging batch) is removed. Cohen's d within one repeat is
 unchanged by it; pooled over repeats it is not. The normalised version needs a
-positive control mean in every repeat (NaN otherwise).
+control mean ``normalize`` accepts in every repeat (defined, positive and not zero up to
+rounding, ``normalize.control_mean_refusal``; NaN otherwise).
 
 **The balance check.** A condition is *unbalanced* when, on its side or the
 control's, the repeat with the most observations holds more than
@@ -102,6 +103,7 @@ import numpy as np
 import pandas as pd
 
 from .._parallel import map_units
+from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d
 from ._balanced import BalancedDesign, BalancedRerun
 from ._cell_chance import (
@@ -111,6 +113,7 @@ from ._cell_chance import (
     effective_per_well,
 )
 from ._experiments import corrected, declared, experiments, family_sizes
+from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations, tie_tolerance
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -167,12 +170,19 @@ _P_COLUMNS = ("p_cells", "p_cells_normalised", "p_balanced", "p_balanced_normali
 def cell_randomization(
     treated: np.ndarray, control: np.ndarray, n_permutations: int, rng: np.random.Generator
 ) -> tuple[float, float]:
-    """``(d, p)``: Cohen's d on the observations and the randomization p over them."""
+    """``(d, p)``: Cohen's d on the observations and the randomization p over them.
+
+    A shuffle whose sides do not vary is a perfect separation (an infinite |d|, extreme)
+    when their means differ and undefined (not extreme) when they do not, by the rules the
+    field-level test reads (``_null_counts``); NaN p when d itself is undefined."""
     d = cohen_d(treated, control)
     if not np.isfinite(d):
         return float(d), np.nan
     # Shifted to their centre (d unchanged), so the sums of squares below do not cancel.
     pooled = np.concatenate([treated, control])
+    # Zero spread and ties judged on the values as given, as cohen_d and the field-level
+    # test judge them (_null_counts).
+    scale, tolerance = magnitude(pooled), tie_tolerance(pooled)
     pooled = pooled - pooled.mean()
     squared = pooled**2
     total, total_squared = pooled.sum(), squared.sum()
@@ -195,9 +205,9 @@ def cell_randomization(
         pooled_var = (first_squared - first**2 / n + second_squared - second**2 / (size - n)) / (
             size - 2
         )
-        null = np.abs(first / n - second / (size - n)) / np.sqrt(pooled_var)
-        extreme += int(np.sum(null >= abs(d) - 1e-12))
-    return float(d), (extreme + 1) / (n_permutations + 1)
+        null = separations(first / n - second / (size - n), pooled_var, scale)
+        extreme += count_extreme(null, abs(d), tolerance)
+    return float(d), monte_carlo_p(extreme, n_permutations)
 
 
 def balanced_draws(
@@ -299,9 +309,10 @@ def normalised(
     values: dict[Any, np.ndarray], controls: dict[Any, np.ndarray]
 ) -> dict[Any, np.ndarray] | None:
     """Each repeat's values divided by the mean of that repeat's control; ``None`` when a
-    control mean is not positive (no fold change)."""
+    control mean cannot divide them, as ``normalize`` refuses it (``control_mean_refusal``:
+    undefined, zero up to rounding or negative; no fold change)."""
     means = {repeat: float(np.mean(controls[repeat])) for repeat in values}
-    if any(not mean > 0 for mean in means.values()):
+    if any(control_mean_refusal(means[r], controls[r]) for r in values):
         return None
     return {repeat: x / means[repeat] for repeat, x in values.items()}
 

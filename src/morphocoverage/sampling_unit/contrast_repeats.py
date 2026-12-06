@@ -111,6 +111,13 @@ REPEAT_COLUMNS = [
 ]
 
 
+def sign_flip_floor(flips: int) -> float:
+    """The smallest p an exact sign-flip test can give with ``flips`` values that are not 0,
+    ``2 / 2^m`` (at most 1): a labelling and its negation give the same absolute mean, and a
+    0 flips to itself. The one floor of the sign-flip tests (``whole_table.sign_floor``)."""
+    return min(1.0, 2.0 / 2 ** int(flips))
+
+
 def sign_flip_test(
     differences: np.ndarray, rng: np.random.Generator, n_draws: int = 20000
 ) -> tuple[float, float, bool]:
@@ -129,7 +136,7 @@ def sign_flip_test(
         signs = np.array(list(product((1.0, -1.0), repeat=n)))
         flipped = np.abs((signs * differences).mean(axis=1))
         p = float(np.mean(flipped >= observed - tolerance))
-        return p, min(1.0, 2.0 / 2 ** int(np.count_nonzero(differences))), True
+        return p, sign_flip_floor(int(np.count_nonzero(differences))), True
     signs = rng.choice((1.0, -1.0), size=(n_draws, n))
     extreme = int((np.abs((signs * differences).mean(axis=1)) >= observed - tolerance).sum())
     return (extreme + 1) / (n_draws + 1), 1.0 / (n_draws + 1), False
@@ -335,6 +342,7 @@ __all__ = [
     "TREND_REPEATS",
     "across_repeats",
     "reagent_agreement",
+    "sign_flip_floor",
     "sign_flip_test",
     "untested_reason",
 ]
