@@ -162,6 +162,11 @@ name = "cli"
 ships = "script:morphocoverage"
 tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
 
+# The example notebook is a tutorial of the workflows on two tables (REPORT, OPTIMISE with its
+# benchmark, LIVE), not run_folder's task on a feature output: no cell calls run_folder, and the
+# test named below runs the command line and run_folder, not the notebook. G10 counts every
+# notebook as a route, so the row stays until the owner decides (PR #668: a notebook-vs-API test
+# of its own task, or the notebook rebuilt on run_folder).
 [[routes]]
 name = "notebook"
 ships = "notebook:notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
