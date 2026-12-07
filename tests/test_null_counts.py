@@ -16,7 +16,9 @@ import pytest
 
 from morphocoverage.sampling_unit import _null_counts
 from morphocoverage.sampling_unit._balanced import BalancedDesign
+from morphocoverage.sampling_unit._null_counts import magnitude
 from morphocoverage.sampling_unit._units import (
+    _direct_separations,
     _membership,
     _separations,
     _shuffled_items,
@@ -42,9 +44,12 @@ def test_the_field_level_engine_observes_separation_d(seed, by_unit):
     offset = (0.0, 1e4, -7.0)[seed % 3]
     t, c = _units(rng, 3, 0.5, offset), _units(rng, 4, 0.0, offset)
     items, n_treated = _shuffled_items(t, c, by_unit)
-    observed = _separations(items, _membership([list(range(n_treated))], len(items)))[0]
+    scale = magnitude(np.concatenate(items))
+    first = _membership([list(range(n_treated))], len(items))
+    observed = _separations(items, first, scale)[0]
     expected = abs(separation_d(field_means(t), field_means(c)))
     assert observed == pytest.approx(expected, rel=1e-9)
+    assert _direct_separations(items, first, scale)[0] == pytest.approx(expected, rel=1e-9)
     assert expected == pytest.approx(abs(cohen_d(field_means(t), field_means(c))), rel=1e-12)
 
 
@@ -53,10 +58,14 @@ def test_the_field_level_engine_reads_no_spread_as_separation_d_does():
     constant = [np.array([0.1]), np.array([0.1])], [np.array([0.1]), np.array([0.1])]
     for first, second in (separated, constant):
         items = [*first, *second]
-        observed = _separations(items, _membership([[0, 1]], 4))[0]
+        observed = _separations(items, _membership([[0, 1]], 4), magnitude(np.concatenate(items)))[
+            0
+        ]
         expected = abs(separation_d(np.concatenate(first), np.concatenate(second)))
         assert observed == expected or (np.isnan(observed) and np.isnan(expected))
-    assert np.isinf(_separations([*separated[0], *separated[1]], _membership([[0, 1]], 4))[0])
+    items = [*separated[0], *separated[1]]
+    assert np.isinf(_separations(items, _membership([[0, 1]], 4), 0.2)[0])
+    assert np.isinf(_direct_separations(items, _membership([[0, 1]], 4), 0.2)[0])
 
 
 @pytest.mark.parametrize("seed", range(6))

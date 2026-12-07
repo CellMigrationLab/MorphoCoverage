@@ -101,6 +101,7 @@ from ..schema import ValidatedInput
 from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
+from ._null_counts import UNRESOLVED
 from ._reach import reachable
 from ._units import (
     check_arguments,
@@ -370,9 +371,9 @@ def _compared(
     rows, effect_rows, pooled = _contrast_rows(run, contrasts)
     table = _without_unreachable(pd.DataFrame(rows)[_COLUMNS])
     tested = table["p_value"].notna()
-    table["p_bonferroni"] = np.where(
-        tested, np.minimum(1.0, table["p_value"] * int(tested.sum())), np.nan
-    )
+    # An unresolved test counts among the comparisons, without a corrected p (_null_counts).
+    counted = int(tested.sum() + (table["status"] == UNRESOLVED).sum())
+    table["p_bonferroni"] = np.where(tested, np.minimum(1.0, table["p_value"] * counted), np.nan)
     log, random_state = settings["log_scale"], run.random_state
     repeats = across_repeats(table, run.repeat_col, random_state, log, families)
     held = (run.all_groups, run.described, run.feature, run.technical_col)

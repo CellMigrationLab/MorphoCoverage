@@ -47,10 +47,13 @@ def _unit(contrast: Any) -> str:
     return observation_words(contrast.settings)[0]
 
 
-def _test(d: float, p: float, corrected: float) -> str:
-    """``d, p (q)``: the effect, its uncorrected and its corrected p."""
+def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str:
+    """``d, p (q)``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
+    a defined d has no p (``_null_counts.UNRESOLVED``)."""
     if pd.isna(d):
         return "–"
+    if unresolved:
+        return f"{d:+.2f}, p unresolved (spread at rounding)"
     return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)} ({p_value(corrected)})"
 
 
@@ -221,11 +224,17 @@ def _as_provided(cells: pd.DataFrame) -> list[list[str]]:
     return [
         [
             versus(row["condition"], row["control_condition"]),
-            _test(row["d_cells"], row["p_cells"], row["q_cells"]),
+            _test(
+                row["d_cells"],
+                row["p_cells"],
+                row["q_cells"],
+                "p_cells" in row.get("unresolved", []),
+            ),
             _test(
                 row["d_cells_normalised"],
                 row["p_cells_normalised"],
                 row["q_cells_normalised"],
+                "p_cells_normalised" in row.get("unresolved", []),
             ),
             _chance(row),
         ]

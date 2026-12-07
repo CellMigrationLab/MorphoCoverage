@@ -9,11 +9,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from .._seeds import group_rng
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
+from ._null_counts import UNRESOLVED, for_correction
 from .contrast_cells import Retest, refined
 
 
@@ -48,7 +50,14 @@ def _gated(
         n_jobs=workers,
     )
     # Corrected over every feature and condition of a sub-experiment (_experiments).
-    tests["q_cells"] = corrected(tests["p_cells"], tests["experiment"])
+    # An unresolved test stays in its family as one that rejects nothing, without a q.
+    status = tests["status"] if "status" in tests else pd.Series("", index=tests.index)
+    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool)
+    q_cells = corrected(
+        pd.Series(for_correction(tests["p_cells"], unresolved), index=tests.index),
+        tests["experiment"],
+    )
+    tests["q_cells"] = np.where(unresolved, np.nan, q_cells)
     tests["q_paired"] = corrected(tests["p_paired"], tests["experiment"])
     tests["q_paired_raw"] = corrected(tests["p_paired_raw"], tests["experiment"])
     tests["passes"] = (tests["q_cells"] <= alpha).fillna(False) & tests["d"].notna()

@@ -68,6 +68,7 @@ from ..metadata import (
 from ..schema import ValidatedInput
 from ..statistics import ALPHA, benjamini_hochberg
 from ._common import groups, validated
+from ._null_counts import UNRESOLVED, for_correction
 from ._units import (
     FIELD,
     NOT_INDEPENDENT,
@@ -398,7 +399,10 @@ def feature_ranking(
         return FeatureRanking(pd.DataFrame(), pd.DataFrame(), settings)
     rows = _feature_rows(all_groups, described, contrasts, settings)
     tests = pd.DataFrame(rows)
-    tests["q_value"] = benjamini_hochberg(tests["p_value"].to_numpy(dtype=float))
+    # An unresolved test stays in the family as one that rejects nothing, without a q.
+    unresolved = (tests["status"] == UNRESOLVED).to_numpy(dtype=bool)
+    q = benjamini_hochberg(for_correction(tests["p_value"].to_numpy(dtype=float), unresolved))
+    tests["q_value"] = np.where(unresolved, np.nan, q)
     tests["passes_gate"] = (tests["q_value"] <= alpha).fillna(False) & tests["d_fields"].notna()
     ranking = _rank(tests, features)
     return FeatureRanking(tests, ranking, settings)

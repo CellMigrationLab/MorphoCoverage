@@ -28,7 +28,12 @@ def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, floa
     # As provided, a control pooled from repeats the condition was not imaged in gets no
     # number (cells_text): only the balanced test, against its own repeats' control.
     pooled = row.get("other_control_repeats", 0) > 0
+    unresolved = row.get("unresolved")
+    unresolved = unresolved if isinstance(unresolved, list) else []
     for label, d, p, limits in versions[:2] if pooled else versions:
+        if p in unresolved:
+            # The version read is numerically unresolved: no q, and no other version instead.
+            return label, float(row[d]), np.nan, np.nan, np.nan, np.nan
         if pd.notna(row.get(p)):
             q = float(row[p.replace("p_", "q_", 1)])
             return label, float(row[d]), q, *map(float, limits), float(row[p])
@@ -72,6 +77,8 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
         return ""
     label, _, q, low, high, _p_value = _cell_version(row)
     if pd.isna(q):
+        if label:  # the version read is numerically unresolved (_cell_version)
+            return f"{words[0]}-level screen (exploratory) unresolved ({label}: spread at rounding)"
         return ""
     chance = chance_words(low, high)
     text = f"{words[0]}-level screen (exploratory) q {p_value(q)} ({label}" + (

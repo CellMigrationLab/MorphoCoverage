@@ -48,7 +48,7 @@ from ._seeds import group_rng
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit.contrast_cells import cell_randomization
+from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, for_correction
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions
 from .statistics import ALPHA, benjamini_hochberg, cohen_d, log_scale, paired_t, repeat_values
@@ -250,8 +250,14 @@ def pairwise_contrasts(
             continue
         rows.append(_pair(feature, (first, second), a, b, log, n_permutations, random_state))
     table = pd.DataFrame(rows, columns=[c for c in PAIR_COLUMNS if c not in ("q", "q_paired")])
+    # An unresolved cell-level test stays in the family as one that rejects nothing, no q.
+    unresolved = (table["status"] == UNRESOLVED).to_numpy(dtype=bool)
     for p_column, q_column in (("p", "q"), ("p_paired", "q_paired")):
-        table[q_column] = benjamini_hochberg(table[p_column].to_numpy(float)) if len(table) else []
+        p_values = table[p_column].to_numpy(float)
+        if p_column == "p":
+            p_values = for_correction(p_values, unresolved)
+        q = benjamini_hochberg(p_values) if len(table) else np.array([])
+        table[q_column] = np.where(unresolved, np.nan, q) if p_column == "p" else q
     return table[PAIR_COLUMNS]
 
 
@@ -279,8 +285,10 @@ def _pair(
         a = a[a["repeat"].isin(common)]
         b = b[b["repeat"].isin(common)]
         rng = group_rng(random_state, {"feature": feature, "first": first, "second": second})
-        d, p = cell_randomization(a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng)
-        status = "ok" if np.isfinite(p) else "one value everywhere"
+        d, p, unresolved = cell_test(
+            a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng
+        )
+        status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else "one value everywhere"
     else:
         d, p = cohen_d(a["value"].to_numpy(), b["value"].to_numpy()), np.nan
         status = "imaged in different repeats"

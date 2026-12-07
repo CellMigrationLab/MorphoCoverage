@@ -25,13 +25,15 @@ from ..statistics import (
     repeat_effect,
     repeat_values,
 )
+from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides
 from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
 
 # Why a condition was not tested, beyond one value everywhere: as provided its control would
 # pool other repeats and no balanced test could be formed (contrast_cells.trusted_test), or
-# there is no Cohen's d (each side holds one value of its own); UNTESTED for mixed reasons.
+# there is no Cohen's d (each side holds one value of its own), or the test is numerically
+# unresolved (_null_counts.UNRESOLVED: a d, no p); UNTESTED for mixed reasons.
 POOLED_CONTROL = "its control would include repeats the condition was not imaged in"
 NO_SPREAD = "no spread within the condition and the control"
 # A verdict on exactly MIN_REPEATS repeats whose log ratios vary across the repeats less than
@@ -229,7 +231,10 @@ def _row(
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}, []
     test = trusted_test(by_t, by_c, side["every"], n_permutations, rng)
     retest = test["retest"] if test["p"] <= alpha else []
-    if not np.isfinite(test["p"]):
+    if test["unresolved"]:
+        # d defined, p NaN: the arithmetic, not the data, leaves the test without a p.
+        row["status"] = UNRESOLVED
+    elif not np.isfinite(test["p"]):
         row["status"] = POOLED_CONTROL if len(side["every"]) > len(by_c) else NO_SPREAD
     return {
         **row,
@@ -330,6 +335,7 @@ def control_only_repeats(described: list, repeat_col: str | None) -> list:
 __all__ = [
     "NO_SPREAD",
     "POOLED_CONTROL",
+    "UNRESOLVED",
     "control_only_repeats",
     "paired_test_note",
     "tested_rows",
