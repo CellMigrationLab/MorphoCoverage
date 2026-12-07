@@ -2,7 +2,8 @@
 (``sampling_unit._null_counts``): each engine's observed statistic is ``statistics.cohen_d``
 (or ``_units.separation_d``) on the same values, a shuffle whose sides do not vary is read
 alike by all three, and ordinary data keep the p-values they had before the rules were
-shared (pinned below at the same seeds)."""
+shared (pinned below at the same seeds). The tie rule, an allowance in d units, is tested
+in ``tests/test_tie_rule.py``."""
 
 from __future__ import annotations
 
@@ -265,9 +266,4 @@ def test_the_shared_rules():
     ]
     d = _null_counts.separations(np.array([0.2, 1e-18, 0.2]), np.array([0.0, 0.0, 0.04]), 0.2)
     assert np.isinf(d[0]) and np.isnan(d[1]) and d[2] == pytest.approx(1.0)
-    statistic = np.array([1.0, 1.0 - 1e-15, 0.9, np.inf, np.nan])
-    assert _null_counts.count_extreme(statistic, 1.0, 1e-12) == 3
-    assert _null_counts.count_extreme(statistic, 1.0, 1e-12, undefined_extreme=True) == 4
-    assert _null_counts.count_extreme(statistic, np.inf, 1e-12) == 1
     assert _null_counts.monte_carlo_p(4, 999) == 0.005
-    assert _null_counts.tie_tolerance(np.array([1e6 - 1, 1e6 + 1])) == pytest.approx(1e-6)

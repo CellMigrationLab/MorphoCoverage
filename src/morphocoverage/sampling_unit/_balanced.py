@@ -27,7 +27,7 @@ from typing import Any
 
 import numpy as np
 
-from ._null_counts import count_extreme, monte_carlo_p, tie_tolerance, zero_spread
+from ._null_counts import count_extreme, monte_carlo_p, zero_spread
 
 # Labellings handled at once: about this many values drawn, gathered and multiplied a block.
 _VALUES_PER_BLOCK = 2_000_000
@@ -66,10 +66,9 @@ class BalancedDesign:
     and their squares, its treated count and its observed control mean; the observations a
     draw keeps a repeat on each side, the draws and the generator they were drawn from (so a
     test kept for its rerun holds its values only, not its draws), whether the values are
-    normalised, the block of labellings the earlier loop drew its keys in, per repeat the
+    normalised, the block of labellings the earlier loop drew its keys in and, per repeat, the
     absolute values (whose mean over a draw's observations is the scale
-    ``_null_counts.zero_spread`` judges that draw's spread on) and the relative tolerance of a
-    tie (``_null_counts.tie_tolerance``)."""
+    ``_null_counts.zero_spread`` judges that draw's spread on)."""
 
     shifted: list[np.ndarray]
     squared: list[np.ndarray]
@@ -81,7 +80,6 @@ class BalancedDesign:
     normalise: bool
     former_block: int
     absolute: list[np.ndarray]
-    tie: float
 
     @classmethod
     def of(
@@ -102,9 +100,6 @@ class BalancedDesign:
         centres = means if normalise else [float(np.concatenate(pools).mean())] * len(pools)
         shifted = [pool - centre for pool, centre in zip(pools, centres, strict=True)]
         keep = (min(treated_sizes), min(control_sizes))
-        # Ties judged on the values the statistic reads: normalised, each repeat over its
-        # control's mean.
-        read = [p / m for p, m in zip(pools, means, strict=True)] if normalise else pools
         # A side whose every repeat holds the fewest is one draw of every observation.
         width = sum(len(pool) for pool in pools) * max(
             1 if all(n == k for n in sizes) else n_draws
@@ -121,7 +116,6 @@ class BalancedDesign:
             normalise=normalise,
             former_block=max(1, _FORMER_BLOCK_VALUES // width),
             absolute=[np.abs(pool) for pool in pools],
-            tie=tie_tolerance(np.concatenate(read)),
         )
         return design, design.matrices(design.draws(rng))
 
@@ -165,8 +159,12 @@ class BalancedDesign:
         the mean absolute value of the observations that draw takes on its two sides
         (normalised, as the labelling divides them), as ``statistics.cohen_d`` judges those
         two sides; also when its pooled variance is below what the sums of squares resolve
-        (``_ZERO_VARIANCE``). When every repeat holds the fewest on both sides, the one draw
-        is every observation and the statistic is ``statistics.cohen_d``."""
+        (``_ZERO_VARIANCE``, the 0.2.0 floor, kept). When every repeat holds the fewest on
+        both sides, the one draw is every observation and the statistic is
+        ``statistics.cohen_d`` wherever the pooled variance is above that floor; a genuinely
+        nonzero variance at or below it (sides such as ``[0, 1e-8]`` and ``[1, 1 + 1e-8]``,
+        whose pooled SD is far above ``cohen_d``'s rule) gives NaN here where ``cohen_d``
+        gives a d (ChatGPT review bl; a stable fallback below the floor is a separate issue)."""
         sums = [0.0, 0.0]
         squares = [0.0, 0.0]
         magnitude: Any = 0.0
@@ -241,9 +239,10 @@ class BalancedDesign:
         taken: Taken | None = None,
     ) -> float:
         """The permutation p, ``(extreme + 1) / (B + 1)`` over ``B`` labellings; ties within
-        the design's relative tolerance count, and a labelling whose statistic is undefined
-        counts as extreme (``_null_counts.count_extreme``). ``taken``: the draws' matrices,
-        drawn again when not given."""
+        the shared allowance in d units count, and a labelling whose statistic is undefined
+        counts as extreme (``_null_counts.count_extreme``). ``observed`` is ``observed(taken)``,
+        the same code on the observed labelling. ``taken``: the draws' matrices, drawn again
+        when not given."""
         if not np.isfinite(observed):
             return np.nan
         taken = self.matrices(self.draws()) if taken is None else taken
@@ -254,7 +253,7 @@ class BalancedDesign:
         for start in range(0, n_permutations, step):
             orders = self.labellings(min(step, n_permutations - start), rng)
             null = self.statistic(orders, taken)
-            extreme += count_extreme(np.abs(null), abs(observed), self.tie, True)
+            extreme += count_extreme(np.abs(null), abs(observed), True)
         return monte_carlo_p(extreme, n_permutations)
 
 

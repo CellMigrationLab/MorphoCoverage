@@ -112,8 +112,9 @@ from ._cell_chance import (
     chance_without_effect,
     effective_per_well,
 )
+from ._cell_sums import CentredSums
 from ._experiments import corrected, declared, experiments, family_sizes
-from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations, tie_tolerance
+from ._null_counts import count_extreme, monte_carlo_p
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -174,39 +175,33 @@ def cell_randomization(
 
     A shuffle whose sides do not vary is a perfect separation (an infinite |d|, extreme)
     when their means differ and undefined (not extreme) when they do not, by the rules the
-    field-level test reads (``_null_counts``); NaN p when d itself is undefined."""
+    field-level test reads (``_null_counts``); NaN p when d itself is undefined. The |d| the
+    shuffles are compared with is the observed labelling's, computed by the same centred sums
+    as every shuffle (``CentredSums``), so a tie is judged between two results of one
+    arithmetic (``_null_counts.count_extreme``); the d returned is ``statistics.cohen_d``. When
+    those sums read the observed sides as without spread although ``cohen_d`` does not (a
+    spread at the rounding boundary), the p is NaN: the test cannot resolve its statistic."""
     d = cohen_d(treated, control)
     if not np.isfinite(d):
         return float(d), np.nan
-    # Shifted to their centre (d unchanged), so the sums of squares below do not cancel.
-    pooled = np.concatenate([treated, control])
-    # Zero spread and ties judged on the values as given, as cohen_d and the field-level
-    # test judge them (_null_counts).
-    scale, tolerance = magnitude(pooled), tie_tolerance(pooled)
-    pooled = pooled - pooled.mean()
-    squared = pooled**2
-    total, total_squared = pooled.sum(), squared.sum()
-    n, size = len(treated), len(pooled)
+    sums = CentredSums.of(treated, control)
+    n, size = sums.n, sums.size
+    small = n <= size - n
+    observed_side = np.arange(n) if small else np.arange(n, size)
+    observed = float(sums.separations(observed_side[None, :], small)[0])
+    if np.isnan(observed):
+        return float(d), np.nan
     # A labelling only places the n smallest of its keys on the treated side, so a partition
     # finds them (the same keys and labellings as a sort; a block of any size draws the same
     # keys), and the control's sums are the totals less the treated's. The smaller side is
     # summed.
-    small = n <= size - n
     block = max(1, 2_000_000 // size)
     extreme = 0
     for start in range(0, n_permutations, block):
         keys = rng.random((min(block, n_permutations - start), size))
         order = np.argpartition(keys, n - 1, axis=1)
         side = order[:, :n] if small else order[:, n:]
-        first, first_squared = pooled[side].sum(axis=1), squared[side].sum(axis=1)
-        if not small:
-            first, first_squared = total - first, total_squared - first_squared
-        second, second_squared = total - first, total_squared - first_squared
-        pooled_var = (first_squared - first**2 / n + second_squared - second**2 / (size - n)) / (
-            size - 2
-        )
-        null = separations(first / n - second / (size - n), pooled_var, scale)
-        extreme += count_extreme(null, abs(d), tolerance)
+        extreme += count_extreme(sums.separations(side, small), observed)
     return float(d), monte_carlo_p(extreme, n_permutations)
 
 
