@@ -180,7 +180,10 @@ def cell_randomization(
     as every shuffle (``CentredSums``), so a tie is judged between two results of one
     arithmetic (``_null_counts.count_extreme``); the d returned is ``statistics.cohen_d``. When
     those sums read the observed sides as without spread although ``cohen_d`` does not (a
-    spread at the rounding boundary), the p is NaN: the test cannot resolve its statistic."""
+    spread at the rounding boundary), the observed |d| follows ``_null_counts.separations``:
+    when the sums also read the means as equal it is undefined and the p is NaN (the test
+    cannot resolve its statistic); otherwise it is infinite (a perfect separation) and the
+    p is finite, counting the shuffles that are perfect separations too."""
     d = cohen_d(treated, control)
     if not np.isfinite(d):
         return float(d), np.nan

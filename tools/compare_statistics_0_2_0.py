@@ -37,7 +37,8 @@ on every observation of a side (d, p), the balanced permutation test
 
 ``translated`` (with one package on ``PYTHONPATH``) prints the field-level p of the
 near-constant rows that changed, on the values as stored and on the values less their level
-(``LEVELS``), the check behind the reasons file's ``field_tie_allowance``.
+(``LEVELS``), the check behind the reasons file's ``field_tie_allowance``; and the cell-level
+p of ``CELL_LEVELS`` the same way, the check behind ``cell_observed_sums``.
 
 This measures the selected output leaves of these routes, booleans and status strings
 included; it is not every number every public route produces.
@@ -325,6 +326,14 @@ DATASETS: dict[str, Callable[[], Dataset]] = {
         {f"e{round(100 * e):02d}": _normal(10, e) for e in (0.05, 0.1, 0.15, 0.2, 0.25, 0.3)},
         cells={"r1": 6, "r2": 10, "r3": 14},
     ),
+    # few cells (one field a repeat, 1 to 3 cells) at a level of 1e6: the cell-level test's
+    # observed |d| now comes from its shuffles' centred sums (review F2 of #679)
+    "small_n_offset_1e6": lambda: _table(
+        34,
+        {"a": _normal(1e6, 1.0), "b": _normal(1e6, 0.0)},
+        cells={"r1": 1, "r2": 2, "r3": 3},
+        fields=1,
+    ),
     "lab_cct8_cdm_morphology": _lab,
 }
 
@@ -521,13 +530,60 @@ LEVELS = {
 }
 
 
+# The features whose cell-level p (``feature_discovery``'s ``p_cells``) changed: ``translated``
+# reruns each ``cell_randomization`` call ``feature_discovery`` makes on them, with the same
+# random state, on the values it was given less their level (their median rounded: 1 for the
+# normalised values, 1e6 for the raw ones), which floating point computes exactly here.
+CELL_LEVELS = [("small_n_offset_1e6", "a")]
+
+
+def _cells_translated(name: str, feature: str) -> dict[str, Any]:
+    """Each ``cell_randomization`` call of ``feature_discovery`` on ``feature``: its p as
+    given and less the level, from copies of the same random state."""
+    import copy
+
+    from morphocoverage.sampling_unit import contrast_cells, feature_discovery
+
+    data = DATASETS[name]()
+    calls: list[dict[str, Any]] = []
+    original = contrast_cells.cell_randomization
+
+    def recorded(treated, control, n_permutations, rng):  # type: ignore[no-untyped-def]
+        level = float(np.round(np.median(np.concatenate([treated, control]))))
+        less = original(treated - level, control - level, n_permutations, copy.deepcopy(rng))
+        d, p = original(treated, control, n_permutations, rng)
+        calls.append({"level": level, "p": _typed(p), "p_less_level": _typed(less[1])})
+        return d, p
+
+    contrast_cells.cell_randomization = recorded
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tests = feature_discovery(
+                data.objects,
+                data.fovs,
+                features=[feature],
+                n_permutations=N_PERMUTATIONS,
+                control={"condition": data.control},
+                observation_unit="cell",
+                random_state=0,
+            ).tests
+    finally:
+        contrast_cells.cell_randomization = original
+    reported = _rows(tests, ["condition"], ["p_cells"])
+    return {"calls": calls, "p_cells": {k: v["p_cells"] for k, v in reported.items()}}
+
+
 def translated() -> dict[str, Any]:
     """``feature_ranking``'s p per repeat for each of ``LEVELS``, as stored and less the
-    level: the check the reasons file's ``field_tie_allowance`` cites."""
+    level: the check the reasons file's ``field_tie_allowance`` cites; and the cell-level p
+    of each of ``CELL_LEVELS`` the same way (``cell_observed_sums``)."""
     import morphocoverage
     from morphocoverage.sampling_unit import feature_ranking
 
     out: dict[str, Any] = {"module": str(Path(morphocoverage.__file__).resolve().parent)}
+    for name, feature in CELL_LEVELS:
+        out[f"{name}/{feature} cells"] = _cells_translated(name, feature)
     for (name, feature), level in LEVELS.items():
         data = DATASETS[name]()
         for shift in (0.0, level):
@@ -780,7 +836,9 @@ def main(argv: list[str] | None = None) -> int:
     two.add_argument("head", type=Path)
     two.add_argument("--out", type=Path)
     two.add_argument("--reasons", type=Path, default=REASONS)
-    sub.add_parser("translated", help="the near-constant rows' p, as stored and less the level")
+    sub.add_parser(
+        "translated", help="the changed near-constant and cell-level p, as stored and less level"
+    )
     both = sub.add_parser("compare", help="run both worktrees, then diff")
     both.add_argument("--base", type=Path, required=True)
     both.add_argument("--base-commit", default=BASE_COMMIT)
