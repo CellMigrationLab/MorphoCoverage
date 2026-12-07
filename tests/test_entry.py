@@ -8,6 +8,7 @@ output, so the suite computes the report a few times only.
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import json
 import os
 import shutil
@@ -645,3 +646,38 @@ def test_several_object_sets_make_the_set_a_required_setting(tmp_path) -> None:
     chosen = {"common": {**SETTINGS["common"], "object_set": "Nuclei"}}
     checked = entry.run_folder(source, settings=chosen, check=True)
     assert checked.record["run_folder"]["object_set"] == "Nuclei"
+
+
+# --- the page of a feature output: no notes, unchanged (#673) --------------------------------
+
+
+class _FixedClock(datetime.datetime):
+    """``datetime`` whose ``now`` is one fixed moment: the answers' and the page's time stamps."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 6, tzinfo=tz)
+
+
+def test_a_feature_outputs_page_is_html_report_without_notes(tmp_path, monkeypatch) -> None:
+    """The entry gives the page its notes (Spec ADR 0007 T5, T7) from the text reports' source;
+    a feature output has none, so its page is ``html_report``'s on the same report, byte for
+    byte, with no "About the input" card (the time stamps fixed, as the route test fixes them)."""
+    from morphocoverage.workflows import _html_page, guided
+    from morphocoverage.workflows.html_report import html_report
+    from morphocoverage.workflows.retrospective import report
+
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
+    monkeypatch.setattr(guided, "datetime", _FixedClock)
+    monkeypatch.setattr(_html_page, "datetime", _FixedClock)
+    source = entry.open_input(feature_output(tmp_path))
+    output = entry.run_folder(source.path, settings=SETTINGS).output
+    prepared = entry.prepare(source, entry.resolve_settings(source, SETTINGS))
+    assert prepared.notes == ()
+    scan = prepared.scan
+    result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
+    attach = [output / entry.SCAN_FILE, output / ANSWERS_FILE]
+    page = html_report(result, scan.objects, scan.fovs, tmp_path / "python", attach=attach)
+    written = (output / "report.html").read_bytes()
+    assert written == page.read_bytes()
+    assert b'id="input-notes"' not in written

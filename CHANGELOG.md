@@ -25,6 +25,24 @@ Targets v0.3.0.
   file) and `coverage_table_unreadable` (an unknown extension, `.xlsx` included; Parquet without
   pyarrow; a file that cannot be parsed; a column the settings name that is not there). A table
   the data format refuses is `coverage_tables_refused`, as before.
+- **`morphocoverage check <table>` is `check_table`** (Spec ADR 0007 T8, #674). The check of a
+  feature table (`run_folder(table, check=True)` and `morphocoverage check <table>`) needs only
+  what `check_table` needs: the table, the `[table]` settings and the `[common]` keys the check
+  reads (`features`, `readout`, `observation_unit`, `control`). It no longer asks for `aim`,
+  `readout` or `observation_unit` first (`ENTRY_SETTING_MISSING`). `run_folder` returns the
+  `DataCheck` in the new `EntryResult.check` (no record: none is planned before every setting is
+  given), never raising for bad data; the command line prints it (`output` and `check`: `ok`,
+  `understood`, `problems`, `summary`) and exits 0, or, when the check finds an error, also
+  refuses as `run` would (`coverage_tables_refused` on stderr, exit 1). A table check no longer
+  decides reuse (`ENTRY_OUTPUT_EXISTS` comes from `run`, still before anything is written) and no
+  longer refuses an empty `common.readout` (`run` does). The check of a feature output is
+  unchanged. Refusal codes are unchanged.
+- **`report.html` says what the input could not give** (#673): the entry's notes on a feature
+  table, the FOV table rebuilt from the observations (T5) and the feature columns dropped as
+  empty (T7), are now also on the page, in an "About the input" card before "At a glance",
+  word for word as `report_short.txt` and `report_full.txt` start with them (the same
+  `Prepared.notes`; `html_report(..., notes=...)`, a new keyword, none by default). A feature
+  output has no notes: its page is unchanged, byte for byte.
 
 - **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
   `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
@@ -67,6 +85,14 @@ Targets v0.3.0.
   for an export whose table or object set is missing, and for `morphocoverage settings
   --feature-output` on a folder without an export. The feature output route, its verification
   against `run_manifest.json` and its other codes are unchanged.
+- **The settings refusals name MorphoCoverage's own command** (#674). `ENTRY_SETTING_MISSING`'s
+  fix said `morphocoverage settings -o FILE --run-folder RUN`; it now says `morphocoverage
+  settings -o FILE --feature-output FEATURE_OUTPUT` for a feature output and `morphocoverage
+  settings -o FILE` for a feature table. The shared constructor (`_entry_errors`, copied from
+  preprocessing) keeps preprocessing's text for the same arguments, so the conformance test still
+  compares equal; the entry passes it the command (`writes=`). `morphocoverage settings
+  --feature-output` on a folder without an export no longer says "MorphoCoverage reads feature
+  tables only": it says a feature table needs no `--feature-output`. Codes unchanged.
 
 - **The label check's separating features are `statistics.cohen_d`.** The Cohen's d of each
   feature, labelled cells against the others (`workflows._label_control`), divided by the

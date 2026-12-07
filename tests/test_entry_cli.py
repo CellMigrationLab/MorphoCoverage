@@ -6,6 +6,7 @@ import json
 
 import pytest
 from _helpers_entry import certain_identity, feature_output
+from _helpers_table import fiber_table
 
 from morphocoverage.workflows import entry
 from morphocoverage.workflows.cli import main
@@ -84,3 +85,34 @@ def test_the_help_names_feature_output_first(capsys) -> None:
         main(["settings", "--help"])
     shown = capsys.readouterr().out
     assert shown.index("--feature-output") < shown.index("--run-folder")
+
+
+def test_a_missing_setting_names_the_command_that_writes_this_inputs_file(tmp_path, capsys) -> None:
+    """ENTRY_SETTING_MISSING's fix names MorphoCoverage's own command (#674), never the stale
+    ``--run-folder RUN``: ``--feature-output`` for a feature output, none for a table."""
+    source = feature_output(tmp_path)
+    table = fiber_table(tmp_path / "t")
+    expected = {
+        str(source): "morphocoverage settings -o FILE --feature-output FEATURE_OUTPUT writes",
+        str(table): "morphocoverage settings -o FILE writes",
+    }
+    for path, writes in expected.items():
+        assert main(["run", path]) == 1
+        refusal = json.loads(capsys.readouterr().err)
+        assert refusal["code"] == "ENTRY_SETTING_MISSING"
+        assert writes in refusal["fix"] and writes in refusal["message"]
+        assert "--run-folder" not in refusal["message"]
+    assert refusal["fix"] == (  # the table's, the last: no flag after FILE
+        "Give each once (settings=, --settings FILE, or --set <section>.<key>=<value>; "
+        "morphocoverage settings -o FILE writes one to fill)."
+    )
+
+
+def test_settings_for_a_folder_without_an_export_names_the_table_route(tmp_path, capsys) -> None:
+    folder = tmp_path / "experiment"
+    folder.mkdir()
+    assert main(["settings", "-o", str(tmp_path / "s.toml"), "--feature-output", str(folder)]) == 1
+    refusal = json.loads(capsys.readouterr().err)
+    assert refusal["code"] == "coverage_export_missing"
+    assert "feature tables only" not in refusal["message"]
+    assert "morphocoverage settings -o FILE writes every setting" in refusal["message"]

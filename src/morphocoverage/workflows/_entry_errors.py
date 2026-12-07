@@ -13,9 +13,11 @@ Each constructor returns an ``EntryError``: a ``ValueError`` with ``code``, ``me
 on stderr when it refuses (``EntryError.as_json``). The texts are ADR 0007's with its revision
 R2's mapping: a "choice" is a "setting", given with a settings file (``settings=``,
 ``--settings FILE``) or ``--set <section>.<key>=<value>``; ``morphocoverage settings -o FILE
---run-folder FEATURE_OUTPUT`` writes a file to fill. The constructors' text names ``--run-folder
-RUN``: the option keeps the name of the one contract (the feature output is MorphoCoverage's run
-folder, ADR 0007 "MorphoCoverage").
+--feature-output FEATURE_OUTPUT`` writes a file to fill. The constructors' text names ``--run-folder
+RUN``; MorphoCoverage's entry passes ``entry_setting_missing`` the command that writes its own
+file to fill (``writes``: ``--feature-output FEATURE_OUTPUT`` for a feature output, the plain
+``settings -o FILE`` for a feature table, which no ``--feature-output`` reads; #674), and given
+the same arguments without it the text is preprocessing's.
 """
 
 from __future__ import annotations
@@ -121,18 +123,23 @@ class MissingSetting:
         return f"{self.key} ({detail})" if detail else self.key
 
 
-def entry_setting_missing(brick: str, missing: Sequence[MissingSetting]) -> EntryError:
+def entry_setting_missing(
+    brick: str, missing: Sequence[MissingSetting], *, writes: str | None = None
+) -> EntryError:
     """Return ``ENTRY_SETTING_MISSING``: every required setting that no file gives, at once.
 
     A setting is missing when no settings file, earlier output, Spec default, notebook device or
     single allowed value gives it, ``defaults.toml`` notwithstanding (ADR 0007 R2), or when the
-    file still holds a ``"<CHOOSE: ...>"`` placeholder.
+    file still holds a ``"<CHOOSE: ...>"`` placeholder. ``writes`` is the command that writes a
+    file to fill, named in the fix; without it, preprocessing's text (``<brick> settings -o FILE
+    --run-folder RUN``), so the same arguments give preprocessing's constructor's text.
     """
     if not missing:
         raise ValueError("ENTRY_SETTING_MISSING names at least one setting")
+    writes = f"{brick} settings -o FILE --run-folder RUN" if writes is None else writes
     fix = (
         "Give each once (settings=, --settings FILE, or --set <section>.<key>=<value>; "
-        f"{brick} settings -o FILE --run-folder RUN writes one to fill)."
+        f"{writes} writes one to fill)."
     )
     listed = "; ".join(item.shown() for item in missing)
     return EntryError(

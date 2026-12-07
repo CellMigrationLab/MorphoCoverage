@@ -4,7 +4,10 @@
 that opens in any browser, offline, and can be emailed or archived as it is. It holds:
 
 - a sidebar with every section's status, and **At a glance** (each answer's marker, as a
-  chip with its word, and its one-line answer, linking to the section);
+  chip with its word, and its one-line answer, linking to the section), after **About the
+  input** when the caller gives ``notes``: what the input could not give, the very lines the
+  text reports start with (the entry's on a feature table: a rebuilt FOV table, the feature
+  columns dropped as empty; Spec ADR 0007 T5, T7), never derived here;
 - the sections in the order a user acts on them, titled in words (``_html_sections``): the
   data (one row per check, ``_html_cards``), the fields to check and why, with
   ``embedding.MIN_FEATURES`` or more features the whole dataset at once (an **interactive
@@ -353,6 +356,7 @@ def html_report(
     title: str = "MorphoCoverage report",
     attach: Sequence[str | Path] = (),
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None,
+    notes: Sequence[str] = (),
 ) -> Path:
     """Write ``folder/report.html`` and its figures (see the module); returns the page's path.
 
@@ -362,7 +366,8 @@ def html_report(
     ``feature_tables`` are the feature tables given to ``report`` (with their tags), attached
     again here. ``objects`` and ``fovs`` must be the very tables the report was run on (their
     digest is recorded on the report): the page never mixes its answers with figures or
-    downloads from other data.
+    downloads from other data. ``notes`` are what the input could not give, each said as given
+    in a card before "At a glance" (none: no card, the page unchanged).
     """
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
@@ -392,7 +397,8 @@ def html_report(
     nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
     subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
     built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
-    cards = [glance, *(_key_card(result, built, key, shown) for key in shown)]
+    cards = [*_notes_card(notes), glance]
+    cards += [_key_card(result, built, key, shown) for key in shown]
     cards += _closing_cards(result, objects, fovs)
     files, images = page_files(folder, page_texts(result), [Path(p) for p in attach], started)
     cards.append(files_card(files, attach))
@@ -406,6 +412,14 @@ def html_report(
     path = folder / REPORT_FILE
     path.write_text(page, encoding="utf-8")
     return path
+
+
+def _notes_card(notes: Sequence[str]) -> list[str]:
+    """The "About the input" card of ``notes``, each as given, or none without them."""
+    if not notes:
+        return []
+    said = "".join(f"<p>{html.escape(note)}</p>" for note in notes)
+    return [f'<section class="card" id="input-notes"><h2>About the input</h2>{said}</section>']
 
 
 def _use_words(result: Report) -> tuple[str, str]:

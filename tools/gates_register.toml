@@ -158,13 +158,15 @@ python = "run_folder"
 cli = "main"
 
 # The command line on both inputs of the one entry (ADR 0014 S3): a feature output, then a feature
-# table (Spec ADR 0007 T1-T13).
+# table (Spec ADR 0007 T1-T13), and the check of a feature table, which prints the DataCheck
+# run_folder(check=True) returns, check_table's (T8, #674).
 [[routes]]
 name = "cli"
 ships = "script:morphocoverage"
 tests = [
     "tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files",
     "tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files_on_a_feature_table",
+    "tests/test_route_equivalence.py::test_the_command_line_prints_the_python_route_s_check",
 ]
 
 # The example notebook is a tutorial of the workflows on two tables (REPORT with its web page,

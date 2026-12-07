@@ -267,11 +267,13 @@ def resolve(
     allowed_of: Allowed,
     recorded: Mapping[str, object] | None = None,
     absent: Mapping[str, str] = MappingProxyType({}),
+    writes: str | None = None,
 ) -> EntrySettings:
     """The entry's settings from the ``given`` values (``given_values``), an earlier output's
     ``recorded`` ones and the input (``allowed_of``); ``ENTRY_SETTING_INVALID`` for every
     problem of a given value, a setting the input does not take (``absent``: key -> why)
-    included, else ``ENTRY_SETTING_MISSING`` for every required setting nothing gives."""
+    included, else ``ENTRY_SETTING_MISSING`` for every required setting nothing gives (its fix
+    naming ``writes``, the command that writes a file to fill for this input)."""
     declared_all = {k: d for k, d in declaration().items() if k not in absent}
     problems = list(problems)
     problems += [_absent(key, absent[key]) for key in sorted(absent) if key in given]
@@ -297,7 +299,7 @@ def resolve(
         if key not in values and required(d, values)
     ]
     if missing:
-        raise entry_setting_missing("morphocoverage", missing)
+        raise entry_setting_missing("morphocoverage", missing, writes=writes)
     return EntrySettings(values, sources, declared_all)
 
 

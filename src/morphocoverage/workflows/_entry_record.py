@@ -36,6 +36,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from ._entry_errors import (
     UNCERTAIN_CODE,
@@ -44,6 +45,9 @@ from ._entry_errors import (
     entry_output_exists,
     entry_output_incomplete,
 )
+
+if TYPE_CHECKING:
+    from ..data_check import DataCheck
 
 ENTRY_FILENAME = "morphobricks_entry.json"
 ENTRY_VERSION = 1
@@ -82,11 +86,14 @@ class EntryRecordError(ValueError):
 class EntryResult:
     """What the entry returns (ADR 0007 "The entry contract"): the ``output`` folder, whether
     an equal output was ``reused`` (nothing computed or written), and its ``record``,
-    read-only."""
+    read-only. The check of a feature table (Spec ADR 0007 T8) is ``check_table``'s
+    ``DataCheck`` in ``check``, with no record (no run is planned before every setting is
+    given); every other result has ``check`` None."""
 
     output: Path
     reused: bool
     record: Mapping[str, object]
+    check: DataCheck | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "record", _frozen(self.record))

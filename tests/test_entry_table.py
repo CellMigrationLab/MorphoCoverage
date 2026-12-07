@@ -9,6 +9,8 @@ check, load or refuse tables without computing a report, except the table of ano
 
 from __future__ import annotations
 
+import html
+import importlib
 import json
 import shutil
 from pathlib import Path
@@ -155,15 +157,16 @@ def test_a_moved_table_is_reused_and_a_changed_byte_is_another_identity(ran, tmp
     assert again.reused
     with open(moved / "fovs.csv", "a", encoding="utf-8") as handle:
         handle.write("\n")
+    before = sorted(p.name for p in output.iterdir())
     error = _refused(
         "ENTRY_OUTPUT_EXISTS",
         entry.run_folder,
         moved / "features.csv",
         output,
         settings=TABLE_SETTINGS,
-        check=True,
     )
     assert "run_folder.tables.fovs" in error.subjects
+    assert sorted(p.name for p in output.iterdir()) == before  # refused before any write
 
 
 # --- T13 b: a table from another tool, mapped with [table.columns] -----------------------------
@@ -206,6 +209,46 @@ def test_without_a_fov_table_the_report_says_empty_fields_are_not_counted(other)
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
     text = (other[1] / "report_short.txt").read_text(encoding="utf-8")
     assert "9. Do the conditions differ? — not applicable: no control is declared" in text
+
+
+# --- T5, T7 on the page: the notes of the text reports, from the same source (#673) ----------
+
+
+def _notes_card(notes: list[str]) -> str:
+    said = "".join(f"<p>{html.escape(note)}</p>" for note in notes)
+    return f'<section class="card" id="input-notes"><h2>About the input</h2>{said}</section>'
+
+
+@pytest.mark.parametrize(
+    ("fixture", "said", "not_said"),
+    [("ran", DROPPED_NOTE, REBUILT_NOTE), ("other", REBUILT_NOTE, DROPPED_NOTE)],
+)
+def test_the_page_says_the_notes_the_text_reports_start_with(
+    request, fixture, said, not_said
+) -> None:
+    """A rebuilt FOV table (T5) or a dropped empty column (T7) is said on the page as in
+    report_short.txt and report_full.txt, word for word; a case that did not occur is not."""
+    output = request.getfixturevalue(fixture)[1]
+    page = (output / "report.html").read_text(encoding="utf-8")
+    for name in ("report_short.txt", "report_full.txt"):
+        assert (output / name).read_text(encoding="utf-8").startswith(f"{said}\n\n")
+    assert _notes_card([said]) in page
+    assert html.escape(not_said) not in page
+    assert page.index('id="input-notes"') < page.index('id="glance"')
+
+
+def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
+    """Both cases at once: the page's card holds the entry's notes (``table_notes``), in order,
+    each as said (no report is computed: the card is built from the prepared notes)."""
+    page = importlib.import_module("morphocoverage.workflows.html_report")
+    table = fiber_table(tmp_path)
+    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    source = entry.open_input(table)
+    with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
+        prepared = entry.prepare(source, entry.resolve_settings(source, settings))
+    assert prepared.notes == (REBUILT_NOTE, DROPPED_NOTE)
+    assert page._notes_card(prepared.notes) == [_notes_card(list(prepared.notes))]
+    assert page._notes_card(()) == []
 
 
 def test_an_unmapped_near_miss_is_refused_with_the_mapping_line(tmp_path) -> None:
@@ -479,10 +522,83 @@ def test_check_table_returns_every_problem_and_load_table_raises_them(tmp_path) 
         assert problem.title in str(error)
 
 
-def test_check_on_the_command_line_checks_the_table_and_writes_nothing(tmp_path, capsys) -> None:
+def _check_json(check: DataCheck) -> dict:
+    """``check_table``'s ``DataCheck`` as the command line prints it."""
+    return {
+        "ok": check.ok,
+        "understood": list(check.understood),
+        "problems": [
+            {"level": p.level, "title": p.title, "where": p.where, "fix": p.fix}
+            for p in check.problems
+        ],
+        "summary": check.summary(detail="full"),
+    }
+
+
+# The settings check_table reads (#674): the [table] section and the [common] keys it names;
+# neither aim nor readout nor observation_unit.
+CHECK_SETTINGS = {
+    "common": {"features": COMMON["features"], "control": COMMON["control"]},
+    "table": TABLE_SETTINGS["table"],
+}
+
+
+def test_check_on_the_command_line_prints_check_table_and_writes_nothing(tmp_path, capsys) -> None:
     table = fiber_table(tmp_path / "t")
-    settings = _settings_file(tmp_path, TABLE_SETTINGS)
+    settings = _settings_file(tmp_path, CHECK_SETTINGS)
     assert main(["check", str(table), "--settings", str(settings)]) == 0
     found = json.loads(capsys.readouterr().out)
-    assert found["reused"] is False and len(found["identity"]) == 64
+    assert found == {
+        "output": str(table.parent / "features__morphocoverage"),
+        "check": _check_json(check_table(table, CHECK_SETTINGS)),
+    }
+    assert found["check"]["ok"] and "MorphoCoverage data check" in found["check"]["summary"]
     _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+
+
+@pytest.mark.parametrize(
+    ("settings", "ok"), [(CHECK_SETTINGS, True), ({"table": TABLE_SETTINGS["table"]}, False)]
+)
+def test_the_entrys_check_of_a_table_is_check_table_without_the_run_settings(
+    tmp_path, settings, ok
+) -> None:
+    """T8 (#674): the check needs no aim, readout or observation unit, and returns the very
+    DataCheck check_table returns (without features, its "No feature column" error)."""
+    table = fiber_table(tmp_path / "t")
+    result = entry.run_folder(table, settings=settings, check=True)
+    assert result.check == check_table(table, settings)
+    assert result.check.ok is ok and not result.reused and dict(result.record) == {}
+    assert result.output == table.parent / "features__morphocoverage"
+    _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+    _refused("ENTRY_SETTING_MISSING", entry.run_folder, table, settings=settings)
+
+
+def test_a_table_that_fails_its_check_is_shown_by_both_routes(tmp_path, capsys) -> None:
+    """A failing check is returned, never raised, by the Python route; the command line prints
+    the same check, then refuses as run would (coverage_tables_refused, exit 1)."""
+    table = fiber_table(tmp_path / "t")
+    settings = {**CHECK_SETTINGS, "table": {"fovs": "fovs.csv"}}  # the channel not selected
+    expected = check_table(table, settings)
+    assert not expected.ok
+    assert entry.run_folder(table, settings=settings, check=True).check == expected
+    path = _settings_file(tmp_path, settings)
+    assert main(["check", str(table), "--settings", str(path)]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out)["check"] == _check_json(expected)
+    refusal = json.loads(err)
+    assert refusal["code"] == described.TABLES_REFUSED
+    assert refusal["message"] == f"{table.resolve()}: {expected.summary(detail='full')}"
+    _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+
+
+def test_the_check_of_a_table_takes_an_earlier_outputs_settings(ran) -> None:
+    table, output = ran
+    result = entry.run_folder(table, settings=output, check=True)
+    assert result.check == check_table(table, TABLE_SETTINGS)
+
+
+def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path) -> None:
+    table = fiber_table(tmp_path / "t")
+    wrong = {**CHECK_SETTINGS, "common": {**CHECK_SETTINGS["common"], "features": "x"}}
+    error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=wrong, check=True)
+    assert error.subjects == ("common.features",)
