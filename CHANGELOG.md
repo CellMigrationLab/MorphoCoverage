@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (unreleased: the owner tags it)
 
-Targets v0.3.0.
+One entry for any feature table (ADR 0007 T1-T13), the shared statistics computed once, and the ADR 0014 gates.
+It changes 26 of 987 statistics values compared against 0.2.0, each explained below
+(`data/reference/statistics_0_2_0_comparison.json`), and renames the refusal code `coverage_export_missing`
+to `coverage_input_missing` where the path is neither input (breaking).
 
 ### Added
 
