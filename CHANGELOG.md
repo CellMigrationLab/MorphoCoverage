@@ -144,6 +144,18 @@ Targets v0.3.0.
   `report_full.txt` says "N fields with cells", no longer "N acquired fields", of a rebuilt
   table. With a FOV table given nothing changes but the two new overview settings.
 
+- **What a file read by the entry guarantees, and more changes detected** (ChatGPT review bq
+  B3, L45). Guaranteed: the SHA-256 recorded is the digest of the bytes parsed. Detected, best
+  effort: the file's stamps now include its change time and are also taken on the open file
+  after its bytes are read, so a same-length edit whose modification time was put back, and a
+  file replaced and replaced back, are refused as changed while read; a path that is not a
+  regular file (a named pipe, a folder) is refused before it is opened (a pipe blocked the
+  read before). A feature output's `run_manifest.json` and own `morphobricks_entry.json` are
+  read from one snapshot each, each set's `coverage.json` is read once for the settings and the
+  run, and all three must be unchanged once every table is read, else
+  `coverage_export_malformed`. A file not there when it is opened stays
+  `coverage_export_missing`. Documented in `docs/common/data_format.md`.
+
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
   now `coverage_input_missing` (Spec ADR 0007 T1, T11), no longer `coverage_export_missing`.

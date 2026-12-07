@@ -178,6 +178,17 @@ export, the guided session, its notebook and `guide`, and a live folder's object
 - a column name given twice, and a row with more or fewer fields than the header, are
   refused: quote a value that holds the delimiter, and write every field of every row.
 
+What a file read by the entry (a feature table, its FOV table, a feature output's files)
+guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed. A change while
+it is read is detected on a best-effort basis, from the file's device, inode, size,
+modification and change times, taken before it is opened, on the open file before and after
+its bytes are read, and after: a file edited (even to the same length, its modification time
+put back), replaced or removed while it is read is refused. A feature output's
+`run_manifest.json`, its own `morphobricks_entry.json` and each set's `coverage.json` must
+still be the bytes read when it was opened once every table is read, or it is refused
+(`coverage_export_malformed`). A change that leaves every one of those stamps equal cannot be
+seen: give the entry files that are complete, not files still being written.
+
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.

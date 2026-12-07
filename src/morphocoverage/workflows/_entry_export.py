@@ -34,13 +34,22 @@ The structure checks, each a ``DescriptionRefused`` with its code, before anythi
 
 The digests of every file read are the input's identity in the run record; the feature output's
 own ``morphobricks_entry.json`` identity, when it has one, is information.
+
+One generation (review bq B3): ``run_manifest.json`` and ``morphobricks_entry.json`` are read
+from one snapshot each when the output is opened (``FeatureOutput.generation``), each set's
+``coverage.json`` once (``FeatureOutput.exported``: the settings and the run read the same), and
+once every table is read ``same_generation`` refuses (``EXPORT_MALFORMED``) an output whose
+manifest, producer record or ``coverage.json`` are no longer those bytes. What is guaranteed is
+that every digest is the digest of the bytes parsed; a change is detected on a best-effort
+basis (``_entry_record.snapshot``). A file not there when it is opened is ``EXPORT_MISSING``;
+one changed or removed once opened, ``EXPORT_MALFORMED``.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
 
@@ -65,12 +74,18 @@ class FeatureOutput:
     """A feature output: its ``path``, the object ``sets`` with a ``coverage.json``, its own
     entry ``identity`` (None when it wrote no record, or one that cannot be read) and the
     SHA-256 its ``run_manifest.json`` records for each file (``digests``, by the path relative
-    to ``path``; a file without one is absent)."""
+    to ``path``; a file without one is absent). ``generation`` is the SHA-256 of the bytes of
+    ``run_manifest.json`` and of ``morphobricks_entry.json`` (None when absent or unreadable)
+    as they were read, one snapshot each (review bq B3); ``same_generation`` checks them again
+    once every table is read. ``exported`` keeps each set read (``read_set``), so its
+    ``coverage.json`` is read once for the settings and the run (bq C1)."""
 
     path: Path
     sets: tuple[str, ...]
     identity: str | None
     digests: Mapping[str, str]
+    generation: tuple[str, str | None] = ("", None)
+    exported: dict[str, ExportedSet] = field(default_factory=dict, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -102,14 +117,22 @@ def _refused(code: str, message: str) -> DescriptionRefused:
     return DescriptionRefused(code, message)
 
 
-def _entry_identity(path: Path) -> str | None:
-    """The ``identity`` of the feature output's own record (information only)."""
+def _snapshot_text(path: Path) -> tuple[str, str]:
+    """The text of ``path`` and the SHA-256 of its bytes, from one ``snapshot``."""
+    with snapshot(path) as (digest, handle):
+        return handle.read().decode("utf-8"), digest
+
+
+def _entry_identity(path: Path) -> tuple[str | None, str | None]:
+    """The ``identity`` of the feature output's own record (information only) and the SHA-256
+    of the bytes it was read from (None, None when there is none or it cannot be read)."""
     try:
-        record = json.loads((path / ENTRY_FILENAME).read_text(encoding="utf-8"))
+        text, digest = _snapshot_text(path / ENTRY_FILENAME)
+        record = json.loads(text)
     except (OSError, ValueError):  # fallback: information only; None records that it is unknown
-        return None
+        return None, None
     identity = record.get("identity") if isinstance(record, dict) else None
-    return identity if isinstance(identity, str) else None
+    return (identity if isinstance(identity, str) else None), digest
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:
@@ -133,15 +156,20 @@ def open_feature_output(path: Path) -> FeatureOutput:
             "needs no --feature-output: morphocoverage settings -o FILE writes every setting, "
             "[table] included",
         )
-    return FeatureOutput(path, sets, _entry_identity(path), _manifest_digests(path))
+    digests, manifest = _manifest_digests(path)
+    identity, record = _entry_identity(path)
+    return FeatureOutput(path, sets, identity, digests, (manifest, record))
 
 
-def _manifest_digests(path: Path) -> dict[str, str]:
+def _manifest_digests(path: Path) -> tuple[dict[str, str], str]:
     """The SHA-256 of each file MorphoFeature's ``run_manifest.json`` lists, by its path
-    relative to the feature output; ``EXPORT_MALFORMED`` without a readable manifest."""
+    relative to the feature output, and the SHA-256 of the manifest's bytes read (one
+    ``snapshot``); ``EXPORT_MALFORMED`` without a readable manifest, or one that changed while
+    it was read."""
     manifest = path / MANIFEST_FILE
     try:
-        found = json.loads(manifest.read_text(encoding="utf-8"))
+        text, digest = _snapshot_text(manifest)
+        found = json.loads(text)
     except (OSError, ValueError) as error:
         raise _refused(
             EXPORT_MALFORMED,
@@ -160,7 +188,41 @@ def _manifest_digests(path: Path) -> dict[str, str]:
         str(name): entry["sha256"]
         for name, entry in files.items()
         if isinstance(entry, Mapping) and isinstance(entry.get("sha256"), str)
-    }
+    }, digest
+
+
+def same_generation(exported: ExportedSet) -> None:
+    """Refuse (``EXPORT_MALFORMED``) a feature output whose ``run_manifest.json``,
+    ``morphobricks_entry.json`` or the set's ``coverage.json`` are not the bytes read when it
+    was opened (review bq B3): every table was verified against that one manifest, so a
+    manifest or producer record rewritten meanwhile is another generation of the output."""
+    output = exported.output
+    manifest = _manifest_digests(output.path)[1]
+    record = _entry_identity(output.path)[1]
+    coverage = _snapshot_digest(exported.folder / COVERAGE_FILE)
+    changed = [
+        name
+        for name, now, then in (
+            (MANIFEST_FILE, manifest, output.generation[0]),
+            (ENTRY_FILENAME, record, output.generation[1]),
+            (COVERAGE_FILE, coverage, exported.coverage_sha256),
+        )
+        if now != then
+    ]
+    if changed:
+        raise _refused(
+            EXPORT_MALFORMED,
+            f"{output.path}: {', '.join(changed)} changed while the feature output was read; "
+            "read it once MorphoFeature has finished writing it",
+        )
+
+
+def _snapshot_digest(path: Path) -> str | None:
+    """The SHA-256 of ``path``'s bytes (one ``snapshot``), None when it cannot be read."""
+    try:
+        return _snapshot_text(path)[1]
+    except (OSError, ValueError):  # fallback: a file gone or changed is not the one read
+        return None
 
 
 def verified(output: FeatureOutput, path: Path, digest: str) -> None:
@@ -249,13 +311,17 @@ def read_set(output: FeatureOutput, object_set: str) -> ExportedSet:
     (see the module); no table is read yet."""
     if object_set not in output.sets:
         raise _refused(EXPORT_MISSING, f"{output.path} exports no object set {object_set!r}")
+    if object_set in output.exported:  # read once: for the settings, then for the run
+        return output.exported[object_set]
     folder = output.path / COVERAGE_DIR / object_set
     path = folder / COVERAGE_FILE
     text, digest = verified_read(output, path, COVERAGE_FILE, lambda h: h.read().decode("utf-8"))
     coverage = coverage_from_text(text, path)
     record = json.loads(text)
     _checked_record(record, path)
-    return ExportedSet(output, object_set, folder, record, coverage, digest)
+    exported = ExportedSet(output, object_set, folder, record, coverage, digest)
+    output.exported[object_set] = exported
+    return exported
 
 
 @dataclass(frozen=True)
@@ -311,4 +377,5 @@ def read_tables(exported: ExportedSet) -> ExportTables:
             exported, entry["file"], f"feature table {name!r}", identity
         )
         tables[name] = (table, entry["file"], entry["tag"])
+    same_generation(exported)  # the manifest, the producer's record and coverage.json unchanged
     return ExportTables(objects, fovs, tables, dict(sorted(digests.items())))
