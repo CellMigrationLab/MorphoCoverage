@@ -124,13 +124,33 @@ A `TMPDIR` path longer than about 70 characters breaks the worker pools of the `
 ## The statistics of 0.2.0 against the consolidation
 
 [`tools/compare_statistics_0_2_0.py`](../../tools/compare_statistics_0_2_0.py) is a narrower
-check for the statistics consolidation (ADR 0014 S2, PR #669): nine seeded synthetic datasets
-(ordinary, offsets of 1e3 and 1e6, few-valued Poisson counts, near-constant, with missing
-values, unequal repeats, a control whose mean is rounding noise of zero, near-constant values
-with outliers a balanced draw leaves out) through `feature_discovery`, `feature_ranking`,
-`condition_contrast`, `contrast_cells.cell_randomization`, the balanced test and the label
-check, each feature's d, p, q and gate written exactly. `run` uses the package on
-`PYTHONPATH` (a `git worktree` of 0.2.0, 3173588, then the change), `diff` lists every value
-that differs with the CHANGELOG entry that explains it and exits with 1 on an unexplained one.
-[`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json) is its summary for
-the pull request: 987 values, 26 changed, each explained.
+check for the statistics consolidation (ADR 0014 S2, PR #669, review bl): 12 seeded synthetic
+datasets (ordinary, offsets of 1e3 and 1e6, few-valued Poisson counts, near-constant, with
+missing values, unequal repeats, a control whose mean is rounding noise of zero, near-constant
+values with outliers a balanced draw leaves out, an exact zero d and a d of rounding noise,
+near-constant values with offsets of 1e3 and 1e6, a repeat with no value, effects on both
+sides of the gate) and the frozen lab dataset `data/lab/cct8_cdm_morphology`, through
+`feature_discovery`, `feature_ranking`, `condition_contrast`,
+`contrast_cells.cell_randomization`, the balanced test and the label check. Each selected
+output leaf (d, p, q, gates, flags and status strings) is written exactly, with its type.
+
+`compare` runs 0.2.0 (3173588) and the change from two clean detached worktrees, each in its
+own process in one environment, and refuses a run whose package is not the worktree's, whose
+`HEAD` is not the expected commit or whose tree is not clean, and a pair recorded in different
+environments. It fails on a missing column, a duplicate row key, any exception, a row on one
+side only, and a changed leaf that the reasons file does not list with those exact before and
+after values. The files:
+
+- [`statistics_0_2_0_base.json`](statistics_0_2_0_base.json) and
+  [`statistics_0_2_0_head.json`](statistics_0_2_0_head.json): the raw records, with commit,
+  `src` tree, module path, Python, every installed distribution's version, threads and BLAS
+  (threadpoolctl);
+- [`statistics_0_2_0_reasons.json`](statistics_0_2_0_reasons.json): the reviewed reason of each
+  changed leaf;
+- [`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json): the summary, with the
+  SHA-256 of the three files above. It covers 3554 selected output leaves (booleans and status
+  strings included; not every number every public route produces). 66 changed: 39 label-check
+  d, 2 control cancellation and 25 field-level rows of the tie allowance.
+
+`tests/test_compare_statistics_tool.py` checks the refusals, and that the committed summary is
+the diff of the committed records made by the tool's current text.

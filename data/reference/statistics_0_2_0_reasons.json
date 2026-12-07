@@ -1,0 +1,1002 @@
+{
+ "what": "tools/compare_statistics_0_2_0.py: the reviewed reason for each output leaf that differs from 0.2.0 (3173588), with its exact before and after values; diff refuses a change not listed here, or listed with other values",
+ "reasons": {
+  "label_cohen_d": "CHANGELOG (Unreleased, Changed): the label check's separating features are statistics.cohen_d (pooled variance weighted by n - 1, in place of the plain average of the two variances); values change wherever the labelled and unlabelled counts and variances differ, which is every dataset here (about one cell in eight labelled)",
+  "control_refusal": "CHANGELOG (Unreleased, Changed): the cell-level test's normalised version refuses the control means normalize refuses; repeat r1's control mean is rounding noise of zero, so the normalised test is refused (normalised true -> false) and the trusted test is the raw one, whose d this is (0.928 normalised -> 1.686 raw), not a missing d",
+  "field_tie_allowance": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row",
+  "field_tie_allowance_q": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p",
+  "field_tie_allowance_unresolved": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+ },
+ "rows": [
+  {
+   "dataset": "control_cancellation",
+   "route": "feature_discovery",
+   "row": "x|drug",
+   "column": "d",
+   "before": [
+    "float",
+    0.9276289939539919
+   ],
+   "after": [
+    "float",
+    1.6864402476885325
+   ],
+   "reason": "control_refusal"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "feature_discovery",
+   "row": "x|drug",
+   "column": "normalised",
+   "before": [
+    "bool",
+    true
+   ],
+   "after": [
+    "bool",
+    false
+   ],
+   "reason": "control_refusal"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.06838827871005515
+   ],
+   "after": [
+    "float64",
+    -0.06730985458127565
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "control_cancellation",
+   "route": "label_check",
+   "row": "x",
+   "column": "d",
+   "before": [
+    "float64",
+    0.24040584875944296
+   ],
+   "after": [
+    "float64",
+    0.22860823805179661
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e3|r2|drug",
+   "column": "p_bonferroni",
+   "before": [
+    "float",
+    1.0
+   ],
+   "after": [
+    "float",
+    0.9913419913419913
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e3|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    1.0
+   ],
+   "after": [
+    "float",
+    0.9913419913419913
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e6_effect|r2|drug",
+   "column": "p_bonferroni",
+   "before": [
+    "float",
+    0.08441558441558442
+   ],
+   "after": [
+    "float",
+    0.006493506493506494
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e6_effect|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.02813852813852814
+   ],
+   "after": [
+    "float",
+    0.0021645021645021645
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e6_effect|r3|drug",
+   "column": "p_bonferroni",
+   "before": [
+    "float",
+    0.1103896103896104
+   ],
+   "after": [
+    "float",
+    0.006493506493506494
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "condition_contrast",
+   "row": "near_1e_12_offset_1e6_effect|r3|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.0367965367965368
+   ],
+   "after": [
+    "float",
+    0.0021645021645021645
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e3|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    1.0
+   ],
+   "after": [
+    "float",
+    0.9913419913419913
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r1|drug",
+   "column": "q_value",
+   "before": [
+    "float",
+    0.12265512265512267
+   ],
+   "after": [
+    "float",
+    0.05050505050505051
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.02813852813852814
+   ],
+   "after": [
+    "float",
+    0.0021645021645021645
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r2|drug",
+   "column": "passes_gate",
+   "before": [
+    "bool",
+    false
+   ],
+   "after": [
+    "bool",
+    true
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r2|drug",
+   "column": "q_value",
+   "before": [
+    "float",
+    0.12265512265512267
+   ],
+   "after": [
+    "float",
+    0.010822510822510822
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r3|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.0367965367965368
+   ],
+   "after": [
+    "float",
+    0.0021645021645021645
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r3|drug",
+   "column": "passes_gate",
+   "before": [
+    "bool",
+    false
+   ],
+   "after": [
+    "bool",
+    true
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "feature_ranking",
+   "row": "near_1e_12_offset_1e6_effect|r3|drug",
+   "column": "q_value",
+   "before": [
+    "float",
+    0.12265512265512267
+   ],
+   "after": [
+    "float",
+    0.010822510822510822
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "label_check",
+   "row": "near_1e_12_offset_1e3",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.09565682177990205
+   ],
+   "after": [
+    "float64",
+    -0.10031099370376596
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "label_check",
+   "row": "near_1e_12_offset_1e6_effect",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.42677655102250317
+   ],
+   "after": [
+    "float64",
+    -0.3972359393731419
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "label_check",
+   "row": "noise_d_tenths",
+   "column": "d",
+   "before": [
+    "float64",
+    0.010567144555687632
+   ],
+   "after": [
+    "float64",
+    0.010033331392167803
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "d4_ties",
+   "route": "label_check",
+   "row": "zero_d",
+   "column": "d",
+   "before": [
+    "float64",
+    0.03355325834487659
+   ],
+   "after": [
+    "float64",
+    0.0313806462271468
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e05",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.08506567337594183
+   ],
+   "after": [
+    "float64",
+    -0.09001857669456446
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e10",
+   "column": "d",
+   "before": [
+    "float64",
+    0.12512332573645646
+   ],
+   "after": [
+    "float64",
+    0.12446449212079432
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e15",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.2350950163664373
+   ],
+   "after": [
+    "float64",
+    -0.23236160090449057
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e20",
+   "column": "d",
+   "before": [
+    "float64",
+    0.16301931400370007
+   ],
+   "after": [
+    "float64",
+    0.16897005503250906
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e25",
+   "column": "d",
+   "before": [
+    "float64",
+    0.03555048191675348
+   ],
+   "after": [
+    "float64",
+    0.035716989148433
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "gate_crossing",
+   "route": "label_check",
+   "row": "e30",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.04863024109622871
+   ],
+   "after": [
+    "float64",
+    -0.04603342052248383
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "AR",
+   "column": "d",
+   "before": [
+    "float64",
+    0.0703432354227371
+   ],
+   "after": [
+    "float64",
+    0.07895648845170045
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Area",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.5357235993773249
+   ],
+   "after": [
+    "float64",
+    -0.4595339120564577
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Circ.",
+   "column": "d",
+   "before": [
+    "float64",
+    0.009463326090975447
+   ],
+   "after": [
+    "float64",
+    0.009594564834589911
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Feret",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.326480723498212
+   ],
+   "after": [
+    "float64",
+    -0.3211138429110153
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Major",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.32028760725044847
+   ],
+   "after": [
+    "float64",
+    -0.31818159211459857
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "MinFeret",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.39735533112819665
+   ],
+   "after": [
+    "float64",
+    -0.3796416063310785
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Minor",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.3909801698106109
+   ],
+   "after": [
+    "float64",
+    -0.3680860939226302
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Perim.",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.19611119319827577
+   ],
+   "after": [
+    "float64",
+    -0.1863131946711386
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Round",
+   "column": "d",
+   "before": [
+    "float64",
+    0.1257438887438212
+   ],
+   "after": [
+    "float64",
+    0.12325371578337448
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "lab_cct8_cdm_morphology",
+   "route": "label_check",
+   "row": "Solidity",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.016430745470816514
+   ],
+   "after": [
+    "float64",
+    -0.016626741742441484
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "condition_contrast",
+   "row": "near_1e_12|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9891774891774892
+   ],
+   "after": [
+    "float",
+    0.922077922077922
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "condition_contrast",
+   "row": "near_1e_12|r3|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9913419913419913
+   ],
+   "after": [
+    "float",
+    0.9264069264069265
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "feature_ranking",
+   "row": "near_1e_12|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9891774891774892
+   ],
+   "after": [
+    "float",
+    0.922077922077922
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "feature_ranking",
+   "row": "near_1e_12|r3|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9913419913419913
+   ],
+   "after": [
+    "float",
+    0.9264069264069265
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    0.2251551576536785
+   ],
+   "after": [
+    "float64",
+    0.21249806081507794
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "row": "constant_0_1",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.2434718624593258
+   ],
+   "after": [
+    "float64",
+    -0.2425009692027139
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "row": "near_1e_12",
+   "column": "d",
+   "before": [
+    "float64",
+    0.07296766103728489
+   ],
+   "after": [
+    "float64",
+    0.06996585709611243
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "near_constant",
+   "route": "label_check",
+   "row": "rare_counts",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.36044964523125256
+   ],
+   "after": [
+    "float64",
+    -0.2783621428055605
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "offset_1e3",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    0.02252677390637687
+   ],
+   "after": [
+    "float64",
+    0.02271969302528648
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "offset_1e3",
+   "route": "label_check",
+   "row": "b",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.08779187898168977
+   ],
+   "after": [
+    "float64",
+    -0.08588599272812375
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "offset_1e6",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.19946161597615283
+   ],
+   "after": [
+    "float64",
+    -0.1939985792958645
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "offset_1e6",
+   "route": "label_check",
+   "row": "b",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.21887238186940014
+   ],
+   "after": [
+    "float64",
+    -0.20941555020401678
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "condition_contrast",
+   "row": "near|r1|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9935064935064936
+   ],
+   "after": [
+    "float",
+    0.9718614718614719
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "condition_contrast",
+   "row": "near|r2|drug",
+   "column": "p_bonferroni",
+   "before": [
+    "float",
+    1.0
+   ],
+   "after": [
+    "float",
+    0.7597402597402596
+   ],
+   "reason": "field_tie_allowance_unresolved"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "condition_contrast",
+   "row": "near|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.8138528138528138
+   ],
+   "after": [
+    "float",
+    0.2532467532467532
+   ],
+   "reason": "field_tie_allowance_unresolved"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "feature_ranking",
+   "row": "near|r1|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.9935064935064936
+   ],
+   "after": [
+    "float",
+    0.9718614718614719
+   ],
+   "reason": "field_tie_allowance"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "feature_ranking",
+   "row": "near|r1|drug",
+   "column": "q_value",
+   "before": [
+    "float",
+    0.9935064935064936
+   ],
+   "after": [
+    "float",
+    0.9718614718614719
+   ],
+   "reason": "field_tie_allowance_q"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "feature_ranking",
+   "row": "near|r2|drug",
+   "column": "p_value",
+   "before": [
+    "float",
+    0.8138528138528138
+   ],
+   "after": [
+    "float",
+    0.2532467532467532
+   ],
+   "reason": "field_tie_allowance_unresolved"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "feature_ranking",
+   "row": "near|r2|drug",
+   "column": "q_value",
+   "before": [
+    "float",
+    0.9766233766233765
+   ],
+   "after": [
+    "float",
+    0.30389610389610383
+   ],
+   "reason": "field_tie_allowance_unresolved"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.0952127178782511
+   ],
+   "after": [
+    "float64",
+    -0.09814095819827344
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "omitted_outliers",
+   "route": "label_check",
+   "row": "near",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.14619709550807625
+   ],
+   "after": [
+    "float64",
+    -0.11031596708522565
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.19688785462255523
+   ],
+   "after": [
+    "float64",
+    -0.19513465647924075
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "row": "b",
+   "column": "d",
+   "before": [
+    "float64",
+    0.28853157797688844
+   ],
+   "after": [
+    "float64",
+    0.27601939771571476
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "ordinary",
+   "route": "label_check",
+   "row": "g",
+   "column": "d",
+   "before": [
+    "float64",
+    0.26556692721171354
+   ],
+   "after": [
+    "float64",
+    0.247784521965493
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "poisson_few_valued",
+   "route": "label_check",
+   "row": "p1",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.06726245341013842
+   ],
+   "after": [
+    "float64",
+    -0.06690034480247414
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "poisson_few_valued",
+   "route": "label_check",
+   "row": "p2",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.11476732727176077
+   ],
+   "after": [
+    "float64",
+    -0.12148986183738851
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "unequal_repeats",
+   "route": "label_check",
+   "row": "a",
+   "column": "d",
+   "before": [
+    "float64",
+    0.19152741045302416
+   ],
+   "after": [
+    "float64",
+    0.1793600347932161
+   ],
+   "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "unequal_repeats",
+   "route": "label_check",
+   "row": "rare_counts",
+   "column": "d",
+   "before": [
+    "float64",
+    -0.21701736310611403
+   ],
+   "after": [
+    "float64",
+    -0.18686533674890385
+   ],
+   "reason": "label_cohen_d"
+  }
+ ]
+}
