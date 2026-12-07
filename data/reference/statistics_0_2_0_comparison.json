@@ -2,18 +2,18 @@
  "what": "tools/compare_statistics_0_2_0.py: every selected output leaf (booleans and status strings included) that differs between two clean worktrees; not every number every public route produces",
  "base": {
   "record": "statistics_0_2_0_base.json",
-  "sha256": "a3fa009bb0ed1726ce46b3c5f09726deacb74de2003e21ec31799a5d7b7a28f1",
+  "sha256": "fa8e6fbf7c35d851a8a66ede00564cfaa75df24533c875186fc8cb2672c5d170",
   "commit": "3173588468f90c3d8289a7e0a57c140d7d8e817a",
   "src_tree": "28d1d945d89c6836d0de84f7fb298c613d6613f0",
-  "module": "/tmp/claude-0/s/850511666307/scratchpad/base020/src/morphocoverage",
+  "module": "/tmp/claude-0/s/475211886981/scratchpad/cov-020/src/morphocoverage",
   "python": "3.11.18"
  },
  "head": {
   "record": "statistics_0_2_0_head.json",
-  "sha256": "702125c01ad6e2b993f778570766a831c984a1048fc79be356810afe6640f834",
-  "commit": "a1e9404372065afc8c24c34f1996cdc9d894d16f",
-  "src_tree": "d14627e044c4ad36acdfdebf5277e027e0c9fe77",
-  "module": "/tmp/claude-0/s/850511666307/scratchpad/headbo/src/morphocoverage",
+  "sha256": "657cb9313cd915beff75d2d46f1e4fd58034b802dd1d16030048d7abcb5444f6",
+  "commit": "a9fabb8aff980601175ca3a24a51da9d3b0ef54f",
+  "src_tree": "a7c7e6bdc00c8f78cc1d54a72fcfff26c90b0048",
+  "module": "/tmp/claude-0/s/475211886981/scratchpad/cov-head/src/morphocoverage",
   "python": "3.11.18"
  },
  "reasons": {
@@ -22,7 +22,7 @@
  },
  "exact": {
   "file": "statistics_0_2_0_exact.json",
-  "sha256": "e65d9536e3aaab43bb0e4f347e767fa3c554823a33dbb2725a76302fd8b941e3",
+  "sha256": "0c8e3dabbb94057de98feaf04ba4e400789e036f6be631f6e44f43a8462e6f2f",
   "base": {
    "rows": 94,
    "agree": 174,
@@ -45,7 +45,14 @@
    ],
    "allowance_changes_p": [
     "omitted_outliers|near|r3|drug"
-   ]
+   ],
+   "allowance_changes_conclusion": {
+    "omitted_outliers|near|r3|drug": {
+     "p_exact": 0.010822510822510822,
+     "p_allowance": 0.06060606060606061,
+     "extra_assignments": 46
+    }
+   }
   },
   "head": {
    "rows": 94,
@@ -54,7 +61,14 @@
    "differ": [],
    "allowance_changes_p": [
     "omitted_outliers|near|r3|drug"
-   ]
+   ],
+   "allowance_changes_conclusion": {
+    "omitted_outliers|near|r3|drug": {
+     "p_exact": 0.010822510822510822,
+     "p_allowance": 0.06060606060606061,
+     "extra_assignments": 46
+    }
+   }
   }
  },
  "n_permutations": 499,

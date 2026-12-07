@@ -151,10 +151,14 @@ after values. The files:
   field-level p (`python tools/compare_statistics_0_2_0.py exact`, also written by `compare`;
   review bo): for every `feature_ranking` row whose assignments are enumerated (94 rows), the
   field means as exact rationals of the stored values, every assignment enumerated, the
-  zero-spread rule applied exactly, ties exact and with the tie allowance, computed without
-  the package; with the tool's and both lab tables' SHA-256, Python, NumPy and pandas. `diff`
-  requires the head's p (`feature_ranking` and `condition_contrast`) to equal it, or to be
-  withheld as numerically unresolved, and records the base's agreement;
+  zero-spread rule applied exactly, ties exact and with the tie allowance (decided in exact
+  rational arithmetic), computed without the package; with the tool's and both lab tables'
+  SHA-256, Python, NumPy and pandas. `diff` requires the head's p (`feature_ranking` and
+  `condition_contrast`) to equal it, or to be withheld as numerically unresolved (status
+  unresolved, q or Bonferroni p and gate withheld), and records the base's agreement. It
+  refuses a reference that omits or adds a row against the rows the frozen datasets enumerate
+  (`exact_keys`) or the head record enumerated, or that was made with another tool, lab
+  tables, rules, Python, platform, NumPy or pandas than the two records (review bs);
 - [`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json): the summary, with the
   SHA-256 of the four files above. It covers 3686 selected output leaves of 14 datasets
   (booleans and status strings included; not every number every public route produces). 68
@@ -163,7 +167,11 @@ after values. The files:
   and 2 cell-level rows (a p and its q) of the observed |d| from the centred sums. Against
   the exact reference the head agrees on all 188 field-level p (94 rows, two routes) and 0.2.0
   misses 14 (the 12 moved p and the 2 of #678); on one row the tie allowance and exact ties
-  give different p (`omitted_outliers` r3, |d| apart by about 1e-15 of it).
+  give different p (`omitted_outliers` r3, |d| apart by about 1e-15 of it), and there the
+  allowance changes the raw conclusion (10/924 under exact ties, 56/924 under the allowance,
+  `allowance_changes_conclusion`; owner decision 49 keeps the allowance's p). After review bs's
+  fixes (power-of-two scaling, error bounds on every shuffle, one family mask) every one of the
+  3686 recorded leaves is identical to the run before them.
 
 `tests/test_compare_statistics_tool.py` checks the refusals, and that the committed summary is
 the diff of the committed records made by the tool's current text.
