@@ -437,15 +437,10 @@ def permutation_p(
     is among them. Otherwise it is ``(extreme + 1) / (n + 1)`` over
     ``n_permutations`` random shuffles, as in Plot&Stats, drawn whether or not the test is
     resolved. Either is never below the smallest p-value the exact test can give
-    (``smallest_p``).
+    (``smallest_p``). Values must be finite (``ValueError`` otherwise; missing values are
+    dropped before the test).
     """
-    (scaled_values,) = scaled_by_power_of_two(
-        np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
-    )
-    t_units, c_units = (
-        _scaled(t_units, scaled_values[: _size(t_units)]),
-        _scaled(c_units, scaled_values[_size(t_units) :]),
-    )
+    t_units, c_units = _scaled_sides(t_units, c_units)
     canonical = separation_d(field_means(t_units), field_means(c_units))
     if np.isnan(canonical):
         return 1.0  # the observed sides do not separate at all (a flat feature)
@@ -469,6 +464,22 @@ def permutation_p(
         extreme += count_extreme(null, observed)
     p = extreme / total if draws is None else monte_carlo_p(extreme, n_permutations)
     return max(p, floor)
+
+
+def _scaled_sides(
+    t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]
+) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]]]:
+    """Both sides multiplied by one common power of two (``statistics.scaled_by_power_of_two``):
+    exact, so every d and rule is unchanged, and no field mean or sum of squares overflows or
+    underflows."""
+    values = np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
+    if not np.isfinite(np.asarray(values, dtype=float)).all():
+        raise ValueError("the field-level test needs finite values; drop missing values first")
+    (scaled_values,) = scaled_by_power_of_two(values)
+    return (
+        _scaled(t_units, scaled_values[: _size(t_units)]),
+        _scaled(c_units, scaled_values[_size(t_units) :]),
+    )
 
 
 def _size(units: list[list[np.ndarray]]) -> int:
@@ -521,7 +532,9 @@ def randomization_test(
     """
     n_technical = technical_counts(t_units, c_units, unit)
     by_unit = min(n_technical) >= 2
-    t_means, c_means = field_means(t_units), field_means(c_units)
+    # The field means of the values scaled as permutation_p scales them: the same d, with no
+    # mean overflowing to a false perfect separation near the float64 limit (review of #681).
+    t_means, c_means = (field_means(side) for side in _scaled_sides(t_units, c_units))
     row: dict[str, Any] = {
         "technical": n_technical[0],
         "control_technical": n_technical[1],

@@ -157,6 +157,10 @@ def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
         if np.isfinite(q)
         else f"{row} and {column}: not tested ({pair.status})"
     )
+    if pair.status == UNRESOLVED:
+        # Tested, without a p: "unresolved", as its "?" says (review of #681).
+        reason = UNRESOLVED.removeprefix("numerically unresolved: ")
+        hover = f"{row} and {column}: unresolved ({reason})"
     return None, p, text, hover
 
 

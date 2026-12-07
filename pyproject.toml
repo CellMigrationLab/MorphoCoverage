@@ -216,6 +216,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit._population_rule" = "pure"
 "morphocoverage.sampling_unit._reach" = "pure"
 "morphocoverage.sampling_unit._reading_cells" = "pure"
+"morphocoverage.sampling_unit._refine" = "pure"
 "morphocoverage.sampling_unit._state_text" = "pure"
 "morphocoverage.sampling_unit._unit_text" = "pure"
 "morphocoverage.sampling_unit._units" = "pure"

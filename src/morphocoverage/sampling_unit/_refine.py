@@ -1,0 +1,82 @@
+"""The rerun of the low p-values with the shuffles their family needs (``contrast_cells``'
+module text, "More permutations where the correction needs them"): ``permutations_for``,
+and ``_refined``, which ``contrast_cells.refined``, the cell table and the discovery gate
+read, with the tests the rerun leaves numerically unresolved (review of #681).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .._parallel import map_units
+from ..statistics import ALPHA
+from ._cell_sums import cell_test
+from ._experiments import family_sizes
+from ._null_counts import for_correction
+
+# A treated and a control sample a randomization p can be rerun on; a test is rerun on its
+# samples (the mean p over them) or, balanced, by its own rerun(B, rng).
+Pair = tuple[np.ndarray, np.ndarray]
+Retest = list[Pair] | Callable[[int, np.random.Generator], float]
+
+
+def permutations_for(family_size: int, default: int, alpha: float = ALPHA) -> int:
+    """The shuffles a test of a family of ``family_size`` is rerun with when its p is at most
+    ``alpha``: enough that the smallest q, ``K / (B + 1)``, is below ``alpha``, and never
+    fewer than ``default`` (see the module)."""
+    return max(int(default), int(np.ceil(family_size / alpha)))
+
+
+def _rerun(retest: Retest, count: int, rng: np.random.Generator) -> tuple[float, bool]:
+    """One test's p over ``count`` shuffles and whether the rerun left it numerically
+    unresolved (``cell_test``; ``refined``). A balanced rerun has no unresolved status
+    (#677)."""
+    if callable(retest):
+        return float(retest(count, rng)), False
+    tests = [cell_test(t, c, count, rng) for t, c in retest]
+    if any(test.unresolved for test in tests):
+        return np.nan, True
+    return float(np.mean([test.p for test in tests])), False
+
+
+def _refined(
+    p_values: pd.Series,
+    family: pd.Series,
+    used: pd.Series,
+    retests: Mapping[Any, Retest],
+    rng_for: Callable[[Any], np.random.Generator],
+    alpha: float = ALPHA,
+    n_jobs: int = 1,
+    unresolved: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``refined`` and the tests unresolved after it: those ``unresolved`` before, and those
+    the rerun at the larger number of shuffles leaves unresolved (ChatGPT review bs), which
+    the caller marks before the correction so they stay in their family as p = 1."""
+    flags = np.zeros(len(p_values), dtype=bool) if unresolved is None else unresolved
+    members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
+    sizes = family_sizes(members, family)
+    values = p_values.to_numpy(dtype=float).copy()
+    counts = np.where(np.isfinite(values), used.to_numpy(dtype=float), np.nan)
+    after = np.asarray(flags, dtype=bool).copy()
+    rerun: dict[int, tuple[Retest, int, np.random.Generator]] = {}
+    for position, index in enumerate(p_values.index):
+        pairs = retests.get(index)
+        if not pairs or not values[position] <= alpha:
+            continue
+        needed = permutations_for(int(sizes[position]), int(counts[position]), alpha)
+        if needed > counts[position]:
+            rerun[position] = (pairs, needed, rng_for(index))
+    results = map_units(_rerun, list(rerun.values()), n_jobs)
+    for position, (value, lost) in zip(rerun, results, strict=True):
+        values[position], counts[position] = value, rerun[position][1]
+        if lost:
+            # No p at the larger count: the test keeps its shuffles and its family place.
+            after[position] = True
+    return values, counts, after
+
+
+__all__ = ["Pair", "Retest", "permutations_for"]

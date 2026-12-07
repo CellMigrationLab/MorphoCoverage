@@ -254,7 +254,14 @@ Targets v0.3.0.
   what the 1e-12 allowance absorbs, as before: these bounds certify that the fast sums decide
   as the direct computation does, not that every possible input is resolved exactly.
   The engines refuse values that are not finite (`ValueError`; missing values are dropped
-  before the tests). The balanced test is scaled the same way but has no unresolved status: a
+  before the tests): the cell-level test (`cell_test`), the field-level test
+  (`permutation_p`) and the balanced test (`balanced_draws`). The descriptive `d_fields` of
+  the field-level test is taken on the field means of the same scaled values (decision 50:
+  computed as before, so unchanged in the normal range); before, fields near 1.6e308 gave
+  plain means that overflowed, a d of -inf, a false perfect separation. Values that only
+  become non-finite when normalised (treated values near 1e10 over a control mean near
+  1e-300) leave the normalised test out, as a control mean that cannot divide does
+  (`contrast_cells.normalised` gives `None`); before, the whole cell table raised. The balanced test is scaled the same way but has no unresolved status: a
   draw below its kept 0.2.0 variance floor reads as flat, a scope left to #677.
 - **One correction family for an unresolved test everywhere** (review bs, blocker 2; owner
   decision 47). The refinement that reruns low p-values with the shuffles their family needs
@@ -262,13 +269,23 @@ Targets v0.3.0.
   withholding a p lowered the others' reruns; it now reads the same family mask as the
   corrections (`_null_counts.in_family`: the tests with a p and the unresolved ones), in
   `feature_discovery`, the cell table, `feature_ranking`'s floors sentence and
-  `condition_contrast`'s Bonferroni count. Whether a field-level test can reach the gate is
+  `condition_contrast`'s Bonferroni count. Every sentence and column that states a family's
+  size reads the same mask (`_null_counts.family_rows`): the contrast's "Bonferroni-corrected
+  over n comparisons", the ranking's and the discovery's "over n tests", their per-feature
+  `tests` column and the ranking's floors, where they counted only the tests with a p while
+  the numbers counted the unresolved ones too. A test that becomes unresolved only when it is
+  rerun with more shuffles is marked unresolved before the correction (its `unresolved` entry
+  in the cell table, its status in `feature_discovery`), so it stays in its family as p = 1;
+  before, it lost its p, kept the status "ok" and left the correction. The public `refined`
+  keeps its `(p-values, shuffles)` return; such a test has a NaN p there. The cell table's
+  `unresolved` column read back from a CSV (pandas writes the list as `"['p_cells']"`) is read
+  as the list, by the reading and the cell text; any other text is refused. Whether a field-level test can reach the gate is
   decided from its design floor before it runs, the same way for a resolved and an unresolved
   test (`_reach.with_test`; `feature_ranking` no longer runs a test it then marks out of
   reach, so an unresolved reason is never overwritten). The two modules keep their reach
   rules (feature_ranking: floor above 0.05; condition_contrast: floor times the tests kept,
   Bonferroni), unchanged. The pairwise plot marks an unresolved pair `?` (its own mark, in the
-  static figure and on the page), and a pair, or a discovery test, with fewer than 2
+  static figure and on the page, whose hover says "unresolved (...)", not "not tested"), and a pair, or a discovery test, with fewer than 2
   observations of a side says so instead of "one value everywhere" / "no spread". The wording
   "unresolved (spread at rounding)" is now "unresolved (beyond the precision of the values)",
   since a shuffle at the tie boundary can leave a test unresolved too.

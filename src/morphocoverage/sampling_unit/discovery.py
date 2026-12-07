@@ -79,6 +79,7 @@ from ._discovery_tests import (
     uncompared_repeats,
 )
 from ._experiments import control_only, family_noun, left_out, not_compared
+from ._null_counts import family_rows
 from ._units import (
     check_arguments,
     contrasts_of,
@@ -176,7 +177,7 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
             "confirmed": False,
             "direction": "",
             "passing": len(passing),
-            "tests": int(mine["p_cells"].notna().sum()),
+            "tests": int(family_rows(mine, "p_cells").sum()),
             "order": order,
         }
         if len(passing):
@@ -286,7 +287,7 @@ class FeatureDiscovery:
         return observation_words(self.settings)[0]
 
     def _head(self) -> str:
-        n_tests = int(self.tests["p_cells"].notna().sum()) if len(self.tests) else 0
+        n_tests = int(family_rows(self.tests, "p_cells").sum())
         n = self.settings["n_features"]
         alpha = self.settings["alpha"]
         if not n_tests:

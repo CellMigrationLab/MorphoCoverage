@@ -5,12 +5,43 @@ uncorrected p, and how often it gives p <= 0.05 without an effect, in words.
 
 from __future__ import annotations
 
+import ast
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
 from .._style import low_to_high
 from .._wording import p_value, percent
 from .contrast_cells import ALPHA
+
+
+def unresolved_columns(value: Any) -> list[str]:
+    """The p columns a cell-table row's ``unresolved`` names: the list itself, or its form in
+    a CSV the table was written to and read back (``"['p_cells']"``, ``"[]"``: pandas writes a
+    list as its repr), or none when the cell is empty. Any other value is refused, never read
+    as "not unresolved" (review of #681)."""
+    if isinstance(value, (list, tuple)):
+        return [str(column) for column in value]
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return []
+    text = value.strip() if isinstance(value, str) else None
+    if text == "":
+        return []
+    parsed = _literal(text) if text is not None else None
+    if isinstance(parsed, list) and all(isinstance(column, str) for column in parsed):
+        return parsed
+    raise ValueError(f"a cell table's unresolved column holds a list of p columns, not {value!r}")
+
+
+def _literal(text: str) -> Any:
+    """``text`` read as a Python literal, or ``text`` itself when it is not one (refused by
+    ``unresolved_columns``, as any value that is not a list of p columns)."""
+    try:
+        return ast.literal_eval(text)
+    # fallback: not a literal; the caller refuses it with the value named
+    except (ValueError, SyntaxError):
+        return text
 
 
 def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, float]:
@@ -28,8 +59,7 @@ def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, floa
     # As provided, a control pooled from repeats the condition was not imaged in gets no
     # number (cells_text): only the balanced test, against its own repeats' control.
     pooled = row.get("other_control_repeats", 0) > 0
-    unresolved = row.get("unresolved")
-    unresolved = unresolved if isinstance(unresolved, list) else []
+    unresolved = unresolved_columns(row.get("unresolved"))
     for label, d, p, limits in versions[:2] if pooled else versions:
         if p in unresolved:
             # The version read is numerically unresolved: no q, and no other version instead.

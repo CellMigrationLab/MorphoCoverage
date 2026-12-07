@@ -37,6 +37,7 @@ from .._wording import column_word, count, listing, number, percent
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
+from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
@@ -423,7 +424,7 @@ def _tests_short(contrast: Any) -> str | None:
         if tested["p_exact"].all()
         else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
     )
-    n = int(contrast.table["p_value"].notna().sum())
+    n = int(family_rows(contrast.table, "p_value").sum())
     return (
         f"Randomization tests over {over}{fewest} ({exact}); p Bonferroni-corrected over "
         f"{count(n, 'comparison')}."
@@ -515,7 +516,7 @@ def _full(contrast: Any) -> str:
     rows, columns = _contrast_rows(contrast, full=True)
     lines.append(table(rows, columns))
     tested = contrast.table[contrast.table["status"] == "ok"]
-    n_contrasts = int(contrast.table["p_value"].notna().sum())
+    n_contrasts = int(family_rows(contrast.table, "p_value").sum())
     lines += [
         wrap(_test_sentence(contrast, row, n_contrasts), 2, hang=4)
         for row in tested.to_dict("records")
