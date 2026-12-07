@@ -5,7 +5,9 @@
   "control_refusal": "CHANGELOG (Unreleased, Changed): the cell-level test's normalised version refuses the control means normalize refuses; repeat r1's control mean is rounding noise of zero, so the normalised test is refused (normalised true -> false) and the trusted test is the raw one, whose d this is (0.928 normalised -> 1.686 raw), not a missing d",
   "field_tie_allowance": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row",
   "field_tie_allowance_q": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p",
-  "field_tie_allowance_unresolved": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+  "field_tie_allowance_unresolved": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change",
+  "cell_observed_sums": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the same centred sums as its shuffles (0.2.0: statistics.cohen_d's arithmetic for the observed labelling only). On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both)",
+  "cell_observed_sums_q": "follows from cell_observed_sums: the Benjamini-Hochberg q of the same family reads the changed cell-level p"
  },
  "rows": [
   {
@@ -997,6 +999,36 @@
     -0.18686533674890385
    ],
    "reason": "label_cohen_d"
+  },
+  {
+   "dataset": "small_n_offset_1e6",
+   "route": "feature_discovery",
+   "row": "a|drug",
+   "column": "p_cells",
+   "before": [
+    "float",
+    0.032
+   ],
+   "after": [
+    "float",
+    0.038
+   ],
+   "reason": "cell_observed_sums"
+  },
+  {
+   "dataset": "small_n_offset_1e6",
+   "route": "feature_discovery",
+   "row": "a|drug",
+   "column": "q_cells",
+   "before": [
+    "float",
+    0.064
+   ],
+   "after": [
+    "float",
+    0.076
+   ],
+   "reason": "cell_observed_sums_q"
   }
  ]
 }

@@ -2,7 +2,7 @@
  "what": "tools/compare_statistics_0_2_0.py: every selected output leaf (booleans and status strings included) that differs between two clean worktrees; not every number every public route produces",
  "base": {
   "record": "statistics_0_2_0_base.json",
-  "sha256": "71be2d006675d27a93a6c89a2c748d7f13c01c49a0dd6bb099211333ad656c36",
+  "sha256": "d9eadf76419565e6500ba0b848461915c492cc0b00b13b78ed15c10b1654d782",
   "commit": "3173588468f90c3d8289a7e0a57c140d7d8e817a",
   "src_tree": "28d1d945d89c6836d0de84f7fb298c613d6613f0",
   "module": "/tmp/claude-0/s/850511666307/scratchpad/base020/src/morphocoverage",
@@ -10,15 +10,15 @@
  },
  "head": {
   "record": "statistics_0_2_0_head.json",
-  "sha256": "5f09efbde5b45e5a3922135c6791eee339a110224c94e01deb721ceb1e2cd2d9",
-  "commit": "6a308f1ead0733d01dd61eb5d483a13e12bd3d18",
-  "src_tree": "65a79174a14349af3da1ee44d94f8f4c4b80ada7",
+  "sha256": "9b5abb7fb05dcc5d4d8a24110aada884baed8788897683c8c8ff0f15355869b3",
+  "commit": "159385e277ee17f5529085e7d772a682f5c0361f",
+  "src_tree": "7e2b9ed4a825adc25d9339a0d78c04ac04f96857",
   "module": "/tmp/claude-0/s/850511666307/scratchpad/head/src/morphocoverage",
   "python": "3.11.18"
  },
  "reasons": {
   "file": "statistics_0_2_0_reasons.json",
-  "sha256": "c3f28a485b74ade79df5fb1918329d93b65d881a21012e9d41a86c10a5428bd5"
+  "sha256": "324f8b5e5f1f9eda33112f17cf9097ce5c2b0114c87c5b5ed5820d366798985c"
  },
  "n_permutations": 499,
  "datasets": [
@@ -34,11 +34,14 @@
   "ordinary",
   "poisson_few_valued",
   "repeat_nans",
+  "small_n_offset_1e6",
   "unequal_repeats"
  ],
- "leaves_compared": 3554,
- "leaves_changed": 66,
+ "leaves_compared": 3686,
+ "leaves_changed": 68,
  "changed_by_reason": {
+  "cell_observed_sums": 1,
+  "cell_observed_sums_q": 1,
   "control_refusal": 2,
   "field_tie_allowance": 12,
   "field_tie_allowance_q": 9,
@@ -50,6 +53,8 @@
   "condition_contrast/p_value": 7,
   "feature_discovery/d": 1,
   "feature_discovery/normalised": 1,
+  "feature_discovery/p_cells": 1,
+  "feature_discovery/q_cells": 1,
   "feature_ranking/p_value": 7,
   "feature_ranking/passes_gate": 2,
   "feature_ranking/q_value": 5,
@@ -1210,6 +1215,42 @@
    "type_changed": false,
    "reason": "label_cohen_d",
    "explained_by": "CHANGELOG (Unreleased, Changed): the label check's separating features are statistics.cohen_d (pooled variance weighted by n - 1, in place of the plain average of the two variances); values change wherever the labelled and unlabelled counts and variances differ, which is every dataset here (about one cell in eight labelled)"
+  },
+  {
+   "dataset": "small_n_offset_1e6",
+   "route": "feature_discovery",
+   "row": "a|drug",
+   "column": "p_cells",
+   "before": [
+    "float",
+    0.032
+   ],
+   "after": [
+    "float",
+    0.038
+   ],
+   "missingness_changed": false,
+   "type_changed": false,
+   "reason": "cell_observed_sums",
+   "explained_by": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the same centred sums as its shuffles (0.2.0: statistics.cohen_d's arithmetic for the observed labelling only). On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both)"
+  },
+  {
+   "dataset": "small_n_offset_1e6",
+   "route": "feature_discovery",
+   "row": "a|drug",
+   "column": "q_cells",
+   "before": [
+    "float",
+    0.064
+   ],
+   "after": [
+    "float",
+    0.076
+   ],
+   "missingness_changed": false,
+   "type_changed": false,
+   "reason": "cell_observed_sums_q",
+   "explained_by": "follows from cell_observed_sums: the Benjamini-Hochberg q of the same family reads the changed cell-level p"
   },
   {
    "dataset": "unequal_repeats",

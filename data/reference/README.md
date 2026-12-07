@@ -148,9 +148,10 @@ after values. The files:
 - [`statistics_0_2_0_reasons.json`](statistics_0_2_0_reasons.json): the reviewed reason of each
   changed leaf;
 - [`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json): the summary, with the
-  SHA-256 of the three files above. It covers 3554 selected output leaves (booleans and status
-  strings included; not every number every public route produces). 66 changed: 39 label-check
-  d, 2 control cancellation and 25 field-level rows of the tie allowance.
+  SHA-256 of the three files above. It covers 3686 selected output leaves of 14 datasets
+  (booleans and status strings included; not every number every public route produces). 68
+  changed: 39 label-check d, 2 control cancellation, 25 field-level rows of the tie allowance
+  and 2 cell-level rows (a p and its q) of the observed |d| from the centred sums.
 
 `tests/test_compare_statistics_tool.py` checks the refusals, and that the committed summary is
 the diff of the committed records made by the tool's current text.

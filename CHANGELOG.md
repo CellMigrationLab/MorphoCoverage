@@ -112,8 +112,11 @@ Targets v0.3.0.
   offset (ChatGPT review bl; both 1e-12 are starting values, not a proven bound). Each
   computes the observed |d| with the same centred sums as its shuffles (new for the cell-level
   test, whose reported d is still `statistics.cohen_d`; where those sums see no spread that
-  `cohen_d` sees, its p is NaN). An infinite |d| (a perfect separation) and an undefined one
-  keep each engine's rule. The rules that can move a value against 0.2.0:
+  `cohen_d` sees, the observed |d| follows `_null_counts.separations`: undefined, and the p
+  NaN, only when the sums also see the means as equal; otherwise infinite, a perfect
+  separation, and the p finite, counting the shuffles that are perfect separations too). An
+  infinite |d| and an undefined one keep each engine's rule. The rules that can move a value
+  against 0.2.0:
   - the field-level test scaled a relative 1e-12 by the values' level over their spread
     (`max(1, mean|x| / SD)`), about a third of |d| on near-constant values with an offset, and
     counted shuffles up to that much smaller as ties. Its p, and so its q, Bonferroni p and
@@ -130,6 +133,14 @@ Targets v0.3.0.
     lower p;
   - the cell-level and balanced tests compared ties with an absolute 1e-12; the relative part
     now widens that for |d| above 1. No comparison row moved by it;
+  - the cell-level test's observed |d| now comes from the centred sums its shuffles use, not
+    from `cohen_d`'s arithmetic. On few observations at a large level the two differ by more
+    than the tie allowance, and the cell-level p moves to the p of the same values less their
+    level (translation-invariant): in the comparison below, 0.032 to 0.038 (its q 0.064 to
+    0.076) on 6 against 6 cells at a level of 1e6 (`small_n_offset_1e6`; 0.038 is also what
+    both versions give on the values less the level, with the same random state). The
+    independent review of this change found the same on 17 of 1000 random small-n,
+    large-offset cases, e.g. 0.425 to 0.455 (scale 1, offset 1e6, seed 34, 6 against 3);
   - the cell-level null now counts a shuffle that leaves neither side any spread as a perfect
     separation (an infinite |d|) when the means differ. Before, rounding could make that
     shuffle's pooled variance slightly negative. Its square root was then NaN and the shuffle
@@ -149,13 +160,16 @@ Targets v0.3.0.
   observation on the tested data, not a guarantee.
   `data/reference/statistics_0_2_0_comparison.json` (`tools/compare_statistics_0_2_0.py`, both
   sides run from clean worktrees in one environment, 0.2.0 at 3173588; the raw records and the
-  reason of each changed row beside it) compares 3554 selected output leaves of 13 datasets,
+  reason of each changed row beside it) compares 3686 selected output leaves of 14 datasets,
   booleans and status strings included, not every number every public route produces; a
-  frozen lab dataset (`data/lab/cct8_cdm_morphology`) is one of them. 66 leaves changed, each
+  frozen lab dataset (`data/lab/cct8_cdm_morphology`) is one of them. 68 leaves changed, each
   listed with its reason: 39 label-check d (the entry above), 2 control cancellation (the
-  entry below) and 25 field-level rows (12 p moved by the tie allowance, 9 q, Bonferroni p or
-  gates that follow from them, and the 4 rows of the unresolved feature). No cell-level or
-  balanced p, and no `feature_discovery` p or q, differs from 0.2.0 there.
+  entry below), 25 field-level rows (12 p moved by the tie allowance, 9 q, Bonferroni p or
+  gates that follow from them, and the 4 rows of the unresolved feature) and 2 cell-level
+  rows (`feature_discovery`'s `p_cells` and `q_cells` on `small_n_offset_1e6`, the observed
+  |d| from the centred sums). On the other compared datasets no cell-level or balanced p, and
+  no `feature_discovery` p or q, differs from 0.2.0; on small-n, large-offset data a
+  cell-level p can.
 - **The cell-level test's normalised version refuses the control means `normalize` refuses.**
   `contrast_cells.normalised` divided by any control mean above 0. It now applies
   `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
