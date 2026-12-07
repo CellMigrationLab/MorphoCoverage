@@ -353,6 +353,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._shared" = "orchestration"
 "morphocoverage.workflows._shared_parts" = "orchestration"
 "morphocoverage.workflows._source" = "orchestration"
+"morphocoverage.workflows._table_read" = "orchestration"
 "morphocoverage.workflows._unusual_values" = "orchestration"
 "morphocoverage.workflows._whole_table" = "orchestration"
 "morphocoverage.workflows.benchmarks" = "orchestration"

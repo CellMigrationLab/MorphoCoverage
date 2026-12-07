@@ -164,6 +164,20 @@ file written with the old name must be written again).
   (`observation_unit_declared=False`), and the report calls them cells (owner,
   2026-10-02: "cells could be the default").
 
+## Reading a CSV or TSV
+
+Every route reads a CSV or TSV the same way (the feature-table entry, a feature output's
+export, the guided session, its notebook and `guide`, and a live folder's object files):
+
+- an identity column (`condition`, `biological_repeat`, `technical_repeat`, the field
+  identifiers, the description's IDs, and the `fov_col` and `group_cols` you declare) is read
+  as text, and **only an empty cell is missing** there: `NA`, `None`, `null` or `nan` is a
+  name, so an `NA` written by R is a group named "NA". Write an empty cell for a missing value;
+- every other column is read with pandas' missing-value tokens (`NA`, `NaN`, `null`, an empty
+  cell, ...), its type as pandas reads it;
+- a column name given twice, and a row with more or fewer fields than the header, are
+  refused: quote a value that holds the delimiter, and write every field of every row.
+
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.

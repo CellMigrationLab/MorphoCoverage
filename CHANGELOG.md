@@ -115,6 +115,23 @@ Targets v0.3.0.
 
 ### Changed
 
+- **One reader of a CSV or TSV on every entry route** (owner decision 33 of 7 December 2026;
+  ChatGPT review bq B4). The feature-table entry, a feature output's export, the guided session
+  (its notebook and `guide`) and a live folder's object files now read a delimited table by one
+  rule (`workflows/_table_read.py`). In an identity column (the groups, the field identifiers,
+  the description's IDs and the declared `fov_col` and `group_cols`) only an empty cell is
+  missing: a non-empty cell, `NA`, `None`, `null` and `nan` included, is a name. **An R-written
+  `NA` in an identity column now becomes a group named "NA"** on every route; before, the export,
+  the guided session and the live folder read it as missing (refused, or a live field that
+  raised), while the table entry kept it. Write an empty cell for a missing identity. Other
+  columns keep pandas' missing-value tokens. A column name given twice and a row with more or
+  fewer fields than the header (before, pandas filled a short row and read a long first row
+  shifted under an implicit index) are refused on every route: `coverage_table_unreadable`
+  (feature table), `coverage_export_malformed` (feature output), a `ValueError` naming the
+  table (guided session, `guide`; asked again in the guided questions) or a live field read
+  again on the next poll. Every committed CSV and TSV of the repository's `data/`, `tests/` and
+  `notebooks/` (425 files with the test-data store's copy) reads the same as before.
+
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
   now `coverage_input_missing` (Spec ADR 0007 T1, T11), no longer `coverage_export_missing`.

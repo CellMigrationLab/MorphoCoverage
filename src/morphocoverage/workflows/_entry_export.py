@@ -50,6 +50,7 @@ from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefu
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
 from ._entry_record import ENTRY_FILENAME, ChangedWhileRead, snapshot
 from ._guided_tables import TEXT_IDENTITY, Tables
+from ._table_read import read_delimited
 
 COVERAGE_DIR = "coverage"
 MANIFEST_FILE = "run_manifest.json"
@@ -282,7 +283,8 @@ def _read(
     def parse(handle: IO[bytes]) -> pd.DataFrame:
         if parquet:
             return pd.read_parquet(handle)
-        return pd.read_csv(handle, dtype=dict.fromkeys(TEXT_IDENTITY, str))
+        # the one reader of every entry route (decision 33): only an empty identity cell missing
+        return read_delimited(handle, text=TEXT_IDENTITY, where=f"{path}: the {what}")
 
     table, digest = verified_read(exported.output, path, what, parse)
     missing = [c for c in key if c not in table.columns]

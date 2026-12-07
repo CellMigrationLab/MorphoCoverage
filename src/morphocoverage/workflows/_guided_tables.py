@@ -36,6 +36,8 @@ from ..metadata import (
     column_names,
 )
 from . import _guided_ask as q
+from ._entry_record import snapshot
+from ._table_read import read_delimited
 
 QUESTION = (
     "Do you have other feature tables for the same observations, e.g. deep-learning "
@@ -75,15 +77,17 @@ def read_table(
     sep: str = ",",
 ) -> tuple[pd.DataFrame, str | None]:
     """A table given as a DataFrame or a CSV path, and its path; ``name`` says which table
-    a missing file was meant to be. A CSV's ``text`` columns are read as text (#659); a
-    DataFrame is taken as it is. ``sep`` is the delimiter, given, never sniffed (``"\t"``
-    for a TSV)."""
+    a missing file was meant to be. A CSV is read by the one reader of every entry route
+    (``_table_read.read_delimited``, decision 33): its header and rows checked, its ``text``
+    columns as text (#659) where only an empty cell is missing; a DataFrame is taken as it
+    is. ``sep`` is the delimiter, given, never sniffed (``"\t"`` for a TSV)."""
     if isinstance(source, pd.DataFrame):
         return source, None
     path = Path(str(source)).expanduser()
     if not path.exists():
         raise FileNotFoundError(f"the {name} {str(path)!r} does not exist")
-    return pd.read_csv(path, sep=sep, dtype=dict.fromkeys(text, str)), str(path)
+    with snapshot(path) as (_, handle):
+        return read_delimited(handle, sep=sep, text=text, where=f"the {name} {path}"), str(path)
 
 
 def read_given(

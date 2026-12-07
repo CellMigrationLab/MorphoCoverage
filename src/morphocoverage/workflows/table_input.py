@@ -58,34 +58,11 @@ from ._entry_record import ChangedWhileRead, snapshot
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._scan_parts import groups_with_values
+from ._table_read import MalformedTable, read_delimited, unique_header
 
 FORMATS = {".csv": "csv", ".tsv": "tsv", ".tab": "tsv", ".parquet": "parquet"}
-# The cells read as missing in a CSV or TSV (#659; review bn B2). An identity column (an ID, a
-# group, a selected column) is text: only an empty cell is missing there, so a label "NA",
-# "NaN" or "null" is kept. Every other column has pandas' own default tokens, as the shared
-# reader (``_guided_tables.read_table``) reads it.
-IDENTITY_MISSING = ("",)
-NUMERIC_MISSING = (
-    "",
-    "#N/A",
-    "#N/A N/A",
-    "#NA",
-    "-1.#IND",
-    "-1.#QNAN",
-    "-NaN",
-    "-nan",
-    "1.#IND",
-    "1.#QNAN",
-    "<NA>",
-    "N/A",
-    "NA",
-    "NULL",
-    "NaN",
-    "None",
-    "n/a",
-    "nan",
-    "null",
-)
+# The cells read as missing in a CSV or TSV are those of the one reader every entry route uses
+# (``_table_read``; #659, review bn B2, decision 33): only an empty cell in an identity column.
 SEPARATORS = {"csv": ",", "tsv": "\t"}
 SPREADSHEETS = (".xlsx", ".xlsm", ".xls", ".ods")
 PYARROW_INSTALL = "pip install pyarrow"
@@ -173,6 +150,8 @@ def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> tuple[pd
             return _parsed(handle, fmt, text, f"{path}: the {what}"), digest
     except ChangedWhileRead as error:
         raise unreadable(f"{error}; read it again once it is complete") from error
+    except MalformedTable as error:  # the one reader's refusal names the table
+        raise unreadable(str(error)) from error
     except ImportError as error:  # pyarrow installed but not usable
         raise unreadable(
             f"{path}: the {what} is Parquet, and pyarrow cannot be imported ({error}): "
@@ -184,42 +163,15 @@ def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> tuple[pd
 
 def _parsed(handle: IO[bytes], fmt: str, text: Sequence[str], where: str) -> pd.DataFrame:
     """The table of ``handle``'s bytes; its header checked before pandas reads it (pandas
-    would rename a name given twice)."""
+    would rename a name given twice), a CSV or TSV by the one reader of every route
+    (``read_delimited``: its rows' widths checked too)."""
     if fmt == "parquet":
         import pyarrow.parquet as pq
 
-        _unique_header(pq.read_schema(handle).names, where)
+        unique_header(pq.read_schema(handle).names, where)
         handle.seek(0)
         return pd.read_parquet(handle, engine="pyarrow")
-    sep = SEPARATORS[fmt]
-    first = pd.read_csv(handle, sep=sep, header=None, nrows=1, dtype=str, keep_default_na=False)
-    handle.seek(0)
-    header = [str(name) for name in first.iloc[0]] if len(first) else []
-    _unique_header(header, where)
-    # pandas names a column without a name "Unnamed: <position>"
-    names = [name or f"Unnamed: {i}" for i, name in enumerate(header)]
-    identity = [name for name in names if name in set(text)]
-    missing = {n: list(IDENTITY_MISSING if n in identity else NUMERIC_MISSING) for n in names}
-    table = pd.read_csv(
-        handle,
-        sep=sep,
-        dtype=dict.fromkeys(identity, str),
-        keep_default_na=False,
-        na_values=missing,
-    )
-    if list(map(str, table.columns)) != names:  # fallback: never read under other names
-        raise ValueError(f"its columns were read as {list(table.columns)}, not {names}")
-    return table
-
-
-def _unique_header(names: Sequence[str], where: str) -> None:
-    """Refuse a column name given twice (``coverage_table_unreadable``)."""
-    twice = sorted({n for n in names if list(names).count(n) > 1})
-    if twice:
-        raise unreadable(
-            f"{where} names a column twice: {twice}. Give each column one name; MorphoCoverage "
-            "never chooses between two columns of one name"
-        )
+    return read_delimited(handle, sep=SEPARATORS[fmt], text=text, where=where)
 
 
 def _mapping(given: Mapping[str, object]) -> dict[str, str]:

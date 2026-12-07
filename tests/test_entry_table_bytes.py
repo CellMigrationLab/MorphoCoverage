@@ -22,13 +22,9 @@ from morphocoverage import _brick_settings as brick
 from morphocoverage import described
 from morphocoverage.workflows import _entry_export, _entry_record, entry, table_input
 from morphocoverage.workflows._entry_errors import EntryError
+from morphocoverage.workflows._table_read import IDENTITY_MISSING, NUMERIC_MISSING
 from morphocoverage.workflows.cli import main
-from morphocoverage.workflows.table_input import (
-    IDENTITY_MISSING,
-    NUMERIC_MISSING,
-    check_table,
-    load_table,
-)
+from morphocoverage.workflows.table_input import check_table, load_table
 
 REFUSALS = (EntryError, described.DescriptionRefused)
 
@@ -208,8 +204,8 @@ def test_identity_text_such_as_na_is_kept_and_numeric_tokens_are_missing(tmp_pat
 
 
 def test_the_numeric_missing_tokens_are_pandas_defaults() -> None:
-    """The shared reader (``_guided_tables.read_table``) reads with pandas' defaults; the table
-    entry's numeric columns keep exactly those."""
+    """The one reader of every route (``_table_read``) reads a numeric column with pandas'
+    defaults, listed, not left to the pandas version."""
     from pandas._libs.parsers import STR_NA_VALUES
 
     assert set(NUMERIC_MISSING) == set(STR_NA_VALUES)

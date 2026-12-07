@@ -90,6 +90,8 @@ from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
+from ._entry_record import snapshot
+from ._guided_tables import TEXT_IDENTITY
 from ._live_order import _CheckedSession, _order_check, embedding_columns
 from ._live_text import live_summary
 from ._live_watch import check_watch, done
@@ -103,6 +105,7 @@ from ._manifest import (
     value_kind,
     write_fov,
 )
+from ._table_read import read_delimited
 from .setup import Setup
 
 
@@ -221,12 +224,17 @@ class LiveFolder:
         return typed
 
     def _read(self, path: Path, row: Mapping[str, str]) -> pd.DataFrame:
-        """One object file; the default reader keeps metadata columns as text, like the manifest."""
+        """One object file; the default reader is the one reader of every entry route
+        (``_table_read.read_delimited``, decision 33): the identity columns (``TEXT_IDENTITY``)
+        and the manifest's metadata columns as text, like the manifest, where only an empty
+        cell is missing ("NA" is a name), its header and rows checked."""
         if self.reader is not pd.read_csv:
             return self.reader(path)
         # "001" in the manifest and in the object file stay "001", not 1.
-        text = {k: str for k in row if k != OBJECTS_FILE and k not in self.metadata_dtypes}
-        return pd.read_csv(path, dtype=text)
+        metadata = [k for k in row if k != OBJECTS_FILE]
+        text = [k for k in (*TEXT_IDENTITY, *metadata) if k not in self.metadata_dtypes]
+        with snapshot(path) as (_, handle):
+            return read_delimited(handle, text=text, where=f"the object file {path}")
 
     def poll(self) -> list[LiveUpdate]:
         """Add every field completed since the last poll; one update per field, in order.

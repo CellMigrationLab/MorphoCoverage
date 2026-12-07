@@ -453,6 +453,7 @@ src/morphocoverage/
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
         entry.py           # run_folder: the entry on a feature output or any feature table (Spec ADR 0007 J2, E8, T1-T13): settings, structure checks, output, reuse or refusal, the guided report, the record
+        _table_read.py     # private: the one reader of a CSV or TSV on every entry route (decision 33): header and row widths checked, identity columns as text (only an empty cell missing), other columns with pandas' missing tokens
         table_input.py     # check_table, load_table: a feature table from any brick (CSV, TSV, Parquet; [table] settings: format, fovs, columns, group_cols, select), checked by check_tables (Spec ADR 0007 T2-T9, T11)
         _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts and report notes
         cli.py             # the `morphocoverage` console script: run, check, settings (ADR 0007 J2, R2)
