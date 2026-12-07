@@ -37,8 +37,9 @@ def test_a_refusal_is_one_json_object_on_stderr_and_exit_1(tmp_path, capsys) -> 
     assert refusal["code"] == "ENTRY_SETTING_MISSING"
     assert refusal["subjects"] == ["common.aim", "common.features"]
     assert set(refusal) == {"code", "message", "fix", "subjects"}
+    # Neither a feature output nor a file (Spec ADR 0007 T1, amendment of 5 December 2026).
     assert main(["run", str(tmp_path / "nothing"), *_sets(*SET)]) == 1
-    assert json.loads(capsys.readouterr().err)["code"] == "coverage_export_missing"
+    assert json.loads(capsys.readouterr().err)["code"] == "coverage_input_missing"
 
 
 def test_set_changes_a_settings_file_and_a_malformed_value_is_refused(tmp_path, capsys) -> None:

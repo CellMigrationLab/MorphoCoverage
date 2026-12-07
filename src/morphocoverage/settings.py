@@ -18,7 +18,10 @@ The sections (ADR 0011, migration row 7):
 - ``objective`` and ``rare``: ``ObjectiveConfig`` and its ``RareTarget``
   (``objective_config``), for ``sufficiency_report``, ``run_strategies`` and the live session;
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
-  ``sufficiency_report(..., calibration=...)``.
+  ``sufficiency_report(..., calibration=...)``;
+- ``table``: a feature table given to the entry (``format``, ``fovs``, ``columns``,
+  ``group_cols``, ``select``; Spec ADR 0007 T2-T6, ``workflows.table_input``), refused for a
+  feature output.
 
 Every key of ``objective``, ``rare`` and ``calibration`` is off by default (no ``default`` in
 ``defaults.toml``): ``objective_config`` gives ``ObjectiveConfig``'s own default objective
@@ -50,8 +53,8 @@ from .sufficiency import CalibrationSettings
 
 DEFAULTS_FILE = "defaults.toml"
 COMMON = brick.COMMON
-OBJECTIVE, RARE, CALIBRATION = "objective", "rare", "calibration"
-SECTIONS = (COMMON, OBJECTIVE, RARE, CALIBRATION)
+OBJECTIVE, RARE, CALIBRATION, TABLE = "objective", "rare", "calibration", "table"
+SECTIONS = (COMMON, OBJECTIVE, RARE, CALIBRATION, TABLE)
 CALIBRATION_KEYS = ("fov_counts", "draws", "random_state")
 
 

@@ -1,8 +1,9 @@
 """MorphoCoverage: FOV-aware phenotypic sampling analysis.
 
-``run_folder`` is the entry on a feature output (MorphoBricks-Spec ADR 0007,
-``morphocoverage.workflows.entry``); it is loaded on first use, so ``import morphocoverage``
-stays without the report's plotting libraries.
+``run_folder`` is the entry on a feature output or a feature table (MorphoBricks-Spec ADR 0007,
+``morphocoverage.workflows.entry``); ``check_table`` and ``load_table`` check and load a feature
+table from any brick (``morphocoverage.workflows.table_input``). They are loaded on first use,
+so ``import morphocoverage`` stays without the report's plotting libraries.
 """
 
 from typing import Any
@@ -71,9 +72,11 @@ __all__ = [
     "StrategyResult",
     "ThresholdPolicy",
     "ValidatedInput",
+    "check_table",
     "check_tables",
     "evaluate_acquisition_prefixes",
     "integrity_checks",
+    "load_table",
     "plan_objects_to_average",
     "planes_as_features",
     "redecide",
@@ -84,9 +87,14 @@ __all__ = [
 
 
 def __getattr__(name: str) -> Any:
-    """``run_folder``, imported from ``workflows.entry`` on first use (see the module)."""
+    """``run_folder``, ``check_table`` and ``load_table``, imported on first use (see the
+    module)."""
     if name == "run_folder":
         from .workflows.entry import run_folder
 
         return run_folder
+    if name in ("check_table", "load_table"):
+        from .workflows.entry import check_table, load_table
+
+        return {"check_table": check_table, "load_table": load_table}[name]
     raise AttributeError(f"module 'morphocoverage' has no attribute {name!r}")

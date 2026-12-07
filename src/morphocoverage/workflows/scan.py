@@ -48,8 +48,6 @@ from ..described import DescribedExperiment
 from ..integrity import IntegrityResult
 from ..metadata import (
     CONDITION_COLUMN,
-    CONDITION_ID_COLUMN,
-    MORPHOBRICKS_FOV_CANDIDATES,
     MORPHOBRICKS_SHARED_COLUMNS,
     REPEAT_COLUMN,
     TARGET_COLUMN,
@@ -59,22 +57,21 @@ from ..metadata import (
     sorted_labels,
 )
 from ..sampling_unit.contrast_cells import IMBALANCE, sparse
-from ._described import described_control, described_design, described_setup
+from ._described import described_design, described_setup
+from ._scan_fields import ADDED_FOV_COLUMN, Fields, fields
 from ._scan_names import control_guess, reagent_groups
 from ._scan_parts import (
     declared_controls,
+    described_tables,
     observation_layout,
     planes,
     tagged_tables,
     targets,
-    with_fov_groups,
 )
 from .setup import Setup
 
 T = TypeVar("T")
 
-# The image identifier the scan adds when the tables have none: one image per row.
-ADDED_FOV_COLUMN = "position_id"
 # Columns that describe a row rather than measure it; never offered as features.
 _METADATA = {
     *MORPHOBRICKS_SHARED_COLUMNS,
@@ -249,17 +246,6 @@ def _feature_candidates(objects: pd.DataFrame, taken: set[str]) -> list[str]:
     return found
 
 
-def _fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
-    """The field identifier: ``fov_col``, else the first MorphoBricks candidate with values in
-    the observations (the column that links them to the FOV table)."""
-    if fov_col is not None:
-        return fov_col
-    for name in MORPHOBRICKS_FOV_CANDIDATES:
-        if column_has_values(objects, name):
-            return name
-    return None
-
-
 def _repeat_sets(objects: pd.DataFrame, conditions: list[Any]) -> list[dict[str, Any]]:
     """The biological repeats grouped by the conditions they hold, largest group first."""
     by_repeat = objects.groupby(REPEAT_COLUMN, sort=False)[CONDITION_COLUMN].agg(
@@ -407,6 +393,19 @@ def _quiet(function: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         return function(*args, **kwargs)
 
 
+class Declared(NamedTuple):
+    """What a scan is told (``scan_design``'s keywords), with ``group_cols``: other columns whose
+    each value is analysed apart (a channel), beside the condition and repeat columns found."""
+
+    feature_cols: Sequence[str] | None = None
+    control: Mapping[str, Any] | None = None
+    observation_unit: str | None = None
+    fov_col: str | None = None
+    feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None
+    description: DescribedExperiment | None = None
+    group_cols: Sequence[str] | None = None
+
+
 def scan_design(
     objects: pd.DataFrame,
     fovs: pd.DataFrame | None = None,
@@ -436,17 +435,27 @@ def scan_design(
     target suggestions instead of the names (MC-2). Never raises for bad data: what is wrong is
     in the findings.
     """
+    told = (feature_cols, control, observation_unit, fov_col, feature_tables, description)
+    return scan_declared(objects, fovs, Declared(*told))
+
+
+def scan_declared(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, declared: Declared
+) -> DesignScan:
+    """``scan_design`` with what it is told as one ``Declared``, ``group_cols`` included (the
+    entry on a feature table, Spec ADR 0007 T6)."""
     from . import _scan_rules as rules
+
+    feature_cols, control, observation_unit, fov_col, feature_tables, description = declared[:6]
 
     if not isinstance(objects, pd.DataFrame):
         raise TypeError(f"objects must be a pandas DataFrame, not {type(objects).__name__}")
-    refuse_repeat_alias(objects=objects, fovs=fovs)
-    refuse_repeat_alias(control=control)
-    described = _described(objects, fovs, description)  # False when undescribed
+    refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
+    described = described_tables(objects, fovs, description)  # False when undescribed
     objects = objects.copy()
     control_declared = control is not None
     controls, checked_control, control_value = declared_controls(control)
-    known = _fields(objects, fovs, fov_col)
+    known = fields(objects, fovs, fov_col, declared.group_cols)
     fovs = known.fovs
     features_declared = feature_cols is not None
     taken = {*known.key, *known.groups}
@@ -464,6 +473,7 @@ def scan_design(
         fovs,
         feature_cols=checked,
         fov_col=known.column,
+        group_cols=known.checked,
         observation_unit=observation_unit,
         control=checked_control,
     )
@@ -471,7 +481,7 @@ def scan_design(
     if data_check.ok and checked:
         # On each feature table apart, the union said (owner, 2026-10-06).
         read = rules.copy_tables(features, explainable, others)
-        integrity = _copy_checks(objects, fovs, read, known.column, observation_unit)
+        integrity = _copy_checks(objects, fovs, read, known.column, observation_unit, known.checked)
     observations, named_fovs, unnamed = rules.named_tables(known.observations, fovs)
     # A FOV table that passed the data check lists every field acquired, empty ones included.
     listed = named_fovs if known.given and data_check.ok else None
@@ -496,63 +506,13 @@ def scan_design(
     )
 
 
-class _Fields(NamedTuple):
-    """How the scan identifies the fields: the identifier ``column`` (``added`` when the
-    observations name none), the group columns, the field ``key`` (groups, then the
-    identifier; empty when a declared identifier is missing: each row then counts as one
-    field), the FOV table (``given``, or built from the objects) and the ``observations``
-    the design reads (with the FOV table's group columns attached when it holds them)."""
-
-    column: str
-    added: bool
-    groups: list[str]
-    key: list[str]
-    fovs: pd.DataFrame | None
-    given: bool
-    observations: pd.DataFrame
-
-
-def _described(objects: pd.DataFrame, fovs: Any, description: Any) -> Any:
-    """``False`` for undescribed tables, else the description's control (``None`` without
-    one): tables are described when they carry ``condition_id`` (read where ``named_by_id``
-    reads it), and no condition name is then read as a control (#631)."""
-    table = fovs if isinstance(fovs, pd.DataFrame) else objects
-    return CONDITION_ID_COLUMN in table.columns and described_control(description)
-
-
-def _fields(objects: pd.DataFrame, fovs: pd.DataFrame | None, fov_col: str | None) -> _Fields:
-    """The fields of the tables (#363). Without an identifier in the observations each row is
-    its own image (``ADDED_FOV_COLUMN``, added to ``objects`` in place); a FOV table given is
-    kept even then, never read as "no FOV table": that it cannot be linked is the data
-    check's finding. A declared ``fov_col`` the observations lack stays the identifier the data
-    check names, and the design counts rows. The groups are those of either table."""
-    given = fovs is not None
-    if fov_col is not None and fov_col not in objects.columns:
-        return _Fields(fov_col, True, [], [], fovs, given, objects)
-    found_fov = _fov_column(objects, fov_col)
-    added_fov = found_fov is None
-    if added_fov:
-        found_fov = ADDED_FOV_COLUMN
-        objects[found_fov] = [f"row {i + 1}" for i in range(len(objects))]
-    groups = [
-        c
-        for c in (CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN)
-        if column_has_values(objects, c) or (given and column_has_values(fovs, c))
-    ]
-    observations = objects if added_fov else with_fov_groups(objects, fovs, found_fov, groups)
-    groups = [c for c in groups if c in observations.columns]
-    fov_key = [*groups, found_fov]
-    if not given:
-        fovs = objects[fov_key].drop_duplicates().reset_index(drop=True)
-    return _Fields(found_fov, added_fov, groups, fov_key, fovs, given, observations)
-
-
 def _copy_checks(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     tables: dict[str, Any],
     fov_col: str,
     observation_unit: str | None,
+    group_cols: list[str] | None,
 ) -> IntegrityResult:
     """The copy checks on each feature table apart, their warnings caught."""
     return _quiet(
@@ -561,6 +521,7 @@ def _copy_checks(
         fovs,
         tables=tables,
         fov_col=fov_col,
+        group_cols=group_cols,
         observation_unit=observation_unit,
     )
 
@@ -578,7 +539,7 @@ def _stage_and_order(objects: pd.DataFrame, fovs: pd.DataFrame | None) -> tuple[
 def _settings(
     features: list[str],
     features_declared: bool,
-    known: _Fields,
+    known: Fields,
     observation_unit: str | None,
     control: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
@@ -597,4 +558,13 @@ def _settings(
     }
 
 
-__all__ = ["DesignScan", "Finding", "Question", "reagent_groups", "scan_design"]
+__all__ = [
+    "ADDED_FOV_COLUMN",
+    "Declared",
+    "DesignScan",
+    "Finding",
+    "Question",
+    "reagent_groups",
+    "scan_declared",
+    "scan_design",
+]

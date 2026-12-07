@@ -1,9 +1,13 @@
 """Typing errors of a name (private; ``metadata.canonical_spelling``): ``biological_repat`` for
-``biological_repeat``, ``conditon`` for ``condition``."""
+``biological_repeat``, ``conditon`` for ``condition``; and the settings line that says what a
+near-miss column of a feature table is (``metadata.near_miss_advice``)."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
+
+from ._brick_settings import _toml_key as toml_key
 
 
 def edits(first: str, second: str) -> int:
@@ -32,3 +36,19 @@ def typing_error_of(name: str, targets: Mapping[str, str]) -> str | None:
 
 
 __all__ = ["edits", "typing_error_of"]
+
+
+def table_settings_line(column: str, meant: str, *, coordinate: bool) -> str:
+    """The settings line of a feature table given to the entry (Spec ADR 0007 T4, T6) that says
+    what the near-miss ``column`` of ``meant`` is: a plane, channel or time ``coordinate``
+    analysed apart or selected, else a key mapped with ``[table.columns]``."""
+    if coordinate:
+        return (
+            "For a feature table given to morphocoverage, say what it is in the settings: "
+            f"table.group_cols = [{json.dumps(column)}] (each value apart) or table.select = "
+            f'{{{toml_key(column)} = "<value>"}} (the rows of one value).'
+        )
+    return (
+        "For a feature table given to morphocoverage, map it in the settings: "
+        f"[table.columns] {meant} = {json.dumps(column)}."
+    )

@@ -1,0 +1,82 @@
+"""How the design scan identifies the fields (private; split out of ``workflows.scan``): the field
+identifier, added when the observations name none, the group columns of either table with the
+declared ones, the field key, and the FOV table, given or built from the observations (#363).
+
+Shared-private: used by ``workflows.scan`` (``scan_declared``).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+import pandas as pd
+
+from ..metadata import MORPHOBRICKS_FOV_CANDIDATES, column_has_values
+from ._scan_parts import groups_with_values, with_fov_groups
+
+# The image identifier the scan adds when the tables have none: one image per row.
+ADDED_FOV_COLUMN = "position_id"
+
+
+def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
+    """The field identifier: ``fov_col``, else the first MorphoBricks candidate with values in
+    the observations (the column that links them to the FOV table)."""
+    if fov_col is not None:
+        return fov_col
+    for name in MORPHOBRICKS_FOV_CANDIDATES:
+        if column_has_values(objects, name):
+            return name
+    return None
+
+
+class Fields(NamedTuple):
+    """How the scan identifies the fields: the identifier ``column`` (``added`` when the
+    observations name none), the group columns, the field ``key`` (groups, then the
+    identifier; empty when a declared identifier is missing: each row then counts as one
+    field), the FOV table (``given``, or built from the objects), the ``observations``
+    the design reads (with the FOV table's group columns attached when it holds them) and the
+    group columns the checks are told (``checked``: None, theirs, unless some were declared)."""
+
+    column: str
+    added: bool
+    groups: list[str]
+    key: list[str]
+    fovs: pd.DataFrame | None
+    given: bool
+    observations: pd.DataFrame
+    checked: list[str] | None = None
+
+
+def fields(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    fov_col: str | None,
+    declared: Sequence[str] | None = None,
+) -> Fields:
+    """The fields of the tables (#363). Without an identifier in the observations each row is
+    its own image (``ADDED_FOV_COLUMN``, added to ``objects`` in place); a FOV table given is
+    kept even then, never read as "no FOV table": that it cannot be linked is the data
+    check's finding. A declared ``fov_col`` the observations lack stays the identifier the data
+    check names, and the design counts rows. The groups are those of either table, then the
+    ``declared`` ones (each named to the checks, even one the observations lack)."""
+    given = fovs is not None
+    declared = list(declared or ())
+    if fov_col is not None and fov_col not in objects.columns:
+        return Fields(fov_col, True, [], [], fovs, given, objects, declared or None)
+    found_fov = fov_column(objects, fov_col)
+    added_fov = found_fov is None
+    if added_fov:
+        found_fov = ADDED_FOV_COLUMN
+        objects[found_fov] = [f"row {i + 1}" for i in range(len(objects))]
+    named = list(dict.fromkeys([*groups_with_values(objects, fovs), *declared]))
+    observations = objects if added_fov else with_fov_groups(objects, fovs, found_fov, named)
+    groups = [c for c in named if c in observations.columns]
+    fov_key = [*groups, found_fov]
+    if not given:
+        fovs = objects[fov_key].drop_duplicates().reset_index(drop=True)
+    checked = named if declared else None
+    return Fields(found_fov, added_fov, groups, fov_key, fovs, given, observations, checked)
+
+
+__all__ = ["ADDED_FOV_COLUMN", "Fields", "fields", "fov_column"]

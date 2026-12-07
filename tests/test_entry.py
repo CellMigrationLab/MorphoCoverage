@@ -510,7 +510,8 @@ def test_a_run_folder_in_place_of_a_feature_output_is_refused(tmp_path) -> None:
     run = tmp_path / "experiment_MorphoBricks_Preprocessing"
     run.mkdir()
     (run / "run_manifest.json").write_text("{}", encoding="utf-8")
-    _refused(described.EXPORT_MISSING, run, settings=SETTINGS)
+    # Neither a feature output nor a file (Spec ADR 0007 T1, amendment of 5 December 2026).
+    _refused(described.INPUT_MISSING, run, settings=SETTINGS)
     assert sorted(p.name for p in tmp_path.iterdir()) == [run.name]
 
 

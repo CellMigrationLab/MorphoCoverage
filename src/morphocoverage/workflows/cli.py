@@ -2,14 +2,16 @@
 
 Usage::
 
-    morphocoverage run   FEATURE_OUTPUT [--output DIR] [--settings FILE|OUTPUT]
+    morphocoverage run   INPUT [--output DIR] [--settings FILE|OUTPUT]
                          [--set <section>.<key>=<TOML value> ...]
-    morphocoverage check FEATURE_OUTPUT [same options]
+    morphocoverage check INPUT [same options]
     morphocoverage settings -o FILE [--feature-output FEATURE_OUTPUT]
 
 ``run`` and ``check`` call ``workflows.entry.run_folder`` (``check`` computes and writes
-nothing). ``FEATURE_OUTPUT`` is a feature brick's output (MorphoFeature's run folder with its
-MorphoCoverage export), never a preprocessing run folder. ``--settings`` is a settings file or an
+nothing). ``INPUT`` is a feature brick's output (MorphoFeature's run folder with its
+MorphoCoverage export) or a feature table (one CSV, TSV or Parquet file of observations, read
+with the settings' ``[table]``; ``check`` runs ``check_table`` on it through ``load_table``),
+never a preprocessing run folder. ``--settings`` is a settings file or an
 earlier output (its recorded settings); ``--set`` changes one value on the command line, after the
 file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with
 ``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a ``"<CHOOSE: ...>"``
@@ -47,9 +49,13 @@ def parser() -> argparse.ArgumentParser:
     """The command line's parser (its actions are the flags the declaration test lists)."""
     main = argparse.ArgumentParser(prog=PROGRAM, description=__doc__.split("\n\n")[0])
     commands = main.add_subparsers(dest="command", required=True)
-    for name, text in (("run", "report on a feature output"), ("check", "check only")):
+    for name, text in (("run", "report on a feature output or table"), ("check", "check only")):
         command = commands.add_parser(name, help=text)
-        command.add_argument("feature_output", help="a feature brick's output folder")
+        command.add_argument(
+            "feature_output",
+            metavar="input",
+            help="a feature brick's output folder, or a feature table (.csv, .tsv, .parquet)",
+        )
         command.add_argument("--output", help="the output folder (default: next to the input)")
         command.add_argument("--settings", help="a settings file, or an earlier output")
         command.add_argument(

@@ -157,10 +157,15 @@ display_calls = []
 python = "run_folder"
 cli = "main"
 
+# The command line on both inputs of the one entry (ADR 0014 S3): a feature output, then a feature
+# table (Spec ADR 0007 T1-T13).
 [[routes]]
 name = "cli"
 ships = "script:morphocoverage"
-tests = ["tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files"]
+tests = [
+    "tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files",
+    "tests/test_route_equivalence.py::test_the_command_line_writes_the_python_route_s_files_on_a_feature_table",
+]
 
 # The example notebook is a tutorial of the workflows on two tables (REPORT with its web page,
 # OPTIMISE with the benchmark, LIVE), not run_folder's task on a feature output. Its test executes
@@ -184,6 +189,19 @@ code = "ENTRY_SETTING_INVALID"
 rule = "a setting outside its choices"
 applies_to = ["python", "cli"]
 tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_as_the_python_route"]
+
+# Spec ADR 0007 T11 (amendment of 5 December 2026, accepted 6 December 2026): the entry's input.
+[[refusals]]
+code = "coverage_input_missing"
+rule = "the path is neither a feature output (a folder with coverage/<set>/coverage.json) nor a file"
+applies_to = ["python", "cli"]
+tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_a_feature_table_as_the_python_route"]
+
+[[refusals]]
+code = "coverage_table_unreadable"
+rule = "a feature table that cannot be read: an unknown extension (.xlsx), Parquet without pyarrow, a file that cannot be parsed, a column the settings name that is not there"
+applies_to = ["python", "cli"]
+tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_a_feature_table_as_the_python_route"]
 
 # G9: notebook execution (tools/gates/notebooks.py).
 [notebooks]

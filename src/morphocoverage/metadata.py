@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ._spelling import typing_error_of
+from ._spelling import table_settings_line, typing_error_of
 
 # The canonical IDs of the experiment description, beside the folder labels of the FOV key
 # (MorphoBricks-Spec experiment-v1 section 3.4): repeats pair and conditions are named by them
@@ -379,7 +379,8 @@ def near_miss_advice(column: str, meant: str) -> str:
         return (
             f"Rename it to {meant!r} (the within-field coordinates are read under their "
             "lowercase names only), "
-            "or, if it is not a plane, channel or time coordinate, give it another name."
+            "or, if it is not a plane, channel or time coordinate, give it another name. "
+            + table_settings_line(column, meant, coordinate=True)
         )
     if _PANDAS_COPY.search(column):
         base = _PANDAS_COPY.sub("", column)
@@ -390,7 +391,7 @@ def near_miss_advice(column: str, meant: str) -> str:
         )
     return (
         f"Did you mean {meant!r}? Rename it to {meant!r}, or name it in group_cols/fov_col "
-        "to use it as it is."
+        "to use it as it is. " + table_settings_line(column, meant, coordinate=False)
     )
 
 

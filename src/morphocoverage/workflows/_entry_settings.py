@@ -168,6 +168,27 @@ def given_values(source: str | os.PathLike | Mapping | None) -> tuple[dict, list
     return {f"{s}.{k}": v for s, entries in found.items() for k, v in entries.items()}, []
 
 
+def given_checked(
+    source: str | os.PathLike | Mapping | None, absent: Mapping[str, str] = MappingProxyType({})
+) -> dict[str, object]:
+    """The values ``source`` sets (``given_values``), each checked as ``resolve`` checks a given
+    value (its type and static allowed values), none required; ``ENTRY_SETTING_INVALID`` for
+    every problem, a setting the input does not take (``absent``) included."""
+    given, problems = given_values(source)
+    declared_all = declaration()
+    for key in sorted(given):
+        if key in absent:
+            problems.append(_absent(key, absent[key]))
+            continue
+        declared = declared_all[key]
+        problem = _problem(declared, given[key], allowed_values(declared, lambda _: None))
+        if problem is not None:
+            problems.append(problem)
+    if problems:
+        raise entry_setting_invalid(problems)
+    return given
+
+
 def _scalar(item: object, kind: str) -> bool:
     """Whether ``item`` is of the scalar type ``kind``."""
     if kind == "string":
@@ -235,18 +256,25 @@ def _filled(
     return None
 
 
+def _absent(key: str, reason: str) -> InvalidSetting:
+    """A setting this input does not take, given: refused, never ignored."""
+    return InvalidSetting(key, reason, "Remove the line.")
+
+
 def resolve(
     given: Mapping[str, object],
     problems: list[InvalidSetting],
     allowed_of: Allowed,
     recorded: Mapping[str, object] | None = None,
+    absent: Mapping[str, str] = MappingProxyType({}),
 ) -> EntrySettings:
     """The entry's settings from the ``given`` values (``given_values``), an earlier output's
-    ``recorded`` ones and the feature output (``allowed_of``); ``ENTRY_SETTING_INVALID`` for
-    every problem of a given value, else ``ENTRY_SETTING_MISSING`` for every required setting
-    nothing gives."""
-    declared_all = declaration()
+    ``recorded`` ones and the input (``allowed_of``); ``ENTRY_SETTING_INVALID`` for every
+    problem of a given value, a setting the input does not take (``absent``: key -> why)
+    included, else ``ENTRY_SETTING_MISSING`` for every required setting nothing gives."""
+    declared_all = {k: d for k, d in declaration().items() if k not in absent}
     problems = list(problems)
+    problems += [_absent(key, absent[key]) for key in sorted(absent) if key in given]
     values: dict[str, object] = {}
     sources: dict[str, str] = {}
     for key, declared in declared_all.items():
@@ -279,13 +307,16 @@ def _shown(declared: Declared, allowed_of: Allowed) -> tuple[str, ...]:
     return () if allowed is None else tuple(str(v) for v in allowed)
 
 
-def template(allowed_of: Allowed) -> str:
-    """The settings file to fill for a feature output (see the module); TOML that
-    ``load_settings`` reads, and ``resolve`` refuses a placeholder left in it."""
+def template(allowed_of: Allowed, absent: Mapping[str, str] = MappingProxyType({})) -> str:
+    """The settings file to fill for a feature output (see the module), without the settings
+    it does not take (``absent``); TOML that ``load_settings`` reads, and ``resolve`` refuses a
+    placeholder left in it."""
     sections: dict[str, dict[str, object]] = {}
     later: list[str] = []
     optional: list[str] = []
     for key, declared in declaration().items():
+        if key in absent:
+            continue
         section, name = key.split(".", 1)
         allowed = allowed_values(declared, allowed_of)
         if declared.has_default:

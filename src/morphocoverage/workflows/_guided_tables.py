@@ -68,17 +68,22 @@ def text_identity(fields: MutableMapping[str, Any]) -> tuple[str, ...]:
 
 
 def read_table(
-    source: Any, name: str = "feature table", text: Sequence[str] = TEXT_IDENTITY
+    source: Any,
+    name: str = "feature table",
+    text: Sequence[str] = TEXT_IDENTITY,
+    *,
+    sep: str = ",",
 ) -> tuple[pd.DataFrame, str | None]:
     """A table given as a DataFrame or a CSV path, and its path; ``name`` says which table
     a missing file was meant to be. A CSV's ``text`` columns are read as text (#659); a
-    DataFrame is taken as it is."""
+    DataFrame is taken as it is. ``sep`` is the delimiter, given, never sniffed (``"\t"``
+    for a TSV)."""
     if isinstance(source, pd.DataFrame):
         return source, None
     path = Path(str(source)).expanduser()
     if not path.exists():
         raise FileNotFoundError(f"the {name} {str(path)!r} does not exist")
-    return pd.read_csv(path, dtype=dict.fromkeys(text, str)), str(path)
+    return pd.read_csv(path, sep=sep, dtype=dict.fromkeys(text, str)), str(path)
 
 
 def read_given(

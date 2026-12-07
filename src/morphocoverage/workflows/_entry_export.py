@@ -18,8 +18,10 @@ of its values is read; a changed byte or a digest the manifest does not hold is
 
 The structure checks, each a ``DescriptionRefused`` with its code, before anything is computed:
 
-- no ``coverage/<object set>/coverage.json`` at the path (a preprocessing run folder given in
-  its place included), or a table ``coverage.json`` names that is not there: ``EXPORT_MISSING``;
+- no ``coverage/<object set>/coverage.json`` at the path, or a table ``coverage.json`` names
+  that is not there: ``EXPORT_MISSING`` (the entry refuses a path that is neither a feature
+  output nor a file before, ``coverage_input_missing``, ``_entry_input``; ``open_feature_output``
+  refuses it for ``morphocoverage settings --feature-output``);
 - no readable ``run_manifest.json`` with ``files``, or a file read whose digest it does not
   record or records otherwise: ``EXPORT_MALFORMED`` (above);
 - ``coverage.json`` as ``described.read_coverage`` reads it: another schema version, an
@@ -104,14 +106,18 @@ def _entry_identity(path: Path) -> str | None:
     return identity if isinstance(identity, str) else None
 
 
+def exported_sets(path: Path) -> tuple[str, ...]:
+    """The object sets with a ``coverage/<object set>/coverage.json`` at ``path`` (none: it is
+    no feature output)."""
+    folder = path / COVERAGE_DIR
+    if not folder.is_dir():
+        return ()
+    return tuple(sorted(d.name for d in folder.iterdir() if (d / COVERAGE_FILE).is_file()))
+
+
 def open_feature_output(path: Path) -> FeatureOutput:
     """The feature output at ``path``, or ``EXPORT_MISSING`` when it holds no export."""
-    folder = path / COVERAGE_DIR
-    sets = (
-        tuple(sorted(d.name for d in folder.iterdir() if (d / COVERAGE_FILE).is_file()))
-        if folder.is_dir()
-        else ()
-    )
+    sets = exported_sets(path)
     if not sets:
         raise _refused(
             EXPORT_MISSING,

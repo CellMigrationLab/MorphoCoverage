@@ -169,5 +169,35 @@
     "type": "integer",
     "required": "never",
     "affects_values": true
+  },
+  "table.format": {
+    "type": "string",
+    "allowed": [
+      "csv",
+      "tsv",
+      "parquet"
+    ],
+    "required": "never",
+    "affects_values": true
+  },
+  "table.fovs": {
+    "type": "string",
+    "required": "never",
+    "affects_values": true
+  },
+  "table.columns": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "table.group_cols": {
+    "type": "list[string]",
+    "required": "never",
+    "affects_values": true
+  },
+  "table.select": {
+    "type": "table",
+    "required": "never",
+    "affects_values": true
   }
 }

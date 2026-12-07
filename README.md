@@ -54,6 +54,48 @@ morphocoverage run run__morphofeature --settings run__morphofeature__morphocover
 
 `--feature-output` also has the name every brick gives its input, `--run-folder`; give one of them, not both. From Python: `morphocoverage.run_folder("run__morphofeature", settings="settings.toml")`. The settings file is MorphoBricks-Spec ADR 0011's (`morphocoverage.settings`: `load_settings`, `update_settings`, `save_settings`): `[common]` holds the object set and the guided session's answers (`aim`, `features`, `readout`, the controls, ...), `[objective]`, `[rare]` and `[calibration]`, off unless given, hold the objective a stop must cover (by default the one the declared targets make), the rare target (in place of the preset that `rare_label` makes) and the calibration of the next-field prediction; the entry records each one given and its output depends on it, and the library builds `ObjectiveConfig` and `CalibrationSettings` from them. A refusal is one JSON object on stderr with its `code` (exit status 1).
 
+## Run on a feature table from any brick
+
+`morphocoverage run` and `morphocoverage check` also take a feature table: one file with a row per observation (a cell, a patch, an image), written by fiberfeatures, MorphoObjects, CellProfiler or any other tool (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026). What the path is decides: a folder holding `coverage/<object set>/coverage.json` is a feature output, a file is a feature table, and anything else is refused (`coverage_input_missing`). The table needs the columns of the [data format](docs/common/data_format.md): a field identifier (`position_id`, `image_file` or `fov_id`), `condition`, `biological_repeat`, `repeat_group` when repeats are compared, and the feature columns you name. MorphoCoverage reads CSV (`.csv`), TSV (`.tsv`, `.tab`) and Parquet (`.parquet`, which needs `pip install pyarrow`), by the extension or `table.format`; it never guesses a format, and an Excel file is refused: save the sheet as CSV.
+
+A fiberfeatures table has one row per image (or cell) and channel. Say which channel to analyse, and give the FOV table fiberfeatures writes beside it, so that fields in which nothing was measured still count:
+
+```toml
+[common]
+aim = "population"
+features = ["nematic_order", "linearity_mean", "entropy_mean"]
+readout = "nematic_order"
+observation_unit = "cell"
+control = {condition = "ctrl"}
+
+[table]
+fovs = "fovs.csv"                     # next to features.csv
+select = {channel = "collagen"}       # the rows of one channel
+```
+
+```bash
+morphocoverage check features.csv --settings settings.toml   # every problem, nothing written
+morphocoverage run features.csv --settings settings.toml     # writes features__morphocoverage/
+```
+
+For a table whose channel names are its only channel column, `table.group_cols = ["channel"]` analyses each channel apart instead (fiberfeatures also writes the channel index `c`, which the data format's plane rule reads, so select one channel there). A column that splits a field into several rows (a channel, a plane, a time point) is never ignored: until the settings say what it is, the table is refused, and the fix names both lines.
+
+A table from another tool whose columns carry other names is mapped, never guessed. Each line is `data-format name = "column in your table"`; the columns are renamed before the check, and the mapping is recorded:
+
+```toml
+[table.columns]
+condition = "Treatment"
+biological_repeat = "Replicate"
+repeat_group = "Pair"
+image_file = "ImageNumber"
+```
+
+A column that looks like a key and is not mapped (`Biological Replicate`, `Condition`) is refused, and the fix gives the `[table.columns]` line to add.
+
+Without `table.fovs`, the FOV table is rebuilt from the observations: fields with no observation are then missing, so the effort is undercounted and every sampling answer is optimistic. The report says so first, and the record holds `fovs_from_observations = true`. A named feature column with no value in any row is dropped and listed in the record and the report; a column with some values keeps them all, missing ones included (nothing is imputed). The control is `common.control`; without one, the comparisons say "not applicable: no control is declared". The output is `<table stem>__morphocoverage` next to the table, with the same report, settings and run record as for a feature output; its identity is the SHA-256 of each file read with the settings, so a moved table is reused and a changed one is refused. `common.object_set` is refused with a table (a table is one object set), and `[table]` with a feature output.
+
+From Python, `morphocoverage.check_table("features.csv", "settings.toml")` returns every problem with its fix (a `DataCheck`), and `morphocoverage.load_table(...)` returns the tables, ready for `report` and the other workflows (a `LoadedTable`: the observation and FOV tables, the feature columns, the SHA-256 of each file, and what was mapped, selected and dropped), or refuses them with every problem (`coverage_tables_refused`). A file that cannot be read is `coverage_table_unreadable`. Both apply the rules of `check_tables` and add none.
+
 ## Project boundary
 
 MorphoCoverage consumes numeric phenotype feature tables together with FOV identity and optional grouping metadata. A feature row is a generic **observation**: it may be a cell, nucleus, patch, slice-level measurement, FOV summary, embedding, or another declared unit.

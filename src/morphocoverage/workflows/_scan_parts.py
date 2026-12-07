@@ -3,7 +3,8 @@ declared, the feature tables by tag, the planes per field, the targets' reagents
 observations per condition and repeat, and the FOV table's group columns attached to lean
 observation tables.
 
-Shared-private: used by ``workflows.scan`` (``scan_design`` and its ``_design``).
+Shared-private: used by ``workflows.scan`` (``scan_design`` and its ``_design``); also
+whether the tables are described (``described_tables``).
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ import pandas as pd
 
 from ..metadata import (
     CONDITION_COLUMN,
+    CONDITION_ID_COLUMN,
+    MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
     TARGET_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
@@ -22,6 +25,25 @@ from ..metadata import (
     sorted_labels,
 )
 from ..schema import _attach_fov_metadata
+from ._described import described_control
+
+
+def groups_with_values(objects: pd.DataFrame, fovs: pd.DataFrame | None) -> list[str]:
+    """The MorphoBricks group columns that hold a value in either table, in their order."""
+    return [
+        column
+        for column in MORPHOBRICKS_GROUP_COLUMNS
+        if column_has_values(objects, column)
+        or (fovs is not None and column_has_values(fovs, column))
+    ]
+
+
+def described_tables(objects: pd.DataFrame, fovs: Any, description: Any) -> Any:
+    """``False`` for undescribed tables, else the description's control (``None`` without
+    one): tables are described when they carry ``condition_id`` (read where ``named_by_id``
+    reads it), and no condition name is then read as a control (#631)."""
+    table = fovs if isinstance(fovs, pd.DataFrame) else objects
+    return CONDITION_ID_COLUMN in table.columns and described_control(description)
 
 
 def declared_controls(control: Mapping[str, Any] | None) -> tuple[list[Any], Any, Any]:
