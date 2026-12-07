@@ -97,7 +97,8 @@ Targets v0.3.0.
   weighted by each side's `n - 1`, as every other Cohen's d of the package does. A feature
   whose pooled SD is zero up to rounding is dropped, as an exact zero was before. Values change
   when the labelled and unlabelled counts differ and so do their variances, which is the usual
-  case for a rare label. With equal counts the value is unchanged, except that a feature whose
+  case for a rare label. With equal counts the two formulas are mathematically equal (the
+  values agree up to floating-point rounding, not bit for bit), except that a feature whose
   spread is tiny but not zero (at most `RELATIVE_TOLERANCE` of its mean absolute value) is now
   dropped as zero spread instead of giving a very large d.
 - **The three |d| randomization tests share one rule for zero spread, ties and the p**
