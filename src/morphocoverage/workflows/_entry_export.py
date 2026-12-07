@@ -123,8 +123,9 @@ def open_feature_output(path: Path) -> FeatureOutput:
             EXPORT_MISSING,
             f"{path} is not a feature output: it holds no {COVERAGE_DIR}/<object set>/"
             f"{COVERAGE_FILE}. Give the output of a feature brick (MorphoFeature's run folder "
-            "with its MorphoCoverage export), not a preprocessing run folder or a table; "
-            "MorphoCoverage reads feature tables only",
+            "with its MorphoCoverage export), not a preprocessing run folder. A feature table "
+            "needs no --feature-output: morphocoverage settings -o FILE writes every setting, "
+            "[table] included",
         )
     return FeatureOutput(path, sets, _entry_identity(path), _manifest_digests(path))
 

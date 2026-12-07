@@ -44,7 +44,9 @@ The steps; every refusal comes before anything is computed or written:
    answers) into a staging folder beside the output, with ``settings_used.toml`` and, last,
    ``morphobricks_entry.json``; then one exclusive rename publishes it (``_entry_publish``).
 
-``check=True`` stops after step 4. Results of two acquisitions are never assembled: one entry
+``check=True`` stops after step 4; on a feature table it is ``check_table`` (T8): steps 1
+and 3's reading of the table and its data check, the output's place, and no other setting
+asked for (``_check_table``). Results of two acquisitions are never assembled: one entry
 run reads one exported set or one table, and every result records its acquisition
 (``_acquisition``).
 """
@@ -103,6 +105,7 @@ BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
 SCAN_FILE = "scan.txt"
+# The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [common] give (the others are facts of the tables).
 ANSWER_SETTINGS = (
@@ -178,7 +181,8 @@ def resolve_settings(
     chosen = given.get(key, (recorded or {}).get(key))
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
-    return resolve(given, problems, _allowed_of(output, chosen), recorded, OUTPUT_ABSENT)
+    allowed = _allowed_of(output, chosen)
+    return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
 def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet) -> Answers:
@@ -336,9 +340,13 @@ def run_folder(
     TSV or Parquet, read with the settings' ``[table]``; ``load_table``). ``output`` is where the
     output goes, by default ``<parent>/<feature output name>__morphocoverage`` (a table's
     ``<table stem>__morphocoverage``). ``check=True`` makes every check and refusal and computes
-    and writes nothing. ``settings`` is a settings file (TOML, or JSON by suffix), an ADR 0011
-    mapping (``{"common": {...}}``) or an earlier entry output, whose recorded settings are
-    taken again.
+    and writes nothing; on a feature table it is ``check_table``'s check (T8), which needs the
+    ``[table]`` settings and the ``[common]`` ones the check reads (the features, the readout,
+    the observation unit, the control) and no other, and returns its ``DataCheck`` in the
+    result's ``check``, every problem with its fix, never raising for bad data (the output's
+    place is checked too; no record is planned). ``settings`` is a settings file (TOML, or
+    JSON by suffix), an ADR 0011 mapping (``{"common": {...}}``) or an earlier entry output,
+    whose recorded settings are taken again.
 
     Returns the ``EntryResult``: the output, whether it was reused, and its record. Raises
     ``DescriptionRefused`` (the input's structure, its codes: ``coverage_input_missing``,
@@ -347,6 +355,8 @@ def run_folder(
     anything is written.
     """
     source = open_input(Path(feature_output))
+    if check and isinstance(source, FeatureTable):
+        return _check_table(source, output, settings)
     values = resolve_settings(source, settings)
     prepared = prepare(source, values)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
@@ -358,6 +368,24 @@ def run_folder(
     if check:
         return EntryResult(target, False, planned)
     return _compute(prepared, target)
+
+
+def _check_table(
+    table: FeatureTable,
+    output: str | os.PathLike | None,
+    settings: str | os.PathLike | Mapping | None,
+) -> EntryResult:
+    """The check of a feature table (T8): ``check_table`` with the settings given (an earlier
+    output's recorded ones), then the output's place; no other setting is asked for."""
+    given, recorded = _given(settings)
+    if recorded is not None:  # an earlier output: its recorded settings, as sections
+        given = {}
+        for key, value in recorded.items():
+            section, name = key.split(".", 1)
+            given.setdefault(section, {})[name] = value
+    found = check_table(table.path, given)
+    target = default_output(table.path, BRICK_ID) if output is None else Path(output)
+    return EntryResult(check_output_place(target, table.path), False, {}, found)
 
 
 def _write_report(prepared: Prepared, folder: Path) -> None:
@@ -374,7 +402,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         text = "\n\n".join([*notes, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
-    html_report(result, scan.objects, scan.fovs, folder, attach=attach)
+    html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
 
 
 def _compute(prepared: Prepared, target: Path) -> EntryResult:

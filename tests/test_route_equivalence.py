@@ -31,6 +31,7 @@ from equivalence import (
 from morphocoverage import _brick_settings as brick
 from morphocoverage.workflows import entry
 from morphocoverage.workflows.cli import main
+from morphocoverage.workflows.table_input import check_table
 
 SETTINGS = {"common": {"aim": "population", "features": ["x"], "readout": "x"}}
 SET = ['common.aim="population"', 'common.features=["x"]', 'common.readout="x"']
@@ -44,12 +45,13 @@ REFUSED = {
 }
 
 
-# The lower-case codes of a feature table (T11) and how each is reached: the table's change and
-# the settings' change.
+# The lower-case codes of a feature table (T11) and how each is reached: the table's change, the
+# settings' change and the command. A table that fails its data check is refused by run; its check
+# returns the DataCheck (T8, #674; test_the_command_line_prints_the_python_route_s_check).
 TABLE_REFUSED = {
-    "coverage_input_missing": ("missing", {}),
-    "coverage_table_unreadable": ("xlsx", {}),
-    "coverage_tables_refused": ("", {"select": None}),
+    "coverage_input_missing": ("missing", {}, "check"),
+    "coverage_table_unreadable": ("xlsx", {}, "check"),
+    "coverage_tables_refused": ("", {"select": None}, "run"),
 }
 
 
@@ -144,7 +146,7 @@ def _code_on_stderr(argv: list[str]) -> Refusal | int:
 
 @pytest.mark.parametrize("code", TABLE_REFUSED)
 def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, code) -> None:
-    change, table_change = TABLE_REFUSED[code]
+    change, table_change, command = TABLE_REFUSED[code]
     table = fiber_table(tmp_path / "table")
     if change == "missing":
         table = table.with_name("nothing.csv")
@@ -155,9 +157,33 @@ def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, 
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     assert_same_refusal(
         {
-            "run_folder": lambda: entry.run_folder(table, settings=settings, check=True),
-            "cli": lambda: _code_on_stderr(["check", str(table), "--settings", str(path)]),
+            "run_folder": lambda: entry.run_folder(
+                table, settings=settings, check=command == "check"
+            ),
+            "cli": lambda: _code_on_stderr([command, str(table), "--settings", str(path)]),
         },
         code=code,
     )
+    assert not list((tmp_path / "table").glob("*__morphocoverage"))
+
+
+@pytest.mark.parametrize("select", [True, False])
+def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> None:
+    """``morphocoverage check <table>`` prints the ``DataCheck`` that ``run_folder(check=True)``
+    returns, which is ``check_table``'s, with the [table] settings and the common keys the check
+    reads only (T8, #674); a table that fails it (the channel not selected) included."""
+    table = fiber_table(tmp_path / "table")
+    section = TABLE_SETTINGS["table"] if select else {"fovs": "fovs.csv"}
+    settings = {"common": {"features": TABLE_SETTINGS["common"]["features"]}, "table": section}
+    path = brick.save_settings(settings, tmp_path / "settings.toml")
+    python = entry.run_folder(table, settings=settings, check=True).check
+    assert python == check_table(table, settings) and python.ok is select
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        status = main(["check", str(table), "--settings", str(path)])
+    assert status == (0 if select else 1)
+    printed = json.loads(out.getvalue())["check"]
+    assert printed["summary"] == python.summary(detail="full")
+    assert printed["ok"] is python.ok
+    assert [p["title"] for p in printed["problems"]] == [p.title for p in python.problems]
     assert not list((tmp_path / "table").glob("*__morphocoverage"))

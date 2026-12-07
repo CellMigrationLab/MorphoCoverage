@@ -10,10 +10,11 @@ Usage::
 ``run`` and ``check`` call ``workflows.entry.run_folder`` (``check`` computes and writes
 nothing). ``INPUT`` is a feature brick's output (MorphoFeature's run folder with its
 MorphoCoverage export) or a feature table (one CSV, TSV or Parquet file of observations, read
-with the settings' ``[table]``; ``check`` runs ``check_table`` on it through ``load_table``),
-never a preprocessing run folder. ``--settings`` is a settings file or an
-earlier output (its recorded settings); ``--set`` changes one value on the command line, after the
-file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with
+with the settings' ``[table]``), never a preprocessing run folder. ``check`` on a feature table
+is ``check_table`` (Spec ADR 0007 T8): it needs the ``[table]`` settings and the ``[common]``
+ones the check reads, no other, and prints its ``DataCheck``. ``--settings`` is a settings
+file or an earlier output (its recorded settings); ``--set`` changes one value on the command
+line, after the file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with
 ``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a ``"<CHOOSE: ...>"``
 placeholder for each required setting. ``--run-folder``, the name of the one contract in every
 brick, is accepted as its other name (owner decision of 2 December 2026, B7 Q5); giving both is
@@ -21,7 +22,11 @@ refused (``ENTRY_SETTING_INVALID``).
 
 Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
 ``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
-``fix``, ``subjects``). The guided session keeps its own command,
+``fix``, ``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output``
+and ``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where`` and
+``fix``, and the ``summary`` in full), and exits ``0`` when the table can be analysed; when the
+check finds an error, it also refuses as ``run`` would (``coverage_tables_refused`` on stderr,
+with the same summary) and exits ``1``. The guided session keeps its own command,
 ``python -m morphocoverage.workflows``.
 """
 
@@ -32,13 +37,14 @@ import json
 import sys
 import tomllib
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from .._condition_ids import PairingRefused
-from .._described_shape import DescriptionRefused
+from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
-from ._entry_record import canonical_json
+from ._entry_record import EntryResult, canonical_json
 from .entry import run_folder, write_settings
 
 PROGRAM = "morphocoverage"
@@ -147,6 +153,26 @@ def _refusal(error: Exception) -> str:
     return canonical_json({"code": code, "message": str(error), "fix": "", "subjects": []})
 
 
+def _checked(result: EntryResult, path: str) -> dict[str, Any]:
+    """The JSON object of a feature table's check (T8); refused as ``run`` refuses it when the
+    check finds an error, after the check is printed."""
+    check = result.check
+    found = {
+        "output": str(result.output),
+        "check": {
+            "ok": check.ok,
+            "understood": list(check.understood),
+            "problems": [asdict(problem) for problem in check.problems],
+            "summary": check.summary(detail="full"),
+        },
+    }
+    if not check.ok:
+        print(json.dumps(found, sort_keys=True))
+        message = f"{Path(path).resolve()}: {check.summary(detail='full')}"
+        raise DescriptionRefused(TABLES_REFUSED, message)
+    return found
+
+
 def _run(arguments: argparse.Namespace) -> dict[str, Any]:
     """Run the command; the JSON object written on stdout."""
     if arguments.command == "settings":
@@ -158,6 +184,8 @@ def _run(arguments: argparse.Namespace) -> dict[str, Any]:
         check=arguments.command == "check",
         settings=_settings(arguments),
     )
+    if result.check is not None:
+        return _checked(result, arguments.feature_output)
     return {
         "output": str(result.output),
         "reused": result.reused,

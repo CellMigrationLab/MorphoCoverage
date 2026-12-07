@@ -84,3 +84,13 @@ def test_the_help_names_feature_output_first(capsys) -> None:
         main(["settings", "--help"])
     shown = capsys.readouterr().out
     assert shown.index("--feature-output") < shown.index("--run-folder")
+
+
+def test_settings_for_a_folder_without_an_export_names_the_table_route(tmp_path, capsys) -> None:
+    folder = tmp_path / "experiment"
+    folder.mkdir()
+    assert main(["settings", "-o", str(tmp_path / "s.toml"), "--feature-output", str(folder)]) == 1
+    refusal = json.loads(capsys.readouterr().err)
+    assert refusal["code"] == "coverage_export_missing"
+    assert "feature tables only" not in refusal["message"]
+    assert "morphocoverage settings -o FILE writes every setting" in refusal["message"]
