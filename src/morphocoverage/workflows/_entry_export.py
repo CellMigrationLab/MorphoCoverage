@@ -18,8 +18,10 @@ of its values is read; a changed byte or a digest the manifest does not hold is
 
 The structure checks, each a ``DescriptionRefused`` with its code, before anything is computed:
 
-- no ``coverage/<object set>/coverage.json`` at the path (a preprocessing run folder given in
-  its place included), or a table ``coverage.json`` names that is not there: ``EXPORT_MISSING``;
+- no ``coverage/<object set>/coverage.json`` at the path, or a table ``coverage.json`` names
+  that is not there: ``EXPORT_MISSING`` (the entry refuses a path that is neither a feature
+  output nor a file before, ``coverage_input_missing``, ``_entry_input``; ``open_feature_output``
+  refuses it for ``morphocoverage settings --feature-output``);
 - no readable ``run_manifest.json`` with ``files``, or a file read whose digest it does not
   record or records otherwise: ``EXPORT_MALFORMED`` (above);
 - ``coverage.json`` as ``described.read_coverage`` reads it: another schema version, an

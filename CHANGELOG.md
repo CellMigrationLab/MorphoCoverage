@@ -58,11 +58,15 @@ Targets v0.3.0.
 
 ### Changed
 
-- **A path that is neither a feature output nor a file** (a preprocessing run folder, a path
-  that is not there) is now `coverage_input_missing` (Spec ADR 0007 T1), no longer
-  `coverage_export_missing`, which stays for an export whose table or object set is missing.
-  The feature output route, its verification against `run_manifest.json` and its other codes
-  are unchanged.
+- **Breaking change to a public refusal code: a path that is neither a feature output nor a
+  file** (a preprocessing run folder, a folder without an export, a path that is not there) is
+  now `coverage_input_missing` (Spec ADR 0007 T1, T11), no longer `coverage_export_missing`.
+  Code that matches `coverage_export_missing` (or `described.EXPORT_MISSING`) to detect a
+  wrong path given to `run_folder` or `morphocoverage run|check` must match
+  `coverage_input_missing` (`described.INPUT_MISSING`) instead. `coverage_export_missing` stays
+  for an export whose table or object set is missing, and for `morphocoverage settings
+  --feature-output` on a folder without an export. The feature output route, its verification
+  against `run_manifest.json` and its other codes are unchanged.
 
 - **The label check's separating features are `statistics.cohen_d`.** The Cohen's d of each
   feature, labelled cells against the others (`workflows._label_control`), divided by the
