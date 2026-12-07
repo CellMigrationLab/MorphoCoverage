@@ -94,7 +94,13 @@ from ._entry_record import (
     reuse_or_refuse,
     write_entry_record,
 )
-from ._entry_settings import EntrySettings, given_values, resolve, template
+from ._entry_settings import (
+    EntrySettings,
+    given_values,
+    recorded_problems,
+    resolve,
+    template,
+)
 from ._guided_tables import entries, tagged
 from .guided import ANSWERS_FILE, Answers, save_answers, table_checksum
 from .scan import Declared, DesignScan, scan_declared, scan_design
@@ -378,6 +384,9 @@ def _check_table(
     """The check of a feature table (T8): ``check_table`` with the settings given (an earlier
     output's recorded ones), then the output's place; no other setting is asked for."""
     given, recorded = _given(settings)
+    problems = recorded_problems(recorded, TABLE_ABSENT_SETTINGS)
+    if problems:  # as run refuses them (resolve), owner decision 18 of 7 December 2026
+        raise entry_setting_invalid(problems)
     if recorded is not None:  # an earlier output: its recorded settings, as sections
         given = {}
         for key, value in recorded.items():

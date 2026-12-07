@@ -614,6 +614,63 @@ def test_the_check_of_a_table_takes_an_earlier_outputs_settings(ran) -> None:
     assert result.check == check_table(table, TABLE_SETTINGS)
 
 
+# --- L27 (owner decision 18 of 7 December 2026): an earlier output of the other input kind ----
+
+
+def test_a_table_outputs_settings_replayed_on_a_feature_output_are_refused_by_check_and_run(
+    ran, tmp_path
+) -> None:
+    """The earlier output read a table: its [table] keys are named, never dropped."""
+    _, output = ran
+    source = feature_output(tmp_path)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, source, settings=output, check=check
+        )
+        # its features and unit are not this export's either: refused as given ones would be
+        assert {"table.fovs", "table.select"} <= set(error.subjects)
+        assert "delete table.fovs, table.select there" in str(error)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+
+
+def _replayed(monkeypatch, recorded: dict) -> None:
+    """An earlier output whose record holds ``recorded`` (``entry._given``'s second part)."""
+    monkeypatch.setattr(entry, "_given", lambda settings: (None, dict(recorded)))
+
+
+def test_a_feature_outputs_settings_replayed_on_a_table_are_refused_by_check_and_run(
+    tmp_path, monkeypatch
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in {**COMMON, "object_set": "Cells", "n_jobs": 1}.items()}
+    _replayed(monkeypatch, recorded)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == ("common.object_set",)
+        assert "delete common.object_set there" in str(error)
+    _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("common.features", "nematic_order"), ("common.aim", "anything"), ("common.unknown", 1)],
+)
+def test_recorded_settings_are_checked_as_given_ones_by_check_and_run(
+    tmp_path, monkeypatch, key, value
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in COMMON.items()}
+    recorded |= {f"table.{k}": v for k, v in TABLE_SETTINGS["table"].items()}
+    _replayed(monkeypatch, {**recorded, key: value})
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == (key,) and "recorded by the earlier output" in str(error)
+
+
 def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path) -> None:
     table = fiber_table(tmp_path / "t")
     wrong = {**CHECK_SETTINGS, "common": {**CHECK_SETTINGS["common"], "features": "x"}}
