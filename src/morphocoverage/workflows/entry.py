@@ -46,9 +46,10 @@ The steps; every refusal comes before anything is computed or written:
 
 ``check=True`` stops after step 4; on a feature table it is ``check_table`` (T8): steps 1
 and 3's reading of the table and its data check, the output's place, and no other setting
-asked for (``_check_table``). Results of two acquisitions are never assembled: one entry
-run reads one exported set or one table, and every result records its acquisition
-(``_acquisition``).
+asked for (``_check_table``): a data check, not a full preflight (``run`` may still refuse
+the other settings, an empty readout or an existing output). Results of two acquisitions
+are never assembled: one entry run reads one exported set or one table, and every result
+records its acquisition (``_acquisition``).
 """
 
 from __future__ import annotations
@@ -309,7 +310,15 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
         fix = "Choose a readout among the feature columns with values."
         raise entry_setting_invalid([InvalidSetting("common.readout", reason, fix)])
     answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
-    told = Declared(observation_unit=answers.observation_unit, group_cols=loaded.group_cols)
+    # The scan is told what the analysis uses (review bn FILE): the declared control (none
+    # when common.control is not given, so a control named like one is only suggested) and
+    # the feature columns kept, never other columns read as candidates.
+    told = Declared(
+        feature_cols=list(answers.features),
+        control=answers.control,
+        observation_unit=answers.observation_unit,
+        group_cols=loaded.group_cols,
+    )
     # A rebuilt FOV table is no acquisition's (T5): the scan is given none, as the library is,
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
@@ -346,7 +355,9 @@ def run_folder(
     TSV or Parquet, read with the settings' ``[table]``; ``load_table``). ``output`` is where the
     output goes, by default ``<parent>/<feature output name>__morphocoverage`` (a table's
     ``<table stem>__morphocoverage``). ``check=True`` makes every check and refusal and computes
-    and writes nothing; on a feature table it is ``check_table``'s check (T8), which needs the
+    and writes nothing; on a feature table it is ``check_table``'s data check (T8), not a full
+    preflight (a passing data check does not mean ``run`` will accept the other settings, the
+    readout or an existing output), which needs the
     ``[table]`` settings and the ``[common]`` ones the check reads (the features, the readout,
     the observation unit, the control) and no other, and returns its ``DataCheck`` in the
     result's ``check``, every problem with its fix, never raising for bad data (the output's

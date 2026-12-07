@@ -74,11 +74,11 @@ select = {channel = "collagen"}       # the rows of one channel
 ```
 
 ```bash
-morphocoverage check features.csv --settings settings.toml   # every problem, nothing written
+morphocoverage check features.csv --settings settings.toml   # the data check, nothing written
 morphocoverage run features.csv --settings settings.toml     # writes features__morphocoverage/
 ```
 
-`check` on a table is `check_table`: it needs only the `[table]` section and the `[common]` keys the check reads (`features`, `readout`, `observation_unit`, `control`), not `aim`, and prints the data check as one JSON object (`output` and `check`: `ok`, `understood`, every problem with its `where` and `fix`, and the `summary`). When the check finds an error it also refuses as `run` would (`coverage_tables_refused` on stderr, exit status 1). `run` asks for every setting.
+`check` on a table is `check_table`: it needs only the `[table]` section and the `[common]` keys the check reads (`features`, `readout`, `observation_unit`, `control`), not `aim`, and prints the data check as one JSON object (`output` and `check`: `ok`, `understood`, every problem with its `where` and `fix`, and the `summary`). When the check finds an error it also refuses as `run` would (`coverage_tables_refused` on stderr, exit status 1). It is a data check, not a full preflight: a table that passes it can still be refused by `run`, which asks for every setting and refuses an empty readout or an existing output.
 
 For a table whose channel names are its only channel column, `table.group_cols = ["channel"]` analyses each channel apart instead (fiberfeatures also writes the channel index `c`, which the data format's plane rule reads, so select one channel there). A column that splits a field into several rows (a channel, a plane, a time point) is never ignored: until the settings say what it is, the table is refused, and the fix names both lines.
 

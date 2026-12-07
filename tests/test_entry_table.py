@@ -35,13 +35,13 @@ import morphocoverage
 from morphocoverage import _brick_settings as brick
 from morphocoverage import described
 from morphocoverage.data_check import DataCheck
+from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows import entry, table_input
 from morphocoverage.workflows._entry_errors import EntryError
-from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
-from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows._entry_record import file_sha256
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
+from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.retrospective import report
 from morphocoverage.workflows.scan import Declared, scan_declared, scan_design
@@ -517,7 +517,12 @@ def test_a_rebuilt_fov_table_is_scanned_as_no_fov_table(tmp_path) -> None:
         prepared = entry.prepare(source, values)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         objects = load_table(table, settings).objects
-    expected = scan_design(objects, None, observation_unit="cell")
+    told = Declared(
+        feature_cols=[f for f in COMMON["features"] if f != EMPTY_FEATURE],
+        control=COMMON["control"],
+        observation_unit="cell",
+    )
+    expected = scan_declared(objects, None, told)  # the declared control and features (bn FILE)
     assert prepared.scan.summary() == expected.summary()
     assert "Add a FOV table" in prepared.scan.summary()
     assert "named like a control" not in prepared.scan.summary()
