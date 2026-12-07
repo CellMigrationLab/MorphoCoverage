@@ -64,7 +64,16 @@ def refined(
     lowers the shuffles the others are rerun with; an unresolved test itself is never rerun
     (its p stays NaN here). A test the rerun at the larger number of shuffles leaves
     numerically unresolved has a NaN p, and its flag in ``unresolved`` (a boolean array, when
-    given) is set in place, so the caller keeps it in its family as p = 1 (review of #681)."""
+    given: a writable boolean ``numpy`` array, one flag a test, refused otherwise) is set in
+    place, so the caller keeps it in its family as p = 1 (review of #681). Such a test has
+    no shuffles behind its p (NaN), as one unresolved at the first count."""
+    if unresolved is not None and not (
+        isinstance(unresolved, np.ndarray)
+        and unresolved.dtype == bool
+        and unresolved.shape == (len(p_values),)
+        and unresolved.flags.writeable
+    ):
+        raise ValueError("refined's unresolved is a writable boolean array, one flag a test")
     flags = np.zeros(len(p_values), dtype=bool) if unresolved is None else unresolved
     members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
     sizes = family_sizes(members, family)
@@ -81,9 +90,12 @@ def refined(
     results = map_units(_rerun, list(rerun.values()), n_jobs)
     for position, (value, lost) in zip(rerun, results, strict=True):
         values[position], counts[position] = value, rerun[position][1]
-        if lost and unresolved is not None:
-            # No p at the larger count: the test keeps its shuffles and its family place.
-            unresolved[position] = True
+        if lost:
+            # No p at the larger count: no shuffles behind it (as unresolved at the first
+            # count), and the test keeps its family place.
+            counts[position] = np.nan
+            if unresolved is not None:
+                unresolved[position] = True
     return values, counts
 
 

@@ -571,6 +571,7 @@ def test_every_table_and_text_of_the_contrast_marks_the_unresolved_test():
     cells = contrast.cells.set_index("condition")
     assert cells.loc["drug", "unresolved"] == ["p_cells"]
     assert np.isnan(cells.loc["drug", "p_cells"]) and np.isnan(cells.loc["drug", "q_cells"])
+    assert np.isnan(cells.loc["drug", "permutations"])  # as a lost rerun's (review of #681)
     assert cells.loc["drug2", "q_cells"] == pytest.approx(
         benjamini_hochberg(np.array([1.0, cells.loc["drug2", "p_cells"]]))[1]
     )
@@ -730,6 +731,15 @@ def test_the_texts_size_the_family_with_the_unresolved_test():
     flat = " ".join(discovery.summary().split())
     assert "sub-experiment: 2 tests" in flat and not re.search(r"\b1 test\b", flat)
     assert discovery.ranking["tests"].tolist() == [2]
+    # Two families, A = {drug (unresolved)} and B = {drug2, drug3}: sized 1 and 2, as the
+    # correction sizes them, never "3 tests" over one family.
+    tests = discovery.tests.assign(
+        experiment=["A" if c == "drug" else "B" for c in discovery.tests["condition"]]
+    )
+    extra = tests[tests["condition"] == "drug2"].assign(condition="drug3")
+    split = dataclasses.replace(discovery, tests=pd.concat([tests, extra], ignore_index=True))
+    head = " ".join(split._head().split())
+    assert "sub-experiment: 1 to 2 tests in each of 2 sub-experiments" in head, head
 
 
 # --- A test the rerun leaves unresolved keeps the status (review of #681, L55) ------------
@@ -770,6 +780,8 @@ def test_a_test_unresolved_only_on_the_rerun_stays_unresolved_in_its_family(monk
     assert contrast_cells.permutations_for(10, 99) == 200
     assert table.loc[0, "unresolved"] == ["p_cells"]
     assert np.isnan(table.loc[0, "p_cells"]) and np.isnan(table.loc[0, "q_cells"])
+    # No shuffles behind a lost rerun's p (NaN), as for a test unresolved at the first count.
+    assert np.isnan(table.loc[0, "permutations"])
     rest = table.iloc[1:]
     assert (rest["permutations"] == 200).all() and (rest["unresolved"].map(len) == 0).all()
     expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
@@ -814,6 +826,7 @@ def test_the_discovery_gate_marks_a_test_the_rerun_leaves_unresolved(monkeypatch
     assert gated.loc[0, "status"] == UNRESOLVED
     assert np.isnan(gated.loc[0, "p_cells"]) and np.isnan(gated.loc[0, "q_cells"])
     assert not gated.loc[0, "passes"]
+    assert np.isnan(gated.loc[0, "permutations"])  # no shuffles behind the lost p
     rest = gated.iloc[1:]
     expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
     assert rest["q_cells"].to_numpy() == pytest.approx(expected)
@@ -938,4 +951,69 @@ def test_refined_flags_a_test_the_rerun_leaves_unresolved(monkeypatch):
         unresolved=flags,
     )
     assert flags.tolist() == [True] + [False] * 9
-    assert np.isnan(values[0]) and counts[0] == 200 and (values[1:] == 0.01).all()
+    assert np.isnan(values[0]) and np.isnan(counts[0]) and (values[1:] == 0.01).all()
+    assert (counts[1:] == 99).all()  # no shuffles behind a lost rerun, as a first-count one
+    for bad in (
+        np.zeros(10, dtype=bool).view(),
+        np.zeros(10, dtype=int),
+        [False] * 10,
+        np.zeros(9, dtype=bool),
+    ):
+        if isinstance(bad, np.ndarray) and bad.dtype == bool and len(bad) == 10:
+            bad.flags.writeable = False  # what pandas' copy-on-write hands out
+        with pytest.raises(ValueError, match="writable boolean array"):
+            refined(
+                pd.Series([0.01] * 10),
+                pd.Series(["family"] * 10),
+                pd.Series([99] * 10),
+                {},
+                lambda index: np.random.default_rng(0),
+                unresolved=bad,
+            )
+
+
+def test_the_shared_family_withholds_a_test_it_leaves_unresolved():
+    """``_families._shared_cells``: a test unresolved in the discovery's shared family (its
+    rerun included) has no p or q in the contrast's cells either, and is listed there as
+    unresolved; never the contrast's own finite p and q."""
+    from morphocoverage.workflows._families import _shared_cells
+
+    cells = pd.DataFrame(
+        {
+            "condition": ["drug", "drug2"],
+            "d_cells": [0.5, 0.7],
+            "p_cells": [0.01, 0.02],
+            "q_cells": [0.02, 0.02],
+            "unresolved": [[], []],
+        }
+    )
+    mine = pd.DataFrame(
+        {
+            "d": [0.5, 0.7],
+            "p_cells": [np.nan, 0.03],
+            "q_cells": [np.nan, 0.06],
+            "status": [UNRESOLVED, "ok"],
+            "normalised": [False, False],
+            "balanced": [False, False],
+        },
+        index=pd.Index(["drug", "drug2"], name="condition"),
+    )
+    _shared_cells(cells, mine)
+    assert np.isnan(cells.loc[0, "p_cells"]) and np.isnan(cells.loc[0, "q_cells"])
+    assert cells.loc[0, "d_cells"] == 0.5 and cells.loc[0, "unresolved"] == ["p_cells"]
+    assert cells.loc[1, ["p_cells", "q_cells"]].tolist() == [0.03, 0.06]
+    assert cells.loc[1, "unresolved"] == []
+
+
+def test_the_unresolved_column_reads_back_from_parquet(tmp_path):
+    """A Parquet round trip gives the list back as a numpy array: read as the list."""
+    from morphocoverage.sampling_unit._reading_cells import unresolved_columns
+
+    assert unresolved_columns(np.array(["p_cells"], dtype=object)) == ["p_cells"]
+    assert unresolved_columns(np.array([], dtype=object)) == []
+    pytest.importorskip("pyarrow")
+    path = tmp_path / "cells.parquet"
+    pd.DataFrame({"unresolved": [["p_cells"], []]}).to_parquet(path)
+    back = pd.read_parquet(path)["unresolved"]
+    assert isinstance(back[0], np.ndarray)
+    assert [unresolved_columns(value) for value in back] == [["p_cells"], []]

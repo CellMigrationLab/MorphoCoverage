@@ -19,9 +19,9 @@ from .contrast_cells import ALPHA
 def unresolved_columns(value: Any) -> list[str]:
     """The p columns a cell-table row's ``unresolved`` names: the list itself, or its form in
     a CSV the table was written to and read back (``"['p_cells']"``, ``"[]"``: pandas writes a
-    list as its repr), or none when the cell is empty. Any other value is refused, never read
-    as "not unresolved" (review of #681)."""
-    if isinstance(value, (list, tuple)):
+    list as its repr) or as the array a Parquet file gives back, or none when the cell is
+    empty. Any other value is refused, never read as "not unresolved" (review of #681)."""
+    if isinstance(value, (list, tuple, np.ndarray)):  # an array: read back from Parquet
         return [str(column) for column in value]
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return []

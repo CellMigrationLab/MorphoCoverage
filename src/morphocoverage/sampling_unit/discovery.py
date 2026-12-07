@@ -299,7 +299,7 @@ class FeatureDiscovery:
             else f"the control, {compared_name(self.settings)}"
         )
         # The correction family, said as counted: the tests of each sub-experiment.
-        tested = self.tests[self.tests["p_cells"].notna()]
+        tested = self.tests[family_rows(self.tests, "p_cells")]
         sizes = tested.groupby("experiment").size() if "experiment" in tested else []
         noun = family_noun(self.settings, plural=True)
         family = (

@@ -29,8 +29,10 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
+from ..sampling_unit._null_counts import UNRESOLVED
 from ..sampling_unit.contrast_across import across_features
 
 # The cell-level columns of condition_contrast, by (normalised, balanced).
@@ -91,12 +93,20 @@ def _shared_cells(cells: pd.DataFrame, mine: pd.DataFrame) -> None:
         if row["condition"] not in mine.index:
             continue
         test = mine.loc[row["condition"]]
-        if pd.isna(test["p_cells"]):
+        unresolved = test.get("status") == UNRESOLVED
+        if pd.isna(test["p_cells"]) and not unresolved:
             continue
         version = _CELL_VERSIONS[(bool(test["normalised"]), bool(test["balanced"]))]
         d, p, q = _cell_columns(version)
-        if p in cells:
-            cells.loc[index, [d, p, q]] = [test["d"], test["p_cells"], test["q_cells"]]
+        if p not in cells:
+            continue
+        cells.loc[index, [d, p, q]] = [test["d"], test["p_cells"], test["q_cells"]]
+        if unresolved:
+            # Unresolved in the shared family (its rerun included): no p or q here either,
+            # never the contrast's own (review of #681).
+            cells.loc[index, [p, q]] = [np.nan, np.nan]
+            if "unresolved" in cells and p not in cells.at[index, "unresolved"]:
+                cells.at[index, "unresolved"] = [*cells.at[index, "unresolved"], p]
 
 
 def shared_across(
