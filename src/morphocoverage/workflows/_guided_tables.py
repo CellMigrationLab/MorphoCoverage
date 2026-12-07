@@ -69,6 +69,19 @@ def text_identity(fields: MutableMapping[str, Any]) -> tuple[str, ...]:
     return tuple(dict.fromkeys([*TEXT_IDENTITY, *(c for c in declared if c is not None)]))
 
 
+def session_identity(session: Any) -> tuple[str, ...]:
+    """The FOV column and group columns of a live ``session`` (an ``OnlineSession``), as
+    declared and as resolved after its first field: identity read as text in its object
+    files, so a declared group's "NA" is a name, as on every route (#680 review round 2)."""
+    declared = (
+        getattr(session, "_requested_fov_col", None),
+        session.fov_col,
+        *(getattr(session, "_requested_group_cols", None) or ()),
+        *(session.group_cols or ()),
+    )
+    return tuple(dict.fromkeys(str(c) for c in declared if c))
+
+
 def read_table(
     source: Any,
     name: str = "feature table",
@@ -79,15 +92,17 @@ def read_table(
     """A table given as a DataFrame or a CSV path, and its path; ``name`` says which table
     a missing file was meant to be. A CSV is read by the one reader of every entry route
     (``_table_read.read_delimited``, decision 33): its header and rows checked, its ``text``
-    columns as text (#659) where only an empty cell is missing; a DataFrame is taken as it
-    is. ``sep`` is the delimiter, given, never sniffed (``"\t"`` for a TSV)."""
+    columns as text (#659) where only an empty cell is missing, compressed as its name says
+    (``.csv.gz``); a DataFrame is taken as it is. ``sep`` is the delimiter, given, never
+    sniffed (``"\t"`` for a TSV)."""
     if isinstance(source, pd.DataFrame):
         return source, None
     path = Path(str(source)).expanduser()
     if not path.exists():
         raise FileNotFoundError(f"the {name} {str(path)!r} does not exist")
     with snapshot(path) as (_, handle):
-        return read_delimited(handle, sep=sep, text=text, where=f"the {name} {path}"), str(path)
+        table = read_delimited(handle, sep=sep, text=text, where=f"the {name} {path}", name=path)
+    return table, str(path)
 
 
 def read_given(

@@ -284,8 +284,11 @@ class ChangedWhileRead(OSError):
 
 
 def _stamp(status: os.stat_result) -> tuple[int, ...]:
-    """What tells a file's state: its device, inode, size, modification and change times (the
-    change time moves with any write or ``utime``, so a restored modification time is seen)."""
+    """What tells a file's state: its device, inode, size, modification and change times. On
+    POSIX the change time moves with any write or ``utime``, so a restored modification time
+    is seen; on Windows ``st_ctime`` is the creation time and does not move, and a network or
+    layered file system (NFS, SMB, an old overlayfs) may give the path and the open file
+    different stamps, or cache them: a best-effort check, never a guarantee."""
     return (
         status.st_dev,
         status.st_ino,
@@ -312,11 +315,14 @@ def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     (device, inode, size, modification and change times, ``_stamp``) is taken from the path
     before it is opened, from the open descriptor before and after its bytes are read, and
     from the path again after; any difference, or a byte count other than its size, is
-    ``ChangedWhileRead``, and so is a file removed while it was read. The change time catches
-    a same-length edit whose modification time was restored, and the inode a file replaced
-    (even when replaced back). A change that leaves every stamp equal (a write within one tick
-    of the file system's clock, on a file system that keeps coarse times) cannot be seen by
-    any stamp: inputs must be complete before they are read. A path that is not a regular
+    ``ChangedWhileRead``, and so is a file removed while it was read. On POSIX the change time
+    catches a same-length edit whose modification time was restored (not on Windows, where
+    ``st_ctime`` is the creation time), and the inode a file replaced (even when replaced
+    back). On NFS, SMB or an old overlayfs, ``stat`` and ``fstat`` may differ or be cached,
+    so a change can be missed there, or a file seen as changed and read again. A change that
+    leaves every stamp equal (a write within one tick of the file system's clock, on a file
+    system that keeps coarse times) cannot be seen by any stamp: inputs must be complete
+    before they are read. A path that is not a regular
     file is ``OSError`` before it is opened; one not there when it is opened is
     ``FileNotFoundError`` (not there, not changed)."""
     before = os.stat(path)

@@ -139,7 +139,19 @@ Targets v0.3.0.
   (feature table), `coverage_export_malformed` (feature output), a `ValueError` naming the
   table (guided session, `guide`; asked again in the guided questions) or a live field read
   again on the next poll. Every committed CSV and TSV of the repository's `data/`, `tests/` and
-  `notebooks/` (425 files with the test-data store's copy) reads the same as before.
+  `notebooks/`, compressed or not (455 files with the test-data store's copy, 30 of them
+  `.csv.gz`), reads the same as before. A table compressed as its name says (`.gz`, `.bz2`,
+  `.xz`, `.zip`, `.tar` of one file; `.zst` with `zstandard`) is still read, as pandas read it:
+  its bytes on disk hashed, its text within read. A line of spaces is skipped and a field may
+  be of any length, as before. Newly refused, where pandas read on: **a header with two or
+  more empty names** (`x,,` or `,,x`; one empty name is still `Unnamed: <position>`), now
+  refused for its columns without a name; and **a header ending in a delimiter its rows lack**
+  (`a,b,` over rows `1,2`), refused as rows with fewer fields than the header, where pandas
+  read an empty third column. The notebook (`MorphoCoverage_Workflows_Example`) now loads its
+  CSV files through the same reader (`notebook_steps.read_csv_tables`), so its `NA` group and
+  its `001` position are names there too, in the group columns and FOV column it declares as
+  well. A live folder's object files read the session's declared `fov_col` and `group_cols` as
+  text too (before, a declared group column's `NA` in an object file was missing).
 
 - **A FOV table rebuilt from the observations is unknown effort in the returned objects too**
   (Spec ADR 0007 T5; ChatGPT review bq B2, L44). Before, only the text said the fields acquired
@@ -151,15 +163,18 @@ Targets v0.3.0.
   notebook's `acquisition_overview` `empty_fields` too, and the embedding-only report (no
   explainable feature) keeps the flag, its note and its settings, which it dropped before.
   `report_full.txt` says "N fields with cells", no longer "N acquired fields", of a rebuilt
-  table. With a FOV table given nothing changes but the two new overview settings.
+  table. `Report.settings["fovs_from_observations"]` is always there, `True` or `False`, as
+  the overview's. With a FOV table given nothing changes but these settings.
 
 - **What a file read by the entry guarantees, and more changes detected** (ChatGPT review bq
   B3, L45). Guaranteed: the SHA-256 recorded is the digest of the bytes parsed. Detected, best
   effort: the file's stamps now include its change time and are also taken on the open file
-  after its bytes are read, so a same-length edit whose modification time was put back, and a
-  file replaced and replaced back, are refused as changed while read; a path that is not a
-  regular file (a named pipe, a folder) is refused before it is opened (a pipe blocked the
-  read before). A feature output's `run_manifest.json` and own `morphobricks_entry.json` are
+  after its bytes are read, so a same-length edit whose modification time was put back (on
+  Linux and macOS; on Windows the change time is the creation time) and a file replaced and
+  replaced back are refused as changed while read (NFS, SMB or an old overlayfs may report or
+  cache the stamps of the path and of the open file differently: best effort there too); a
+  path that is not a regular file (a named pipe, a folder) is refused before it is opened (a
+  pipe blocked the read before). A feature output's `run_manifest.json` and own `morphobricks_entry.json` are
   read from one snapshot each, each set's `coverage.json` is read once for the settings and the
   run, and all three must be unchanged once every table is read, else
   `coverage_export_malformed`. A file not there when it is opened stays

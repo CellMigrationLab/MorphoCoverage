@@ -11,7 +11,16 @@ missing words, so a CSV with a group ``NA`` was refused on one route and analyse
 
 from __future__ import annotations
 
+import bz2
+import csv
+import gzip
+import hashlib
+import io
+import lzma
+import tarfile
 import warnings
+import zipfile
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -19,7 +28,8 @@ from _helpers_entry import SET, feature_output, write_manifest
 
 from morphocoverage import described
 from morphocoverage.workflows import _entry_export
-from morphocoverage.workflows._guided_tables import read_table
+from morphocoverage.workflows._entry_record import snapshot
+from morphocoverage.workflows._guided_tables import TEXT_IDENTITY, read_table, text_identity
 from morphocoverage.workflows._manifest import write_fov
 from morphocoverage.workflows._table_read import MalformedTable, read_delimited
 from morphocoverage.workflows.live import LiveFolder, live_session
@@ -84,8 +94,6 @@ def test_a_malformed_table_is_refused(case) -> None:
 def test_a_row_with_one_field_more_was_read_shifted_before() -> None:
     """What the old readers did with ``MALFORMED``'s first case: pandas took the first column
     as an implicit index and shifted every value one column left, silently."""
-    import io
-
     shifted = pd.read_csv(io.StringIO(MALFORMED["one field more in the first row"]))
     assert shifted["condition"].iloc[0] == "r1"  # the repeat read as the condition
     with pytest.raises(MalformedTable, match="5 fields, more than its header's 4"):
@@ -162,3 +170,177 @@ def test_a_live_field_with_a_group_na_matches_its_manifest(tmp_path) -> None:
     )
     update = LiveFolder(tmp_path, live_session(Setup(readout="x"))).poll()[0]
     assert update.n_objects == 3 and update.fov_metadata["condition"] == "NA"
+
+
+# --- a group column the person declares (#680 review round 2) --------------------------------
+
+DECLARED = "condition,biological_repeat,well,position_id,x\nctrl,r1,NA,p1,1.0\nctrl,r1,B2,p2,NA\n"
+
+
+def _declared_table_entry(tmp_path, text: str) -> pd.DataFrame:
+    path = tmp_path / "features.csv"
+    path.write_text(text, encoding="utf-8")
+    settings = {
+        "common": {"features": ["x"], "observation_unit": "cell"},
+        "table": {"group_cols": ["well"]},
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        return load_table(path, settings).objects
+
+
+def _declared_guided(tmp_path, text: str) -> pd.DataFrame:
+    path = tmp_path / "objects.csv"
+    path.write_text(text, encoding="utf-8")
+    return read_table(path, "observation table", text_identity({"group_cols": ["well"]}))[0]
+
+
+def _declared_live(tmp_path, text: str) -> pd.DataFrame:
+    folder = LiveFolder(tmp_path, live_session(Setup(readout="x", group_cols=("well",))))
+    path = tmp_path / "objects.csv"
+    path.write_text(text, encoding="utf-8")
+    return folder._read(path, {"objects_file": "objects.csv"})
+
+
+# The export declares no group column: its groups are the FOV key's condition and repeats.
+DECLARING = {
+    "table entry": _declared_table_entry,
+    "guided": _declared_guided,
+    "live": _declared_live,
+}
+
+
+@pytest.mark.parametrize("route", sorted(DECLARING))
+def test_a_declared_group_named_na_is_a_name_on_every_route(tmp_path, route) -> None:
+    """A group column of the person's own (``well``) is an identity column on every route that
+    declares one: its ``NA`` is a well named "NA", the numeric ``NA`` still missing."""
+    table = DECLARING[route](tmp_path, DECLARED)
+    assert table["well"].tolist() == ["NA", "B2"]
+    assert table["x"].isna().tolist() == [False, True]
+
+
+# --- compressed tables, as pandas inferred them from the name (#680 review round 2) ----------
+
+
+def _compressed(path: Path, data: bytes) -> Path:
+    """``data`` written at ``path``, compressed as its suffix says."""
+    name = path.name
+    if name.endswith((".zip",)):
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("objects.csv", data)
+    elif ".tar" in name:
+        mode = {".tar": "w", ".gz": "w:gz", ".bz2": "w:bz2", ".xz": "w:xz"}[path.suffix]
+        with tarfile.open(path, mode) as archive:
+            member = tarfile.TarInfo("objects.csv")
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
+    else:
+        packers = {".gz": gzip.compress, ".bz2": bz2.compress, ".xz": lzma.compress}
+        path.write_bytes(packers[path.suffix.lower()](data))
+    return path
+
+
+COMPRESSED = [
+    "objects.csv.gz",
+    "objects.csv.bz2",
+    "objects.csv.xz",
+    "objects.csv.zip",
+    "objects.tar",
+    "objects.tar.gz",
+    "objects.CSV.GZ",
+]
+
+
+@pytest.mark.parametrize("name", COMPRESSED)
+def test_a_compressed_table_is_read_as_pandas_read_it(tmp_path, name) -> None:
+    """Regression: the snapshot handed pandas a byte handle, so the compression its name said
+    was no longer inferred, and a ``.csv.gz`` (the repository's own tables) failed with a
+    ``UnicodeDecodeError``."""
+    path = _compressed(tmp_path / name, (HEADER + ROWS).encode())
+    if name != "objects.CSV.GZ":  # pandas' inference is lowercase-only
+        assert (
+            pd.read_csv(path, dtype=dict.fromkeys(NAMES, str), keep_default_na=False)[
+                "condition"
+            ].tolist()
+            == NAMES["condition"]
+        )
+    _names_kept(read_table(path, "observation table")[0])
+    _names_kept(read_delimited(path.read_bytes(), text=list(NAMES), where="t", name=path))
+
+
+def test_a_live_object_file_may_be_compressed(tmp_path) -> None:
+    folder = LiveFolder(tmp_path, live_session(Setup(readout="x")))
+    path = _compressed(tmp_path / "objects.csv.gz", (HEADER + ROWS).encode())
+    _names_kept(folder._read(path, {"objects_file": path.name}))
+
+
+def test_the_repository_s_notebook_tables_are_read_compressed() -> None:
+    tables = Path(__file__).resolve().parent / "notebook_tables"
+    for name in ("objects.csv.gz", "fovs.csv.gz"):
+        found = read_table(tables / name, name)[0]
+        before = pd.read_csv(tables / name, dtype=dict.fromkeys(TEXT_IDENTITY, str))
+        pd.testing.assert_frame_equal(found, before, check_exact=True)
+
+
+def test_an_archive_of_two_files_or_a_damaged_one_is_refused(tmp_path) -> None:
+    two = tmp_path / "two.csv.zip"
+    with zipfile.ZipFile(two, "w") as archive:
+        archive.writestr("a.csv", HEADER)
+        archive.writestr("b.csv", HEADER)
+    with pytest.raises(MalformedTable, match="holds 2 files"):
+        read_table(two, "observation table")
+    damaged = tmp_path / "damaged.csv.gz"
+    damaged.write_bytes(gzip.compress((HEADER + ROWS).encode())[:-12])
+    with pytest.raises(MalformedTable, match="cannot be decompressed"):
+        read_table(damaged, "observation table")
+
+
+def test_the_digest_is_of_the_bytes_on_disk(tmp_path) -> None:
+    """What is hashed is the file (its compressed bytes); what is parsed, the text within."""
+    path = _compressed(tmp_path / "objects.csv.gz", (HEADER + ROWS).encode())
+    with snapshot(path) as (digest, handle):
+        _names_kept(read_delimited(handle, text=list(NAMES), where="t", name=path))
+    assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# --- lines and fields pandas read (#680 review round 2) -------------------------------------
+
+
+def test_a_line_of_spaces_is_skipped_as_pandas_skips_it() -> None:
+    """Regression: the width check counted a line of spaces as a row of one field and refused
+    the table; pandas skipped it."""
+    data = HEADER + "NA,r1,p1,1.0\n   \n\t\nctrl,r1,p2,2.0\n"
+    before = pd.read_csv(io.StringIO(data), dtype=str, keep_default_na=False)
+    table = read_delimited(data.encode(), text=list(NAMES), where="t")
+    assert table["condition"].tolist() == before["condition"].tolist() == ["NA", "ctrl"]
+
+
+def test_a_field_longer_than_the_csv_module_s_default_limit_is_read() -> None:
+    """Regression: the width check's ``csv`` reader refused a field over 131072 characters
+    (``field larger than field limit``); pandas read it."""
+    long = "y" * (200 * 1024)
+    data = f'condition,note,x\nNA,"{long}",1\n'.encode()
+    table = read_delimited(data, text=["condition"], where="t")
+    assert table["note"].iloc[0] == long and table["condition"].iloc[0] == "NA"
+    assert csv.field_size_limit() == 131072  # restored for everyone else
+
+
+@pytest.mark.parametrize("header", [",,x", "x,,", ",x,"])
+def test_two_columns_without_a_name_are_refused_as_such(header) -> None:
+    """Two empty header names are refused for what they are, not as a name given twice
+    (``['']``)."""
+    with pytest.raises(MalformedTable, match="2 columns without a name") as caught:
+        read_delimited(f"{header}\n1,2,3\n".encode(), where="t")
+    assert "twice" not in str(caught.value)
+
+
+def test_one_column_without_a_name_is_unnamed_as_pandas_names_it() -> None:
+    table = read_delimited(b",x\n1,2\n", where="t")
+    assert list(table.columns) == ["Unnamed: 0", "x"]
+
+
+def test_a_header_ending_in_a_delimiter_its_rows_lack_is_refused() -> None:
+    """Newly refused (CHANGELOG): pandas read an empty third column."""
+    assert list(pd.read_csv(io.StringIO("a,b,\n1,2\n")).columns) == ["a", "b", "Unnamed: 2"]
+    with pytest.raises(MalformedTable, match="2 fields, fewer than its header's 3"):
+        read_delimited(b"a,b,\n1,2\n", where="t")

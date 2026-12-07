@@ -4,7 +4,8 @@
 so each of its cells sets parameters, calls the package or shows a result. Nothing here makes a
 scientific choice: the declaration stays the notebook's ``Setup``, and these only read the text
 of its boxes (``comma_separated``, ``whole_numbers``, ``features_by_prefix``), find the columns
-the tables record (``recorded_order``, ``recorded_stage``), build the positive control the boxes
+the tables record (``recorded_order``, ``recorded_stage``), read the user's CSV files by the
+one reader of every entry route (``read_csv_tables``), build the positive control the boxes
 ask for (``positive_control``), count the fields as the analyses see them
 (``acquisition_overview``), save the results as CSV (``save_results``) and replay one analysis
 group as a microscope would (``Replay``, ``first_group``, ``play_into_folder``,
@@ -24,9 +25,10 @@ import numpy as np
 import pandas as pd
 
 from ..schema import ValidatedInput
+from ._guided_tables import TEXT_IDENTITY, read_table
 from .live import LiveTables, LiveUpdate, write_fov
 from .retrospective import Benchmark, Plan, Report
-from .setup import PositiveControl
+from .setup import PositiveControl, Setup
 
 POSITIVE_FIELDS_SEEN = 10
 """The notebook's positive control: fields seen per repeat (``PositiveControl.fovs_seen``)."""
@@ -35,6 +37,27 @@ POSITIVE_PLANTED_OBJECTS = 5
 PAIR_COLUMN = "repeat_group"
 """Positive and reference fields are paired within a biological repeat by its canonical
 ``repeat_group``, never by the folder label, which two conditions may share."""
+
+
+NOTEBOOK_IDENTITY = (*TEXT_IDENTITY, "repeat")
+"""The columns the notebook reads as text: every route's identity columns and the former name
+of the biological repeat (``repeat``)."""
+
+
+def read_csv_tables(
+    objects_path: str | Path, fovs_path: str | Path, setup: Setup | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The object and FOV tables of the user's CSV files (a ``.csv.gz`` too), read by the one
+    reader of every entry route (``_guided_tables.read_table``, decision 33): the identity
+    columns (``NOTEBOOK_IDENTITY``, and the ``setup``'s declared ``fov_col`` and
+    ``group_cols`` once there is one) as text, where only an empty cell is missing, so an
+    R-written ``NA`` is a group named "NA" and a ``position_id`` of ``001`` stays ``001``
+    (#659); a malformed table is refused (``ValueError``) naming it."""
+    declared = () if setup is None else (setup.fov_col, *(setup.group_cols or ()))
+    text = tuple(dict.fromkeys([*NOTEBOOK_IDENTITY, *(c for c in declared if c)]))
+    objects = read_table(Path(objects_path), "feature table", text)[0]
+    fovs = read_table(Path(fovs_path), "FOV table", text)[0]
+    return objects, fovs
 
 
 def comma_separated(text: str) -> tuple[str, ...]:

@@ -22,11 +22,12 @@ output folder (a temporary folder) and only displays its decisions.
 from __future__ import annotations
 
 import datetime
+import gzip
+import pickle
 import tomllib
 import zipfile
 from pathlib import Path
 
-import pandas as pd
 import pytest
 from equivalence import Volatile, assert_routes_identical, read_output
 
@@ -82,9 +83,8 @@ def _python(root: Path) -> Path:
     )
     from morphocoverage.workflows import notebook_steps as steps
 
-    as_text = {"biological_repeat": str, "repeat": str}
-    objects = pd.read_csv(TABLES / "objects.csv.gz", dtype=as_text)
-    fovs = pd.read_csv(TABLES / "fovs.csv.gz", dtype=as_text)
+    paths = (TABLES / "objects.csv.gz", TABLES / "fovs.csv.gz")
+    objects, fovs = steps.read_csv_tables(*paths)  # the notebook's CSV branch
     features = steps.features_by_prefix(objects, PREFIXES)
     novelty = default_novelty(features)
     setup = Setup(
@@ -101,6 +101,7 @@ def _python(root: Path) -> Path:
         observation_unit="nucleus",
         n_jobs=-1,
     )
+    objects, fovs = steps.read_csv_tables(*paths, setup)  # again, with the declared groups
     folder = root / OUTPUT
     folder.mkdir(parents=True)
     result = report(objects, fovs, setup)
@@ -130,6 +131,57 @@ def test_the_notebook_writes_the_python_route_s_files(tmp_path, monkeypatch) -> 
     assert "report/report.html" in outputs["notebook"]
     assert len(outputs["notebook"]) == SAVED_FILES  # the count observed, every file compared
     assert_routes_identical(outputs)
+
+
+# --- the notebook's own CSV files, read by the one reader (#680 review round 2, item 1) --------
+
+# A group named "NA" (as R writes it), a field named "001" and a declared group column of the
+# person's own (``well``), one of its wells named "NA".
+NA_OBJECTS = (
+    "condition,biological_repeat,well,position_id,YAPTAZ_Ratio\n"
+    "NA,1,NA,001,0.5\nNA,1,NA,001,0.6\nMOCK,1,A1,002,0.7\n"
+)
+NA_FOVS = "condition,biological_repeat,well,position_id\nNA,1,NA,001\nMOCK,1,A1,002\n"
+
+
+@pytest.mark.slow
+def test_the_notebook_reads_an_na_group_and_a_field_001_as_names(tmp_path) -> None:
+    """The notebook's CSV branch reads the user's tables by the one reader of every entry route:
+    ``NA`` is a group (in a default group column and in a declared one), ``001`` a field.
+    Regression: the cell "Load the data" read them with ``pd.read_csv``, so ``NA`` was a
+    missing value and ``position_id`` 001 the number 1."""
+    import nbformat
+
+    from notebooks import prepare, run_notebook
+
+    (tmp_path / "objects.csv.gz").write_bytes(gzip.compress(NA_OBJECTS.encode()))
+    (tmp_path / "fovs.csv").write_text(NA_FOVS, encoding="utf-8")
+    replace = {
+        'description="Data:"': 'value="My own CSV files", description="Data:"',
+        'value="path/to/features.csv"': f'value="{tmp_path / "objects.csv.gz"}"',
+        'value="path/to/fovs.csv"': f'value="{tmp_path / "fovs.csv"}"',
+        '"condition, biological_repeat"': '"condition, biological_repeat, well"',
+        'value="YAP", description="Positive': 'value="", description="Positive',
+    }
+    keep = "import pickle; pickle.dump((objects, fovs, setup.group_cols), open('read.pkl', 'wb'))"
+    pytest.importorskip("nbclient")
+    notebook = prepare(
+        nbformat.read(ROOT / NOTEBOOK, as_version=4),
+        replace,
+        [{"after": "Look at the acquisition, as MorphoCoverage sees it", "source": keep}],
+    )
+    last = next(i for i, c in enumerate(notebook.cells) if "injected" in c.metadata.get("tags", []))
+    notebook.cells = notebook.cells[: last + 1]  # up to the tables as the analyses see them
+    nbformat.write(notebook, tmp_path / "loading.ipynb")
+    (tmp_path / "work").mkdir()
+    run_notebook(tmp_path / "loading.ipynb", root=ROOT, cwd=tmp_path / "work", timeout=300)
+    with open(tmp_path / "work" / "read.pkl", "rb") as handle:
+        objects, fovs, groups = pickle.load(handle)
+    assert groups == ("condition", "biological_repeat", "well")
+    for table in (objects, fovs):
+        assert list(table["condition"]) == [*(["NA"] * (len(table) - 1)), "MOCK"]
+        assert table["well"].iloc[0] == "NA" and table["position_id"].iloc[0] == "001"
+        assert table[["condition", "well", "position_id"]].notna().all().all()
 
 
 # --- the guided session (owner decision 19 of 7 December 2026: a supported route) ------------
@@ -196,6 +248,7 @@ def test_the_notebook_s_guided_session_writes_the_python_api_s_files(tmp_path, m
     notebook = _notebook(tmp_path / "notebook", [{"after": GUIDED_CELL, "source": typed}])
     from morphocoverage.workflows import guide
     from morphocoverage.workflows import guided as guided_module
+    from morphocoverage.workflows import notebook_steps as steps
 
     class Frozen(datetime.datetime):  # the clock FROZEN_CLOCK gives the notebook
         @classmethod
@@ -203,9 +256,7 @@ def test_the_notebook_s_guided_session_writes_the_python_api_s_files(tmp_path, m
             return datetime.datetime(2026, 12, 7, 12, 0, tzinfo=tz)
 
     monkeypatch.setattr(guided_module, "datetime", Frozen)
-    as_text = {"biological_repeat": str, "repeat": str}
-    objects = pd.read_csv(TABLES / "objects.csv.gz", dtype=as_text)
-    fovs = pd.read_csv(TABLES / "fovs.csv.gz", dtype=as_text)
+    objects, fovs = steps.read_csv_tables(TABLES / "objects.csv.gz", TABLES / "fovs.csv.gz")
     python = tmp_path / "python" / OUTPUT / GUIDED
     ask = _typed(GUIDED_ANSWERS)
     result = guide(objects, fovs, folder=python, n_jobs=-1, ask=ask)

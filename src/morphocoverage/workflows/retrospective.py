@@ -219,7 +219,7 @@ def report(
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
-        **rebuilt,
+        "fovs_from_observations": bool(fovs_from_observations),
     }
     declared = pairing_said(paired, declared, settings, reasons)
     with_folder_labels(results, paired.pairing)
@@ -496,7 +496,7 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
             raise ValueError(f"document found the same analysis in two parts: {clash}")
         merged.update(part.results)
         reasons.update(part.not_assessed)
-        if part.settings:
+        if "random_state" in part.settings:  # an embedding-only report replays nothing
             writer = report_settings if isinstance(part, Report) else plan_settings
             sentences.append(writer(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)

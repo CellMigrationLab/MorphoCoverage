@@ -100,12 +100,13 @@ def rebuilt_embedding_report(report: Any, fovs_from_observations: bool = False) 
     """An embedding-only ``report``, and on a FOV table rebuilt from the observations its
     overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
     read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
-    with features has them (review bq B2: the public report API keeps the provenance)."""
+    with features has them (review bq B2: the public report API keeps the provenance);
+    ``settings["fovs_from_observations"]`` is there either way, ``False`` with a FOV table."""
+    settings = {**report.settings, "fovs_from_observations": bool(fovs_from_observations)}
     if not fovs_from_observations:
-        return report
+        return replace(report, settings=settings)
     results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
     document = replace(report.document, notes=(REBUILT_LIMIT, *report.document.notes))
-    settings = {**report.settings, "fovs_from_observations": True}
     return replace(report, results=results, document=document, settings=settings)
 
 

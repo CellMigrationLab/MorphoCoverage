@@ -20,7 +20,7 @@ from _helpers_table import FEATURES, TABLE_SETTINGS, fiber_table
 
 from morphocoverage.retrospective.overview import ACQUIRED_FIELDS, OBSERVED_FIELDS
 from morphocoverage.strategies.support_novelty import SupportNoveltyEstimator
-from morphocoverage.workflows import report
+from morphocoverage.workflows import document, report
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.notebook_steps import acquisition_overview
 from morphocoverage.workflows.setup import Setup
@@ -98,28 +98,52 @@ def test_report_full_never_calls_the_rebuilt_fields_acquired(reports) -> None:
     assert "0 without" not in rebuilt and "none empty" not in rebuilt
 
 
-def test_an_embedding_only_report_keeps_the_rebuilt_provenance(tmp_path) -> None:
-    """The public ``report`` API on an embedding-only setup (review bq B2: it returned before
-    the flag reached the overview and the document)."""
-    loaded = _tables(tmp_path, rebuilt=True)
+def _embedding_report(tmp_path, rebuilt: bool):
+    loaded = _tables(tmp_path, rebuilt=rebuilt)
     objects = loaded.objects
     key = ["condition", "biological_repeat", "technical_repeat", "image_file", "label_id", "c"]
     table = objects[key].assign(dino_0=objects["nematic_order"], dino_1=objects["entropy_mean"])
     setup = Setup(observation_unit="cell", control={"condition": "ctrl"})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        found = report(
+        return report(
             objects[[c for c in objects.columns if c not in FEATURES]],
             loaded.fovs,
             setup,
             feature_tables={"dino": table},
-            fovs_from_observations=True,
+            fovs_from_observations=rebuilt,
         )
+
+
+def test_an_embedding_only_report_keeps_the_rebuilt_provenance(tmp_path) -> None:
+    """The public ``report`` API on an embedding-only setup (review bq B2: it returned before
+    the flag reached the overview and the document)."""
+    found = _embedding_report(tmp_path, rebuilt=True)
     overview = found.results["overview"]
     assert overview.counts["empty_fields"] is pd.NA
     assert overview.settings["acquisition_scope"] == OBSERVED_FIELDS
     assert REBUILT_LIMIT in found.document.notes
     assert found.settings["fovs_from_observations"] is True
+
+
+@pytest.mark.parametrize("rebuilt", [True, False])
+def test_report_settings_always_say_whether_the_fov_table_was_rebuilt(
+    reports, tmp_path, rebuilt
+) -> None:
+    """``Report.settings["fovs_from_observations"]`` is ``True`` or ``False``, as the
+    overview's (#680 review round 2, item 7: it was absent with a FOV table given)."""
+    assert reports[rebuilt].settings["fovs_from_observations"] is rebuilt
+    assert _embedding_report(tmp_path, rebuilt).settings["fovs_from_observations"] is rebuilt
+
+
+@pytest.mark.parametrize("rebuilt", [True, False])
+def test_an_embedding_only_report_is_summarised_and_documented(tmp_path, rebuilt) -> None:
+    """An embedding-only report replays nothing, so its summary and ``document`` say no replay
+    settings. Regression (#680 review round 2): its settings held only the rebuilt flag, and
+    ``summary``, ``document`` and the HTML footer raised ``KeyError: 'recorded_order'``."""
+    found = _embedding_report(tmp_path, rebuilt)
+    assert "random_state" not in found.summary(detail="full")
+    assert "random_state" not in document(found).summary(detail="full")
 
 
 def test_the_notebook_acquisition_overview_says_unknown_on_a_rebuilt_table(tmp_path) -> None:
