@@ -5,10 +5,11 @@ computes the observed statistic with the arithmetic of its shuffles (values cent
 a positive affine translation of non-degenerate data keeps every p here, and an exact zero |d|
 ties an observed |d| that is rounding noise of zero. That shared arithmetic path is not a
 bound on its error: where the fast sums cancel a nearly perfect separation, the engines score
-every labelling directly (``tests/test_numerical_resolution.py``, review bo). Each test runs every engine: the
-field-level test (``_units.permutation_p``: ``condition_contrast``, ``feature_ranking``), the
-cell-level test (``contrast_cells.cell_randomization``) and the balanced test
-(``contrast_cells.balanced_draws``), the last two also through ``feature_discovery``."""
+every labelling directly (``tests/test_numerical_resolution.py``, review bo). Each test runs
+every engine: the field-level test (``_units.permutation_p``: ``condition_contrast``,
+``feature_ranking``), the cell-level test (``contrast_cells.cell_randomization``) and the
+balanced test (``contrast_cells.balanced_draws``), the last two also through
+``feature_discovery``."""
 
 from __future__ import annotations
 
