@@ -84,7 +84,6 @@ from ._units import (
     side_units,
     sides,
 )
-from .contrast import UNREACHABLE
 
 _UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
 _FIELDS_OUT = (
@@ -456,11 +455,9 @@ def _feature_row(
             settings["n_permutations"],
             rng,
             settings["fields_independent"],
+            reach=settings["alpha"],
         )
     )
-    if row["p_floor"] > settings["alpha"]:
-        # As in condition_contrast: a test that cannot reach the gate is not run.
-        row.update(p_value=np.nan, p_exact=False, status=UNREACHABLE)
     return row
 
 

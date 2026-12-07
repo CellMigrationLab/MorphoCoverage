@@ -9,6 +9,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -190,6 +191,130 @@ def test_the_committed_exact_reference_is_the_tools_and_the_head_agrees():
     head = json.loads((REFERENCE / "statistics_0_2_0_head.json").read_text())
     assert exact["tool_sha256"] == _sha256(Path(tool.__file__))
     assert summary["exact"]["sha256"] == _sha256(exact_path)
-    checks, problems = tool.exact_checks(exact, head)
+    expected = tool.exact_keys()
+    assert set(exact["rows"]) == expected  # derived from the datasets by the rule alone
+    checks, problems = tool.exact_checks(exact, head, expected)
     assert problems == [] and checks == summary["exact"]["head"]
     assert checks["agree"] + len(checks["withheld"]) == 2 * checks["rows"]
+    base = json.loads((REFERENCE / "statistics_0_2_0_base.json").read_text())
+    assert tool.reference_problems(exact, {"base": base, "head": head}) == []
+
+
+# --- The exact reference as a gate (ChatGPT review bs, blocker 3) ---------------------------
+
+
+@pytest.fixture(scope="module")
+def committed() -> tuple[dict, dict, set]:
+    exact = json.loads((REFERENCE / "statistics_0_2_0_exact.json").read_text())
+    head = json.loads((REFERENCE / "statistics_0_2_0_head.json").read_text())
+    return exact, head, set(exact["rows"])
+
+
+def _first(exact: dict) -> tuple[str, str, str]:
+    key = min(exact["rows"])
+    name, feature, repeat, condition = key.split("|")
+    return key, name, f"{feature}|{repeat}|{condition}"
+
+
+def test_the_gate_refuses_an_omitted_or_an_extra_reference_row(committed):
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    key, _, _ = _first(exact)
+    omitted = copy.deepcopy(exact)
+    del omitted["rows"][key]
+    _, problems = tool.exact_checks(omitted, head, expected)
+    assert any("missing from the reference" in p for p in problems)
+    assert any("enumerated in the record, not in the reference" in p for p in problems)
+    # Without the rule's keys the record alone still refuses the omission.
+    assert tool.exact_checks(omitted, head)[1]
+    extra = copy.deepcopy(exact)
+    extra["rows"]["set|x|r9|drug"] = exact["rows"][key]
+    _, problems = tool.exact_checks(extra, head, expected)
+    assert any("not enumerated by the rule" in p for p in problems)
+    assert any("not in the record" in p for p in problems)
+    # An empty reference is no agreement: every row is missing.
+    assert len(tool.exact_checks({**exact, "rows": {}}, head, expected)[1]) >= len(expected)
+
+
+def test_the_gate_refuses_a_changed_p(committed):
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    _, name, row = _first(exact)
+    head["datasets"][name]["feature_ranking"][row]["p_value"] = ["float", 0.5]
+    _, problems = tool.exact_checks(exact, head, expected)
+    key = _first(exact)[0]
+    reference = exact["rows"][key]["p_allowance"]
+    assert problems == [f"feature_ranking/{key}: p 0.5, exact reference {reference}"]
+
+
+def _withhold(head: dict, name: str, row: str, status: str, q: list, gate: list) -> None:
+    ranking = head["datasets"][name]["feature_ranking"][row]
+    ranking.update(p_value=["float", None], status=["str", status], q_value=q, passes_gate=gate)
+    contrast = head["datasets"][name]["condition_contrast"][row]
+    contrast.update(p_value=["float", None], status=["str", status], p_bonferroni=["float", None])
+
+
+UNRESOLVED_STATUS = "numerically unresolved: the spread is at the zero-spread threshold"
+
+
+def test_a_missing_p_passes_only_as_unresolved_with_q_and_gate_withheld(committed):
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    key, name, row = _first(exact)
+    if tool._missing(["float", None]) is False:
+        pytest.skip("the record writes a missing float otherwise")
+    ok = copy.deepcopy(head)
+    _withhold(ok, name, row, UNRESOLVED_STATUS, ["float", None], ["bool", False])
+    summary, problems = tool.exact_checks(exact, ok, expected)
+    assert problems == [] and summary["withheld"] == [
+        f"feature_ranking/{key}",
+        f"condition_contrast/{key}",
+    ]
+    # An ordinary missing p (no spread, untested) passed off as withheld is refused.
+    flat = copy.deepcopy(head)
+    _withhold(flat, name, row, "the field means do not vary", ["float", None], ["bool", False])
+    assert any(
+        "only a numerically unresolved test" in p
+        for p in tool.exact_checks(exact, flat, expected)[1]
+    )
+    # Unresolved, but with a q or a gate that passes: refused.
+    q = copy.deepcopy(head)
+    _withhold(q, name, row, UNRESOLVED_STATUS, ["float", 0.01], ["bool", False])
+    assert any("q_value" in p for p in tool.exact_checks(exact, q, expected)[1])
+    gate = copy.deepcopy(head)
+    _withhold(gate, name, row, UNRESOLVED_STATUS, ["float", None], ["bool", True])
+    assert any("gate" in p for p in tool.exact_checks(exact, gate, expected)[1])
+    bonferroni = copy.deepcopy(ok)
+    bonferroni["datasets"][name]["condition_contrast"][row]["p_bonferroni"] = ["float", 0.02]
+    assert any("p_bonferroni" in p for p in tool.exact_checks(exact, bonferroni, expected)[1])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("tool_sha256", "another tool"),
+        ("lab_objects_sha256", "other objects"),
+        ("lab_fovs_sha256", "other fields"),
+        ("python", "3.99.0"),
+        ("platform", "elsewhere"),
+        ("rules", {"relative_tolerance": 1e-10, "tie_absolute": 1e-12, "tie_relative": 1e-12}),
+        ("dependencies", {"numpy": "0.0", "pandas": "3.1.2"}),
+        ("dependencies", {"numpy": "2.4.6", "pandas": "0.0"}),
+    ],
+)
+def test_the_gate_refuses_a_reference_made_with_something_else(committed, field, value):
+    exact, head, _ = (copy.deepcopy(x) for x in committed)
+    base = json.loads((REFERENCE / "statistics_0_2_0_base.json").read_text())
+    changed = {**exact, field: value}
+    assert tool.reference_problems(changed, {"base": base, "head": head})
+    assert tool.reference_problems(exact, {"base": base, "head": head}) == []
+
+
+def test_the_allowance_boundary_is_decided_exactly():
+    a = Fraction(tool.EXACT_RULES["tie_absolute"])
+    b = Fraction(tool.EXACT_RULES["tie_relative"])
+    observed = Fraction(9, 4)  # |d| = 3/2
+    limit = Fraction(3, 2) * (1 - b) - a
+    assert tool.at_least_within_allowance(limit**2, observed)
+    below = limit**2 - Fraction(1, 10**60)
+    assert not tool.at_least_within_allowance(below, observed)
+    assert tool.at_least_within_allowance(observed, observed)
+    # An observed |d| inside the allowance of 0: everything counts.
+    assert tool.at_least_within_allowance(Fraction(0), Fraction(1, 10**30))

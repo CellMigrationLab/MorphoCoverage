@@ -104,7 +104,7 @@ import pandas as pd
 
 from .._parallel import map_units
 from ..normalize import control_mean_refusal
-from ..statistics import ALPHA, cohen_d
+from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
 from ._balanced import BalancedDesign, BalancedRerun
 from ._cell_chance import (
     TYPICAL_BETWEEN,
@@ -191,6 +191,10 @@ def balanced_draws(
     if per_t < 2 or per_c < 2:
         return np.nan, np.nan, per_t, per_c, BalancedRerun(None, np.nan)
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
+    # One power of two for every value: the same d and rules, no overflow or underflow of
+    # the sums of squares (ChatGPT review bs). The balanced test has no unresolved status: a
+    # draw below the kept 0.2.0 variance floor reads as flat (``_balanced``), issue #677.
+    pools = list(scaled_by_power_of_two(*pools))
     # One set of draws for the observed labelling and every shuffled one: given the draws,
     # the statistic is a fixed function of the labels, so the shuffles test it exactly.
     design, taken = BalancedDesign.of(
@@ -233,13 +237,21 @@ def refined(
     rng_for: Callable[[Any], np.random.Generator],
     alpha: float = ALPHA,
     n_jobs: int = 1,
+    unresolved: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """The p-values once every test at ``p <= alpha`` whose family needs more shuffles than
     it ``used`` is rerun on its ``retests`` (samples: the mean p over them; a balanced
     test's ``rerun(B, rng)``: its p over ``B`` labellings), and the shuffles behind each p
     (NaN without one). ``rng_for(index)`` seeds the rerun of the test at ``index`` from its
-    identity (see the module), so ``n_jobs`` worker processes give the same p-values."""
-    sizes = family_sizes(p_values, family)
+    identity (see the module), so ``n_jobs`` worker processes give the same p-values.
+
+    A family's size counts its ``unresolved`` tests (``_null_counts.in_family``, the one
+    family mask the correction reads too; ChatGPT review bs), so withholding a p never
+    lowers the shuffles the others are rerun with; an unresolved test itself is never rerun
+    (its p stays NaN here)."""
+    flags = np.zeros(len(p_values), dtype=bool) if unresolved is None else unresolved
+    members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
+    sizes = family_sizes(members, family)
     values = p_values.to_numpy(dtype=float).copy()
     counts = np.where(np.isfinite(values), used.to_numpy(dtype=float), np.nan)
     rerun: dict[int, tuple[Retest, int, np.random.Generator]] = {}
@@ -285,6 +297,23 @@ def normalised(
     return {repeat: x / means[repeat] for repeat, x in values.items()}
 
 
+# Bit generators whose ``advance(k)`` moves past exactly the ``k`` doubles ``random`` would
+# draw (one 64-bit output each; ChatGPT review bs): others draw and discard them.
+_ADVANCES_BY_DOUBLE = (np.random.PCG64, np.random.PCG64DXSM)
+_SKIP_BLOCK = 1_000_000
+
+
+def skip_doubles(rng: np.random.Generator, count: int) -> None:
+    """Move ``rng`` past ``count`` doubles of ``rng.random``: by ``advance`` for the PCG
+    generators, whose every double is one step, else by drawing them in bounded blocks (the
+    same state either way, never a guess of another generator's step)."""
+    if isinstance(rng.bit_generator, _ADVANCES_BY_DOUBLE):
+        rng.bit_generator.advance(count)
+        return
+    for start in range(0, count, _SKIP_BLOCK):
+        rng.random(min(_SKIP_BLOCK, count - start))
+
+
 def _tests(
     by_t: dict[Any, np.ndarray],
     by_c: dict[Any, np.ndarray],
@@ -309,12 +338,12 @@ def _tests(
     treated = np.concatenate(list(pooled_sides[0].values()))
     control = np.concatenate(list(pooled_sides[1].values()))
     later, unresolved = None, False
-    if kept and balanced_first and hasattr(rng.bit_generator, "advance"):
+    if kept and balanced_first:
         # The keys of the test as provided are skipped rather than drawn (one double each), so
         # the balanced test draws what it drew after them; that test runs later from a copy.
         later = copy.deepcopy(rng)
         if np.isfinite(cohen_d(treated, control)):
-            rng.bit_generator.advance(n_permutations * (len(treated) + len(control)))
+            skip_doubles(rng, n_permutations * (len(treated) + len(control)))
         d = p = np.nan
     else:
         d, p, unresolved = cell_test(treated, control, n_permutations, rng)
@@ -538,18 +567,20 @@ def _correct(
         values = "normalised" if column.endswith("normalised") else "raw"
         version = "balanced" if balanced else "as provided"
         out = withheld if not balanced else pd.Series(False, index=table.index)
+        # An unresolved test stays in its family as one that rejects nothing, without a q,
+        # and counts in the family size its others are rerun for (one family mask).
+        flagged = table["unresolved"].map(lambda c, k=column: k in c).to_numpy(dtype=bool)
+        unresolved = flagged & ~out.to_numpy(dtype=bool)
         p_values, shuffles = refined(
             table[column].where(~out),
             table["experiment"],
             pd.Series(used, index=table.index),
             retests[column],
             lambda condition, v=values, w=version: rng_for(condition, f"{v} refined {w}"),
+            unresolved=unresolved,
         )
         name = "balanced_permutations" if balanced else "permutations"
         table[name] = np.fmax(table[name].to_numpy(dtype=float), shuffles)
-        # An unresolved test stays in its family as one that rejects nothing, without a q.
-        flagged = table["unresolved"].map(lambda c, k=column: k in c).to_numpy(dtype=bool)
-        unresolved = flagged & ~out.to_numpy(dtype=bool)
         q = corrected(
             pd.Series(for_correction(p_values, unresolved), index=table.index),
             table["experiment"],
@@ -569,6 +600,7 @@ __all__ = [
     "SPARSE",
     "TYPICAL_BETWEEN",
     "UNRESOLVED",
+    "skip_doubles",
     "CellTest",
     "balanced_draws",
     "balanced_test",

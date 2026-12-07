@@ -53,7 +53,7 @@ def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str
     if pd.isna(d):
         return "–"
     if unresolved:
-        return f"{d:+.2f}, p unresolved (spread at rounding)"
+        return f"{d:+.2f}, p unresolved (beyond the precision of the values)"
     return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)} ({p_value(corrected)})"
 
 

@@ -32,6 +32,10 @@ def _gated(
     the gate's p refined and every q, ``passes``, ``confirmed``, ``near_identical`` and
     ``family_sd``; ``held``: the repeats each condition is compared in."""
     tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
+    # An unresolved test stays in its family as one that rejects nothing, without a q: one
+    # family mask for the shuffles the others are rerun with and for the correction.
+    status = tests["status"] if "status" in tests else pd.Series("", index=tests.index)
+    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool)
     # The tests at p <= alpha rerun with the shuffles their family needs (contrast_cells).
     tests["p_cells"], tests["permutations"] = refined(
         tests["p_cells"],
@@ -48,11 +52,9 @@ def _gated(
         ),
         alpha,
         n_jobs=workers,
+        unresolved=unresolved,
     )
     # Corrected over every feature and condition of a sub-experiment (_experiments).
-    # An unresolved test stays in its family as one that rejects nothing, without a q.
-    status = tests["status"] if "status" in tests else pd.Series("", index=tests.index)
-    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool)
     q_cells = corrected(
         pd.Series(for_correction(tests["p_cells"], unresolved), index=tests.index),
         tests["experiment"],

@@ -267,14 +267,17 @@ def test_ordinary_data_keep_their_p_values():
 
 
 def test_the_shared_rules():
+    # An undefined SD is a numerical failure, never zero spread (ChatGPT review bs).
     assert list(_null_counts.zero_spread(np.array([0.0, 1e-17, 1e-3, np.nan]), 0.1)) == [
         True,
         True,
         False,
-        True,
+        False,
     ]
     d = _null_counts.separations(np.array([0.2, 1e-18, 0.2]), np.array([0.0, 0.0, 0.04]), 0.2)
     assert np.isinf(d[0]) and np.isnan(d[1]) and d[2] == pytest.approx(1.0)
+    # An undefined pooled variance (inf - inf) is an undefined |d|, never a perfect separation.
+    assert np.isnan(_null_counts.separations(np.array([0.2]), np.array([np.nan]), 0.2)[0])
     assert _null_counts.monte_carlo_p(4, 999) == 0.005
 
 

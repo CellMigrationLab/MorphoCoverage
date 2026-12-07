@@ -78,7 +78,10 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
     label, _, q, low, high, _p_value = _cell_version(row)
     if pd.isna(q):
         if label:  # the version read is numerically unresolved (_cell_version)
-            return f"{words[0]}-level screen (exploratory) unresolved ({label}: spread at rounding)"
+            return (
+                f"{words[0]}-level screen (exploratory) unresolved ({label}: beyond the "
+                "precision of the values)"
+            )
         return ""
     chance = chance_words(low, high)
     text = f"{words[0]}-level screen (exploratory) q {p_value(q)} ({label}" + (

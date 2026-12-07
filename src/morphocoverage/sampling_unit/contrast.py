@@ -101,8 +101,8 @@ from ..schema import ValidatedInput
 from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
-from ._null_counts import UNRESOLVED
-from ._reach import reachable
+from ._null_counts import UNRESOLVED, in_family
+from ._reach import UNREACHABLE, reachable, with_test
 from ._units import (
     check_arguments,
     contrasts_of,
@@ -371,8 +371,9 @@ def _compared(
     rows, effect_rows, pooled = _contrast_rows(run, contrasts)
     table = _without_unreachable(pd.DataFrame(rows)[_COLUMNS])
     tested = table["p_value"].notna()
-    # An unresolved test counts among the comparisons, without a corrected p (_null_counts).
-    counted = int(tested.sum() + (table["status"] == UNRESOLVED).sum())
+    # An unresolved test counts among the comparisons, without a corrected p: the one family
+    # mask (_null_counts.in_family).
+    counted = int(in_family(table["p_value"], table["status"] == UNRESOLVED).sum())
     table["p_bonferroni"] = np.where(tested, np.minimum(1.0, table["p_value"] * counted), np.nan)
     log, random_state = settings["log_scale"], run.random_state
     repeats = across_repeats(table, run.repeat_col, random_state, log, families)
@@ -437,17 +438,13 @@ def _targets(fovs: pd.DataFrame, condition_col: str, target_col: str | None) -> 
     return {condition: values[0] for condition, values in per.items()}
 
 
-# Why a test is not run when the design cannot make it informative.
-UNREACHABLE = (
-    "too few technical repeats on a side for the randomization test to reach p ≤ 0.05 after "
-    "the Bonferroni correction, so it is not run"
-)
-
-
 def _without_unreachable(table: pd.DataFrame) -> pd.DataFrame:
     """The per-repeat table with the tests that cannot help set aside (``UNREACHABLE``):
-    with 2 technical repeats a side the exact test's smallest p is 1/3, so it is not run."""
-    tested = table["p_value"].notna()
+    with 2 technical repeats a side the exact test's smallest p is 1/3, so it is not run.
+    Decided from the design's floors of every test run, resolved or unresolved
+    (``_reach.with_test``), before any p is read, so an unresolved test is set aside, or
+    kept in the Bonferroni family, by the rule that sets a resolved one aside or keeps it."""
+    tested = with_test(table)
     drop = tested & ~reachable(table["p_floor"].where(tested))
     table.loc[drop, ["p_value", "p_bonferroni"]] = np.nan
     table.loc[drop, "p_exact"] = False

@@ -40,7 +40,11 @@ p of every ``feature_ranking`` row whose assignments are enumerated, recomputed 
 package in exact rational arithmetic (``EXACT``; ChatGPT review bo, blocker 3), with the
 tool's hash, the lab tables' hashes and the Python, NumPy and pandas that drew the datasets.
 ``diff`` requires the head's field-level p (``feature_ranking`` and ``condition_contrast``) to
-equal it, or to be withheld as numerically unresolved, and records how the base fared.
+equal it, or to be withheld as numerically unresolved (status unresolved, adjusted p and gate
+withheld too), and records how the base fared. It refuses a reference that omits a row the
+frozen datasets enumerate (``exact_keys``, the rule alone) or a row the head record
+enumerated, holds a row beyond them, or was made with another tool, lab tables, rules,
+Python, platform, NumPy or pandas than the two records (ChatGPT review bs, blocker 3).
 
 ``translated`` (with one package on ``PYTHONPATH``) prints the field-level p of the
 near-constant rows that changed, on the values as stored and on the values less their level
@@ -625,8 +629,10 @@ def translated() -> dict[str, Any]:
 # unless the difference of means is at most that much: undefined, never extreme); an
 # assignment counts when its |d| is at least the observed one, ties exact
 # (``extreme_exact``), and with the tie allowance of the package applied to the exact values
-# (``extreme_allowance``, to 60 digits). p = max(extreme / total, floor), the floor
-# 2 / total for equal sides, else 1 / total.
+# (``extreme_allowance``, decided in exact rational arithmetic, ``at_least_within_allowance``;
+# the descriptive gaps alone use 60-digit decimals). ``p_exact`` is exact enumeration under
+# exact ties, ``p_allowance`` exact enumeration under the declared allowance (decision 49).
+# p = max(extreme / total, floor), the floor 2 / total for equal sides, else 1 / total.
 EXACT = REFERENCE / "statistics_0_2_0_exact.json"
 EXACT_RULES = {"relative_tolerance": 1e-12, "tie_absolute": 1e-12, "tie_relative": 1e-12}
 ENUMERATION_BUDGET = 20000
@@ -664,6 +670,40 @@ def _exact_statistic(side: list, other: list, limit: Any) -> tuple[str, Any]:
     return "finite", (m1 - m2) ** 2 / pooled
 
 
+def at_least_within_allowance(value: Any, observed: Any) -> bool:
+    """Whether a |d| counts against an observed |d| under the package's tie allowance, in
+    exact rational arithmetic (ChatGPT review bs): ``sqrt(value) >= sqrt(observed) - (a + b
+    sqrt(observed))``, ``value`` and ``observed`` the squared |d|, ``a`` and ``b`` the
+    allowance's absolute and relative parts as the exact binary doubles the package uses.
+    Squared twice, each time only where both sides are non-negative, so the boundary itself
+    is decided exactly."""
+    from fractions import Fraction
+
+    a = Fraction(EXACT_RULES["tie_absolute"])
+    c = 1 - Fraction(EXACT_RULES["tie_relative"])
+    if c * c * observed <= a * a:  # the threshold is at most 0
+        return True
+    rest = c * c * observed + a * a - value
+    return rest <= 0 or 4 * a * a * c * c * observed >= rest * rest
+
+
+def _exact_enumerated(treated: list, control: list) -> tuple[Any, Any, Any] | None:
+    """``(limit, kind, observed)`` of a row the package enumerates and tests (both sides of
+    at least two fields, at most the budget of assignments, not flat); None otherwise. The
+    rule that decides which rows the exact reference must hold (``exact_keys``)."""
+    from fractions import Fraction
+    from math import comb
+
+    items, n = [*treated, *control], len(treated)
+    total = comb(len(items), n)
+    if n < 2 or len(control) < 2 or total > max(N_PERMUTATIONS, ENUMERATION_BUDGET):
+        return None
+    scale = sum(abs(x) for x in items) / len(items)
+    limit = Fraction(EXACT_RULES["relative_tolerance"]) * scale
+    kind, observed = _exact_statistic(treated, control, limit)
+    return None if kind == "nan" else (limit, kind, observed)
+
+
 def _exact_row(treated: list, control: list) -> dict[str, Any] | None:
     """The exact enumeration of one row; None when it is not enumerated or has no test."""
     from decimal import Decimal, getcontext
@@ -672,22 +712,16 @@ def _exact_row(treated: list, control: list) -> dict[str, Any] | None:
     from math import comb
 
     getcontext().prec = 60
+    enumerated = _exact_enumerated(treated, control)
+    if enumerated is None:
+        return None
+    limit, kind, observed = enumerated
     items, n = [*treated, *control], len(treated)
     total = comb(len(items), n)
-    if n < 2 or len(control) < 2 or total > max(N_PERMUTATIONS, ENUMERATION_BUDGET):
-        return None
-    scale = sum(abs(x) for x in items) / len(items)
-    limit = Fraction(EXACT_RULES["relative_tolerance"]) * scale
-    kind, observed = _exact_statistic(treated, control, limit)
-    if kind == "nan":
-        return None
 
     def root(value: Any) -> Decimal:
         return (Decimal(value.numerator) / Decimal(value.denominator)).sqrt()
 
-    tie = Decimal(EXACT_RULES["tie_absolute"]) + Decimal(EXACT_RULES["tie_relative"]) * (
-        root(observed) if kind == "finite" else 0
-    )
     counts = {"exact": 0, "allowance": 0, "zero_spread": 0}
     gap = margin = None
     for chosen in combinations(range(len(items)), n):
@@ -707,7 +741,7 @@ def _exact_row(treated: list, control: list) -> dict[str, Any] | None:
             continue
         counts["exact"] += what == "inf" or (what == "finite" and value >= observed)
         counts["allowance"] += what == "inf" or (
-            what == "finite" and root(value) >= root(observed) - tie
+            what == "finite" and at_least_within_allowance(value, observed)
         )
         if what == "finite" and value != observed and observed:
             relative = abs(root(value) - root(observed)) / root(observed)
@@ -726,9 +760,9 @@ def _exact_row(treated: list, control: list) -> dict[str, Any] | None:
     }
 
 
-def exact_reference() -> dict[str, Any]:
-    """The exact field-level p of every enumerated ``feature_ranking`` row of every dataset
-    (see ``EXACT``), with what it was computed with."""
+def _exact_rows(keep: Callable[[list, list], Any]) -> dict[str, Any]:
+    """``keep(treated, control)`` of every ``feature_ranking`` row of every dataset whose
+    answer is not None, by key ``dataset|feature|repeat|condition``."""
     rows: dict[str, Any] = {}
     for name, make in DATASETS.items():
         data = make()
@@ -736,12 +770,24 @@ def exact_reference() -> dict[str, Any]:
         for feature in data.features:
             for repeat in repeats:
                 for condition in data.treated:
-                    row = _exact_row(
+                    row = keep(
                         _exact_field_means(data, feature, condition, repeat),
                         _exact_field_means(data, feature, data.control, repeat),
                     )
                     if row is not None:
                         rows[f"{name}|{feature}|{repeat}|{condition}"] = row
+    return rows
+
+
+def exact_keys() -> set[str]:
+    """The rows the exact reference must hold, derived from the frozen datasets by the rule
+    alone (``_exact_enumerated``), without enumerating any assignment."""
+    return set(_exact_rows(_exact_enumerated))
+
+
+def exact_reference() -> dict[str, Any]:
+    """The exact field-level p of every enumerated ``feature_ranking`` row of every dataset
+    (see ``EXACT``), with what it was computed with."""
     return {
         "what": (
             "tools/compare_statistics_0_2_0.py exact: the field-level p of every enumerated "
@@ -754,24 +800,83 @@ def exact_reference() -> dict[str, Any]:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "dependencies": {name: importlib.metadata.version(name) for name in ("numpy", "pandas")},
-        "rows": rows,
+        "rows": _exact_rows(_exact_row),
     }
 
 
-def exact_checks(exact: dict[str, Any], record: dict[str, Any]) -> tuple[dict, list[str]]:
+# The status the package gives a numerically unresolved test (its own p, q and gate
+# withheld; owner decision 47). Matched by its start, so the tool imports nothing from the
+# package.
+UNRESOLVED_PREFIX = "numerically unresolved"
+
+
+def _unresolved_withheld(routed: dict[str, Any], row: str, route: str) -> str | None:
+    """Why a missing p is not an accepted withholding, or None when it is: the row's status
+    is numerically unresolved and its adjusted p and gate are withheld too."""
+    leaves = routed[row]
+    status = leaves.get("status")
+    if not status or status[0] != "str" or not str(status[1]).startswith(UNRESOLVED_PREFIX):
+        return f"p missing, status {status}: only a numerically unresolved test withholds its p"
+    adjusted = ["q_value", "passes_gate"] if route == "feature_ranking" else ["p_bonferroni"]
+    for column in adjusted:
+        leaf = leaves.get(column)
+        if column == "passes_gate":
+            if leaf is None or leaf[1] is not False:
+                return f"p withheld but its gate is {leaf}"
+        elif leaf is None or not _missing(leaf):
+            return f"p withheld but its {column} is {leaf}"
+    return None
+
+
+def _coverage_problems(
+    exact: dict[str, Any], record: dict[str, Any], expected: set[str] | None
+) -> list[str]:
+    """Rows the reference omits or holds beyond the rule (``exact_keys``), and enumerated
+    rows of the record the reference does not hold."""
+    held = set(exact["rows"])
+    problems = []
+    if expected is not None:
+        problems += [
+            f"{k}: enumerated by the rule, missing from the reference"
+            for k in sorted(expected - held)
+        ]
+        problems += [
+            f"{k}: in the reference, not enumerated by the rule" for k in sorted(held - expected)
+        ]
+    for name, routes in record["datasets"].items():
+        for row, leaves in routes.get("feature_ranking", {}).items():
+            if leaves.get("p_exact") == ["bool", True] and f"{name}|{row}" not in held:
+                problems.append(f"{name}|{row}: enumerated in the record, not in the reference")
+    return problems
+
+
+def exact_checks(
+    exact: dict[str, Any], record: dict[str, Any], expected: set[str] | None = None
+) -> tuple[dict, list[str]]:
     """Each exact row against a record's field-level p (``feature_ranking`` and
     ``condition_contrast``): agreeing with the exact p under the tie allowance, withheld as
-    numerically unresolved (NaN p), or a problem. Also the rows whose exact p depends on the
-    allowance (exact ties and the allowance count differently)."""
-    agree, withheld, problems = [], [], []
+    numerically unresolved (NaN p, status unresolved, adjusted p and gate withheld), or a
+    problem. The reference must hold exactly the ``expected`` rows (``exact_keys``) and every
+    row the record enumerated; a row it does not hold is never passed over. Also the rows
+    whose exact p depends on the allowance (exact ties and the allowance count differently)."""
+    agree, withheld = [], []
+    problems = _coverage_problems(exact, record, expected)
     for key, row in exact["rows"].items():
         name, feature, repeat, condition = key.split("|")
         for route in ("feature_ranking", "condition_contrast"):
-            routed = record["datasets"][name][route]
-            leaf = routed[f"{feature}|{repeat}|{condition}"]["p_value"]
+            routed = record["datasets"].get(name, {}).get(route, {})
             label = f"{route}/{key}"
+            leaves = routed.get(f"{feature}|{repeat}|{condition}")
+            if leaves is None or "p_value" not in leaves:
+                problems.append(f"{label}: in the reference, not in the record")
+                continue
+            leaf = leaves["p_value"]
             if _missing(leaf):
-                withheld.append(label)
+                why = _unresolved_withheld(routed, f"{feature}|{repeat}|{condition}", route)
+                if why is None:
+                    withheld.append(label)
+                else:
+                    problems.append(f"{label}: {why}")
             elif leaf[1] == row["p_allowance"]:
                 agree.append(label)
             else:
@@ -783,8 +888,46 @@ def exact_checks(exact: dict[str, Any], record: dict[str, Any]) -> tuple[dict, l
         "withheld": withheld,
         "differ": problems,
         "allowance_changes_p": allowance,
+        "allowance_changes_conclusion": tie_sensitive(exact),
     }
     return summary, problems
+
+
+def tie_sensitive(exact: dict[str, Any], alpha: float = 0.05) -> dict[str, dict[str, Any]]:
+    """The tie-sensitivity diagnostic (ChatGPT review bs, FILE; owner decision 49 keeps the
+    allowance): the rows whose exact-ties p and allowance p fall on different sides of
+    ``alpha`` before any correction, with both p and the assignments the allowance adds.
+    The package reports the allowance's p; these rows are where that definition decides the
+    raw conclusion."""
+    return {
+        key: {
+            "p_exact": row["p_exact"],
+            "p_allowance": row["p_allowance"],
+            "extra_assignments": row["extreme_allowance"] - row["extreme_exact"],
+        }
+        for key, row in sorted(exact["rows"].items())
+        if (row["p_exact"] <= alpha) != (row["p_allowance"] <= alpha)
+    }
+
+
+def reference_problems(exact: dict[str, Any], records: dict[str, dict[str, Any]]) -> list[str]:
+    """Where the exact reference was not made with what made the records (``records``: side
+    to record): the tool, the lab tables, the rules, the Python, platform, NumPy and pandas."""
+    problems = []
+    if exact.get("rules") != EXACT_RULES:
+        problems.append(f"the exact reference's rules {exact.get('rules')} are not {EXACT_RULES}")
+    for side, record in records.items():
+        for field in ("tool_sha256", "lab_objects_sha256", "lab_fovs_sha256"):
+            if exact.get(field) != record.get(field):
+                problems.append(f"the exact reference and the {side} run differ in {field}")
+        made = record["provenance"]
+        for field in ("python", "platform"):
+            if exact.get(field) != made[field]:
+                problems.append(f"the exact reference and the {side} run differ in {field}")
+        for name in ("numpy", "pandas"):
+            if exact.get("dependencies", {}).get(name) != made["dependencies"].get(name):
+                problems.append(f"the exact reference and the {side} run differ in {name}")
+    return problems
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -938,18 +1081,24 @@ def _sha256(path: Path) -> str:
 
 
 def diff(
-    base: Path, head: Path, out: Path | None, reasons: Path = REASONS, exact: Path = EXACT
+    base: Path,
+    head: Path,
+    out: Path | None,
+    reasons: Path = REASONS,
+    exact: Path = EXACT,
+    expected: set[str] | None = None,
 ) -> int:
     """Compare two records (``compare_records``) and the head's field-level p with the exact
-    reference (``exact_checks``: the base's agreement is recorded, the head's required);
-    write the summary; 1 on any problem."""
+    reference (``exact_checks``: the base's agreement is recorded, the head's required; the
+    reference made with what made both records, ``reference_problems``, and holding exactly
+    the rows of ``exact_keys``, or of ``expected``); write the summary; 1 on any problem."""
     old, new = json.loads(base.read_text()), json.loads(head.read_text())
     changes, problems = compare_records(old, new, reasons)
     reference = json.loads(exact.read_text())
-    if reference["tool_sha256"] != new["tool_sha256"]:
-        problems.append("the exact reference was not made by the tool that made the head run")
-    base_exact, _ = exact_checks(reference, old)
-    head_exact, exact_problems = exact_checks(reference, new)
+    problems += reference_problems(reference, {"base": old, "head": new})
+    expected = exact_keys() if expected is None else expected
+    base_exact, _ = exact_checks(reference, old, expected)
+    head_exact, exact_problems = exact_checks(reference, new, expected)
     problems += exact_problems
     leaves = _leaves(new["datasets"])
     summary = {

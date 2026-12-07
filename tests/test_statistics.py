@@ -552,7 +552,10 @@ def test_spread_and_mean_predicates_agree_element_wise_with_the_scalar_rules():
         spread = statistics.spread_is_zero_at(stats, scale)
         mean = statistics.mean_is_zero_at(stats, scale)
         for k, x in enumerate(stats):
-            assert spread[k] == statistics.spread_is_zero(float(x), values)
+            # An undefined SD: no spread for the descriptive scalar rule, never zero spread
+            # for the element-wise rule the d engines read (ChatGPT review bs).
+            expected = statistics.spread_is_zero(float(x), values) and not np.isnan(x)
+            assert spread[k] == expected
             assert mean[k] == statistics.mean_is_zero(float(x), values)
 
 
@@ -566,14 +569,17 @@ def test_spread_and_mean_predicates_on_boundaries_and_odd_values():
         values = np.array([scale[k]])  # a single finite value has this scale, NaN/inf have 0
         if not np.isfinite(scale[k]):
             continue
-        assert spread[k] == statistics.spread_is_zero(float(stat[k]), values)
+        scalar = statistics.spread_is_zero(float(stat[k]), values)
+        assert spread[k] == (scalar and not np.isnan(stat[k]))
         assert mean[k] == statistics.mean_is_zero(float(stat[k]), values)
     # the stated rules: at the tolerance is zero, one ulp above is not
     bound = tol * 2.0
     s = np.array([bound, np.nextafter(bound, np.inf), np.nextafter(bound, 0.0)])
     assert statistics.spread_is_zero_at(s, 2.0).tolist() == [True, False, True]
     assert statistics.mean_is_zero_at(s, 2.0).tolist() == [True, False, True]
-    assert statistics.spread_is_zero_at(np.nan, 1.0)  # NaN counts as zero spread
+    # An undefined SD is a numerical failure, never zero spread (ChatGPT review bs).
+    assert not statistics.spread_is_zero_at(np.nan, 1.0)
+    assert statistics.spread_is_zero(np.nan, np.array([1.0]))  # the descriptive reading
     assert not statistics.mean_is_zero_at(np.nan, 1.0)  # NaN is not a zero mean
     assert statistics.spread_is_zero_at(-1.0, 1.0)
     assert statistics.mean_is_zero_at(-0.0, 0.0)

@@ -27,7 +27,17 @@ from .._palette import COLOURS
 from .._repeat_groups import repeat_level
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
-from ..plots_pairwise import ALPHA, APART, APART_MARK, D_CAP, format_p, p_shade, unpaired_words
+from ..plots_pairwise import (
+    ALPHA,
+    APART,
+    APART_MARK,
+    D_CAP,
+    UNRESOLVED_MARK,
+    format_p,
+    p_shade,
+    unpaired_words,
+)
+from ..sampling_unit._null_counts import UNRESOLVED
 from ..schema import fov_positions
 from ._rare_share import plotted_values
 
@@ -132,6 +142,8 @@ def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
     apart = pair.shared_repeats == 0
     p = round(p_shade(q), 3) if np.isfinite(q) else 0.0
     text = "–" if not np.isfinite(q) else (format_p(q) + ("†" if apart else ""))
+    if pair.status == UNRESOLVED:
+        text = UNRESOLVED_MARK
     paired = (
         f"; the paired t-test on {pair.shared_repeats} repeats' means gives p "
         f"{format_p(float(pair.p_paired))}"
