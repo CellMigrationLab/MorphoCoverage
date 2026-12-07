@@ -180,8 +180,7 @@ def report(
         data_check = vet(objects, fovs, setup)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity)
-        alone = rebuilt_embedding_report(alone) if fovs_from_observations else alone
-        return replace(alone, source=source)
+        return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
     # One observation per field (one cell per image): the field questions run on the rows as
     # fields, new judged across fields; only the ideas within a field are said not to apply
     # (owner, 2026-10-06, plan v2).
@@ -212,12 +211,9 @@ def report(
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results)
     sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:
-        sufficiency = report_only(sufficiency, setup)
-        # Its fields without observations are unknown on a rebuilt FOV table (bq B2).
-        results["sufficiency"] = (
-            unknown_empty_sufficiency(sufficiency) if fovs_from_observations else sufficiency
-        )
+    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
+        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
+        results["sufficiency"] = report_only(sufficiency, setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,

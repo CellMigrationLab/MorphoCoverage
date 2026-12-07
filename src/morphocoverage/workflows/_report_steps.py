@@ -84,23 +84,25 @@ def overview(
     return with_unknown_empty(counted) if fovs_from_observations else counted
 
 
-def unknown_empty_sufficiency(sufficiency: Any) -> Any:
-    """``sufficiency`` on a FOV table rebuilt from the observations (review bq B2): the fields
-    without observations of each group are unknown, ``pd.NA`` in ``next_fov``'s
+def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = False) -> Any:
+    """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
+    fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
     ``fovs_without_observations``, never 0 (every rebuilt field holds an observation)."""
     frame = sufficiency.next_fov
-    if "fovs_without_observations" not in frame.columns:
+    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
         return sufficiency
     frame = frame.copy()
     frame["fovs_without_observations"] = pd.array([pd.NA] * len(frame), dtype="Int64")
     return replace(sufficiency, next_fov=frame)
 
 
-def rebuilt_embedding_report(report: Any) -> Any:
-    """An embedding-only ``report`` on a FOV table rebuilt from the observations: its
+def rebuilt_embedding_report(report: Any, fovs_from_observations: bool = False) -> Any:
+    """An embedding-only ``report``, and on a FOV table rebuilt from the observations its
     overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
     read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
     with features has them (review bq B2: the public report API keeps the provenance)."""
+    if not fovs_from_observations:
+        return report
     results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
     document = replace(report.document, notes=(REBUILT_LIMIT, *report.document.notes))
     settings = {**report.settings, "fovs_from_observations": True}
