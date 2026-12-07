@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import fields, replace
+from functools import partial
 from typing import Any
 
 import pandas as pd
@@ -162,7 +163,7 @@ def report(
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
     """
-    given_tables = (objects, fovs)
+    source = source_identity(objects, fovs)  # of the tables given
     given = feature_tables is not None
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
@@ -170,13 +171,11 @@ def report(
     # Explainable tables hold declared features: the data are checked once they are attached.
     explainable = any_explainable(feature_tables)
     rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
-    objects, fovs, data_check = check_workflow_inputs(
-        objects, fovs, setup, warn=False, tables_given=given, check=not explainable, **rebuilt
-    )
-    source = source_identity(*given_tables)
+    vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
+    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
-        data_check = check_workflow_inputs(objects, fovs, setup, warn=False, **rebuilt)[2]
+        data_check = vet(objects, fovs, setup)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         return replace(
             embedding_report(objects, fovs, setup, data_check, tables, integrity), source=source

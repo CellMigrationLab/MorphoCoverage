@@ -68,8 +68,7 @@ def overview(
 ) -> Any:
     """What the tables hold, with the data check, the feature tables and the controls; a FOV
     table rebuilt from the observations said so (``fovs_from_observations``)."""
-    rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
-    return dataset_overview(
+    counted = dataset_overview(
         objects,
         fovs,
         feature_cols=setup.columns,
@@ -78,9 +77,12 @@ def overview(
         data_check=data_check,
         feature_tables=table_lines(setup, tables, centring_line(objects, fovs, setup)),
         control_experiments=experiments(setup),
-        **rebuilt,
         **setup.common,
     )
+    if not fovs_from_observations:
+        return counted
+    # Which fields were acquired empty is unknown, never none (Spec ADR 0007 T5).
+    return replace(counted, settings={**counted.settings, "fovs_from_observations": True})
 
 
 def positive_control(
