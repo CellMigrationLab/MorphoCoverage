@@ -63,6 +63,15 @@ Targets v0.3.0.
   it saves (49) with the same calls made from Python, on the same code (all 49 compared). No
   result changes.
 
+- **`tools/compare_entry_outputs.py`** (ChatGPT review bq B5, L47): the entry's outputs on
+  fixed inputs compared between two commits, file by file, with per-file manifests (inputs,
+  outputs, provenance, the tool's own SHA-256), in `data/reference/entry_outputs/`. On PR #680's
+  head against main `a3d95c8` and against `4342a41`: a feature output's 14 files are the same
+  (its record differs only in the digests of the page and the answers, whose one difference is
+  the time they were saved); a table's 33 files differ only in the text the CHANGELOG lists
+  (the scan of declared features, the rebuilt FOV table's notes); an export with a field named
+  `NA` was refused (`coverage_tables_refused`) and now runs (decision 33). No CSV and no number
+  differs. The 0.2.0 statistics comparison on the merged head: 3686 leaves, the same 68 changes.
 - **The feature-table entry reads each file once** (review bn B1). A table, its FOV table and an
   exported feature output's tables are hashed and parsed from one snapshot of the same bytes
   (spooled to disk above 64 MiB), so the SHA-256 in the record is the digest of what was read.

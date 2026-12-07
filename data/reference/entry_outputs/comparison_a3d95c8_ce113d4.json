@@ -1,0 +1,326 @@
+{
+ "base": {
+  "commit": "a3d95c8eb2d0ae40466809590e4622220df77f40",
+  "python": "3.11.18",
+  "record_sha256": "af875e707cb5b002803732a4d20c60190d18ceda7a4d90d9cd6ca1c61a57d6b0",
+  "src_tree": "7e2b9ed4a825adc25d9339a0d78c04ac04f96857"
+ },
+ "cases": {
+  "feature_output": {
+   "by_file": {
+    "figures/tests_across_repeats.csv": "identical",
+    "figures/tests_cell_level.csv": "identical",
+    "figures/x.pdf": "identical",
+    "figures/x.png": "identical",
+    "figures/x_data.csv": "identical",
+    "figures/x_pairs.csv": "identical",
+    "figures/x_repeats.csv": "identical",
+    "morphobricks_entry.json": {
+     "detail": [
+      "/outputs/morphocoverage_answers.json",
+      "/outputs/report.html"
+     ],
+     "first": "morphobricks_entry.json: {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946... != {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946..."
+    },
+    "morphocoverage_answers.json": "identical",
+    "report.html": {
+     "detail": [
+      "only embedded files' base64 bytes, equal once decoded and masked"
+     ],
+     "first": "report.html: the bytes differ (first difference at byte 661777; lengths 2207311 and 2207311)"
+    },
+    "report_full.txt": "identical",
+    "report_short.txt": "identical",
+    "scan.txt": "identical",
+    "settings_used.toml": "identical"
+   },
+   "differ": [
+    "morphobricks_entry.json",
+    "report.html"
+   ],
+   "files": 14
+  },
+  "feature_output_na": {
+   "base": "coverage_tables_refused",
+   "head": "ran"
+  },
+  "table_fovs": {
+   "by_file": {
+    "figures/embedding_normalised.csv": "identical",
+    "figures/embedding_raw.csv": "identical",
+    "figures/heatmap_d.csv": "identical",
+    "figures/linearity_mean.pdf": "identical",
+    "figures/linearity_mean.png": "identical",
+    "figures/linearity_mean_data.csv": "identical",
+    "figures/linearity_mean_pairs.csv": "identical",
+    "figures/linearity_mean_repeats.csv": "identical",
+    "figures/nematic_order.pdf": "identical",
+    "figures/nematic_order.png": "identical",
+    "figures/nematic_order_data.csv": "identical",
+    "figures/nematic_order_pairs.csv": "identical",
+    "figures/nematic_order_repeats.csv": "identical",
+    "figures/pca_loadings_normalised.csv": "identical",
+    "figures/pca_loadings_raw.csv": "identical",
+    "figures/pca_normalised.pdf": "identical",
+    "figures/pca_normalised.png": "identical",
+    "figures/pca_raw.pdf": "identical",
+    "figures/pca_raw.png": "identical",
+    "figures/separation.csv": "identical",
+    "figures/tests_across_repeats.csv": "identical",
+    "figures/tests_cell_level.csv": "identical",
+    "figures/umap_normalised.pdf": "identical",
+    "figures/umap_normalised.png": "identical",
+    "figures/umap_raw.pdf": "identical",
+    "figures/umap_raw.png": "identical",
+    "morphobricks_entry.json": {
+     "detail": [
+      "/outputs/morphocoverage_answers.json",
+      "/outputs/report.html",
+      "/outputs/scan.txt"
+     ],
+     "first": "morphobricks_entry.json: {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946... != {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946..."
+    },
+    "morphocoverage_answers.json": "identical",
+    "report.html": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -750 +750 @@",
+      "-<td class=\"num\">4 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"scan.txt\">Save</button></td></tr><tr><td>morphocoverage_answers.json</td>",
+      "+<td class=\"num\">3 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"scan.txt\">Save</button></td></tr><tr><td>morphocoverage_answers.json</td>",
+      "embedded scan.txt differs"
+     ],
+     "first": "report.html: the bytes differ (first difference at byte 1484414; lengths 3514418 and 3512722)"
+    },
+    "report_full.txt": "identical",
+    "report_short.txt": "identical",
+    "scan.txt": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -4 +4 @@",
+      "-  Conditions: ctrl and drug_a.",
+      "+  Conditions: ctrl (the control) and drug_a.",
+      "@@ -8,2 +8 @@",
+      "-  Features: 3 numeric columns read as candidates, not declared (nematic_order, linearity_mean and",
+      "-    entropy_mean); used here for the copy checks only.",
+      "+  Features: 3 features declared (nematic_order, linearity_mean and entropy_mean).",
+      "@@ -25,4 +23,0 @@",
+      "-  \u2705 Controls: the tables carry condition_id (a described run), so no control is guessed from the",
+      "-     condition names; the controls come from the experiment description (scan_design(...,",
+      "-     description=read_experiment(coverage_json, fovs))) or must be declared by their ID",
+      "-     (control={'condition': ...}).",
+      "@@ -31,6 +25,0 @@",
+      "-  - Several conditions are compared (2): the tables carry condition_id, so what each acts on comes",
+      "-    from the experiment description's target suggestions: give the scan the description",
+      "-    (scan_design(..., description=read_experiment(coverage_json, fovs))) and confirm them",
+      "-    (Setup(targets=experiment.target_suggestions.confirm())), or declare the grouping by condition",
+      "-    ID (Setup(targets={'<condition_id>': '<target>'})), if some should have the same effect; the",
+      "-    report then says whether the reagents of one target agree.",
+      "@@ -52,5 +40,0 @@",
+      "-  3. Which condition is the negative control? Options: ctrl and drug_a.",
+      "-     The conditions are compared with it, within each biological repeat.",
+      "-  4. Which columns are the features? Options: nematic_order, linearity_mean and entropy_mean.",
+      "-     The scan read 3 numeric columns as candidates, for the copy checks only; declare the ones that",
+      "-     describe the phenotype."
+     ],
+     "first": "scan.txt: the bytes differ (first difference at byte 122; lengths 3855 and 2582)"
+    },
+    "settings_used.toml": "identical"
+   },
+   "differ": [
+    "morphobricks_entry.json",
+    "report.html",
+    "scan.txt"
+   ],
+   "files": 33
+  },
+  "table_rebuilt": {
+   "by_file": {
+    "figures/embedding_normalised.csv": "identical",
+    "figures/embedding_raw.csv": "identical",
+    "figures/heatmap_d.csv": "identical",
+    "figures/linearity_mean.pdf": "identical",
+    "figures/linearity_mean.png": "identical",
+    "figures/linearity_mean_data.csv": "identical",
+    "figures/linearity_mean_pairs.csv": "identical",
+    "figures/linearity_mean_repeats.csv": "identical",
+    "figures/nematic_order.pdf": "identical",
+    "figures/nematic_order.png": "identical",
+    "figures/nematic_order_data.csv": "identical",
+    "figures/nematic_order_pairs.csv": "identical",
+    "figures/nematic_order_repeats.csv": "identical",
+    "figures/pca_loadings_normalised.csv": "identical",
+    "figures/pca_loadings_raw.csv": "identical",
+    "figures/pca_normalised.pdf": "identical",
+    "figures/pca_normalised.png": "identical",
+    "figures/pca_raw.pdf": "identical",
+    "figures/pca_raw.png": "identical",
+    "figures/separation.csv": "identical",
+    "figures/tests_across_repeats.csv": "identical",
+    "figures/tests_cell_level.csv": "identical",
+    "figures/umap_normalised.pdf": "identical",
+    "figures/umap_normalised.png": "identical",
+    "figures/umap_raw.pdf": "identical",
+    "figures/umap_raw.png": "identical",
+    "morphobricks_entry.json": {
+     "detail": [
+      "/outputs/morphocoverage_answers.json",
+      "/outputs/report.html",
+      "/outputs/report_full.txt",
+      "/outputs/report_short.txt",
+      "/outputs/scan.txt"
+     ],
+     "first": "morphobricks_entry.json: {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946... != {'brick': {'brick_id': 'morphocoverage', 'code': {'reason': 'editable install', 'record_sha256': '694c13dc6136f395946..."
+    },
+    "morphocoverage_answers.json": "identical",
+    "report.html": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -278 +278 @@",
+      "-<p class=\"sub\">138 cells in 23 fields, none empty; a field is condition \u00b7 biological repeat \u00b7 technical repeat \u00b7 image file.</p>",
+      "+<p class=\"sub\">138 cells in 23 fields, empty fields unknown (the FOV table was rebuilt from the observations); a field is condition \u00b7 biological repeat \u00b7 technical repeat \u00b7 image file.</p>",
+      "@@ -280 +280 @@",
+      "-<p class=\"key\">Each marker says what the answer found, in the word beside it. Underlined words show their meaning, and a click opens them in the glossary, on the side.</p><a class=\"glance-row\" href=\"#overview\"><span class=\"q\">The data<br><span class=\"chip caution\"><span aria-hidden=\"true\">\u26a0\ufe0f</span>",
+      "+<p class=\"key\">Each marker says what the answer found, in the word beside it. Underlined words show their meaning, and a click opens them in the glossary, on the side.</p><a class=\"glance-row\" href=\"#overview\"><span class=\"q\">The data<br><span class=\"chip caution\"><span aria-hidden=\"true\">\u26a0\ufe0f</span>",
+      "@@ -282 +282 @@",
+      "-<p class=\"note\">Repeats are paired by their repeat group (repeat_group), not by folder label: 2026_01_10 (control) = rep1; 2026_01_17 (control) = rep2; 2026_01_24 (control) = rep3; 2026_01_10 (drugA) = rep1; 2026_01_17 (drugA) = rep2; 2026_01_24 (drugA) = rep3. Conditions are named by their ID (con",
+      "+<p class=\"note\">Repeats are paired by their repeat group (repeat_group), not by folder label: 2026_01_10 (control) = rep1; 2026_01_17 (control) = rep2; 2026_01_24 (control) = rep3; 2026_01_10 (drugA) = rep1; 2026_01_17 (drugA) = rep2; 2026_01_24 (drugA) = rep3. Conditions are named by their ID (con",
+      "@@ -286 +286 @@",
+      "-<p class=\"status-line\"><span class=\"mark caution\" role=\"img\" aria-label=\"Caution\">\u26a0\ufe0f</span> Data checks: 1 warning (Feature &#x27;entropy_mean&#x27; is missing in 0.7% of observations.).</p>",
+      "+<p class=\"status-line\"><span class=\"mark caution\" role=\"img\" aria-label=\"Caution\">\u26a0\ufe0f</span> Data checks: 2 warnings (No FOV table was given. and Feature &#x27;entropy_mean&#x27; is missing in 0.7% of observations.).</p>",
+      "@@ -633,0 +634,2 @@",
+      "+<p class=\"status-line\"><span class=\"mark caution\" role=\"img\" aria-label=\"Caution\">\u26a0\ufe0f</span> The FOV table was rebuilt from the observations: fields acquired without observations are unknown, so the effort is undercounted and every sampling answer here is optimistic.</p>",
+      "+",
+      "@@ -637,0 +640,2 @@",
+      "+",
+      "+<p class=\"status-line\"><span class=\"mark caution\" role=\"img\" aria-label=\"Caution\">\u26a0\ufe0f</span> The FOV table was rebuilt from the observations: fields acquired without observations are unknown, so the effort is undercounted and every sampling answer here is optimistic.</p>",
+      "@@ -734,2 +738,2 @@",
+      "-<td class=\"num\">19 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"report_short.txt\">Save</button></td></tr><tr><td>report_full.txt</td>",
+      "-<td class=\"num\">31 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"report_full.txt\">Save</button></td></tr><tr><td>feature_discovery.csv</td>",
+      "+<td class=\"num\">20 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"report_short.txt\">Save</button></td></tr><tr><td>report_full.txt</td>",
+      "+<td class=\"num\">32 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"report_full.txt\">Save</button></td></tr><tr><td>feature_discovery.csv</td>",
+      "@@ -737 +741 @@",
+      "-<td class=\"num\">4 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"scan.txt\">Save</button></td></tr><tr><td>morphocoverage_answers.json</td>",
+      "+<td class=\"num\">2 kB</td><td><button type=\"button\" class=\"dl\" data-file=\"scan.txt\">Save</button></td></tr><tr><td>morphocoverage_answers.json</td>",
+      "embedded report_full.txt differs",
+      "embedded report_short.txt differs",
+      "embedded scan.txt differs"
+     ],
+     "first": "report.html: the bytes differ (first difference at byte 18848; lengths 3511989 and 3511854)"
+    },
+    "report_full.txt": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -6,4 +6,5 @@",
+      "-  138 cells in 23 acquired fields; a field is identified by condition, biological_repeat,",
+      "-  technical_repeat, image_file. 3 feature columns: nematic_order, linearity_mean, entropy_mean. 6",
+      "-  technical repeats (technical_repeat, a well or a dish within a repeat, 1 per condition and",
+      "-  repeat). 2 conditions (condition: ctrl, drug_a); 3 repeats (biological_repeat: rep1, rep2, rep3).",
+      "+  138 cells in 23 fields with cells, empty fields unknown (the FOV table was rebuilt from the",
+      "+  observations); a field is identified by condition, biological_repeat, technical_repeat,",
+      "+  image_file. 3 feature columns: nematic_order, linearity_mean, entropy_mean. 6 technical repeats",
+      "+  (technical_repeat, a well or a dish within a repeat, 1 per condition and repeat). 2 conditions",
+      "+  (condition: ctrl, drug_a); 3 repeats (biological_repeat: rep1, rep2, rep3).",
+      "@@ -11,6 +12,6 @@",
+      "-    ctrl       rep1                    4      0     24                  1",
+      "-    ctrl       rep2                    4      0     24                  1",
+      "-    ctrl       rep3                    4      0     24                  1",
+      "-    drug_a     rep1                    3      0     18                  1",
+      "-    drug_a     rep2                    4      0     24                  1",
+      "-    drug_a     rep3                    4      0     24                  1",
+      "+    ctrl       rep1                    4      ?     24                  1",
+      "+    ctrl       rep2                    4      ?     24                  1",
+      "+    ctrl       rep3                    4      ?     24                  1",
+      "+    drug_a     rep1                    3      ?     18                  1",
+      "+    drug_a     rep2                    4      ?     24                  1",
+      "+    drug_a     rep3                    4      ?     24                  1",
+      "@@ -18 +19,2 @@",
+      "-  \u26a0\ufe0f The data check found 1 warning (check_tables says where and how to fix each):",
+      "+  \u26a0\ufe0f The data check found 2 warnings (check_tables says where and how to fix each):",
+      "+    - No FOV table was given.",
+      "@@ -377,0 +380,2 @@",
+      "+  \u26a0\ufe0f The FOV table was rebuilt from the observations: fields acquired without observations are",
+      "+     unknown, so the effort is undercounted and every sampling answer here is optimistic."
+     ],
+     "first": "report_full.txt: the bytes differ (first difference at byte 369; lengths 32419 and 32715)"
+    },
+    "report_short.txt": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -10,2 +10,2 @@",
+      "-  \u26a0\ufe0f The data \u2014 data checks: 1 warning (Feature 'entropy_mean' is missing in 0.7% of observations.);",
+      "-     integrity: nothing found",
+      "+  \u26a0\ufe0f The data \u2014 data checks: 2 warnings (No FOV table was given. and Feature 'entropy_mean' is",
+      "+     missing in 0.7% of observations.); integrity: nothing found",
+      "@@ -29,2 +29,2 @@",
+      "-  138 cells in 23 fields, none empty; a field is condition \u00b7 biological repeat \u00b7 technical",
+      "-    repeat \u00b7 image file.",
+      "+  138 cells in 23 fields, empty fields unknown (the FOV table was rebuilt from the observations); a",
+      "+    field is condition \u00b7 biological repeat \u00b7 technical repeat \u00b7 image file.",
+      "@@ -34 +34,2 @@",
+      "-  \u26a0\ufe0f Data checks: 1 warning (Feature 'entropy_mean' is missing in 0.7% of observations.).",
+      "+  \u26a0\ufe0f Data checks: 2 warnings (No FOV table was given. and Feature 'entropy_mean' is missing in 0.7%",
+      "+    of observations.).",
+      "@@ -227,0 +229,2 @@",
+      "+  \u26a0\ufe0f The FOV table was rebuilt from the observations: fields acquired without observations are",
+      "+     unknown, so the effort is undercounted and every sampling answer here is optimistic."
+     ],
+     "first": "report_short.txt: the bytes differ (first difference at byte 616; lengths 20125 and 20436)"
+    },
+    "scan.txt": {
+     "detail": [
+      "--- base",
+      "+++ head",
+      "@@ -4 +4 @@",
+      "-  Conditions: ctrl and drug_a.",
+      "+  Conditions: ctrl (the control) and drug_a.",
+      "@@ -8,2 +8 @@",
+      "-  Features: 3 numeric columns read as candidates, not declared (nematic_order, linearity_mean and",
+      "-    entropy_mean); used here for the copy checks only.",
+      "+  Features: 3 features declared (nematic_order, linearity_mean and entropy_mean).",
+      "@@ -22,4 +20,0 @@",
+      "-  \u2705 Controls: the tables carry condition_id (a described run), so no control is guessed from the",
+      "-     condition names; the controls come from the experiment description (scan_design(...,",
+      "-     description=read_experiment(coverage_json, fovs))) or must be declared by their ID",
+      "-     (control={'condition': ...}).",
+      "@@ -30,6 +24,0 @@",
+      "-  - Several conditions are compared (2): the tables carry condition_id, so what each acts on comes",
+      "-    from the experiment description's target suggestions: give the scan the description",
+      "-    (scan_design(..., description=read_experiment(coverage_json, fovs))) and confirm them",
+      "-    (Setup(targets=experiment.target_suggestions.confirm())), or declare the grouping by condition",
+      "-    ID (Setup(targets={'<condition_id>': '<target>'})), if some should have the same effect; the",
+      "-    report then says whether the reagents of one target agree.",
+      "@@ -51,5 +39,0 @@",
+      "-  3. Which condition is the negative control? Options: ctrl and drug_a.",
+      "-     The conditions are compared with it, within each biological repeat.",
+      "-  4. Which columns are the features? Options: nematic_order, linearity_mean and entropy_mean.",
+      "-     The scan read 3 numeric columns as candidates, for the copy checks only; declare the ones that",
+      "-     describe the phenotype."
+     ],
+     "first": "scan.txt: the bytes differ (first difference at byte 122; lengths 3780 and 2507)"
+    },
+    "settings_used.toml": "identical"
+   },
+   "differ": [
+    "morphobricks_entry.json",
+    "report.html",
+    "report_full.txt",
+    "report_short.txt",
+    "scan.txt"
+   ],
+   "files": 33
+  }
+ },
+ "fixtures_sha256": "83c77f364df31d9af1657bc235bb38112a51c61ec0ce37e40e1e704adf7beab8",
+ "head": {
+  "commit": "ce113d48805f16fe2cf17f61a74e192a68ce37ce",
+  "python": "3.11.18",
+  "record_sha256": "2407776b5e87113489ea3890f92dde767efac9dd3798006f377a1dce05d812fc",
+  "src_tree": "4a6f43688cb2c55873a4118c480b7f4f40053436"
+ },
+ "what": "tools/compare_entry_outputs.py: the entry's outputs on fixed inputs, file by file"
+}

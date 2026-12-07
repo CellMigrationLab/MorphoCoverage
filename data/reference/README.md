@@ -170,3 +170,12 @@ distribution's version, the fixtures' digest and the SHA-256 of every output fil
 refusal code of a case) and one `comparison_<base>_<head>.json` per pair (the SHA-256 of both
 records; per case, every file and its first difference). The output trees are not committed:
 the records' digests identify them, and the tool writes them again.
+
+[`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds the 0.2.0 statistics
+comparison run again on PR #680's combined head (`ce113d4`, `src` tree `4a6f436`, merged with
+main `a3d95c8`) on another machine, with `compare_statistics_0_2_0.py` unchanged: 3686 leaves,
+68 changed, the same changes as `statistics_0_2_0_comparison.json` above, 0 problems; and
+`run` of main `a3d95c8` on the same machine (`statistics_0_2_0_main_a3d95c8.json`), whose
+leaves equal the head's. Against the committed records, 19 leaves of both 0.2.0 and the head
+differ in their last digits alike (OpenBLAS kernels: Haswell here, SkylakeX there; the same
+library versions), so the changes between them are the same. The records above are kept.
