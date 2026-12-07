@@ -164,7 +164,7 @@ class BalancedDesign:
         ``statistics.cohen_d`` wherever the pooled variance is above that floor; a genuinely
         nonzero variance at or below it (sides such as ``[0, 1e-8]`` and ``[1, 1 + 1e-8]``,
         whose pooled SD is far above ``cohen_d``'s rule) gives NaN here where ``cohen_d``
-        gives a d (ChatGPT review bl; a stable fallback below the floor is a separate issue)."""
+        gives a d (ChatGPT review bl; a stable fallback below the floor is issue #677)."""
         sums = [0.0, 0.0]
         squares = [0.0, 0.0]
         magnitude: Any = 0.0
