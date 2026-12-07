@@ -398,6 +398,23 @@ def test_the_fov_table_counts_empty_fields_and_without_it_they_vanish(tmp_path) 
     _refused("ENTRY_SETTING_INVALID", load_table, table, both, fovs=table.parent / "fovs.csv")
 
 
+def test_a_rebuilt_fov_table_is_scanned_as_no_fov_table(tmp_path) -> None:
+    """Without table.fovs the scan is the library's on no FOV table: it says to add one, and a
+    table carrying condition_id gets no control guessed from its condition names (#631)."""
+    table = fiber_table(tmp_path)
+    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    source = entry.open_input(table)
+    values = entry.resolve_settings(source, settings)
+    with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
+        prepared = entry.prepare(source, values)
+    with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
+        objects = load_table(table, settings).objects
+    expected = scan_design(objects, None, observation_unit="cell")
+    assert prepared.scan.summary() == expected.summary()
+    assert "Add a FOV table" in prepared.scan.summary()
+    assert "named like a control" not in prepared.scan.summary()
+
+
 # --- T6: rows of several channels ------------------------------------------------------------
 
 

@@ -300,7 +300,10 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
         raise entry_setting_invalid([InvalidSetting("common.readout", reason, fix)])
     answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
     told = Declared(observation_unit=answers.observation_unit, group_cols=loaded.group_cols)
-    scan = scan_declared(loaded.objects, loaded.fovs, told)
+    # A rebuilt FOV table is no acquisition's (T5): the scan is given none, as the library is,
+    # so it says so and reads condition_id from the observations (no control guessed, #631).
+    given_fovs = None if loaded.fovs_from_observations else loaded.fovs
+    scan = scan_declared(loaded.objects, given_fovs, told)
     setup = _setup(values, answers, scan, table.path)
     run_folder, source = table_parts(table, loaded)
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
