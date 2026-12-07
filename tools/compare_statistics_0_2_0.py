@@ -19,7 +19,7 @@ recorded the same Python, the same version of every installed distribution (Morp
 aside) and the same thread and BLAS set-up. Each raw record is written to
 ``data/reference/statistics_0_2_0_{base,head}.json`` with its commit, module path, Python,
 dependency versions and thread/BLAS information; the summary,
-``statistics_0_2_0_comparison.json``, holds their SHA-256.
+``statistics_0_2_0_comparison.json``, holds their SHA-256 (and the lab tables' in each record).
 
 It fails loudly on bad input: a requested column that is missing, a duplicate row key, any
 exception (recorded in the run, refused by ``diff`` even when both sides raise the same one),
@@ -34,6 +34,13 @@ on every observation of a side (d, p), the balanced permutation test
 (``contrast_cells.balanced_draws``, raw and normalised: d, p) and the label check
 (``workflows._label_control.label_control``: the separation d). Only names that exist at
 0.2.0 are called.
+
+``exact`` writes ``statistics_0_2_0_exact.json`` (``compare`` writes it too): the field-level
+p of every ``feature_ranking`` row whose assignments are enumerated, recomputed without the
+package in exact rational arithmetic (``EXACT``; ChatGPT review bo, blocker 3), with the
+tool's hash, the lab tables' hashes and the Python, NumPy and pandas that drew the datasets.
+``diff`` requires the head's field-level p (``feature_ranking`` and ``condition_contrast``) to
+equal it, or to be withheld as numerically unresolved, and records how the base fared.
 
 ``translated`` (with one package on ``PYTHONPATH``) prints the field-level p of the
 near-constant rows that changed, on the values as stored and on the values less their level
@@ -546,16 +553,19 @@ def _cells_translated(name: str, feature: str) -> dict[str, Any]:
 
     data = DATASETS[name]()
     calls: list[dict[str, Any]] = []
-    original = contrast_cells.cell_randomization
+    # The function contrast_cells._tests calls: cell_test since review bo, before it
+    # cell_randomization (0.2.0).
+    called = "cell_test" if hasattr(contrast_cells, "cell_test") else "cell_randomization"
+    original = getattr(contrast_cells, called)
 
     def recorded(treated, control, n_permutations, rng):  # type: ignore[no-untyped-def]
         level = float(np.round(np.median(np.concatenate([treated, control]))))
         less = original(treated - level, control - level, n_permutations, copy.deepcopy(rng))
-        d, p = original(treated, control, n_permutations, rng)
-        calls.append({"level": level, "p": _typed(p), "p_less_level": _typed(less[1])})
-        return d, p
+        result = original(treated, control, n_permutations, rng)
+        calls.append({"level": level, "p": _typed(result[1]), "p_less_level": _typed(less[1])})
+        return result
 
-    contrast_cells.cell_randomization = recorded
+    setattr(contrast_cells, called, recorded)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -569,7 +579,7 @@ def _cells_translated(name: str, feature: str) -> dict[str, Any]:
                 random_state=0,
             ).tests
     finally:
-        contrast_cells.cell_randomization = original
+        setattr(contrast_cells, called, original)
     reported = _rows(tests, ["condition"], ["p_cells"])
     return {"calls": calls, "p_cells": {k: v["p_cells"] for k, v in reported.items()}}
 
@@ -604,6 +614,177 @@ def translated() -> dict[str, Any]:
             rows = _rows(tests, ["biological_repeat"], ["p_value"])
             out[f"{name}/{feature} less {shift:g}"] = {k: v["p_value"] for k, v in rows.items()}
     return out
+
+
+# The exact reference of the field-level p (ChatGPT review bo, blocker 3): every
+# feature_ranking row whose assignments are enumerated, recomputed without the package and
+# without floating point. Each field mean is the exact rational mean of its stored values
+# (Fraction.from_float), every assignment of the fields to the two sides is enumerated, and
+# the package's rules are applied exactly: zero spread when the pooled SD is at most
+# RELATIVE_TOLERANCE times the mean absolute field mean (then a perfect separation, inf,
+# unless the difference of means is at most that much: undefined, never extreme); an
+# assignment counts when its |d| is at least the observed one, ties exact
+# (``extreme_exact``), and with the tie allowance of the package applied to the exact values
+# (``extreme_allowance``, to 60 digits). p = max(extreme / total, floor), the floor
+# 2 / total for equal sides, else 1 / total.
+EXACT = REFERENCE / "statistics_0_2_0_exact.json"
+EXACT_RULES = {"relative_tolerance": 1e-12, "tie_absolute": 1e-12, "tie_relative": 1e-12}
+ENUMERATION_BUDGET = 20000
+
+
+def _exact_field_means(data: Dataset, feature: str, condition: str, repeat: str) -> list:
+    """The exact mean of each field of ``condition`` in ``repeat`` holding a finite value."""
+    from fractions import Fraction
+
+    objects = data.objects
+    mine = objects[(objects["condition"] == condition) & (objects["biological_repeat"] == repeat)]
+    means = []
+    for _, field in mine.groupby("position_id", sort=True):
+        values = [Fraction(float(v)) for v in field[feature] if np.isfinite(v)]
+        if values:
+            means.append(sum(values) / len(values))
+    return means
+
+
+def _exact_pooled(side: list, other: list) -> Any:
+    """The pooled variance of two sides of exact field means."""
+    m1, m2 = sum(side) / len(side), sum(other) / len(other)
+    within = sum((x - m1) ** 2 for x in side) + sum((x - m2) ** 2 for x in other)
+    return within / (len(side) + len(other) - 2)
+
+
+def _exact_statistic(side: list, other: list, limit: Any) -> tuple[str, Any]:
+    """``("finite", d squared)``, ``("inf", None)`` or ``("nan", None)`` of two sides of
+    exact field means, by the package's rules (``limit``: the zero-spread SD, exact)."""
+    m1, m2 = sum(side) / len(side), sum(other) / len(other)
+    pooled = _exact_pooled(side, other)
+    if pooled <= limit**2:
+        difference = abs(m1 - m2)
+        return ("nan", None) if difference <= limit or difference == 0 else ("inf", None)
+    return "finite", (m1 - m2) ** 2 / pooled
+
+
+def _exact_row(treated: list, control: list) -> dict[str, Any] | None:
+    """The exact enumeration of one row; None when it is not enumerated or has no test."""
+    from decimal import Decimal, getcontext
+    from fractions import Fraction
+    from itertools import combinations
+    from math import comb
+
+    getcontext().prec = 60
+    items, n = [*treated, *control], len(treated)
+    total = comb(len(items), n)
+    if n < 2 or len(control) < 2 or total > max(N_PERMUTATIONS, ENUMERATION_BUDGET):
+        return None
+    scale = sum(abs(x) for x in items) / len(items)
+    limit = Fraction(EXACT_RULES["relative_tolerance"]) * scale
+    kind, observed = _exact_statistic(treated, control, limit)
+    if kind == "nan":
+        return None
+
+    def root(value: Any) -> Decimal:
+        return (Decimal(value.numerator) / Decimal(value.denominator)).sqrt()
+
+    tie = Decimal(EXACT_RULES["tie_absolute"]) + Decimal(EXACT_RULES["tie_relative"]) * (
+        root(observed) if kind == "finite" else 0
+    )
+    counts = {"exact": 0, "allowance": 0, "zero_spread": 0}
+    gap = margin = None
+    for chosen in combinations(range(len(items)), n):
+        inside = set(chosen)
+        side = [items[i] for i in chosen]
+        other = [items[i] for i in range(len(items)) if i not in inside]
+        what, value = _exact_statistic(side, other, limit)
+        counts["zero_spread"] += what != "finite"
+        if limit:
+            spread = _exact_pooled(side, other)
+            distance = abs(spread / limit**2 - 1)
+            margin = distance if margin is None else min(margin, distance)
+        if kind == "inf":
+            hit = what == "inf"
+            counts["exact"] += hit
+            counts["allowance"] += hit
+            continue
+        counts["exact"] += what == "inf" or (what == "finite" and value >= observed)
+        counts["allowance"] += what == "inf" or (
+            what == "finite" and root(value) >= root(observed) - tie
+        )
+        if what == "finite" and value != observed and observed:
+            relative = abs(root(value) - root(observed)) / root(observed)
+            gap = relative if gap is None else min(gap, relative)
+    floor = Fraction(2 if n == len(control) else 1, total)
+    return {
+        "total": total,
+        "observed": "inf" if kind == "inf" else float(root(observed)),
+        "extreme_exact": counts["exact"],
+        "extreme_allowance": counts["allowance"],
+        "zero_spread_assignments": counts["zero_spread"],
+        "nearest_other_relative_gap": None if gap is None else float(gap),
+        "nearest_zero_spread_margin": None if margin is None else float(margin),
+        "p_exact": float(max(Fraction(counts["exact"], total), floor)),
+        "p_allowance": float(max(Fraction(counts["allowance"], total), floor)),
+    }
+
+
+def exact_reference() -> dict[str, Any]:
+    """The exact field-level p of every enumerated ``feature_ranking`` row of every dataset
+    (see ``EXACT``), with what it was computed with."""
+    rows: dict[str, Any] = {}
+    for name, make in DATASETS.items():
+        data = make()
+        repeats = sorted(data.objects["biological_repeat"].unique(), key=str)
+        for feature in data.features:
+            for repeat in repeats:
+                for condition in data.treated:
+                    row = _exact_row(
+                        _exact_field_means(data, feature, condition, repeat),
+                        _exact_field_means(data, feature, data.control, repeat),
+                    )
+                    if row is not None:
+                        rows[f"{name}|{feature}|{repeat}|{condition}"] = row
+    return {
+        "what": (
+            "tools/compare_statistics_0_2_0.py exact: the field-level p of every enumerated "
+            "feature_ranking row, in exact rational arithmetic, without the package"
+        ),
+        "tool_sha256": _sha256(Path(__file__)),
+        "lab_objects_sha256": _sha256(LAB / "objects.csv.gz"),
+        "lab_fovs_sha256": _sha256(LAB / "fovs.csv.gz"),
+        "rules": EXACT_RULES,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "dependencies": {name: importlib.metadata.version(name) for name in ("numpy", "pandas")},
+        "rows": rows,
+    }
+
+
+def exact_checks(exact: dict[str, Any], record: dict[str, Any]) -> tuple[dict, list[str]]:
+    """Each exact row against a record's field-level p (``feature_ranking`` and
+    ``condition_contrast``): agreeing with the exact p under the tie allowance, withheld as
+    numerically unresolved (NaN p), or a problem. Also the rows whose exact p depends on the
+    allowance (exact ties and the allowance count differently)."""
+    agree, withheld, problems = [], [], []
+    for key, row in exact["rows"].items():
+        name, feature, repeat, condition = key.split("|")
+        for route in ("feature_ranking", "condition_contrast"):
+            routed = record["datasets"][name][route]
+            leaf = routed[f"{feature}|{repeat}|{condition}"]["p_value"]
+            label = f"{route}/{key}"
+            if _missing(leaf):
+                withheld.append(label)
+            elif leaf[1] == row["p_allowance"]:
+                agree.append(label)
+            else:
+                problems.append(f"{label}: p {leaf[1]}, exact reference {row['p_allowance']}")
+    allowance = sorted(k for k, r in exact["rows"].items() if r["p_exact"] != r["p_allowance"])
+    summary = {
+        "rows": len(exact["rows"]),
+        "agree": len(agree),
+        "withheld": withheld,
+        "differ": problems,
+        "allowance_changes_p": allowance,
+    }
+    return summary, problems
 
 
 def _git(worktree: Path, *args: str) -> str:
@@ -664,6 +845,7 @@ def run(path: Path, worktree: Path, commit: str) -> int:
         "provenance": provenance(worktree, commit),
         "tool_sha256": _sha256(Path(__file__)),
         "lab_objects_sha256": _sha256(LAB / "objects.csv.gz"),
+        "lab_fovs_sha256": _sha256(LAB / "fovs.csv.gz"),
         "n_permutations": N_PERMUTATIONS,
         "datasets": {name: run_dataset(name) for name in DATASETS},
     }
@@ -713,8 +895,8 @@ def compare_records(
     not change, a different environment."""
     texts, listed = _reasons(reasons_path)
     problems = _environment_problems(old["provenance"], new["provenance"])
-    for field in ("tool_sha256", "lab_objects_sha256", "n_permutations"):
-        if old[field] != new[field]:
+    for field in ("tool_sha256", "lab_objects_sha256", "lab_fovs_sha256", "n_permutations"):
+        if old.get(field) != new.get(field):
             problems.append(f"the two runs differ in {field}")
     a, b = _leaves(old["datasets"]), _leaves(new["datasets"])
     for key in sorted(set(a) ^ set(b)):
@@ -755,10 +937,20 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def diff(base: Path, head: Path, out: Path | None, reasons: Path = REASONS) -> int:
-    """Compare two records (``compare_records``); write the summary; 1 on any problem."""
+def diff(
+    base: Path, head: Path, out: Path | None, reasons: Path = REASONS, exact: Path = EXACT
+) -> int:
+    """Compare two records (``compare_records``) and the head's field-level p with the exact
+    reference (``exact_checks``: the base's agreement is recorded, the head's required);
+    write the summary; 1 on any problem."""
     old, new = json.loads(base.read_text()), json.loads(head.read_text())
     changes, problems = compare_records(old, new, reasons)
+    reference = json.loads(exact.read_text())
+    if reference["tool_sha256"] != new["tool_sha256"]:
+        problems.append("the exact reference was not made by the tool that made the head run")
+    base_exact, _ = exact_checks(reference, old)
+    head_exact, exact_problems = exact_checks(reference, new)
+    problems += exact_problems
     leaves = _leaves(new["datasets"])
     summary = {
         "what": (
@@ -769,6 +961,12 @@ def diff(base: Path, head: Path, out: Path | None, reasons: Path = REASONS) -> i
         "base": {"record": base.name, "sha256": _sha256(base), **_short(old["provenance"])},
         "head": {"record": head.name, "sha256": _sha256(head), **_short(new["provenance"])},
         "reasons": {"file": reasons.name, "sha256": _sha256(reasons)},
+        "exact": {
+            "file": exact.name,
+            "sha256": _sha256(exact),
+            "base": base_exact,
+            "head": head_exact,
+        },
         "n_permutations": new["n_permutations"],
         "datasets": sorted(new["datasets"]),
         "leaves_compared": len(leaves),
@@ -820,8 +1018,15 @@ def compare(args: argparse.Namespace) -> int:
         if subprocess.run(command, env=env, check=False).returncode:
             print(f"the {side} run failed", file=sys.stderr)
             return 1
+    exact = args.out_dir / EXACT.name
+    write_exact(exact)
     summary = args.out_dir / "statistics_0_2_0_comparison.json"
-    return diff(records["base"], records["head"], summary, args.reasons)
+    return diff(records["base"], records["head"], summary, args.reasons, exact)
+
+
+def write_exact(path: Path) -> None:
+    """Write the exact reference (``exact_reference``) to ``path``."""
+    path.write_text(json.dumps(exact_reference(), indent=1, sort_keys=True) + "\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -836,6 +1041,9 @@ def main(argv: list[str] | None = None) -> int:
     two.add_argument("head", type=Path)
     two.add_argument("--out", type=Path)
     two.add_argument("--reasons", type=Path, default=REASONS)
+    two.add_argument("--exact", type=Path, default=EXACT)
+    ref = sub.add_parser("exact", help="the exact field-level reference, without the package")
+    ref.add_argument("out", type=Path, nargs="?", default=EXACT)
     sub.add_parser(
         "translated", help="the changed near-constant and cell-level p, as stored and less level"
     )
@@ -850,7 +1058,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "run":
         return run(args.out, args.worktree, args.commit)
     if args.command == "diff":
-        return diff(args.base, args.head, args.out, args.reasons)
+        return diff(args.base, args.head, args.out, args.reasons, args.exact)
+    if args.command == "exact":
+        write_exact(args.out)
+        return 0
     if args.command == "translated":
         print(json.dumps(translated(), indent=1))
         return 0

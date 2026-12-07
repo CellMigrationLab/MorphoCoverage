@@ -132,3 +132,64 @@ def test_the_committed_comparison_is_the_diff_of_the_committed_records():
     assert changes == summary["changes"]
     # both records were made by this tool's current text
     assert old["tool_sha256"] == new["tool_sha256"] == _sha256(Path(tool.__file__))
+
+
+def test_the_exact_reference_enumerates_with_exact_ties():
+    from fractions import Fraction
+
+    # three distinct field means a side: only the observed assignment and its mirror
+    row = tool._exact_row(
+        [Fraction(0), Fraction(1, 10), Fraction(2, 10)], [Fraction(10), Fraction(11), Fraction(12)]
+    )
+    assert row["total"] == 20 and row["extreme_exact"] == 2 and row["p_exact"] == 0.1
+    # every field mean equal: no test (the flat feature)
+    assert tool._exact_row([Fraction(1)] * 3, [Fraction(1)] * 3) is None
+
+
+# The field-level rows whose p changed from 0.2.0 (the tie allowance; ChatGPT review bo,
+# blocker 3) and the near-constant row of issue #678: fields of 8 (or 4, 8 and 20) cells at
+# offsets of 1, 1e3 and 1e6 with a spread of 3e-12 of the level.
+CHANGED_FIELD_ROWS = [
+    ("d4_ties", "near_1e_12_offset_1e6_effect", "r2"),
+    ("d4_ties", "near_1e_12_offset_1e6_effect", "r3"),
+    ("d4_ties", "near_1e_12_offset_1e3", "r2"),
+    ("near_constant", "near_1e_12", "r2"),
+    ("near_constant", "near_1e_12", "r3"),
+    ("omitted_outliers", "near", "r1"),
+    ("omitted_outliers", "near", "r2"),
+]
+
+
+@pytest.mark.parametrize(("name", "feature", "repeat"), CHANGED_FIELD_ROWS)
+def test_multi_observation_fields_at_their_offsets_give_the_exact_p(name, feature, repeat):
+    from morphocoverage.sampling_unit import feature_ranking
+
+    data = tool.DATASETS[name]()
+    exact = tool._exact_row(
+        tool._exact_field_means(data, feature, "drug", repeat),
+        tool._exact_field_means(data, feature, data.control, repeat),
+    )
+    tests = feature_ranking(
+        data.objects,
+        data.fovs,
+        features=[feature],
+        n_permutations=tool.N_PERMUTATIONS,
+        fields_independent=True,
+        control={"condition": data.control},
+        observation_unit="cell",
+        random_state=0,
+    ).tests.set_index("biological_repeat")
+    assert bool(tests.loc[repeat, "p_exact"])
+    assert tests.loc[repeat, "p_value"] == exact["p_allowance"] == exact["p_exact"]
+
+
+def test_the_committed_exact_reference_is_the_tools_and_the_head_agrees():
+    exact_path = REFERENCE / "statistics_0_2_0_exact.json"
+    exact = json.loads(exact_path.read_text())
+    summary = json.loads((REFERENCE / "statistics_0_2_0_comparison.json").read_text())
+    head = json.loads((REFERENCE / "statistics_0_2_0_head.json").read_text())
+    assert exact["tool_sha256"] == _sha256(Path(tool.__file__))
+    assert summary["exact"]["sha256"] == _sha256(exact_path)
+    checks, problems = tool.exact_checks(exact, head)
+    assert problems == [] and checks == summary["exact"]["head"]
+    assert checks["agree"] + len(checks["withheld"]) == 2 * checks["rows"]
