@@ -406,7 +406,11 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
     scan, notes = prepared.scan, list(prepared.notes)
     (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
     save_answers(folder, prepared.answers)
-    result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
+    # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
+    rebuilt = bool(prepared.run_folder.get("fovs_from_observations"))
+    result = report(
+        scan.objects, scan.fovs, prepared.setup, integrity=True, fovs_from_observations=rebuilt
+    )
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
         text = "\n\n".join([*notes, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")

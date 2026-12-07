@@ -119,6 +119,7 @@ def report(
     *,
     integrity: bool = False,
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None,
+    fovs_from_observations: bool = False,
 ) -> Report:
     """REPORT on a finished acquisition: what can be trusted, and what cannot.
 
@@ -154,6 +155,12 @@ def report(
     populations (in each table and in the weighted combined space, ``_feature_space``), the
     copy checks (on each table apart) and their own fingerprints, never novelty or unusual
     observations (owner, 2026-10-06); the report's ``setup`` names them.
+
+    ``fovs_from_observations=True`` says that ``fovs`` was rebuilt from the observations
+    (``schema.fov_table_from_observations``), no acquisition's FOV table (Spec ADR 0007 T5):
+    the data check warns as without one, the overview says the fields acquired empty are
+    unknown (never none), every answer is read with the note that the effort is undercounted,
+    and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
     """
     given_tables = (objects, fovs)
     given = feature_tables is not None
@@ -162,13 +169,14 @@ def report(
     objects, fovs, feature_tables, setup = paired[:4]
     # Explainable tables hold declared features: the data are checked once they are attached.
     explainable = any_explainable(feature_tables)
+    rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
     objects, fovs, data_check = check_workflow_inputs(
-        objects, fovs, setup, warn=False, tables_given=given, check=not explainable
+        objects, fovs, setup, warn=False, tables_given=given, check=not explainable, **rebuilt
     )
     source = source_identity(*given_tables)
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
-        data_check = check_workflow_inputs(objects, fovs, setup, warn=False)[2]
+        data_check = check_workflow_inputs(objects, fovs, setup, warn=False, **rebuilt)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         return replace(
             embedding_report(objects, fovs, setup, data_check, tables, integrity), source=source
@@ -179,7 +187,9 @@ def report(
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
-    results: dict[str, Any] = {"overview": overview(objects, fovs, setup, data_check, tables)}
+    results: dict[str, Any] = {
+        "overview": overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    }
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).
@@ -208,10 +218,11 @@ def report(
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
+        **rebuilt,
     }
     declared = pairing_said(paired, declared, settings, reasons)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, objects)
+    document = report_document(results, setup, per_field, reasons, gaps, objects, **rebuilt)
     return Report(results, document, declared, reasons, settings, source)
 
 

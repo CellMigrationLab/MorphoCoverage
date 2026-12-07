@@ -476,6 +476,8 @@ def scan_declared(
         group_cols=known.checked,
         observation_unit=observation_unit,
         control=checked_control,
+        # the fields of the observations, no acquisition's FOV table (T5; review bn B4)
+        fovs_from_observations=not known.given,
     )
     integrity = None
     if data_check.ok and checked:

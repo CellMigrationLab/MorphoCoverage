@@ -37,7 +37,9 @@ from morphocoverage import described
 from morphocoverage.data_check import DataCheck
 from morphocoverage.workflows import entry, table_input
 from morphocoverage.workflows._entry_errors import EntryError
+from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
+from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows._entry_record import file_sha256
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
 from morphocoverage.workflows.cli import main
@@ -204,6 +206,52 @@ def test_without_a_fov_table_the_report_says_empty_fields_are_not_counted(other)
     text = (output / "report_short.txt").read_text(encoding="utf-8")
     assert text.startswith(REBUILT_NOTE)
     assert "138 cells in 23 fields" in text  # the empty field of the FOV table is not there
+
+
+@pytest.mark.parametrize(("fixture", "rebuilt"), [("other", True), ("ran", False)])
+def test_a_rebuilt_fov_table_keeps_its_provenance_through_report_and_page(
+    request, fixture, rebuilt
+) -> None:
+    """T5 (review bn B4): no FOV file against a real FOV file with an empty field. The rebuilt
+    table is never passed on as the acquisition's: the report's data check warns as without
+    one, its overview says the empty fields are unknown (not none), every answer is read with
+    the undercounted-effort note, and the page says all of it; the real one counts its empty
+    field and says none of it."""
+    output = request.getfixturevalue(fixture)[1]
+    assert _record(output)["run_folder"]["fovs_from_observations"] is rebuilt
+    full = (output / "report_full.txt").read_text(encoding="utf-8")
+    short = (output / "report_short.txt").read_text(encoding="utf-8")
+    page = (output / "report.html").read_text(encoding="utf-8")
+    unknown = UNKNOWN_EMPTY.lstrip(", ")
+    for text in (" ".join(full.split()), " ".join(short.split())):
+        assert (REBUILT_LIMIT in text) is rebuilt
+        assert (unknown in text) is rebuilt
+        assert "none empty" not in text  # the real table has an empty field; the rebuilt, unknown
+    assert ("No FOV table was given" in full) is rebuilt
+    assert (html.escape(REBUILT_LIMIT) in " ".join(page.split())) is rebuilt
+    assert (html.escape(unknown) in page) is rebuilt
+    if not rebuilt:  # the acquisition's empty field, counted
+        assert "1 without cells" in " ".join(short.split())
+    scan = (output / "scan.txt").read_text(encoding="utf-8")
+    assert ("Add a FOV table" in scan) is rebuilt
+
+
+def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) -> None:
+    """``check_tables(..., fovs_from_observations=True)``, as the scan and the report call it
+    on a rebuilt table: the warning of no FOV table, the rows said rebuilt; unchanged without."""
+    from morphocoverage import check_tables
+
+    loaded = load_table(fiber_table(tmp_path), TABLE_SETTINGS)
+    args = (loaded.objects, loaded.fovs)
+    kwargs = {"feature_cols": list(loaded.feature_columns), "observation_unit": "cell"}
+    given = check_tables(*args, **kwargs)
+    rebuilt = check_tables(*args, **kwargs, fovs_from_observations=True)
+    titles = [p.title for p in rebuilt.warnings]
+    assert titles == ["No FOV table was given.", *(p.title for p in given.warnings)]
+    assert "rebuilt from the observations" in rebuilt.understood[0]
+    assert "rebuilt" not in given.understood[0]
+    scanned = scan_design(loaded.objects, None, observation_unit="cell").data_check
+    assert any(p.title == "No FOV table was given." for p in scanned.warnings)
 
 
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:

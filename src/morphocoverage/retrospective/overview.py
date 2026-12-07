@@ -87,6 +87,8 @@ def _sub_experiments(family: dict[Any, int], compared: dict[Any, list[Any]], con
     return f"{head} with its own {control} in its own repeats: {each}"
 
 
+# The fields acquired empty, when the FOV table was rebuilt from the observations (T5).
+UNKNOWN_EMPTY = ", empty fields unknown (the FOV table was rebuilt from the observations)"
 # An embedding-only report's observation table (owner, 2026-10-06).
 NO_FEATURES = "No explainable features: the other feature tables alone are read."
 
@@ -139,6 +141,7 @@ class DatasetOverview:
         unit, words = observation_words(settings)
         declared = "" if settings["observation_unit_declared"] else " (assumed, not declared)"
         empty = f", {c['empty_fields']} without {words}" if c["empty_fields"] else ", none empty"
+        empty = UNKNOWN_EMPTY if settings.get("fovs_from_observations") else empty
         objects = f"{count(c['objects'], unit, words)}{declared}"
         one = c["objects"] == c["fields"] and c["fields"] > 0
         # The layout's own levels need no words; another field key is said.
@@ -261,6 +264,7 @@ class DatasetOverview:
         unit, words = observation_words(self.settings)
         declared = "" if self.settings["observation_unit_declared"] else " (assumed, not declared)"
         empty = f", {c['empty_fields']} of them without {words}" if c["empty_fields"] else ""
+        empty = UNKNOWN_EMPTY if self.settings.get("fovs_from_observations") else empty
         lines = [
             (
                 f"{count(c['objects'], unit, words)}{declared} in "
@@ -363,6 +367,8 @@ class DatasetOverview:
             keys.append("technical_repeats")
         for col in header:
             table[col] = _shown(table[col].tolist())
+        if self.settings.get("fovs_from_observations"):  # unknown, not 0
+            table["empty_fields"] = "?"
         rows = [
             [row[col] for col in header] + [row[key] for key in keys]
             for row in (r._asdict() for r in table.itertuples(index=False))
@@ -473,6 +479,7 @@ def dataset_overview(
     data_check: DataCheck | None = None,
     feature_tables: Sequence[str] = (),
     control_experiments: Mapping[Any, Sequence[Any]] | None = None,
+    fovs_from_observations: bool = False,
 ) -> DatasetOverview:
     """Count what the tables hold (see the module). ``normalized`` is a sentence to print, and
     so is each of ``feature_tables`` (the other feature tables, ``workflows._feature_space``).
@@ -483,6 +490,9 @@ def dataset_overview(
     repeat is counted within its condition and repeat (well J23 of two
     plates is two technical repeats). ``control`` (``{"condition": ...}``)
     puts the control condition first; ``data_check`` adds its warnings.
+    ``fovs_from_observations``: ``fovs`` was rebuilt from the observations, so which fields
+    were acquired empty is unknown; the overview says so (``settings``) instead of counting
+    none empty (Spec ADR 0007 T5).
     """
     refuse_repeat_alias(repeat_col=repeat_col, control=control)
     if condition_col is not None:
@@ -523,6 +533,8 @@ def dataset_overview(
         # Whether a data check was given: without one, "no warning" is not known.
         "data_checked": data_check is not None,
     }
+    if fovs_from_observations:  # the empty fields are unknown, not none
+        settings["fovs_from_observations"] = True
     warnings = tuple(data_check.warnings) if data_check is not None else ()
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN)
     return DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)

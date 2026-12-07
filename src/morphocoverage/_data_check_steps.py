@@ -138,30 +138,34 @@ def _read_arguments(
     )
 
 
+# Said of a FOV table rebuilt from the observations (Spec ADR 0007 T5; review bn B4).
+REBUILT_ROWS = ", rebuilt from the observations (which fields were acquired empty is unknown)"
+
+
 def _understand_sizes(
-    c: Collector, objects: pd.DataFrame, fovs: pd.DataFrame | None, arguments: _Arguments
+    c: Collector,
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    arguments: _Arguments,
+    rebuilt: bool = False,
 ) -> None:
-    """The tables' sizes and the unit, understood first; no FOV table, no observation and
-    no declared unit warned about."""
+    """The tables' sizes and the unit, understood first; no FOV table (none given, or one
+    ``rebuilt`` from the observations), no observation and no declared unit warned about."""
     observation_unit = arguments.observation_unit
     unit = (
         normalize_observation_unit(observation_unit)
         if observation_unit is not None
         else "objects, unit not declared"
     )
-    c.understood.insert(
-        0,
-        f"{count(len(objects), 'observation')} ({unit})"
-        + (
-            f"; {count(len(fovs), 'row')} in the FOV table."
-            if fovs is not None
-            else "; no FOV table."
-        ),
-    )
-    if fovs is None:
+    rows = "" if fovs is None else f"; {count(len(fovs), 'row')} in the FOV table"
+    said = "; no FOV table." if fovs is None else f"{rows}{REBUILT_ROWS * rebuilt}."
+    c.understood.insert(0, f"{count(len(objects), 'observation')} ({unit}){said}")
+    if fovs is None or rebuilt:
         c.warning(
             "No FOV table was given.",
-            "fovs=None.",
+            "fovs_from_observations=True (the FOV table rebuilt from the observations)."
+            if rebuilt and fovs is not None
+            else "fovs=None.",
             "Pass the list of every acquired field, including fields with no observation; "
             "without it, empty fields are missing and every sampling answer is optimistic. "
             "The workflows (report, optimise, benchmark, plots) need it; "

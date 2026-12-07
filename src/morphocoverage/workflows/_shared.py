@@ -104,6 +104,7 @@ def check_workflow_inputs(
     warn: bool = True,
     tables_given: bool = False,
     check: bool = True,
+    fovs_from_observations: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, DataCheck | None]:
     """Refuse inputs the workflows cannot use, before any analysis runs, and check the rest.
 
@@ -115,7 +116,8 @@ def check_workflow_inputs(
     as one ``UserWarning``; ``report`` prints them in its overview instead. Its
     errors are left to the analyses, which raise with the same report. With ``check=False``
     the tables are not checked (``None``): explainable tables hold declared features, so
-    ``report`` checks the tables once they are attached.
+    ``report`` checks the tables once they are attached. ``fovs_from_observations``: ``fovs``
+    was rebuilt from the observations, and the check says so (``check_tables``).
     """
     _check_input_types(objects, fovs, setup)
     refuse_repeat_alias(objects=objects, fovs=fovs)
@@ -130,7 +132,12 @@ def check_workflow_inputs(
         if not columns:
             return objects, fovs, None  # report checks them after attaching the tables
     check = _check_tables(
-        objects, fovs, feature_cols=columns, control=setup.reference_control, **setup.common
+        objects,
+        fovs,
+        feature_cols=columns,
+        control=setup.reference_control,
+        fovs_from_observations=fovs_from_observations,
+        **setup.common,
     )
     _check_declared_conditions(fovs, setup)
     # The declared design the summaries state anyway (an assumed unit, empty fields) is not
