@@ -163,8 +163,7 @@ def report(
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
     """
-    source = source_identity(objects, fovs)  # of the tables given
-    given = feature_tables is not None
+    given_tables, given = (objects, fovs), feature_tables is not None
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
     objects, fovs, feature_tables, setup = paired[:4]
@@ -173,6 +172,7 @@ def report(
     rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
     objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
+    source = source_identity(*given_tables)
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
