@@ -18,7 +18,8 @@ Targets v0.3.0.
   `condition_contrast` and `pairwise_contrasts` give the status `UNRESOLVED` in their `status`
   column, with p, q (and Bonferroni p) NaN and the gate false. New in `statistics.__all__`:
   `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
-  `unresolved`. These are owner-approved for v0.3.0 (decision 48).
+  `unresolved` (a boolean array, whose flags it also sets for the tests its rerun leaves
+  unresolved). These are owner-approved for v0.3.0 (decision 48).
 
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
   T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
@@ -277,7 +278,8 @@ Targets v0.3.0.
   rerun with more shuffles is marked unresolved before the correction (its `unresolved` entry
   in the cell table, its status in `feature_discovery`), so it stays in its family as p = 1;
   before, it lost its p, kept the status "ok" and left the correction. The public `refined`
-  keeps its `(p-values, shuffles)` return; such a test has a NaN p there. The cell table's
+  keeps its `(p-values, shuffles)` return and sets such a test's flag in the `unresolved`
+  array it is given. The cell table's
   `unresolved` column read back from a CSV (pandas writes the list as `"['p_cells']"`) is read
   as the list, by the reading and the cell text; any other text is refused. Whether a field-level test can reach the gate is
   decided from its design floor before it runs, the same way for a resolved and an unresolved

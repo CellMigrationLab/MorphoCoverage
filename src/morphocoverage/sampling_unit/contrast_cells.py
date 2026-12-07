@@ -114,7 +114,7 @@ from ._cell_chance import (
 from ._cell_sums import CellTest, cell_test, skip_doubles
 from ._experiments import corrected, declared, experiments
 from ._null_counts import UNRESOLVED, for_correction
-from ._refine import Retest, _refined, permutations_for
+from ._refine import Retest, permutations_for, refined
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -211,33 +211,6 @@ def balanced_test(
     fewest any repeat holds), p over ``BALANCED_PERMUTATIONS`` labellings shuffled within
     each repeat (see the module); NaN when a repeat holds fewer than 2 on a side."""
     return balanced_draws(treated, control, rng)[:4]
-
-
-def refined(
-    p_values: pd.Series,
-    family: pd.Series,
-    used: pd.Series,
-    retests: Mapping[Any, Retest],
-    rng_for: Callable[[Any], np.random.Generator],
-    alpha: float = ALPHA,
-    n_jobs: int = 1,
-    unresolved: np.ndarray | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
-    """The p-values once every test at ``p <= alpha`` whose family needs more shuffles than
-    it ``used`` is rerun on its ``retests`` (samples: the mean p over them; a balanced
-    test's ``rerun(B, rng)``: its p over ``B`` labellings), and the shuffles behind each p
-    (NaN without one). ``rng_for(index)`` seeds the rerun of the test at ``index`` from its
-    identity (see the module), so ``n_jobs`` worker processes give the same p-values.
-
-    A family's size counts its ``unresolved`` tests (``_null_counts.in_family``, the one
-    family mask the correction reads too; ChatGPT review bs), so withholding a p never
-    lowers the shuffles the others are rerun with; an unresolved test itself is never rerun
-    (its p stays NaN here). A test the rerun leaves unresolved has a NaN p; the callers in
-    this package read which ones from ``_refined`` instead."""
-    values, counts, _ = _refined(
-        p_values, family, used, retests, rng_for, alpha, n_jobs, unresolved
-    )
-    return values, counts
 
 
 def repeats_to_balance(by_t: Mapping[Any, Any], small: Any, unbalanced: bool) -> list[Any]:
@@ -535,7 +508,8 @@ def _correct(
         # and counts in the family size its others are rerun for (one family mask).
         flagged = table["unresolved"].map(lambda c, k=column: k in c).to_numpy(dtype=bool)
         unresolved = flagged & ~out.to_numpy(dtype=bool)
-        p_values, shuffles, after = _refined(
+        before = unresolved.copy()
+        p_values, shuffles = refined(
             table[column].where(~out),
             table["experiment"],
             pd.Series(used, index=table.index),
@@ -543,10 +517,10 @@ def _correct(
             lambda condition, v=values, w=version: rng_for(condition, f"{v} refined {w}"),
             unresolved=unresolved,
         )
-        # A test the rerun left unresolved is marked so, as one unresolved at the first count.
-        for condition in table.index[after & ~unresolved]:
+        # A test the rerun left unresolved (refined sets its flag) is marked so, as one
+        # unresolved at the first count.
+        for condition in table.index[unresolved & ~before]:
             table.at[condition, "unresolved"] = [*table.at[condition, "unresolved"], column]
-        unresolved = after
         name = "balanced_permutations" if balanced else "permutations"
         table[name] = np.fmax(table[name].to_numpy(dtype=float), shuffles)
         q = corrected(

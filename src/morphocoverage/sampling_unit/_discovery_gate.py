@@ -16,7 +16,7 @@ from .._seeds import group_rng
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._null_counts import UNRESOLVED, for_correction
-from ._refine import Retest, _refined
+from ._refine import Retest, refined
 
 
 def _gated(
@@ -35,9 +35,10 @@ def _gated(
     # An unresolved test stays in its family as one that rejects nothing, without a q: one
     # family mask for the shuffles the others are rerun with and for the correction.
     status = tests["status"] if "status" in tests else pd.Series("", index=tests.index)
-    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool)
+    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool, copy=True)  # refined writes it
     # The tests at p <= alpha rerun with the shuffles their family needs (contrast_cells).
-    tests["p_cells"], tests["permutations"], after = _refined(
+    before = unresolved.copy()
+    tests["p_cells"], tests["permutations"] = refined(
         tests["p_cells"],
         tests["experiment"],
         tests["permutations"],
@@ -54,9 +55,9 @@ def _gated(
         n_jobs=workers,
         unresolved=unresolved,
     )
-    # A test the rerun left unresolved is marked so before the correction (review bs).
-    tests.loc[after & ~unresolved, "status"] = UNRESOLVED
-    unresolved = after
+    # A test the rerun left unresolved (refined sets its flag) is marked so before the
+    # correction (review of #681).
+    tests.loc[unresolved & ~before, "status"] = UNRESOLVED
     # Corrected over every feature and condition of a sub-experiment (_experiments).
     q_cells = corrected(
         pd.Series(for_correction(tests["p_cells"], unresolved), index=tests.index),

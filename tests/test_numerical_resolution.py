@@ -917,3 +917,25 @@ def test_the_unresolved_column_reads_back_from_a_csv(tmp_path):
     assert unresolved_columns(np.nan) == [] and unresolved_columns(None) == []
     with pytest.raises(ValueError, match="list of p columns"):
         unresolved_columns("p_cells")
+
+
+def test_refined_flags_a_test_the_rerun_leaves_unresolved(monkeypatch):
+    """``refined`` keeps its ``(p, shuffles)`` return and sets the flag of a test whose
+    rerun is unresolved in the ``unresolved`` array it is given."""
+    from morphocoverage.sampling_unit import _refine
+    from morphocoverage.sampling_unit._cell_sums import CellTest
+    from morphocoverage.sampling_unit.contrast_cells import refined
+
+    monkeypatch.setattr(_refine, "cell_test", lambda t, c, n, rng: CellTest(1.0, np.nan, True))
+    samples = [(np.arange(5.0), np.arange(5.0) + 3)]
+    flags = np.zeros(10, dtype=bool)
+    values, counts = refined(
+        pd.Series([0.01] * 10),
+        pd.Series(["family"] * 10),
+        pd.Series([99] * 10),
+        {0: samples},
+        lambda index: np.random.default_rng(0),
+        unresolved=flags,
+    )
+    assert flags.tolist() == [True] + [False] * 9
+    assert np.isnan(values[0]) and counts[0] == 200 and (values[1:] == 0.01).all()
