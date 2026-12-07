@@ -7,7 +7,8 @@ Targets v0.3.0.
 ### Added
 
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
-  T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
+  T1-T13, accepted 6 December 2026; T1-T12 done, T13 partial: the round trip on a real
+  fiberfeatures output waits for fiberfeatures to write its `fovs.csv`). `morphocoverage run|check <input>` and `run_folder(input,
   ...)` take a feature output, unchanged, or a feature table: one CSV, TSV or Parquet file of
   observations from any brick or software, decided by what the path is. A new `[table]` settings
   section says how to read it: `format`, `fovs` (its FOV table; without one, the table is
@@ -42,11 +43,12 @@ Targets v0.3.0.
   empty (T7), are now also on the page, in an "About the input" card before "At a glance",
   word for word as `report_short.txt` and `report_full.txt` start with them (the same
   `Prepared.notes`; `html_report(..., notes=...)`, a new keyword, none by default). A feature
-  output has no notes: its page is unchanged, byte for byte.
+  output has no notes: on the same code its page is the same, byte for byte, with or without
+  the keyword.
 
 - **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
   `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
-  beside the brick's own audit, against `tools/gates_baseline.json` (175 existing findings, to
+  beside the brick's own audit, against `tools/gates_baseline.json` (151 existing findings, to
   shrink) with the register `tools/gates_register.toml`. `pyproject.toml` gives each module its
   layer for G8. `tests/test_route_equivalence.py` checks that `morphocoverage run` writes every
   file `run_folder` writes and refuses with the same codes. No result changes.
@@ -58,8 +60,45 @@ Targets v0.3.0.
   `workflows.notebook_figures` (its four figures, built without pyplot). Its cells call them.
   The shared runner executes it on `tests/notebook_tables` (four wells of idr0028 screen B),
   with the register's speed-up replacements. `tests/test_notebook_route.py` compares every file
-  it saves (49) with the same calls made from Python. Its files are the same as before the
-  change (all 49 compared). No result changes.
+  it saves (49) with the same calls made from Python, on the same code (all 49 compared). No
+  result changes.
+
+- **The feature-table entry reads each file once** (review bn B1). A table, its FOV table and an
+  exported feature output's tables are hashed and parsed from one snapshot of the same bytes
+  (spooled to disk above 64 MiB), so the SHA-256 in the record is the digest of what was read.
+  A file changed or removed while it is read is `coverage_table_unreadable` (a feature output's
+  table, `coverage_export_malformed`); the export check and the read of a feature output are one
+  step.
+- **More refusals of a feature table** (review bn B2). Two columns with the same name after
+  `[table.columns]` (`ENTRY_SETTING_INVALID`, `table.columns`), a header with a name twice in
+  the file (CSV, TSV or Parquet), Parquet when pyarrow cannot be imported and a file the system
+  cannot read (`coverage_table_unreadable`) are refused, by `check_table`, `run` and `check`
+  alike. Identity columns are read with no missing-value tokens: `NA`, `None`, `null` or `nan`
+  is a name; only an empty cell is missing (and refused as before). Feature columns keep pandas'
+  missing-value tokens.
+- **Recorded settings are checked as given ones** (review bn B3). A replayed record's settings
+  (`settings_from`) that do not apply to the input (a table's `[table]` or `features` on a
+  feature output, a feature output's `object_set` on a table) or that have the wrong type or an
+  unknown choice are `ENTRY_SETTING_INVALID`, with the fix to delete them from a copy of the
+  earlier `settings_used.toml` and give that as the settings; `check`
+  and `run` refuse alike. A recorded `object_set` the export does not hold is now refused this
+  way.
+- **A rebuilt FOV table is said everywhere** (review bn B4). `check_tables(...,
+  fovs_from_observations=...)` and `report(..., fovs_from_observations=...)` (new keywords,
+  False by default) carry it: the data check warns that no FOV table was given, the overview
+  and page give the empty-FOV count as unknown ("?") instead of 0, and the report and page say
+  the effort is undercounted. The entry and `morphocoverage scan` pass it, so `scan` of
+  tables with no FOV table now warns.
+- **`morphocoverage scan` of a feature table is told its declared features and control**
+  (review bn), so its data check matches `check_table`. `check` of a table is documented as a
+  data check, not a full preflight. `table.fovs` stays part of the output identity: a run with
+  another FOV table path, same bytes or not, is `ENTRY_OUTPUT_EXISTS` (tested).
+- **CI runs on documentation-only pull requests** (review bm B3): the gates, the gate pin and the
+  Spec pin no longer skip them.
+- **The notebook's guided session is a tested route** (review bm, owner decision 19 of 7
+  December 2026). `tests/test_notebook_route.py` drives it with typed answers and compares its
+  18 files with the Python API's, beside the 49 files of the saved-settings route. The gates
+  register lists the Example loader and LIVE branches as demonstrations, not supported routes.
 
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
