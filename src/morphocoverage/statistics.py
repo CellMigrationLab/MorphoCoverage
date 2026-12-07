@@ -16,6 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
+from ._binary_scale import scaled_by_power_of_two
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -53,13 +54,9 @@ def mean_is_zero_at(mean: np.ndarray | float, scale: np.ndarray | float) -> np.n
 
 
 def spread_is_zero_at(sd: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
-    """Where a standard deviation is zero up to rounding: at most ``RELATIVE_TOLERANCE``
-    times ``scale`` (the values' mean absolute value). The rule of ``spread_is_zero``, element
-    by element. An undefined (NaN) SD is **not** zero here: the d engines compute their SDs
-    by arithmetic, and an SD that arithmetic left undefined is a numerical failure, never a
-    constant feature (ChatGPT review bs; ``_null_counts.undecided``)."""
-    sd = np.asarray(sd, dtype=float)
-    return sd <= RELATIVE_TOLERANCE * np.asarray(scale, dtype=float)
+    """Where an SD is at most ``RELATIVE_TOLERANCE`` times ``scale`` (the values' mean absolute
+    value); an undefined (NaN) SD is a numerical failure, never zero (ChatGPT review bs)."""
+    return np.asarray(sd, dtype=float) <= RELATIVE_TOLERANCE * np.asarray(scale, dtype=float)
 
 
 def mean_is_zero(mean: float, values: np.ndarray) -> bool:
@@ -68,37 +65,8 @@ def mean_is_zero(mean: float, values: np.ndarray) -> bool:
 
 
 def spread_is_zero(sd: float, values: np.ndarray) -> bool:
-    """Whether a standard deviation is zero up to rounding (a constant feature). An undefined
-    SD (fewer than two values, or missing values left in) reads as no spread here, as the
-    descriptive callers read it; the d engines never pass an arithmetic NaN (``cohen_d``
-    scales its values first, ``spread_is_zero_at`` refuses to read NaN as zero)."""
+    """Whether an SD is zero up to rounding (a constant feature); an undefined one counts."""
     return bool(np.isnan(sd)) or bool(spread_is_zero_at(sd, _scale(values)))
-
-
-def binary_exponent(values: np.ndarray) -> int:
-    """The power of two ``k`` that brings the largest finite absolute value into [0.5, 1):
-    ``values * 2**k`` (``np.ldexp``) is exact, and every ratio, mean, SD and relative rule
-    of this module gives the same result on it, bit for bit, as on the values, wherever
-    neither overflows nor underflows. 0 when there is no nonzero finite value."""
-    values = np.asarray(values, dtype=float).ravel()
-    finite = values[np.isfinite(values)]
-    top = float(np.max(np.abs(finite))) if finite.size else 0.0
-    return 0 if top == 0.0 else -int(np.frexp(top)[1])
-
-
-def scaled_by_power_of_two(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
-    """``arrays`` multiplied by one common power of two (``binary_exponent`` of all of
-    them), so that sums of squares neither overflow (values of 1e200) nor underflow (values
-    of 1e-310) while d, the zero-spread rule and the zero-mean rule, which are invariant to a
-    common scale, stay as computed on the values (ChatGPT review bs). Values in [0.5, 1)
-    already are returned as given."""
-    arrays = tuple(np.asarray(a, dtype=float) for a in arrays)
-    if not arrays:
-        return arrays
-    exponent = binary_exponent(np.concatenate([a.ravel() for a in arrays]))
-    if exponent == 0:
-        return arrays
-    return tuple(np.ldexp(a, exponent) for a in arrays)
 
 
 PAPER_DESCRIPTORS = ("mean", "median", "sd", "iqr")
@@ -134,8 +102,6 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:
         return float("nan")
-    # One power of two for both sides: the same d, without overflow or underflow of the
-    # squares (values of 1e200 left an infinite variance and a d of 0; ChatGPT review bs).
     first, second = scaled_by_power_of_two(first, second)
     pooled = ((n1 - 1) * first.var(ddof=1) + (n2 - 1) * second.var(ddof=1)) / (n1 + n2 - 2)
     if spread_is_zero(math.sqrt(max(pooled, 0.0)), np.concatenate([first, second])):
@@ -599,7 +565,6 @@ __all__ = [
     "SCALES",
     "benjamini_hochberg",
     "bimodality_coefficient",
-    "binary_exponent",
     "bootstrap_fields",
     "bootstrap_nested",
     "cluster_size",

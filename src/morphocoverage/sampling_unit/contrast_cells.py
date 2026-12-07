@@ -112,7 +112,7 @@ from ._cell_chance import (
     chance_without_effect,
     effective_per_well,
 )
-from ._cell_sums import CellTest, cell_test
+from ._cell_sums import CellTest, cell_test, skip_doubles
 from ._experiments import corrected, declared, experiments, family_sizes
 from ._null_counts import UNRESOLVED, for_correction
 
@@ -191,9 +191,8 @@ def balanced_draws(
     if per_t < 2 or per_c < 2:
         return np.nan, np.nan, per_t, per_c, BalancedRerun(None, np.nan)
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
-    # One power of two for every value: the same d and rules, no overflow or underflow of
-    # the sums of squares (ChatGPT review bs). The balanced test has no unresolved status: a
-    # draw below the kept 0.2.0 variance floor reads as flat (``_balanced``), issue #677.
+    # One power of two: the same d and rules, no overflow or underflow (review bs). No
+    # unresolved status: a draw below the kept 0.2.0 floor reads as flat (#677).
     pools = list(scaled_by_power_of_two(*pools))
     # One set of draws for the observed labelling and every shuffled one: given the draws,
     # the statistic is a fixed function of the labels, so the shuffles test it exactly.
@@ -295,23 +294,6 @@ def normalised(
     if any(control_mean_refusal(means[r], controls[r]) for r in values):
         return None
     return {repeat: x / means[repeat] for repeat, x in values.items()}
-
-
-# Bit generators whose ``advance(k)`` moves past exactly the ``k`` doubles ``random`` would
-# draw (one 64-bit output each; ChatGPT review bs): others draw and discard them.
-_ADVANCES_BY_DOUBLE = (np.random.PCG64, np.random.PCG64DXSM)
-_SKIP_BLOCK = 1_000_000
-
-
-def skip_doubles(rng: np.random.Generator, count: int) -> None:
-    """Move ``rng`` past ``count`` doubles of ``rng.random``: by ``advance`` for the PCG
-    generators, whose every double is one step, else by drawing them in bounded blocks (the
-    same state either way, never a guess of another generator's step)."""
-    if isinstance(rng.bit_generator, _ADVANCES_BY_DOUBLE):
-        rng.bit_generator.advance(count)
-        return
-    for start in range(0, count, _SKIP_BLOCK):
-        rng.random(min(_SKIP_BLOCK, count - start))
 
 
 def _tests(
@@ -600,7 +582,6 @@ __all__ = [
     "SPARSE",
     "TYPICAL_BETWEEN",
     "UNRESOLVED",
-    "skip_doubles",
     "CellTest",
     "balanced_draws",
     "balanced_test",
@@ -613,6 +594,7 @@ __all__ = [
     "normalised",
     "permutations_for",
     "refined",
+    "skip_doubles",
     "sparse",
     "trusted_test",
 ]

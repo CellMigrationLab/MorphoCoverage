@@ -17,7 +17,7 @@ Targets v0.3.0.
   e.g. `["p_cells"]`); those p and their q are NaN. `feature_discovery`, `feature_ranking`,
   `condition_contrast` and `pairwise_contrasts` give the status `UNRESOLVED` in their `status`
   column, with p, q (and Bonferroni p) NaN and the gate false. New in `statistics.__all__`:
-  `binary_exponent` and `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
+  `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
   `unresolved`. These are owner-approved for v0.3.0 (decision 48).
 
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,

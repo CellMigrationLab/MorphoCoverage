@@ -157,4 +157,21 @@ def cell_test(
     return CellTest(float(d), p, unresolved)
 
 
-__all__ = ["CellTest", "CentredSums", "cell_test"]
+# Bit generators whose ``advance(k)`` moves past exactly the ``k`` doubles ``random`` would
+# draw (one 64-bit output each; ChatGPT review bs): others draw and discard them.
+_ADVANCES_BY_DOUBLE = (np.random.PCG64, np.random.PCG64DXSM)
+_SKIP_BLOCK = 1_000_000
+
+
+def skip_doubles(rng: np.random.Generator, count: int) -> None:
+    """Move ``rng`` past ``count`` doubles of ``rng.random``: by ``advance`` for the PCG
+    generators, whose every double is one step, else by drawing them in bounded blocks (the
+    same state either way, never a guess of another generator's step)."""
+    if isinstance(rng.bit_generator, _ADVANCES_BY_DOUBLE):
+        rng.bit_generator.advance(count)
+        return
+    for start in range(0, count, _SKIP_BLOCK):
+        rng.random(min(_SKIP_BLOCK, count - start))
+
+
+__all__ = ["CellTest", "CentredSums", "cell_test", "skip_doubles"]

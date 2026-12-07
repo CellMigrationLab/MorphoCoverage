@@ -76,8 +76,8 @@
    "retrospective.report_plan:effort_short"
   ],
   [
-   "sampling_unit._units:_direct_separations",
-   "sampling_unit._units:_separations"
+   "sampling_unit._field_sums:_direct_separations",
+   "sampling_unit._field_sums:_separations"
   ],
   [
    "sampling_unit.object_rules:DescriptorSpreadCheck.summary",

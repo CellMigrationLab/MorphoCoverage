@@ -289,6 +289,7 @@ src/morphocoverage/
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops
     statistics.py          # shared statistics, written once: effect sizes, tolerances, whole-field sampling and bootstrap, variance components, design effect, JCB counts, detection counts, field-level JCB estimands
     _repeat_statistics.py  # private, re-exported by statistics: the paired test across repeats, the values it compares (log ratios or differences), Sarle's bimodality and kurtosis
+    _binary_scale.py       # private, re-exported by statistics: one common power of two for the d engines (exact; d and the relative rules unchanged, no overflow or underflow)
     _robust_sd.py          # private, re-exported by statistics: the robust SD under three named rules, detector (the SD only where the MAD is 0: acquisition, influence), geometry (the SD under a quarter-SD MAD, constant columns 0: the maps' robust_scale) and novelty (the SD where the MAD is at rounding level: RobustStandardize), and the constant-column test (owner, 2026-10-12)
     normalize.py           # features divided by the control condition's mean, biological repeat by biological repeat
     plots.py               # PlotsOfData-style figures, intervals from resampling whole fields (matplotlib)
@@ -368,6 +369,7 @@ src/morphocoverage/
         contrast_cells.py  # the Plot&Stats cell-level test, raw and normalised, its balance check and balanced version
         _balanced.py       # private: the balanced test's arithmetic, every labelling at once by matrix products, from the same random keys
         _cell_chance.py    # private: the cell-level test's chance of p <= 0.05 without an effect, re-exported by contrast_cells
+        _field_sums.py     # private: the field-level test's sums, fast and in two passes, with their error bounds (_null_counts)
         _cell_sums.py      # private: the cell-level test's centred sums, the observed and every shuffled |d| by one arithmetic
         cells_text.py      # its words: the balance line, the tables, the false-positive chance, the notes
         reading_text.py    # one verdict per condition, read from every test (confirmed, same direction, not significant, not tested, mixed, one repeat)
