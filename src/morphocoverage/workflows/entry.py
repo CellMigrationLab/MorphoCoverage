@@ -106,8 +106,6 @@ DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
 SCAN_FILE = "scan.txt"
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
-OUTPUT_TEMPLATE = f"{BRICK_ID} settings -o FILE --feature-output FEATURE_OUTPUT"
-TABLE_TEMPLATE = f"{BRICK_ID} settings -o FILE"
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [common] give (the others are facts of the tables).
 ANSWER_SETTINGS = (
@@ -178,15 +176,13 @@ def resolve_settings(
     source, recorded = _given(settings)
     given, problems = given_values(source)
     if isinstance(output, FeatureTable):  # nothing to choose from: any value of its type
-        return resolve(
-            given, problems, lambda _: None, recorded, TABLE_ABSENT_SETTINGS, TABLE_TEMPLATE
-        )
+        return resolve(given, problems, lambda _: None, recorded, TABLE_ABSENT_SETTINGS)
     key = f"{brick.COMMON}.object_set"
     chosen = given.get(key, (recorded or {}).get(key))
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
-    return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT, OUTPUT_TEMPLATE)
+    return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
 def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet) -> Answers:

@@ -85,14 +85,11 @@ Targets v0.3.0.
   for an export whose table or object set is missing, and for `morphocoverage settings
   --feature-output` on a folder without an export. The feature output route, its verification
   against `run_manifest.json` and its other codes are unchanged.
-- **The settings refusals name MorphoCoverage's own command** (#674). `ENTRY_SETTING_MISSING`'s
-  fix said `morphocoverage settings -o FILE --run-folder RUN`; it now says `morphocoverage
-  settings -o FILE --feature-output FEATURE_OUTPUT` for a feature output and `morphocoverage
-  settings -o FILE` for a feature table. The shared constructor (`_entry_errors`, copied from
-  preprocessing) keeps preprocessing's text for the same arguments, so the conformance test still
-  compares equal; the entry passes it the command (`writes=`). `morphocoverage settings
-  --feature-output` on a folder without an export no longer says "MorphoCoverage reads feature
-  tables only": it says a feature table needs no `--feature-output`. Codes unchanged.
+- **`morphocoverage settings --feature-output` on a folder without an export** (#674) no longer
+  says "MorphoCoverage reads feature tables only": it says a feature table needs no
+  `--feature-output`. Codes unchanged. (`ENTRY_SETTING_MISSING`'s fix text is preprocessing's,
+  copied: it still names `--run-folder RUN`, an accepted alias of `--feature-output`; it changes
+  in preprocessing first.)
 
 - **The label check's separating features are `statistics.cohen_d`.** The Cohen's d of each
   feature, labelled cells against the others (`workflows._label_control`), divided by the
