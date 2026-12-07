@@ -30,6 +30,7 @@ from ..retrospective import (
     stopping_calibration,
 )
 from ..retrospective.hierarchy import SamplingHierarchy
+from ..retrospective.overview import with_unknown_empty
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -79,10 +80,31 @@ def overview(
         control_experiments=experiments(setup),
         **setup.common,
     )
-    if not fovs_from_observations:
-        return counted
-    # Which fields were acquired empty is unknown, never none (Spec ADR 0007 T5).
-    return replace(counted, settings={**counted.settings, "fovs_from_observations": True})
+    # Which fields were acquired empty is unknown, never none (Spec ADR 0007 T5; bq B2).
+    return with_unknown_empty(counted) if fovs_from_observations else counted
+
+
+def unknown_empty_sufficiency(sufficiency: Any) -> Any:
+    """``sufficiency`` on a FOV table rebuilt from the observations (review bq B2): the fields
+    without observations of each group are unknown, ``pd.NA`` in ``next_fov``'s
+    ``fovs_without_observations``, never 0 (every rebuilt field holds an observation)."""
+    frame = sufficiency.next_fov
+    if "fovs_without_observations" not in frame.columns:
+        return sufficiency
+    frame = frame.copy()
+    frame["fovs_without_observations"] = pd.array([pd.NA] * len(frame), dtype="Int64")
+    return replace(sufficiency, next_fov=frame)
+
+
+def rebuilt_embedding_report(report: Any) -> Any:
+    """An embedding-only ``report`` on a FOV table rebuilt from the observations: its
+    overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
+    read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
+    with features has them (review bq B2: the public report API keeps the provenance)."""
+    results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
+    document = replace(report.document, notes=(REBUILT_LIMIT, *report.document.notes))
+    settings = {**report.settings, "fovs_from_observations": True}
+    return replace(report, results=results, document=document, settings=settings)
 
 
 def positive_control(

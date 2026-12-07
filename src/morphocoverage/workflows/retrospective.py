@@ -84,9 +84,11 @@ from ._report_steps import (
     comparisons,
     overview,
     positive_control,
+    rebuilt_embedding_report,
     reliability,
     replay_results,
     report_document,
+    unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
 from ._results import (
@@ -177,9 +179,9 @@ def report(
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
-        return replace(
-            embedding_report(objects, fovs, setup, data_check, tables, integrity), source=source
-        )
+        alone = embedding_report(objects, fovs, setup, data_check, tables, integrity)
+        alone = rebuilt_embedding_report(alone) if fovs_from_observations else alone
+        return replace(alone, source=source)
     # One observation per field (one cell per image): the field questions run on the rows as
     # fields, new judged across fields; only the ideas within a field are said not to apply
     # (owner, 2026-10-06, plan v2).
@@ -211,7 +213,11 @@ def report(
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results)
     sufficiency = _sufficiency(objects, fovs, setup, space)
     if sufficiency is not None:
-        results["sufficiency"] = report_only(sufficiency, setup)
+        sufficiency = report_only(sufficiency, setup)
+        # Its fields without observations are unknown on a rebuilt FOV table (bq B2).
+        results["sufficiency"] = (
+            unknown_empty_sufficiency(sufficiency) if fovs_from_observations else sufficiency
+        )
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,

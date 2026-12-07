@@ -100,18 +100,22 @@ def positive_control(
 
 def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     """Return the fields, empty fields, objects and objects per field of each analysis group
-    (one row ``"all fields"`` without groups), fields without objects counted."""
+    (one row ``"all fields"`` without groups), fields without objects counted; on a FOV table
+    rebuilt from the observations the empty fields are unknown, ``<NA>``, never 0."""
     fov_key = list(validated.fov_key)
     per_field = validated.observations.groupby(fov_key).size().rename("objects").reset_index()
     acquisition = validated.fovs[fov_key].merge(per_field, on=fov_key, how="left")
     acquisition["objects"] = acquisition["objects"].fillna(0)
     by = list(validated.group_cols) or (lambda frame: "all fields")
-    return acquisition.groupby(by).agg(
+    table = acquisition.groupby(by).agg(
         fields=("objects", "size"),
         empty_fields=("objects", lambda s: int((s == 0).sum())),
         objects=("objects", "sum"),
         objects_per_field=("objects", "mean"),
     )
+    if validated.fovs_from_observations:  # review bq B2: unknown, not none
+        table["empty_fields"] = pd.array([pd.NA] * len(table), dtype="Int64")
+    return table
 
 
 def save_results(folder: Path, report: Report, plan: Plan, bench: Benchmark) -> list[Path]:

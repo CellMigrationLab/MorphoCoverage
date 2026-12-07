@@ -132,6 +132,18 @@ Targets v0.3.0.
   again on the next poll. Every committed CSV and TSV of the repository's `data/`, `tests/` and
   `notebooks/` (425 files with the test-data store's copy) reads the same as before.
 
+- **A FOV table rebuilt from the observations is unknown effort in the returned objects too**
+  (Spec ADR 0007 T5; ChatGPT review bq B2, L44). Before, only the text said the fields acquired
+  empty were unknown; the objects held 0. Now `Report.results["overview"]` (`DatasetOverview`)
+  has `counts["empty_fields"]` `pd.NA`, a nullable `Int64` `layout["empty_fields"]` of `<NA>`,
+  and two new `settings`: `fovs_from_observations` (`False` with a FOV table given) and
+  `acquisition_scope` (`"acquired fields"` with a FOV table given, `"fields with observations"`
+  when rebuilt). The sufficiency's `next_fov["fovs_without_observations"]` is `<NA>`, the
+  notebook's `acquisition_overview` `empty_fields` too, and the embedding-only report (no
+  explainable feature) keeps the flag, its note and its settings, which it dropped before.
+  `report_full.txt` says "N fields with cells", no longer "N acquired fields", of a rebuilt
+  table. With a FOV table given nothing changes but the two new overview settings.
+
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
   now `coverage_input_missing` (Spec ADR 0007 T1, T11), no longer `coverage_export_missing`.
