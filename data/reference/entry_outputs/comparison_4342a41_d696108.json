@@ -27,7 +27,7 @@
      "detail": [
       "only embedded files' base64 bytes, equal once decoded and masked"
      ],
-     "first": "report.html: the bytes differ (first difference at byte 661777; lengths 2207311 and 2207311)"
+     "first": "report.html: the bytes differ (first difference at byte 661776; lengths 2207311 and 2207311)"
     },
     "report_full.txt": "identical",
     "report_short.txt": "identical",
@@ -55,10 +55,10 @@
  },
  "fixtures_sha256": "83c77f364df31d9af1657bc235bb38112a51c61ec0ce37e40e1e704adf7beab8",
  "head": {
-  "commit": "ce113d48805f16fe2cf17f61a74e192a68ce37ce",
+  "commit": "d69610824854cf3a6fde1de92907c5e0ea9665f1",
   "python": "3.11.18",
-  "record_sha256": "2407776b5e87113489ea3890f92dde767efac9dd3798006f377a1dce05d812fc",
-  "src_tree": "4a6f43688cb2c55873a4118c480b7f4f40053436"
+  "record_sha256": "ac18d2e5437338c8575d1e6c4c1ea3711829eeb5b979a44e1bafc73833720cd6",
+  "src_tree": "f5acdfa39873fbbc98bba092dbc6b38d639843f0"
  },
  "what": "tools/compare_entry_outputs.py: the entry's outputs on fixed inputs, file by file"
 }

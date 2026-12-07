@@ -10,10 +10,10 @@
  },
  "head": {
   "record": "statistics_0_2_0_head.json",
-  "sha256": "e64d7f51f61c63a0ff42b92dd92dd66fed1564fa2a243d6259670206b4e91468",
-  "commit": "ce113d48805f16fe2cf17f61a74e192a68ce37ce",
-  "src_tree": "4a6f43688cb2c55873a4118c480b7f4f40053436",
-  "module": "/tmp/claude-1000/s/227494994604/scratchpad/entrycmp/wt-ce113d4/src/morphocoverage",
+  "sha256": "a45c541fb2ebee8c9a8f41ef295cdc1a45e806bb10e5501baa375057b45f0520",
+  "commit": "d69610824854cf3a6fde1de92907c5e0ea9665f1",
+  "src_tree": "f5acdfa39873fbbc98bba092dbc6b38d639843f0",
+  "module": "/tmp/claude-1000/s/227494994604/scratchpad/entrycmp/wt-d696108/src/morphocoverage",
   "python": "3.11.18"
  },
  "reasons": {

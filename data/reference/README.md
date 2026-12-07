@@ -172,7 +172,7 @@ records; per case, every file and its first difference). The output trees are no
 the records' digests identify them, and the tool writes them again.
 
 [`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds the 0.2.0 statistics
-comparison run again on PR #680's combined head (`ce113d4`, `src` tree `4a6f436`, merged with
+comparison run again on PR #680's combined head (`d696108`, `src` tree `f5acdfa`, merged with
 main `a3d95c8`) on another machine, with `compare_statistics_0_2_0.py` unchanged: 3686 leaves,
 68 changed, the same changes as `statistics_0_2_0_comparison.json` above, 0 problems; and
 `run` of main `a3d95c8` on the same machine (`statistics_0_2_0_main_a3d95c8.json`), whose
