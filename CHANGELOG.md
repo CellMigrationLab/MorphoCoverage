@@ -103,21 +103,48 @@ Targets v0.3.0.
 - **The three |d| randomization tests share one rule for zero spread, ties and the p**
   (`sampling_unit._null_counts`). The field-level test (`condition_contrast`,
   `feature_ranking`), the cell-level test (`contrast_cells.cell_randomization`) and the
-  balanced test (`_balanced`) keep their fast vectorised arithmetic. Each now reads a spread as
-  zero by `statistics.spread_is_zero`'s rule (an SD of at most `RELATIVE_TOLERANCE` of the
-  values' mean absolute value). Each judges ties with the field-level test's relative
-  tolerance and gives `(k + 1) / (B + 1)` from one function. The p-values of ordinary data are
-  unchanged at the same seed: a test pins them, and 420 results on 30 random datasets, offsets
-  of 1e3 included, are bit-identical to 0.2.0. In those tests and in
-  `data/reference/statistics_0_2_0_comparison.json`, only near-constant or few-valued features
-  moved. That is an observation on the tested data, not a guarantee; the rules that can move a
-  value are these:
+  balanced test (`_balanced`), with `feature_discovery` through the last two, keep their fast
+  vectorised arithmetic. Each now reads a spread as zero by `statistics.spread_is_zero`'s rule
+  (an SD of at most `RELATIVE_TOLERANCE` of the values' mean absolute value) and gives
+  `(k + 1) / (B + 1)` from one function. Each counts a shuffled |d| as at least as extreme as
+  the observed one when it is at least `observed - (1e-12 + 1e-12 * observed)`: one allowance
+  in d units, absolute and relative to the observed |d|, with no factor for the values'
+  offset (ChatGPT review bl; both 1e-12 are starting values, not a proven bound). Each
+  computes the observed |d| with the same centred sums as its shuffles (new for the cell-level
+  test, whose reported d is still `statistics.cohen_d`; where those sums see no spread that
+  `cohen_d` sees, the observed |d| follows `_null_counts.separations`: undefined, and the p
+  NaN, only when the sums also see the means as equal; otherwise infinite, a perfect
+  separation, and the p finite, counting the shuffles that are perfect separations too). An
+  infinite |d| and an undefined one keep each engine's rule. The rules that can move a value
+  against 0.2.0:
+  - the field-level test scaled a relative 1e-12 by the values' level over their spread
+    (`max(1, mean|x| / SD)`), about a third of |d| on near-constant values with an offset, and
+    counted shuffles up to that much smaller as ties. Its p, and so its q, Bonferroni p and
+    gate, is now lower on such data: in the comparison below, 12 field-level p moved, each to
+    the p 0.2.0 itself gives on the same values less their level (exact in floating point),
+    e.g. 0.028 to 0.0022 and a gate from fail to pass on a feature of level 1e6 and spread
+    3e-6. On values whose spread is about 1e-12 of their level the field means themselves are
+    rounded to about 1e-4 of their spread, and neither version resolves the p (one row: 0.814
+    in 0.2.0, 0.253 now, 0.439 on the values less the level; a follow-up issue tracks an
+    explicit "unresolved" rule, #678);
+  - an observed |d| that is rounding noise of zero ties shuffles of exactly 0 again (p 1), as
+    0.2.0's absolute 1e-12 did in the cell-level and balanced tests; 0.2.0's field-level test
+    and the first version of this change (a purely relative allowance) did not, which could
+    lower p;
+  - the cell-level and balanced tests compared ties with an absolute 1e-12; the relative part
+    now widens that for |d| above 1. No comparison row moved by it;
+  - the cell-level test's observed |d| now comes from the centred sums its shuffles use, not
+    from `cohen_d`'s arithmetic. On few observations at a large level the two differ by more
+    than the tie allowance, and the cell-level p moves to the p of the same values less their
+    level (translation-invariant): in the comparison below, 0.032 to 0.038 (its q 0.064 to
+    0.076) on 6 against 6 cells at a level of 1e6 (`small_n_offset_1e6`; 0.038 is also what
+    both versions give on the values less the level, with the same random state). The
+    independent review of this change found the same on 17 of 1000 random small-n,
+    large-offset cases, e.g. 0.425 to 0.455 (scale 1, offset 1e6, seed 34, 6 against 3);
   - the cell-level null now counts a shuffle that leaves neither side any spread as a perfect
     separation (an infinite |d|) when the means differ. Before, rounding could make that
     shuffle's pooled variance slightly negative. Its square root was then NaN and the shuffle
     was not counted, so p came out too small (two-valued data: 0.458 against the exact 0.486);
-  - the cell-level and balanced tests compare ties with the relative tolerance in place of an
-    absolute 1e-12;
   - a draw of the balanced test is undefined when its pooled SD is zero by that rule, judged
     against the mean absolute value of the observations that draw takes on its two sides
     (`n_a + n_b` of them), as `statistics.cohen_d` judges those sides. Before, the rule was
@@ -125,15 +152,33 @@ Targets v0.3.0.
     beside the new rule, since it is what the engine's sums of squares resolve (a draw of
     zeros whose centre is set by observations it leaves out keeps a rounding variance there).
     A draw changes only when its SD is at most 1e-12 of its own mean absolute value and above
-    that floor (second review, ChatGPT bj: the first version of this change judged every
-    draw against all of the test's observations, so an outlier a draw left out could make
-    its spread zero, and dropped the floor, so such a draw of zeros got a d from rounding).
+    that floor (second review, ChatGPT bj). Because the floor is kept, the single draw of
+    every observation equals `statistics.cohen_d` only above it: a genuinely nonzero variance
+    at or below it gives no d there (a stable fallback is #677).
+
+  The p-values of ordinary data are unchanged at the same seed (a test pins them); that is an
+  observation on the tested data, not a guarantee.
+  `data/reference/statistics_0_2_0_comparison.json` (`tools/compare_statistics_0_2_0.py`, both
+  sides run from clean worktrees in one environment, 0.2.0 at 3173588; the raw records and the
+  reason of each changed row beside it) compares 3686 selected output leaves of 14 datasets,
+  booleans and status strings included, not every number every public route produces; a
+  frozen lab dataset (`data/lab/cct8_cdm_morphology`) is one of them. 68 leaves changed, each
+  listed with its reason: 39 label-check d (the entry above), 2 control cancellation (the
+  entry below), 25 field-level rows (12 p moved by the tie allowance, 9 q, Bonferroni p or
+  gates that follow from them, and the 4 rows of the unresolved feature) and 2 cell-level
+  rows (`feature_discovery`'s `p_cells` and `q_cells` on `small_n_offset_1e6`, the observed
+  |d| from the centred sums). On the other compared datasets no cell-level or balanced p, and
+  no `feature_discovery` p or q, differs from 0.2.0; on small-n, large-offset data a
+  cell-level p can.
 - **The cell-level test's normalised version refuses the control means `normalize` refuses.**
   `contrast_cells.normalised` divided by any control mean above 0. It now applies
   `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
   normalised test when a repeat's control mean is undefined, negative or zero up to rounding.
   The last case is the one that changes: a positive mean that is rounding noise of zero
-  (control values of both signs) now gives NaN instead of an enormous fold change.
+  (control values of both signs) no longer gives an enormous fold change. The normalised test
+  is refused and the cell-level test falls back to the raw one, as intended, not to a missing
+  d: in the comparison, `feature_discovery` gives `normalised` false (was true) and the raw d,
+  1.686, in place of the normalised 0.928.
 - **`transforms.RobustStandardize` reads its scale from `_robust_sd.robust_sd`.** Its rule
   (the SD where the MAD is at rounding level) is now that module's `"novelty"` rule, so the
   MAD and its fallback are computed in one place. The transform's values are unchanged

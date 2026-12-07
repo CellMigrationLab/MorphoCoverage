@@ -58,7 +58,7 @@ from ._groups import (  # noqa: F401  (re-exported: the contrast and ranking imp
     reference_of,
     sides,
 )
-from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations, tie_tolerance
+from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations
 
 FIELD = "field"
 # Assignments enumerated exactly, whatever n_permutations asks for: below this many the
@@ -419,7 +419,7 @@ def permutation_p(
     observation. The observed |d| is the statistic of the observed
     assignment computed by the same code as every shuffle (``_separations``),
     so it always counts itself, whatever constant the values carry; ties are
-    judged with ``_null_counts.tie_tolerance``.
+    judged within ``_null_counts.count_extreme``'s allowance in d units.
 
     ``by_unit`` shuffles whole technical repeats (each keeps its fields; those
     without observations carry no label that matters and are left out);
@@ -438,17 +438,15 @@ def permutation_p(
     observed = float(_separations(items, _membership([list(range(n_treated))], n))[0])
     if np.isnan(observed):
         return 1.0  # the observed sides do not separate at all (a flat feature)
-    tolerance = tie_tolerance(np.concatenate(items))
     if is_exact(total, n_permutations):
         extreme = sum(
-            count_extreme(_separations(items, inside), observed, tolerance)
+            count_extreme(_separations(items, inside), observed)
             for inside in _assignments(combinations(range(n), n_treated), n)
         )
         return max(extreme / total, floor)
     draws = np.array([rng.permutation(n)[:n_treated] for _ in range(n_permutations)])
     extreme = sum(
-        count_extreme(_separations(items, inside), observed, tolerance)
-        for inside in _assignments(draws, n)
+        count_extreme(_separations(items, inside), observed) for inside in _assignments(draws, n)
     )
     return max(monte_carlo_p(extreme, n_permutations), floor)
 

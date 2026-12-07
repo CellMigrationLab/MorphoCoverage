@@ -368,6 +368,7 @@ src/morphocoverage/
         contrast_cells.py  # the Plot&Stats cell-level test, raw and normalised, its balance check and balanced version
         _balanced.py       # private: the balanced test's arithmetic, every labelling at once by matrix products, from the same random keys
         _cell_chance.py    # private: the cell-level test's chance of p <= 0.05 without an effect, re-exported by contrast_cells
+        _cell_sums.py      # private: the cell-level test's centred sums, the observed and every shuffled |d| by one arithmetic
         cells_text.py      # its words: the balance line, the tables, the false-positive chance, the notes
         reading_text.py    # one verdict per condition, read from every test (confirmed, same direction, not significant, not tested, mixed, one repeat)
         _reading_cells.py  # private: the cell-level screen in a reading: the version trusted most, its chance without an effect, in words
@@ -387,7 +388,7 @@ src/morphocoverage/
         populations.py     # question 10: groups of every cell pooled (HDBSCAN on a UMAP, kept when their neighbours on all features are inside)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
         _units.py          # private: sides, units and the randomization test shared by contrast and ranking
-        _null_counts.py    # private: what the three |d| randomization tests share: zero spread, ties, (k + 1) / (B + 1)
+        _null_counts.py    # private: what the three |d| randomization tests share: zero spread, ties within 1e-12 + 1e-12 |d| (d units), (k + 1) / (B + 1)
         _groups.py         # private: the analysis groups and each comparison's two sides (one control, or (condition, control) pairs)
         unusual.py         # unusual (out-of-distribution) objects against a declared reference (unusual_objects)
         acquisition.py     # acquisition anomalies: fields far from their condition and repeat on the test scale, quality control

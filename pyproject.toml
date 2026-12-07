@@ -200,6 +200,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit" = "pure"
 "morphocoverage.sampling_unit._balanced" = "pure"
 "morphocoverage.sampling_unit._cell_chance" = "pure"
+"morphocoverage.sampling_unit._cell_sums" = "pure"
 "morphocoverage.sampling_unit._common" = "pure"
 "morphocoverage.sampling_unit._contrast_rows" = "pure"
 "morphocoverage.sampling_unit._control_means" = "pure"
