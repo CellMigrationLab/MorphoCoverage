@@ -32,11 +32,13 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Mapping
+import tempfile
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
 from ._entry_errors import (
     UNCERTAIN_CODE,
@@ -270,6 +272,48 @@ def file_sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+# A snapshot larger than this is kept in a temporary file (removed after), not in memory.
+SPOOL_BYTES = 64 << 20
+
+
+class ChangedWhileRead(OSError):
+    """A file was replaced, edited or removed while ``snapshot`` read it."""
+
+
+def _stamp(status: os.stat_result) -> tuple[int, int, int, int]:
+    """What tells a file's state: its device, inode, size and modification time."""
+    return status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns
+
+
+@contextmanager
+def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
+    """The bytes of ``path``, read once: their SHA-256 and a handle on those very bytes (in
+    memory, or a temporary file past ``SPOOL_BYTES``, removed on exit), so that what is
+    parsed is what is hashed (Spec ADR 0007 T9; review bn B1). ``OSError`` when the file
+    cannot be read; ``ChangedWhileRead`` when it was replaced, edited or removed while it was
+    read (its device, inode, size or modification time differ before and after, or its
+    bytes are not its size)."""
+    before = os.stat(path)
+    digest = hashlib.sha256()
+    size = 0
+    with tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES) as spool:
+        with open(path, "rb") as source:
+            opened = os.fstat(source.fileno())
+            for block in iter(lambda: source.read(1 << 20), b""):
+                digest.update(block)
+                spool.write(block)
+                size += len(block)
+        try:
+            after = os.stat(path)
+        except FileNotFoundError as error:
+            raise ChangedWhileRead(f"{path} was removed while it was read") from error
+        stamps = {_stamp(before), _stamp(opened), _stamp(after)}
+        if len(stamps) > 1 or size != before.st_size:
+            raise ChangedWhileRead(f"{path} changed while it was read")
+        spool.seek(0)
+        yield digest.hexdigest(), spool
 
 
 def output_files(folder: Path) -> dict[str, str]:

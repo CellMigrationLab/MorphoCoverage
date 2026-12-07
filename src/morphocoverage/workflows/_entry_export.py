@@ -11,10 +11,12 @@ image is read: upstream validation is the feature brick's, done before.
 The export is verified first (owner decision of 2 December 2026, B7 Q7): every file the entry
 reads (``coverage.json``, ``objects``, ``fovs`` and each feature table) must have the SHA-256
 that MorphoFeature's ``run_manifest.json`` (at the feature output's root, its ``files``, keyed
-by the path relative to the root) records for it. Each file is hashed and compared before any
-of its values is read; a changed byte or a digest the manifest does not hold is
-``EXPORT_MALFORMED``, naming the file, and so is a feature output without a readable
-``run_manifest.json`` with its ``files``.
+by the path relative to the root) records for it. Each file is read once (``snapshot``), its
+bytes hashed and compared before any of its values is parsed from those same bytes, and that
+digest is the one recorded (Spec ADR 0007 T9; review bn B1); a changed byte, a file that
+changed while it was read or a digest the manifest does not hold is ``EXPORT_MALFORMED``,
+naming the file, and so is a feature output without a readable ``run_manifest.json`` with its
+``files``.
 
 The structure checks, each a ``DescriptionRefused`` with its code, before anything is computed:
 
@@ -37,23 +39,24 @@ own ``morphobricks_entry.json`` identity, when it has one, is information.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import IO, Any, TypeVar
 
 import pandas as pd
 
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
-from ..described import COVERAGE_FILE, CoverageRecord, read_coverage
-from ._entry_record import ENTRY_FILENAME, file_sha256
-from ._guided_tables import TEXT_IDENTITY, Tables, read_table
+from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ._entry_record import ENTRY_FILENAME, ChangedWhileRead, snapshot
+from ._guided_tables import TEXT_IDENTITY, Tables
 
 COVERAGE_DIR = "coverage"
 MANIFEST_FILE = "run_manifest.json"
 FOV_KEY = ("condition", "biological_repeat", "technical_repeat", "position_id")
 TABLE_FORMATS = ("csv", "parquet")
 _TAGS = ("explainable", "non-explainable")
+_Parsed = TypeVar("_Parsed")
 
 
 @dataclass(frozen=True)
@@ -72,13 +75,15 @@ class FeatureOutput:
 @dataclass(frozen=True)
 class ExportedSet:
     """One exported object set: its ``coverage.json`` (``record`` as read, ``coverage``
-    checked), its folder, and the feature columns and observation unit it declares."""
+    checked, ``coverage_sha256`` the SHA-256 of the bytes both were parsed from), its folder,
+    and the feature columns and observation unit it declares."""
 
     output: FeatureOutput
     object_set: str
     folder: Path
     record: Mapping[str, Any]
     coverage: CoverageRecord
+    coverage_sha256: str = ""
 
     @property
     def feature_columns(self) -> tuple[str, ...]:
@@ -157,10 +162,10 @@ def _manifest_digests(path: Path) -> dict[str, str]:
     }
 
 
-def verified(output: FeatureOutput, path: Path) -> Path:
-    """``path`` (a file of the feature output) once its SHA-256 is the one ``run_manifest.json``
-    records (owner decision of 2 December 2026, B7 Q7), else ``EXPORT_MALFORMED`` naming it;
-    called before any value of the file is read."""
+def verified(output: FeatureOutput, path: Path, digest: str) -> None:
+    """Refuse (``EXPORT_MALFORMED``, naming it) ``path``, a file of the feature output, unless
+    ``digest``, the SHA-256 of its bytes as read, is the one ``run_manifest.json`` records
+    (owner decision of 2 December 2026, B7 Q7); called before any value of the file is read."""
     name = PurePosixPath(*path.relative_to(output.path).parts).as_posix()
     recorded = output.digests.get(name)
     if recorded is None:
@@ -169,13 +174,38 @@ def verified(output: FeatureOutput, path: Path) -> Path:
             f"{path}: {MANIFEST_FILE} records no SHA-256 for {name}, so it cannot be verified; "
             "write the run again with MorphoFeature",
         )
-    if file_sha256(path) != recorded:
+    if digest != recorded:
         raise _refused(
             EXPORT_MALFORMED,
             f"{path}: its SHA-256 is not the one {MANIFEST_FILE} records for {name}: the file "
             "changed after MorphoFeature wrote it. Write the run again with MorphoFeature",
         )
-    return path
+
+
+def verified_read(
+    output: FeatureOutput, path: Path, what: str, parse: Callable[[IO[bytes]], _Parsed]
+) -> tuple[_Parsed, str]:
+    """``parse`` of the bytes of ``path`` once ``verified``, and their SHA-256: the file is
+    read once (``snapshot``), so the bytes verified, parsed and recorded are the same (Spec ADR
+    0007 T9; review bn B1). A file not there is ``EXPORT_MISSING``; one that cannot be read,
+    changed while read or cannot be parsed, ``EXPORT_MALFORMED``; ``parse``'s own refusals
+    (``DescriptionRefused``) keep their codes."""
+    try:
+        with snapshot(path) as (digest, handle):
+            verified(output, path, digest)
+            return parse(handle), digest
+    except DescriptionRefused:
+        raise
+    except FileNotFoundError as error:
+        message = f"{path}: the {what} coverage.json names is not there"
+        raise _refused(EXPORT_MISSING, message) from error
+    except ChangedWhileRead as error:
+        message = (
+            f"{error}: the {what} cannot be verified. Read the feature output once it is complete"
+        )
+        raise _refused(EXPORT_MALFORMED, message) from error
+    except (OSError, ValueError, ImportError) as error:
+        raise _refused(EXPORT_MALFORMED, f"{path}: the {what} cannot be read ({error})") from error
 
 
 def _checked_record(record: Mapping[str, Any], source: Path) -> None:
@@ -219,10 +249,12 @@ def read_set(output: FeatureOutput, object_set: str) -> ExportedSet:
     if object_set not in output.sets:
         raise _refused(EXPORT_MISSING, f"{output.path} exports no object set {object_set!r}")
     folder = output.path / COVERAGE_DIR / object_set
-    coverage = read_coverage(verified(output, folder / COVERAGE_FILE))
-    record = json.loads((folder / COVERAGE_FILE).read_text(encoding="utf-8"))
-    _checked_record(record, folder / COVERAGE_FILE)
-    return ExportedSet(output, object_set, folder, record, coverage)
+    path = folder / COVERAGE_FILE
+    text, digest = verified_read(output, path, COVERAGE_FILE, lambda h: h.read().decode("utf-8"))
+    coverage = coverage_from_text(text, path)
+    record = json.loads(text)
+    _checked_record(record, path)
+    return ExportedSet(output, object_set, folder, record, coverage, digest)
 
 
 @dataclass(frozen=True)
@@ -237,25 +269,27 @@ class ExportTables:
     digests: Mapping[str, str]
 
 
-def _read(exported: ExportedSet, name: str, what: str, key: tuple[str, ...]) -> pd.DataFrame:
-    """One table of the set, verified, read (identity columns of a CSV as text), its key
-    checked."""
+def _read(
+    exported: ExportedSet, name: str, what: str, key: tuple[str, ...]
+) -> tuple[pd.DataFrame, str]:
+    """One table of the set, verified and read from the same bytes (identity columns of a CSV
+    as text), its key checked; and its SHA-256."""
     path = exported.folder / name
     if not path.is_file():
         raise _refused(EXPORT_MISSING, f"{path}: the {what} coverage.json names is not there")
-    verified(exported.output, path)
-    try:
-        if exported.record["table_format"] == "parquet":
-            table = pd.read_parquet(path)
-        else:
-            table = read_table(str(path), what, TEXT_IDENTITY)[0]
-    except (OSError, ValueError, ImportError) as error:
-        raise _refused(EXPORT_MALFORMED, f"{path}: the {what} cannot be read ({error})") from error
+    parquet = exported.record["table_format"] == "parquet"
+
+    def parse(handle: IO[bytes]) -> pd.DataFrame:
+        if parquet:
+            return pd.read_parquet(handle)
+        return pd.read_csv(handle, dtype=dict.fromkeys(TEXT_IDENTITY, str))
+
+    table, digest = verified_read(exported.output, path, what, parse)
     missing = [c for c in key if c not in table.columns]
     if missing:
         message = f"{path}: the {what} has no identity column {missing} that coverage.json names"
         raise _refused(EXPORT_MALFORMED, message)
-    return table
+    return table, digest
 
 
 def read_tables(exported: ExportedSet) -> ExportTables:
@@ -263,17 +297,16 @@ def read_tables(exported: ExportedSet) -> ExportTables:
     fmt = exported.record["table_format"]
     identity = tuple(exported.record["identity_columns"])
     names = {"objects": f"objects.{fmt}", "fovs": f"fovs.{fmt}"}
-    objects = _read(exported, names["objects"], "observation table", identity)
-    fovs = _read(exported, names["fovs"], "FOV table", FOV_KEY)
+    base = f"{COVERAGE_DIR}/{exported.object_set}"
+    digests = {f"{base}/{COVERAGE_FILE}": exported.coverage_sha256}
+    objects, digests[f"{base}/{names['objects']}"] = _read(
+        exported, names["objects"], "observation table", identity
+    )
+    fovs, digests[f"{base}/{names['fovs']}"] = _read(exported, names["fovs"], "FOV table", FOV_KEY)
     tables: Tables = {}
     for name, entry in exported.record["tables"].items():
-        table = _read(exported, entry["file"], f"feature table {name!r}", identity)
+        table, digests[f"{base}/{entry['file']}"] = _read(
+            exported, entry["file"], f"feature table {name!r}", identity
+        )
         tables[name] = (table, entry["file"], entry["tag"])
-    files = [
-        COVERAGE_FILE,
-        *names.values(),
-        *(e["file"] for e in exported.record["tables"].values()),
-    ]
-    base = f"{COVERAGE_DIR}/{exported.object_set}"
-    digests = {f"{base}/{f}": file_sha256(exported.folder / f) for f in files}
     return ExportTables(objects, fovs, tables, dict(sorted(digests.items())))

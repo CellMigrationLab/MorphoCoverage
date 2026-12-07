@@ -290,6 +290,17 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         settings["table"]["fovs"] = "acquired.csv"
     elif kind == "tables":  # the channel column neither selected nor grouped
         del settings["table"]["select"]
+    elif kind == "collision":  # mapped onto a column the table has, then selected (bn B2)
+        features = pd.read_csv(table)
+        features["Treatment"] = features["condition"]
+        features.to_csv(table, index=False)
+        settings["table"]["columns"] = {"condition": "Treatment"}
+        settings["table"]["select"] = {"channel": "collagen", "condition": "control"}
+    elif kind == "feature_collision":  # a named feature mapped onto another feature
+        settings["table"]["columns"] = {"nematic_order": "linearity_mean"}
+    elif kind == "header":  # a column name twice, which pandas would rename "x.1"
+        lines = table.read_text(encoding="utf-8").split("\n", 1)
+        table.write_text(lines[0].replace("linearity_mean", "nematic_order") + "\n" + lines[1])
     return table, settings
 
 
@@ -302,6 +313,9 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         ("selected", described.TABLE_UNREADABLE, "'stain'"),
         ("fovs", described.TABLE_UNREADABLE, "acquired.csv"),
         ("tables", described.TABLES_REFUSED, "table.select = {channel"),
+        ("collision", "ENTRY_SETTING_INVALID", "condition = 'Treatment'"),
+        ("feature_collision", "ENTRY_SETTING_INVALID", "nematic_order = 'linearity_mean'"),
+        ("header", described.TABLE_UNREADABLE, "names a column twice: ['nematic_order']"),
     ],
 )
 def test_each_refusal_comes_before_anything_is_computed_or_written(
@@ -311,9 +325,12 @@ def test_each_refusal_comes_before_anything_is_computed_or_written(
     before = {p.name for p in tmp_path.iterdir()}
     error = _refused(code, entry.run_folder, table, settings=settings)
     assert named in str(error)
+    if kind != "tables":  # a data problem is check_table's DataCheck, not a refusal
+        assert named in str(_refused(code, check_table, table, settings))
     path = _settings_file(tmp_path.parent, settings, f"{kind}.toml")
-    assert main(["run", str(table), "--settings", str(path)]) == 1
-    assert json.loads(capsys.readouterr().err)["code"] == code
+    for command in ("run", "check"):
+        assert main([command, str(table), "--settings", str(path)]) == 1
+        assert json.loads(capsys.readouterr().err)["code"] == code
     _nothing_written(tmp_path, before)
 
 

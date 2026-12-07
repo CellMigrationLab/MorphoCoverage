@@ -9,11 +9,17 @@ already sets (``docs/common/data_format.md``); neither adds a rule of its own. B
    of the wrong type, ``common.object_set`` included: a table is one object set, T3);
 2. read the file(s) (T2): CSV (``.csv``), TSV (``.tsv``, ``.tab``) or Parquet (``.parquet``), by
    the extension or ``table.format`` (then the format of both files), the delimiter never
-   sniffed; the identity columns of a CSV or TSV as text (#659, ``_guided_tables.read_table``).
-   Parquet needs ``pyarrow``; without it, an unknown extension (``.xlsx`` included), a file that
-   cannot be parsed or a FOV table that is not there, ``coverage_table_unreadable``;
+   sniffed; the identity columns of a CSV or TSV as text (#659), only an empty cell missing
+   there (``IDENTITY_MISSING``: a label ``NA`` is kept), the other columns with pandas'
+   default missing tokens (``NUMERIC_MISSING``). Each file's bytes are read once, hashed and
+   parsed from that one snapshot (T9). Parquet needs ``pyarrow``; without it (or with one
+   that cannot be imported), an unknown extension (``.xlsx`` included), a file that cannot be
+   read or parsed, one that changed while it was read, a column name given twice in a file or
+   a FOV table that is not there, ``coverage_table_unreadable``;
 3. rename the columns ``[table.columns]`` maps (T4), ``{data-format name = "column"}``, in both
-   tables; a mapped column in neither is ``coverage_table_unreadable``. A column that looks like
+   tables; a mapped column in neither is ``coverage_table_unreadable``, and a name a table then
+   holds twice (mapped onto a column it has) ``ENTRY_SETTING_INVALID``, before any column is
+   read by its name (review bn B2). A column that looks like
    a key and is not mapped stays the validator's near miss, whose fix offers the mapping line;
 4. keep the rows ``table.select`` names (T6), ``{column = value}``, the values compared as text;
    the selected column, now of one value, is then removed unless it is a data-format column
@@ -39,7 +45,7 @@ import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import pandas as pd
 
@@ -48,12 +54,38 @@ from ..data_check import DataCheck, check_tables, validate_input_tables
 from ..metadata import WITHIN_FOV_METADATA_COLUMNS, column_has_values
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_errors import InvalidSetting, entry_setting_invalid
-from ._entry_record import file_sha256
+from ._entry_record import ChangedWhileRead, snapshot
 from ._entry_settings import given_checked
-from ._guided_tables import TEXT_IDENTITY, read_table, text_identity
+from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._scan_parts import groups_with_values
 
 FORMATS = {".csv": "csv", ".tsv": "tsv", ".tab": "tsv", ".parquet": "parquet"}
+# The cells read as missing in a CSV or TSV (#659; review bn B2). An identity column (an ID, a
+# group, a selected column) is text: only an empty cell is missing there, so a label "NA",
+# "NaN" or "null" is kept. Every other column has pandas' own default tokens, as the shared
+# reader (``_guided_tables.read_table``) reads it.
+IDENTITY_MISSING = ("",)
+NUMERIC_MISSING = (
+    "",
+    "#N/A",
+    "#N/A N/A",
+    "#NA",
+    "-1.#IND",
+    "-1.#QNAN",
+    "-NaN",
+    "-nan",
+    "1.#IND",
+    "1.#QNAN",
+    "<NA>",
+    "N/A",
+    "NA",
+    "NULL",
+    "NaN",
+    "None",
+    "n/a",
+    "nan",
+    "null",
+)
 SEPARATORS = {"csv": ",", "tsv": "\t"}
 SPREADSHEETS = (".xlsx", ".xlsm", ".xls", ".ods")
 PYARROW_INSTALL = "pip install pyarrow"
@@ -124,8 +156,11 @@ def table_format(path: Path, given: object) -> str:
     )
 
 
-def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> pd.DataFrame:
-    """One file in its format; the identity ``text`` columns of a CSV or TSV as text (#659)."""
+def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> tuple[pd.DataFrame, str]:
+    """One file in its format and the SHA-256 of the very bytes parsed (T9: read once,
+    ``snapshot``); the identity ``text`` columns of a CSV or TSV as text (#659), only an empty
+    cell missing there (``IDENTITY_MISSING``). A file not there, that cannot be read, changed
+    while read, or with a column name twice is ``coverage_table_unreadable``."""
     if not path.is_file():
         raise unreadable(f"{path}: the {what} is not there")
     if fmt == "parquet" and importlib.util.find_spec("pyarrow") is None:
@@ -134,11 +169,57 @@ def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> pd.DataF
             f"{PYARROW_INSTALL} (or save the table as CSV)"
         )
     try:
-        if fmt == "parquet":
-            return pd.read_parquet(path, engine="pyarrow")
-        return read_table(str(path), what, text, sep=SEPARATORS[fmt])[0]
+        with snapshot(path) as (digest, handle):
+            return _parsed(handle, fmt, text, f"{path}: the {what}"), digest
+    except ChangedWhileRead as error:
+        raise unreadable(f"{error}; read it again once it is complete") from error
+    except ImportError as error:  # pyarrow installed but not usable
+        raise unreadable(
+            f"{path}: the {what} is Parquet, and pyarrow cannot be imported ({error}): "
+            f"{PYARROW_INSTALL} (or save the table as CSV)"
+        ) from error
     except (OSError, ValueError) as error:  # ParserError, UnicodeDecodeError, ArrowInvalid
         raise unreadable(f"{path}: the {what} cannot be read as {fmt} ({error})") from error
+
+
+def _parsed(handle: IO[bytes], fmt: str, text: Sequence[str], where: str) -> pd.DataFrame:
+    """The table of ``handle``'s bytes; its header checked before pandas reads it (pandas
+    would rename a name given twice)."""
+    if fmt == "parquet":
+        import pyarrow.parquet as pq
+
+        _unique_header(pq.read_schema(handle).names, where)
+        handle.seek(0)
+        return pd.read_parquet(handle, engine="pyarrow")
+    sep = SEPARATORS[fmt]
+    first = pd.read_csv(handle, sep=sep, header=None, nrows=1, dtype=str, keep_default_na=False)
+    handle.seek(0)
+    header = [str(name) for name in first.iloc[0]] if len(first) else []
+    _unique_header(header, where)
+    # pandas names a column without a name "Unnamed: <position>"
+    names = [name or f"Unnamed: {i}" for i, name in enumerate(header)]
+    identity = [name for name in names if name in set(text)]
+    missing = {n: list(IDENTITY_MISSING if n in identity else NUMERIC_MISSING) for n in names}
+    table = pd.read_csv(
+        handle,
+        sep=sep,
+        dtype=dict.fromkeys(identity, str),
+        keep_default_na=False,
+        na_values=missing,
+    )
+    if list(map(str, table.columns)) != names:  # fallback: never read under other names
+        raise ValueError(f"its columns were read as {list(table.columns)}, not {names}")
+    return table
+
+
+def _unique_header(names: Sequence[str], where: str) -> None:
+    """Refuse a column name given twice (``coverage_table_unreadable``)."""
+    twice = sorted({n for n in names if list(names).count(n) > 1})
+    if twice:
+        raise unreadable(
+            f"{where} names a column twice: {twice}. Give each column one name; MorphoCoverage "
+            "never chooses between two columns of one name"
+        )
 
 
 def _mapping(given: Mapping[str, object]) -> dict[str, str]:
@@ -188,7 +269,20 @@ def _renamed(
             f"Its columns are {sorted(map(str, present))}"
         )
     inverse = {source: name for name, source in columns.items()}
-    return {k: None if t is None else t.rename(columns=inverse) for k, t in tables.items()}
+    renamed = {k: None if t is None else t.rename(columns=inverse) for k, t in tables.items()}
+    for role, table in renamed.items():  # before any column is read by its name
+        names = [] if table is None else list(map(str, table.columns))
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:
+            what = "FOV table" if role == FOVS else "observation table"
+            mapped = [f"{n} = {columns[n]!r}" for n in twice if n in columns]
+            reason = (
+                f"{', '.join(mapped)} gives the {what} a column {twice[0]!r} it already has; "
+                "two columns of one name are never chosen between"
+            )
+            fix = f"Map another name, or remove or rename the {what}'s own {twice[0]!r} column."
+            raise _invalid("table.columns", reason, fix)
+    return renamed
 
 
 def _rows_of(table: pd.DataFrame, column: str, value: object) -> pd.Series:
@@ -244,9 +338,11 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
     if fovs_path is not None:
         files[FOVS] = fovs_path
     tables: dict[str, pd.DataFrame | None] = {FOVS: None}
+    digests: dict[str, str] = {}
     for role, file in files.items():
         what = "FOV table" if role == FOVS else "observation table"
-        tables[role] = _read_file(file, table_format(file, given.get("table.format")), text, what)
+        fmt = table_format(file, given.get("table.format"))
+        tables[role], digests[role] = _read_file(file, fmt, text, what)
     tables = _selected(_renamed(tables, columns, path), selected, path)
     objects, named = tables[OBSERVATIONS], _features(given)
     dropped = tuple(c for c in named if c in objects.columns and not column_has_values(objects, c))
@@ -255,7 +351,7 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
         None if tables[FOVS] is None else tables[FOVS].reset_index(drop=True),
         tuple(c for c in named if c not in dropped),
         given,
-        {role: file_sha256(file) for role, file in files.items()},
+        digests,
         {role: str(file) for role, file in files.items()},
         dropped,
     )
