@@ -2,7 +2,7 @@
  "what": "tools/compare_statistics_0_2_0.py: every selected output leaf (booleans and status strings included) that differs between two clean worktrees; not every number every public route produces",
  "base": {
   "record": "statistics_0_2_0_base.json",
-  "sha256": "d9eadf76419565e6500ba0b848461915c492cc0b00b13b78ed15c10b1654d782",
+  "sha256": "a3fa009bb0ed1726ce46b3c5f09726deacb74de2003e21ec31799a5d7b7a28f1",
   "commit": "3173588468f90c3d8289a7e0a57c140d7d8e817a",
   "src_tree": "28d1d945d89c6836d0de84f7fb298c613d6613f0",
   "module": "/tmp/claude-0/s/850511666307/scratchpad/base020/src/morphocoverage",
@@ -10,15 +10,52 @@
  },
  "head": {
   "record": "statistics_0_2_0_head.json",
-  "sha256": "9b5abb7fb05dcc5d4d8a24110aada884baed8788897683c8c8ff0f15355869b3",
-  "commit": "159385e277ee17f5529085e7d772a682f5c0361f",
-  "src_tree": "7e2b9ed4a825adc25d9339a0d78c04ac04f96857",
-  "module": "/tmp/claude-0/s/850511666307/scratchpad/head/src/morphocoverage",
+  "sha256": "702125c01ad6e2b993f778570766a831c984a1048fc79be356810afe6640f834",
+  "commit": "a1e9404372065afc8c24c34f1996cdc9d894d16f",
+  "src_tree": "d14627e044c4ad36acdfdebf5277e027e0c9fe77",
+  "module": "/tmp/claude-0/s/850511666307/scratchpad/headbo/src/morphocoverage",
   "python": "3.11.18"
  },
  "reasons": {
   "file": "statistics_0_2_0_reasons.json",
-  "sha256": "324f8b5e5f1f9eda33112f17cf9097ce5c2b0114c87c5b5ed5820d366798985c"
+  "sha256": "02ec36ef6e5c5750f9f5cafe1f9f3b98caf92cdf6f9298c05b3b1b2d5a6f1ee3"
+ },
+ "exact": {
+  "file": "statistics_0_2_0_exact.json",
+  "sha256": "e65d9536e3aaab43bb0e4f347e767fa3c554823a33dbb2725a76302fd8b941e3",
+  "base": {
+   "rows": 94,
+   "agree": 174,
+   "withheld": [],
+   "differ": [
+    "feature_ranking/d4_ties|near_1e_12_offset_1e3|r2|drug: p 1.0, exact reference 0.9913419913419913",
+    "condition_contrast/d4_ties|near_1e_12_offset_1e3|r2|drug: p 1.0, exact reference 0.9913419913419913",
+    "feature_ranking/d4_ties|near_1e_12_offset_1e6_effect|r2|drug: p 0.02813852813852814, exact reference 0.0021645021645021645",
+    "condition_contrast/d4_ties|near_1e_12_offset_1e6_effect|r2|drug: p 0.02813852813852814, exact reference 0.0021645021645021645",
+    "feature_ranking/d4_ties|near_1e_12_offset_1e6_effect|r3|drug: p 0.0367965367965368, exact reference 0.0021645021645021645",
+    "condition_contrast/d4_ties|near_1e_12_offset_1e6_effect|r3|drug: p 0.0367965367965368, exact reference 0.0021645021645021645",
+    "feature_ranking/near_constant|near_1e_12|r2|drug: p 0.9891774891774892, exact reference 0.922077922077922",
+    "condition_contrast/near_constant|near_1e_12|r2|drug: p 0.9891774891774892, exact reference 0.922077922077922",
+    "feature_ranking/near_constant|near_1e_12|r3|drug: p 0.9913419913419913, exact reference 0.9264069264069265",
+    "condition_contrast/near_constant|near_1e_12|r3|drug: p 0.9913419913419913, exact reference 0.9264069264069265",
+    "feature_ranking/omitted_outliers|near|r1|drug: p 0.9935064935064936, exact reference 0.9718614718614719",
+    "condition_contrast/omitted_outliers|near|r1|drug: p 0.9935064935064936, exact reference 0.9718614718614719",
+    "feature_ranking/omitted_outliers|near|r2|drug: p 0.8138528138528138, exact reference 0.2532467532467532",
+    "condition_contrast/omitted_outliers|near|r2|drug: p 0.8138528138528138, exact reference 0.2532467532467532"
+   ],
+   "allowance_changes_p": [
+    "omitted_outliers|near|r3|drug"
+   ]
+  },
+  "head": {
+   "rows": 94,
+   "agree": 188,
+   "withheld": [],
+   "differ": [],
+   "allowance_changes_p": [
+    "omitted_outliers|near|r3|drug"
+   ]
+  }
  },
  "n_permutations": 499,
  "datasets": [
@@ -44,8 +81,8 @@
   "cell_observed_sums_q": 1,
   "control_refusal": 2,
   "field_tie_allowance": 12,
+  "field_tie_allowance_near_threshold": 4,
   "field_tie_allowance_q": 9,
-  "field_tie_allowance_unresolved": 4,
   "label_cohen_d": 39
  },
  "changed_by_route_column": {
@@ -152,7 +189,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -170,7 +207,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -188,7 +225,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -206,7 +243,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -224,7 +261,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -242,7 +279,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -260,7 +297,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -278,7 +315,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -296,7 +333,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -314,7 +351,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -332,7 +369,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -350,7 +387,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "d4_ties",
@@ -368,7 +405,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -386,7 +423,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "d4_ties",
@@ -764,7 +801,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "near_constant",
@@ -782,7 +819,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "near_constant",
@@ -800,7 +837,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "near_constant",
@@ -818,7 +855,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "near_constant",
@@ -980,7 +1017,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "omitted_outliers",
@@ -997,8 +1034,8 @@
    ],
    "missingness_changed": false,
    "type_changed": false,
-   "reason": "field_tie_allowance_unresolved",
-   "explained_by": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+   "reason": "field_tie_allowance_near_threshold",
+   "explained_by": "field_tie_allowance on near-constant values (issue #678: omitted_outliers 'near', spread 3e-12 of a level of 1, r2): 254 of the 924 assignments have a pooled SD at or below the zero-spread threshold (1e-12 of the mean absolute field mean), the nearest pooled variance 3.4e-4 (relative) from the threshold variance, far beyond the rounding of the field means of centred values, so the p depends on that rule, not on rounding: the exact reference gives 234/924 = 0.253, the new p, with exact ties and with the allowance alike; 0.2.0 gives 0.814 (its inflated tolerance). The 0.439 of the values less 1, cited before, is a different test: translated, the threshold scales with the departures from 1, so none of those assignments has zero spread. Resolved and certified, so the p and its q are reported, not withheld (decision 23's unresolved status applies to tests the arithmetic cannot resolve; this one it does)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1015,8 +1052,8 @@
    ],
    "missingness_changed": false,
    "type_changed": false,
-   "reason": "field_tie_allowance_unresolved",
-   "explained_by": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+   "reason": "field_tie_allowance_near_threshold",
+   "explained_by": "field_tie_allowance on near-constant values (issue #678: omitted_outliers 'near', spread 3e-12 of a level of 1, r2): 254 of the 924 assignments have a pooled SD at or below the zero-spread threshold (1e-12 of the mean absolute field mean), the nearest pooled variance 3.4e-4 (relative) from the threshold variance, far beyond the rounding of the field means of centred values, so the p depends on that rule, not on rounding: the exact reference gives 234/924 = 0.253, the new p, with exact ties and with the allowance alike; 0.2.0 gives 0.814 (its inflated tolerance). The 0.439 of the values less 1, cited before, is a different test: translated, the threshold scales with the departures from 1, so none of those assignments has zero spread. Resolved and certified, so the p and its q are reported, not withheld (decision 23's unresolved status applies to tests the arithmetic cannot resolve; this one it does)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1034,7 +1071,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1052,7 +1089,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "field_tie_allowance_q",
-   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p"
+   "explained_by": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1069,8 +1106,8 @@
    ],
    "missingness_changed": false,
    "type_changed": false,
-   "reason": "field_tie_allowance_unresolved",
-   "explained_by": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+   "reason": "field_tie_allowance_near_threshold",
+   "explained_by": "field_tie_allowance on near-constant values (issue #678: omitted_outliers 'near', spread 3e-12 of a level of 1, r2): 254 of the 924 assignments have a pooled SD at or below the zero-spread threshold (1e-12 of the mean absolute field mean), the nearest pooled variance 3.4e-4 (relative) from the threshold variance, far beyond the rounding of the field means of centred values, so the p depends on that rule, not on rounding: the exact reference gives 234/924 = 0.253, the new p, with exact ties and with the allowance alike; 0.2.0 gives 0.814 (its inflated tolerance). The 0.439 of the values less 1, cited before, is a different test: translated, the threshold scales with the departures from 1, so none of those assignments has zero spread. Resolved and certified, so the p and its q are reported, not withheld (decision 23's unresolved status applies to tests the arithmetic cannot resolve; this one it does)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1087,8 +1124,8 @@
    ],
    "missingness_changed": false,
    "type_changed": false,
-   "reason": "field_tie_allowance_unresolved",
-   "explained_by": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change"
+   "reason": "field_tie_allowance_near_threshold",
+   "explained_by": "field_tie_allowance on near-constant values (issue #678: omitted_outliers 'near', spread 3e-12 of a level of 1, r2): 254 of the 924 assignments have a pooled SD at or below the zero-spread threshold (1e-12 of the mean absolute field mean), the nearest pooled variance 3.4e-4 (relative) from the threshold variance, far beyond the rounding of the field means of centred values, so the p depends on that rule, not on rounding: the exact reference gives 234/924 = 0.253, the new p, with exact ties and with the allowance alike; 0.2.0 gives 0.814 (its inflated tolerance). The 0.439 of the values less 1, cited before, is a different test: translated, the threshold scales with the departures from 1, so none of those assignments has zero spread. Resolved and certified, so the p and its q are reported, not withheld (decision 23's unresolved status applies to tests the arithmetic cannot resolve; this one it does)"
   },
   {
    "dataset": "omitted_outliers",
@@ -1232,7 +1269,7 @@
    "missingness_changed": false,
    "type_changed": false,
    "reason": "cell_observed_sums",
-   "explained_by": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the same centred sums as its shuffles (0.2.0: statistics.cohen_d's arithmetic for the observed labelling only). On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both)"
+   "explained_by": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the arithmetic of its shuffles (the centred sums, or the direct two-pass computation for every labelling where the sums cannot resolve the observed one; review bo), not statistics.cohen_d's arithmetic for the observed labelling only as 0.2.0 did. On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both, rerun at the head of review bo)"
   },
   {
    "dataset": "small_n_offset_1e6",
