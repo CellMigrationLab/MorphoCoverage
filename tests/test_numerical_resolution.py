@@ -571,6 +571,7 @@ def test_every_table_and_text_of_the_contrast_marks_the_unresolved_test():
     cells = contrast.cells.set_index("condition")
     assert cells.loc["drug", "unresolved"] == ["p_cells"]
     assert np.isnan(cells.loc["drug", "p_cells"]) and np.isnan(cells.loc["drug", "q_cells"])
+    assert np.isnan(cells.loc["drug", "permutations"])  # as a lost rerun's (review of #681)
     assert cells.loc["drug2", "q_cells"] == pytest.approx(
         benjamini_hochberg(np.array([1.0, cells.loc["drug2", "p_cells"]]))[1]
     )
@@ -635,7 +636,10 @@ def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one(
     assert plots_pairwise._cells_p(pair["q"], pair["status"])[0] == plots_pairwise.UNRESOLVED_MARK
     assert plots_pairwise._cells_p(np.nan, "one value everywhere")[0] == "–"
     cell = _html_plotly._q_cell(pair, "ctrl", "drug")
-    assert cell[2] == plots_pairwise.UNRESOLVED_MARK and UNRESOLVED in cell[3]
+    assert cell[2] == plots_pairwise.UNRESOLVED_MARK
+    # The hover says what the "?" says: unresolved, not "not tested" (review of #681).
+    assert cell[3].startswith("ctrl and drug: unresolved (the spread is at the zero-spread")
+    assert "not tested" not in cell[3] and "unresolved (numerically" not in cell[3]
     # The other pairs are adjusted over three, the unresolved one counted as a p of 1.
     other = table[table["second"] == "drug2"]
     assert other["q"].tolist() == pytest.approx(
@@ -708,6 +712,343 @@ def test_the_html_page_marks_the_unresolved_test(tmp_path):
     names = pairwise["names"]
     ctrl, drug = names.index("ctrl"), names.index("drug")
     assert pairwise["b"]["text"][ctrl][drug] == UNRESOLVED_MARK
-    assert UNRESOLVED in pairwise["b"]["hover"][ctrl][drug]
+    reason = UNRESOLVED.removeprefix("numerically unresolved: ")
+    assert pairwise["b"]["hover"][ctrl][drug] == f"ctrl and drug: unresolved ({reason})"
     assert "p unresolved (beyond the precision of the values)" in page
     assert "one value everywhere" not in page and "no spread" not in page
+
+
+# --- Every sentence sizes the family by the correction's mask (review of #681, L55) -------
+
+
+def test_the_texts_size_the_family_with_the_unresolved_test():
+    """The contrast's Bonferroni count, the ranking's and the discovery's test counts and the
+    ranking's floors read ``in_family``: the unresolved test counts, as in the correction
+    (Bonferroni p = 2 p and q = 2 p over 2 tests, never "over 1")."""
+    import dataclasses
+    import re
+
+    from morphocoverage.sampling_unit import condition_contrast, feature_discovery
+
+    objects, fovs = _unresolved_dataset()
+    settings = {"control": {"condition": "ctrl"}, "observation_unit": "cell"}
+    contrast = condition_contrast(
+        objects, fovs, feature="x", fields_independent=True, n_permutations=199, **settings
+    )
+    table = contrast.table.set_index("condition")
+    assert table.loc["drug2", "p_bonferroni"] == pytest.approx(2 * table.loc["drug2", "p_value"])
+    short = " ".join(contrast.summary().split())
+    full = " ".join(contrast.summary(detail="full").split())
+    assert "Bonferroni-corrected over 2 comparisons" in short
+    assert "(Bonferroni over 2 comparisons: " in full
+    assert "over 1 comparison" not in short + full
+    ranking = feature_ranking(
+        objects,
+        fovs,
+        features=["x"],
+        fields_independent=True,
+        n_permutations=199,
+        random_state=0,
+        **settings,
+    )
+    for text in (ranking._head(), ranking._short_head(), ranking.summary()):
+        flat = " ".join(text.split())
+        assert not re.search(r"\b1 test\b", flat), flat
+    assert "over the 2 tests" in " ".join(ranking._head().split())
+    assert ranking.ranking["tests"].tolist() == [2]
+    # The floors: at 0.03 a lone contrast reaches 0.05 among 1 test, not among the 2 tested.
+    floored = dataclasses.replace(
+        ranking, tests=ranking.tests.assign(p_floor=0.03, permutation_unit="field")
+    )
+    floors = " ".join(" ".join(floored._floors()).split())
+    assert "corrected over the 2 tests" in floors and "q = 0.06" in floors
+    discovery = feature_discovery(objects, fovs, features=["x"], n_permutations=199, **settings)
+    flat = " ".join(discovery.summary().split())
+    assert "sub-experiment: 2 tests" in flat and not re.search(r"\b1 test\b", flat)
+    assert discovery.ranking["tests"].tolist() == [2]
+    # Two families, A = {drug (unresolved)} and B = {drug2, drug3}: sized 1 and 2, as the
+    # correction sizes them, never "3 tests" over one family.
+    tests = discovery.tests.assign(
+        experiment=["A" if c == "drug" else "B" for c in discovery.tests["condition"]]
+    )
+    extra = tests[tests["condition"] == "drug2"].assign(condition="drug3")
+    split = dataclasses.replace(discovery, tests=pd.concat([tests, extra], ignore_index=True))
+    head = " ".join(split._head().split())
+    assert "sub-experiment: 1 to 2 tests in each of 2 sub-experiments" in head, head
+
+
+# --- A test the rerun leaves unresolved keeps the status (review of #681, L55) ------------
+
+
+def _ten_low_tests() -> dict:
+    rng = np.random.default_rng(5)
+    return {
+        f"low{i}": {
+            "treated_by_repeat": {"r1": rng.normal(3, 1, 30)},
+            "control_by_repeat": {"r1": rng.normal(0, 1, 30)},
+            "control_all": {"r1": rng.normal(0, 1, 30)},
+            "control_condition": "ctrl",
+        }
+        for i in range(10)
+    }
+
+
+def test_a_test_unresolved_only_on_the_rerun_stays_unresolved_in_its_family(monkeypatch):
+    """10 tests at p <= 0.05 rerun at B = 200; the first comes back unresolved on the rerun
+    only: it is marked unresolved, stays in the family as p = 1 (q of the others 10/9 of
+    their p), never drops out of the correction as an untested row."""
+    from morphocoverage.sampling_unit import _refine, contrast_cells
+    from morphocoverage.sampling_unit._cell_sums import CellTest
+
+    pooled = _ten_low_tests()
+    first = pooled["low0"]["treated_by_repeat"]["r1"][0]
+    original = _refine.cell_test
+
+    def flaky(treated, control, count, rng):
+        result = original(treated, control, count, rng)
+        if count > 99 and treated[0] == first:
+            return CellTest(result.d, np.nan, True)
+        return result
+
+    monkeypatch.setattr(_refine, "cell_test", flaky)
+    table = cell_table(pooled, pd.DataFrame(), 99, lambda *key: np.random.default_rng(0))
+    assert contrast_cells.permutations_for(10, 99) == 200
+    assert table.loc[0, "unresolved"] == ["p_cells"]
+    assert np.isnan(table.loc[0, "p_cells"]) and np.isnan(table.loc[0, "q_cells"])
+    # No shuffles behind a lost rerun's p (NaN), as for a test unresolved at the first count.
+    assert np.isnan(table.loc[0, "permutations"])
+    rest = table.iloc[1:]
+    assert (rest["permutations"] == 200).all() and (rest["unresolved"].map(len) == 0).all()
+    expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
+    assert rest["q_cells"].to_numpy() == pytest.approx(expected)
+    assert rest["q_cells"].to_numpy() == pytest.approx(rest["p_cells"].to_numpy() * 10 / 9)
+
+
+def test_the_discovery_gate_marks_a_test_the_rerun_leaves_unresolved(monkeypatch):
+    """``_gated``: a sample rerun that comes back unresolved marks the test ``UNRESOLVED``
+    before the correction, which counts it as p = 1."""
+    from morphocoverage.sampling_unit import _refine
+    from morphocoverage.sampling_unit._cell_sums import CellTest
+
+    k = 10
+    rng = np.random.default_rng(3)
+    samples = {i: [(rng.normal(3, 1, 30), rng.normal(0, 1, 30))] for i in range(k)}
+    lost = samples[0][0][0][0]
+    original = _refine.cell_test
+
+    def flaky(treated, control, count, generator):
+        result = original(treated, control, count, generator)
+        return CellTest(result.d, np.nan, True) if treated[0] == lost else result
+
+    monkeypatch.setattr(_refine, "cell_test", flaky)
+    tests = pd.DataFrame(
+        {
+            "feature": [f"f{i}" for i in range(k)],
+            "condition": ["drug"] * k,
+            "control_condition": ["ctrl"] * k,
+            "d": [1.0] * k,
+            "p_cells": [0.01] * k,
+            "p_paired": [np.nan] * k,
+            "p_paired_raw": [np.nan] * k,
+            "paired_values": ["normalised"] * k,
+            "repeats": [1] * k,
+            "repeat_sd": [np.nan] * k,
+            "permutations": [99.0] * k,
+            "status": ["ok"] * k,
+        }
+    )
+    gated = _gated(tests, {"drug": {"r1"}}, samples, None, 0, 0.05, 1)
+    assert gated.loc[0, "status"] == UNRESOLVED
+    assert np.isnan(gated.loc[0, "p_cells"]) and np.isnan(gated.loc[0, "q_cells"])
+    assert not gated.loc[0, "passes"]
+    assert np.isnan(gated.loc[0, "permutations"])  # no shuffles behind the lost p
+    rest = gated.iloc[1:]
+    expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
+    assert rest["q_cells"].to_numpy() == pytest.approx(expected)
+
+
+# --- Near the float64 limit and through a CSV (review of #681) ----------------------------
+
+
+def test_field_means_near_the_float64_limit_give_the_unscaled_d():
+    """Fields of two values near 1.6e308: their plain means overflow (an infinite mean, a
+    false perfect separation, d = -inf); the scaled means give the d of the same values at
+    1, bit for bit, as a power of two changes no d."""
+    big, small = 2.0**1020, 1.0
+    sides = [
+        [[[np.array([level * k, level * k]) for k in ks]] for ks in (range(1, 7), range(7, 13))]
+        for level in (big, small)
+    ]
+    with np.errstate(over="ignore", invalid="ignore"):
+        near = randomization_test(*sides[0], None, 999, np.random.default_rng(0), True)
+    unit = randomization_test(*sides[1], None, 999, np.random.default_rng(0), True)
+    assert np.isfinite(near["d_fields"]) and near["d_fields"] == unit["d_fields"]
+    assert near["p_value"] == unit["p_value"] == pytest.approx(2 / 924)
+
+
+def test_a_normalisation_that_overflows_leaves_the_normalised_test_out():
+    """Treated values near 1e10 over a control mean near 2e-300 overflow float64 when
+    normalised: the normalised test is left out (as for a control mean that cannot divide),
+    and the raw test and the rest of the table are given, never a ValueError."""
+    from morphocoverage.sampling_unit.contrast_cells import normalised
+
+    control = np.array([1e-300, 2e-300, 3e-300])
+    pooled = {
+        "x": {
+            "treated_by_repeat": {"r1": np.array([1e10, 2e10, 3e10, 4e10])},
+            "control_by_repeat": {"r1": control},
+            "control_all": {"r1": control},
+            "control_condition": "ctrl",
+        }
+    }
+    assert normalised({"r1": np.array([1e10])}, {"r1": control}) is None
+    with np.errstate(over="ignore", invalid="ignore"):
+        table = cell_table(pooled, pd.DataFrame(), 99, lambda *key: np.random.default_rng(0))
+    row = table.iloc[0]
+    assert np.isfinite(row["p_cells"]) and np.isfinite(row["d_cells"])
+    assert np.isnan(row["p_cells_normalised"]) and np.isnan(row["d_cells_normalised"])
+    assert row["unresolved"] == []
+
+
+def test_every_engine_refuses_values_that_are_not_finite():
+    """The field-level and balanced engines refuse what the cell-level one refuses."""
+    from morphocoverage.sampling_unit.contrast_cells import balanced_draws
+
+    good = [np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0])]
+    for bad in (np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="finite"):
+            permutation_p(
+                _fields(np.array([1.0, bad, 2.0])),
+                _fields(np.array([3.0, 4.0])),
+                False,
+                9,
+                np.random.default_rng(0),
+            )
+        with pytest.raises(ValueError, match="finite"):
+            balanced_draws([np.array([1.0, bad, 2.0]), *good[:1]], good, np.random.default_rng(0))
+
+
+def test_the_unresolved_column_reads_back_from_a_csv(tmp_path):
+    """The cell table written to a CSV and read back: ``unresolved`` comes back as the text
+    pandas writes (``"['p_cells']"``), which the reading and the cell text read as the list,
+    never as "not unresolved"."""
+    import io
+
+    from morphocoverage.sampling_unit import cells_text
+    from morphocoverage.sampling_unit._reading_cells import _cell_version, unresolved_columns
+
+    objects, fovs = _unresolved_dataset()
+    from morphocoverage.sampling_unit import condition_contrast
+
+    contrast = condition_contrast(
+        objects,
+        fovs,
+        feature="x",
+        control={"condition": "ctrl"},
+        fields_independent=True,
+        observation_unit="cell",
+        n_permutations=199,
+    )
+    path = tmp_path / "cells.csv"
+    contrast.cells.to_csv(path, index=False)
+    back = pd.read_csv(path).set_index("condition", drop=False)
+    assert back.loc["drug", "unresolved"] == "['p_cells']"
+    assert back.loc["drug2", "unresolved"] == "[]"
+    row = contrast.cells.set_index("condition", drop=False).loc["drug"]
+    assert _cell_version(back.loc["drug"])[:3] == pytest.approx(_cell_version(row)[:3], nan_ok=True)
+    assert _cell_version(back.loc["drug"])[0] == "raw" and np.isnan(
+        _cell_version(back.loc["drug"])[2]
+    )
+    assert cells_text._as_provided(back) == cells_text._as_provided(contrast.cells)
+    both = io.StringIO(pd.DataFrame({"u": [["p_cells", "p_cells_normalised"]]}).to_csv())
+    assert unresolved_columns(pd.read_csv(both)["u"][0]) == ["p_cells", "p_cells_normalised"]
+    assert unresolved_columns(np.nan) == [] and unresolved_columns(None) == []
+    with pytest.raises(ValueError, match="list of p columns"):
+        unresolved_columns("p_cells")
+
+
+def test_refined_flags_a_test_the_rerun_leaves_unresolved(monkeypatch):
+    """``refined`` keeps its ``(p, shuffles)`` return and sets the flag of a test whose
+    rerun is unresolved in the ``unresolved`` array it is given."""
+    from morphocoverage.sampling_unit import _refine
+    from morphocoverage.sampling_unit._cell_sums import CellTest
+    from morphocoverage.sampling_unit.contrast_cells import refined
+
+    monkeypatch.setattr(_refine, "cell_test", lambda t, c, n, rng: CellTest(1.0, np.nan, True))
+    samples = [(np.arange(5.0), np.arange(5.0) + 3)]
+    flags = np.zeros(10, dtype=bool)
+    values, counts = refined(
+        pd.Series([0.01] * 10),
+        pd.Series(["family"] * 10),
+        pd.Series([99] * 10),
+        {0: samples},
+        lambda index: np.random.default_rng(0),
+        unresolved=flags,
+    )
+    assert flags.tolist() == [True] + [False] * 9
+    assert np.isnan(values[0]) and np.isnan(counts[0]) and (values[1:] == 0.01).all()
+    assert (counts[1:] == 99).all()  # no shuffles behind a lost rerun, as a first-count one
+    for bad in (
+        np.zeros(10, dtype=bool).view(),
+        np.zeros(10, dtype=int),
+        [False] * 10,
+        np.zeros(9, dtype=bool),
+    ):
+        if isinstance(bad, np.ndarray) and bad.dtype == bool and len(bad) == 10:
+            bad.flags.writeable = False  # what pandas' copy-on-write hands out
+        with pytest.raises(ValueError, match="writable boolean array"):
+            refined(
+                pd.Series([0.01] * 10),
+                pd.Series(["family"] * 10),
+                pd.Series([99] * 10),
+                {},
+                lambda index: np.random.default_rng(0),
+                unresolved=bad,
+            )
+
+
+def test_the_shared_family_withholds_a_test_it_leaves_unresolved():
+    """``_families._shared_cells``: a test unresolved in the discovery's shared family (its
+    rerun included) has no p or q in the contrast's cells either, and is listed there as
+    unresolved; never the contrast's own finite p and q."""
+    from morphocoverage.workflows._families import _shared_cells
+
+    cells = pd.DataFrame(
+        {
+            "condition": ["drug", "drug2"],
+            "d_cells": [0.5, 0.7],
+            "p_cells": [0.01, 0.02],
+            "q_cells": [0.02, 0.02],
+            "unresolved": [[], []],
+        }
+    )
+    mine = pd.DataFrame(
+        {
+            "d": [0.5, 0.7],
+            "p_cells": [np.nan, 0.03],
+            "q_cells": [np.nan, 0.06],
+            "status": [UNRESOLVED, "ok"],
+            "normalised": [False, False],
+            "balanced": [False, False],
+        },
+        index=pd.Index(["drug", "drug2"], name="condition"),
+    )
+    _shared_cells(cells, mine)
+    assert np.isnan(cells.loc[0, "p_cells"]) and np.isnan(cells.loc[0, "q_cells"])
+    assert cells.loc[0, "d_cells"] == 0.5 and cells.loc[0, "unresolved"] == ["p_cells"]
+    assert cells.loc[1, ["p_cells", "q_cells"]].tolist() == [0.03, 0.06]
+    assert cells.loc[1, "unresolved"] == []
+
+
+def test_the_unresolved_column_reads_back_from_parquet(tmp_path):
+    """A Parquet round trip gives the list back as a numpy array: read as the list."""
+    from morphocoverage.sampling_unit._reading_cells import unresolved_columns
+
+    assert unresolved_columns(np.array(["p_cells"], dtype=object)) == ["p_cells"]
+    assert unresolved_columns(np.array([], dtype=object)) == []
+    pytest.importorskip("pyarrow")
+    path = tmp_path / "cells.parquet"
+    pd.DataFrame({"unresolved": [["p_cells"], []]}).to_parquet(path)
+    back = pd.read_parquet(path)["unresolved"]
+    assert isinstance(back[0], np.ndarray)
+    assert [unresolved_columns(value) for value in back] == [["p_cells"], []]

@@ -102,7 +102,6 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
-from .._parallel import map_units
 from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
 from ._balanced import BalancedDesign, BalancedRerun
@@ -113,8 +112,9 @@ from ._cell_chance import (
     effective_per_well,
 )
 from ._cell_sums import CellTest, cell_test, skip_doubles
-from ._experiments import corrected, declared, experiments, family_sizes
+from ._experiments import corrected, declared, experiments
 from ._null_counts import UNRESOLVED, for_correction
+from ._refine import Retest, permutations_for, refined
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -162,10 +162,6 @@ CELL_COLUMNS = [
     "balanced_permutations",
     "unresolved",
 ]
-# A treated and a control sample a randomization p can be rerun on; a test is rerun on its
-# samples (the mean p over them) or, balanced, by its own rerun(B, rng).
-Pair = tuple[np.ndarray, np.ndarray]
-Retest = list[Pair] | Callable[[int, np.random.Generator], float]
 _P_COLUMNS = ("p_cells", "p_cells_normalised", "p_balanced", "p_balanced_normalised")
 
 
@@ -186,7 +182,10 @@ def balanced_draws(
 ) -> tuple[float, float, int, int, Callable[[int, np.random.Generator], float]]:
     """``balanced_test`` and its rerun: ``rerun(B, rng)`` is its p over ``B`` new labellings,
     the observed d and the draws kept (``refined``). ``normalise`` divides each repeat by the
-    mean of its control, as labelled in each labelling (see the module)."""
+    mean of its control, as labelled in each labelling (see the module). Values must be
+    finite (``ValueError`` otherwise; missing values are dropped before the test)."""
+    if not all(np.isfinite(np.asarray(x, dtype=float)).all() for x in [*treated, *control]):
+        raise ValueError("the balanced test needs finite values; drop missing values first")
     per_t, per_c = min(len(t) for t in treated), min(len(c) for c in control)
     if per_t < 2 or per_c < 2:
         return np.nan, np.nan, per_t, per_c, BalancedRerun(None, np.nan)
@@ -214,58 +213,6 @@ def balanced_test(
     return balanced_draws(treated, control, rng)[:4]
 
 
-def permutations_for(family_size: int, default: int, alpha: float = ALPHA) -> int:
-    """The shuffles a test of a family of ``family_size`` is rerun with when its p is at most
-    ``alpha``: enough that the smallest q, ``K / (B + 1)``, is below ``alpha``, and never
-    fewer than ``default`` (see the module)."""
-    return max(int(default), int(np.ceil(family_size / alpha)))
-
-
-def _rerun(retest: Retest, count: int, rng: np.random.Generator) -> float:
-    """One test's p over ``count`` shuffles (``refined``)."""
-    if callable(retest):
-        return float(retest(count, rng))
-    return float(np.mean([cell_randomization(t, c, count, rng)[1] for t, c in retest]))
-
-
-def refined(
-    p_values: pd.Series,
-    family: pd.Series,
-    used: pd.Series,
-    retests: Mapping[Any, Retest],
-    rng_for: Callable[[Any], np.random.Generator],
-    alpha: float = ALPHA,
-    n_jobs: int = 1,
-    unresolved: np.ndarray | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
-    """The p-values once every test at ``p <= alpha`` whose family needs more shuffles than
-    it ``used`` is rerun on its ``retests`` (samples: the mean p over them; a balanced
-    test's ``rerun(B, rng)``: its p over ``B`` labellings), and the shuffles behind each p
-    (NaN without one). ``rng_for(index)`` seeds the rerun of the test at ``index`` from its
-    identity (see the module), so ``n_jobs`` worker processes give the same p-values.
-
-    A family's size counts its ``unresolved`` tests (``_null_counts.in_family``, the one
-    family mask the correction reads too; ChatGPT review bs), so withholding a p never
-    lowers the shuffles the others are rerun with; an unresolved test itself is never rerun
-    (its p stays NaN here)."""
-    flags = np.zeros(len(p_values), dtype=bool) if unresolved is None else unresolved
-    members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
-    sizes = family_sizes(members, family)
-    values = p_values.to_numpy(dtype=float).copy()
-    counts = np.where(np.isfinite(values), used.to_numpy(dtype=float), np.nan)
-    rerun: dict[int, tuple[Retest, int, np.random.Generator]] = {}
-    for position, index in enumerate(p_values.index):
-        pairs = retests.get(index)
-        if not pairs or not values[position] <= alpha:
-            continue
-        needed = permutations_for(int(sizes[position]), int(counts[position]), alpha)
-        if needed > counts[position]:
-            rerun[position] = (pairs, needed, rng_for(index))
-    for position, value in zip(rerun, map_units(_rerun, list(rerun.values()), n_jobs), strict=True):
-        values[position], counts[position] = value, rerun[position][1]
-    return values, counts
-
-
 def repeats_to_balance(by_t: Mapping[Any, Any], small: Any, unbalanced: bool) -> list[Any]:
     """The repeats the balanced test balances: those not ``small`` (sparse) when the
     condition is unbalanced, and none when fewer than 2 are left, since one repeat alone is
@@ -289,11 +236,19 @@ def normalised(
 ) -> dict[Any, np.ndarray] | None:
     """Each repeat's values divided by the mean of that repeat's control; ``None`` when a
     control mean cannot divide them, as ``normalize`` refuses it (``control_mean_refusal``:
-    undefined, zero up to rounding or negative; no fold change)."""
+    undefined, zero up to rounding or negative; no fold change), or when a quotient is not
+    finite: values too far above their control's mean overflow float64 (1e10 over 1e-300),
+    which no test can read, so the values are not normalised rather than the table refused
+    (review of #681)."""
     means = {repeat: float(np.mean(controls[repeat])) for repeat in values}
     if any(control_mean_refusal(means[r], controls[r]) for r in values):
         return None
-    return {repeat: x / means[repeat] for repeat, x in values.items()}
+    # fallback: an overflowing quotient is no fold change, as a refused control mean
+    with np.errstate(over="ignore"):
+        quotients = {repeat: x / means[repeat] for repeat, x in values.items()}
+    if not all(np.isfinite(x).all() for x in quotients.values()):
+        return None
+    return quotients
 
 
 def _tests(
@@ -553,6 +508,7 @@ def _correct(
         # and counts in the family size its others are rerun for (one family mask).
         flagged = table["unresolved"].map(lambda c, k=column: k in c).to_numpy(dtype=bool)
         unresolved = flagged & ~out.to_numpy(dtype=bool)
+        before = unresolved.copy()
         p_values, shuffles = refined(
             table[column].where(~out),
             table["experiment"],
@@ -561,6 +517,10 @@ def _correct(
             lambda condition, v=values, w=version: rng_for(condition, f"{v} refined {w}"),
             unresolved=unresolved,
         )
+        # A test the rerun left unresolved (refined sets its flag) is marked so, as one
+        # unresolved at the first count.
+        for condition in table.index[unresolved & ~before]:
+            table.at[condition, "unresolved"] = [*table.at[condition, "unresolved"], column]
         name = "balanced_permutations" if balanced else "permutations"
         table[name] = np.fmax(table[name].to_numpy(dtype=float), shuffles)
         q = corrected(

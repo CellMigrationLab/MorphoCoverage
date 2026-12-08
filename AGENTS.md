@@ -371,6 +371,7 @@ src/morphocoverage/
         _cell_chance.py    # private: the cell-level test's chance of p <= 0.05 without an effect, re-exported by contrast_cells
         _field_sums.py     # private: the field-level test's sums, fast and in two passes, with their error bounds (_null_counts)
         _cell_sums.py      # private: the cell-level test's centred sums, the observed and every shuffled |d| by one arithmetic
+        _refine.py         # private: low p-values rerun with the shuffles their family needs (refined), a test the rerun leaves unresolved flagged
         cells_text.py      # its words: the balance line, the tables, the false-positive chance, the notes
         reading_text.py    # one verdict per condition, read from every test (confirmed, same direction, not significant, not tested, mixed, one repeat)
         _reading_cells.py  # private: the cell-level screen in a reading: the version trusted most, its chance without an effect, in words

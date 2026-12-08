@@ -84,6 +84,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 import numpy as np
+import pandas as pd
 
 from ..statistics import RELATIVE_TOLERANCE, _scale, mean_is_zero_at, spread_is_zero_at
 
@@ -303,6 +304,18 @@ def in_family(p_values: np.ndarray, unresolved: np.ndarray) -> np.ndarray:
     return np.isfinite(np.asarray(p_values, dtype=float)) | np.asarray(unresolved, dtype=bool)
 
 
+def family_rows(table: pd.DataFrame, p_column: str) -> pd.Series:
+    """``in_family`` over a table's rows: those with a ``p_column`` and those whose
+    ``status`` is ``UNRESOLVED``. Every sentence that sizes a family (the contrast's
+    Bonferroni count, the ranking's and the discovery's tests and floors) counts these rows,
+    as the correction does (ChatGPT review bs)."""
+    if table.empty:
+        return pd.Series(False, index=table.index, dtype=bool)
+    status = table["status"] if "status" in table else pd.Series("", index=table.index)
+    mask = in_family(table[p_column].to_numpy(dtype=float), (status == UNRESOLVED).to_numpy())
+    return pd.Series(mask, index=table.index, dtype=bool)
+
+
 def for_correction(p_values: np.ndarray, unresolved: np.ndarray) -> np.ndarray:
     """The p-values a correction family reads (see the module): an unresolved test's p as 1,
     a test that rejects nothing, so it keeps its place in the family."""
@@ -325,6 +338,7 @@ __all__ = [
     "allowance",
     "count_extreme",
     "direct_band",
+    "family_rows",
     "fast_band",
     "for_correction",
     "in_family",

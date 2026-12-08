@@ -18,7 +18,8 @@ Targets v0.3.0.
   `condition_contrast` and `pairwise_contrasts` give the status `UNRESOLVED` in their `status`
   column, with p, q (and Bonferroni p) NaN and the gate false. New in `statistics.__all__`:
   `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
-  `unresolved`. These are owner-approved for v0.3.0 (decision 48).
+  `unresolved` (a boolean array, whose flags it also sets for the tests its rerun leaves
+  unresolved). These are owner-approved for v0.3.0 (decision 48).
 
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
   T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
@@ -233,45 +234,69 @@ Targets v0.3.0.
   nothing; its own p, q and Bonferroni p NaN), so withholding it never lets another test pass.
   Its shuffles are still drawn, so the generator ends where the balanced-first route skips it
   to (before, an undefined observed |d| returned without drawing).
-- **Numerical validity of the randomization tests beyond the observed labelling** (ChatGPT
-  review bs, blocker 1). Agreement of the fast and direct arithmetic on the observed labelling
-  did not certify the shuffles, and an undefined intermediate could read as zero spread:
-  values `[1..6]` and `[7..12]` times 1e200 (six singleton fields a side) overflowed every sum
-  of squares, `cohen_d` gave 0 and the field-level test p = 1, where the exact p is 2/924.
-  Now `statistics.cohen_d`, `jcs_effect_size`, the field-level, cell-level and balanced tests
-  first multiply their values by one power of two (`statistics.scaled_by_power_of_two`):
-  exact, and d and the relative zero-spread and zero-mean rules are invariant to it, so every
-  value in the normal range is unchanged bit for bit (tested) while values of 1e200, 1e300,
-  1e-310 or 2**-1070 give the unscaled result. `statistics.spread_is_zero_at` no longer reads
-  an undefined (NaN) SD as zero spread (the descriptive scalar `spread_is_zero` still does,
-  as its callers read a single value). The cell-level and field-level tests bound the error of
-  their fast sums and of the direct computation (worst-case float64 bounds for the scaled
-  values; `_null_counts.fast_band`, `direct_band`) and score directly every shuffle whose
-  decision the fast bound cannot certify (`_null_counts.undecided`, `scored`); the observed
-  labelling is always computed directly. A test whose observed labelling, or any shuffle, has a
-  kind of result (zero spread or not, zero difference or not) that even the direct bound
-  cannot certify is unresolved. The direct computation's own rounding at the tie boundary is
-  what the 1e-12 allowance absorbs, as before: these bounds certify that the fast sums decide
-  as the direct computation does, not that every possible input is resolved exactly.
-  The engines refuse values that are not finite (`ValueError`; missing values are dropped
-  before the tests). The balanced test is scaled the same way but has no unresolved status: a
-  draw below its kept 0.2.0 variance floor reads as flat, a scope left to #677.
+- **Numerical validity of the randomization tests beyond the observed labelling** (ChatGPT review
+  bs, blocker 1). Agreement of the fast and direct arithmetic on the observed labelling did not
+  certify the shuffles, and an undefined intermediate could read as zero spread: values `[1..6]`
+  and `[7..12]` times 1e200 (six singleton fields a side) overflowed every sum of squares,
+  `cohen_d` gave 0 and the field-level test p = 1, where the exact p is 2/924. Now
+  `statistics.cohen_d`, `jcs_effect_size`, the field-level, cell-level and balanced tests first
+  multiply their values by one power of two (`statistics.scaled_by_power_of_two`): exact, and d
+  and the relative zero-spread and zero-mean rules are invariant to it, so every value in the
+  normal range is unchanged bit for bit (tested) while values of 1e200, 1e300, 1e-310 or 2**-1070
+  give the unscaled result. `statistics.spread_is_zero_at` no longer reads an undefined (NaN) SD
+  as zero spread (the descriptive scalar `spread_is_zero` still does, as its callers read a single
+  value). The cell-level and field-level tests bound the error of their fast sums and of the
+  direct computation (worst-case float64 bounds for the scaled values; `_null_counts.fast_band`,
+  `direct_band`) and score directly every shuffle whose decision the fast bound cannot certify
+  (`_null_counts.undecided`, `scored`); the observed labelling is always computed directly. A test
+  whose observed labelling, or any shuffle, has a kind of result (zero spread or not, zero
+  difference or not) that even the direct bound cannot certify is unresolved. The direct
+  computation's own rounding at the tie boundary is what the 1e-12 allowance absorbs, as before:
+  these bounds certify that the fast sums decide as the direct computation does, not that every
+  possible input is resolved exactly. The engines refuse values that are not finite (`ValueError`;
+  missing values are dropped before the tests): the cell-level test (`cell_test`), the field-level
+  test (`permutation_p`) and the balanced test (`balanced_draws`). The descriptive `d_fields` of
+  the field-level test is taken on the field means of the same scaled values (decision 50:
+  computed as before, so unchanged in the normal range); before, fields near 1.6e308 gave plain
+  means that overflowed, a d of -inf, a false perfect separation. Values that only become
+  non-finite when normalised (treated values near 1e10 over a control mean near 1e-300) leave the
+  normalised test out, as a control mean that cannot divide does (`contrast_cells.normalised`
+  gives `None`); before, the whole cell table raised. The balanced test is scaled the same way but
+  has no unresolved status: a draw below its kept 0.2.0 variance floor reads as flat, a scope left
+  to #677.
 - **One correction family for an unresolved test everywhere** (review bs, blocker 2; owner
   decision 47). The refinement that reruns low p-values with the shuffles their family needs
   (`contrast_cells.refined`, new keyword `unresolved`) counted only the tests with a p, so
-  withholding a p lowered the others' reruns; it now reads the same family mask as the
-  corrections (`_null_counts.in_family`: the tests with a p and the unresolved ones), in
-  `feature_discovery`, the cell table, `feature_ranking`'s floors sentence and
-  `condition_contrast`'s Bonferroni count. Whether a field-level test can reach the gate is
-  decided from its design floor before it runs, the same way for a resolved and an unresolved
-  test (`_reach.with_test`; `feature_ranking` no longer runs a test it then marks out of
-  reach, so an unresolved reason is never overwritten). The two modules keep their reach
-  rules (feature_ranking: floor above 0.05; condition_contrast: floor times the tests kept,
-  Bonferroni), unchanged. The pairwise plot marks an unresolved pair `?` (its own mark, in the
-  static figure and on the page), and a pair, or a discovery test, with fewer than 2
-  observations of a side says so instead of "one value everywhere" / "no spread". The wording
-  "unresolved (spread at rounding)" is now "unresolved (beyond the precision of the values)",
-  since a shuffle at the tie boundary can leave a test unresolved too.
+  withholding a p lowered the others' reruns; it now reads the same family mask as the corrections
+  (`_null_counts.in_family`: the tests with a p and the unresolved ones), in `feature_discovery`,
+  the cell table, `feature_ranking`'s floors sentence and `condition_contrast`'s Bonferroni count.
+  Every sentence and column that states a family's size reads the same mask
+  (`_null_counts.family_rows`): the contrast's "Bonferroni-corrected over n comparisons", the
+  ranking's and the discovery's "over n tests" (the discovery's per sub-experiment too), their
+  per-feature `tests` column and the ranking's floors, where they counted only the tests with a p
+  while the numbers counted the unresolved ones too. A test that becomes unresolved only when it
+  is rerun with more shuffles is marked unresolved before the correction (its `unresolved` entry
+  in the cell table, its status in `feature_discovery`), so it stays in its family as p = 1;
+  before, it lost its p, kept the status "ok" and left the correction. Its shuffles are NaN
+  (`permutations`, `balanced_permutations` of the cell table and the discovery), as for a test
+  unresolved at the first count, since no p rests on them. A test the report's shared family
+  (`feature_discovery` over every feature) leaves unresolved has no p or q in the contrast's cell
+  table either, and is listed in its `unresolved` column, instead of keeping the contrast's own.
+  The public `refined` keeps its `(p-values, shuffles)` return and sets such a test's flag in the
+  `unresolved` array it is given, which must be a writable boolean numpy array (`ValueError`
+  otherwise, before any rerun). The cell table's `unresolved` column read back from a CSV (pandas
+  writes the list as `"['p_cells']"`) or from Parquet (a numpy array) is read as the list, by the
+  reading and the cell text; any other text is refused. Whether a field-level test can reach the
+  gate is decided from its design floor before it runs, the same way for a resolved and an
+  unresolved test (`_reach.with_test`; `feature_ranking` no longer runs a test it then marks out
+  of reach, so an unresolved reason is never overwritten). The two modules keep their reach rules
+  (feature_ranking: floor above 0.05; condition_contrast: floor times the tests kept, Bonferroni),
+  unchanged. The pairwise plot marks an unresolved pair `?` (its own mark, in the static figure
+  and on the page, whose hover says "unresolved (...)", not "not tested"), and a pair, or a
+  discovery test, with fewer than 2 observations of a side says so instead of "one value
+  everywhere" / "no spread". The wording "unresolved (spread at rounding)" is now "unresolved
+  (beyond the precision of the values)", since a shuffle at the tie boundary can leave a test
+  unresolved too.
 - **The balanced-first route skips the keys of the test as provided exactly for every
   generator** (review bs, FILE). `advance(k)` skips `k` doubles only for the PCG generators;
   others (MT19937, Philox, SFC64) now draw and discard them in bounded blocks
