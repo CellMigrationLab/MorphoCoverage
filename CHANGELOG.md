@@ -92,14 +92,15 @@ Targets v0.3.0.
 ### Changed
 
 - **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
-  (owner decision pending: refuse up front, or degrade).
+  (owner decision 59, 8 Dec: refuse up front rather than degrade).
   With a control, tables with `biological_repeat` but no (or an ambiguous) `repeat_group` were
   accepted, and `report` ran them without pairing ("not compared"). Now `check_tables` and
   `scan_design` report an error naming the `PairingRefused` code, the scan's status is a
   problem and its later checks (copied fields and rows) are skipped, and the entry
   (`morphocoverage check` and `run`) refuses such tables, where on 12e0c8a `run` wrote a full
   report saying the conditions were not compared (on a feature table it then failed building
-  the page). Library `report` still degrades as before.
+  the page). Library `report` still degrades as before. The owner chose to refuse (decision
+  59): `check` reports the error and `run` writes nothing.
 
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
