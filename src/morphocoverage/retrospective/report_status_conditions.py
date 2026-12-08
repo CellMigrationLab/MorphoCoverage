@@ -9,7 +9,14 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, span
-from .._wording import column_word, count, listing
+from .._wording import (
+    FOLDER_WORDS,
+    column_word,
+    count,
+    folder_unit,
+    listing,
+    unpaired_code,
+)
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -165,12 +172,25 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:
         status, part = _untested_part(tested, untested, within, limited)
+        if folder_unit(contrast.settings.get("unit")):  # unpaired: the folder is the unit
+            part = part.replace("technical repeats", FOLDER_WORDS[1])
         parts.append(part)
     passing = tested[tested["p_value"] <= P_ALPHA]
     if opposite_signs(passing, ["condition"], contrast.settings["repeat_col"], str):
         status = Status.CAUTION
         parts.append("opposite signs between repeats")
     return status, parts, limited, trend
+
+
+def _no_test(discovery: Any, held: int) -> str:
+    """Why no feature was tested across repeats: too few, or repeats that could not be
+    paired (the exploratory screen of unpaired tables, owner decision 68)."""
+    code = unpaired_code(discovery.settings)
+    if code is not None:
+        return (
+            f"the paired test across repeats was skipped: the repeats could not be paired, {code}"
+        )
+    return f"no test across repeats: n = {held}"
 
 
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:
@@ -198,7 +218,7 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         f"{count(passing, 'candidate')} in the exploratory {one}-level screen"
         if across
         else f"{passing} of {what} candidates in the exploratory {one}-level "
-        f"screen, hypotheses for another repeat (no test across repeats: n = {held})"
+        f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
     )
     return headline, across, significant
 

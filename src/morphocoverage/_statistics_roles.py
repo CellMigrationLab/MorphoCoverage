@@ -137,6 +137,18 @@ def evidence_note(tests: pd.DataFrame, min_repeats: int) -> pd.Series:
     return note
 
 
+def unpaired_note(tests: pd.DataFrame, code: str) -> pd.DataFrame:
+    """``tests`` of the exploratory screen of an unpaired table (owner decision 68): the
+    paired t-test was skipped because the repeats could not be paired, so every note that it
+    was not assessed carries that refusal's ``code`` (``t test not assessed:
+    repeat_group_absent``), never ``few_repeats``: the repeats are there, unpaired."""
+    if EVIDENCE_NOTE_COLUMN not in tests:
+        return tests
+    note = tests[EVIDENCE_NOTE_COLUMN].astype(object)
+    skipped = note.astype(str).str.startswith(f"{NOT_ASSESSED}:")
+    return tests.assign(**{EVIDENCE_NOTE_COLUMN: note.where(~skipped, f"{NOT_ASSESSED}: {code}")})
+
+
 __all__ = [
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
@@ -161,4 +173,5 @@ __all__ = [
     "ranking_name",
     "screen_caution",
     "screen_role",
+    "unpaired_note",
 ]

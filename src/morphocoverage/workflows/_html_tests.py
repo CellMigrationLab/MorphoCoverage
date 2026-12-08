@@ -54,6 +54,7 @@ from ._feature_space import with_table
 from ._html_across import _across, _direction, _order, _table, across_frame, d_per_repeat
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
+from ._pairing import compared_inputs
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
 # those of the shared family (``_families``).
@@ -90,7 +91,9 @@ def figure_legends(
     shown = {}
     if objects is not None and fovs is not None:
         features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
-        shown = feature_counts(objects, fovs, features, contrast, result.setup.common)
+        # Counted on the tables the contrast read (paired, or the screen's): bx B5.
+        objects, fovs, common = compared_inputs(objects, fovs, result.setup)
+        shown = feature_counts(objects, fovs, features, contrast, common)
     legends = {}
     for feature, rows in frame.groupby("feature", sort=False):
         text = figure_legend(contrast, rows, result.setup.unit_words, shown.get(feature))

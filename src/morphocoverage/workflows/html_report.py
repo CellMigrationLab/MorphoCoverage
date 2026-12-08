@@ -46,7 +46,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status
-from .._wording import listing
+from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES
 from ..glossary import GLOSSARY, PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
@@ -238,7 +238,9 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     )
     lines = "".join(
         f"<li>{_TERMS.annotate(html.escape(line))}</li>"
-        for line in what_checked(result.setup, _undefined_rules(result))
+        for line in what_checked(
+            result.setup, _undefined_rules(result), unpaired_code(result.settings)
+        )
     )
     declaration = doc.short.get("declaration") or "\n".join(f"- {d}" for d in doc.declaration)
     more = (
@@ -255,6 +257,9 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
     pairing = (result.settings or {}).get("repeat_pairing")
     note += f'<p class="note">{html.escape(pairing)}</p>' if pairing else ""
+    # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
+    folders = (result.settings or {}).get("folder_repeats")
+    note += f'<p class="note">{html.escape(folders)}</p>' if folders else ""
     return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
 
 

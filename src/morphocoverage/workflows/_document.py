@@ -516,8 +516,9 @@ def report_settings(settings: Mapping[str, Any]) -> str:
         f"Settings: 'Did I image enough?' replays each rule in {orders} (seeded from "
         f"random_state); random_state {settings['random_state']}."
     )
-    pairing = settings.get("repeat_pairing")
-    return text if pairing is None else f"{text} {pairing}"
+    # The folders paired under another name; unpaired, the folder names read as the repeats.
+    said = [settings.get("repeat_pairing"), settings.get("folder_repeats")]
+    return " ".join([text, *(note for note in said if note)])
 
 
 def plan_settings(settings: Mapping[str, Any]) -> str:

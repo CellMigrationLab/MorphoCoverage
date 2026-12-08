@@ -603,6 +603,26 @@ pilot with one or two repeats, only the cell-level test responds. Its label
 says how much a positive p can be trusted, and the plan says what the next
 repeat should change.
 
+**When the repeats cannot be paired** (a `biological_repeat` column without a valid
+`repeat_group`; owner decision 68). The report does not know which folder of a condition is
+the same biological repeat as which folder of the control, and it never pairs them by their
+folder names. It still runs the exploratory route: each condition against the control over
+the whole table, with the cell-level randomization test (every observation an independent
+draw, its false-positive chance beside it) and, where it can reach 0.05, the randomization
+over whole units: the technical repeats (wells) when the table has them, else each repeat
+folder as a unit of its own, called a "repeat folder" in every text (never a technical
+repeat or a well: it is a whole repeat's folder). The verdict of each condition reads
+"no repeats paired". The paired t across repeats, the test of whether the effect is
+reproducible, is skipped, and question 9 says why, with the code (for example
+`repeat_group_absent`) and the correction; `feature_discovery.csv` gives it in
+`evidence_note` (`t test not assessed: repeat_group_absent`), and the page's plan says to
+declare `repeat_group`, never to "plan at least 3 repeats". Nothing is normalised to the control of its own
+repeat (the screen's normalised version divides by the control's mean over the whole table)
+and no balanced test is made, since both need the pairing. `check` gives the same
+reason as a warning. To get the paired test, add `repeat_group` to the FOV table, or declare
+in the entry's settings that the folder labels are the repeats (`repeat_group = "<the
+biological repeat's column>"` in `[table.columns]`).
+
 The plan powers the test that assesses whether the difference is reproducible across
 biological repeats: the paired t-test on each repeat's log ratio of
 the condition's mean to the control's (the difference of the means where a mean is not

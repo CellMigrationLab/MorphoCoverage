@@ -23,9 +23,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import screen_role
+from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
-from .._wording import change, count, listing, p_value
+from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit.acquisition import difference_words
@@ -323,6 +323,30 @@ def _quiet(unit: str) -> tuple[str, str]:
 QUIET_FOLDED = 4
 
 
+def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) -> str:
+    """The heading of the candidates when no feature can be called reproducible: too few
+    repeats (``held``, each condition's number), or repeats that could not be paired (the
+    exploratory screen of unpaired tables, owner decision 68)."""
+    have = (
+        count(held[0], "biological repeat")
+        if len(held) == 1
+        else f"{span(held)} biological repeats"
+    )
+    code = unpaired_code(getattr(discovery, "settings", {}))
+    why = (
+        f"with {have}, no feature can be called reproducible (the test across repeats "
+        f"needs {MIN_REPEATS})"
+        if code is None
+        else "the biological repeats could not be paired with the control "
+        f"({code}), so no feature can be called reproducible (the paired t-test on the "
+        f"repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
+    )
+    return (
+        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
+        f"{screen_role(unit)}:"
+    )
+
+
 def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     """The bullets of "Do the conditions differ?" (see the module); empty without a feature
     discovery."""
@@ -348,16 +372,7 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
             "(the paired t-test on the repeat means, adjusted p ≤ 0.05):"
         )
     else:
-        have = (
-            count(held[0], "biological repeat")
-            if len(held) == 1
-            else f"{span(held)} biological repeats"
-        )
-        head = (
-            f"Compared with {listing(controls, 8)}: with {have}, "
-            f"no feature can be called reproducible (the test across repeats needs "
-            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, {screen_role(unit)}:"
-        )
+        head = _candidates_head(discovery, listing(controls, 8), held, unit)
     bullets, quiet = [], {}
     for condition, rows in tests.groupby("condition", sort=False):
         beyond = []

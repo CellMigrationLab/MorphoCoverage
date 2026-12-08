@@ -61,6 +61,7 @@ from .._wording import (
     features_counted,
     listing,
     p_value,
+    unpaired_code,
 )
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -297,6 +298,7 @@ class FeatureDiscovery:
         if not n_tests:
             return f"Which features separate the conditions? None of the {n} could be tested."
         passing = int(self.ranking["score"].notna().sum())
+        whole = self.settings.get("repeat_col") is None
         against = (
             "its own control"
             if self.settings.get("comparisons")
@@ -317,9 +319,9 @@ class FeatureDiscovery:
             f"Which features separate the conditions? {passing} of {self._of(n)} "
             f"{'is a candidate' if passing == 1 else 'are candidates'} in the exploratory "
             f"{self._unit()}-level screen: they differ for at least one condition (each "
-            f"condition against {against}: Cohen's d on the observations normalised to each "
-            "repeat's control, "
-            f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
+            f"condition against {against}: Cohen's d on the observations normalised to "
+            + ("the control over the whole table, " if whole else "each repeat's control, ")
+            + f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
             f"{family_noun(self.settings)}: {family}{self._shuffles()}).{self._unpaired()} "
             "Ranked by the "
             "largest difference "
@@ -395,6 +397,8 @@ class FeatureDiscovery:
             return []
         # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
         three = bool((ranked["repeats"] == MIN_REPEATS).any())
+        # Over the whole table no repeat is counted: the direction alone.
+        whole = self.settings.get("repeat_col") is None
         rows = [
             [
                 rank,
@@ -405,7 +409,7 @@ class FeatureDiscovery:
                 *(_limited(row) if three else []),
                 _q(row["q_cells"]),
                 _q(row["q_paired"]),
-                row["direction"],
+                str(row["direction"]).split()[-1] if whole else row["direction"],
             ]
             for rank, row in enumerate(ranked.head(max_rows).to_dict("records"), start=1)
         ]
@@ -418,7 +422,7 @@ class FeatureDiscovery:
             *(["change in each repeat", "95% t interval"] if three else []),
             f"q {self._unit()} level",
             "q repeat means",
-            "repeats",
+            "direction" if whole else "repeats",
         ]
         align = "rlrlr" + ("ll" if three else "") + "rrl"
         lines = [table(rows, columns, indent=indent, align=align)]
@@ -459,6 +463,12 @@ class FeatureDiscovery:
     def _cautions(self) -> list[str]:
         cautions = [assumption(screen_caution(*observation_words(self.settings), MIN_REPEATS))]
         note = paired_test_note(self.tests)
+        code = unpaired_code(self.settings)
+        if code is not None:  # the exploratory screen of unpaired tables (owner decision 68)
+            note = (
+                "No paired test: the biological repeats could not be paired with the control "
+                f"({code}), so the test across repeats, the test of reproducibility, was skipped."
+            )
         if note:
             cautions.append(note)
         mixed = self.tests[self.tests["passes"] & (self.tests["lower"] > 0)]

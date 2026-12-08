@@ -58,7 +58,7 @@ from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_rng
 from .._statistics_roles import ranking_name
 from .._style import check_detail, table, wrap
-from .._wording import column_word, count, features_counted
+from .._wording import column_word, count, features_counted, technical_named, well_words
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
@@ -164,10 +164,16 @@ class FeatureRanking:
     def _units(self) -> str:
         """What the tests shuffle: technical repeats, or fields (declared independent)."""
         if self.settings.get("unit"):
-            return f"technical repeats ({self.settings['unit']})"
+            return technical_named(self.settings["unit"])
         if self.settings.get("fields_independent"):
             return "fields, where the fields are declared independent draws,"
         return "fields"
+
+    def _unit_words(self) -> str:
+        """The unit of the ranking's name: wells, the repeat folders of an unpaired table, or
+        fields."""
+        unit = self.settings.get("unit")
+        return well_words(unit)[1] if unit else "fields"
 
     def _head(self) -> str:
         """How the ranking was made, in one sentence (the full form's first line)."""
@@ -175,7 +181,7 @@ class FeatureRanking:
         n_tests = int(family_rows(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
         return (
-            f"{ranking_name('wells' if self.settings.get('unit') else 'fields')}: each of the "
+            f"{ranking_name(self._unit_words())}: each of the "
             f"{self.settings['n_features']} declared features, "
             + (
                 "each condition against its own control"
@@ -199,7 +205,7 @@ class FeatureRanking:
         """The short form's first line: how many features pass, and how they were tested."""
         n_tests = int(family_rows(self.tests, "p_value").sum())
         n = self.settings["n_features"]
-        units = "wells" if self.settings.get("unit") else "fields"
+        units = self._unit_words()
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
         name = ranking_name(units)
         if not n_tests:

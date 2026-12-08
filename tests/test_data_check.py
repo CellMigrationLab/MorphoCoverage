@@ -1048,10 +1048,10 @@ def test_data_check_marker_and_forms():
         broken.raise_if_errors()  # a refusal carries the full form
 
 
-def test_repeats_that_cannot_be_paired_to_the_control_are_an_error():
-    """With a control, the repeats are paired as the analyses pair them (``paired_tables``):
-    ``biological_repeat`` without ``repeat_group`` is refused (``repeat_group_absent``), as the
-    analyses would refuse it, rather than passed for a refusal later in the report."""
+def test_repeats_that_cannot_be_paired_to_the_control_are_a_warning():
+    """With a control, the repeats are paired as the report pairs them (``paired_or_named``):
+    ``biological_repeat`` without ``repeat_group`` is warned of (``repeat_group_absent``), as
+    the report then runs the exploratory screen alone (owner decision 68, which amends 59)."""
     built = SCENARIOS["condition_repeat_groups"]()
     control = {"condition": built.fovs["condition"].iloc[0]}
     arguments = {"feature_cols": list(FEATURE_COLS), "observation_unit": "cell"}
@@ -1060,9 +1060,10 @@ def test_repeats_that_cannot_be_paired_to_the_control_are_an_error():
     objects = built.objects.drop(columns="repeat_group", errors="ignore")
     fovs = built.fovs.drop(columns="repeat_group")
     check = check_tables(objects, fovs, control=control, **arguments)
-    assert not check.ok
-    (error,) = check.errors
-    assert "(repeat_group_absent)" in error.title and "'repeat_group'" in error.fix
+    assert check.ok and not check.errors
+    (warning,) = [p for p in check.warnings if "paired" in p.title]
+    assert "(repeat_group_absent)" in warning.title and "'repeat_group'" in warning.fix
+    assert "only the exploratory screen runs" in warning.title
     # Without a control nothing is paired, so the tables are analysed as given.
     assert check_tables(objects, fovs, **arguments).ok
 

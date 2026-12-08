@@ -1,0 +1,499 @@
+"""Repeats that cannot be paired: the exploratory screen runs, only the paired test is skipped.
+
+Owner decision 68 of 8 December 2026 (which amends decision 59) and decision 77. With a control
+and ``biological_repeat`` but no valid ``repeat_group``, the entry refused the tables and
+``report`` compared nothing. Now:
+
+- ``report`` runs the exploratory screen with the control kept: each condition against the
+  control over the whole table, by the comparison the analyses already make without biological
+  repeats (no test of its own), nothing joined by a folder label;
+- only the paired test across biological repeats is skipped, and the report says why, with the
+  code, wherever it speaks of that test;
+- ``check`` warns instead of refusing, by the routine the report pairs with (Spec T13), and the
+  entry runs both input forms, an undescribed feature output with ``common.control`` included;
+- the folder names read as the repeat identity are said (decision 77.1);
+- a ``repeat_group`` that is not a label still raises (77.3), a repeat group without a control
+  is still a warning (77.2), conditions that cannot be named are still refused, and the
+  planning workflows still refuse.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import warnings
+
+import numpy as np
+import pandas as pd
+import pytest
+from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
+from _helpers_entry import certain_identity
+from _helpers_table import TABLE_SETTINGS, fiber_table
+from test_paired_identity import (
+    CONTROL,
+    FEATURES,
+    _checked,
+    _design,
+    _setup,
+    _undescribed_output,
+    _with_empty_field,
+)
+
+from morphocoverage import _repeat_groups as rg
+from morphocoverage import _statistics_roles as roles
+from morphocoverage import described
+from morphocoverage.sampling_unit import condition_contrast, feature_discovery
+from morphocoverage.sampling_unit.reading_text import WHOLE_TABLE, condition_readings
+from morphocoverage.workflows import entry, optimise, report, scan_design
+from morphocoverage.workflows._html_next import _repeats_line
+from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
+from morphocoverage.workflows.html_report import html_report
+from morphocoverage.workflows.table_input import check_table
+
+IDS = {"CTRL": "ctrl", "DrugA": "drug_a"}
+TITLE = "The biological repeats cannot be paired to their control"
+
+
+@pytest.fixture(autouse=True)
+def _certain(monkeypatch):
+    """The installed code's identity, certain (the suite runs from the source tree)."""
+    monkeypatch.setattr(entry, "brick_identity", certain_identity)
+
+
+def _unpaired(seed: int = 0):
+    """The design without ``repeat_group``: the repeats cannot be paired."""
+    objects, fovs = _design(seed=seed)
+    return objects, fovs.drop(columns="repeat_group")
+
+
+def _report(objects, fovs, setup=None):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return report(objects, fovs, _setup(control=CONTROL) if setup is None else setup)
+
+
+def _whole_tables(objects, fovs):
+    """The tables as a caller would write them to compare over the whole table: the conditions
+    by ID, the folder an analysis group that is no biological repeat."""
+    renamed = {"biological_repeat": UNPAIRED_COLUMN}
+    objects = objects.assign(condition=objects["condition"].map(IDS)).rename(columns=renamed)
+    fovs = fovs.assign(condition=fovs["condition"].map(IDS)).rename(columns=renamed)
+    return objects, fovs.drop(columns="condition_id")
+
+
+def _page_text(path) -> str:
+    markup = path.read_text(encoding="utf-8")
+    markup = re.sub(r"<(script|style).*?</\1>", " ", markup, flags=re.DOTALL)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup)))
+
+
+# --- 1. the exploratory screen runs, the control kept ------------------------------------------
+
+
+def test_the_report_screens_the_conditions_it_cannot_pair():
+    """On c6da78e: no ``contrast`` and no ``discovery``, "not compared" under question 9."""
+    result = _report(*_unpaired())
+    contrast, discovery = result.results["contrast"], result.results["discovery"]
+    assert contrast.settings["control"] == CONTROL  # the control is kept
+    assert result.setup.control == CONTROL  # and the declaration recorded is the one given
+    cells = contrast.cells.set_index("condition")
+    assert cells.index.tolist() == ["drug_a"] and cells.loc["drug_a", "control_condition"] == "ctrl"
+    # The cell-level randomization test, with its chance of p <= 0.05 without an effect.
+    assert 0 < cells.loc["drug_a", "p_cells"] <= 1
+    assert 0.05 < cells.loc["drug_a", "chance_low"] < cells.loc["drug_a", "chance_high"] < 1
+    assert set(discovery.tests["feature"]) == set(FEATURES)
+    assert discovery.tests["p_cells"].notna().all()
+
+
+def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said():
+    result = _report(*_unpaired())
+    contrast, discovery = result.results["contrast"], result.results["discovery"]
+    assert contrast.repeats.empty and discovery.tests["p_paired"].isna().all()
+    assert not discovery.tests["confirmed"].any()
+    assert contrast.settings["repeat_col"] is None  # compared over the whole table
+    for name in ("contrast", "discovery", "ranking"):
+        assert result.results[name].settings["repeats_unpaired"] == rg.ABSENT
+    reason = result.not_assessed["conditions"]
+    assert reason.startswith(f"exploratory screen only ({rg.ABSENT})")
+    # The two roles, in the words of ``_statistics_roles`` (owner decisions 67, 69 and 71): the
+    # screen exploratory with its false-positive caveat, the paired test the one skipped.
+    assert roles.screen_role("observation") in reason and "pseudo-replication" in reason
+    assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in reason
+    assert "Add a 'repeat_group' column" in reason  # which column is missing, and the fix
+    # The analyses against the control of the same repeat are still not run, with the code.
+    for section in ("unit", "profile"):
+        assert result.not_assessed[section].startswith(f"not compared ({rg.ABSENT})")
+    assert "object_rules" not in result.results and "unusual" not in result.results
+
+
+def test_the_reports_words_name_the_skipped_test_never_one_repeat():
+    result = _report(*_unpaired())
+    flat = re.sub(r"\s+", " ", result.summary(detail="full"))
+    short = re.sub(r"\s+", " ", result.summary())
+    unpaired = "could not be paired"
+    assert (
+        f"the paired test across repeats was skipped: the repeats {unpaired}, {rg.ABSENT}" in short
+    )
+    assert (
+        f"No paired test: the biological repeats {unpaired} with the control ({rg.ABSENT})" in flat
+    )
+    assert "drug_a — no repeats paired: higher than the control over the whole table" in flat
+    assert "exploratory" in flat and "one None" not in flat
+    assert "n = 1" not in flat and "fewer than 3 biological repeats" not in flat
+    readings = condition_readings(result.results["contrast"])
+    assert readings["verdict"].tolist() == [WHOLE_TABLE]
+
+
+# --- review of #694: three folders a condition are never "1 biological repeat" (F1), and the
+# --- folder is called a repeat folder, its column never printed (F2) ----------------------------
+
+THREE = {(c, f"rep{i}"): f"g{i}" for c in ("CTRL", "DrugA") for i in (1, 2, 3)}
+
+
+def _three_unpaired():
+    """Three repeat folders a condition, no ``repeat_group``."""
+    objects, fovs = _design(THREE)
+    return objects, fovs.drop(columns="repeat_group")
+
+
+@pytest.fixture(scope="module")
+def three(tmp_path_factory):
+    """The report of ``_three_unpaired``, its full text and its page's text."""
+    objects, fovs = _three_unpaired()
+    result = _report(objects, fovs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path_factory.mktemp("three")))
+    return result, re.sub(r"\s+", " ", result.summary(detail="full")), page
+
+
+def test_the_plan_never_says_one_repeat_of_three_folders_it_could_not_pair(three):
+    result, _, page = three
+    assert int(result.discovery.tests["repeats"].max()) == 1  # what the plan read as "1 repeat"
+    assert "With 1 biological repeat" not in page and "Plan at least 3" not in page
+    said = (
+        f"The biological repeats could not be paired with the control ({rg.ABSENT}), so no "
+        "difference can be called reproducible across repeats: the paired t-test on the repeat "
+        "means was skipped. Declare which folders are one biological repeat (a 'repeat_group' "
+        "column in the FOV table"
+    )
+    line = _repeats_line(result.discovery)
+    assert line.startswith(said) and "1 biological repeat" not in line
+    unpaired = f"could not be paired with the control ({rg.ABSENT})"
+    assert f"{unpaired}, so no difference can be called reproducible across repeats" in page
+    assert "Declare which folders are one biological repeat (a 'repeat_group' column" in page
+    # Nor does the tab of the test across repeats give rows of "1 of 1" repeat.
+    assert f"No test across repeats: the biological repeats {unpaired}" in page
+    assert (
+        "higher in 1 of 1" not in page
+        and "lower in 1 of 1" not in page
+        and "not tested (needs" not in page
+    )
+
+
+def test_the_folder_unit_is_called_a_repeat_folder_and_its_column_never_printed(three):
+    result, text, page = three
+    contrast = result.results["contrast"]
+    assert contrast.settings["unit"] == UNPAIRED_COLUMN  # the folder is the unit shuffled
+    for shown in (text, page, re.sub(r"\s+", " ", result.summary())):
+        assert UNPAIRED_COLUMN not in shown and "unpaired_repeat" not in shown
+        assert "technical repeat (" not in shown and "technical repeats (" not in shown
+        assert "tech. repeats" not in shown and "more wells" not in shown
+        assert "wells per condition" not in shown and "well-level test" not in shown
+        assert "too few technical repeats" not in shown
+    assert "with the repeat folder as the unit" in text
+    assert "the fields of repeat folders drawn with replacement" in text
+    assert "folder-to-folder variation" in text
+    assert "No test over whole repeat folders in the contrast: too few repeat folders" in text
+    assert "3 repeat folders per condition" in page
+    # Nor is the whole table read "within each repeat" against "the control of the same repeat".
+    assert "Over the whole table, does the difference from the control show?" in text
+    assert "control of the same repeat" not in text and "enough in this repeat?" not in text
+    assert "normalised to the control over the whole table" in text
+    assert "1 of 1 higher" not in text
+    assert "every condition is compared with it over the whole table" in page
+
+
+def test_the_evidence_note_gives_the_code_of_the_pairing_never_few_repeats(three):
+    result, _, _ = three
+    tests = result.discovery.tests
+    exploratory = tests[tests[roles.EVIDENCE_COLUMN] == roles.EXPLORATORY_SCREEN]
+    assert len(exploratory)
+    note = f"{roles.NOT_ASSESSED}: {rg.ABSENT}"
+    assert exploratory[roles.EVIDENCE_NOTE_COLUMN].tolist() == [note] * len(exploratory)
+    assert not tests[roles.EVIDENCE_NOTE_COLUMN].astype(str).str.contains("few_repeats").any()
+    assert set(tests[roles.EVIDENCE_COLUMN]) <= {roles.EXPLORATORY_SCREEN, roles.NOT_A_CANDIDATE}
+    # A paired table keeps the notes of ``_statistics_roles`` (two repeats: few_repeats).
+    paired = _report(*_design()).discovery.tests[roles.EVIDENCE_NOTE_COLUMN].astype(str)
+    assert not paired.str.contains(rg.ABSENT).any()
+
+
+def test_a_table_that_holds_the_screens_column_is_refused_by_name():
+    objects, fovs = _unpaired()
+    with pytest.raises(ValueError, match=f"hold a column '{UNPAIRED_COLUMN}'"):
+        _report(objects.assign(**{UNPAIRED_COLUMN: "x"}), fovs.assign(**{UNPAIRED_COLUMN: "x"}))
+
+
+# --- 6. one routine, no math of its own, nothing guessed ---------------------------------------
+
+
+def test_the_screen_is_the_comparison_over_the_whole_table_no_test_of_its_own():
+    """The screen's numbers are those of ``condition_contrast`` and ``feature_discovery`` on a
+    table that holds no biological repeat, the folder an analysis group."""
+    objects, fovs = _unpaired()
+    result = _report(objects, fovs)
+    whole = _whole_tables(objects, fovs)
+    common = {"control": CONTROL, "observation_unit": "cell"}
+    groups = {"group_cols": ["condition", UNPAIRED_COLUMN]}
+    direct = condition_contrast(*whole, feature="a", **common, **groups)
+    screened = result.results["contrast"]
+    # The effect sizes and the chance without an effect; the p-values are the discovery's
+    # below (the readout's tests join its correction family on the page, ``shared_family``).
+    numbers = ["d_cells", "d_cells_normalised", "chance_low", "chance_high"]
+    pd.testing.assert_frame_equal(screened.cells[numbers], direct.cells[numbers])
+    assert direct.settings["repeat_col"] is None
+    assert screened.table["d_objects"].tolist() == direct.table["d_objects"].tolist()
+    found = feature_discovery(*whole, features=list(FEATURES), **common, **groups)
+    ours = result.results["discovery"].tests.set_index("feature")
+    theirs = found.tests.set_index("feature")
+    assert ours["d"].to_dict() == theirs["d"].to_dict()
+    assert ours["p_cells"].to_dict() == theirs["p_cells"].to_dict()
+
+
+def test_the_screen_never_joins_two_folders_by_their_label():
+    """Renaming the drug's repeat folders changes which control folder shares their name. A
+    comparison paired by folder label would change with it; the screen does not."""
+    objects, fovs = _unpaired()
+    other = {"rep1": "plate_7", "rep2": "plate_9"}
+    drug = objects["condition"] == "DrugA"
+    renamed = objects.copy()
+    renamed.loc[drug, "biological_repeat"] = objects.loc[drug, "biological_repeat"].map(other)
+    renamed["position_id"] = objects["position_id"]
+    renamed_fovs = fovs.copy()
+    drug = fovs["condition"] == "DrugA"
+    renamed_fovs.loc[drug, "biological_repeat"] = fovs.loc[drug, "biological_repeat"].map(other)
+    first = _report(objects, fovs).results["discovery"].tests
+    second = _report(renamed, renamed_fovs).results["discovery"].tests
+    for column in ("d", "p_cells", "q_cells", "change"):
+        assert first[column].tolist() == second[column].tolist(), column
+    # The batch between the repeat groups is in the pooled spread: d is the pooled one.
+    a = objects.assign(condition=objects["condition"].map(IDS))
+    treated, control = (a.loc[a["condition"] == c, "a"] for c in ("drug_a", "ctrl"))
+    pooled = np.sqrt((treated.var(ddof=1) + control.var(ddof=1)) / 2)
+    expected = (treated.mean() - control.mean()) / pooled
+    assert first.set_index("feature").loc["a", "d"] == pytest.approx(expected)
+
+
+def test_the_folder_is_the_unit_a_randomization_shuffles_never_a_repeat():
+    result = _report(*_unpaired())
+    contrast = result.results["contrast"]
+    assert contrast.settings["unit"] == UNPAIRED_COLUMN
+    assert contrast.table["technical"].tolist() == [2]  # two folders a side, each a unit
+    assert (
+        "biological_repeat" not in contrast.table
+        or contrast.table["biological_repeat"].isna().all()
+    )
+
+
+# --- 2. check warns, as the run goes on --------------------------------------------------------
+
+
+def test_the_check_warns_of_repeats_it_cannot_pair():
+    """On c6da78e an error, and ``ok`` false."""
+    objects, fovs = _unpaired()
+    check = _checked(objects, fovs, control=CONTROL)
+    assert check.ok and not check.errors
+    (warning,) = [p for p in check.warnings if TITLE in p.title]
+    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen runs."
+    assert "has no 'repeat_group' column" in warning.fix
+    assert "exploratory screen still runs" in warning.fix and "is skipped" in warning.fix
+    assert roles.screen_role("observation") in warning.fix  # with its false-positive caveat
+    # Without a control nothing is paired, and nothing is warned of.
+    assert not [p for p in _checked(objects, fovs).warnings if TITLE in p.title]
+
+
+def test_the_scan_warns_and_goes_on():
+    objects, fovs = _unpaired()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        scan = scan_design(objects, fovs, feature_cols=FEATURES, control=CONTROL)
+    assert scan.data_check.ok
+    assert [p for p in scan.data_check.warnings if rg.ABSENT in p.title]
+    entry.refuse_unreadable(scan, _setup(control=CONTROL), "tables")  # the preflight passes
+
+
+def test_a_repeat_group_in_the_observations_alone_that_misses_a_folder_is_screened():
+    """``repeat_group_incomplete``: on c6da78e the check refused and the report compared
+    nothing. The folder's group is still never read from its label."""
+    objects, fovs = _with_empty_field({"condition": "DrugA", "biological_repeat": "G1"})
+    check = _checked(objects, fovs, control=CONTROL)
+    assert check.ok
+    assert [p.title for p in check.warnings if TITLE in p.title] == [
+        f"{TITLE} ({rg.INCOMPLETE}): only the exploratory screen runs."
+    ]
+    result = _report(objects, fovs)
+    assert result.not_assessed["conditions"].startswith(
+        f"exploratory screen only ({rg.INCOMPLETE})"
+    )
+    assert result.results["discovery"].tests["p_cells"].notna().all()
+
+
+@pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
+def test_a_table_whose_repeats_cannot_be_paired_is_checked_and_run_alike(tmp_path, check):
+    """The table entry (Spec T13): on c6da78e ``check`` gave an error and ``run`` refused."""
+    table = fiber_table(tmp_path / "t")
+    for name in ("features.csv", "fovs.csv"):
+        frame = pd.read_csv(tmp_path / "t" / name)
+        frame.drop(columns="repeat_group").to_csv(tmp_path / "t" / name, index=False)
+    if check:
+        settings = {
+            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
+            "table": TABLE_SETTINGS["table"],
+        }
+        found = check_table(table, settings)
+        assert found.ok and [p for p in found.warnings if f"({rg.ABSENT})" in p.title]
+        return
+    output = entry.run_folder(table, settings=TABLE_SETTINGS).output
+    text = re.sub(r"\s+", " ", (output / "report_full.txt").read_text(encoding="utf-8"))
+    assert f"Exploratory screen only ({rg.ABSENT})" in text
+    assert "screen (exploratory) q" in text and (output / "report.html").is_file()
+
+
+# --- 3. an undescribed feature output with common.control runs again ----------------------------
+
+
+@pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
+def test_an_undescribed_feature_output_with_a_control_runs_the_screen(tmp_path, check):
+    """On c6da78e both refused (``coverage_tables_refused``, ``repeat_group_absent``)."""
+    source = _undescribed_output(tmp_path)
+    common = {**OUTPUT_SETTINGS["common"], "control": {"condition": "CTRL"}}
+    result = entry.run_folder(source, settings={"common": common}, check=check)
+    if check:  # accepted, as the run accepts it (Spec T13); nothing written
+        assert not result.reused
+        assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+        return
+    text = re.sub(r"\s+", " ", (result.output / "report_full.txt").read_text(encoding="utf-8"))
+    assert f"Exploratory screen only ({rg.ABSENT})" in text
+    assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in text
+    assert "screen (exploratory)" in text  # the screen's result, labelled
+
+
+# --- 4. decision 77.1: the folder names read as the repeat identity are said -------------------
+
+
+def test_the_report_says_the_folder_names_were_read_as_the_repeat_identity(tmp_path):
+    objects, fovs = _unpaired()
+    result = _report(objects, fovs)
+    note = result.settings["folder_repeats"]
+    assert f"could not be paired ({rg.ABSENT})" in note
+    assert "folder names in 'biological_repeat' as the repeat identity" in note
+    assert "separation" in note and "centring" in note
+    assert result.settings["repeats_unpaired"] == rg.ABSENT
+    assert note in re.sub(r"\s+", " ", result.summary(detail="full"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path))
+    assert "folder names in 'biological_repeat' as the repeat identity" in page
+    # The separation still reads the folders as the repeats (unchanged, and now said).
+    assert result.results["separation"] is not None
+    # Paired tables say nothing of it.
+    paired = _report(*_design())
+    assert "folder_repeats" not in paired.settings
+
+
+def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path):
+    objects, fovs = _unpaired()
+    result = _report(objects, fovs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path))
+    unpaired = "could not be paired with the control"
+    assert f"{unpaired} ({rg.ABSENT}), so no feature can be called" in page
+    assert f"{unpaired}, {rg.ABSENT}: the paired test" in page
+    assert "compared over the whole table" in page  # the legend's n: no repeat counted
+    assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
+    assert "its one None" not in page and "in one None" not in page
+
+
+# --- 5. what stays refused ----------------------------------------------------------------------
+
+
+def test_a_repeat_group_that_is_not_a_label_still_raises():
+    """Decision 77.3."""
+    objects, fovs = _design()
+    fovs["repeat_group"] = [["G1"]] * len(fovs)
+    with pytest.raises(rg.PairingRefused) as refused:
+        _report(objects, fovs)
+    assert refused.value.code == rg.INVALID
+    assert not _checked(objects, fovs, control=CONTROL).ok
+
+
+def test_a_repeat_group_without_a_control_is_still_a_warning():
+    """Decision 77.2: paired, with one group holding no control field."""
+    groups = {("CTRL", "rep1"): "G1", ("DrugA", "rep1"): "G1", ("DrugA", "rep2"): "G2"}
+    objects, fovs = _design(groups)
+    check = _checked(objects, fovs, control=CONTROL)
+    assert check.ok
+    assert [p.title for p in check.warnings if "control" in p.title] == [
+        "1 repeat has no control field."
+    ]
+
+
+def test_conditions_that_cannot_be_named_are_still_refused():
+    """Without its conditions a table cannot be compared, by the screen either."""
+    objects, fovs = _with_empty_field({"condition": "Other", "biological_repeat": "rep1"})
+    check = _checked(objects, fovs, control=CONTROL)
+    assert not check.ok and rg.ID_INCOMPLETE in check.errors[0].title
+    with pytest.raises(rg.PairingRefused) as refused:
+        _report(objects, fovs)
+    assert refused.value.code == rg.ID_INCOMPLETE
+
+
+def test_a_control_that_is_no_condition_is_still_refused_by_the_entrys_preflight():
+    objects, fovs = _unpaired()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        scan = scan_design(objects, fovs, feature_cols=FEATURES)
+    with pytest.raises(rg.PairingRefused) as refused:
+        entry.refuse_unreadable(scan, _setup(control={"condition": "CTRL"}), "tables")
+    assert refused.value.code == rg.FOLDER_CONTROL  # a folder label, named with its ID
+    assert described.TABLES_REFUSED  # the code of what the preflight itself refuses
+
+
+def test_the_planning_workflow_still_refuses_repeats_it_cannot_pair():
+    objects, fovs = _unpaired()
+    with pytest.raises(rg.PairingRefused) as refused, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        optimise(objects, fovs, _setup(control=CONTROL), fov_counts=[2], reservoir_fraction=0.5)
+    assert refused.value.code == rg.ABSENT
+
+
+# --- a comparison over the whole table is said as one ------------------------------------------
+
+
+def test_a_table_without_biological_repeats_reads_over_the_whole_table():
+    """With a control and no ``biological_repeat`` column the readings said "in one None"."""
+    objects, fovs = _whole_tables(*_unpaired())
+    drop = [UNPAIRED_COLUMN]
+    result = _report(objects.drop(columns=drop), fovs.drop(columns=drop))
+    text = re.sub(r"\s+", " ", result.summary(detail="full"))
+    assert "one None" not in text
+    assert "over the whole table: the direction and Cohen's d" in text
+    assert "the table holds no biological repeats to pair" in text
+    short = re.sub(r"\s+", " ", result.summary())
+    assert "to compare with the control, over the whole table" in short
+    assert "repeats_unpaired" not in result.results["contrast"].settings
+    assert "conditions" not in result.not_assessed and "folder_repeats" not in result.settings
+
+
+def test_the_figure_legends_count_the_tables_the_comparison_read(tmp_path):
+    """Paired tables whose folders are not their IDs: the legend counted the folder-labelled
+    tables beside a contrast named by ID, so every observation was "in repeats without the
+    control, not compared"."""
+    objects, fovs = _design()
+    result = _report(objects, fovs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path))
+    assert "n = 128 cells shown, from 2 biological repeat" in page
+    assert "in repeats without the control" not in page

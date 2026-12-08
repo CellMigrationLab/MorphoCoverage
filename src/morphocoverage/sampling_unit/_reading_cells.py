@@ -1,6 +1,8 @@
 """The cell-level screen in a condition's reading (``reading_text``): the version of the test
 trusted most (balanced and normalised, balanced, normalised, raw), its corrected and
-uncorrected p, and how often it gives p <= 0.05 without an effect, in words.
+uncorrected p, and how often it gives p <= 0.05 without an effect, in words; and the heading
+of the readings (``reading_head``): which test decides, over the whole table, with too few
+repeats, or across the repeats.
 """
 
 from __future__ import annotations
@@ -11,9 +13,18 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
-from .._wording import p_value, percent
+from .._wording import p_value, percent, unpaired_code
+from ._experiments import family_words
 from .contrast_cells import ALPHA
+from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
+
+_VALUES = {
+    None: "values normalised to each repeat's control",
+    "ratio": "values normalised to each repeat's control, as declared in the Setup",
+    "difference": "the differences from each repeat's control, as declared in the Setup",
+}
 
 
 def unresolved_columns(value: Any) -> list[str]:
@@ -122,3 +133,50 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
     if label != "raw" and q > ALPHA and pd.notna(raw) and raw <= ALPHA:
         text += f"; the raw pooled test is not read here: {_why_raw(row, label, words[1])}"
     return text
+
+
+def reading_head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
+    """The heading of the readings: what is read against ``control`` and which test decides,
+    over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
+    ``screen`` is the sentence on the exploratory screen that ends it."""
+    if contrast.settings.get("repeat_col") is None:
+        code = unpaired_code(contrast.settings)
+        why = (
+            "the table holds no biological repeats to pair"
+            if code is None
+            else f"the biological repeats could not be paired with the control ({code})"
+        )
+        head = (
+            f"Reading, condition by condition, against {control}, over the whole table: the "
+            f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "
+            f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
+            f"{screen}"
+        )
+    elif held < MIN_REPEATS:
+        # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
+        where = f"one {word}" if held == 1 else f"{held} {word}s"
+        head = (
+            f"Reading, condition by condition, against {control}, in {where}: the direction "
+            f"and Cohen's d of {'that repeat' if held == 1 else 'each'}; whether a difference "
+            f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
+            f"repeat means). The {screen}"
+        )
+    else:
+        # The scale declared said (plan v2); the trend, the 3-repeat clause where they apply.
+        values = _VALUES.get(contrast.settings.get("scale"), _VALUES[None])
+        few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
+        trend = (
+            "Same direction, not significant: on one side of the control in every repeat without "
+            "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
+            f"{TREND_REPEATS} repeats"
+            if held >= TREND_REPEATS
+            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
+            "way by chance too often (1 experiment in 4 with 3 repeats)"
+        )
+        head = (
+            f"Reading, condition by condition, against {control}. Reproducible across repeats: "
+            f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
+            f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
+            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
+        )
+    return head

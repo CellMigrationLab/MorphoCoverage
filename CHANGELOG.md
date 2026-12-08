@@ -152,6 +152,81 @@ Targets v0.3.0.
 
 ### Changed
 
+- **Repeats that cannot be paired: the exploratory screen runs, only the paired test is
+  skipped** (owner decision 68 of 8 December 2026, which amends decision 59; decision 77).
+  With a control and `biological_repeat` but no valid `repeat_group` (absent, empty, split,
+  merged, disagreeing, or carried by the observations alone without naming every folder:
+  `repeat_group_incomplete`), the entry refused the tables and library `report` wrote "not
+  compared" under question 9, with no test at all. Now, on a feature table and on a feature
+  output, in `check`, `run` and `report`:
+  - *The exploratory screen runs, the control kept.* Each condition is compared with the
+    control over the whole table (`workflows/_pairing.screen_inputs`): the cell-level
+    randomization test with every observation an independent draw, its chance of p ≤ 0.05
+    without an effect printed beside it, and the unit-level randomization, its units the
+    technical repeats or else the repeat folders, each a unit of its own. These are the
+    comparisons the analyses already make on a table without biological repeats
+    (`repeat_col=None`); no test was added. The folder label is read as an analysis group
+    (the column `repeat_folder`, `_wording.UNPAIRED_COLUMN`; a table that already holds a
+    column of that name is refused by name), never as a repeat to pair, so nothing is
+    joined by a folder label, no test is balanced over repeats, and the normalised version
+    divides by the control's mean over the whole table, never by "the control of its own
+    repeat".
+  - *Only the paired t-test across biological repeats is skipped*, with the reason and its
+    code: under question 9 ("Exploratory screen only (`repeat_group_absent`): ..."), in the
+    answer's headline, in the screen's caution, on the page's card and in each figure legend.
+    The readings carry the verdict "no repeats paired" (`reading_text.WHOLE_TABLE`) and the
+    results record the code in `settings["repeats_unpaired"]`. The words are those of
+    `_statistics_roles`: the screen is "exploratory: every cell counts as a replicate
+    (pseudo-replication) ...", the paired t-test the one that "assesses whether the
+    difference is reproducible across biological repeats". In `feature_discovery.csv`,
+    `evidence_note` reads `t test not assessed: <code>` (for example `t test not assessed:
+    repeat_group_absent`), never `few_repeats`: the repeats are there, unpaired.
+  - *Never "1 biological repeat", never a technical repeat* (review of #694). The page's
+    plan no longer says "With 1 biological repeat ... Plan at least 3" of repeats it could
+    not pair: it says they could not be paired with the control, the code, and to declare
+    `repeat_group`. Its "Across repeats" tab says the test was skipped, with no rows of
+    "higher in 1 of 1". The unit above the field, when it is the repeat folder, is called a
+    "repeat folder" in every text, card and legend ("with the repeat folder as the unit",
+    "3 repeat folders per condition", "more repeat folders (biological repeats)"), never a
+    technical repeat or a well, and the screen's column name is never printed. The words
+    are chosen in one place (`_wording.technical_words`, `well_words`, `technical_named`;
+    `contrast_sampling.units_said`).
+  - *`check` warns instead of refusing* (Spec T13: it accepts what `run` accepts):
+    `check_tables` and `scan_design` give the warning "The biological repeats cannot be
+    paired to their control (code): only the exploratory screen runs.", by the routine the
+    report pairs with (`_repeat_groups.paired_or_named`). The entry's preflight
+    (`entry.refuse_unreadable`, formerly `refuse_unpaired`) no longer refuses such tables.
+  - *An undescribed feature output with `common.control` and no `repeat_group` runs again*:
+    the screen, the paired test skipped with its reason.
+  - *The folder names read as the repeat identity are said* (decision 77.1): without the
+    pairing, the analysis groups, the separation of the conditions within each repeat and
+    any centring per repeat still read `biological_repeat`; the report's settings line and
+    the page's overview now say so (`settings["folder_repeats"]`).
+  - *Still refused*, by `check` and `run` alike: a `repeat_group` or `condition_id` that is
+    not one label (`*_invalid`, decision 77.3: `report` raises), conditions that cannot be
+    named (`condition_id_*`, `condition_id_incomplete` included: without the conditions
+    nothing can be compared, the screen neither), a control named by a folder label or that
+    is no condition. A repeat group without a control field stays a warning (decision
+    77.2). The planning workflows (`optimise`, `benchmark`) still refuse unpaired repeats.
+    The Foundation's object rule and the unusual observations, which read the control of
+    the same repeat, are still not run ("not compared", with the code).
+  - *Words of a comparison over the whole table.* A table without a `biological_repeat`
+    column and with a control read "in one None" and "its one None" in the readings; they
+    now read "over the whole table", with the verdict "no repeats paired" instead of "one
+    repeat", "to compare with the control, over the whole table" under question 2, and
+    the figure legend no longer counts "1 biological repeat". Likewise over the whole table:
+    question 2 asks "Over the whole table, does the difference from the control show? ...
+    each condition against the control" (it read "Within each repeat ... the control of the
+    same repeat", its column "enough in this repeat?" now "enough?"), the page reads "Over
+    the whole table, the fields imaged show ..." and "over the whole table" in a feature's
+    tab, and the discovery says "normalised to the control over the whole table" with a
+    column "direction" (`higher`) in place of "repeats" (`1 of 1 higher`). No number
+    changes.
+  - *The figure legends count the tables the comparison read*: on tables whose condition
+    folders are not their IDs they counted every observation "in repeats without the
+    control, not compared".
+  The roles are unchanged and said: the cell- and field-level randomization tests are the
+  exploratory route, the paired test across biological repeats the test of reproducibility.
 - **The two levels of testing are named by their roles** (owner decisions 67, 69 and 71). The
   words come from one place, `morphocoverage._statistics_roles`, shared by the report text, the
   page, the CSV, the glossary and the notebook. No analysis value changes.
@@ -184,7 +259,9 @@ Targets v0.3.0.
   - The notebook gains a markdown cell on the two levels and their roles.
 
 - **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
-  (owner decision 59, 8 Dec: refuse up front rather than degrade).
+  (owner decision 59, 8 Dec: refuse up front rather than degrade). **Amended by owner decision
+  68 (entry above): these tables are no longer refused; the check warns and the run screens
+  the conditions.** As first made:
   With a control, tables with `biological_repeat` but no (or an ambiguous) `repeat_group` were
   accepted, and `report` ran them without pairing ("not compared"). Now `check_tables` and
   `scan_design` report an error naming the `PairingRefused` code, the scan's status is a
@@ -422,7 +499,7 @@ Targets v0.3.0.
     own; the refusal's fix names the line. The rest of decision 68 (run the exploratory
     cell- and field-level screen with the control kept when the repeats cannot be paired, skip
     only the paired test across repeats, `check` warning instead of refusing) is not in this
-    change: until it lands, decision 59's refusal stands on both input forms.
+    change (it is the first entry under Changed).
   Changed behaviour, for the owner's sign-off: the page's separation scores and map labels on
   tables whose folder labels are not their IDs; the new refusals; and the check's warning.
   The tests and their roles are unchanged: the cell- and field-level randomization tests stay

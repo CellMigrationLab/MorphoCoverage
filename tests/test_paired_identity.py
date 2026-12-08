@@ -191,12 +191,15 @@ def test_an_empty_field_of_an_unnamed_folder_never_takes_its_label_as_its_repeat
     with pytest.raises(rg.PairingRefused) as refused:
         rg.paired_tables(objects, fovs)
     assert refused.value.code == rg.INCOMPLETE and "'G1'" in str(refused.value)
+    # Unpaired, the check warns and the report screens (owner decision 68): the label is
+    # still never read as the group (``test_unpaired_screen``).
     check = _checked(objects, fovs, control=CONTROL)
-    assert _codes(check) == [
-        "The biological repeats cannot be paired to their control (repeat_group_incomplete)."
+    title = "The biological repeats cannot be paired to their control (repeat_group_incomplete)"
+    assert check.ok and [p.title for p in check.warnings if "paired" in p.title] == [
+        f"{title}: only the exploratory screen runs."
     ]
-    result = _report(objects, fovs, _setup(control=CONTROL))  # the library report degrades
-    assert result.not_assessed["conditions"].startswith("not compared (repeat_group_incomplete)")
+    result = _report(objects, fovs, _setup(control=CONTROL))
+    assert result.not_assessed["unit"].startswith("not compared (repeat_group_incomplete)")
 
 
 def test_an_empty_field_of_an_unnamed_condition_never_takes_its_label_as_its_id():
@@ -245,27 +248,31 @@ def _undescribed_output(root: Path) -> Path:
     return source
 
 
-@pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
-def test_a_feature_output_whose_repeats_cannot_be_paired_is_refused_as_a_table_is(tmp_path, check):
-    """With the control of the settings: ``check`` said ok and ``run`` wrote a report that
-    compared nothing (owner decision 59: the entry refuses, on both input forms)."""
+def test_a_feature_output_whose_repeats_cannot_be_paired_is_read_with_its_control(tmp_path):
+    """With the control of the settings, ``check`` said ok and ``run`` wrote a report that
+    compared nothing: the scan was not told the control (bx B3). Both read it now, and the
+    run screens the conditions against it (owner decision 68, which amends 59;
+    ``test_unpaired_screen``)."""
     source = _undescribed_output(tmp_path)
     common = {**OUTPUT_SETTINGS["common"], "control": {"condition": "CTRL"}}
-    with pytest.raises(described.DescriptionRefused) as refused:
-        entry.run_folder(source, settings={"common": common}, check=check)
-    assert refused.value.code == described.TABLES_REFUSED
-    assert "repeat_group_absent" in str(refused.value)
+    entry.run_folder(source, settings={"common": common}, check=True)  # accepted, as by run
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]  # nothing written
+    output = entry.run_folder(source, settings={"common": common}).output
+    text = (output / "report_full.txt").read_text(encoding="utf-8")
+    assert "Exploratory screen only (repeat_group_absent)" in text and "against CTRL" in text
 
 
-def test_the_entry_refuses_what_the_effective_setup_cannot_pair(tmp_path):
-    """The preflight reads the Setup the run will read, whatever gave its control."""
+def test_the_entry_refuses_what_the_effective_setup_cannot_read():
+    """The preflight reads the Setup the run will read, whatever gave its control: repeats
+    that cannot be paired are screened, not refused (decision 68); a declaration to correct
+    is raised as the report raises it."""
     objects, fovs = _design()
     scan = entry.scan_design(objects, fovs.drop(columns="repeat_group"), feature_cols=FEATURES)
-    with pytest.raises(described.DescriptionRefused) as refused:
-        entry.refuse_unpaired(scan, _setup(control=CONTROL), "tables")
-    assert refused.value.code == described.TABLES_REFUSED
-    entry.refuse_unpaired(scan, _setup(), "tables")  # no control: nothing to pair (T10)
+    entry.refuse_unreadable(scan, _setup(control=CONTROL), "tables")  # screened, not refused
+    entry.refuse_unreadable(scan, _setup(), "tables")  # no control: nothing to pair (T10)
+    with pytest.raises(rg.PairingRefused) as refused:
+        entry.refuse_unreadable(scan, _setup(control={"condition": "absent"}), "tables")
+    assert refused.value.code == rg.NOT_FOUND
 
 
 # --- bx B4: a canonical ID that is not one label is refused by the pairing ---------------------
@@ -435,6 +442,7 @@ def test_a_control_that_is_no_condition_is_refused_on_unpaired_tables_too():
     with pytest.raises(rg.PairingRefused) as refused:
         _report(objects, fovs.drop(columns="repeat_group"), setup)
     assert refused.value.code == rg.NOT_FOUND and "'not_present'" in str(refused.value)
-    # A known ID is read as the ID, the report degraded as owner decision 59 says.
+    # A known ID is read as the ID, and the conditions screened (owner decision 68).
     result = _report(objects, fovs.drop(columns="repeat_group"), _setup(control=CONTROL))
-    assert result.not_assessed["conditions"].startswith("not compared (repeat_group_absent)")
+    assert result.not_assessed["unit"].startswith("not compared (repeat_group_absent)")
+    assert result.results["contrast"].settings["control"] == CONTROL

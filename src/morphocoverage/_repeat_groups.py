@@ -86,6 +86,7 @@ from ._repeat_checks import (
     SPLIT,
     _checked_groups,
 )
+from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, screen_role
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
@@ -183,6 +184,33 @@ def paired_tables(
         return lean[0], fovs, list(lean[1:]), pairing
     tables = [_relabelled(t, groups, ids, condition_col) for t in (objects, fovs, *others)]
     return tables[0], tables[1], tables[2:], pairing
+
+
+# The refusals no analysis reads the tables under: a declaration to correct, or an ID that is
+# not a label. Every other refusal of the repeats leaves the exploratory screen
+# (``paired_or_named``).
+UNREADABLE = (FOLDER_CONTROL, NOT_FOUND, INVALID)
+SCREEN = (
+    f"the {EXPLORATORY_SCREEN} screen still runs (each condition against the control over the "
+    f"whole table; {screen_role('observation')}); the paired t-test on the biological repeat "
+    f"means, which {REPRODUCIBILITY_ROLE}, is skipped"
+)
+
+
+def paired_or_named(
+    objects: pd.DataFrame, fovs: pd.DataFrame, strict: bool = False, **read: Any
+) -> tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame], Pairing, PairingRefused | None]:
+    """``paired_tables``, or, when the repeats cannot be paired, the tables with their
+    conditions named alone (``repeats=False``) and the refusal (owner decision 68): what the
+    report then reads, and what the data check then warns of, by this one routine. A refusal
+    no analysis reads the tables under (``UNREADABLE``), any refusal with ``strict`` (the
+    planning workflows), and conditions that cannot be named are raised."""
+    try:
+        return (*paired_tables(objects, fovs, **read), None)
+    except PairingRefused as refused:
+        if strict or refused.code in UNREADABLE:
+            raise
+        return (*paired_tables(objects, fovs, **read, repeats=False), refused)
 
 
 def pair_by_repeat_group(
@@ -452,7 +480,9 @@ __all__ = [
     "NO_SOURCE",
     "REPEAT_GROUP_COLUMN",
     "REPEAT_LEVEL_COLUMNS",
+    "SCREEN",
     "SPLIT",
+    "UNREADABLE",
     "Pairing",
     "PairingRefused",
     "checked_condition_ids",
@@ -460,6 +490,7 @@ __all__ = [
     "held_conditions",
     "named_by_id",
     "pair_by_repeat_group",
+    "paired_or_named",
     "paired_tables",
     "pairing_note",
     "refuse_folder_names",

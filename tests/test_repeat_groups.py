@@ -300,12 +300,16 @@ def test_the_report_pairs_by_repeat_group():
 def test_the_report_without_the_column_runs_what_needs_no_pairing_and_says_why():
     objects, fovs = _tables({})
     result = report(objects, fovs.drop(columns="repeat_group"), _setup())
-    assert "contrast" not in result.results and "discovery" not in result.results
+    # The conditions are screened over the whole table (owner decision 68), nothing paired.
+    assert result.results["contrast"].settings["repeat_col"] is None
     assert {"overview", "variability", "inspection"} <= set(result.results)
-    for section in ("unit", "profile", "conditions"):
+    for section in ("unit", "profile"):
         reason = result.not_assessed[section]
         assert reason.startswith(f"not compared ({rg.ABSENT}): the FOV table has no")
         assert "cannot be paired" in reason
+    screened = result.not_assessed["conditions"]
+    assert screened.startswith(f"exploratory screen only ({rg.ABSENT})")
+    assert "cannot be paired" in screened
     text = result.summary(detail="full")
     assert "cannot be paired" in text and "never by the folder label" in text
     # The declaration printed is the one given.

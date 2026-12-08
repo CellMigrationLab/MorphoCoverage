@@ -21,7 +21,15 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
-from .._wording import change, count, features_counted, listing, p_value
+from .._wording import (
+    change,
+    count,
+    features_counted,
+    listing,
+    p_value,
+    unpaired_code,
+    well_words,
+)
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
@@ -66,13 +74,13 @@ def observation_counts(
     """Per condition and repeat, the observations of one feature that have a value, the
     points its figure draws (``condition``, ``repeat``, ``n``)."""
     shown = observations[np.asarray(pd.notna(values))]
-    keys = [condition_col] + ([repeat_col] if repeat_col in shown else [])
+    held = repeat_col is not None and repeat_col in shown
+    keys = [condition_col] + ([repeat_col] if held else [])
     sizes = shown.groupby(keys, sort=False, dropna=False).size().reset_index(name="n")
-    if repeat_col not in sizes:
-        sizes[repeat_col] = None
-    return sizes.rename(columns={condition_col: "condition", repeat_col: "repeat"})[
-        ["condition", "repeat", "n"]
-    ]
+    sizes = sizes.rename(columns={condition_col: "condition"})
+    # Compared over the whole table (no repeat column, or repeats not paired): no repeat.
+    sizes = sizes.rename(columns={repeat_col: "repeat"}) if held else sizes.assign(repeat=None)
+    return sizes[["condition", "repeat", "n"]]
 
 
 def feature_counts(
@@ -111,7 +119,8 @@ def _wells(contrast: Any) -> str:
         return ""
     low, high = int(wells.min()), int(wells.max())
     spread = f"{low}" if low == high else f"{low} to {high}"
-    return f"{spread} wells per condition in each repeat"
+    wells = well_words(contrast.settings.get("unit"))[1]
+    return f"{spread} {wells} per condition in each repeat"
 
 
 def _sides(counts: pd.DataFrame, pairs: list[tuple[Any, Any]]) -> dict[Any, tuple[dict, int]]:
@@ -287,6 +296,11 @@ def figure_legend(
     # The n of every condition at once ends in a clause the test follows; n by condition is
     # its own sentence.
     join = ". " if by_condition else "; "
+    if contrast.settings.get("repeat_col") is None:
+        # Compared over the whole table: no repeat is counted, and none is paired.
+        n = n.replace(f"from {count(1, 'biological repeat')}", "compared over the whole table")
+        n = n.replace(" per condition in each repeat", " per condition")
+        return _whole_legend(rows, f"{n}{join}", (by_condition, drawn, one), contrast.settings)
     if rows["p"].isna().all():
         return _untested_legend(rows, f"{n}{join}", by_condition, drawn, one)
     within, family = _family_words(contrast)
@@ -305,6 +319,32 @@ def figure_legend(
 def _lead(text: str, by_condition: bool) -> str:
     """``text`` opening its own sentence when the n is given by condition, else as it is."""
     return text[0].upper() + text[1:] if by_condition else text
+
+
+def _whole_legend(
+    rows: pd.DataFrame, opening: str, said: tuple[bool, str, str], settings: Any
+) -> str:
+    """The legend of a comparison over the whole table (``repeat_col=None``): the n, why no
+    test across repeats (no repeat to pair, or repeats that could not be paired: the
+    exploratory screen of owner decision 68), the figure and the conditions described."""
+    by_condition, drawn, one = said
+    readings = [_condition(r) for r in rows.itertuples() if pd.notna(r.change)]
+    described = f" Described over the whole table: {'; '.join(readings)}." if readings else ""
+    code = unpaired_code(settings)
+    absent, then = (
+        "no test across repeats (the table holds no biological repeats to pair)",
+        "Repeat",
+    )
+    if code is not None:
+        absent = (
+            "no test across repeats (the biological repeats could not be paired with the "
+            f"control, {code}: the paired test was skipped)"
+        )
+        then = "Give the repeat groups, or repeat"
+    return (
+        f"{opening}{_lead(absent, by_condition)}. {drawn}{described} {then} the experiment "
+        f"before testing; the {one}-level screen is exploratory."
+    )
 
 
 def _untested_legend(
