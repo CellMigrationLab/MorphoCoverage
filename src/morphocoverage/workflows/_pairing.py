@@ -233,8 +233,9 @@ def screen_reason(refused: PairingRefused) -> str:
         "repeats or else the repeat folders (the exploratory screen: it finds candidates, and "
         "gives p ≤ 0.05 without any effect more often than 5% of the time when repeats "
         "differ). The paired t-test across "
-        "biological repeats, the test of whether an effect is reproducible, was skipped, and "
-        f"no value was normalised to the control of its own repeat. The reason: {refused}"
+        "biological repeats, the test of whether an effect is reproducible, was skipped; no "
+        "test was balanced over repeats, and normalised values are divided by the control's "
+        f"mean over the whole table, never by the control of a repeat. The reason: {refused}"
     )
 
 

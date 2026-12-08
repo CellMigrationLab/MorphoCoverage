@@ -153,8 +153,9 @@ Targets v0.3.0.
     technical repeats or else the repeat folders, each a unit of its own. These are the comparisons the analyses already make on a table
     without biological repeats (`repeat_col=None`); no test was added. The folder label is
     read as an analysis group (`unpaired_repeat`), never as a repeat to pair, so nothing is
-    joined by a folder label, no value is normalised to "the control of its own repeat" and
-    no balanced test is made.
+    joined by a folder label, no test is balanced over repeats, and the normalised version
+    divides by the control's mean over the whole table, never by "the control of its own
+    repeat".
   - *Only the paired t-test across biological repeats is skipped*, with the reason and its
     code: under question 9 ("Exploratory screen only (`repeat_group_absent`): ..."), in the
     answer's headline, in the screen's caution, on the page's card and in each figure legend.

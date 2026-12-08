@@ -391,3 +391,16 @@ def test_a_table_without_biological_repeats_reads_over_the_whole_table():
     assert "to compare with the control, over the whole table" in short
     assert "repeats_unpaired" not in result.results["contrast"].settings
     assert "conditions" not in result.not_assessed and "folder_repeats" not in result.settings
+
+
+def test_the_figure_legends_count_the_tables_the_comparison_read(tmp_path):
+    """Paired tables whose folders are not their IDs: the legend counted the folder-labelled
+    tables beside a contrast named by ID, so every observation was "in repeats without the
+    control, not compared"."""
+    objects, fovs = _design()
+    result = _report(objects, fovs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path))
+    assert "n = 128 cells shown, from 2 biological repeat" in page
+    assert "in repeats without the control" not in page

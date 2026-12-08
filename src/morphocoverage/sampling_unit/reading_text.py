@@ -47,13 +47,18 @@ from .._wording import (
     listing,
     p_value,
     percent_fine,
-    unpaired_code,
 )
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import repeat_values
-from ._experiments import bridges, family_words, left_out, not_compared
-from ._reading_cells import _cell_version, _cells, _chance_sentence, chance_words
+from ._experiments import bridges, left_out, not_compared
+from ._reading_cells import (
+    _cell_version,
+    _cells,
+    _chance_sentence,
+    chance_words,
+    reading_head,
+)
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -70,11 +75,6 @@ ONE_REPEAT = "one repeat"
 # Compared over the whole table (``repeat_col=None``): no repeat is paired with the control's,
 # as in the exploratory screen of tables whose repeats cannot be paired (owner decision 68).
 WHOLE_TABLE = "no repeats paired"
-_VALUES = {
-    None: "values normalised to each repeat's control",
-    "ratio": "values normalised to each repeat's control, as declared in the Setup",
-    "difference": "the differences from each repeat's control, as declared in the Setup",
-}
 # With exactly MIN_REPEATS repeats each verdict shows its repeats' contrasts and the t interval
 # of the effect, and its section says this once (plan v2, owner, 2026-10-06).
 LIMITED_REPLICATION = (
@@ -232,6 +232,11 @@ def _reagents(contrast: Any, condition: Any, word: str) -> str:
     return ""
 
 
+def _whole(text: str) -> str:
+    """The screen's words over the whole table: no repeat is seen apart, one or several."""
+    return text.replace("one repeat cannot show", "the whole table cannot show")
+
+
 def condition_readings(contrast: Any) -> pd.DataFrame:
     """One row per condition: ``condition``, ``control_condition``, ``verdict`` (one of
     ``VERDICTS``), ``direction`` (lower, higher or mixed) and ``reading``, the sentence."""
@@ -267,6 +272,7 @@ def _reading(
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
     cell = _cells(cells.loc[condition] if condition in cells.index else None, words, n == 1)
+    cell = _whole(cell) if verdict == WHOLE_TABLE else cell
     parts += [cell] if cell else []
     reagents = _reagents(contrast, condition, word)
     parts += [reagents] if reagents else []
@@ -374,53 +380,6 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
     )
 
 
-def _head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
-    """The heading of the readings: what is read against ``control`` and which test decides,
-    over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
-    ``screen`` is the sentence on the exploratory screen that ends it."""
-    if contrast.settings.get("repeat_col") is None:
-        code = unpaired_code(contrast.settings)
-        why = (
-            "the table holds no biological repeats to pair"
-            if code is None
-            else f"the biological repeats could not be paired with the control ({code})"
-        )
-        head = (
-            f"Reading, condition by condition, against {control}, over the whole table: the "
-            f"direction and Cohen's d; {why}, so whether a difference is reproducible across "
-            "repeats is not tested (the paired t-test on the repeat means, which needs "
-            f"{MIN_REPEATS} paired repeats). The {screen}"
-        )
-    elif held < MIN_REPEATS:
-        # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
-        where = f"one {word}" if held == 1 else f"{held} {word}s"
-        head = (
-            f"Reading, condition by condition, against {control}, in {where}: the direction "
-            f"and Cohen's d of {'that repeat' if held == 1 else 'each'}; whether a difference "
-            f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
-            f"repeat means). The {screen}"
-        )
-    else:
-        # The scale declared said (plan v2); the trend, the 3-repeat clause where they apply.
-        values = _VALUES.get(contrast.settings.get("scale"), _VALUES[None])
-        few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
-        trend = (
-            "Same direction, not significant: on one side of the control in every repeat without "
-            "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
-            f"{TREND_REPEATS} repeats"
-            if held >= TREND_REPEATS
-            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
-            "way by chance too often (1 experiment in 4 with 3 repeats)"
-        )
-        head = (
-            f"Reading, condition by condition, against {control}. Significant across repeats: "
-            f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
-            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
-        )
-    return head
-
-
 def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     """The readings under a one-line heading, then the conditions never compared (empty
     without a contrast to read)."""
@@ -442,7 +401,7 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
         "exploratory: it finds candidates, not effects that repeat:"
     )
-    head = _head(contrast, control, screen, held, word)
+    head = reading_head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [
@@ -555,7 +514,7 @@ def readings_headline(contrast: Any) -> str | None:
     text += "; ".join(groups)
     if n_repeats < MIN_REPEATS:
         text += _cells_headline(contrast)
-    return text
+    return _whole(text) if repeat_col is None else text
 
 
 def _cells_headline(contrast: Any) -> str:

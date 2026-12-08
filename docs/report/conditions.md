@@ -585,7 +585,8 @@ folder as a unit of its own. The verdict of each condition reads
 "no repeats paired". The paired t across repeats, the test of whether the effect is
 reproducible, is skipped, and question 9 says why, with the code (for example
 `repeat_group_absent`) and the correction. Nothing is normalised to the control of its own
-repeat and no balanced test is made, since both need the pairing. `check` gives the same
+repeat (the screen's normalised version divides by the control's mean over the whole table)
+and no balanced test is made, since both need the pairing. `check` gives the same
 reason as a warning. To get the paired test, add `repeat_group` to the FOV table, or declare
 in the entry's settings that the folder labels are the repeats (`repeat_group = "<the
 biological repeat's column>"` in `[table.columns]`).
