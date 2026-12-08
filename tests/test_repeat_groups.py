@@ -340,11 +340,16 @@ def test_the_planning_workflow_refuses_a_target_it_cannot_pair():
 
 def test_a_table_without_the_condition_column_keeps_each_folder_in_its_own_group():
     # DrugA's Day1 and Day2 repeats are in swapped folders; CTRL's folders are their groups.
-    # A table without the condition column cannot tell CTRL's "Day1" (group Day1) from
-    # DrugA's "Day1" (group Day2): refused, never relabelled by DrugA's renaming.
+    # A table without the condition column is read through its field (image_file), as the
+    # validator attaches the condition: each row gets its own folder's group.
     objects, fovs = _tables({("DrugA", "Day1"): "Day2", ("DrugA", "Day2"): "Day1"})
+    lean = objects.drop(columns="condition")
+    paired = rg.paired_tables(objects, fovs, others=[lean])
+    assert paired[2][0]["biological_repeat"].tolist() == paired[0]["biological_repeat"].tolist()
+    # Without the field either, it cannot tell CTRL's "Day1" (group Day1) from DrugA's "Day1"
+    # (group Day2): refused, never relabelled by DrugA's renaming.
     with pytest.raises(rg.PairingRefused) as caught:
-        rg.paired_tables(objects, fovs, others=[objects.drop(columns="condition")])
+        rg.paired_tables(objects, fovs, others=[lean.drop(columns="image_file")])
     assert caught.value.code == rg.SPLIT
     assert "in different repeat groups" in str(caught.value)
 

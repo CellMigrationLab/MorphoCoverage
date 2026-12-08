@@ -10,11 +10,11 @@ That holds wherever no value leaves the range of float64 when scaled. Values spa
 than that range (``2**1020`` and ``2**-1020`` in one test) are not scaled exactly: a small
 value becomes 0 or loses digits as a subnormal (ChatGPT review bv, B2). ``scaled_exactly``
 says so, after scaling by another power of two where one loses no digit (``1`` beside
-``5e-324``: no scaling at all). A value lost that way is at most ``2**-1021`` of the largest, so far below the rules'
-thresholds (``RELATIVE_TOLERANCE`` of the mean absolute value) and the tie allowance that d
-and the cell-level test are unchanged; what it can change is a mean whose values cancel (the
-field-level test's field means), which ``exact_mean`` takes in exact rational arithmetic,
-rounded once.
+``5e-324``: no scaling at all). A value lost that way is at most ``2**-1021`` of the
+largest, so far below the rules' thresholds (``RELATIVE_TOLERANCE`` of the mean absolute
+value) and the tie allowance that d and the cell-level test are unchanged; what it can
+change is a mean whose values cancel (the field-level test's field means), which
+``exact_mean`` takes in exact rational arithmetic, rounded once.
 """
 
 from __future__ import annotations
