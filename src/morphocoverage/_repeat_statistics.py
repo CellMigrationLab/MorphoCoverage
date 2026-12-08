@@ -17,15 +17,21 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
+from ._binary_scale import scaled_by_power_of_two
 from ._checks import is_share
 
 
 def paired_t(differences: np.ndarray) -> float:
     """The two-sided paired t-test of ``differences`` (one per biological repeat); NaN when a
-    value is missing or they do not vary."""
+    value is missing or they do not vary. The t statistic is invariant to a common scale, so
+    finite differences are first multiplied by one power of two: their mean and SD do not
+    overflow (six differences near 1e308; ChatGPT review bv, B4), and every other p is
+    unchanged."""
     differences = np.asarray(differences, dtype=float)
     if not len(differences) or np.isnan(differences).any() or np.ptp(differences) == 0:
         return float("nan")
+    if np.isfinite(differences).all():
+        (differences,) = scaled_by_power_of_two(differences)
     return float(stats.ttest_1samp(differences, 0.0).pvalue)
 
 

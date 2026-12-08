@@ -313,6 +313,35 @@ Targets v0.3.0.
 
 ### Fixed
 
+- **The blockers of ChatGPT review bv of the unresolved status** (owner decisions 47 and 66).
+  B1: the shared family (`workflows._families`) now replaces the contrast's unresolved flag for
+  the version it shares in both directions, so a finite p and q never sit beside
+  `unresolved=['p_cells']`; `contrast_cells.refined` refuses a flag array whose elements share
+  memory (a zero-stride view) and a flagged test with a finite p, and raises when a rerun leaves a
+  test unresolved and no flag array was given (before, its NaN p read as no test). B2: one power of
+  two is exact only within the range of float64 (`statistics.scaled_exactly` says when it is not);
+  the field-level test reads its values only through field means, so a field whose values cancel
+  (`sum |x| / |sum x|` above 2**20) has its mean taken in exact rational arithmetic
+  (`statistics.exact_mean`), and fields that span more than a scale can hold, or whose means
+  would underflow beside their values, are replaced by their exact means before scaling: twelve
+  fields `[2**1020, -2**1020, 3k 2**-1020]` (or `[1e20, -1e20, 3k]`), six a side, gave "the field
+  means do not vary" where the exact p is 2/924, and now give 2/924; field means even a scale of
+  their own cannot hold exactly give the unresolved status, never "no variation". The cell-level
+  test and `cohen_d` are unchanged: a value the scale loses is at most 2**-1021 of the largest,
+  below their relative thresholds and the tie allowance. A control mean is `statistics.stable_mean`
+  (`np.mean` when finite, else exact): two control values of 1e308 normalise (before, refused as
+  an undefined mean) in `contrast_cells.normalised` and in `normalize.control_means`, and
+  `contrast_cells.normalisation_refusal` gives the reason a normalisation is refused (a control
+  mean refused, with its repeat, or a quotient beyond float64). B4: the paired sign-flip test and
+  the paired t scale their differences by one power of two (both are scale invariant), and the
+  tests across repeats and across experiments form differences that would overflow from scaled
+  means (`contrast_repeats.tested_differences`): four differences of 1e308 give the exact p 0.125
+  (before 0.75). B3: `tools/compare_statistics_0_2_0.py` checks the unresolved status in both
+  directions on both routes (unresolved means no p, adjusted p or passing gate; a finite p means a
+  resolved status with its adjusted p and gate), checks the type of each leaf it reads, and
+  refuses an enumerated `condition_contrast` row the reference lacks, as it did for
+  `feature_ranking`.
+
 - **The randomization tests no longer read a cancelled spread as a perfect separation**
   (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
   values centred once, cancel the within-side spread of a nearly perfect separation: sides
@@ -346,7 +375,8 @@ Targets v0.3.0.
   `statistics.cohen_d`, `jcs_effect_size`, the field-level, cell-level and balanced tests first
   multiply their values by one power of two (`statistics.scaled_by_power_of_two`): exact, and d
   and the relative zero-spread and zero-mean rules are invariant to it, so every value in the
-  normal range is unchanged bit for bit (tested) while values of 1e200, 1e300, 1e-310 or 2**-1070
+  normal range is unchanged bit for bit (tested; values spanning more than float64's range are
+  not scaled exactly, see review bv above) while values of 1e200, 1e300, 1e-310 or 2**-1070
   give the unscaled result. `statistics.spread_is_zero_at` no longer reads an undefined (NaN) SD
   as zero spread (the descriptive scalar `spread_is_zero` still does, as its callers read a single
   value). The cell-level and field-level tests bound the error of their fast sums and of the

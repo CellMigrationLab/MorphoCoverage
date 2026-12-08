@@ -105,8 +105,12 @@ def _shared_cells(cells: pd.DataFrame, mine: pd.DataFrame) -> None:
             # Unresolved in the shared family (its rerun included): no p or q here either,
             # never the contrast's own (review of #681).
             cells.loc[index, [p, q]] = [np.nan, np.nan]
-            if "unresolved" in cells and p not in cells.at[index, "unresolved"]:
-                cells.at[index, "unresolved"] = [*cells.at[index, "unresolved"], p]
+        if "unresolved" in cells:
+            # The shared test's status replaces the contrast's own for this version, in both
+            # directions: flagged when unresolved, never flagged beside the shared finite p
+            # and q (ChatGPT review bv, B1); the other versions' flags are left as they are.
+            others = [c for c in cells.at[index, "unresolved"] if c != p]
+            cells.at[index, "unresolved"] = [*others, p] if unresolved else others
 
 
 def shared_across(

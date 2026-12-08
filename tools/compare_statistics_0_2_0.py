@@ -810,21 +810,63 @@ def exact_reference() -> dict[str, Any]:
 UNRESOLVED_PREFIX = "numerically unresolved"
 
 
+def _adjusted(route: str) -> list[str]:
+    """The columns a route derives from a test's p: withheld with it, present beside it."""
+    return ["q_value", "passes_gate"] if route == "feature_ranking" else ["p_bonferroni"]
+
+
+# The type tag each checked leaf must carry (ChatGPT review bv, B3).
+_TYPES = {"p_value": "float", "status": "str", "q_value": "float", "p_bonferroni": "float"}
+_TYPES["passes_gate"] = "bool"
+
+
+def _type_problems(leaves: dict[str, Any], route: str) -> list[str]:
+    """The checked leaves whose type tag is not the one the record writes for them."""
+    problems = []
+    for column in ["p_value", "status", *_adjusted(route)]:
+        leaf = leaves.get(column)
+        if leaf is None:
+            problems.append(f"no {column}")
+        elif leaf[0] != _TYPES[column]:
+            problems.append(f"{column} typed {leaf[0]}, not {_TYPES[column]}")
+    return problems
+
+
+def _is_unresolved(leaves: dict[str, Any]) -> bool:
+    status = leaves.get("status")
+    return bool(status) and str(status[1]).startswith(UNRESOLVED_PREFIX)
+
+
 def _unresolved_withheld(routed: dict[str, Any], row: str, route: str) -> str | None:
     """Why a missing p is not an accepted withholding, or None when it is: the row's status
     is numerically unresolved and its adjusted p and gate are withheld too."""
     leaves = routed[row]
     status = leaves.get("status")
-    if not status or status[0] != "str" or not str(status[1]).startswith(UNRESOLVED_PREFIX):
+    if not status or status[0] != "str" or not _is_unresolved(leaves):
         return f"p missing, status {status}: only a numerically unresolved test withholds its p"
-    adjusted = ["q_value", "passes_gate"] if route == "feature_ranking" else ["p_bonferroni"]
-    for column in adjusted:
+    for column in _adjusted(route):
         leaf = leaves.get(column)
         if column == "passes_gate":
             if leaf is None or leaf[1] is not False:
                 return f"p withheld but its gate is {leaf}"
         elif leaf is None or not _missing(leaf):
             return f"p withheld but its {column} is {leaf}"
+    return None
+
+
+def _resolved_consistent(leaves: dict[str, Any], route: str) -> str | None:
+    """Why a row with a finite p is not consistently resolved, or None when it is: its
+    status is not numerically unresolved, and its adjusted p (and gate) are present (owner
+    decision 47 in the other direction; ChatGPT review bv, B3)."""
+    if _is_unresolved(leaves):
+        return f"p {leaves['p_value'][1]} beside the status {leaves['status'][1]!r}"
+    for column in _adjusted(route):
+        leaf = leaves[column]
+        if column == "passes_gate":
+            if leaf[1] not in (True, False):
+                return f"p {leaves['p_value'][1]} but its gate is {leaf}"
+        elif _missing(leaf):
+            return f"p {leaves['p_value'][1]} but its {column} is withheld"
     return None
 
 
@@ -844,9 +886,12 @@ def _coverage_problems(
             f"{k}: in the reference, not enumerated by the rule" for k in sorted(held - expected)
         ]
     for name, routes in record["datasets"].items():
-        for row, leaves in routes.get("feature_ranking", {}).items():
-            if leaves.get("p_exact") == ["bool", True] and f"{name}|{row}" not in held:
-                problems.append(f"{name}|{row}: enumerated in the record, not in the reference")
+        for route in ("feature_ranking", "condition_contrast"):
+            for row, leaves in routes.get(route, {}).items():
+                if leaves.get("p_exact") == ["bool", True] and f"{name}|{row}" not in held:
+                    problems.append(
+                        f"{route}/{name}|{row}: enumerated in the record, not in the reference"
+                    )
     return problems
 
 
@@ -870,6 +915,10 @@ def exact_checks(
             if leaves is None or "p_value" not in leaves:
                 problems.append(f"{label}: in the reference, not in the record")
                 continue
+            typed = _type_problems(leaves, route)
+            if typed:
+                problems += [f"{label}: {why}" for why in typed]
+                continue
             leaf = leaves["p_value"]
             if _missing(leaf):
                 why = _unresolved_withheld(routed, f"{feature}|{repeat}|{condition}", route)
@@ -877,6 +926,10 @@ def exact_checks(
                     withheld.append(label)
                 else:
                     problems.append(f"{label}: {why}")
+                continue
+            why = _resolved_consistent(leaves, route)
+            if why is not None:
+                problems.append(f"{label}: {why}")
             elif leaf[1] == row["p_allowance"]:
                 agree.append(label)
             else:

@@ -55,7 +55,13 @@ import pandas as pd
 
 from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN as REPEAT
-from ..statistics import contrasts_text, paired_t, repeat_effect, repeat_values
+from ..statistics import (
+    contrasts_text,
+    paired_t,
+    repeat_effect,
+    repeat_values,
+    scaled_by_power_of_two,
+)
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._reach import reachable
 
@@ -126,7 +132,18 @@ def sign_flip_test(
     Every sign assignment is enumerated up to ``2 ** 16`` of them (p exact, never below
     ``floor = 2 / 2 ** m``, ``m`` the differences that are not 0, since a 0 flips to itself);
     beyond, ``n_draws`` random assignments, p as ``(extreme + 1) / (n_draws + 1)``.
+
+    The differences are first multiplied by one power of two
+    (``statistics.scaled_by_power_of_two``): every |mean| and the relative tie tolerance
+    scale with them, so p is unchanged, and no mean overflows (four differences of 1e308
+    give the exact p 0.125, not 0.75; ChatGPT review bv, B4). A value too small to survive
+    that scale moves a mean by far less than the tie tolerance. Differences must be finite
+    (``ValueError``; ``tested_differences`` forms them without overflow).
     """
+    differences = np.asarray(differences, dtype=float)
+    if not np.isfinite(differences).all():
+        raise ValueError("the sign-flip test needs finite differences")
+    (differences,) = scaled_by_power_of_two(differences)
     n = len(differences)
     observed = abs(differences.mean())
     # Ties in floating point, relative to the differences' own scale (an absolute floor
@@ -140,6 +157,23 @@ def sign_flip_test(
     signs = rng.choice((1.0, -1.0), size=(n_draws, n))
     extreme = int((np.abs((signs * differences).mean(axis=1)) >= observed - tolerance).sum())
     return (extreme + 1) / (n_draws + 1), 1.0 / (n_draws + 1), False
+
+
+def tested_differences(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    """``first - second`` for the scale-invariant tests across repeats (the sign-flip test,
+    the paired t): as computed when every difference is finite, else of both multiplied by
+    one common power of two, so finite means never give an infinite difference (1e308 less
+    -1e308; ChatGPT review bv, B4)."""
+    first, second = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    # fallback: an overflowing difference is formed again on the scaled means just below
+    with np.errstate(over="ignore", invalid="ignore"):
+        differences = first - second
+    if np.isfinite(differences).all() or not (
+        np.isfinite(first).all() and np.isfinite(second).all()
+    ):
+        return differences
+    first, second = scaled_by_power_of_two(first, second)
+    return first - second
 
 
 def _log_ratios(block: pd.DataFrame, log: bool | None = None) -> np.ndarray:
@@ -206,12 +240,15 @@ def _condition_row(
         row["status"] = FEW_REPEATS
         return row
     rng = group_rng(random_state, {"condition": condition, "control": control})
-    p, floor, exact = sign_flip_test(differences, rng)
+    tested = tested_differences(
+        block["mean"].to_numpy(float), block["control_mean"].to_numpy(float)
+    )
+    p, floor, exact = sign_flip_test(tested, rng)
     row.update(
         p_sign_flip=p,
         p_sign_flip_floor=floor,
         p_sign_flip_exact=exact,
-        p_paired_t=paired_t(differences),
+        p_paired_t=paired_t(tested),
         p_paired_t_normalised=paired_t(_log_ratios(block, log)),
     )
     shown = row["p_paired_t_normalised"]
@@ -344,5 +381,6 @@ __all__ = [
     "reagent_agreement",
     "sign_flip_floor",
     "sign_flip_test",
+    "tested_differences",
     "untested_reason",
 ]

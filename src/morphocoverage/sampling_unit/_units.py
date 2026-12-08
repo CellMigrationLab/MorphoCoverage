@@ -49,7 +49,7 @@ from .._seeds import group_key
 from .._wording import column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
-from ..statistics import cohen_d, mean_is_zero, scaled_by_power_of_two
+from ..statistics import cohen_d, exact_mean, mean_is_zero, scaled_exactly
 from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
     _direct_parts,
     _direct_separations,
@@ -246,9 +246,28 @@ def unit_means(units: list[list[np.ndarray]]) -> np.ndarray:
     return np.array([p.mean() for p in pooled])
 
 
+# A field whose values cancel by more than this (the sum of their absolute values over the
+# absolute value of their sum) has its mean taken exactly (``field_mean``).
+CANCELLATION = 2.0**20
+
+
+def field_mean(values: np.ndarray) -> float:
+    """The mean of one field's values: ``values.mean()``, unless they cancel (a condition
+    number ``sum |x| / |sum x|`` above ``CANCELLATION``, or a sum of 0 from values that are
+    not), then in exact rational arithmetic, rounded once (``statistics.exact_mean``): the
+    mean of ``-1e20, 3, 1e20`` is 1, not 0 (ChatGPT review bv, B2)."""
+    mean = values.mean()
+    if not len(values) or not np.isfinite(mean):
+        return mean
+    total = np.abs(values).sum()
+    if total == 0 or abs(mean) * len(values) * CANCELLATION >= total:
+        return mean
+    return exact_mean(values)
+
+
 def field_means(units: list[list[np.ndarray]]) -> np.ndarray:
-    """One mean per field with observations, over every unit."""
-    return np.array([f.mean() for u in units for f in u if len(f)])
+    """One mean per field with observations, over every unit (``field_mean``)."""
+    return np.array([field_mean(f) for u in units for f in u if len(f)])
 
 
 def separation_d(first: np.ndarray, second: np.ndarray) -> float:
@@ -419,7 +438,10 @@ def permutation_p(
     (``_centre``), so a large constant offset on a feature does not round them, while zero
     spread is judged on the field means as given (``separation_d``'s rule); every value is
     first multiplied by one power of two, which changes none of these results and keeps the
-    sums of squares from overflowing or underflowing (``statistics.scaled_by_power_of_two``).
+    sums of squares from overflowing or underflowing (``statistics.scaled_by_power_of_two``);
+    values spanning more than that can scale exactly are first averaged per field in exact
+    arithmetic, and field means that still cannot be scaled exactly give NaN (unresolved;
+    ``_scaled_sides``, ChatGPT review bv, B2).
     The observed |d| is the observed assignment's, computed directly (two passes); ties are
     judged within ``_null_counts.count_extreme``'s allowance in d units. Each assignment is
     scored by the fast sums (``_fast_parts``) where their error bound certifies its decision,
@@ -440,7 +462,9 @@ def permutation_p(
     (``smallest_p``). Values must be finite (``ValueError`` otherwise; missing values are
     dropped before the test).
     """
-    t_units, c_units = _scaled_sides(t_units, c_units)
+    t_units, c_units, exact = _scaled_sides(t_units, c_units)
+    if not exact:
+        return np.nan  # the field means span more than float64 can scale exactly
     canonical = separation_d(field_means(t_units), field_means(c_units))
     if np.isnan(canonical):
         return 1.0  # the observed sides do not separate at all (a flat feature)
@@ -466,19 +490,46 @@ def permutation_p(
     return max(p, floor)
 
 
+# Field means this far below their largest value, once scaled, are scaled again on their
+# own (``_scaled_sides``): their squares would otherwise underflow.
+_SMALL_MEANS = 2.0**-400
+
+
 def _scaled_sides(
     t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]
-) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]]]:
-    """Both sides multiplied by one common power of two (``statistics.scaled_by_power_of_two``):
+) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]], bool]:
+    """Both sides multiplied by one common power of two (``statistics.scaled_exactly``):
     exact, so every d and rule is unchanged, and no field mean or sum of squares overflows or
-    underflows."""
+    underflows; and whether the field means are exact.
+
+    The test reads the values only through their field means (``field_mean``, exact where
+    a field's values cancel). Each field is replaced by its mean, in exact rational
+    arithmetic, and those means scaled on their own, when the values span more than a power
+    of two can scale exactly (``2**1020``, ``-2**1020`` and ``2**-1020`` in one field: the
+    small value would become 0), or when the field means, scaled with the values, are so far
+    below them that their squares would underflow (``-1e300, 3, 1e300``) (ChatGPT review bv,
+    B2). When even the field means cannot be scaled exactly, the third value is False and
+    the test is numerically unresolved, never a field without its small values."""
     values = np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
     if not np.isfinite(np.asarray(values, dtype=float)).all():
         raise ValueError("the field-level test needs finite values; drop missing values first")
-    (scaled_values,) = scaled_by_power_of_two(values)
+    (scaled_values,), exact = scaled_exactly(values)
+    if exact:
+        t_scaled = _scaled(t_units, scaled_values[: _size(t_units)])
+        c_scaled = _scaled(c_units, scaled_values[_size(t_units) :])
+        means = np.concatenate([field_means(t_scaled), field_means(c_scaled)])
+        top = float(np.abs(means).max(initial=0.0))
+        if top == 0.0 or top >= _SMALL_MEANS:
+            return t_scaled, c_scaled, True
+        t_units, c_units = t_scaled, c_scaled  # exact multiples: their means scale exactly
+    t_units = [[np.array([exact_mean(f)]) if len(f) else f for f in u] for u in t_units]
+    c_units = [[np.array([exact_mean(f)]) if len(f) else f for f in u] for u in c_units]
+    values = np.concatenate([f for u in [*t_units, *c_units] for f in u])
+    (scaled_values,), exact = scaled_exactly(values)
     return (
         _scaled(t_units, scaled_values[: _size(t_units)]),
         _scaled(c_units, scaled_values[_size(t_units) :]),
+        exact,
     )
 
 
@@ -534,12 +585,14 @@ def randomization_test(
     by_unit = min(n_technical) >= 2
     # The field means of the values scaled as permutation_p scales them: the same d, with no
     # mean overflowing to a false perfect separation near the float64 limit (review of #681).
-    t_means, c_means = (field_means(side) for side in _scaled_sides(t_units, c_units))
+    t_scaled, c_scaled, exact = _scaled_sides(t_units, c_units)
+    t_means, c_means = field_means(t_scaled), field_means(c_scaled)
     row: dict[str, Any] = {
         "technical": n_technical[0],
         "control_technical": n_technical[1],
         # The measure feature_ranking scores: a perfect separation is an infinite d.
-        "d_fields": separation_d(t_means, c_means),
+        # No d from field means a power of two cannot scale exactly (review bv, B2).
+        "d_fields": separation_d(t_means, c_means) if exact else np.nan,
         "permutation_unit": unit if by_unit else FIELD,
         "distinct_assignments": comb(sum(n_technical), n_technical[0]) if by_unit else np.nan,
         "p_value": np.nan,
@@ -551,7 +604,7 @@ def randomization_test(
     if reason is not None:
         row["status"] = reason
         return row
-    if np.isnan(row["d_fields"]):
+    if exact and np.isnan(row["d_fields"]):
         # Every field mean equal on both sides (up to rounding): nothing to test.
         row["status"] = "the field means do not vary, so there is nothing to test"
         return row
@@ -559,6 +612,9 @@ def randomization_test(
     row["p_floor"] = smallest_p(*shuffled)
     if reach is not None and row["p_floor"] > reach:
         row["status"] = UNREACHABLE
+        return row
+    if not exact:
+        row["status"] = UNRESOLVED  # no d and no p, never "no variation" (review bv, B2)
         return row
     row["p_exact"] = is_exact(relabellings(t_units, c_units, by_unit), n_permutations)
     row["p_value"] = permutation_p(t_units, c_units, by_unit, n_permutations, rng)

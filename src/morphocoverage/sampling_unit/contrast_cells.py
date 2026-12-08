@@ -103,7 +103,7 @@ import numpy as np
 import pandas as pd
 
 from ..normalize import control_mean_refusal
-from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
+from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two, stable_mean
 from ._balanced import BalancedDesign, BalancedRerun
 from ._cell_chance import (
     TYPICAL_BETWEEN,
@@ -231,24 +231,38 @@ def sparse(sizes: dict[Any, int]) -> list[Any]:
     return [r for r, n in sizes.items() if n < SPARSE * typical or n < MIN_BALANCED]
 
 
+def normalisation_refusal(
+    values: dict[Any, np.ndarray], controls: dict[Any, np.ndarray]
+) -> str | None:
+    """Why ``values`` are not normalised to each repeat's control mean, or ``None`` when they
+    are (``normalised``): a control mean ``normalize`` refuses (``control_mean_refusal``:
+    undefined, zero up to rounding or negative; no fold change), or a quotient beyond
+    float64 (values too far above their control's mean: 1e10 over 1e-300), which no test can
+    read. The control mean is ``statistics.stable_mean``: two control values of 1e308 have
+    the mean 1e308, not an overflow (ChatGPT review bv, B2)."""
+    means = {repeat: stable_mean(controls[repeat]) for repeat in values}
+    for repeat in values:
+        reason = control_mean_refusal(means[repeat], controls[repeat])
+        if reason:
+            return f"the control mean of repeat {repeat!r} is {reason}"
+    for repeat, x in values.items():
+        # fallback: an overflowing quotient is reported as the reason, never a fold change
+        with np.errstate(over="ignore"):
+            if not np.isfinite(x / means[repeat]).all():
+                return f"a value of repeat {repeat!r} over its control mean exceeds float64"
+    return None
+
+
 def normalised(
     values: dict[Any, np.ndarray], controls: dict[Any, np.ndarray]
 ) -> dict[Any, np.ndarray] | None:
-    """Each repeat's values divided by the mean of that repeat's control; ``None`` when a
-    control mean cannot divide them, as ``normalize`` refuses it (``control_mean_refusal``:
-    undefined, zero up to rounding or negative; no fold change), or when a quotient is not
-    finite: values too far above their control's mean overflow float64 (1e10 over 1e-300),
-    which no test can read, so the values are not normalised rather than the table refused
-    (review of #681)."""
-    means = {repeat: float(np.mean(controls[repeat])) for repeat in values}
-    if any(control_mean_refusal(means[r], controls[r]) for r in values):
+    """Each repeat's values divided by the mean of that repeat's control (``stable_mean``);
+    ``None`` when ``normalisation_refusal`` gives a reason (a control mean ``normalize``
+    refuses, or a quotient beyond float64), so the values are not normalised rather than the
+    table refused (review of #681)."""
+    if normalisation_refusal(values, controls) is not None:
         return None
-    # fallback: an overflowing quotient is no fold change, as a refused control mean
-    with np.errstate(over="ignore"):
-        quotients = {repeat: x / means[repeat] for repeat, x in values.items()}
-    if not all(np.isfinite(x).all() for x in quotients.values()):
-        return None
-    return quotients
+    return {repeat: x / stable_mean(controls[repeat]) for repeat, x in values.items()}
 
 
 def _tests(
@@ -370,7 +384,7 @@ def _balance(
     spread = max(max(n.values()) / max(min(n.values()), 1) for n in (sizes, control_sizes))
     others = len(every) - len(control_sizes)
     # How far apart the repeats' control means are: pooled, they mix those levels.
-    control_means = [float(np.mean(x)) for x in every.values() if len(x)]
+    control_means = [stable_mean(x) for x in every.values() if len(x)]
     shift = (
         max(control_means) / min(control_means)
         if control_means and min(control_means) > 0
@@ -551,6 +565,7 @@ __all__ = [
     "chance_without_effect",
     "effective_per_well",
     "for_correction",
+    "normalisation_refusal",
     "normalised",
     "permutations_for",
     "refined",
