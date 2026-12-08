@@ -321,8 +321,8 @@ Targets v0.3.0.
   cut a field at it, so `A\0B` and `A` were one group); and the rows the width check reads
   must be the rows pandas reads, the identity columns' text cell for cell, else the table is
   refused. A live object file that leaves a metadata column empty in some rows is refused,
-  naming the column (before, `astype(str)` made the empty cell the name "nan", which matched a
-  manifest field named "nan"). A live object file must be a regular file before a size of zero
+  naming the column (before, `astype(str)` made the empty cell the name "nan" under pandas 2,
+  which matched a manifest field named "nan"; pandas 3 kept it missing). A live object file must be a regular file before a size of zero
   counts as a field without objects (`_entry_record.regular_file`, the check `snapshot` uses):
   a named pipe is refused, never an empty acquired field. `guide` passes
   `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
