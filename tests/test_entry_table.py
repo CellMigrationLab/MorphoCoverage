@@ -35,11 +35,13 @@ import morphocoverage
 from morphocoverage import _brick_settings as brick
 from morphocoverage import described
 from morphocoverage.data_check import DataCheck
+from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows import entry, table_input
 from morphocoverage.workflows._entry_errors import EntryError
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
 from morphocoverage.workflows._entry_record import file_sha256
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
+from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.retrospective import report
 from morphocoverage.workflows.scan import Declared, scan_declared, scan_design
@@ -206,6 +208,52 @@ def test_without_a_fov_table_the_report_says_empty_fields_are_not_counted(other)
     assert "138 cells in 23 fields" in text  # the empty field of the FOV table is not there
 
 
+@pytest.mark.parametrize(("fixture", "rebuilt"), [("other", True), ("ran", False)])
+def test_a_rebuilt_fov_table_keeps_its_provenance_through_report_and_page(
+    request, fixture, rebuilt
+) -> None:
+    """T5 (review bn B4): no FOV file against a real FOV file with an empty field. The rebuilt
+    table is never passed on as the acquisition's: the report's data check warns as without
+    one, its overview says the empty fields are unknown (not none), every answer is read with
+    the undercounted-effort note, and the page says all of it; the real one counts its empty
+    field and says none of it."""
+    output = request.getfixturevalue(fixture)[1]
+    assert _record(output)["run_folder"]["fovs_from_observations"] is rebuilt
+    full = (output / "report_full.txt").read_text(encoding="utf-8")
+    short = (output / "report_short.txt").read_text(encoding="utf-8")
+    page = (output / "report.html").read_text(encoding="utf-8")
+    unknown = UNKNOWN_EMPTY.lstrip(", ")
+    for text in (" ".join(full.split()), " ".join(short.split())):
+        assert (REBUILT_LIMIT in text) is rebuilt
+        assert (unknown in text) is rebuilt
+        assert "none empty" not in text  # the real table has an empty field; the rebuilt, unknown
+    assert ("No FOV table was given" in full) is rebuilt
+    assert (html.escape(REBUILT_LIMIT) in " ".join(page.split())) is rebuilt
+    assert (html.escape(unknown) in page) is rebuilt
+    if not rebuilt:  # the acquisition's empty field, counted
+        assert "1 without cells" in " ".join(short.split())
+    scan = (output / "scan.txt").read_text(encoding="utf-8")
+    assert ("Add a FOV table" in scan) is rebuilt
+
+
+def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) -> None:
+    """``check_tables(..., fovs_from_observations=True)``, as the scan and the report call it
+    on a rebuilt table: the warning of no FOV table, the rows said rebuilt; unchanged without."""
+    from morphocoverage import check_tables
+
+    loaded = load_table(fiber_table(tmp_path), TABLE_SETTINGS)
+    args = (loaded.objects, loaded.fovs)
+    kwargs = {"feature_cols": list(loaded.feature_columns), "observation_unit": "cell"}
+    given = check_tables(*args, **kwargs)
+    rebuilt = check_tables(*args, **kwargs, fovs_from_observations=True)
+    titles = [p.title for p in rebuilt.warnings]
+    assert titles == ["No FOV table was given.", *(p.title for p in given.warnings)]
+    assert "rebuilt from the observations" in rebuilt.understood[0]
+    assert "rebuilt" not in given.understood[0]
+    scanned = scan_design(loaded.objects, None, observation_unit="cell").data_check
+    assert any(p.title == "No FOV table was given." for p in scanned.warnings)
+
+
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
     text = (other[1] / "report_short.txt").read_text(encoding="utf-8")
     assert "9. Do the conditions differ? — not applicable: no control is declared" in text
@@ -290,6 +338,17 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         settings["table"]["fovs"] = "acquired.csv"
     elif kind == "tables":  # the channel column neither selected nor grouped
         del settings["table"]["select"]
+    elif kind == "collision":  # mapped onto a column the table has, then selected (bn B2)
+        features = pd.read_csv(table)
+        features["Treatment"] = features["condition"]
+        features.to_csv(table, index=False)
+        settings["table"]["columns"] = {"condition": "Treatment"}
+        settings["table"]["select"] = {"channel": "collagen", "condition": "control"}
+    elif kind == "feature_collision":  # a named feature mapped onto another feature
+        settings["table"]["columns"] = {"nematic_order": "linearity_mean"}
+    elif kind == "header":  # a column name twice, which pandas would rename "x.1"
+        lines = table.read_text(encoding="utf-8").split("\n", 1)
+        table.write_text(lines[0].replace("linearity_mean", "nematic_order") + "\n" + lines[1])
     return table, settings
 
 
@@ -302,6 +361,9 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         ("selected", described.TABLE_UNREADABLE, "'stain'"),
         ("fovs", described.TABLE_UNREADABLE, "acquired.csv"),
         ("tables", described.TABLES_REFUSED, "table.select = {channel"),
+        ("collision", "ENTRY_SETTING_INVALID", "condition = 'Treatment'"),
+        ("feature_collision", "ENTRY_SETTING_INVALID", "nematic_order = 'linearity_mean'"),
+        ("header", described.TABLE_UNREADABLE, "names a column twice: ['nematic_order']"),
     ],
 )
 def test_each_refusal_comes_before_anything_is_computed_or_written(
@@ -311,9 +373,12 @@ def test_each_refusal_comes_before_anything_is_computed_or_written(
     before = {p.name for p in tmp_path.iterdir()}
     error = _refused(code, entry.run_folder, table, settings=settings)
     assert named in str(error)
+    if kind != "tables":  # a data problem is check_table's DataCheck, not a refusal
+        assert named in str(_refused(code, check_table, table, settings))
     path = _settings_file(tmp_path.parent, settings, f"{kind}.toml")
-    assert main(["run", str(table), "--settings", str(path)]) == 1
-    assert json.loads(capsys.readouterr().err)["code"] == code
+    for command in ("run", "check"):
+        assert main([command, str(table), "--settings", str(path)]) == 1
+        assert json.loads(capsys.readouterr().err)["code"] == code
     _nothing_written(tmp_path, before)
 
 
@@ -452,7 +517,12 @@ def test_a_rebuilt_fov_table_is_scanned_as_no_fov_table(tmp_path) -> None:
         prepared = entry.prepare(source, values)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         objects = load_table(table, settings).objects
-    expected = scan_design(objects, None, observation_unit="cell")
+    told = Declared(
+        feature_cols=[f for f in COMMON["features"] if f != EMPTY_FEATURE],
+        control=COMMON["control"],
+        observation_unit="cell",
+    )
+    expected = scan_declared(objects, None, told)  # the declared control and features (bn FILE)
     assert prepared.scan.summary() == expected.summary()
     assert "Add a FOV table" in prepared.scan.summary()
     assert "named like a control" not in prepared.scan.summary()
@@ -595,6 +665,63 @@ def test_the_check_of_a_table_takes_an_earlier_outputs_settings(ran) -> None:
     table, output = ran
     result = entry.run_folder(table, settings=output, check=True)
     assert result.check == check_table(table, TABLE_SETTINGS)
+
+
+# --- L27 (owner decision 18 of 7 December 2026): an earlier output of the other input kind ----
+
+
+def test_a_table_outputs_settings_replayed_on_a_feature_output_are_refused_by_check_and_run(
+    ran, tmp_path
+) -> None:
+    """The earlier output read a table: its [table] keys are named, never dropped."""
+    _, output = ran
+    source = feature_output(tmp_path)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, source, settings=output, check=check
+        )
+        # its features and unit are not this export's either: refused as given ones would be
+        assert {"table.fovs", "table.select"} <= set(error.subjects)
+        assert "delete table.fovs, table.select there" in str(error)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+
+
+def _replayed(monkeypatch, recorded: dict) -> None:
+    """An earlier output whose record holds ``recorded`` (``entry._given``'s second part)."""
+    monkeypatch.setattr(entry, "_given", lambda settings: (None, dict(recorded)))
+
+
+def test_a_feature_outputs_settings_replayed_on_a_table_are_refused_by_check_and_run(
+    tmp_path, monkeypatch
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in {**COMMON, "object_set": "Cells", "n_jobs": 1}.items()}
+    _replayed(monkeypatch, recorded)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == ("common.object_set",)
+        assert "delete common.object_set there" in str(error)
+    _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("common.features", "nematic_order"), ("common.aim", "anything"), ("common.unknown", 1)],
+)
+def test_recorded_settings_are_checked_as_given_ones_by_check_and_run(
+    tmp_path, monkeypatch, key, value
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in COMMON.items()}
+    recorded |= {f"table.{k}": v for k, v in TABLE_SETTINGS["table"].items()}
+    _replayed(monkeypatch, {**recorded, key: value})
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == (key,) and "recorded by the earlier output" in str(error)
 
 
 def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path) -> None:

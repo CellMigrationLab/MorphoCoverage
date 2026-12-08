@@ -175,3 +175,27 @@ after values. The files:
 
 `tests/test_compare_statistics_tool.py` checks the refusals, and that the committed summary is
 the diff of the committed records made by the tool's current text.
+
+## The entry's outputs between commits
+
+[`tools/compare_entry_outputs.py`](../../tools/compare_entry_outputs.py) (ChatGPT review bq B5,
+L47) runs the entry (`run_folder`) on fixed inputs with the package of a clean worktree and
+compares two runs file by file with the Spec's comparator (`tools/gates/equivalence.py`). The
+inputs, written once from the test helpers, are a MorphoFeature export (`feature_output`), the
+same export with a field named `NA` (`feature_output_na`, owner decision 33), and the fiber
+table with and without its FOV table (`table_fovs`, `table_rebuilt`). In
+[`entry_outputs/`](entry_outputs): `fixtures.json` (the SHA-256 of every input file), one
+`record_<commit>.json` per run (commit, `src` tree, module path, Python, every installed
+distribution's version, the fixtures' digest and the SHA-256 of every output file, or the
+refusal code of a case) and one `comparison_<base>_<head>.json` per pair (the SHA-256 of both
+records; per case, every file and its first difference). The output trees are not committed:
+the records' digests identify them, and the tool writes them again.
+
+[`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds the 0.2.0 statistics
+comparison run again on PR #680's combined head (`d696108`, `src` tree `f5acdfa`, merged with
+main `a3d95c8`) on another machine, with `compare_statistics_0_2_0.py` unchanged: 3686 leaves,
+68 changed, the same changes as `statistics_0_2_0_comparison.json` above, 0 problems; and
+`run` of main `a3d95c8` on the same machine (`statistics_0_2_0_main_a3d95c8.json`), whose
+leaves equal the head's. Against the committed records, 19 leaves of both 0.2.0 and the head
+differ in their last digits alike (OpenBLAS kernels: Haswell here, SkylakeX there; the same
+library versions), so the changes between them are the same. The records above are kept.

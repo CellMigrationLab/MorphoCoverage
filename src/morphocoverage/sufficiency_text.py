@@ -27,7 +27,7 @@ from .evidence import Direction
 from .metadata import column_names
 from .results import StrategyResult
 from .strategies.support_novelty import SupportNoveltyEstimator
-from .sufficiency_null import is_uninformative
+from .sufficiency_null import is_uninformative, known_count
 from .transforms import RobustStandardize, Standardize
 
 
@@ -244,7 +244,7 @@ def _chance_line(row: Mapping[str, Any], confidence: str, min_other_fovs: int) -
 def _unseen_line(row: Mapping[str, Any], confidence: str) -> str:
     """The bound on a state no FOV has shown, with the states never counted (too few
     similar observations) and the FOVs without observations."""
-    empty = int(row.get("fovs_without_observations", 0) or 0)
+    empty = known_count(row.get("fovs_without_observations"))
     counted = (
         f" The count includes {count(empty, 'FOV')} without observations, "
         "which cannot show a state."

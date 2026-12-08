@@ -1192,14 +1192,6 @@
    "size": 1,
    "what": "imports datasets"
   },
-  "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Load the data lines": {
-   "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
-   "function": "#Load the data",
-   "gate": "G9",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 17,
-   "what": "lines"
-  },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Set the declaration (then run the next cell) lines": {
    "file": "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb",
    "function": "#Set the declaration (then run the next cell)",

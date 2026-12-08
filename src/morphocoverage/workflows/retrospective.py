@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import fields, replace
+from functools import partial
 from typing import Any
 
 import pandas as pd
@@ -83,9 +84,11 @@ from ._report_steps import (
     comparisons,
     overview,
     positive_control,
+    rebuilt_embedding_report,
     reliability,
     replay_results,
     report_document,
+    unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
 from ._results import (
@@ -119,6 +122,7 @@ def report(
     *,
     integrity: bool = False,
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None,
+    fovs_from_observations: bool = False,
 ) -> Report:
     """REPORT on a finished acquisition: what can be trusted, and what cannot.
 
@@ -154,32 +158,38 @@ def report(
     populations (in each table and in the weighted combined space, ``_feature_space``), the
     copy checks (on each table apart) and their own fingerprints, never novelty or unusual
     observations (owner, 2026-10-06); the report's ``setup`` names them.
+
+    ``fovs_from_observations=True`` says that ``fovs`` was rebuilt from the observations
+    (``schema.fov_table_from_observations``), no acquisition's FOV table (Spec ADR 0007 T5):
+    the data check warns as without one, the overview says the fields acquired empty are
+    unknown (never none), every answer is read with the note that the effort is undercounted,
+    and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
     """
-    given_tables = (objects, fovs)
-    given = feature_tables is not None
+    given_tables, given = (objects, fovs), feature_tables is not None
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
     objects, fovs, feature_tables, setup = paired[:4]
     # Explainable tables hold declared features: the data are checked once they are attached.
     explainable = any_explainable(feature_tables)
-    objects, fovs, data_check = check_workflow_inputs(
-        objects, fovs, setup, warn=False, tables_given=given, check=not explainable
-    )
+    rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
+    vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
+    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
     source = source_identity(*given_tables)
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
-        data_check = check_workflow_inputs(objects, fovs, setup, warn=False)[2]
+        data_check = vet(objects, fovs, setup)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
-        return replace(
-            embedding_report(objects, fovs, setup, data_check, tables, integrity), source=source
-        )
+        alone = embedding_report(objects, fovs, setup, data_check, tables, integrity)
+        return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
     # One observation per field (one cell per image): the field questions run on the rows as
     # fields, new judged across fields; only the ideas within a field are said not to apply
     # (owner, 2026-10-06, plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
-    results: dict[str, Any] = {"overview": overview(objects, fovs, setup, data_check, tables)}
+    results: dict[str, Any] = {
+        "overview": overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    }
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).
@@ -201,17 +211,19 @@ def report(
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results)
     sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:
+    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
+        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
         results["sufficiency"] = report_only(sufficiency, setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
+        "fovs_from_observations": bool(fovs_from_observations),
     }
     declared = pairing_said(paired, declared, settings, reasons)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, objects)
+    document = report_document(results, setup, per_field, reasons, gaps, objects, **rebuilt)
     return Report(results, document, declared, reasons, settings, source)
 
 
@@ -484,7 +496,7 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
             raise ValueError(f"document found the same analysis in two parts: {clash}")
         merged.update(part.results)
         reasons.update(part.not_assessed)
-        if part.settings:
+        if "random_state" in part.settings:  # an embedding-only report replays nothing
             writer = report_settings if isinstance(part, Report) else plan_settings
             sentences.append(writer(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)

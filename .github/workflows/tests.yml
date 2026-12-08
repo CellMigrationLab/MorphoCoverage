@@ -11,19 +11,10 @@ name: tests
 # private and Actions minutes are billed (owner, 2026-11-12). By hand: `gh workflow run tests.yml --ref <branch>`
 # (the "full" input defaults to true), or `pytest` locally.
 on:
+  # Every pull request, documentation alone included: a document can declare a route or a
+  # requirement, so the gates, the gate pin and the Spec pin run on each (Spec ADR 0014: gates
+  # on every PR; ChatGPT review bm B3). No path filter.
   pull_request:
-    # Documentation alone skips the run, except the generated function index and duplicate
-    # list, which the guard tests check (later patterns win).
-    paths:
-      - "**"
-      - "!docs/**"
-      - "!**.md"
-      - "docs/common/function_index.jsonl"
-      - "docs/common/function_duplicates.json"
-      # The vendored Spec copy is checked byte for byte, its Markdown files included.
-      - "tests/spec_fixtures/**"
-      # The vendored gates are checked byte for byte too, their README included.
-      - "tools/gates/**"
   workflow_dispatch:
     inputs:
       full:
