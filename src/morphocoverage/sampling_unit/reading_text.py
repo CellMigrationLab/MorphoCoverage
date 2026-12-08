@@ -272,7 +272,8 @@ def _reading(
         verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
-    cell = _cells(cells.loc[condition] if condition in cells.index else None, words, n == 1)
+    single = n == 1 and contrast.settings.get("repeat_col") is not None  # not a whole table
+    cell = _cells(cells.loc[condition] if condition in cells.index else None, words, single)
     cell = _whole(cell) if verdict == WHOLE_TABLE else cell
     parts += [cell] if cell else []
     reagents = _reagents(contrast, condition, word)
@@ -519,9 +520,11 @@ def readings_headline(contrast: Any) -> str | None:
 
 
 def one_repeat(contrast: Any) -> bool:
-    """Whether the comparison was read in one biological repeat (owner decision 91)."""
+    """Whether the comparison was read in one biological repeat (owner decision 91), never
+    the screen over a whole table whose repeats could not be paired."""
     rows = _direction_rows(contrast)
-    return bool(len(rows)) and int(rows["repeats"].max()) == 1
+    whole = contrast.settings.get("repeat_col") is None
+    return not whole and bool(len(rows)) and int(rows["repeats"].max()) == 1
 
 
 def _cells_headline(contrast: Any) -> str:

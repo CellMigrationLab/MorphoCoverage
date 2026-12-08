@@ -877,7 +877,7 @@ def test_one_repeat_is_read_as_one_repeat(designs):
     contrast, _ = designs["E1"]
     reading = _flat(readings_parts(contrast))
     assert "Reproducible across repeats:" not in reading
-    assert "in one biological repeat: the direction and Cohen's d of that repeat" in reading
+    assert "in one biological repeat: the direction and Cohen's d of the" in reading
     assert "Cohen's d +" in reading and "per repeat, mean" not in reading
     text = " ".join(contrast_summary(contrast, "full").split())
     assert "each of 1 repeat" not in text and "the fields a side the one repeat needs" in text

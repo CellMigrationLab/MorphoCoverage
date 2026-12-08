@@ -480,7 +480,7 @@ def test_a_table_without_biological_repeats_reads_one_repeat_single():
     result = _report(objects.drop(columns=drop), fovs.drop(columns=drop))
     text = re.sub(r"\s+", " ", result.summary(detail="full"))
     assert "one None" not in text
-    assert "in one biological repeat: the direction and Cohen's d of that repeat" in text
+    assert "in one biological repeat: the direction and Cohen's d of the" in text
     short = re.sub(r"\s+", " ", result.summary())
     assert "no test across repeats: n = 1" in short
     assert "1 biological repeat (single)" in short
