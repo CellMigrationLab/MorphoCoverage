@@ -3,7 +3,9 @@
 The MorphoBricks FOV key keeps the source folder label of each condition in ``condition``; the
 condition ID of the description is added beside it as ``condition_id`` (MorphoBricks-Spec
 experiment-v1 section 3.4). ``checked_condition_ids`` reads the folder -> ID map, refusing a
-field without an ID, a folder with two IDs, an ID naming two folders, and tables that disagree.
+field without an ID, a folder with two IDs, an ID naming two folders, tables that disagree, an
+ID that is not one label (a list, a tuple), and, when the observation table alone carries the
+IDs, a condition folder of the FOV table that no observation names (its ID would be a guess).
 A declared condition (a control, a positive control, an experiment mapping's keys, a contrast
 table's conditions) names a condition by its ID: a folder label that is not an ID is refused
 with the ID to use (``refuse_folder_names``), and a name that matches no condition at all is
@@ -29,6 +31,8 @@ ID_SPLIT = "condition_id_split"
 ID_MERGED = "condition_id_merged"
 ID_DISAGREES = "condition_id_disagrees"
 ID_NO_SOURCE = "condition_id_without_condition"
+ID_INVALID = "condition_id_invalid"
+ID_INCOMPLETE = "condition_id_incomplete"
 FOLDER_CONTROL = "condition_named_by_folder_label"
 NOT_FOUND = "condition_not_found"
 
@@ -47,12 +51,67 @@ def _listed(values: Sequence[Any]) -> str:
     return ", ".join(repr(v) for v in sorted(values, key=str))
 
 
+def refuse_not_labels(tables: Mapping[str, pd.DataFrame], column: str, code: str) -> None:
+    """Refuse (``code``) a canonical ID column holding a value that is not one label: a list,
+    a tuple, a set or a mapping, in any of ``tables`` (by the name each has in the message).
+    The shared rule of the pairing, so that the data check, the analyses and the report refuse
+    it alike, before anything is grouped by it (ChatGPT review bx, B4); a missing value is not
+    judged here (``*_empty``)."""
+    for name, table in tables.items():
+        if column not in table.columns or table[column].dtype != object:
+            continue  # numbers, text, dates and categories are labels
+        bad = ~table[column].map(pd.api.types.is_scalar).to_numpy(dtype=bool)
+        if bad.any():
+            first = table[column].to_numpy()[bad][0]
+            raise PairingRefused(
+                code,
+                f"{int(bad.sum())} of the {len(table)} rows of the {name} table hold a "
+                f"{column!r} that is not one label (the first: {first!r}): give each field "
+                f"one {column!r}, text or a number, never a list",
+            )
+
+
+def refuse_uncovered(
+    fovs: pd.DataFrame, keys: Sequence[str], known: Iterable[Any], column: str, code: str
+) -> None:
+    """Refuse (``code``) a folder of the FOV table (its ``keys`` columns) that the observation
+    table, which alone carries ``column``, does not name: a field acquired without
+    observations there has no known ID, and its folder label is not one (ChatGPT reviews bx,
+    B2, and by, B4). ``known`` are the folders the observations name (a value, or a tuple of
+    one value per key)."""
+    known = {_text_key(key) for key in known}
+    for row in fovs[list(keys)].drop_duplicates().itertuples(index=False):
+        if _text_key(tuple(row)) not in known:
+            where = ", ".join(f"{c} {v!r}" for c, v in zip(keys, row, strict=True))
+            raise PairingRefused(
+                code,
+                f"the observation table alone carries {column!r}, and the FOV table lists a "
+                f"folder no observation names ({where}): its {column!r} is unknown and is "
+                f"never read from the folder label; add the {column!r} column to the FOV "
+                "table, a value in every field",
+            )
+
+
+def _by_name(objects: pd.DataFrame, fovs: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The tables by the name each has in a message (one table given as both: the
+    observations, read without a FOV table)."""
+    return {"observation": objects} if fovs is objects else {"FOV": fovs, "observation": objects}
+
+
+def _text_key(key: Any) -> tuple[str, ...]:
+    """A folder's key as text, one part per key column (labels compare as the pairing
+    compares them, ``str``)."""
+    return tuple(str(part) for part in (key if isinstance(key, tuple) else (key,)))
+
+
 def checked_condition_ids(
     objects: pd.DataFrame, fovs: pd.DataFrame, condition_col: str = CONDITION_COLUMN
 ) -> dict[Any, Any]:
     """Each condition folder's ``condition_id`` (every folder), empty without the column or
     with a condition column of the caller's own; refused (``PairingRefused``) when a field has
-    none, a folder has two, an ID names two folders or the observation table disagrees."""
+    none, a folder has two, an ID names two folders, the observation table disagrees, an ID is
+    not one label, or the observation table alone carries the IDs and does not name every
+    condition folder of the FOV table."""
     if condition_col != CONDITION_COLUMN:
         return {}
     source = fovs
@@ -60,6 +119,7 @@ def checked_condition_ids(
         source = objects  # the observation table may carry it alone
     if CONDITION_ID_COLUMN not in source.columns:
         return {}
+    refuse_not_labels(_by_name(objects, fovs), CONDITION_ID_COLUMN, ID_INVALID)
     if condition_col not in source.columns:
         raise PairingRefused(
             ID_NO_SOURCE,
@@ -77,6 +137,8 @@ def checked_condition_ids(
             "for every field",
         )
     ids = _one_to_one(source[[condition_col, CONDITION_ID_COLUMN]].drop_duplicates())
+    if source is not fovs and condition_col in fovs.columns:
+        refuse_uncovered(fovs, [condition_col], ids, CONDITION_ID_COLUMN, ID_INCOMPLETE)
     if source is fovs and {condition_col, CONDITION_ID_COLUMN} <= set(objects.columns):
         held = objects[[condition_col, CONDITION_ID_COLUMN]].drop_duplicates()
         for folder, cid in held.itertuples(index=False):
@@ -187,6 +249,8 @@ __all__ = [
     "FOLDER_CONTROL",
     "ID_DISAGREES",
     "ID_EMPTY",
+    "ID_INCOMPLETE",
+    "ID_INVALID",
     "ID_MERGED",
     "ID_NO_SOURCE",
     "ID_SPLIT",
@@ -196,5 +260,7 @@ __all__ = [
     "declared_conditions",
     "held_conditions",
     "refuse_folder_names",
+    "refuse_not_labels",
+    "refuse_uncovered",
     "refuse_unmatched",
 ]

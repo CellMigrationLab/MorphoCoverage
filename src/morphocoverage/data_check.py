@@ -34,13 +34,22 @@ from ._data_rules import (
     Collector,
     Problem,
     _check_control,
+    _check_control_repeats,
     _check_spellings,
     _names,
     _resolve_fov_col,
 )
 from ._feature_rules import _check_features
 from ._repeat_alias import refuse_repeat_alias
-from ._repeat_groups import PairingRefused, declared_conditions, named_by_id, paired_tables
+from ._repeat_groups import (
+    FOLDER_CONTROL,
+    INVALID,
+    PairingRefused,
+    declared_conditions,
+    named_by_id,
+    paired_tables,
+    refuse_not_labels,
+)
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
 from ._wording import count
 from .metadata import (
@@ -52,6 +61,8 @@ from .metadata import (
 from .schema import ValidatedInput, _validate_input_tables, unhashable_values
 
 FORMAT_DOC = "docs/common/data_format.md"
+# The canonical ID columns, in the words of the error that says one cannot be read.
+_ID_WORDS = {CONDITION_ID_COLUMN: "condition IDs", REPEAT_GROUP_COLUMN: "repeat groups"}
 
 
 @dataclass(frozen=True)
@@ -167,6 +178,7 @@ def check_tables(
     c = Collector()
     if _not_tables(c, objects, fovs):
         return _found(c)
+    given = (objects, fovs)
     try:
         refuse_repeat_alias(
             objects=objects, fovs=fovs, group_cols=group_cols, fov_col=fov_col, control=control
@@ -198,16 +210,17 @@ def check_tables(
         if feature_cols
         else "No feature column."
     )
-    if control is not None:
+    # The condition IDs are read as the analyses read them, control or not (by B2).
+    named = _named_by_id(c, objects, fovs, control)
+    if control is not None and named is not None:
         # Without a FOV table, the fields seen in the observations are all that is known.
-        named = _named_by_id(c, objects, fovs, control)
-        if named is not None:
-            _check_control(c, named, control, fovs is None)
+        _check_control(c, named, control, fovs is None)
     if not c.has_errors():
         _check_as_validator(c, objects, fovs, arguments, fov_col)
     if control is not None and not c.has_errors():
-        # Once the tables are valid: the pairing every analysis reading the control makes.
-        _check_pairing(c, objects, fovs, control)
+        # Once the tables are valid: the pairing every analysis reading the control makes,
+        # on the tables as given and the columns as declared (bx B1).
+        _check_pairing(c, given, control, (fov_col, arguments.group_cols))
     return _found(c)
 
 
@@ -216,18 +229,26 @@ def _named_by_id(
 ) -> pd.DataFrame | None:
     """The table the control is looked up in (the FOV table, else the observations), its
     conditions named by their ``condition_id`` when the tables hold it, as the analyses name
-    them (``_repeat_groups.named_by_id``, #628); ``None`` after recording why the control
-    cannot be read there (a folder label, or condition IDs that cannot be read)."""
+    them (``_repeat_groups.named_by_id``, #628); ``None`` after recording why they cannot be
+    named, with or without a control (a control given as a folder label, or condition IDs
+    that cannot be read: the report refuses those tables whatever it compares)."""
     table = objects if fovs is None else fovs
-    columns = [k for k in (CONDITION_COLUMN, CONDITION_ID_COLUMN) if k in table.columns]
-    if not isinstance(control, Mapping) or any(unhashable_values(table[k]).any() for k in columns):
-        return table  # the control's form and the identity columns are reported on their own
+    if CONDITION_COLUMN in table.columns and unhashable_values(table[CONDITION_COLUMN]).any():
+        return table  # the identity columns are reported on their own
+    declared = control if isinstance(control, Mapping) else None  # its form: _check_control
     try:
-        named = named_by_id(objects, fovs, control)
+        # A repeat group that is not one label, as the pairing refuses it (bx B4).
+        held = {"observation": objects} if fovs is None else {"FOV": fovs, "observation": objects}
+        refuse_not_labels(held, REPEAT_GROUP_COLUMN, INVALID)
+        named = named_by_id(objects, fovs, declared)
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check
+        folder = refused.code == FOLDER_CONTROL
+        column = REPEAT_GROUP_COLUMN if refused.code == INVALID else CONDITION_ID_COLUMN
         c.error(
-            f"The control cannot be read on the condition IDs ({refused.code}).",
-            f"control={dict(control)}.",
+            f"The control cannot be read on the condition IDs ({refused.code})."
+            if folder
+            else f"The {_ID_WORDS[column]} cannot be read ({refused.code}).",
+            f"control={dict(declared)}." if folder else f"the '{column}' column.",
             f"{str(refused)[:1].upper()}{str(refused)[1:]}.",
         )
         return None
@@ -235,34 +256,33 @@ def _named_by_id(
 
 
 def _check_pairing(
-    c: Collector, objects: pd.DataFrame, fovs: pd.DataFrame | None, control: Mapping[str, Any]
+    c: Collector,
+    given: tuple[pd.DataFrame, pd.DataFrame | None],
+    control: Mapping[str, Any],
+    columns: tuple[Any, Any],
 ) -> None:
     """Record why the repeats cannot be paired, as the analyses that read the control pair
     them (``_repeat_groups.paired_tables``, #617): a control is read in the control of each
     repeat's own repeat group, so ``biological_repeat`` without a valid ``repeat_group`` is
-    refused here as the analyses would refuse it, before anything is computed. A
-    ``repeat_group`` holding lists or other values that are not labels is refused too (the
-    other identity columns are checked by the validator's rules)."""
+    refused here as the analyses would refuse it, before anything is computed. The tables are
+    paired as ``given`` (a lean observation table's identity attached by the pairing itself),
+    by the one routine, with no rule of this check's own (a ``repeat_group`` that is not a
+    label: ``repeat_group_invalid``). Paired, the control is looked for in every repeat
+    group (``_check_control_repeats``)."""
+    objects, fovs = given
     table = objects if fovs is None else fovs
-    for name, held in (("FOV", table), ("observation", objects)):
-        if REPEAT_GROUP_COLUMN in held.columns:
-            bad = unhashable_values(held[REPEAT_GROUP_COLUMN])
-            if bad.any():
-                c.error(
-                    f"'{REPEAT_GROUP_COLUMN}' holds values that are not labels.",
-                    f"the {name} table, {count(int(bad.sum()), 'row')}.",
-                    f"Give each field one '{REPEAT_GROUP_COLUMN}' label (text or a number), "
-                    "not a list.",
-                )
-                return
     try:
-        paired_tables(objects, table, names=declared_conditions(control, CONDITION_COLUMN))
+        paired = paired_tables(
+            objects, table, names=declared_conditions(control, CONDITION_COLUMN), field=columns
+        )
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check
         c.error(
             f"The biological repeats cannot be paired to their control ({refused.code}).",
             f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table.",
             f"{str(refused)[:1].upper()}{str(refused)[1:]}.",
         )
+        return
+    _check_control_repeats(c, paired[1], control, paired[3])
 
 
 def _found(c: Collector) -> DataCheck:

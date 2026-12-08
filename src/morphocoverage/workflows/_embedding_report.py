@@ -44,6 +44,7 @@ from ._feature_space import (
     table_lines,
 )
 from ._one_per_field import one_per_field, one_per_field_reasons
+from ._pairing import Paired, said_alone
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
@@ -135,9 +136,11 @@ def embedding_report(
     data_check: Any,
     tables: FeatureTables | None,
     integrity: bool,
+    paired: Paired | None = None,
 ) -> Report:
     """The report of an embedding-only Setup (see the module); ``objects`` already holds the
-    tables' columns (``_feature_space.attached``)."""
+    tables' columns (``_feature_space.attached``). ``paired`` is the pairing the tables were
+    read through: recorded as the report with features records it (``_pairing.said_alone``)."""
     if not setup.feature_tables:
         raise ValueError(
             "a Setup without a readout reads the other feature tables alone: pass them, "
@@ -190,11 +193,12 @@ def embedding_report(
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     reasons.update({k: v for k, v in side.items() if k not in reasons})
+    declared, settings = said_alone(paired, setup, reasons, results)
     document = with_reasons(assemble(results, setup, per_field), reasons)
     unlabelled = unlabelled_note(objects, setup)
     if unlabelled:
         document = replace(document, notes=(*document.notes, unlabelled))
-    return Report(results, document, setup, reasons, {})
+    return Report(results, document, declared, reasons, settings)
 
 
 def embedding_plan(
