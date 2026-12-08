@@ -205,10 +205,11 @@ class _Lines:
         return line
 
 
-def _blank(lines: Sequence[str]) -> bool:
+def _blank(lines: Sequence[str], sep: str) -> bool:
     """Whether a record is one physical line of nothing, or spaces and tabs only, unquoted:
-    the line pandas skips."""
-    return len(lines) == 1 and not lines[0].strip(" \t\r\n")
+    the line pandas skips. The delimiter is never blank: a TSV line of tabs is a row of empty
+    fields, as pandas reads it."""
+    return len(lines) == 1 and not lines[0].strip(" \t\r\n".replace(sep, ""))
 
 
 def _widths_checked(
@@ -230,7 +231,7 @@ def _widths_checked(
             fields = next(rows, None)
             if fields is None:
                 break
-            if _blank(lines.lines):
+            if _blank(lines.lines, sep):
                 continue  # a blank line or one of spaces, skipped as pandas skips it
             if not header:
                 header = True  # the header, after any blank line pandas skips too

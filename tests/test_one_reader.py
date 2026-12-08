@@ -315,6 +315,16 @@ def test_a_line_of_spaces_is_skipped_as_pandas_skips_it() -> None:
     assert table["condition"].tolist() == before["condition"].tolist() == ["NA", "ctrl"]
 
 
+def test_a_tsv_row_of_empty_fields_is_a_row_as_pandas_reads_it() -> None:
+    """Regression (review of #684): a TSV line of tabs only was taken for a blank line and the
+    table refused; pandas reads it as a row of missing values, as a CSV line of commas."""
+    data = "condition\tx\tposition_id\n\t\t\nctrl\t1\tp1\n"
+    before = pd.read_csv(io.StringIO(data), sep="\t", dtype=str)
+    table = read_delimited(data.encode(), sep="\t", text=["condition", "position_id"], where="t")
+    assert len(table) == len(before) == 2
+    assert table["condition"].isna().tolist() == [True, False]
+
+
 def test_a_field_longer_than_the_csv_module_s_default_limit_is_read() -> None:
     """Regression: the width check's ``csv`` reader refused a field over 131072 characters
     (``field larger than field limit``); pandas read it."""

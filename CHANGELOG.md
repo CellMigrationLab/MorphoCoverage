@@ -324,21 +324,6 @@ Targets v0.3.0.
 
 ### Fixed
 
-- **The entry routes' reader and the live and guided routes keep absent apart from empty**
-  (ChatGPT review bu, B1-B3, B5). The one reader of a CSV or TSV (`_table_read.read_delimited`)
-  now tells a quoted record from a blank line: a quoted `" "` or `""` alone on a line of a
-  wider table is a row too short, refused (pandas read it as a row it padded with missing
-  cells; in a one-column table it is a row, as pandas reads it); a NUL byte is refused (pandas
-  cut a field at it, so `A\0B` and `A` were one group); and the rows the width check reads
-  must be the rows pandas reads, the identity columns' text cell for cell, else the table is
-  refused. A live object file that leaves a metadata column empty in some rows is refused,
-  naming the column (before, `astype(str)` made the empty cell the name "nan", which matched a
-  manifest field named "nan"). A live object file must be a regular file before a size of zero
-  counts as a field without objects (`_entry_record.regular_file`, the check `snapshot` uses):
-  a named pipe is refused, never an empty acquired field. `guide` passes
-  `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
-  report says its fields without observations are unknown (`pd.NA`), never 0 (T5). No
-  analysis value of a table read before changes.
 - **The blockers of ChatGPT review bv of the unresolved status** (owner decisions 47 and 66).
   B1: the shared family (`workflows._families`) now replaces the contrast's unresolved flag for
   the version it shares in both directions, so a finite p and q never sit beside
@@ -399,6 +384,22 @@ Targets v0.3.0.
   normalised to the declared control, which paired the repeats and raised `PairingRefused`
   (`repeat_group_absent`) with three or more features; the guided session's page too. The maps
   now read the Setup through `paired_inputs`, as the feature figures do.
+
+- **The entry routes' reader and the live and guided routes keep absent apart from empty**
+  (ChatGPT review bu, B1-B3, B5). The one reader of a CSV or TSV (`_table_read.read_delimited`)
+  now tells a quoted record from a blank line: a quoted `" "` or `""` alone on a line of a
+  wider table is a row too short, refused (pandas read it as a row it padded with missing
+  cells; in a one-column table it is a row, as pandas reads it); a NUL byte is refused (pandas
+  cut a field at it, so `A\0B` and `A` were one group); and the rows the width check reads
+  must be the rows pandas reads, the identity columns' text cell for cell, else the table is
+  refused. A live object file that leaves a metadata column empty in some rows is refused,
+  naming the column (before, `astype(str)` made the empty cell the name "nan" under pandas 2,
+  which matched a manifest field named "nan"; pandas 3 kept it missing). A live object file must be a regular file before a size of zero
+  counts as a field without objects (`_entry_record.regular_file`, the check `snapshot` uses):
+  a named pipe is refused, never an empty acquired field. `guide` passes
+  `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
+  report says its fields without observations are unknown (`pd.NA`), never 0 (T5). No
+  analysis value of a table read before changes.
 
 - **The randomization tests no longer read a cancelled spread as a perfect separation**
   (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
