@@ -2,19 +2,19 @@
  "what": "tools/compare_statistics_0_2_0.py: every selected output leaf (booleans and status strings included) that differs between two clean worktrees; not every number every public route produces",
  "base": {
   "record": "statistics_0_2_0_base.json",
-  "sha256": "fa8e6fbf7c35d851a8a66ede00564cfaa75df24533c875186fc8cb2672c5d170",
+  "sha256": "3d8413cd2fc835a87a3849ce5606ccec67ba0bf2661149a5a9b444a4d1802cc2",
   "commit": "3173588468f90c3d8289a7e0a57c140d7d8e817a",
   "src_tree": "28d1d945d89c6836d0de84f7fb298c613d6613f0",
-  "module": "/tmp/claude-0/s/475211886981/scratchpad/cov-020/src/morphocoverage",
-  "python": "3.11.18"
+  "module": "/tmp/claude-0/s/742107959385/scratchpad/v020/src/morphocoverage",
+  "python": "3.13.18"
  },
  "head": {
   "record": "statistics_0_2_0_head.json",
-  "sha256": "657cb9313cd915beff75d2d46f1e4fd58034b802dd1d16030048d7abcb5444f6",
-  "commit": "a9fabb8aff980601175ca3a24a51da9d3b0ef54f",
-  "src_tree": "a7c7e6bdc00c8f78cc1d54a72fcfff26c90b0048",
-  "module": "/tmp/claude-0/s/475211886981/scratchpad/cov-head/src/morphocoverage",
-  "python": "3.11.18"
+  "sha256": "1aad3613a3eb22ed2ad21d26f98eb6c292d7451eb4f5b1b0c7c1accbd01b476d",
+  "commit": "00852198aad571a47d9833f2a57705a221ef54f1",
+  "src_tree": "ae2f4fbd706bdedd8bfda86319dfb13852baa89d",
+  "module": "/tmp/claude-0/s/742107959385/scratchpad/head/src/morphocoverage",
+  "python": "3.13.18"
  },
  "reasons": {
   "file": "statistics_0_2_0_reasons.json",
@@ -22,7 +22,7 @@
  },
  "exact": {
   "file": "statistics_0_2_0_exact.json",
-  "sha256": "0c8e3dabbb94057de98feaf04ba4e400789e036f6be631f6e44f43a8462e6f2f",
+  "sha256": "8daa8e350a3739659591ad69edff6b049a88a257dffdd2ae6bb0b49572ed7b88",
   "base": {
    "rows": 94,
    "agree": 174,

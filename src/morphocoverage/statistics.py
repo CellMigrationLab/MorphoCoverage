@@ -16,7 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import scaled_by_power_of_two
+from ._binary_scale import scaled_by_power_of_two, stable_mean
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -39,10 +39,10 @@ ALPHA = 0.05
 
 
 def _scale(values: np.ndarray) -> float:
-    """The mean absolute value, the scale against which rounding noise is judged."""
+    """The mean absolute value, the scale rounding noise is judged against (review bv, B2)."""
     finite = np.asarray(values, dtype=float)
     finite = finite[np.isfinite(finite)]
-    return float(np.mean(np.abs(finite))) if len(finite) else 0.0
+    return stable_mean(np.abs(finite)) if len(finite) else 0.0
 
 
 def mean_is_zero_at(mean: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
@@ -97,7 +97,7 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
 
     ``(mean(first) - mean(second)) / sqrt(pooled variance)``; NaN when a side
     has fewer than two values or the pooled variance is zero (up to rounding:
-    a constant feature is not given a d from its rounding noise).
+    a constant feature is not given a d from its rounding noise); see ``_binary_scale``.
     """
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:

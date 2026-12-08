@@ -66,15 +66,23 @@ def refined(
     numerically unresolved has a NaN p, and its flag in ``unresolved`` (a boolean array, when
     given: a writable boolean ``numpy`` array, one flag a test, refused otherwise) is set in
     place, so the caller keeps it in its family as p = 1 (review of #681). Such a test has
-    no shuffles behind its p (NaN), as one unresolved at the first count."""
-    if unresolved is not None and not (
-        isinstance(unresolved, np.ndarray)
-        and unresolved.dtype == bool
-        and unresolved.shape == (len(p_values),)
-        and unresolved.flags.writeable
-    ):
-        raise ValueError("refined's unresolved is a writable boolean array, one flag a test")
+    no shuffles behind its p (NaN), as one unresolved at the first count.
+
+    The flags must be consistent with the p-values (ChatGPT review bv, B1): one element per
+    test, none sharing memory with another (a zero-stride view, whose one flag would mark
+    every test, is refused), and no flagged test with a finite p (``ValueError``: such a
+    test is neither rerun nor passed as resolved). Without the array, a rerun that leaves a
+    test unresolved raises ``ValueError`` rather than return a NaN p that reads as no test."""
+    if unresolved is not None and not _flag_array(unresolved, len(p_values)):
+        raise ValueError(
+            "refined's unresolved is a writable boolean array, one flag a test, its elements "
+            "not sharing memory"
+        )
     flags = np.zeros(len(p_values), dtype=bool) if unresolved is None else unresolved
+    if np.isfinite(p_values.to_numpy(dtype=float)[flags]).any():
+        raise ValueError(
+            "a test flagged unresolved has a finite p: an unresolved test has no p (refined)"
+        )
     members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
     sizes = family_sizes(members, family)
     values = p_values.to_numpy(dtype=float).copy()
@@ -94,9 +102,25 @@ def refined(
             # No p at the larger count: no shuffles behind it (as unresolved at the first
             # count), and the test keeps its family place.
             counts[position] = np.nan
-            if unresolved is not None:
-                unresolved[position] = True
+            if unresolved is None:
+                raise ValueError(
+                    "a rerun left a test numerically unresolved: pass refined an unresolved "
+                    "array to keep its status"
+                )
+            unresolved[position] = True
     return values, counts
+
+
+def _flag_array(flags: object, size: int) -> bool:
+    """Whether ``flags`` is a writable one-dimensional boolean array of ``size`` flags whose
+    elements do not overlap (a stride of at least one element; ChatGPT review bv, B1)."""
+    return (
+        isinstance(flags, np.ndarray)
+        and flags.dtype == bool
+        and flags.shape == (size,)
+        and flags.flags.writeable
+        and (size <= 1 or abs(flags.strides[0]) >= flags.itemsize)
+    )
 
 
 __all__ = ["Pair", "Retest", "permutations_for", "refined"]

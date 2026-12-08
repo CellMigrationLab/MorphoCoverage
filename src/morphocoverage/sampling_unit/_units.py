@@ -49,7 +49,8 @@ from .._seeds import group_key
 from .._wording import column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
-from ..statistics import cohen_d, mean_is_zero, scaled_by_power_of_two
+from ..statistics import cohen_d, mean_is_zero
+from ._field_means import _scaled_sides, field_means
 from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
     _direct_parts,
     _direct_separations,
@@ -246,11 +247,6 @@ def unit_means(units: list[list[np.ndarray]]) -> np.ndarray:
     return np.array([p.mean() for p in pooled])
 
 
-def field_means(units: list[list[np.ndarray]]) -> np.ndarray:
-    """One mean per field with observations, over every unit."""
-    return np.array([f.mean() for u in units for f in u if len(f)])
-
-
 def separation_d(first: np.ndarray, second: np.ndarray) -> float:
     """Cohen's d, with a perfect separation as an infinite d instead of undefined.
 
@@ -419,7 +415,10 @@ def permutation_p(
     (``_centre``), so a large constant offset on a feature does not round them, while zero
     spread is judged on the field means as given (``separation_d``'s rule); every value is
     first multiplied by one power of two, which changes none of these results and keeps the
-    sums of squares from overflowing or underflowing (``statistics.scaled_by_power_of_two``).
+    sums of squares from overflowing or underflowing (``statistics.scaled_by_power_of_two``);
+    values spanning more than that can scale exactly are first averaged per field in exact
+    arithmetic, and field means that still cannot be scaled exactly give NaN (unresolved;
+    ``_scaled_sides``, ChatGPT review bv, B2).
     The observed |d| is the observed assignment's, computed directly (two passes); ties are
     judged within ``_null_counts.count_extreme``'s allowance in d units. Each assignment is
     scored by the fast sums (``_fast_parts``) where their error bound certifies its decision,
@@ -440,7 +439,9 @@ def permutation_p(
     (``smallest_p``). Values must be finite (``ValueError`` otherwise; missing values are
     dropped before the test).
     """
-    t_units, c_units = _scaled_sides(t_units, c_units)
+    t_units, c_units, exact = _scaled_sides(t_units, c_units)
+    if not exact:
+        return np.nan  # the field means span more than float64 can scale exactly
     canonical = separation_d(field_means(t_units), field_means(c_units))
     if np.isnan(canonical):
         return 1.0  # the observed sides do not separate at all (a flat feature)
@@ -464,39 +465,6 @@ def permutation_p(
         extreme += count_extreme(null, observed)
     p = extreme / total if draws is None else monte_carlo_p(extreme, n_permutations)
     return max(p, floor)
-
-
-def _scaled_sides(
-    t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]
-) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]]]:
-    """Both sides multiplied by one common power of two (``statistics.scaled_by_power_of_two``):
-    exact, so every d and rule is unchanged, and no field mean or sum of squares overflows or
-    underflows."""
-    values = np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
-    if not np.isfinite(np.asarray(values, dtype=float)).all():
-        raise ValueError("the field-level test needs finite values; drop missing values first")
-    (scaled_values,) = scaled_by_power_of_two(values)
-    return (
-        _scaled(t_units, scaled_values[: _size(t_units)]),
-        _scaled(c_units, scaled_values[_size(t_units) :]),
-    )
-
-
-def _size(units: list[list[np.ndarray]]) -> int:
-    """The values ``units`` hold."""
-    return sum(len(f) for u in units for f in u)
-
-
-def _scaled(units: list[list[np.ndarray]], scaled: np.ndarray) -> list[list[np.ndarray]]:
-    """``units`` with the values of ``scaled`` (their concatenation, scaled), in order."""
-    out, start = [], 0
-    for unit in units:
-        fields = []
-        for field in unit:
-            fields.append(scaled[start : start + len(field)])
-            start += len(field)
-        out.append(fields)
-    return out
 
 
 def relabellings(
@@ -534,12 +502,14 @@ def randomization_test(
     by_unit = min(n_technical) >= 2
     # The field means of the values scaled as permutation_p scales them: the same d, with no
     # mean overflowing to a false perfect separation near the float64 limit (review of #681).
-    t_means, c_means = (field_means(side) for side in _scaled_sides(t_units, c_units))
+    t_scaled, c_scaled, exact = _scaled_sides(t_units, c_units)
+    t_means, c_means = field_means(t_scaled), field_means(c_scaled)
     row: dict[str, Any] = {
         "technical": n_technical[0],
         "control_technical": n_technical[1],
         # The measure feature_ranking scores: a perfect separation is an infinite d.
-        "d_fields": separation_d(t_means, c_means),
+        # No d from field means a power of two cannot scale exactly (review bv, B2).
+        "d_fields": separation_d(t_means, c_means) if exact else np.nan,
         "permutation_unit": unit if by_unit else FIELD,
         "distinct_assignments": comb(sum(n_technical), n_technical[0]) if by_unit else np.nan,
         "p_value": np.nan,
@@ -551,7 +521,7 @@ def randomization_test(
     if reason is not None:
         row["status"] = reason
         return row
-    if np.isnan(row["d_fields"]):
+    if exact and np.isnan(row["d_fields"]):
         # Every field mean equal on both sides (up to rounding): nothing to test.
         row["status"] = "the field means do not vary, so there is nothing to test"
         return row
@@ -559,6 +529,9 @@ def randomization_test(
     row["p_floor"] = smallest_p(*shuffled)
     if reach is not None and row["p_floor"] > reach:
         row["status"] = UNREACHABLE
+        return row
+    if not exact:
+        row["status"] = UNRESOLVED  # no d and no p, never "no variation" (review bv, B2)
         return row
     row["p_exact"] = is_exact(relabellings(t_units, c_units, by_unit), n_permutations)
     row["p_value"] = permutation_p(t_units, c_units, by_unit, n_permutations, rng)
