@@ -228,9 +228,11 @@ Targets v0.3.0.
   the table entry with no control, `check` said ok and `run` crashed (Spec ADR 0007 T13). The
   unpaired fallback of the workflows now names the conditions by their ID in every table,
   feature tables included (`_repeat_groups.paired_tables(..., repeats=False)`: the same
-  checks without the repeat groups), refuses a control named by its folder label, and the report names each folder
-  beside its ID. With a control the entry still refuses such tables (decision 59). No value
-  changes.
+  checks without the repeat groups), refuses a control named by its folder label, and the
+  report names each folder beside its ID. With a control the entry still refuses such tables
+  (decision 59). No value changes. Changed behaviour: on unpaired tables, a selected
+  condition (control, experiment key or target) that the tables do not hold is now refused
+  (`condition_not_found`), as the paired path already did since #628; it used to be ignored.
 
 - **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
   T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair
