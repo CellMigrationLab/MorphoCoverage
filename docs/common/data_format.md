@@ -67,6 +67,20 @@ being absent; a partly empty one, or an empty `condition` or
 `biological_repeat` value, is refused, since the observation's group would
 be unknown.
 
+A table with no `condition` column, or no `biological_repeat` column, in
+either table is read the same way (owner decision 82, as
+morphobricks-preprocessing reads a missing folder level). The data check
+(`check_tables`, `check_table`, `morphocoverage check`, the scan and the
+guided session) first asks, as a warning: name the column that holds the
+level (on a feature table, `[table.columns] condition = "<column>"` or
+`biological_repeat = "<column>"`; in Python, rename it), or accept one
+level. Otherwise `report` and `html_report` read every row as one condition,
+or one biological repeat (its `repeat_group` too), `single`, and say so in
+the report's settings and the page's data card ("No condition column: every
+row is one condition, 'single'."). One condition leaves nothing to compare;
+one repeat leaves the paired t test across repeats without replicates, so it
+is skipped with its reason; everything else runs.
+
 ## The former name `repeat`
 
 MorphoBricks named the biological repeat `repeat` before it became

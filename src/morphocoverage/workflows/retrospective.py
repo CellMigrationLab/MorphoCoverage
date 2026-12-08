@@ -47,6 +47,7 @@ import pandas as pd
 
 from .._checks import is_share
 from .._integrity_tables import integrity_by_table
+from .._single_levels import single_levels
 from ..feature_tables import any_explainable
 from ..retrospective import (
     MicroscopistReport,
@@ -178,12 +179,12 @@ def report(
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
+    objects, fovs, single = single_levels(objects, fovs)  # a missing level is single (82)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
-    # One observation per field (one cell per image): the field questions run on the rows as
-    # fields, new judged across fields; only the ideas within a field are said not to apply
-    # (owner, 2026-10-06, plan v2).
+    # One observation per field: the field questions run on the rows as fields, new judged
+    # across fields; only the ideas within a field are said not to apply (2026-10-06, plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
@@ -201,8 +202,7 @@ def report(
         results["label_control"] = label_control(objects, fovs, setup)
     # "New" is judged on the declared features alone, whatever the tables (owner, 2026-10-06).
     space = novelty_space(setup)
-    # Setup guarantees features and novelty with it; judged only where novelty is.
-    if setup.positive is not None and setup.novelty is not None:
+    if setup.positive is not None and setup.novelty is not None:  # judged where novelty is
         results["controls"] = positive_control(novel, fovs, setup, space)
     if integrity:  # on each feature table apart, the union said (owner, 2026-10-06)
         tables_read = copy_tables(setup)
@@ -220,6 +220,7 @@ def report(
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
         "fovs_from_observations": bool(fovs_from_observations),
+        **single,
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)

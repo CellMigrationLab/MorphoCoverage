@@ -264,6 +264,7 @@ src/morphocoverage/
     _fitted.py             # private: every summary fitted to 100 columns, a long line wrapped with its continuation lines
     _caveats.py            # private: the two kinds of caveat (cautions about these data, standing assumptions) and how a section states them
     _repeat_alias.py       # private: `refuse_repeat_alias`, the refusal of the former column name `repeat`, naming `biological_repeat`
+    _single_levels.py      # private: a missing `condition` or `biological_repeat` column read as one level, `single` (decision 82): the check asks, `report` and `html_report` read it
     _condition_ids.py      # private: conditions named by their `condition_id` (`checked_condition_ids`), a folder label refused with its ID, a name matching no condition refused (#628); `PairingRefused`
     settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration] (off by default); every section is the entry's
     _brick_settings.py     # private, vendored byte for byte from MorphoBricks-Spec tools/brick_settings.py (ADR 0011), pinned by `_brick_settings.PIN`; never edited

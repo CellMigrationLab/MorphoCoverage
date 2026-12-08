@@ -45,6 +45,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._single_levels import with_single_levels
 from .._style import Status
 from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES
@@ -255,6 +256,9 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     )
     rows = check_rows(short, _TERMS.annotate, fields_named)
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
+    # A missing condition or repeat column read as one level, single (decision 82).
+    single = (result.settings or {}).get("single_levels")
+    note += f'<p class="note">{html.escape(single)}</p>' if single else ""
     pairing = (result.settings or {}).get("repeat_pairing")
     note += f'<p class="note">{html.escape(pairing)}</p>' if pairing else ""
     # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
@@ -379,6 +383,8 @@ def html_report(
     # The figures are drawn from these tables, the answers were computed from the report's.
     verify_source(result.source, objects, fovs)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
+    # The tables as the report read them: a missing condition or repeat is single (82).
+    objects, fovs = with_single_levels(objects, fovs)
     folder = Path(folder)
     units, one = _use_words(result)
     figures = folder / "figures"
