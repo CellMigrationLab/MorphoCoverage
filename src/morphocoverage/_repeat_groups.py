@@ -141,6 +141,7 @@ def paired_tables(
     others: Sequence[pd.DataFrame] = (),
     names: Iterable[Any] = (),
     selected: Iterable[Any] = (),
+    repeats: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame], Pairing]:
     """The tables with each folder label replaced by its repeat group and each condition
     folder by its ``condition_id``, and the pairing.
@@ -153,9 +154,11 @@ def paired_tables(
     each select one (a positive control, an experiment mapping's keys): one that matches no
     condition is refused (``NOT_FOUND``) after the folder labels. ``others`` (feature tables
     holding the FOV key) are relabelled the same way. When every label is its ID the tables
-    are returned as given (not copied).
+    are returned as given (not copied). ``repeats=False`` leaves the repeats as given and names
+    the conditions alone, with the same checks, for tables whose repeats cannot be paired
+    (``paired_inputs``), so the analyses name the conditions as the overview does (#628).
     """
-    groups = _checked_groups(objects, fovs, condition_col)
+    groups = _checked_groups(objects, fovs, condition_col) if repeats else {}
     ids = checked_condition_ids(objects, fovs, condition_col)
     selected = list(selected)
     refuse_folder_names([*names, *selected], ids)

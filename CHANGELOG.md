@@ -339,6 +339,20 @@ Targets v0.3.0.
   `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
   report says its fields without observations are unknown (`pd.NA`), never 0 (T5). No
   analysis value of a table read before changes.
+- **Conditions are named by their ID when the repeats are not paired** (owner decision 60, a
+  v0.3.0 blocker, present since v0.2.0). On tables with `condition_id` but no (or an
+  ambiguous) `repeat_group`, library `report()` raised `ValueError` ("results from different
+  acquisitions cannot be assembled"), with or without a control: the workflows fell back to the
+  tables as given, so the analyses read the folder labels while the overview read the IDs. From
+  the table entry with no control, `check` said ok and `run` crashed (Spec ADR 0007 T13). The
+  unpaired fallback of the workflows now names the conditions by their ID in every table,
+  feature tables included (`_repeat_groups.paired_tables(..., repeats=False)`: the same
+  checks without the repeat groups), refuses a control named by its folder label, and the
+  report names each folder beside its ID. With a control the entry still refuses such tables
+  (decision 59). No value changes. Changed behaviour: on unpaired tables, a selected
+  condition (control, experiment key or target) that the tables do not hold is now refused
+  (`condition_not_found`), as the paired path already did since #628; it used to be ignored.
+
 - **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
   T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair
   them (`_repeat_groups.paired_tables`) and reports a `PairingRefused` as an error with its code
