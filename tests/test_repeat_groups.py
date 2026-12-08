@@ -491,3 +491,24 @@ def test_a_setup_naming_the_control_by_its_folder_is_refused_by_the_report():
     result = report(_with_ids(objects), _with_ids(fovs), _setup(control={"condition": "ctrl"}))
     assert set(result.results["contrast"].table["control_condition"]) == {"ctrl"}
     assert "ctrl (folder CTRL)" in result.settings["repeat_pairing"]
+
+
+@pytest.mark.parametrize("control", [None, {"condition": "ctrl"}], ids=["no_control", "control"])
+def test_unpaired_repeats_still_name_the_conditions_by_their_id(control):
+    """With condition_id but no repeat_group, report() raised "results from different
+    acquisitions cannot be assembled": the analyses read the folder labels while the overview
+    read the IDs (decision 60). Unpaired, every analysis now names the conditions by their ID."""
+    objects, fovs = _tables({})
+    objects, fovs = _with_ids(objects), _with_ids(fovs).drop(columns="repeat_group")
+    setup = _setup(control=control) if control else Setup(readout="x", features=("x", "y"))
+    result = report(objects, fovs, setup)
+    assert set(result.results["variability"].groups["condition"]) == {"ctrl", "drug_a"}
+    assert "ctrl (folder CTRL); drug_a (folder DrugA)" in result.settings["repeat_pairing"]
+    assert ("cannot be paired" in result.summary(detail="full")) is bool(control)
+
+
+def test_unpaired_repeats_still_refuse_a_control_named_by_its_folder():
+    objects, fovs = _tables({})
+    objects, fovs = _with_ids(objects), _with_ids(fovs).drop(columns="repeat_group")
+    with pytest.raises(rg.PairingRefused, match="declare it as 'ctrl'"):
+        report(objects, fovs, _setup())

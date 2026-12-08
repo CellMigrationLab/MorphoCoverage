@@ -17,7 +17,7 @@ CANCELLATION = 2.0**20
 def field_mean(values: np.ndarray) -> float:
     """The mean of one field's values: ``values.mean()``, unless they cancel (a condition
     number ``sum |x| / |sum x|`` above ``CANCELLATION``, or a sum of 0 from values that are
-    not), then in exact rational arithmetic, rounded once (``statistics.exact_mean``): the
+    not), then in exact rational arithmetic, rounded once (``_binary_scale.exact_mean``): the
     mean of ``-1e20, 3, 1e20`` is 1, not 0 (ChatGPT review bv, B2)."""
     mean = values.mean()
     if not len(values) or not np.isfinite(mean):
@@ -41,7 +41,7 @@ _SMALL_MEANS = 2.0**-400
 def _scaled_sides(
     t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]
 ) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]], bool]:
-    """Both sides multiplied by one common power of two (``statistics.scaled_exactly``):
+    """Both sides multiplied by one common power of two (``_binary_scale.scaled_exactly``):
     exact, so every d and rule is unchanged, and no field mean or sum of squares overflows or
     underflows; and whether the field means are exact.
 

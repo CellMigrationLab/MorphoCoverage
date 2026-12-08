@@ -120,7 +120,7 @@ def cell_test(
     labelling's kind of result (finite or a perfect separation) is not certain within its
     error bound or disagrees with ``cohen_d`` (``_null_counts.resolves``), or when a shuffle
     stays undecided directly. Values the power of two cannot scale exactly (``2**1020``
-    beside ``2**-1020``: ``statistics.scaled_exactly``) lose at most ``2**-1021`` of the
+    beside ``2**-1020``: ``_binary_scale.scaled_exactly``) lose at most ``2**-1021`` of the
     largest value each, far below the zero-spread and zero-mean thresholds (relative to the
     mean absolute value), the error bounds' rounding of every value and the tie allowance,
     so the p is the allowance's p (ChatGPT review bv, B2; the field-level test, whose field

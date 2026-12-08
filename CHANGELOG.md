@@ -330,16 +330,16 @@ Targets v0.3.0.
   `unresolved=['p_cells']`; `contrast_cells.refined` refuses a flag array whose elements share
   memory (a zero-stride view) and a flagged test with a finite p, and raises when a rerun leaves a
   test unresolved and no flag array was given (before, its NaN p read as no test). B2: one power of
-  two is exact only within the range of float64 (`statistics.scaled_exactly` says when it is not);
+  two is exact only within the range of float64 (`_binary_scale.scaled_exactly` says when it is not);
   the field-level test reads its values only through field means, so a field whose values cancel
   (`sum |x| / |sum x|` above 2**20) has its mean taken in exact rational arithmetic
-  (`statistics.exact_mean`), and fields that span more than a scale can hold, or whose means
+  (`_binary_scale.exact_mean`), and fields that span more than a scale can hold, or whose means
   would underflow beside their values, are replaced by their exact means before scaling: twelve
   fields `[2**1020, -2**1020, 3k 2**-1020]` (or `[1e20, -1e20, 3k]`), six a side, gave "the field
   means do not vary" where the exact p is 2/924, and now give 2/924; field means even a scale of
   their own cannot hold exactly give the unresolved status, never "no variation". The cell-level
   test and `cohen_d` are unchanged: a value the scale loses is at most 2**-1021 of the largest,
-  below their relative thresholds and the tie allowance. A control mean is `statistics.stable_mean`
+  below their relative thresholds and the tie allowance. A control mean is `_binary_scale.stable_mean`
   (`np.mean` when finite, else exact): two control values of 1e308 normalise (before, refused as
   an undefined mean) in `contrast_cells.normalised` and in `normalize.control_means`, and
   `contrast_cells.normalisation_refusal` gives the reason a normalisation is refused (a control
@@ -352,6 +352,20 @@ Targets v0.3.0.
   resolved status with its adjusted p and gate), checks the type of each leaf it reads, and
   refuses an enumerated `condition_contrast` row the reference lacks, as it did for
   `feature_ranking`.
+
+- **Conditions are named by their ID when the repeats are not paired** (owner decision 60, a
+  v0.3.0 blocker, present since v0.2.0). On tables with `condition_id` but no (or an
+  ambiguous) `repeat_group`, library `report()` raised `ValueError` ("results from different
+  acquisitions cannot be assembled"), with or without a control: the workflows fell back to the
+  tables as given, so the analyses read the folder labels while the overview read the IDs. From
+  the table entry with no control, `check` said ok and `run` crashed (Spec ADR 0007 T13). The
+  unpaired fallback of the workflows now names the conditions by their ID in every table,
+  feature tables included (`_repeat_groups.paired_tables(..., repeats=False)`: the same
+  checks without the repeat groups), refuses a control named by its folder label, and the
+  report names each folder beside its ID. With a control the entry still refuses such tables
+  (decision 59). No value changes. Changed behaviour: on unpaired tables, a selected
+  condition (control, experiment key or target) that the tables do not hold is now refused
+  (`condition_not_found`), as the paired path already did since #628; it used to be ignored.
 
 - **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
   T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair

@@ -239,7 +239,7 @@ def normalisation_refusal(
     are (``normalised``): a control mean ``normalize`` refuses (``control_mean_refusal``:
     undefined, zero up to rounding or negative; no fold change), or a quotient beyond
     float64 (values too far above their control's mean: 1e10 over 1e-300), which no test can
-    read. The control mean is ``statistics.stable_mean``: two control values of 1e308 have
+    read. The control mean is ``_binary_scale.stable_mean``: two control values of 1e308 have
     the mean 1e308, not an overflow (ChatGPT review bv, B2)."""
     means = {repeat: stable_mean(controls[repeat]) for repeat in values}
     for repeat in values:
