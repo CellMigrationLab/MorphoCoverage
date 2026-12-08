@@ -110,7 +110,7 @@ under each, with the same matrix under the plot.
 
 Up to 12 conditions, every condition, the control included, has a colour of its own (no
 grey, hard to see);
-past 12, the control and the conditions significant across repeats (else the
+past 12, the control and the conditions reproducible across repeats (else the
 cell-level screen's best-ranked candidates), at most 11, keep a colour and the
 others are grey, which the caption says, and "Find a condition" highlights any
 one (each part of a split feature figure colours its own conditions, the control

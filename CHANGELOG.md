@@ -137,7 +137,51 @@ Targets v0.3.0.
   the boundary at `RELATIVE_TOLERANCE` times the scale), and the |d| randomization engines'
   `sampling_unit._null_counts` calls them instead of keeping a copy of the rules.
 
+- **`feature_discovery.csv` gains the column `evidence_level`** (owner decision 69). The
+  last column of `feature_discovery(...).tests` (and of `feature_discovery.csv`, on every
+  route that writes it: the entry run, the library report's page): per feature and
+  condition, `reproducible` (the cell-level screen and the paired t-test on the repeat means
+  both give q ≤ 0.05, i.e. `confirmed`), `exploratory` (the screen only, i.e. `passes` and not
+  `confirmed`) or `not a candidate`. After it, `evidence_note`, short and machine-readable:
+  `t test not assessed: few_repeats` or `t test not assessed: no_variance` (an exploratory
+  test with no paired p), `t test not significant` (an exploratory test with one),
+  `near-identical repeats` (a reproducible test with `near_identical`, which keeps its label
+  but carries the warning), empty otherwise. The number of repeats is the existing column
+  `repeats`. Every existing column and value is unchanged; both are derived from `passes`,
+  `confirmed`, `p_paired`, `repeats` and `near_identical`.
+
 ### Changed
+
+- **The two levels of testing are named by their roles** (owner decisions 67, 69 and 71). The
+  words come from one place, `morphocoverage._statistics_roles`, shared by the report text, the
+  page, the CSV, the glossary and the notebook. No analysis value changes.
+  - The verdict "significant across repeats" is renamed "reproducible across repeats"
+    everywhere it is shown (the reading per condition, the discovery, the page's cards, plan
+    and next steps, the legends, the glossary entry "Candidate and reproducible across
+    repeats", the docs); "no feature can be called significant" reads "… reproducible". The
+    negative verdict "not significant across repeats" is unchanged.
+  - The pseudo-replication sentence says the excess false positives come from the variance
+    between repeats and between fields that the test leaves out; with fewer than 3 repeats
+    the page's screen line takes its role from `_statistics_roles.screen_role`.
+  - The paired t-test on the repeat means "assesses whether the difference is reproducible
+    across biological repeats" instead of "decides": the page's tests paragraph ("Paired t-test
+    on the biological repeat means: reproducibility"), the pairwise figure's panel C title and
+    reading, and the discovery's assumption ("only the paired t-test ... decides
+    significance" is gone).
+  - The cell-level screen is "exploratory" in the pairwise figure's panel B ("discovery"
+    before).
+  - The randomization tests within one repeat are labelled exploratory: "Within each repeat
+    (exploratory):", "Ranking within repeats (wells as the unit, exploratory)", and their
+    test sentence names the role.
+  - Pseudo-replication is explained once in the report (the discovery's assumption), on the
+    page (the tests paragraph), in the glossary (new entry "Pseudo-replication") and in
+    `docs/report/conditions.md`.
+  - The benchmark-pending note (`workflows._exploratory`, "not yet validated by the
+    benchmark") is separate from the screen's role label: the docs (`validation.md`) say the
+    role label is permanent and BENCH-3 never removes it.
+  - The README no longer says fields are shuffled without a `technical_repeat` column: they
+    are only with `Setup(fields_independent=True)`, as the code does.
+  - The notebook gains a markdown cell on the two levels and their roles.
 
 - **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
   (owner decision 59, 8 Dec: refuse up front rather than degrade).

@@ -8,7 +8,7 @@ per biological repeat on field-balanced subsamples, tested across the repeats (o
 fingerprint that reads no explainable feature (one declared on a DINO table) compares none,
 and the report says so once (``NOT_RUN``). A
 condition whose distribution differs is a difference, so it answers question 9 like a
-feature significant across repeats; one that moves the same way in every repeat without
+feature reproducible across repeats; one that moves the same way in every repeat without
 reaching q <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats
 it is "lower (higher) in both repeats", not tested; nothing significant is "not
 significant", never "no difference" (audit 10, owner, 2026-10-06).

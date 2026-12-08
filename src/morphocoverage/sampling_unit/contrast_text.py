@@ -32,6 +32,7 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
+from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
 from .._wording import column_word, count, listing, number, percent
 from ..metadata import REPEAT_COLUMN
@@ -357,7 +358,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         lines.append(table(rows, columns, indent=indent + 2))
         lines += reagents_parts(contrast, indent)[0] + cell_lines
         lines.append(
-            wrap(f"Within each repeat: {_head(contrast, short=True)}", indent, hang=indent + 2)
+            wrap(f"{WITHIN_REPEAT_HEAD}: {_head(contrast, short=True)}", indent, hang=indent + 2)
         )
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
@@ -375,7 +376,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         )
     elif across and len(rows) > SHORT_CONTRASTS:
         lines[-1] = wrap(
-            f"Within each repeat: {count(len(rows), 'contrast')}, one per condition and "
+            f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "
             "repeat, with Cohen's d on observations and on fields and the randomization test, "
             "are in the full report (report_full.txt).",
             indent,
@@ -427,7 +428,7 @@ def _tests_short(contrast: Any) -> str | None:
     n = int(family_rows(contrast.table, "p_value").sum())
     return (
         f"Randomization tests over {over}{fewest} ({exact}); p Bonferroni-corrected over "
-        f"{count(n, 'comparison')}."
+        f"{count(n, 'comparison')}; {WITHIN_REPEAT_ROLE}."
     )
 
 
@@ -510,7 +511,7 @@ def _full(contrast: Any) -> str:
         lines += [wrap(_repeat_head(contrast), 0, hang=2), table(rows, columns)]
         lines += reagents_parts(contrast, 0)[0]
         lines += cells_parts(contrast, 0, full=True)[0]
-        lines.append(wrap("Within each repeat:", 0, hang=2))
+        lines.append(wrap(f"{WITHIN_REPEAT_HEAD}:", 0, hang=2))
     else:
         lines += cells_parts(contrast, 0, full=True)[0]
     rows, columns = _contrast_rows(contrast, full=True)
@@ -521,6 +522,8 @@ def _full(contrast: Any) -> str:
         wrap(_test_sentence(contrast, row, n_contrasts), 2, hang=4)
         for row in tested.to_dict("records")
     ]
+    if len(tested):
+        lines.append(wrap(f"These tests within a repeat are {WITHIN_REPEAT_ROLE}.", 2, hang=4))
     if not contrast.effects.empty:
         words = observation_words(contrast.settings)[1]
         lines.append(

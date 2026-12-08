@@ -176,6 +176,35 @@ The sign-flip test is given where it can reach 0.05 once corrected (`_reach`). T
 | Cell-level randomization test | Do these wells differ? | the observation | 1 repeat |
 | Paired t on repeat averages | Does the effect repeat? | the biological repeat | 3 repeats |
 
+**Two roles (owner decisions 67 and 69).** The cell-level screen, and the randomization tests
+within one repeat (over wells, technical repeats or, with `Setup(fields_independent=True)`,
+whole fields), are **exploratory**: they treat cells or fields as replicates, so they respond
+with one or two biological repeats, but they give more false positives when the repeats
+differ. The paired t-test on the repeat averages **assesses whether the difference is
+reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
+
+**Pseudo-replication.** The cells of one field, and the fields of one well or repeat, share
+that repeat's culture, staining and imaging, so they are not independent biological
+replicates. A test that counts each cell or field as a replicate leaves out the variance
+between repeats and between fields, so when they differ it finds differences that do not
+repeat more often than its p says. This is why the screen is exploratory, whatever a benchmark
+later finds (the label is the test's role, not a pending validation; see
+[validation.md](../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
+also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
+so its tests account for the field (FOV): a test within a repeat shuffles whole wells or
+whole fields, never single cells, and the cell-level screen is read beside the field-level
+effect sizes and the repeat-level test.
+
+`feature_discovery.csv` labels each feature and condition in its column `evidence_level`:
+`reproducible` (the screen and the paired t-test both give q ≤ 0.05), `exploratory` (the
+screen only) or `not a candidate`. Beside it, `evidence_note` is short and
+machine-readable: `t test not assessed: few_repeats` (fewer than 3 repeats hold both sides) or
+`t test not assessed: no_variance` (the paired test has no variance to test with), `t test
+not significant`, or, for a reproducible test on 3 near-identical repeats, `near-identical
+repeats`; empty otherwise. The column `repeats` gives the number of repeats. The words come from one place
+(`morphocoverage._statistics_roles`), shared by the report, the page, the CSV and the
+notebook.
+
 **Balance check.** Before the cell-level test the report checks whether the
 repeats weigh the same. The data count as unbalanced when one repeat holds more
 than 25% more observations than another, on the condition's side or the
@@ -388,7 +417,7 @@ the paired test kept as the second gate):
   description says so; owner, 2026-10-06, after audit 8 found that choosing it per
   condition from its means let an offset of the feature change the power, from 36% to
   50% for the same effect), Benjamini-Hochberg over every feature and condition of a
-  sub-experiment with 3 or more repeats. A passing feature it also passes is *significant across
+  sub-experiment with 3 or more repeats. A passing feature it also passes is *reproducible across
   repeats*.
 
 The discovery gate inherits the cell-level test's assumption: with variation
@@ -435,7 +464,7 @@ across the repeats (Benjamini-Hochberg within each sub-experiment, a family of i
 condition that only moves its mean, or changes every value by one factor, shifts no
 quantile beyond it (audit 10, owner, 2026-10-06; before, the quantile shifts held the mean's
 and a pure shift read "differs beyond the mean"). A condition whose distribution differs
-answers the question like a feature significant across repeats; nothing significant reads
+answers the question like a feature reproducible across repeats; nothing significant reads
 "not significant", never "no difference"; the same direction in every repeat is a trend
 only from 6 repeats, and with 2 repeats "lower (higher) in both repeats", not tested (audit
 10, owner, 2026-10-06).
@@ -535,7 +564,7 @@ statistics below.
 The text reads, per table and comparison: "DINO (384 columns): - THBS5_SiCol6a1 vs
 THBS5_SiNC: shifted the same way in 4 of 5 repeats, p 0.03 (q 0.06) across repeats; the
 centres 0.41 within-group SDs apart." A shift
-significant across repeats is named in the answer's line, so "At a glance" mentions it,
+reproducible across repeats is named in the answer's line, so "At a glance" mentions it,
 and turns the marker to ✅. When none is, a comparison shifted the same way in every repeat
 is named as a trend from 6 repeats only (owner, 2026-10-06): with fewer, the projections are
 all positive without an effect too often (25% of null datasets with 3 repeats, 13-15% with
@@ -574,7 +603,8 @@ pilot with one or two repeats, only the cell-level test responds. Its label
 says how much a positive p can be trusted, and the plan says what the next
 repeat should change.
 
-The plan powers the test that decides: the paired t-test on each repeat's log ratio of
+The plan powers the test that assesses whether the difference is reproducible across
+biological repeats: the paired t-test on each repeat's log ratio of
 the condition's mean to the control's (the difference of the means where a mean is not
 positive), with the spread of those values between the repeats and their sampling error
 within one (a bootstrap of the fields as acquired, which also gives each repeat's
@@ -621,7 +651,7 @@ repeats divides by their own SD, so 3 repeats that agree almost exactly give a t
 whatever the variation between repeats usually is (a verdict on the lab's glioma tracks:
 log ratios 0.0018 apart in SD, against a median of 0.18 over its family, p 3e-5; at the
 family's typical SD, 0.10).
-A verdict significant across repeats on exactly 3 repeats whose log ratios' SD is under a
+A verdict reproducible across repeats on exactly 3 repeats whose log ratios' SD is under a
 fifth of the median over its sub-experiment's features and conditions (on log ratios only:
 differences carry their feature's units) is said to rest on near-identical repeats, ⚠️ in
 the ranked features' cautions ("Rests on 3 near-identical repeats: tortuosity for KD (SD
@@ -637,14 +667,14 @@ target (two siRNAs of one gene) are on the same side of the control in every rep
 
 ## On the page
 
-"Do the conditions differ?" opens with the features significant across repeats,
+"Do the conditions differ?" opens with the features reproducible across repeats,
 condition by condition, each with its direction, how many repeats agree, its q and
-its d. With fewer than 3 biological repeats nothing can be called significant
+its d. With fewer than 3 biological repeats nothing can be called reproducible
 (the paired test needs 3), and it says so: with 2 it gives the candidates of the
 exploratory cell-level screen that go the same way in both repeats, with 1 every
 candidate, said as exploratory. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also
-significant across repeats; hover a cell for its adjusted p-values), with the features
+reproducible across repeats; hover a cell for its adjusted p-values), with the features
 no condition makes a candidate named under it, then the best-ranked features (the
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well
@@ -653,8 +683,8 @@ owner 2026-10-05), what the points and bars show, the test and its correction fa
 the change, the mean per-repeat d, the adjusted p and p, every number the one the
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological
-repeat means (it decides), the cell-level screen (exploratory: it treats every cell as
-independent), and, when they are on the page, beyond the mean and the reagents; what
+repeat means (it assesses whether the difference is reproducible across biological
+repeats), the cell-level screen (exploratory: it treats every cell as independent), and, when they are on the page, beyond the mean and the reagents; what
 Cohen's d is in each table (per repeat or on the cells); and what p and the adjusted p
 are, with the family they allow for (the features and conditions, in each
 sub-experiment). Then one table per test as tabs, each with p and the adjusted p

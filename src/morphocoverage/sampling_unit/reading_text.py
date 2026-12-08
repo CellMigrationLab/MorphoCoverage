@@ -5,7 +5,7 @@ repeats, the cell-level test, raw and normalised, balanced when the repeats are 
 agreement of independent reagents); this module reads them together, condition by condition, so the
 reader does not have to. Each condition gets one verdict:
 
-- **significant across repeats**: the paired test across repeats gives q <= 0.05
+- **reproducible across repeats**: the paired test across repeats gives q <= 0.05
   (Benjamini-Hochberg within the condition's sub-experiment, ``_experiments``; on normalised values
   when they exist, else raw), with the condition on one side of the control in every repeat;
 - **same direction, not significant**: on one side of the control in every repeat, from
@@ -57,7 +57,7 @@ from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
-CONFIRMED = "significant across repeats"
+CONFIRMED = "reproducible across repeats"
 CONSISTENT = "same direction in every repeat, not significant"
 NOT_SIGNIFICANT = "not significant across repeats"
 NOT_TESTED = "not tested across repeats"
@@ -312,7 +312,7 @@ FEW_CONTROL_FIELDS = 3
 
 def _together(contrast: Any, discovery: Any) -> dict[Any, dict[str, list[str]]]:
     """Per control: the features (``""`` for the readout alone) on which two or more
-    conditions are significant across repeats the same way against it."""
+    conditions are reproducible across repeats the same way against it."""
     if discovery is not None and len(getattr(discovery, "tests", ())):
         tests = discovery.tests[discovery.tests["confirmed"].fillna(False).astype(bool)]
         up = tests["higher"] == tests["repeats"]
@@ -401,7 +401,7 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
             "way by chance too often (1 experiment in 4 with 3 repeats)"
         )
         head = (
-            f"Reading, condition by condition, against {control}. Significant across repeats: "
+            f"Reading, condition by condition, against {control}. Reproducible across repeats: "
             f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
             f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
             f"this is the result to report{few}. {trend}. Beside it, the {screen}"

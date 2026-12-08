@@ -48,13 +48,13 @@ def test_a_consistent_difference_passes_both_gates_and_noise_neither():
     text = " ".join(result.summary().split())
     assert "1 of 4 features is a candidate in the exploratory cell-level screen" in text
     assert (
-        "Significant across repeats (paired t-test on the repeat means, q ≤ 0.05): 1 feature "
+        "Reproducible across repeats (paired t-test on the repeat means, q ≤ 0.05): 1 feature "
         "(area, for drug ×1.096)." in text
     )
     assert "Not tested (1 feature, one value everywhere): flat." in text
     assert (
-        "only the paired t-test on the repeat means (3 or more repeats) decides significance"
-        in text
+        "The paired t-test on the repeat means (3 or more repeats) assesses whether the "
+        "difference is reproducible across biological repeats" in text
     )
 
 

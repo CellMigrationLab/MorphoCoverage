@@ -158,7 +158,7 @@ def paired_test_note(tests: pd.DataFrame) -> str | None:
 
 
 def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
-    """The tests significant across repeats (paired q at most ``alpha``) that rest on
+    """The tests reproducible across repeats (paired q at most ``alpha``) that rest on
     ``MIN_REPEATS`` near-identical repeats (``near_identical``)."""
     if "near_identical" not in tests or not len(tests):
         return tests.iloc[:0]

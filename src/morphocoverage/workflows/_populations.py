@@ -270,7 +270,7 @@ def _finding(result: PopulationsResult, name: str, units: str, trend: bool = Fal
     q 0.048)``, for its significant conditions; with ``trend``, those on one side of the
     control in every one of 6 or more repeats, ``higher in every repeat, not significant``;
     a group mostly of one condition, ``mostly a1, 94% of its cells: its shift, not a
-    subpopulation`` (owner, 2026-10-06, audit 10: never "significant across repeats")."""
+    subpopulation`` (owner, 2026-10-06, audit 10: never "reproducible across repeats")."""
     row = result.populations.table.set_index("population").loc[name]
     tests = _tests(result, name)
     tests = tests[trends(tests)] if trend else tests[tests["q_paired"] <= ALPHA]

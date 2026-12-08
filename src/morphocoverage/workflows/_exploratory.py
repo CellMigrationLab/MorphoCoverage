@@ -6,6 +6,12 @@ P5 of ``docs/common/validation.md``); the populations and their enrichment, beyo
 the covariance fingerprint, the rare target and novelty stay exploratory in the report, on
 the page and in the docs until their module validates them. Each section that answers with
 one of them says so once, in one sentence that points to the validation protocol.
+
+This note means "not yet benchmarked" (``_statistics_roles.NOT_YET_BENCHMARKED``) and goes
+once a module validates the analysis. It is not the role label of the multilevel tests (the
+cell-level screen and the tests within one repeat, ``_statistics_roles.EXPLORATORY_SCREEN``):
+those stay exploratory by design whatever the benchmark finds (owner decision 69), so they are
+never listed here and no benchmark result removes their label.
 """
 
 from __future__ import annotations
@@ -14,6 +20,7 @@ from dataclasses import replace
 from html import escape
 from typing import TYPE_CHECKING, Any
 
+from .._statistics_roles import NOT_YET_BENCHMARKED
 from .._style import wrap
 from .._wording import listing
 
@@ -28,8 +35,8 @@ def exploratory_line(names: list[str]) -> str:
     """``The covariance fingerprint and novelty are exploratory: not yet validated by the
     benchmark of docs/common/validation.md.``"""
     verb = "is" if len(names) == 1 else "are"
-    text = f"{listing(names, len(names))} {verb} exploratory: not yet validated by the "
-    return f"{text[:1].upper()}{text[1:]}benchmark of {VALIDATION}."
+    text = f"{listing(names, len(names))} {verb} exploratory: {NOT_YET_BENCHMARKED} of "
+    return f"{text[:1].upper()}{text[1:]}{VALIDATION}."
 
 
 def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[str]]:

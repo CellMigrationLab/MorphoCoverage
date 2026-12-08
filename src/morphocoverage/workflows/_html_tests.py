@@ -2,8 +2,10 @@
 after an audit found it hard to read): what each test is, first, then one table per test, built
 from the results rather than cut from the text report.
 
-- **The tests, in short**: each test in a paragraph (what it compares, on which unit, whether it
-  decides or finds candidates), Cohen's d in each table, p and the adjusted p.
+- **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
+  role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
+  across biological repeats, the screen is exploratory), what pseudo-replication is, Cohen's d
+  in each table, p and the adjusted p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
   per-repeat d, p and the adjusted p (Benjamini-Hochberg, one family, ``_families``), the
@@ -31,6 +33,12 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_lines
+from .._statistics_roles import (
+    EVIDENCE_NOTE,
+    EXPLORATORY_SCREEN,
+    REPRODUCIBILITY_ROLE,
+    pseudo_replication,
+)
 from .._style import low_to_high
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
 from ..sampling_unit._experiments import family_noun
@@ -342,7 +350,7 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     paired = (
         f"In each biological repeat, the mean of the condition's {unit} is divided by the "
         "mean of the control of the same repeat; the repeats' ratios are tested against no "
-        f"change. Each repeat counts once, so the answer holds across repeats. It needs "
+        f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
         f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach adjusted "
         f"p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in every repeat without "
         "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
@@ -352,12 +360,13 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"Cohen's d of every {one} against the control's, and a randomization test that "
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
-        "candidates, not effects that repeat. Balanced: as many from each repeat; "
-        "normalised: divided by each repeat's control mean."
+        "candidates, not effects that repeat, and runs with one or two repeats. "
+        f"{pseudo_replication(unit)} Balanced: as many from each repeat; normalised: divided by "
+        f"each repeat's control mean. {EVIDENCE_NOTE}"
     )
     parts = [
-        ("Paired t-test on the biological repeat means: decides", paired),
-        (f"{one.capitalize()}-level screen: exploratory", screen),
+        ("Paired t-test on the biological repeat means: reproducibility", paired),
+        (f"{one.capitalize()}-level screen: {EXPLORATORY_SCREEN}", screen),
     ]
     if "Beyond the mean" in kinds:
         beyond = (

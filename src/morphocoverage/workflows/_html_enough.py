@@ -1,10 +1,10 @@
 """ "Did I image enough?" on the HTML page (private; ``html_report``).
 
 The owner's layout (2026-10-02, "one sentence + table"): the answer in one sentence (with
-fewer than 3 biological repeats, first that no difference can be called significant), the
+fewer than 3 biological repeats, first that no difference can be called reproducible), the
 declared rare phenotype and fingerprint in a line each, then a compact table, one row per
 feature: the comparisons shown within single repeats and what would show the rest. Then one
-feature at a time, as tabs in the order of "Do the conditions differ?" (significant across
+feature at a time, as tabs in the order of "Do the conditions differ?" (reproducible across
 repeats first): its comparisons, its table within each repeat and the precision of each
 well's own mean; the rare phenotype and the fingerprint have their own tabs after the
 features. The card ends with the assumptions of these answers, once. What every tab would
@@ -86,7 +86,7 @@ def few_repeats(repeats: int) -> str:
     if not 0 < repeats < MIN_REPEATS:
         return ""
     return (
-        f"With {count(repeats, 'biological repeat')}, no difference can be called significant: "
+        f"With {count(repeats, 'biological repeat')}, no difference can be called reproducible: "
         f"the test across repeats needs at least {MIN_REPEATS}."
     )
 

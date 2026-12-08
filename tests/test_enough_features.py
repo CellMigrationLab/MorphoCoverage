@@ -312,7 +312,7 @@ def test_with_one_repeat_it_says_first_and_once_that_none_can_be_significant(tmp
     result = report(objects, fovs, SETUP)
     card = _card(html_report(result, objects, fovs, tmp_path).read_text())
     words = _words(card)
-    said = "With 1 biological repeat, no difference can be called significant"
+    said = "With 1 biological repeat, no difference can be called reproducible"
     assert words.count(said) == 1
     first = re.search(r'<div class="reading"><p>(.*?)</p>', card, flags=re.DOTALL).group(1)
     assert _words(first).startswith(said)

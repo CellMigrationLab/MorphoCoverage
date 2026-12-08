@@ -45,6 +45,7 @@ from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences,
 from ._palette import MUTED
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
+from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
@@ -64,8 +65,8 @@ N_PERMUTATIONS = 1999
 LABEL_CHARACTERS = 24
 # The panels' titles, with what each is good for (owner, 2026-10-02).
 PANEL_TITLES = {
-    "B": "d · randomization test: discovery, false positives when repeats differ",
-    "C": "paired t-test, repeat means: decides, conservative with few repeats",
+    "B": f"d · randomization test: {EXPLORATORY_SCREEN}, false positives when repeats differ",
+    "C": "paired t-test, repeat means: reproducibility, conservative with few repeats",
 }
 # Which test each triangle of a panel shows (owner, 2026-10-02): the lower left below the
 # diagonal, the upper right above it.
@@ -78,11 +79,13 @@ PANEL_KEYS = {
 UNRESOLVED_MARK = "?"
 # What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = (
-    "Good for discovery, but prone to false positives when the repeats differ: every "
-    "observation counts as an independent draw."
+    f"{EXPLORATORY_SCREEN.capitalize()}: good for finding candidates, but prone to false "
+    "positives when the repeats differ: every observation counts as an independent draw "
+    "(pseudo-replication)."
 )
 PAIRED_READING = (
-    "The test that decides: it holds its false-positive rate when the repeats differ, but "
+    f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "
+    "repeats differ, but "
     "it is conservative, more so with few repeats (with 3, only large, consistent effects "
     "reach 0.05)."
 )
