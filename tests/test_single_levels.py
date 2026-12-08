@@ -259,3 +259,53 @@ def test_the_guided_session_asks_then_reports_one_condition(tmp_path) -> None:
     assert CONDITION_ASKED in script.text
     assert NO_CONDITION in _flat(result.report.summary())
     assert (tmp_path / "report.html").exists()
+
+
+# --- What is not a missing level (review of #695) ---------------------------------------------
+
+
+@pytest.mark.parametrize("named", ["single", "ctrl"])
+def test_a_control_naming_a_missing_column_is_refused_as_before(named) -> None:
+    """A control (or positive control) whose column the tables lack is refused with the words
+    it had before, never matched against the ``single`` written for the missing level."""
+    objects, fovs = _without(_tables(conditions=("ctrl", "drug")), "condition", "biological_repeat")
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": named},
+    )
+    with pytest.raises(ValueError, match=r"control names columns absent from the FOV table"):
+        report(objects, fovs, setup)
+
+
+def test_a_repeat_group_without_biological_repeat_is_not_one_repeat() -> None:
+    """``repeat_group`` without ``biological_repeat``: not a missing level (the folder labels
+    are), so nothing is asked, nothing written and the pairing's refusal is kept."""
+    objects, fovs = _tables(conditions=("ctrl", "drug"))
+    lean = (objects.drop(columns="biological_repeat"), fovs.drop(columns="biological_repeat"))
+    found = check_tables(*lean, feature_cols=FEATURES, observation_unit="cell")
+    assert REPEAT_ASKED not in [p.title for p in found.problems]
+    assert not [line for line in found.understood if "every row is one" in line]
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": "ctrl"},
+    )
+    result = report(*lean, setup)
+    text = _flat(result.summary(detail="full"))
+    assert "single_levels" not in result.settings
+    assert "biological repeat (single)" not in text and "repeat_folder" not in text
+    assert "repeat_group_without_biological_repeat" in text
+
+
+def test_a_condition_id_without_condition_is_not_asked_as_one_condition() -> None:
+    objects, fovs = _tables(conditions=("ctrl", "drug"))
+    with_ids = [
+        t.assign(condition_id=t["condition"]).drop(columns="condition") for t in (objects, fovs)
+    ]
+    found = check_tables(*with_ids, feature_cols=FEATURES, observation_unit="cell")
+    assert CONDITION_ASKED not in [p.title for p in found.problems]
+    assert not [p for p in found.problems if "Or accept one" in p.fix]
+    assert any("condition_id_without_condition" in p.title for p in found.errors)

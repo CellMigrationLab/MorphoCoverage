@@ -23,10 +23,13 @@ by the analyses, as for a table that holds one condition or one repeat.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import pandas as pd
 
 from ._style import SINGLE_LEVEL
-from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN
+from .metadata import CONDITION_COLUMN, CONDITION_ID_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN
 
 # The levels written as ``single`` when absent, each with its words and the setting that names
 # its column in the entry's settings (``[table.columns]``).
@@ -34,12 +37,17 @@ LEVELS = {
     CONDITION_COLUMN: ("condition", "conditions"),
     REPEAT_COLUMN: ("biological repeat", "biological repeats"),
 }
+# A level whose canonical ID column is there is not missing: its folder labels are, and the
+# pairing refuses that (``condition_id_without_condition``, ``repeat_group_without_...``).
+IDS = {CONDITION_COLUMN: CONDITION_ID_COLUMN, REPEAT_COLUMN: REPEAT_GROUP_COLUMN}
 
 
 def missing_levels(objects: pd.DataFrame, fovs: pd.DataFrame | None) -> tuple[str, ...]:
-    """The levels (``condition``, ``biological_repeat``) neither table has a column for."""
+    """The levels (``condition``, ``biological_repeat``) neither table has a column for, nor
+    a column for the level's canonical ID (``condition_id``, ``repeat_group``: ``IDS``)."""
     tables = [t for t in (objects, fovs) if isinstance(t, pd.DataFrame)]
-    return tuple(level for level in LEVELS if not any(level in t.columns for t in tables))
+    held = {c for t in tables for c in t.columns}
+    return tuple(level for level in LEVELS if level not in held and IDS[level] not in held)
 
 
 def with_single_levels(
@@ -51,8 +59,7 @@ def with_single_levels(
     if not missing:
         return objects, fovs
     written = dict.fromkeys(missing, SINGLE_LEVEL)
-    tables = [t for t in (objects, fovs) if t is not None]
-    if REPEAT_COLUMN in missing and not any(REPEAT_GROUP_COLUMN in t.columns for t in tables):
+    if REPEAT_COLUMN in missing:  # no repeat_group either (missing_levels)
         written[REPEAT_GROUP_COLUMN] = SINGLE_LEVEL  # its repeat group: the one repeat
     return _first(objects, written), None if fovs is None else _first(fovs, written)
 
@@ -65,11 +72,21 @@ def _first(table: pd.DataFrame, written: dict[str, str]) -> pd.DataFrame:
 
 
 def single_levels(
-    objects: pd.DataFrame, fovs: pd.DataFrame
+    objects: pd.DataFrame, fovs: pd.DataFrame, declared: tuple[Any, Any] = (None, None)
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
     """The report's reading (``with_single_levels``) and what its settings record of it:
-    ``{"single_levels": <the assumed lines>}``, or nothing without a missing level."""
-    said = assumed_text(missing_levels(objects, fovs))
+    ``{"single_levels": <the assumed lines>}``, or nothing without a missing level.
+
+    ``declared`` is the Setup's ``(control, positive)``: one that names a missing level's
+    column is refused before the level is written, as without this reading (``ValueError``,
+    "control names columns absent from the FOV table"), never matched against ``single``."""
+    missing = missing_levels(objects, fovs)
+    for name, given in zip(("control", "positive"), declared, strict=True):
+        selector = getattr(given, "selector", given)  # a PositiveControl's selector
+        absent = [c for c in selector if c in missing] if isinstance(selector, Mapping) else []
+        if absent:
+            raise ValueError(f"{name} names columns absent from the FOV table: {absent}")
+    said = assumed_text(missing)
     objects, fovs = with_single_levels(objects, fovs)
     return objects, fovs, {} if said is None else {"single_levels": said}
 
