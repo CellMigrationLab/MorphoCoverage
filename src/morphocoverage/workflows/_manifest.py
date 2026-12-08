@@ -152,6 +152,29 @@ def object_file(folder: Path, entry: str, line: int, *, outside: bool = False) -
     return path
 
 
+def manifest_text(
+    objects: pd.DataFrame, metadata: Mapping[str, Any], row: Mapping[str, str]
+) -> pd.DataFrame:
+    """``objects`` with each metadata column the manifest gives as text (``metadata``, its
+    typed values; ``row``, its manifest line) and the object file repeats, as text, to compare
+    with the manifest's. A missing cell there is refused (``ValueError``): an empty identity is
+    neither the manifest's value nor the name "nan" or "None" (review bu B2; before,
+    ``astype(str)`` made it "nan")."""
+    for key, value in metadata.items():
+        if key not in objects.columns or not isinstance(value, str):
+            continue
+        missing = int(objects[key].isna().sum())
+        if missing:
+            raise ValueError(
+                f"the object file {row.get(OBJECTS_FILE)!r} leaves {key!r} empty in {missing} "
+                f"of its {len(objects)} rows, which {MANIFEST} gives as {row.get(key)!r}; fill "
+                "the column or leave it out (the manifest's value is then used): "
+                "MorphoCoverage never reads an empty identity as a name"
+            )
+        objects[key] = objects[key].map(str).astype(object)
+    return objects
+
+
 class ManifestReader:
     """The lines of a live folder's manifest, each read once, in order.
 

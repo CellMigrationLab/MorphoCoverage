@@ -90,7 +90,7 @@ from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
-from ._entry_record import snapshot
+from ._entry_record import regular_file, snapshot
 from ._guided_tables import TEXT_IDENTITY, session_identity
 from ._live_order import _CheckedSession, _order_check, embedding_columns
 from ._live_text import live_summary
@@ -100,6 +100,7 @@ from ._manifest import (
     OBJECTS_DIR,
     OBJECTS_FILE,
     ManifestReader,
+    manifest_text,
     object_file,
     read_coordinates,
     value_kind,
@@ -291,7 +292,8 @@ class LiveFolder:
             )
         entry = row.get(OBJECTS_FILE)  # inside the folder, checked before it is read (#360)
         path = object_file(self.folder, entry, line, outside=self.outside_files) if entry else None
-        if path is not None and path.stat().st_size > 0:
+        # A zero-byte regular file is a field without objects, never a pipe (bu B3).
+        if path is not None and regular_file(path).st_size > 0:
             objects = self._read(path, row)
         else:
             objects = pd.DataFrame(columns=self.session.feature_cols)
@@ -300,9 +302,7 @@ class LiveFolder:
         # The manifest is the authority on metadata: an object file that repeats a
         # metadata column (say a plate number read back as an integer) is compared
         # as text, so only a real disagreement raises.
-        for key, value in metadata.items():
-            if key in objects.columns and isinstance(value, str):
-                objects[key] = objects[key].astype(str)
+        objects = manifest_text(objects, metadata, row)  # a missing cell refused (bu B2)
         try:
             results = self.session.add_fov(objects, metadata)
         except Exception as error:
