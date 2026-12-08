@@ -40,7 +40,7 @@ from ._data_rules import (
 )
 from ._feature_rules import _check_features
 from ._repeat_alias import refuse_repeat_alias
-from ._repeat_groups import PairingRefused, named_by_id
+from ._repeat_groups import PairingRefused, declared_conditions, named_by_id, paired_tables
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
 from ._wording import count
 from .metadata import CONDITION_COLUMN, CONDITION_ID_COLUMN, drop_empty_optional_columns
@@ -184,10 +184,13 @@ def check_tables(
         else "No feature column."
     )
     if control is not None:
+        readable = not c.has_errors()  # the identity columns hold usable labels
         # Without a FOV table, the fields seen in the observations are all that is known.
         named = _named_by_id(c, objects, fovs, control)
         if named is not None:
             _check_control(c, named, control, fovs is None)
+            if readable:
+                _check_pairing(c, objects, fovs, control)
     if not c.has_errors():
         _check_as_validator(c, objects, fovs, arguments, fov_col)
     return _found(c)
@@ -214,6 +217,24 @@ def _named_by_id(
         )
         return None
     return named[0] if fovs is None else named[1]
+
+
+def _check_pairing(
+    c: Collector, objects: pd.DataFrame, fovs: pd.DataFrame | None, control: Mapping[str, Any]
+) -> None:
+    """Record why the repeats cannot be paired, as the analyses that read the control pair
+    them (``_repeat_groups.paired_tables``, #617): a control is read in the control of each
+    repeat's own repeat group, so ``biological_repeat`` without a valid ``repeat_group`` is
+    refused here as the analyses would refuse it, before anything is computed."""
+    table = objects if fovs is None else fovs
+    try:
+        paired_tables(objects, table, names=declared_conditions(control, CONDITION_COLUMN))
+    except PairingRefused as refused:  # fallback: the refusal is a problem of the check
+        c.error(
+            f"The biological repeats cannot be paired to their control ({refused.code}).",
+            f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table.",
+            f"{str(refused)[:1].upper()}{str(refused)[1:]}.",
+        )
 
 
 def _found(c: Collector) -> DataCheck:

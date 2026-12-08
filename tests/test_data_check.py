@@ -1046,3 +1046,22 @@ def test_data_check_marker_and_forms():
     assert broken.status is Status.PROBLEM and broken.summary().startswith(PROBLEM)
     with pytest.raises(ValueError, match="Where: missing"):
         broken.raise_if_errors()  # a refusal carries the full form
+
+
+def test_repeats_that_cannot_be_paired_to_the_control_are_an_error():
+    """With a control, the repeats are paired as the analyses pair them (``paired_tables``):
+    ``biological_repeat`` without ``repeat_group`` is refused (``repeat_group_absent``), as the
+    analyses would refuse it, rather than passed for a refusal later in the report."""
+    built = SCENARIOS["condition_repeat_groups"]()
+    control = {"condition": built.fovs["condition"].iloc[0]}
+    arguments = {"feature_cols": list(FEATURE_COLS), "observation_unit": "cell"}
+    assert "repeat_group" in built.fovs.columns
+    assert check_tables(built.objects, built.fovs, control=control, **arguments).ok
+    objects = built.objects.drop(columns="repeat_group", errors="ignore")
+    fovs = built.fovs.drop(columns="repeat_group")
+    check = check_tables(objects, fovs, control=control, **arguments)
+    assert not check.ok
+    (error,) = check.errors
+    assert "(repeat_group_absent)" in error.title and "'repeat_group'" in error.fix
+    # Without a control nothing is paired, so the tables are analysed as given.
+    assert check_tables(objects, fovs, **arguments).ok

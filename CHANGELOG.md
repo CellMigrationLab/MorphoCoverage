@@ -209,6 +209,18 @@ Targets v0.3.0.
 
 ### Fixed
 
+- **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
+  T13, RE1). With a control declared, `check_tables` now pairs the repeats as the analyses pair
+  them (`_repeat_groups.paired_tables`) and reports a `PairingRefused` as an error with its code
+  and message (`repeat_group_absent`, `repeat_group_empty`, ...). A feature table with
+  `biological_repeat` but no `repeat_group` (a MorphoFeature run's top-level `fovs.parquet`, for
+  one) passed `morphocoverage check` ("the tables can be analysed"), and `run` computed the
+  report, then failed building the page with `repeat_group_absent`. Both now refuse it
+  (`coverage_tables_refused`, naming `repeat_group_absent`) before anything is computed or
+  written. Without a control nothing is paired and the check is unchanged; no measured value
+  changes. The README says `repeat_group` is required when repeats are compared, and which FOV
+  table of a MorphoFeature run to give (`coverage/<set>/fovs.parquet`).
+
 - **The randomization tests no longer read a cancelled spread as a perfect separation**
   (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
   values centred once, cancel the within-side spread of a nearly perfect separation: sides
