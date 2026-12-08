@@ -20,7 +20,7 @@ the declared control, pooled over the biological repeats:
   differences: one scale per feature, the same for every condition, owner 2026-10-06), corrected
   the same way, within each sub-experiment, over every feature and condition with three or
   more repeats. A passing
-  feature that also passes it is *significant across repeats*.
+  feature that also passes it is *reproducible across repeats*.
 - The direction in each repeat (lower or higher than the control), so a feature that
   passes the cell-level gate but changes direction between repeats is seen as such.
 - Cohen's d within each repeat (its mean and range) and the fewest and most observations
@@ -51,6 +51,7 @@ from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
+from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._wording import (
     change,
@@ -132,6 +133,9 @@ TEST_COLUMNS = [
     "family_sd",
     "near_identical",
     "q_screen",
+    # Each test's role label (decision 69): reproducible, exploratory or not a candidate.
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
 ]
 
 
@@ -252,7 +256,7 @@ class FeatureDiscovery:
         return self.ranking.dropna(subset=["score"])["feature"].head(k).tolist()
 
     def _confirmed_where(self, features: list[str]) -> str:
-        """Each feature significant across repeats with the conditions it is significant for,
+        """Each feature reproducible across repeats with the conditions it is significant for,
         so one siRNA's result is not read as the target's."""
         tests = self.tests
         parts = []
@@ -279,7 +283,7 @@ class FeatureDiscovery:
         return ranked.loc[ranked["confirmed"], "feature"].tolist()
 
     def resting(self) -> pd.DataFrame:
-        """The tests significant across repeats that rest on near-identical repeats
+        """The tests reproducible across repeats that rest on near-identical repeats
         (``_discovery_tests.resting``; audit 10, owner, 2026-10-06)."""
         return resting(self.tests, self.settings["alpha"])
 
@@ -294,6 +298,7 @@ class FeatureDiscovery:
         if not n_tests:
             return f"Which features separate the conditions? None of the {n} could be tested."
         passing = int(self.ranking["score"].notna().sum())
+        whole = self.settings.get("repeat_col") is None
         against = (
             "its own control"
             if self.settings.get("comparisons")
@@ -314,9 +319,9 @@ class FeatureDiscovery:
             f"Which features separate the conditions? {passing} of {self._of(n)} "
             f"{'is a candidate' if passing == 1 else 'are candidates'} in the exploratory "
             f"{self._unit()}-level screen: they differ for at least one condition (each "
-            f"condition against {against}: Cohen's d on the observations normalised to each "
-            "repeat's control, "
-            f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
+            f"condition against {against}: Cohen's d on the observations normalised to "
+            + ("the control over the whole table, " if whole else "each repeat's control, ")
+            + f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
             f"{family_noun(self.settings)}: {family}{self._shuffles()}).{self._unpaired()} "
             "Ranked by the "
             "largest difference "
@@ -324,7 +329,7 @@ class FeatureDiscovery:
             "paired t-test compares (the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
             "candidate is "
-            "significant across repeats when the paired t-test on the "
+            "reproducible across repeats when the paired t-test on the "
             f"repeat means also gives q ≤ {alpha:g}:"
         )
 
@@ -392,6 +397,8 @@ class FeatureDiscovery:
             return []
         # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
         three = bool((ranked["repeats"] == MIN_REPEATS).any())
+        # Over the whole table no repeat is counted: the direction alone.
+        whole = self.settings.get("repeat_col") is None
         rows = [
             [
                 rank,
@@ -402,7 +409,7 @@ class FeatureDiscovery:
                 *(_limited(row) if three else []),
                 _q(row["q_cells"]),
                 _q(row["q_paired"]),
-                row["direction"],
+                str(row["direction"]).split()[-1] if whole else row["direction"],
             ]
             for rank, row in enumerate(ranked.head(max_rows).to_dict("records"), start=1)
         ]
@@ -415,7 +422,7 @@ class FeatureDiscovery:
             *(["change in each repeat", "95% t interval"] if three else []),
             f"q {self._unit()} level",
             "q repeat means",
-            "repeats",
+            "direction" if whole else "repeats",
         ]
         align = "rlrlr" + ("ll" if three else "") + "rrl"
         lines = [table(rows, columns, indent=indent, align=align)]
@@ -425,7 +432,7 @@ class FeatureDiscovery:
         lines.append(
             " " * indent
             + (
-                "Significant across repeats (paired t-test on the repeat means, q ≤ "
+                "Reproducible across repeats (paired t-test on the repeat means, q ≤ "
                 f"{self.settings['alpha']:g}): "
                 f"{self._counted(confirmed)}"
                 + (f" ({self._confirmed_where(confirmed)})." if confirmed else ".")
@@ -454,14 +461,7 @@ class FeatureDiscovery:
         return lines
 
     def _cautions(self) -> list[str]:
-        cautions = [
-            assumption(
-                f"Candidates come from the {self._unit()}-level test, which treats every "
-                "observation as an independent draw and so finds differences that may not "
-                f"repeat; only the paired t-test on the repeat means ({MIN_REPEATS} or more "
-                "repeats) decides significance."
-            )
-        ]
+        cautions = [assumption(screen_caution(*observation_words(self.settings), MIN_REPEATS))]
         note = paired_test_note(self.tests)
         code = unpaired_code(self.settings)
         if code is not None:  # the exploratory screen of unpaired tables (owner decision 68)

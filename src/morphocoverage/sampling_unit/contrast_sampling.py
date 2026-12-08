@@ -54,6 +54,7 @@ from typing import Any
 import numpy as np
 from scipy import optimize, stats
 
+from .._wording import folder_unit
 from ..statistics import cohen_d
 
 # The share of the bootstrap draws the interval covers.
@@ -65,6 +66,18 @@ N_BOOT = 400
 PRACTICAL = 4
 # What a difference that more fields will not resolve needs (owner, 2026-10-05).
 MORE_WELLS = "more wells or biological repeats"
+# The same on an unpaired table, whose units above the field are its repeat folders (the
+# exploratory screen, owner decision 68): there is no well to add, only repeats.
+MORE_FOLDERS = "more repeat folders (biological repeats)"
+
+
+def units_said(text: str, contrast: object) -> str:
+    """``text`` with what a difference needs said for the unit of ``contrast``: on an
+    unpaired table, more repeat folders (``MORE_FOLDERS``), never more wells."""
+    unit = (getattr(contrast, "settings", None) or {}).get("unit")
+    return text.replace(MORE_WELLS, MORE_FOLDERS) if folder_unit(unit) else text
+
+
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,
 # owner, 2026-10-06).
 MIN_FIELDS = 5
@@ -283,6 +296,7 @@ def sampling_row(
 __all__ = [
     "LEVEL",
     "MIN_FIELDS",
+    "MORE_FOLDERS",
     "MORE_WELLS",
     "NOT_SAMPLED",
     "N_BOOT",
@@ -291,4 +305,5 @@ __all__ = [
     "noncentral_d_interval",
     "projected_fields",
     "sampling_row",
+    "units_said",
 ]

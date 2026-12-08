@@ -12,7 +12,7 @@ behind the stopping rules and the next field, `sufficiency_report`.
 biological repeat, for which features the fields imaged show the difference from
 the control in every comparison (a condition against the control in one repeat), in
 some or in none; with fewer than 3 biological repeats it first says that no
-difference can be called significant. With a rare phenotype or a fingerprint
+difference can be called reproducible. With a rare phenotype or a fingerprint
 declared, a line each says in how many wells it was seen in enough fields, or is
 within its tolerance. A compact table follows, one row per feature: the comparisons
 shown and what would show the rest (how many comparisons would need about how many
@@ -32,7 +32,7 @@ noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields 
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
 2026-10-06). Its interval is still kept for the plan of the next experiment. The fields are
-projected only for a feature that differs, a candidate of the screen or significant across
+projected only for a feature that differs, a candidate of the screen or reproducible across
 repeats, and the answer's line says "needs the most if its difference is real": a feature no
 test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with
 twice the fields halve

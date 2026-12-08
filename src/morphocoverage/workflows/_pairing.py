@@ -51,7 +51,14 @@ from .._repeat_groups import (
     refuse_unmatched,
     with_folders,
 )
-from .._wording import UNPAIRED_KEY
+from .._statistics_roles import (
+    EVIDENCE_NOTE_COLUMN,
+    EXPLORATORY_SCREEN,
+    REPRODUCIBILITY_ROLE,
+    screen_role,
+    unpaired_note,
+)
+from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -68,9 +75,9 @@ PAIRED_SECTIONS = ("unit", "profile", "conditions")
 # What still reads the control of the same repeat, so is not run without the pairing: the
 # Foundation's object rule and the unusual observations. The conditions are screened.
 UNPAIRED_SECTIONS = ("unit", "profile")
-# The column the exploratory screen of unpaired tables keeps each repeat folder in: a unit of
-# the acquisition, never a biological repeat to pair with the control's (owner decision 68).
-UNPAIRED_COLUMN = "unpaired_repeat"
+# ``UNPAIRED_COLUMN`` (``_wording``): the column the exploratory screen of unpaired tables keeps
+# each repeat folder in, a unit of the acquisition, never a biological repeat to pair with the
+# control's (owner decision 68).
 
 
 class Paired(NamedTuple):
@@ -227,13 +234,12 @@ def screen_reason(refused: PairingRefused) -> str:
     68): the screen that ran and its role, the test that was skipped and its role, the code
     and the correction."""
     return (
-        f"exploratory screen only ({refused.code}): the biological repeats could not be "
-        "paired with the control, so each condition was compared with the control over the "
-        "whole table, every observation an independent draw, the units shuffled the technical "
-        "repeats or else the repeat folders (the exploratory screen: it finds candidates, and "
-        "gives p ≤ 0.05 without any effect more often than 5% of the time when repeats "
-        "differ). The paired t-test across "
-        "biological repeats, the test of whether an effect is reproducible, was skipped; no "
+        f"{EXPLORATORY_SCREEN} screen only ({refused.code}): the biological repeats could not "
+        "be paired with the control, so each condition was compared with the control over the "
+        f"whole table. The screen is {screen_role('observation')}; where a randomization "
+        "shuffles whole units, they are the technical repeats when the table has them, else "
+        "the repeat folders. The paired t-test on the biological repeat means, which "
+        f"{REPRODUCIBILITY_ROLE}, was skipped; no "
         "test was balanced over repeats, and normalised values are divided by the control's "
         f"mean over the whole table, never by the control of a repeat. The reason: {refused}"
     )
@@ -283,7 +289,14 @@ def screen_recorded(
         result = results.get(name)
         if identity is not None and recorded(getattr(result, "settings", None)) is not None:
             said = {**result.settings, ACQUISITION: identity, UNPAIRED_KEY: code}
-            results[name] = replace(result, settings=said)
+            tests = getattr(result, "tests", None)
+            noted = {"tests": unpaired_note(tests, code)} if _noted(tests) else {}
+            results[name] = replace(result, settings=said, **noted)
+
+
+def _noted(tests: Any) -> bool:
+    """Whether ``tests`` is a discovery's table with the evidence note to restate."""
+    return isinstance(tests, pd.DataFrame) and EVIDENCE_NOTE_COLUMN in tests
 
 
 def folder_repeats_note(refused: PairingRefused) -> str:
@@ -314,6 +327,12 @@ def compared_inputs(
 
 def _unpaired(table: pd.DataFrame) -> pd.DataFrame:
     """``table`` with its folder label in ``UNPAIRED_COLUMN`` and without ``repeat_group``."""
+    if UNPAIRED_COLUMN in table.columns:
+        raise ValueError(
+            f"The tables hold a column '{UNPAIRED_COLUMN}', the name the exploratory screen "
+            "of repeats that cannot be paired keeps the repeat folders under: rename that "
+            f"column, or pair the repeats ('{REPEAT_GROUP_COLUMN}')."
+        )
     table = table.drop(columns=[c for c in (REPEAT_GROUP_COLUMN,) if c in table.columns])
     return table.rename(columns={REPEAT_COLUMN: UNPAIRED_COLUMN})
 

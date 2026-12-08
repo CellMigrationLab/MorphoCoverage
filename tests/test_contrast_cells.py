@@ -218,7 +218,7 @@ def test_the_screen_is_given_as_provided_and_balanced(screen):
     assert status.name == "OK"
     assert headline.startswith(
         "Filopodia number, 12 conditions against the control, each in 3 biological repeats "
-        "(18 in all): significant"
+        "(18 in all): reproducible"
     )
     # Normalised to its own repeats' control, MAP4K4#5 is above it as in every repeat.
     assert cells.loc["siMAP4K4#5", "d_cells_normalised"] > 0

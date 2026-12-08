@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
 from .._wording import p_value, percent, unpaired_code
 from ._experiments import family_words
@@ -147,9 +148,9 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         )
         head = (
             f"Reading, condition by condition, against {control}, over the whole table: the "
-            f"direction and Cohen's d; {why}, so whether a difference is reproducible across "
-            "repeats is not tested (the paired t-test on the repeat means, which needs "
-            f"{MIN_REPEATS} paired repeats). The {screen}"
+            f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "
+            f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
+            f"{screen}"
         )
     elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
@@ -173,7 +174,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             "way by chance too often (1 experiment in 4 with 3 repeats)"
         )
         head = (
-            f"Reading, condition by condition, against {control}. Significant across repeats: "
+            f"Reading, condition by condition, against {control}. Reproducible across repeats: "
             f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
             f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
             f"this is the result to report{few}. {trend}. Beside it, the {screen}"

@@ -205,7 +205,7 @@ def _plan_result(needed: list[float], status: list[str]) -> SimpleNamespace:
 
 
 def test_a_plan_with_no_estimable_answer_is_shown_as_not_assessable_not_dropped() -> None:
-    # D64: b and c have no plan; the panel said "Every condition is significant across
+    # D64: b and c have no plan; the panel said "Every condition is reproducible across
     # repeats" although only a is.
     result = _plan_result([4.0, np.nan, np.nan], ["ok", DEGENERATE, MISSING_VALUE])
     _, panel = _difference_goal(result)

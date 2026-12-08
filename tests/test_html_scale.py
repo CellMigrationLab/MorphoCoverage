@@ -79,8 +79,8 @@ def test_past_12_the_control_and_the_hits_are_coloured_the_rest_grey():
     # Without the control drawn, its blue stays unused.
     without = condition_palette(names[1:], "ctrl", hits)
     assert COLOURS[0] not in without.values()
-    note = colour_note(palette, "significant across repeats")
-    assert "the 11 conditions significant across repeats are in colour" in note
+    note = colour_note(palette, "reproducible across repeats")
+    assert "the 11 conditions reproducible across repeats are in colour" in note
     assert "the other 28 are grey" in note
     assert colour_note(condition_palette(names[:5], "ctrl"), "x") == ""
 
@@ -189,7 +189,7 @@ def test_highlighted_takes_the_significant_conditions_else_the_candidates():
         }
     )
     discovery = FeatureDiscovery(tests, pd.DataFrame(), {})
-    assert highlighted(discovery) == (["b"], "significant across repeats")
+    assert highlighted(discovery) == (["b"], "reproducible across repeats")
     none = FeatureDiscovery(tests.assign(confirmed=False), pd.DataFrame(), {})
     assert highlighted(none)[0] == ["a", "b"]
     assert highlighted(None) == ([], "") and highlighted(Discovery()) == ([], "")

@@ -18,7 +18,7 @@ that opens in any browser, offline, and can be emailed or archived as it is. It 
   gives what it is for under a "?", its answer first and the rest under "Show more" (the
   words of ``Report.summary``, its aligned tables as sortable tables), and, where an
   analysis follows, **what to do next** with its code (``_html_next``);
-- under "Do the conditions differ?", the features significant across repeats per
+- under "Do the conditions differ?", the features reproducible across repeats per
   condition, a **heatmap** of Cohen's d (the features no condition makes a candidate named
   under it), the **figures** of the best-ranked features, each with its text for a figure
   legend folded, then the tests behind the reading, one kind a tab, and under "Show more"
@@ -46,7 +46,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status
-from .._wording import listing
+from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES
 from ..glossary import GLOSSARY, PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
@@ -238,7 +238,9 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     )
     lines = "".join(
         f"<li>{_TERMS.annotate(html.escape(line))}</li>"
-        for line in what_checked(result.setup, _undefined_rules(result))
+        for line in what_checked(
+            result.setup, _undefined_rules(result), unpaired_code(result.settings)
+        )
     )
     declaration = doc.short.get("declaration") or "\n".join(f"- {d}" for d in doc.declaration)
     more = (

@@ -86,6 +86,7 @@ from ._repeat_checks import (
     SPLIT,
     _checked_groups,
 )
+from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, screen_role
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
@@ -190,10 +191,9 @@ def paired_tables(
 # (``paired_or_named``).
 UNREADABLE = (FOLDER_CONTROL, NOT_FOUND, INVALID)
 SCREEN = (
-    "the exploratory screen still runs (each condition against the control over the whole "
-    "table, every observation an independent draw: it finds candidates, and gives p ≤ 0.05 "
-    "without any effect more often than 5% of the time when repeats differ); the paired "
-    "t-test across biological repeats, the test of reproducibility, is skipped"
+    f"the {EXPLORATORY_SCREEN} screen still runs (each condition against the control over the "
+    f"whole table; {screen_role('observation')}); the paired t-test on the biological repeat "
+    f"means, which {REPRODUCIBILITY_ROLE}, is skipped"
 )
 
 

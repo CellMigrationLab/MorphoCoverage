@@ -9,9 +9,12 @@ check, load or refuse tables without computing a report, except the table of ano
 
 from __future__ import annotations
 
+import base64
 import html
 import importlib
+import io
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -33,6 +36,7 @@ from _helpers_table import (
 
 import morphocoverage
 from morphocoverage import _brick_settings as brick
+from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
 from morphocoverage.data_check import DataCheck
 from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
@@ -124,6 +128,24 @@ def test_the_output_is_next_to_the_table_and_holds_the_report(ran) -> None:
     names = {p.name for p in output.iterdir()}
     assert {"report.html", "report_short.txt", "scan.txt", "settings_used.toml"} <= names
     assert "24 fields, 1 without cells" in (output / "report_short.txt").read_text()
+
+
+def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
+    """Decision 69 on the entry route: the report, the page and feature_discovery.csv carry
+    the roles from ``_statistics_roles``."""
+    _, output = ran
+    full = " ".join((output / "report_full.txt").read_text(encoding="utf-8").split())
+    assert roles.pseudo_replication("cells") in full and roles.REPRODUCIBILITY_ROLE in full
+    page = (output / "report.html").read_text(encoding="utf-8")
+    assert "Paired t-test on the biological repeat means: reproducibility" in page
+    files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
+    data = base64.b64decode(files["feature_discovery.csv"][1])
+    table = pd.read_csv(io.BytesIO(data))
+    assert list(table.columns[-2:]) == [roles.EVIDENCE_COLUMN, roles.EVIDENCE_NOTE_COLUMN]
+    expected = roles.evidence_level(table["passes"], table["confirmed"])
+    assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
+    notes = roles.evidence_note(table, 3).tolist()
+    assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
 
 
 def test_the_record_holds_each_files_digest_and_the_table_settings(ran) -> None:

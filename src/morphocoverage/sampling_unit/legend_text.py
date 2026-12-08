@@ -7,7 +7,7 @@ repeats gives for that feature and condition. First n, the number of data points
 cells shown, from 3 biological repeats, at least 11 per condition and repeat``, given per
 condition when the conditions are not all compared in the same repeats, repeats counted
 only where they hold both the condition and the control; wells only when there is more
-than one per condition and repeat. Then the test behind "significant across repeats" with
+than one per condition and repeat. Then the test behind "reproducible across repeats" with
 its correction family counted, what the figure draws, and per condition the change (the
 fold change the test compares, or the difference of the means), the mean per-repeat
 Cohen's d, the adjusted p and p. With fewer than 3 biological repeats it says that there
@@ -21,7 +21,15 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
-from .._wording import change, count, features_counted, listing, p_value, unpaired_code
+from .._wording import (
+    change,
+    count,
+    features_counted,
+    listing,
+    p_value,
+    unpaired_code,
+    well_words,
+)
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
@@ -111,7 +119,8 @@ def _wells(contrast: Any) -> str:
         return ""
     low, high = int(wells.min()), int(wells.max())
     spread = f"{low}" if low == high else f"{low} to {high}"
-    return f"{spread} wells per condition in each repeat"
+    wells = well_words(contrast.settings.get("unit"))[1]
+    return f"{spread} {wells} per condition in each repeat"
 
 
 def _sides(counts: pd.DataFrame, pairs: list[tuple[Any, Any]]) -> dict[Any, tuple[dict, int]]:

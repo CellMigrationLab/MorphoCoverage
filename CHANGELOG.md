@@ -137,6 +137,19 @@ Targets v0.3.0.
   the boundary at `RELATIVE_TOLERANCE` times the scale), and the |d| randomization engines'
   `sampling_unit._null_counts` calls them instead of keeping a copy of the rules.
 
+- **`feature_discovery.csv` gains the column `evidence_level`** (owner decision 69). The
+  last column of `feature_discovery(...).tests` (and of `feature_discovery.csv`, on every
+  route that writes it: the entry run, the library report's page): per feature and
+  condition, `reproducible` (the cell-level screen and the paired t-test on the repeat means
+  both give q ≤ 0.05, i.e. `confirmed`), `exploratory` (the screen only, i.e. `passes` and not
+  `confirmed`) or `not a candidate`. After it, `evidence_note`, short and machine-readable:
+  `t test not assessed: few_repeats` or `t test not assessed: no_variance` (an exploratory
+  test with no paired p), `t test not significant` (an exploratory test with one),
+  `near-identical repeats` (a reproducible test with `near_identical`, which keeps its label
+  but carries the warning), empty otherwise. The number of repeats is the existing column
+  `repeats`. Every existing column and value is unchanged; both are derived from `passes`,
+  `confirmed`, `p_paired`, `repeats` and `near_identical`.
+
 ### Changed
 
 - **Repeats that cannot be paired: the exploratory screen runs, only the paired test is
@@ -150,9 +163,11 @@ Targets v0.3.0.
     control over the whole table (`workflows/_pairing.screen_inputs`): the cell-level
     randomization test with every observation an independent draw, its chance of p ≤ 0.05
     without an effect printed beside it, and the unit-level randomization, its units the
-    technical repeats or else the repeat folders, each a unit of its own. These are the comparisons the analyses already make on a table
-    without biological repeats (`repeat_col=None`); no test was added. The folder label is
-    read as an analysis group (`unpaired_repeat`), never as a repeat to pair, so nothing is
+    technical repeats or else the repeat folders, each a unit of its own. These are the
+    comparisons the analyses already make on a table without biological repeats
+    (`repeat_col=None`); no test was added. The folder label is read as an analysis group
+    (the column `repeat_folder`, `_wording.UNPAIRED_COLUMN`; a table that already holds a
+    column of that name is refused by name), never as a repeat to pair, so nothing is
     joined by a folder label, no test is balanced over repeats, and the normalised version
     divides by the control's mean over the whole table, never by "the control of its own
     repeat".
@@ -160,7 +175,22 @@ Targets v0.3.0.
     code: under question 9 ("Exploratory screen only (`repeat_group_absent`): ..."), in the
     answer's headline, in the screen's caution, on the page's card and in each figure legend.
     The readings carry the verdict "no repeats paired" (`reading_text.WHOLE_TABLE`) and the
-    results record the code in `settings["repeats_unpaired"]`.
+    results record the code in `settings["repeats_unpaired"]`. The words are those of
+    `_statistics_roles`: the screen is "exploratory: every cell counts as a replicate
+    (pseudo-replication) ...", the paired t-test the one that "assesses whether the
+    difference is reproducible across biological repeats". In `feature_discovery.csv`,
+    `evidence_note` reads `t test not assessed: <code>` (for example `t test not assessed:
+    repeat_group_absent`), never `few_repeats`: the repeats are there, unpaired.
+  - *Never "1 biological repeat", never a technical repeat* (review of #694). The page's
+    plan no longer says "With 1 biological repeat ... Plan at least 3" of repeats it could
+    not pair: it says they could not be paired with the control, the code, and to declare
+    `repeat_group`. Its "Across repeats" tab says the test was skipped, with no rows of
+    "higher in 1 of 1". The unit above the field, when it is the repeat folder, is called a
+    "repeat folder" in every text, card and legend ("with the repeat folder as the unit",
+    "3 repeat folders per condition", "more repeat folders (biological repeats)"), never a
+    technical repeat or a well, and the screen's column name is never printed. The words
+    are chosen in one place (`_wording.technical_words`, `well_words`, `technical_named`;
+    `contrast_sampling.units_said`).
   - *`check` warns instead of refusing* (Spec T13: it accepts what `run` accepts):
     `check_tables` and `scan_design` give the warning "The biological repeats cannot be
     paired to their control (code): only the exploratory screen runs.", by the routine the
@@ -184,12 +214,49 @@ Targets v0.3.0.
     column and with a control read "in one None" and "its one None" in the readings; they
     now read "over the whole table", with the verdict "no repeats paired" instead of "one
     repeat", "to compare with the control, over the whole table" under question 2, and
-    the figure legend no longer counts "1 biological repeat". No number changes.
+    the figure legend no longer counts "1 biological repeat". Likewise over the whole table:
+    question 2 asks "Over the whole table, does the difference from the control show? ...
+    each condition against the control" (it read "Within each repeat ... the control of the
+    same repeat", its column "enough in this repeat?" now "enough?"), the page reads "Over
+    the whole table, the fields imaged show ..." and "over the whole table" in a feature's
+    tab, and the discovery says "normalised to the control over the whole table" with a
+    column "direction" (`higher`) in place of "repeats" (`1 of 1 higher`). No number
+    changes.
   - *The figure legends count the tables the comparison read*: on tables whose condition
     folders are not their IDs they counted every observation "in repeats without the
     control, not compared".
   The roles are unchanged and said: the cell- and field-level randomization tests are the
   exploratory route, the paired test across biological repeats the test of reproducibility.
+- **The two levels of testing are named by their roles** (owner decisions 67, 69 and 71). The
+  words come from one place, `morphocoverage._statistics_roles`, shared by the report text, the
+  page, the CSV, the glossary and the notebook. No analysis value changes.
+  - The verdict "significant across repeats" is renamed "reproducible across repeats"
+    everywhere it is shown (the reading per condition, the discovery, the page's cards, plan
+    and next steps, the legends, the glossary entry "Candidate and reproducible across
+    repeats", the docs); "no feature can be called significant" reads "… reproducible". The
+    negative verdict "not significant across repeats" is unchanged.
+  - The pseudo-replication sentence says the excess false positives come from the variance
+    between repeats and between fields that the test leaves out; with fewer than 3 repeats
+    the page's screen line takes its role from `_statistics_roles.screen_role`.
+  - The paired t-test on the repeat means "assesses whether the difference is reproducible
+    across biological repeats" instead of "decides": the page's tests paragraph ("Paired t-test
+    on the biological repeat means: reproducibility"), the pairwise figure's panel C title and
+    reading, and the discovery's assumption ("only the paired t-test ... decides
+    significance" is gone).
+  - The cell-level screen is "exploratory" in the pairwise figure's panel B ("discovery"
+    before).
+  - The randomization tests within one repeat are labelled exploratory: "Within each repeat
+    (exploratory):", "Ranking within repeats (wells as the unit, exploratory)", and their
+    test sentence names the role.
+  - Pseudo-replication is explained once in the report (the discovery's assumption), on the
+    page (the tests paragraph), in the glossary (new entry "Pseudo-replication") and in
+    `docs/report/conditions.md`.
+  - The benchmark-pending note (`workflows._exploratory`, "not yet validated by the
+    benchmark") is separate from the screen's role label: the docs (`validation.md`) say the
+    role label is permanent and BENCH-3 never removes it.
+  - The README no longer says fields are shuffled without a `technical_repeat` column: they
+    are only with `Setup(fields_independent=True)`, as the code does.
+  - The notebook gains a markdown cell on the two levels and their roles.
 
 - **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
   (owner decision 59, 8 Dec: refuse up front rather than degrade). **Amended by owner decision

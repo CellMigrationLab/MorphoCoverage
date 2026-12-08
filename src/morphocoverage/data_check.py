@@ -51,6 +51,7 @@ from ._repeat_groups import (
     paired_or_named,
     refuse_not_labels,
 )
+from ._statistics_roles import EXPLORATORY_SCREEN
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
 from ._wording import count
 from .metadata import (
@@ -289,7 +290,7 @@ def _check_pairing(
         return
     refused = paired[4]
     if refused is not None:  # the run screens the conditions without the paired test (68)
-        said = f"{title} ({refused.code}): only the exploratory screen runs."
+        said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
         return
     _check_control_repeats(c, paired[1], control, paired[3])

@@ -32,7 +32,7 @@ from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
 from ..retrospective.report_resolved import _needing, _table, _unassessed, between_wells
 from ..retrospective.report_status import group_word
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL
+from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
@@ -79,7 +79,7 @@ INTROS = {
         "describe, they do not test."
     ),
     "conditions": (
-        "Each condition against the control: the features significant across repeats first, "
+        "Each condition against the control: the features reproducible across repeats first, "
         "then every feature at once, the best-ranked plotted, then the tests behind them."
     ),
     "populations": (
@@ -186,9 +186,13 @@ def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:
     return listing([r for r in rules if r not in undefined], 4)
 
 
-def what_checked(setup: Any, undefined: Sequence[str] = ()) -> list[str]:
+def what_checked(
+    setup: Any, undefined: Sequence[str] = (), unpaired: str | None = None
+) -> list[str]:
     """What the run checked, one short line each (the declaration in words); a stopping rule
-    in ``undefined`` (its labels) did not apply to these observations and is said apart."""
+    in ``undefined`` (its labels) did not apply to these observations and is said apart;
+    ``unpaired``: the code of the pairing refused, when the conditions were screened over the
+    whole table (owner decision 68)."""
     unit = setup.unit_words
     lines = [
         f"Readout: {setup.readout}; its mean over all {unit} is the summary compared."
@@ -200,7 +204,7 @@ def what_checked(setup: Any, undefined: Sequence[str] = ()) -> list[str]:
     if len(features) > 1:
         lines.append(f"Features: {count(len(features), 'feature')} ({listing(list(features), 6)}).")
     several = controls_sentence(setup)
-    lines += _control_lines(setup, several)
+    lines += _control_lines(setup, several, unpaired)
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
     if setup.mean_target:
         lines.append(
@@ -226,13 +230,18 @@ def what_checked(setup: Any, undefined: Sequence[str] = ()) -> list[str]:
     return lines
 
 
-def _control_lines(setup: Any, several: str) -> list[str]:
+def _control_lines(setup: Any, several: str, unpaired: str | None = None) -> list[str]:
     """The controls checked: several, each with its conditions (``several``), or the negative
-    one, and the positive one."""
+    one, and the positive one; with ``unpaired`` (see ``what_checked``), over the whole table."""
     lines = []
     control = (setup.single_control or {}).get("condition")
     if several:  # several controls, each with its conditions (owner, 2026-10-05)
         lines.append(f"{several}.")
+    elif control is not None and unpaired is not None:
+        lines.append(
+            f"Negative control: {control}; every condition is compared with it over the whole "
+            f"table: the biological repeats could not be paired with it ({unpaired})."
+        )
     elif control is not None:
         lines.append(
             f"Negative control: {control}; every condition is compared with it, within each "
@@ -289,10 +298,12 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
     small = int(rows["too_small"].sum())
     needing = _needing(rows)
     verdict = "Yes" if resolved == len(rows) else ("Partly" if resolved else "Not yet")
-    where = "the biological repeat" if single_repeat else "each biological repeat"
+    whole = contrast.settings.get("repeat_col") is None
+    where = "within the biological repeat" if single_repeat else "within each biological repeat"
+    where = "over the whole table" if whole else where
     lines = [
         (
-            f"Enough {fields} to compare with the control? {verdict}: within {where}, the "
+            f"Enough {fields} to compare with the control? {verdict}: {where}, the "
             f"{fields} imaged show the difference from the control in {resolved} of "
             f"{count(len(rows), 'comparison')}."
         )
@@ -303,18 +314,23 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         about = f"{low}" if low == high else f"{low} to {high}"
         lines.append(
             f"In {count(len(needing), 'comparison')} the interval still includes 0: about "
-            f"{about} {fields} a side in that repeat would show a difference of that size."
+            f"{about} {fields} a side{'' if whole else ' in that repeat'} would show a "
+            "difference of that size."
         )
     if small:
         lines.append(
             f"In {count(small, 'comparison')} the difference is so small that even {PRACTICAL} "
-            f"times the {fields} would not show it within one repeat; that is not evidence of "
+            f"times the {fields} would not show it{'' if whole else ' within one repeat'}; "
+            "that is not evidence of "
             "no effect."
         )
     wells = int(between_wells(rows).sum())
     if wells:
         lines.append(
-            f"In {count(wells, 'comparison')} more {fields} will not resolve it: {MORE_WELLS}."
+            units_said(
+                f"In {count(wells, 'comparison')} more {fields} will not resolve it: {MORE_WELLS}.",
+                contrast,
+            )
         )
     if _unassessed(rows):
         lines.append(
@@ -533,7 +549,7 @@ def _heatmap_key(one: str) -> str:
         '(<span class="hm-key" style="background:#2a78d6"></span> lower · '
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
-        "q ≤ 0.05, exploratory. ✓ also significant across repeats: the paired t-test on "
+        "q ≤ 0.05, exploratory. ✓ also reproducible across repeats: the paired t-test on "
         "the repeat means, q ≤ 0.05. Hover a square for its q-values.</p>"
     )
 

@@ -227,6 +227,57 @@ def unpaired_code(settings: Mapping[str, Any] | None) -> str | None:
     return code if isinstance(code, str) else None
 
 
+# The column the exploratory screen of unpaired tables reads the repeat folders from: their
+# label moved out of ``biological_repeat``, an analysis group that is no repeat to pair. Its
+# name is never printed: the unit it names is the repeat folder.
+UNPAIRED_COLUMN = "repeat_folder"
+FOLDER_WORDS = ("repeat folder", "repeat folders")
+
+
+def folder_unit(unit: object) -> bool:
+    """Whether the unit a comparison shuffles and resamples (``settings["unit"]``, a
+    ``permutation_unit``) is the repeat folder of an unpaired table."""
+    return isinstance(unit, str) and unit == UNPAIRED_COLUMN
+
+
+def technical_words(unit: object) -> tuple[str, str]:
+    """The unit above the field, one and several: the technical repeat, or the repeat folder
+    of an unpaired table (never called a technical repeat: it is a whole repeat's folder)."""
+    return FOLDER_WORDS if folder_unit(unit) else ("technical repeat", "technical repeats")
+
+
+def well_words(unit: object) -> tuple[str, str]:
+    """The same unit in lab words: the well, or the repeat folder of an unpaired table."""
+    return FOLDER_WORDS if folder_unit(unit) else ("well", "wells")
+
+
+def technical_named(unit: object, plural: bool = True) -> str:
+    """The unit with its column, ``technical repeats (well_id)``; the repeat folder alone."""
+    word = technical_words(unit)[int(plural)]
+    return word if folder_unit(unit) else f"{word} ({unit})"
+
+
+def technical_drawn(units: Sequence[object]) -> str:
+    """The units whole-field draws take, named: ``technical repeats (well_id)`` with their
+    columns, the repeat folders of an unpaired table."""
+    if all(folder_unit(unit) for unit in units):
+        return FOLDER_WORDS[1]
+    return f"technical repeats ({listing([str(u) for u in units])})"
+
+
+def between_words(units: Sequence[object]) -> str:
+    """The variation between those units: ``well-to-well``, or ``folder-to-folder``."""
+    return "folder-to-folder" if all(folder_unit(u) for u in units) else "well-to-well"
+
+
+def folder_status(status: str) -> str:
+    """A status of the randomization test, its unit said as the repeat folder (unpaired
+    tables: the folder is the unit, never a technical repeat)."""
+    return status.replace("technical repeats", FOLDER_WORDS[1]).replace(
+        "technical repeat", FOLDER_WORDS[0]
+    )
+
+
 def column_word(column: object) -> str:
     """A column's own name as a word: ``plate``, ``biological repeat`` (underscores as spaces)."""
     return str(column).replace("_", " ")
@@ -247,8 +298,11 @@ def rows_of(frame: pd.DataFrame, group: Mapping[str, Any]) -> pd.DataFrame:
 
 
 __all__ = [
+    "FOLDER_WORDS",
+    "UNPAIRED_COLUMN",
     "UNPAIRED_KEY",
     "WITHIN_FAMILY",
+    "between_words",
     "change",
     "column_word",
     "contrasts_words",
@@ -256,6 +310,8 @@ __all__ = [
     "duration",
     "features_counted",
     "fields",
+    "folder_status",
+    "folder_unit",
     "joined_clauses",
     "listing",
     "number",
@@ -267,6 +323,10 @@ __all__ = [
     "rate",
     "rows_of",
     "shortened",
+    "technical_drawn",
+    "technical_named",
+    "technical_words",
     "unpaired_code",
+    "well_words",
     "where",
 ]

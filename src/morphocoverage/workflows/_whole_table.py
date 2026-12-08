@@ -189,13 +189,13 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
 
 
 def _significant(result: WholeTable) -> pd.DataFrame:
-    """The rows significant across repeats (q at most ``ALPHA``)."""
+    """The rows reproducible across repeats (q at most ``ALPHA``)."""
     return result.tests[result.tests["q_repeats"] <= ALPHA]
 
 
 def whole_headline(result: WholeTable) -> tuple[Status, str]:
     """The status and one-line answer of the whole-table tests: ✅ when a shift is
-    significant across repeats, ⚠️ otherwise, ➖ when none could be tested."""
+    reproducible across repeats, ⚠️ otherwise, ➖ when none could be tested."""
     tests = result.tests
     significant = _significant(result)
     if len(significant):
@@ -221,10 +221,10 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
     if len(every):
         names = listing([str(c) for c in dict.fromkeys(every["condition"])], 4)
         return Status.CAUTION, (
-            f"no whole-table shift significant across repeats; {names} shifted the same way in "
+            f"no whole-table shift reproducible across repeats; {names} shifted the same way in "
             "every repeat"
         )
-    return Status.CAUTION, "no whole-table shift significant across repeats"
+    return Status.CAUTION, "no whole-table shift reproducible across repeats"
 
 
 def with_whole_table(

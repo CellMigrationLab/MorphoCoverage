@@ -87,5 +87,5 @@ def test_new_is_judged_across_fields(cdm):
 def test_the_contrast_shows_one_d_when_fields_and_cells_coincide(cdm):
     _, _, result = cdm
     full = result.summary(detail="full")
-    within = full.split("Within each repeat:")[1].split("\n  Planning")[0]
+    within = full.split("Within each repeat (exploratory):")[1].split("\n  Planning")[0]
     assert "d on cells" in within and "d on fields" not in within

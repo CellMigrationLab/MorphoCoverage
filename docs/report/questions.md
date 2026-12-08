@@ -264,7 +264,7 @@ by `statistics.cohen_d`, as in the condition matrices; #656).
 
 Read against the conditions (owner, 2026-10-06, audit 10): a condition more or less common
 in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.024)", ⚠️,
-never "significant across repeats" nor ✅, the page's chip "More common (exploratory)"; a
+never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)"; a
 group of which one condition holds 90% or more of the cells is "mostly a1, 99% of its
 cells: its shift, not a subpopulation"; a group's defining features are its cells' d
 against the cells of the control they are compared with (a group mostly of a control,
@@ -345,13 +345,13 @@ The page ends with **Plan the next experiment**, two lists to pick from, each ch
 with its code filled in from these data:
 
 - *Want to optimise your imaging?* What the next experiment should get right: the mean
-  of a feature in every well (the readout first, then the features significant across
+  of a feature in every well (the readout first, then the features reproducible across
   repeats; with the readout, how the stopping rules did on these fields), a group of
   cells or the declared rare phenotype seen in at least 3 fields of every well (planned
   on the condition where it is rarest), the declared fingerprint: `optimise` on these
   data, with field counts that fit the wells once its reservoir is held back. A
   difference from the control is planned in biological repeats, not fields: for each
-  condition not yet significant across repeats, the repeats the paired t-test would need
+  condition not yet reproducible across repeats, the repeats the paired t-test would need
   for 80% power, with the cells as now and twice as many (with fewer than 3 repeats, how
   many to plan), and no code.
 - *Want to focus on a specific phenotype on the microscope?* Stop each well once a group

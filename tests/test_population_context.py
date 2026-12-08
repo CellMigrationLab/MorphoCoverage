@@ -1,6 +1,6 @@
 """Question 10's groups read against the conditions (owner, 2026-10-06, audit 10: A7, A8, C3,
 C4, A13): population enrichment is exploratory (⚠️, "more common (exploratory)", never
-"significant across repeats" or ✅); a group mostly of one condition is its shift, not a
+"reproducible across repeats" or ✅); a group mostly of one condition is its shift, not a
 subpopulation; a group is described against the control it is compared with, on values
 normalised to each own control when the experiments have their own controls; the most
 different condition is ranked by effect when no q exists; a trend needs 6 repeats and below
@@ -82,7 +82,7 @@ def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     assert status.marker == "⚠️"
     assert "mostly a, 100% of its cells: its shift, not a subpopulation" in headline
     text = _section(result)
-    assert "significant across repeats" not in text
+    assert "reproducible across repeats" not in text
     assert "more common in a (exploratory; 94% vs 0%, q" in text
     assert chip(status, "populations", headline).endswith("A condition's shift</span>")
     # The page does not suggest a whole condition as the rare phenotype; it names a few of

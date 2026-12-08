@@ -1,5 +1,5 @@
 """A difference from the control in "Plan the next experiment" (private; ``_html_plan``): the
-repeats each condition not yet significant across repeats would need, per feature, as rows
+repeats each condition not yet reproducible across repeats would need, per feature, as rows
 and as the page's table.
 """
 
@@ -40,7 +40,7 @@ def _plan_rows(
     done: set[tuple[IdentityKey, IdentityKey]],
 ) -> tuple[list[PlanRow], list[str]]:
     """One row per feature and condition with a plan, the pilots and the pairs ``done``
-    (significant across repeats) left out, and the features of those done, in order. A plan
+    (reproducible across repeats) left out, and the features of those done, in order. A plan
     with no estimable answer stays, said not assessable with its reason (#90)."""
     rows: list[PlanRow] = []
     shown: list[str] = []

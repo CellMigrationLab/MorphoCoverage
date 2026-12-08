@@ -584,7 +584,7 @@ def test_g3_bonferroni_counts_the_contrasts_tested():
         objects[objects["image_file"].isin(kept["image_file"])], kept, **COMMON
     )
     assert "Bonferroni over 1 comparison:" in " ".join(result.summary(detail="full").split())
-    assert "Bonferroni-corrected over 1 comparison." in " ".join(result.summary().split())
+    assert "Bonferroni-corrected over 1 comparison;" in " ".join(result.summary().split())
 
 
 def test_g4_the_jcs_line_is_kept_without_a_repeat_column():
@@ -870,13 +870,13 @@ def test_counts_are_each_conditions_own(designs):
     result = Result()
     result.discovery, result.results = discovery, {}
     words = significant_summary(result, str)
-    assert "significant across the biological repeats, 1 to 4 per condition" in words
+    assert "reproducible across the biological repeats, 1 to 4 per condition" in words
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):
     contrast, _ = designs["E1"]
     reading = _flat(readings_parts(contrast))
-    assert "Significant across repeats:" not in reading
+    assert "Reproducible across repeats:" not in reading
     assert "in one biological repeat: the direction and Cohen's d of that repeat" in reading
     assert "Cohen's d +" in reading and "per repeat, mean" not in reading
     text = " ".join(contrast_summary(contrast, "full").split())

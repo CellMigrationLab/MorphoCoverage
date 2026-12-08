@@ -1,10 +1,10 @@
 """ "Did I image enough?" on the HTML page (private; ``html_report``).
 
 The owner's layout (2026-10-02, "one sentence + table"): the answer in one sentence (with
-fewer than 3 biological repeats, first that no difference can be called significant), the
+fewer than 3 biological repeats, first that no difference can be called reproducible), the
 declared rare phenotype and fingerprint in a line each, then a compact table, one row per
 feature: the comparisons shown within single repeats and what would show the rest. Then one
-feature at a time, as tabs in the order of "Do the conditions differ?" (significant across
+feature at a time, as tabs in the order of "Do the conditions differ?" (reproducible across
 repeats first): its comparisons, its table within each repeat and the precision of each
 well's own mean; the rare phenotype and the fingerprint have their own tabs after the
 features. The card ends with the assumptions of these answers, once. What every tab would
@@ -40,7 +40,7 @@ from ..retrospective.report_resolved import (
 )
 from ..retrospective.report_status import group_word
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL
+from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency_short import (
     field_bound_assumption,
@@ -86,12 +86,21 @@ def few_repeats(repeats: int) -> str:
     if not 0 < repeats < MIN_REPEATS:
         return ""
     return (
-        f"With {count(repeats, 'biological repeat')}, no difference can be called significant: "
+        f"With {count(repeats, 'biological repeat')}, no difference can be called reproducible: "
         f"the test across repeats needs at least {MIN_REPEATS}."
     )
 
 
-def _where(repeats: int) -> str:
+def _whole(contrast: Any) -> bool:
+    """Whether ``contrast`` compares over the whole table: no repeat column, or repeats that
+    could not be paired (the exploratory screen)."""
+    settings = getattr(contrast, "settings", None) or {}
+    return settings.get("repeat_col", "") is None
+
+
+def _where(repeats: int, whole: bool = False) -> str:
+    if whole:
+        return "Over the whole table"
     return "Within the biological repeat" if repeats == 1 else "Within each biological repeat"
 
 
@@ -132,7 +141,8 @@ def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str
     every = list(rows.loc[rows["shown"] == rows["comparisons"], "feature"].astype(str))
     some = list(rows.loc[(rows["shown"] > 0) & (rows["shown"] < rows["comparisons"]), "feature"])
     none = list(rows.loc[rows["shown"] == 0, "feature"].astype(str))
-    head = f"{_where(repeats)}, the {fields} imaged show the difference from the control"
+    whole = _whole(next(iter(features.contrasts.values()), None))
+    head = f"{_where(repeats, whole)}, the {fields} imaged show the difference from the control"
     one = bool((rows["comparisons"] == 1).all())
     if len(every) == total:
         everyone = (
@@ -171,7 +181,8 @@ def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str
         else:
             body = f" in {low} to {high} of {of} comparisons for each feature"
         body += _rest(rows, fields)
-    return [line for line in (few_repeats(repeats), f"{head}{body}.") if line]
+    said = units_said(f"{head}{body}.", next(iter(features.contrasts.values()), None))
+    return [line for line in (few_repeats(repeats), said) if line]
 
 
 def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -> str:
@@ -191,7 +202,7 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
         else:
             items = [f"{n} {verb} about {first}", *(f"{k} about {v}" for v, k in more)]
         their = "its" if len(needing) == 1 else "their"
-        where = "" if repeats == 1 else f" in {their} repeat"
+        where = "" if repeats == 1 or _whole(contrast) else f" in {their} repeat"
         parts.append(f"{listing(items, len(items))} {fields} a side{where}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{len(needing)} not projected (no candidate difference)")
@@ -203,7 +214,7 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
     if _unassessed(rows):
         parts.append(f"{_unassessed(rows)} not assessable: fewer than {MIN_FIELDS} {fields} a side")
-    return "; ".join(parts) or "–"
+    return units_said("; ".join(parts), contrast) or "–"
 
 
 def compact_table(features: FeatureEnough, fields: str, repeats: int = 0) -> str:
@@ -430,7 +441,8 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
 def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
     rows = _rows(contrast)
     n, resolved = len(rows), int(rows["resolved"].sum())
-    head = f"{_where(repeats)}, the {fields} imaged show the difference from the control"
+    where = _where(repeats, _whole(contrast))
+    head = f"{where}, the {fields} imaged show the difference from the control"
     if resolved == n:
         return f"{head} in every comparison, all {n}." if n > 1 else f"{head}."
     parts = [f"{head} in {resolved} of {count(n, 'comparison')}"]
@@ -441,7 +453,8 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
         about = f"{low}" if low == high else f"{low} to {high}"
         their = "its" if len(needing) == 1 else "their"
         parts.append(
-            f"{len(needing)} would show with about {about} {fields} a side in {their} repeat"
+            f"{len(needing)} would show with about {about} {fields} a side"
+            + ("" if _whole(contrast) else f" in {their} repeat")
         )
     small = int(rows["too_small"].sum())
     if small:
@@ -457,7 +470,7 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
         parts.append(
             f"{_unassessed(rows)} not assessable, with fewer than {MIN_FIELDS} {fields} a side"
         )
-    return "; ".join(parts) + "."
+    return units_said("; ".join(parts) + ".", contrast)
 
 
 def _single_body(result: Any, annotate: Any) -> str:

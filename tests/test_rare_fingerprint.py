@@ -44,7 +44,7 @@ def test_the_labelled_share_is_compared_like_a_feature(screen):
     arrest = tests[(tests["feature"] == "mitotic share") & (tests["condition"] == "arrest")]
     assert int(arrest["higher"].iloc[0]) == 3
     headline = result.document.headlines["conditions"]
-    assert "of 4 (3 features and the mitotic share) significant across repeats" in headline
+    assert "of 4 (3 features and the mitotic share) reproducible across repeats" in headline
 
 
 def test_a_narrower_distribution_with_the_same_mean_is_found_beyond_the_mean(screen):

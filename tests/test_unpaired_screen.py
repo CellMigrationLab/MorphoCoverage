@@ -40,10 +40,12 @@ from test_paired_identity import (
 )
 
 from morphocoverage import _repeat_groups as rg
+from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.sampling_unit.reading_text import WHOLE_TABLE, condition_readings
 from morphocoverage.workflows import entry, optimise, report, scan_design
+from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
 from morphocoverage.workflows.table_input import check_table
@@ -113,9 +115,10 @@ def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said()
         assert result.results[name].settings["repeats_unpaired"] == rg.ABSENT
     reason = result.not_assessed["conditions"]
     assert reason.startswith(f"exploratory screen only ({rg.ABSENT})")
-    for said in ("paired t-test across biological repeats", "reproducible", "was skipped"):
-        assert said in reason
-    assert "more often than 5%" in reason  # the screen's false-positive caveat
+    # The two roles, in the words of ``_statistics_roles`` (owner decisions 67, 69 and 71): the
+    # screen exploratory with its false-positive caveat, the paired test the one skipped.
+    assert roles.screen_role("observation") in reason and "pseudo-replication" in reason
+    assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in reason
     assert "Add a 'repeat_group' column" in reason  # which column is missing, and the fix
     # The analyses against the control of the same repeat are still not run, with the code.
     for section in ("unit", "profile"):
@@ -139,6 +142,96 @@ def test_the_reports_words_name_the_skipped_test_never_one_repeat():
     assert "n = 1" not in flat and "fewer than 3 biological repeats" not in flat
     readings = condition_readings(result.results["contrast"])
     assert readings["verdict"].tolist() == [WHOLE_TABLE]
+
+
+# --- review of #694: three folders a condition are never "1 biological repeat" (F1), and the
+# --- folder is called a repeat folder, its column never printed (F2) ----------------------------
+
+THREE = {(c, f"rep{i}"): f"g{i}" for c in ("CTRL", "DrugA") for i in (1, 2, 3)}
+
+
+def _three_unpaired():
+    """Three repeat folders a condition, no ``repeat_group``."""
+    objects, fovs = _design(THREE)
+    return objects, fovs.drop(columns="repeat_group")
+
+
+@pytest.fixture(scope="module")
+def three(tmp_path_factory):
+    """The report of ``_three_unpaired``, its full text and its page's text."""
+    objects, fovs = _three_unpaired()
+    result = _report(objects, fovs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path_factory.mktemp("three")))
+    return result, re.sub(r"\s+", " ", result.summary(detail="full")), page
+
+
+def test_the_plan_never_says_one_repeat_of_three_folders_it_could_not_pair(three):
+    result, _, page = three
+    assert int(result.discovery.tests["repeats"].max()) == 1  # what the plan read as "1 repeat"
+    assert "With 1 biological repeat" not in page and "Plan at least 3" not in page
+    said = (
+        f"The biological repeats could not be paired with the control ({rg.ABSENT}), so no "
+        "difference can be called reproducible across repeats: the paired t-test on the repeat "
+        "means was skipped. Declare which folders are one biological repeat (a 'repeat_group' "
+        "column in the FOV table"
+    )
+    line = _repeats_line(result.discovery)
+    assert line.startswith(said) and "1 biological repeat" not in line
+    unpaired = f"could not be paired with the control ({rg.ABSENT})"
+    assert f"{unpaired}, so no difference can be called reproducible across repeats" in page
+    assert "Declare which folders are one biological repeat (a 'repeat_group' column" in page
+    # Nor does the tab of the test across repeats give rows of "1 of 1" repeat.
+    assert f"No test across repeats: the biological repeats {unpaired}" in page
+    assert (
+        "higher in 1 of 1" not in page
+        and "lower in 1 of 1" not in page
+        and "not tested (needs" not in page
+    )
+
+
+def test_the_folder_unit_is_called_a_repeat_folder_and_its_column_never_printed(three):
+    result, text, page = three
+    contrast = result.results["contrast"]
+    assert contrast.settings["unit"] == UNPAIRED_COLUMN  # the folder is the unit shuffled
+    for shown in (text, page, re.sub(r"\s+", " ", result.summary())):
+        assert UNPAIRED_COLUMN not in shown and "unpaired_repeat" not in shown
+        assert "technical repeat (" not in shown and "technical repeats (" not in shown
+        assert "tech. repeats" not in shown and "more wells" not in shown
+        assert "wells per condition" not in shown and "well-level test" not in shown
+        assert "too few technical repeats" not in shown
+    assert "with the repeat folder as the unit" in text
+    assert "the fields of repeat folders drawn with replacement" in text
+    assert "folder-to-folder variation" in text
+    assert "No test over whole repeat folders in the contrast: too few repeat folders" in text
+    assert "3 repeat folders per condition" in page
+    # Nor is the whole table read "within each repeat" against "the control of the same repeat".
+    assert "Over the whole table, does the difference from the control show?" in text
+    assert "control of the same repeat" not in text and "enough in this repeat?" not in text
+    assert "normalised to the control over the whole table" in text
+    assert "1 of 1 higher" not in text
+    assert "every condition is compared with it over the whole table" in page
+
+
+def test_the_evidence_note_gives_the_code_of_the_pairing_never_few_repeats(three):
+    result, _, _ = three
+    tests = result.discovery.tests
+    exploratory = tests[tests[roles.EVIDENCE_COLUMN] == roles.EXPLORATORY_SCREEN]
+    assert len(exploratory)
+    note = f"{roles.NOT_ASSESSED}: {rg.ABSENT}"
+    assert exploratory[roles.EVIDENCE_NOTE_COLUMN].tolist() == [note] * len(exploratory)
+    assert not tests[roles.EVIDENCE_NOTE_COLUMN].astype(str).str.contains("few_repeats").any()
+    assert set(tests[roles.EVIDENCE_COLUMN]) <= {roles.EXPLORATORY_SCREEN, roles.NOT_A_CANDIDATE}
+    # A paired table keeps the notes of ``_statistics_roles`` (two repeats: few_repeats).
+    paired = _report(*_design()).discovery.tests[roles.EVIDENCE_NOTE_COLUMN].astype(str)
+    assert not paired.str.contains(rg.ABSENT).any()
+
+
+def test_a_table_that_holds_the_screens_column_is_refused_by_name():
+    objects, fovs = _unpaired()
+    with pytest.raises(ValueError, match=f"hold a column '{UNPAIRED_COLUMN}'"):
+        _report(objects.assign(**{UNPAIRED_COLUMN: "x"}), fovs.assign(**{UNPAIRED_COLUMN: "x"}))
 
 
 # --- 6. one routine, no math of its own, nothing guessed ---------------------------------------
@@ -214,7 +307,7 @@ def test_the_check_warns_of_repeats_it_cannot_pair():
     assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen runs."
     assert "has no 'repeat_group' column" in warning.fix
     assert "exploratory screen still runs" in warning.fix and "is skipped" in warning.fix
-    assert "more often than 5%" in warning.fix
+    assert roles.screen_role("observation") in warning.fix  # with its false-positive caveat
     # Without a control nothing is paired, and nothing is warned of.
     assert not [p for p in _checked(objects, fovs).warnings if TITLE in p.title]
 
@@ -281,7 +374,7 @@ def test_an_undescribed_feature_output_with_a_control_runs_the_screen(tmp_path, 
         return
     text = re.sub(r"\s+", " ", (result.output / "report_full.txt").read_text(encoding="utf-8"))
     assert f"Exploratory screen only ({rg.ABSENT})" in text
-    assert "paired t-test across biological repeats" in text and "was skipped" in text
+    assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in text
     assert "screen (exploratory)" in text  # the screen's result, labelled
 
 

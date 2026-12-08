@@ -12,6 +12,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._statistics_roles import (
+    EVIDENCE_NOTE,
+    EXPLORATORY_SCREEN,
+    REPRODUCIBILITY_ROLE,
+    pseudo_replication_meaning,
+)
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -213,8 +220,18 @@ GLOSSARY: tuple[Term, ...] = (
         "as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats "
         "only large, consistent effects reach q ≤ 0.05. Given raw and on log ratios to the "
         "control (normalised), corrected within each sub-experiment.",
-        "Do the conditions differ?: the test behind 'significant across repeats', the result "
+        "Do the conditions differ?: the test behind 'reproducible across repeats', the result "
         "to report",
+        (SUPERPLOTS,),
+    ),
+    Term(
+        "Do the conditions differ?",
+        "Pseudo-replication",
+        f"{pseudo_replication_meaning()} The cell-level screen and the tests within "
+        f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
+        f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
+        f"{EVIDENCE_NOTE}",
+        "Do the conditions differ?, the tests behind the reading",
         (SUPERPLOTS,),
     ),
     Term(
@@ -246,12 +263,13 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
-        "Candidate and significant across repeats",
+        "Candidate and reproducible across repeats",
         "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
-        "condition; it is significant across repeats when the paired t-test on the repeat "
-        "means gives q ≤ 0.05 for that condition too (with n repeats: n is said beside it). "
-        "The first finds candidates; the second says the mean difference holds across the "
-        "repeats. 'Same direction in every repeat, not significant', said from 6 repeats, is a "
+        "condition. Reproducible across repeats: the paired t-test on the biological-repeat "
+        "means, q ≤ 0.05 within its family, with n repeats (n is said beside it); with 3 "
+        "repeats only large, consistent effects reach it. The first finds candidates; the "
+        "second says the mean difference holds across the repeats. 'Same direction in every "
+        "repeat, not significant', said from 6 repeats, is a "
         "consistent trend, not evidence of no effect; with fewer, every repeat goes the same "
         "way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not "
         "significant across repeats' (owner, 2026-10-06). With 3 or more repeats that all "
@@ -375,11 +393,12 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Balanced test": ("balanced",),
     "Sparse repeat": ("sparse",),
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
+    "Pseudo-replication": ("pseudo-replication",),
     "Sign-flip test": ("sign-flip test",),
     "Bonferroni correction": ("Bonferroni",),
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),
-    "Candidate and significant across repeats": (
-        "significant across repeats",
+    "Candidate and reproducible across repeats": (
+        "reproducible across repeats",
         "candidate",
         "candidates",
     ),
