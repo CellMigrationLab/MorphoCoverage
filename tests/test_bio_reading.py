@@ -172,5 +172,5 @@ def test_a_caution_in_the_section_does_not_turn_differs_into_a_caution():
         result = report(*data.tables, run_lab.setup_for(data))
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
-    assert status is Status.OK and headline.startswith("4 of 10 features significant")
+    assert status is Status.OK and headline.startswith("4 of 10 features reproducible")
     assert "⚠️" in result.document.short["conditions"]

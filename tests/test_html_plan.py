@@ -252,7 +252,7 @@ def test_a_pilot_condition_is_named_and_the_others_still_planned(plain):
     assert "With 2 biological repeats for narrow" in words
     listed = {c for _, c in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td>", panel)}
     assert "narrow" not in listed
-    assert listed or "Every condition with 3 or more repeats is significant" in words
+    assert listed or "Every condition with 3 or more repeats is reproducible" in words
 
 
 def test_the_incidence_counts_the_fields_without_observations():
