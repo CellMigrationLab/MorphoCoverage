@@ -178,7 +178,13 @@ export, the guided session, its notebook and `guide`, and a live folder's object
 - a column name given twice, two or more columns without a name, and a row with more or
   fewer fields than the header (a header ending in a delimiter its rows lack included), are
   refused: name every column, quote a value that holds the delimiter, and write every field of
-  every row. A blank line, or one of spaces only, is skipped;
+  every row. A blank line, or one of spaces and tabs only, is skipped, but a quoted record is
+  a row: `" "` or `""` alone on a line of a table of several columns is a row too short,
+  refused. A NUL byte is refused, and the rows must read the same field by field as pandas
+  reads them, the identity columns' text cell for cell;
+- a live folder's object file is a regular file (a named pipe or a device is refused; a
+  zero-byte regular file is a field without objects), and a metadata column it repeats from
+  the manifest is filled in every row: an empty cell there is refused, never read as "nan";
 - the guided session, its notebook, `guide` and a live folder read a table compressed as its
   name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
   `zstandard`): its bytes on disk are hashed, its text within is read.
