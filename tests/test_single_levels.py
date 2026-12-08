@@ -132,7 +132,7 @@ def test_a_table_with_both_columns_is_not_asked() -> None:
 def test_the_column_named_in_the_settings_is_not_asked(tmp_path) -> None:
     """``[table.columns] condition = "Treatment"``: the column is the conditions, nothing is
     asked; without the line the same table is asked about."""
-    objects, fovs = _tables(conditions=("ctrl", "drug"))
+    objects, fovs = (t.drop(columns="repeat_group") for t in _tables(conditions=("ctrl", "drug")))
     renamed = {"condition": "Treatment", "biological_repeat": "Day"}
     objects.rename(columns=renamed).to_csv(tmp_path / "cells.csv", index=False)
     fovs.rename(columns=renamed).to_csv(tmp_path / "fovs.csv", index=False)
@@ -309,3 +309,69 @@ def test_a_condition_id_without_condition_is_not_asked_as_one_condition() -> Non
     assert CONDITION_ASKED not in [p.title for p in found.problems]
     assert not [p for p in found.problems if "Or accept one" in p.fix]
     assert any("condition_id_without_condition" in p.title for p in found.errors)
+
+
+# --- One biological repeat (owner decision 91) and one condition in the scan (decision 93) ---
+
+
+def test_one_repeat_describes_the_cells_and_reads_no_cell_level_p_as_a_finding() -> None:
+    """With one repeat the comparison describes the cells imaged; reproducibility needs
+    biological repeats; the screen's p and q are said to check the data's distribution."""
+    objects, fovs = _tables(conditions=("ctrl", "drug"), repeats=("rep1",))
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": "ctrl"},
+    )
+    text = _flat(report(objects, fovs, setup).summary())
+    assert "a description of these cells" in text
+    assert "reproducible across independent experiments needs biological repeats" in text
+    assert "a check of the data's distribution, not of reproducibility" in text
+    for old in (
+        "hypotheses for another repeat",
+        "every cell an independent draw",
+        "it finds candidates, not effects that repeat",
+        "gives p ≤ 0.05 with no effect",
+        "with no real effect this test gives",
+    ):
+        assert old not in text
+    for framing in ("pseudo-replicat", "sampled cells", "cell sampling"):
+        question = text.split("9. Do the conditions differ, and how")[1].split("Assumptions")[0]
+        assert framing not in question
+
+
+@pytest.mark.parametrize("case", ["no condition", "one condition"])
+def test_the_scan_of_one_condition_says_no_separate_acquisitions(case) -> None:
+    from morphocoverage.workflows.scan import scan_design
+
+    tables = _tables()
+    if case == "no condition":
+        tables = _without(tables, "condition")
+    said = scan_design(*tables, feature_cols=FEATURES, observation_unit="cell").summary()
+    flat = _flat(said)
+    assert "separate acquisitions" not in flat
+    assert "holding different conditions" not in flat
+    assert "3 biological repeats (rep1, rep2 and rep3); one condition, in every repeat." in flat
+
+
+def test_a_fov_level_table_reads_its_own_unit(tmp_path) -> None:
+    """FOV-level measurements (one row per field, ``observation_unit="fov_summary"``): the
+    missing level reads the same, and the one-repeat sentences name the declared unit, never
+    cells."""
+    objects, fovs = _tables(conditions=("ctrl", "drug"), repeats=("rep1",), fields=8, cells=1)
+    objects = objects.drop(columns="label_id")
+    lean = _without((objects, fovs), "biological_repeat")
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="fov_summary",
+        control={"condition": "ctrl"},
+    )
+    result = report(*lean, setup)
+    assert result.settings["single_levels"] == NO_REPEAT
+    text = _flat(result.summary())
+    assert "a check of the data's distribution, not of reproducibility" in text
+    question = text.split("9. Do the conditions differ")[1].split("Assumptions")[0]
+    assert "cell" not in question
+    html_report(result, *lean, tmp_path)

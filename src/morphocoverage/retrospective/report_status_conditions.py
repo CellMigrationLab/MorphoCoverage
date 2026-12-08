@@ -17,6 +17,7 @@ from .._wording import (
     listing,
     unpaired_code,
 )
+from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -193,6 +194,16 @@ def _no_test(discovery: Any, held: int) -> str:
     return f"no test across repeats: n = {held}"
 
 
+def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[str, str]) -> str:
+    """Question 9 with one biological repeat (owner decision 91): reproducibility needs
+    biological repeats and is not assessed; the screen's p checks the data's distribution."""
+    return (
+        f"one biological repeat: reproducibility across independent experiments needs "
+        f"biological repeats ({_no_test(discovery, 1)}); the {words[0]}-level screen of {what} "
+        f"({passing} at q ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
+    )
+
+
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:
     """The features reproducible across repeats and the screen's candidates, in words, with
     whether any feature was tested across repeats and the features significant."""
@@ -210,13 +221,16 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         else f"{n_features} features"
     )
     # The screen named for the observations (owner, 2026-10-02: ``patch-level``).
-    one = observation_words(contrast.settings if contrast is not None else {})[0]
+    words = observation_words(contrast.settings if contrast is not None else {})
+    one = words[0]
     # Every feature alike: any of them reproducible across repeats is a difference
     # (owner, 2026-10-01: the report is neutral; the readout is optimise's and live's).
     headline = (
         f"{len(significant)} of {what} reproducible across repeats{named}; "
         f"{count(passing, 'candidate')} in the exploratory {one}-level screen"
         if across
+        else _one_repeat_headline(discovery, what, passing, words)
+        if held == 1 and unpaired_code(discovery.settings) is None
         else f"{passing} of {what} candidates in the exploratory {one}-level "
         f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
     )

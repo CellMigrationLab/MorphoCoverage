@@ -27,7 +27,7 @@ from .._style import span, table, wrap
 from .._wording import column_word, count, features_counted, listing, p_value, percent
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
-from ._reading_cells import unresolved_columns
+from ._reading_cells import ONE_REPEAT_SCREEN, unresolved_columns
 from .contrast_cells import (
     ALPHA,
     BALANCED_DRAWS,
@@ -36,7 +36,7 @@ from .contrast_cells import (
     SPARSE,
     TYPICAL_BETWEEN,
 )
-from .reading_text import chance_words
+from .reading_text import chance_words, one_repeat
 
 
 def _cells(contrast: Any) -> pd.DataFrame:
@@ -314,6 +314,10 @@ def _family_note(settings: dict[str, Any], indent: int) -> list[str]:
     ]
 
 
+# The chance column with one biological repeat: what the p is for (owner decision 91).
+ONE_REPEAT_CHANCE = f"p ≤ {ALPHA:g} where conditions do not differ (typical repeats)"
+
+
 def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
     """The balance check, the table of the cell-level test and its note (empty without it)."""
     cells = _cells(contrast)
@@ -321,14 +325,19 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         return [], []
     words = observation_words(contrast.settings)[1]
     balanced = bool(cells["p_balanced"].notna().any())
+    single = one_repeat(contrast)  # one biological repeat: decision 91
+    heading = (
+        f"{_unit(contrast).capitalize()}-level screen (as in Plot&Stats), describing the "
+        f"{words} imaged: Cohen's d on every {_unit(contrast)} against the control; the "
+        f"randomization test's p and q, the labels shuffled over the {words}, are "
+        f"{ONE_REPEAT_SCREEN}:"
+        if single
+        else f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
+        f"Cohen's d on every {_unit(contrast)} against the "
+        f"control, the randomization test shuffling the labels over the {words}:"
+    )
     lines = [
-        wrap(
-            f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
-            f"Cohen's d on every {_unit(contrast)} against the "
-            f"control, the randomization test shuffling the labels over the {words}:",
-            indent,
-            hang=indent + 2,
-        ),
+        wrap(heading, indent, hang=indent + 2),
         *(wrap(line, indent + 2, hang=indent + 4) for line in balance_lines(contrast)),
     ]
     # A test that pools the control of repeats the condition was not imaged in gets no
@@ -341,7 +350,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         "condition",
         "raw: d, p (q)",
         "normalised: d, p (q)",
-        f"gives p ≤ {ALPHA:g} with no effect",
+        ONE_REPEAT_CHANCE if single else f"gives p ≤ {ALPHA:g} with no effect",
     ]
     if balanced and as_provided:
         lines.append(wrap("As provided:", indent + 2, hang=indent + 4))

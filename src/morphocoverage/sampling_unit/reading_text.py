@@ -53,6 +53,7 @@ from ..schema import observation_words
 from ..statistics import repeat_values
 from ._experiments import bridges, left_out, not_compared
 from ._reading_cells import (
+    ONE_REPEAT_SCREEN,
     _cell_version,
     _cells,
     _chance_sentence,
@@ -517,6 +518,12 @@ def readings_headline(contrast: Any) -> str | None:
     return _whole(text) if repeat_col is None else text
 
 
+def one_repeat(contrast: Any) -> bool:
+    """Whether the comparison was read in one biological repeat (owner decision 91)."""
+    rows = _direction_rows(contrast)
+    return bool(len(rows)) and int(rows["repeats"].max()) == 1
+
+
 def _cells_headline(contrast: Any) -> str:
     """Without the paired test the cell-level test is the one that responds: its count and
     false-positive chance, for the headline."""
@@ -529,9 +536,14 @@ def _cells_headline(contrast: Any) -> str:
     highs = [v[4] for v in tested if pd.notna(v[4])]
     chance = chance_words(min(lows), max(highs)) if lows and highs else ""
     passing = sum(v[2] <= ALPHA for v in tested)
-    single = int(_direction_rows(contrast)["repeats"].max()) == 1
+    single = one_repeat(contrast)
     unit = observation_words(contrast.settings)[0]
-    screen = f"; exploratory {unit}-level screen: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
+    what = (
+        f"{unit}-level screen, {ONE_REPEAT_SCREEN}"
+        if single
+        else f"exploratory {unit}-level screen"
+    )
+    screen = f"; {what}: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
     return screen + (f" ({_chance_sentence(chance, single)})" if chance else "")
 
 

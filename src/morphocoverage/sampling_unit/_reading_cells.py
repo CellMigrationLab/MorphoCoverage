@@ -16,6 +16,7 @@ import pandas as pd
 from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
 from .._wording import p_value, percent, unpaired_code
+from ..schema import observation_words
 from ._experiments import family_words
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -90,13 +91,20 @@ def chance_words(low: float, high: float) -> str:
     return low_to_high(percent(low), percent(high))
 
 
+# One biological repeat (owner decision 91): the cell-level comparison describes the cells
+# imaged; its p and q check the data's distribution; reproducibility needs biological repeats.
+ONE_REPEAT_SCREEN = "a check of the data's distribution, not of reproducibility"
+
+
 def _chance_sentence(chance: str, single: bool = False) -> str:
     """How often the cell-level test gives p <= alpha with no real effect; with one repeat
-    the variation between repeats is not seen, so the range is for typical variation."""
+    the variation between repeats is not seen, so the range is for typical variation, and it
+    says what the p is for (decision 91)."""
     if single:
         return (
-            f"one repeat cannot show how much repeats vary: at typical variation, with no real "
-            f"effect this test gives p ≤ {ALPHA:g} in {chance} of experiments"
+            f"what its p is for: at typical variation between biological repeats, which one "
+            f"repeat cannot show, it gives p ≤ {ALPHA:g} in {chance} of experiments whose "
+            "conditions do not differ"
         )
     return f"with no real effect it gives p ≤ {ALPHA:g} in {chance} of experiments like this one"
 
@@ -125,7 +133,8 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
             )
         return ""
     chance = chance_words(low, high)
-    text = f"{words[0]}-level screen (exploratory) q {p_value(q)} ({label}" + (
+    what = f", {ONE_REPEAT_SCREEN}," if single else " (exploratory)"
+    text = f"{words[0]}-level screen{what} q {p_value(q)} ({label}" + (
         f"; {_chance_sentence(chance, single)})" if chance else ")"
     )
     # A withheld test as provided has no q (contrast_cells): its p says whether to explain.
@@ -151,6 +160,18 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "
             f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
             f"{screen}"
+        )
+    elif held == 1:
+        # One repeat (owner decision 91): a description of the cells imaged; reproducibility,
+        # what needs biological repeats, not assessed; the screen's p for the distribution.
+        unit, units = observation_words(contrast.settings)
+        head = (
+            f"Reading, condition by condition, against {control}, in one {word}: the direction "
+            f"and Cohen's d of the {units} imaged in it, a description of these {units}. "
+            "Whether a difference is reproducible across independent experiments needs "
+            f"biological repeats, at least {MIN_REPEATS} (the paired t-test on the repeat "
+            f"means); with one it is not assessed. The {unit}-level screen's p and q are "
+            f"{ONE_REPEAT_SCREEN}:"
         )
     elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).

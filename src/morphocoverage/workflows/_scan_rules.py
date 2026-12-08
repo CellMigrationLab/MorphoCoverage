@@ -429,6 +429,8 @@ def repeat_lines(scan: DesignScan) -> list[str]:
     head = f"{count(len(repeats), 'biological repeat')} ({listing(repeats, 6)})"
     if len(repeats) == 1:
         return [f"{head}: a pilot; the report describes it, and nothing is tested across repeats."]
+    if len(design["conditions"]) <= 1:  # one condition, or no condition column (decision 93)
+        return [f"{head}; one condition, in every repeat."]
     if len(sets) == 1:
         return [f"{head}; every condition in every repeat."]
     lines = [f"{head}, holding different conditions (separate acquisitions):"]

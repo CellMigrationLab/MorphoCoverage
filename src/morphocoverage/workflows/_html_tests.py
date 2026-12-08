@@ -42,10 +42,11 @@ from .._statistics_roles import (
 from .._style import low_to_high
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit.cells_text import balance_lines
+from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
+from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
 from ..statistics import ALPHA
 from ._exploratory import exploratory_html
@@ -141,11 +142,12 @@ def _cells(result: Any, folder: Path) -> str:
         "adjusted p",
         "candidate",
     ]
-    columns += [] if many else ["p ≤ 0.05 with no effect"]
+    columns += [] if many else [_chance_column(contrast)]
     caption = _cells_caption(result, frame, chance, many)
     files = [(write_csv(frame, folder, "tests_cell_level.csv"), "Data (CSV)")]
     body = caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
-    return body + _other_versions(by_condition, frame, readout, result.setup.unit_words)
+    column = _chance_column(contrast)
+    return body + _other_versions(by_condition, frame, readout, result.setup.unit_words, column)
 
 
 def _chances(frame: pd.DataFrame, by_condition: dict, readout: str) -> list[str]:
@@ -254,8 +256,18 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     return caption
 
 
+def _chance_column(contrast: Any) -> str:
+    """The chance column's name: with one biological repeat, what its p is for (decision 91)."""
+    one = contrast is not None and one_repeat(contrast)
+    return ONE_REPEAT_CHANCE if one else "p ≤ 0.05 with no effect"
+
+
 def _other_versions(
-    by_condition: dict, frame: pd.DataFrame, readout: str, unit: str = "observations"
+    by_condition: dict,
+    frame: pd.DataFrame,
+    readout: str,
+    unit: str = "observations",
+    chance_column: str = "p ≤ 0.05 with no effect",
 ) -> str:
     """The readout's other versions of the screen, its own conditions as the family."""
     shown = set(
@@ -292,7 +304,7 @@ def _other_versions(
         else ""
     )
     columns = ["condition", "version", f"d ({unit})", "p", "adjusted p"]
-    columns.append("p ≤ 0.05 with no effect")
+    columns.append(chance_column)
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
         f"<p>As provided: the {unit} pooled as imaged, so the repeat with most weighs most. "
