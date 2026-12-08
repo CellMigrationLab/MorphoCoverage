@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import math
 from fractions import Fraction
 from itertools import combinations
 from math import comb
@@ -1052,3 +1053,236 @@ def test_the_unresolved_column_reads_back_from_parquet(tmp_path):
     back = pd.read_parquet(path)["unresolved"]
     assert isinstance(back[0], np.ndarray)
     assert [unresolved_columns(value) for value in back] == [["p_cells"], []]
+
+
+# --- ChatGPT review bv: the counterexamples of its blockers B1, B2 and B4 -------------------
+
+_WIDE = 2.0**1020  # A of review bv, B2: fields [A, -A, 3k s] with s = 2**-1020
+_TINY = 2.0**-1020
+
+
+def _wide_fields() -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """Review bv's 12 fields ``[A, -A, 3 k s]``, k = 1..6 treated and 7..12 control: every
+    value finite and exact, the field means ``k s`` (sorted within each field, as
+    ``side_units`` gives them)."""
+    fields = [np.sort(np.array([_WIDE, -_WIDE, 3 * k * _TINY])) for k in range(1, 13)]
+    return fields[:6], fields[6:]
+
+
+def _exact_wide_p() -> Fraction:
+    """The exact p of review bv's fields, by rational enumeration of |d| on the field means
+    1..12 (times s, which d does not see): 2 of 924 assignments as extreme."""
+    means = [Fraction(k) for k in range(1, 13)]
+
+    def d_squared(inside: tuple[int, ...]) -> Fraction:
+        t = [means[i] for i in inside]
+        c = [m for i, m in enumerate(means) if i not in inside]
+        mt, mc = sum(t) / 6, sum(c) / 6
+        pooled = (sum((x - mt) ** 2 for x in t) + sum((x - mc) ** 2 for x in c)) / 10
+        return (mt - mc) ** 2 / pooled
+
+    observed = d_squared(tuple(range(6)))
+    extreme = sum(d_squared(inside) >= observed for inside in combinations(range(12), 6))
+    return Fraction(extreme, comb(12, 6))
+
+
+def test_fields_spanning_the_float_range_keep_their_effect():
+    """Review bv, B2: one power of two scaled the small values of ``[2**1020, -2**1020, 3 k
+    2**-1020]`` to 0, so the field means read as not varying; the exact p is 2/924."""
+    treated, control = _wide_fields()
+    assert _exact_wide_p() == Fraction(2, 924)
+    row = randomization_test([treated], [control], None, 999, np.random.default_rng(0), True)
+    assert row["status"] == "ok" and row["p_exact"]
+    assert row["p_value"] == float(Fraction(2, 924))
+    assert row["d_fields"] ** 2 == pytest.approx(72 / 7, rel=1e-12)
+    p = permutation_p([treated], [control], False, 999, np.random.default_rng(0))
+    assert p == float(Fraction(2, 924))
+
+
+def test_field_means_beyond_any_exact_scale_are_unresolved_never_flat():
+    """Review bv, B2: field means a power of two cannot scale exactly (``2**1023`` beside
+    ``3 * 2**-1074``) give the unresolved status, no d and no p, never "do not vary"."""
+    big, small = 2.0**1023, 3 * 2.0**-1074
+    treated = [np.array([big]), np.array([small]), np.array([2 * small])]
+    control = [np.array([small * 4]), np.array([small * 5]), np.array([small * 6])]
+    row = randomization_test([treated], [control], None, 99, np.random.default_rng(0), True)
+    assert row["status"] == UNRESOLVED
+    assert np.isnan(row["p_value"]) and np.isnan(row["d_fields"])
+    assert np.isnan(permutation_p([treated], [control], False, 99, np.random.default_rng(0)))
+
+
+def test_the_cell_level_test_on_values_beyond_an_exact_scale_keeps_the_allowance_p():
+    """Review bv, B2, the cell level: pooled, the observations of its fields have a true d
+    near -1e-614 and every labelling's |d| within the tie allowance of it, so p = 1 is the
+    allowance's p; the values the scale loses are below every threshold (``cell_test``)."""
+    treated, control = _wide_fields()
+    test = cell_test(np.concatenate(treated), np.concatenate(control), 99, np.random.default_rng(0))
+    assert not test.unresolved and test.p == 1.0
+    assert test.d == 0.0  # the true d, about -1e-614, rounds to 0
+
+
+@pytest.mark.parametrize("offset", [1e20, 1e300])
+def test_field_means_that_cancel_are_taken_exactly(offset):
+    """Review bv, B2, without any loss to the scale: fields ``[-A, 3k, A]`` (sorted, as
+    ``side_units`` gives them) averaged in order lose ``3k`` to ``-A``, so every field mean
+    read 0 and the feature "did not vary"; their means are 1..12 and the exact p 2/924."""
+    fields = [np.sort(np.array([offset, -offset, 3.0 * k])) for k in range(1, 13)]
+    row = randomization_test([fields[:6]], [fields[6:]], None, 99, np.random.default_rng(0), True)
+    assert row["status"] == "ok" and row["p_value"] == float(_exact_wide_p())
+    assert row["d_fields"] ** 2 == pytest.approx(72 / 7, rel=1e-12)
+
+
+def test_cohen_d_is_unchanged_by_the_values_its_scale_loses():
+    """Review bv, B2, the audit of ``cohen_d``: a value the power of two loses is below the
+    zero-spread threshold, so d agrees with exact rational arithmetic."""
+    first = np.array([2.0**1000, 2.0**1000 + 2.0**980])
+    second = np.array([2.0**-1000, 3 * 2.0**-1000])
+    pooled = (Fraction(2**980) ** 2 / 2 + 2 * Fraction(2) ** -2000) / 2
+    difference = Fraction(2**1000) + Fraction(2**979) - 2 * Fraction(2) ** -1000
+    assert cohen_d(first, second) == pytest.approx(math.sqrt(difference**2 / pooled), rel=1e-15)
+
+
+def test_a_control_mean_of_two_1e308_values_normalises():
+    """Review bv, B2: two control values of 1e308 have the mean 1e308; ``np.mean`` overflowed
+    to inf and the values were refused as having no fold change. The reason of a refusal is
+    given (``normalisation_refusal``)."""
+    from morphocoverage.sampling_unit.contrast_cells import normalised
+
+    controls = {"r1": np.array([1e308, 1e308])}
+    out = normalised({"r1": np.array([1e308, 5e307])}, controls)
+    assert out is not None and out["r1"].tolist() == [1.0, 0.5]
+    from morphocoverage.sampling_unit.contrast_cells import normalisation_refusal
+
+    assert normalisation_refusal({"r1": np.array([1.0])}, controls) is None
+    assert "exceeds float64" in normalisation_refusal(
+        {"r1": np.array([1e10])}, {"r1": np.array([1e-300, 1e-300])}
+    )
+    assert "is negative" in normalisation_refusal(
+        {"r1": np.array([1.0])}, {"r1": np.array([-1.0, -2.0])}
+    )
+
+
+def test_normalize_control_means_do_not_overflow():
+    """Review bv, B2, the other normalisation route: ``normalize.control_means`` gives 1e308
+    for two control values of 1e308, not an undefined mean."""
+    from morphocoverage.normalize import control_means
+
+    fovs = pd.DataFrame(
+        {"position_id": ["f1", "f2"], "condition": ["ctrl", "ctrl"], "biological_repeat": "r1"}
+    )
+    objects = pd.DataFrame({"position_id": ["f1", "f2"], "x": [1e308, 1e308]})
+    means = control_means(
+        objects, fovs, feature_cols=["x"], control={"condition": "ctrl"}, repeat_col=None
+    )
+    assert means["x"].tolist() == [1e308]
+
+
+def test_the_sign_flip_test_does_not_overflow():
+    """Review bv, B4: four differences of 1e308 have the exact p 2/16 = 0.125; the unscaled
+    means overflowed and gave 0.75. Ordinary differences keep their p."""
+    from morphocoverage.sampling_unit.contrast_repeats import sign_flip_test
+
+    assert sign_flip_test(np.full(4, 1e308), np.random.default_rng(0)) == (0.125, 0.125, True)
+    from morphocoverage.sampling_unit.contrast_repeats import tested_differences
+
+    ordinary = np.array([0.3, -0.1, 0.4, 0.2])
+    assert sign_flip_test(ordinary, None)[0] == sign_flip_test(ordinary * 2.0**700, None)[0]
+    tested = tested_differences(np.full(4, 1e308), np.full(4, -1e308))
+    assert np.isfinite(tested).all()
+    assert sign_flip_test(tested, np.random.default_rng(0))[0] == 0.125
+    with pytest.raises(ValueError, match="finite differences"):
+        sign_flip_test(np.array([np.inf, 1.0, 2.0]), np.random.default_rng(0))
+
+
+def test_the_paired_sign_flip_across_repeats_does_not_overflow():
+    """Review bv, B4, through the public route: six repeat differences near 1e308, all
+    positive, give the exact sign-flip p 2/64 (their mean overflowed to inf)."""
+    from morphocoverage.sampling_unit.contrast_repeats import across_repeats
+
+    table = pd.DataFrame(
+        {
+            "condition": "drug",
+            "control_condition": "ctrl",
+            "biological_repeat": [f"r{i}" for i in range(6)],
+            "mean": [1e308, 9e307, 8e307, 7e307, 6e307, 5e307],
+            "control_mean": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+            "d_objects": 1.0,
+        }
+    )
+    row = across_repeats(table, "biological_repeat", 0, log=False).iloc[0]
+    assert row["p_sign_flip"] == 2 / 64 and np.isfinite(row["p_paired_t"])
+
+
+def test_the_shared_family_clears_a_stale_unresolved_flag():
+    """Review bv, B1: the contrast's own test was unresolved (``['p_cells']``, p and q NaN)
+    and the discovery's shared one resolved (p 0.01, q 0.02): the finite p and q replace it
+    and the flag goes, the other versions' flags staying."""
+    from morphocoverage.workflows._families import _shared_cells
+
+    cells = pd.DataFrame(
+        {
+            "condition": ["drug"],
+            "d_cells": [0.5],
+            "p_cells": [np.nan],
+            "q_cells": [np.nan],
+            "p_cells_normalised": [np.nan],
+            "unresolved": [["p_cells", "p_cells_normalised"]],
+        }
+    )
+    mine = pd.DataFrame(
+        {
+            "d": [0.5],
+            "p_cells": [0.01],
+            "q_cells": [0.02],
+            "status": ["ok"],
+            "normalised": [False],
+            "balanced": [False],
+        },
+        index=pd.Index(["drug"], name="condition"),
+    )
+    _shared_cells(cells, mine)
+    assert cells.loc[0, ["p_cells", "q_cells"]].tolist() == [0.01, 0.02]
+    assert cells.loc[0, "unresolved"] == ["p_cells_normalised"]
+
+
+def _refined(p: list[float], flags: np.ndarray | None, retests: dict | None = None) -> tuple:
+    from morphocoverage.sampling_unit.contrast_cells import refined
+
+    return refined(
+        pd.Series(p),
+        pd.Series(["family"] * len(p)),
+        pd.Series([99] * len(p)),
+        retests or {},
+        lambda index: np.random.default_rng(0),
+        unresolved=flags,
+    )
+
+
+def test_refined_refuses_aliased_or_contradictory_flags_and_a_lost_status(monkeypatch):
+    """Review bv, B1: a writable zero-stride flag array (one flag for ten tests) is refused;
+    a flagged test with a finite p is refused, never rerun; and a rerun lost without a flag
+    array raises rather than return a NaN p that reads as no test."""
+    from morphocoverage.sampling_unit import _refine
+    from morphocoverage.sampling_unit._cell_sums import CellTest
+
+    aliased = np.lib.stride_tricks.as_strided(
+        np.zeros(1, dtype=bool), shape=(10,), strides=(0,), writeable=True
+    )
+    with pytest.raises(ValueError, match="not sharing memory"):
+        _refined([0.01] * 10, aliased)
+    contradictory = np.zeros(3, dtype=bool)
+    contradictory[0] = True
+    with pytest.raises(ValueError, match="flagged unresolved has a finite p"):
+        _refined([0.01, 0.5, 0.5], contradictory)
+    # A flagged test with no p is consistent: kept, never rerun.
+    flags = contradictory.copy()
+    values, _ = _refined([np.nan, 0.5, 0.5], flags)
+    assert np.isnan(values[0]) and flags.tolist() == [True, False, False]
+    monkeypatch.setattr(_refine, "cell_test", lambda t, c, n, rng: CellTest(1.0, np.nan, True))
+    samples = [(np.arange(5.0), np.arange(5.0) + 3)]
+    with pytest.raises(ValueError, match="pass refined an unresolved array"):
+        _refined([0.01] * 10, None, {0: samples})
+    # A strided but non-overlapping view is accepted and written through.
+    base = np.zeros(20, dtype=bool)
+    values, _ = _refined([0.01] * 10, base[::2], {0: samples})
+    assert base[0] and not base[1:].any() and np.isnan(values[0])

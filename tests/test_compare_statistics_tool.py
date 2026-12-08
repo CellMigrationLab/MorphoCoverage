@@ -258,8 +258,8 @@ UNRESOLVED_STATUS = "numerically unresolved: the spread is at the zero-spread th
 def test_a_missing_p_passes_only_as_unresolved_with_q_and_gate_withheld(committed):
     exact, head, expected = (copy.deepcopy(x) for x in committed)
     key, name, row = _first(exact)
-    if tool._missing(["float", None]) is False:
-        pytest.skip("the record writes a missing float otherwise")
+    # The record writes a missing float as None: required, never skipped (review bv, B3).
+    assert tool._missing(["float", None]) and tool._missing(["float", "nan"])
     ok = copy.deepcopy(head)
     _withhold(ok, name, row, UNRESOLVED_STATUS, ["float", None], ["bool", False])
     summary, problems = tool.exact_checks(exact, ok, expected)
@@ -318,3 +318,59 @@ def test_the_allowance_boundary_is_decided_exactly():
     assert tool.at_least_within_allowance(observed, observed)
     # An observed |d| inside the allowance of 0: everything counts.
     assert tool.at_least_within_allowance(Fraction(0), Fraction(1, 10**30))
+
+
+def test_the_gate_refuses_a_finite_p_beside_an_unresolved_status(committed):
+    """Review bv, B3: a row keeping its exact p but marked numerically unresolved, with a
+    finite q and a passing gate, was accepted as an agreement. Unresolved means no p, q or
+    gate; a finite p means a resolved status and its adjusted p present."""
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    key, name, row = _first(exact)
+    for route in ("feature_ranking", "condition_contrast"):
+        mutated = copy.deepcopy(head)
+        leaves = mutated["datasets"][name][route][row]
+        leaves["status"] = ["str", UNRESOLVED_STATUS]
+        if route == "feature_ranking":
+            leaves.update(q_value=["float", 0.01], passes_gate=["bool", True])
+        summary, problems = tool.exact_checks(exact, mutated, expected)
+        assert problems == [
+            f"{route}/{key}: p {leaves['p_value'][1]} beside the status {UNRESOLVED_STATUS!r}"
+        ]
+        assert summary["agree"] == 2 * len(exact["rows"]) - 1
+
+
+@pytest.mark.parametrize(
+    ("route", "column", "leaf", "message"),
+    [
+        ("feature_ranking", "q_value", ["float", None], "its q_value is withheld"),
+        ("feature_ranking", "passes_gate", ["bool", None], "its gate is"),
+        ("condition_contrast", "p_bonferroni", ["float", None], "its p_bonferroni is withheld"),
+        ("feature_ranking", "p_value", ["str", "0.2"], "p_value typed str, not float"),
+        ("condition_contrast", "status", ["float", 1.0], "status typed float, not str"),
+        ("feature_ranking", "passes_gate", ["str", "False"], "passes_gate typed str, not bool"),
+    ],
+)
+def test_the_gate_refuses_a_resolved_row_without_its_adjusted_p_or_with_wrong_types(
+    committed, route, column, leaf, message
+):
+    """Review bv, B3: a finite p withholding its q, Bonferroni p or gate, and a checked
+    leaf of another type than the record writes, are problems, not agreements."""
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    key, name, row = _first(exact)
+    head["datasets"][name][route][row][column] = leaf
+    problems = tool.exact_checks(exact, head, expected)[1]
+    assert len(problems) == 1 and problems[0].startswith(f"{route}/{key}: ")
+    assert message in problems[0]
+
+
+def test_the_gate_refuses_an_enumerated_contrast_row_the_reference_lacks(committed):
+    """Review bv, B3: rows the record enumerated were checked against the reference in
+    ``feature_ranking`` only; an extra enumerated ``condition_contrast`` row is refused."""
+    exact, head, expected = (copy.deepcopy(x) for x in committed)
+    _, name, row = _first(exact)
+    routes = head["datasets"][name]
+    routes["condition_contrast"]["x|r9|drug"] = copy.deepcopy(routes["condition_contrast"][row])
+    problems = tool.exact_checks(exact, head, expected)[1]
+    assert problems == [
+        f"condition_contrast/{name}|x|r9|drug: enumerated in the record, not in the reference"
+    ]

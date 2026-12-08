@@ -119,7 +119,13 @@ def cell_test(
     reviews bo and bs). The test is unresolved, d ``cohen_d`` and p NaN, when the observed
     labelling's kind of result (finite or a perfect separation) is not certain within its
     error bound or disagrees with ``cohen_d`` (``_null_counts.resolves``), or when a shuffle
-    stays undecided directly. The d returned is ``statistics.cohen_d``. Values must be finite
+    stays undecided directly. Values the power of two cannot scale exactly (``2**1020``
+    beside ``2**-1020``: ``_binary_scale.scaled_exactly``) lose at most ``2**-1021`` of the
+    largest value each, far below the zero-spread and zero-mean thresholds (relative to the
+    mean absolute value), the error bounds' rounding of every value and the tie allowance,
+    so the p is the allowance's p (ChatGPT review bv, B2; the field-level test, whose field
+    means can cancel, is where the loss mattered). The d returned is ``statistics.cohen_d``
+    (exact rational arithmetic for such values). Values must be finite
     (missing values are dropped before the test). Whenever d is defined the shuffles' keys
     are drawn, resolved or not, so the generator ends where ``_tests`` skips it to."""
     treated, control = np.asarray(treated, dtype=float), np.asarray(control, dtype=float)
