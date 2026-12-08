@@ -48,7 +48,7 @@ from ._seeds import group_rng
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit.contrast_cells import cell_randomization
+from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, for_correction
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions
 from .statistics import ALPHA, benjamini_hochberg, cohen_d, log_scale, paired_t, repeat_values
@@ -73,6 +73,9 @@ PANEL_KEYS = {
     "B": "◣ lower left: Cohen's d · ◥ upper right: adjusted p",
     "C": "◣ lower left: p · ◥ upper right: adjusted over this figure only",
 }
+# A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
+# own mark, never the "–" of a pair without a test (ChatGPT review bs).
+UNRESOLVED_MARK = "?"
 # What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = (
     "Good for discovery, but prone to false positives when the repeats differ: every "
@@ -92,12 +95,19 @@ PAIR_NOTE = (
     "pairs of this figure (Benjamini-Hochberg; green at ≤ 0.05, darker the smaller); the "
     "tables adjust over every feature and condition, so their values differ. †: the two "
     "conditions were imaged in different repeats (two sub-experiments): d describes, and "
-    "they are not tested, since the difference between their repeats would be in it."
+    "they are not tested, since the difference between their repeats would be in it. "
+    f"{UNRESOLVED_MARK}: numerically unresolved, no p (the arithmetic cannot order the "
+    "shuffles at the values' precision); counted in the adjustment as a test that rejects "
+    "nothing."
 )
 # Several controls (owner, 2026-10-05): each condition is normalised to its own control, so
 # in the normalised values only two conditions normalised to the same control are compared.
 APART = "different references: not compared"
 APART_MARK = "≠"
+# Why a pair imaged in shared repeats has no cell-level test: too few observations of a
+# condition for a d, or no spread at all.
+TOO_FEW = "fewer than 2 observations of a condition"
+NO_SPREAD = "one value everywhere"
 PAIR_NOTE_SEVERAL = PAIR_NOTE.replace(
     "the row and the column of the control answer the question",
     "the pair of a condition and its own control answers the question",
@@ -250,8 +260,14 @@ def pairwise_contrasts(
             continue
         rows.append(_pair(feature, (first, second), a, b, log, n_permutations, random_state))
     table = pd.DataFrame(rows, columns=[c for c in PAIR_COLUMNS if c not in ("q", "q_paired")])
+    # An unresolved cell-level test stays in the family as one that rejects nothing, no q.
+    unresolved = (table["status"] == UNRESOLVED).to_numpy(dtype=bool)
     for p_column, q_column in (("p", "q"), ("p_paired", "q_paired")):
-        table[q_column] = benjamini_hochberg(table[p_column].to_numpy(float)) if len(table) else []
+        p_values = table[p_column].to_numpy(float)
+        if p_column == "p":
+            p_values = for_correction(p_values, unresolved)
+        q = benjamini_hochberg(p_values) if len(table) else np.array([])
+        table[q_column] = np.where(unresolved, np.nan, q) if p_column == "p" else q
     return table[PAIR_COLUMNS]
 
 
@@ -279,8 +295,10 @@ def _pair(
         a = a[a["repeat"].isin(common)]
         b = b[b["repeat"].isin(common)]
         rng = group_rng(random_state, {"feature": feature, "first": first, "second": second})
-        d, p = cell_randomization(a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng)
-        status = "ok" if np.isfinite(p) else "one value everywhere"
+        d, p, unresolved = cell_test(
+            a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng
+        )
+        status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else _untested(a, b)
     else:
         d, p = cohen_d(a["value"].to_numpy(), b["value"].to_numpy()), np.nan
         status = "imaged in different repeats"
@@ -297,6 +315,12 @@ def _pair(
         "paired_values": paired_values,
         "status": status,
     }
+
+
+def _untested(a: pd.DataFrame, b: pd.DataFrame) -> str:
+    """Why a pair imaged in shared repeats has no p and is not unresolved: too few
+    observations for a d, or no spread (``cohen_d`` undefined)."""
+    return TOO_FEW if min(len(a), len(b)) < 2 else NO_SPREAD
 
 
 def _apart(feature: str, first: Any, second: Any, a: pd.DataFrame, b: pd.DataFrame) -> dict:
@@ -364,9 +388,12 @@ def _cells_d(pair: Any, row: Any) -> tuple[str, tuple, str]:
     return text, d_colour(d), "normal"
 
 
-def _cells_p(value: float) -> tuple[str, tuple, str]:
-    """A p- or q-value cell: green at or below ``ALPHA``, "–" when there is none (a pair
-    imaged in different repeats is not tested: its † is on its d)."""
+def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
+    """A p- or q-value cell: green at or below ``ALPHA``, ``UNRESOLVED_MARK`` for a
+    numerically unresolved test, "–" when there is none (a pair imaged in different repeats
+    is not tested: its † is on its d)."""
+    if status == UNRESOLVED:
+        return UNRESOLVED_MARK, p_colour(np.nan), "normal"
     if not np.isfinite(value):
         return "–", p_colour(np.nan), "normal"
     return format_p(value), p_colour(value), "bold" if value <= ALPHA else "normal"
@@ -403,7 +430,7 @@ def _matrix(
             if pair is None:
                 continue
             if panel == "B":
-                cell = _cells_d(pair, row) if i > j else _cells_p(float(pair.q))
+                cell = _cells_d(pair, row) if i > j else _cells_p(float(pair.q), pair.status)
             else:
                 value = float(pair.p_paired if i > j else pair.q_paired)
                 cell = (

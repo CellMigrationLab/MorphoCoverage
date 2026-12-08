@@ -2,11 +2,14 @@
 units: a shuffled |d| counts as extreme when it is at least ``observed - (1e-12 + 1e-12 *
 observed)`` (ChatGPT review bl, D4). It has no factor for the values' offset: each engine
 computes the observed statistic with the arithmetic of its shuffles (values centred once), so
-a positive affine translation of non-degenerate data keeps every p, and an exact zero |d|
-ties an observed |d| that is rounding noise of zero. Each test runs every engine: the
-field-level test (``_units.permutation_p``: ``condition_contrast``, ``feature_ranking``), the
-cell-level test (``contrast_cells.cell_randomization``) and the balanced test
-(``contrast_cells.balanced_draws``), the last two also through ``feature_discovery``."""
+a positive affine translation of non-degenerate data keeps every p here, and an exact zero |d|
+ties an observed |d| that is rounding noise of zero. That shared arithmetic path is not a
+bound on its error: where the fast sums cancel a nearly perfect separation, the engines score
+every labelling directly (``tests/test_numerical_resolution.py``, review bo). Each test runs
+every engine: the field-level test (``_units.permutation_p``: ``condition_contrast``,
+``feature_ranking``), the cell-level test (``contrast_cells.cell_randomization``) and the
+balanced test (``contrast_cells.balanced_draws``), the last two also through
+``feature_discovery``."""
 
 from __future__ import annotations
 

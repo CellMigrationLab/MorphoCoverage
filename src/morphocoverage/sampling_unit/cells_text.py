@@ -27,6 +27,7 @@ from .._style import span, table, wrap
 from .._wording import column_word, count, features_counted, listing, p_value, percent
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
+from ._reading_cells import unresolved_columns
 from .contrast_cells import (
     ALPHA,
     BALANCED_DRAWS,
@@ -47,10 +48,13 @@ def _unit(contrast: Any) -> str:
     return observation_words(contrast.settings)[0]
 
 
-def _test(d: float, p: float, corrected: float) -> str:
-    """``d, p (q)``: the effect, its uncorrected and its corrected p."""
+def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str:
+    """``d, p (q)``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
+    a defined d has no p (``_null_counts.UNRESOLVED``)."""
     if pd.isna(d):
         return "–"
+    if unresolved:
+        return f"{d:+.2f}, p unresolved (beyond the precision of the values)"
     return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)} ({p_value(corrected)})"
 
 
@@ -221,11 +225,17 @@ def _as_provided(cells: pd.DataFrame) -> list[list[str]]:
     return [
         [
             versus(row["condition"], row["control_condition"]),
-            _test(row["d_cells"], row["p_cells"], row["q_cells"]),
+            _test(
+                row["d_cells"],
+                row["p_cells"],
+                row["q_cells"],
+                "p_cells" in unresolved_columns(row.get("unresolved")),
+            ),
             _test(
                 row["d_cells_normalised"],
                 row["p_cells_normalised"],
                 row["q_cells_normalised"],
+                "p_cells_normalised" in unresolved_columns(row.get("unresolved")),
             ),
             _chance(row),
         ]

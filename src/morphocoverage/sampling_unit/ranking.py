@@ -68,6 +68,7 @@ from ..metadata import (
 from ..schema import ValidatedInput
 from ..statistics import ALPHA, benjamini_hochberg
 from ._common import groups, validated
+from ._null_counts import UNRESOLVED, family_rows, for_correction
 from ._units import (
     FIELD,
     NOT_INDEPENDENT,
@@ -83,7 +84,6 @@ from ._units import (
     side_units,
     sides,
 )
-from .contrast import UNREACHABLE
 
 _UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
 _FIELDS_OUT = (
@@ -132,7 +132,8 @@ class FeatureRanking:
         alpha = self.settings["alpha"]
         if self.tests.empty:
             return []
-        tested = self.tests[self.tests["p_value"].notna()]
+        # The family the correction reads: an unresolved test counts (in_family).
+        tested = self.tests[family_rows(self.tests, "p_value")]
         m = len(tested)
         lines = []
         by_unit = tested[tested["permutation_unit"] != FIELD]
@@ -170,7 +171,7 @@ class FeatureRanking:
     def _head(self) -> str:
         """How the ranking was made, in one sentence (the full form's first line)."""
         control, alpha = self.settings["control"], self.settings["alpha"]
-        n_tests = int(self.tests["p_value"].notna().sum()) if len(self.tests) else 0
+        n_tests = int(family_rows(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
         return (
             f"Ranking within repeats ({'wells' if self.settings.get('unit') else 'fields'} as "
@@ -196,7 +197,7 @@ class FeatureRanking:
 
     def _short_head(self) -> str:
         """The short form's first line: how many features pass, and how they were tested."""
-        n_tests = int(self.tests["p_value"].notna().sum()) if len(self.tests) else 0
+        n_tests = int(family_rows(self.tests, "p_value").sum())
         n = self.settings["n_features"]
         units = "wells" if self.settings.get("unit") else "fields"
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
@@ -398,7 +399,10 @@ def feature_ranking(
         return FeatureRanking(pd.DataFrame(), pd.DataFrame(), settings)
     rows = _feature_rows(all_groups, described, contrasts, settings)
     tests = pd.DataFrame(rows)
-    tests["q_value"] = benjamini_hochberg(tests["p_value"].to_numpy(dtype=float))
+    # An unresolved test stays in the family as one that rejects nothing, without a q.
+    unresolved = (tests["status"] == UNRESOLVED).to_numpy(dtype=bool)
+    q = benjamini_hochberg(for_correction(tests["p_value"].to_numpy(dtype=float), unresolved))
+    tests["q_value"] = np.where(unresolved, np.nan, q)
     tests["passes_gate"] = (tests["q_value"] <= alpha).fillna(False) & tests["d_fields"].notna()
     ranking = _rank(tests, features)
     return FeatureRanking(tests, ranking, settings)
@@ -452,11 +456,9 @@ def _feature_row(
             settings["n_permutations"],
             rng,
             settings["fields_independent"],
+            reach=settings["alpha"],
         )
     )
-    if row["p_floor"] > settings["alpha"]:
-        # As in condition_contrast: a test that cannot reach the gate is not run.
-        row.update(p_value=np.nan, p_exact=False, status=UNREACHABLE)
     return row
 
 
@@ -521,7 +523,7 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
                 "control_condition": best["control_condition"] if best is not None else None,
                 "q_value": float(best["q_value"]) if best is not None else np.nan,
                 "passing": int(block["passes_gate"].sum()),
-                "tests": int(block["p_value"].notna().sum()),
+                "tests": int(family_rows(block, "p_value").sum()),
             }
         )
     ranking = pd.DataFrame(rows)

@@ -16,6 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
+from ._binary_scale import scaled_by_power_of_two
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -53,10 +54,9 @@ def mean_is_zero_at(mean: np.ndarray | float, scale: np.ndarray | float) -> np.n
 
 
 def spread_is_zero_at(sd: np.ndarray | float, scale: np.ndarray | float) -> np.ndarray:
-    """Where a standard deviation is zero up to rounding: not above ``RELATIVE_TOLERANCE``
-    times ``scale`` (the values' mean absolute value). The rule of ``spread_is_zero``, element
-    by element; NaN counts as zero."""
-    return ~(np.asarray(sd, dtype=float) > RELATIVE_TOLERANCE * np.asarray(scale, dtype=float))
+    """Where an SD is at most ``RELATIVE_TOLERANCE`` times ``scale`` (the values' mean absolute
+    value); an undefined (NaN) SD is a numerical failure, never zero (ChatGPT review bs)."""
+    return np.asarray(sd, dtype=float) <= RELATIVE_TOLERANCE * np.asarray(scale, dtype=float)
 
 
 def mean_is_zero(mean: float, values: np.ndarray) -> bool:
@@ -65,8 +65,8 @@ def mean_is_zero(mean: float, values: np.ndarray) -> bool:
 
 
 def spread_is_zero(sd: float, values: np.ndarray) -> bool:
-    """Whether a standard deviation is zero up to rounding (a constant feature)."""
-    return bool(spread_is_zero_at(sd, _scale(values)))
+    """Whether an SD is zero up to rounding (a constant feature); an undefined one counts."""
+    return bool(np.isnan(sd)) or bool(spread_is_zero_at(sd, _scale(values)))
 
 
 PAPER_DESCRIPTORS = ("mean", "median", "sd", "iqr")
@@ -102,6 +102,7 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:
         return float("nan")
+    first, second = scaled_by_power_of_two(first, second)
     pooled = ((n1 - 1) * first.var(ddof=1) + (n2 - 1) * second.var(ddof=1)) / (n1 + n2 - 2)
     if spread_is_zero(math.sqrt(max(pooled, 0.0)), np.concatenate([first, second])):
         return float("nan")
@@ -114,6 +115,7 @@ def jcs_effect_size(treated: np.ndarray, control: np.ndarray) -> float:
     (up to rounding)."""
     if len(control) < 2 or len(treated) == 0:
         return float("nan")
+    treated, control = scaled_by_power_of_two(treated, control)
     sd = control.std(ddof=1)
     if spread_is_zero(sd, np.concatenate([treated, control])):
         return float("nan")
@@ -589,6 +591,7 @@ __all__ = [
     "repeat_effect",
     "repeat_values",
     "robust_sd",
+    "scaled_by_power_of_two",
     "sd_upper_bound_factor",
     "small_sample_widening",
     "spread_is_zero",

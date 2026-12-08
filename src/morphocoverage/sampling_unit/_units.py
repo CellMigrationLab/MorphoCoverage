@@ -49,7 +49,13 @@ from .._seeds import group_key
 from .._wording import column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
-from ..statistics import cohen_d, mean_is_zero
+from ..statistics import cohen_d, mean_is_zero, scaled_by_power_of_two
+from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
+    _direct_parts,
+    _direct_separations,
+    _scored,
+    _separations,
+)
 from ._groups import (  # noqa: F401  (re-exported: the contrast and ranking import them here)
     Described,
     contrasts_of,
@@ -58,7 +64,16 @@ from ._groups import (  # noqa: F401  (re-exported: the contrast and ranking imp
     reference_of,
     sides,
 )
-from ._null_counts import count_extreme, magnitude, monte_carlo_p, separations
+from ._null_counts import (
+    UNRESOLVED,
+    count_extreme,
+    magnitude,
+    monte_carlo_p,
+    resolves,
+    separations,
+    undecided,
+)
+from ._reach import UNREACHABLE
 
 FIELD = "field"
 # Assignments enumerated exactly, whatever n_permutations asks for: below this many the
@@ -342,37 +357,6 @@ def is_exact(total: int, n_permutations: int) -> bool:
     return total <= max(n_permutations, ENUMERATION_BUDGET)
 
 
-def _separations(items: list[np.ndarray], inside: np.ndarray) -> np.ndarray:
-    """``|separation_d|`` of the field means for each assignment, all at once.
-
-    ``items`` hold the field means of each shuffled unit (one each when fields
-    are shuffled); row ``a`` of ``inside`` marks the treated units of
-    assignment ``a``. Sums are taken around the grand mean, so the pooled
-    variance does not lose digits, and a side's sums are computed the same
-    way as its mirror's, so an assignment and its mirror give the same |d|.
-    Rounding-noise spreads and differences are judged as in ``separation_d``
-    (``_null_counts.separations``).
-    """
-    means = np.concatenate(items)
-    centre = float(means.mean())
-    counts = np.array([len(i) for i in items], dtype=float)
-    sums = np.array([np.sum(i - centre) for i in items])
-    squares = np.array([np.sum((i - centre) ** 2) for i in items])
-
-    def side(mask: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        weight = mask.astype(float)
-        return (weight * counts).sum(1), (weight * sums).sum(1), (weight * squares).sum(1)
-
-    n1, s1, q1 = side(inside)
-    n2, s2, q2 = side(~inside)
-    # fallback: an empty side: NaN, masked below
-    with np.errstate(divide="ignore", invalid="ignore"):
-        m1, m2 = s1 / n1, s2 / n2
-        pooled = ((q1 - s1 * m1) + (q2 - s2 * m2)) / (n1 + n2 - 2)
-    d = separations(m1 - m2, pooled, magnitude(means))
-    return np.where((n1 < 2) | (n2 < 2), np.nan, d)
-
-
 def _assignments(chosen: Iterator[tuple[int, ...]] | np.ndarray, n: int) -> Iterator[np.ndarray]:
     """Boolean ``(rows, n)`` blocks of treated units, from rows of chosen unit indices."""
     block: list[Any] = []
@@ -393,9 +377,16 @@ def _membership(rows: list[Any], n: int) -> np.ndarray:
 
 
 def _shuffled_items(
-    t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]], by_unit: bool
+    t_units: list[list[np.ndarray]],
+    c_units: list[list[np.ndarray]],
+    by_unit: bool,
+    centre: float = 0.0,
 ) -> tuple[list[np.ndarray], int]:
-    """The shuffled items (their field means) and how many are treated."""
+    """The shuffled items (their field means, of the values less ``centre``) and how many are
+    treated."""
+    if centre:
+        t_units = [[f - centre for f in u] for u in t_units]
+        c_units = [[f - centre for f in u] for u in c_units]
     if by_unit:
         filled_t = [u for u in t_units if sum(len(f) for f in u)]
         filled_c = [u for u in c_units if sum(len(f) for f in u)]
@@ -405,6 +396,13 @@ def _shuffled_items(
     return [np.array([m]) for m in np.concatenate([treated, control])], len(treated)
 
 
+def _centre(t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]) -> float:
+    """The mean of every observation of both sides: subtracted before the field means are
+    taken, so they keep the digits of their departure from the level (``permutation_p``)."""
+    values = np.concatenate([f for u in [*t_units, *c_units] for f in u])
+    return float(values.mean()) if len(values) else 0.0
+
+
 def permutation_p(
     t_units: list[list[np.ndarray]],
     c_units: list[list[np.ndarray]],
@@ -412,14 +410,23 @@ def permutation_p(
     n_permutations: int,
     rng: np.random.Generator,
 ) -> float:
-    """The randomization p-value of the absolute Cohen's d on field means.
+    """The randomization p-value of the absolute Cohen's d on field means; NaN when the test
+    is numerically unresolved (``_null_counts.UNRESOLVED``).
 
     The statistic is ``separation_d``, so a shuffle that separates the sides
     perfectly counts as at least as extreme as a perfectly separated
-    observation. The observed |d| is the statistic of the observed
-    assignment computed by the same code as every shuffle (``_separations``),
-    so it always counts itself, whatever constant the values carry; ties are
-    judged within ``_null_counts.count_extreme``'s allowance in d units.
+    observation. The field means are taken of the values less their common mean
+    (``_centre``), so a large constant offset on a feature does not round them, while zero
+    spread is judged on the field means as given (``separation_d``'s rule); every value is
+    first multiplied by one power of two, which changes none of these results and keeps the
+    sums of squares from overflowing or underflowing (``statistics.scaled_by_power_of_two``).
+    The observed |d| is the observed assignment's, computed directly (two passes); ties are
+    judged within ``_null_counts.count_extreme``'s allowance in d units. Each assignment is
+    scored by the fast sums (``_fast_parts``) where their error bound certifies its decision,
+    else directly (``_null_counts.scored``). A flat feature (``separation_d`` undefined)
+    gives 1; an observed |d| whose kind is not certain within its error bound, or disagrees
+    with ``separation_d`` on whether the sides have spread, or an assignment undecided even
+    directly, gives NaN (unresolved), never 1.
 
     ``by_unit`` shuffles whole technical repeats (each keeps its fields; those
     without observations carry no label that matters and are left out);
@@ -428,27 +435,68 @@ def permutation_p(
     ``ENUMERATION_BUDGET``, every one is enumerated and the p-value is exact:
     the share of assignments at least as extreme as the observed one, which
     is among them. Otherwise it is ``(extreme + 1) / (n + 1)`` over
-    ``n_permutations`` random shuffles, as in Plot&Stats. Either is never
-    below the smallest p-value the exact test can give (``smallest_p``).
+    ``n_permutations`` random shuffles, as in Plot&Stats, drawn whether or not the test is
+    resolved. Either is never below the smallest p-value the exact test can give
+    (``smallest_p``). Values must be finite (``ValueError`` otherwise; missing values are
+    dropped before the test).
     """
-    items, n_treated = _shuffled_items(t_units, c_units, by_unit)
+    t_units, c_units = _scaled_sides(t_units, c_units)
+    canonical = separation_d(field_means(t_units), field_means(c_units))
+    if np.isnan(canonical):
+        return 1.0  # the observed sides do not separate at all (a flat feature)
+    items, n_treated = _shuffled_items(t_units, c_units, by_unit, _centre(t_units, c_units))
+    scale = magnitude(np.concatenate([field_means(t_units), field_means(c_units)]))
     n = len(items)
     total = comb(n, n_treated)
     floor = smallest_p(n_treated, n - n_treated)
-    observed = float(_separations(items, _membership([list(range(n_treated))], n))[0])
-    if np.isnan(observed):
-        return 1.0  # the observed sides do not separate at all (a flat feature)
-    if is_exact(total, n_permutations):
-        extreme = sum(
-            count_extreme(_separations(items, inside), observed)
-            for inside in _assignments(combinations(range(n), n_treated), n)
-        )
-        return max(extreme / total, floor)
-    draws = np.array([rng.permutation(n)[:n_treated] for _ in range(n_permutations)])
-    extreme = sum(
-        count_extreme(_separations(items, inside), observed) for inside in _assignments(draws, n)
+    exact = is_exact(total, n_permutations)
+    draws = None if exact else [rng.permutation(n)[:n_treated] for _ in range(n_permutations)]
+    first = _direct_parts(items, _membership([list(range(n_treated))], n))
+    observed = float(separations(first.difference, first.pooled, scale)[0])
+    if bool(undecided(first, scale)[0]) or not resolves(observed, canonical):
+        return np.nan
+    chosen = combinations(range(n), n_treated) if draws is None else np.array(draws)
+    extreme = 0
+    for inside in _assignments(chosen, n):
+        null, unsure = _scored(items, inside, scale, observed)
+        if unsure:
+            return np.nan
+        extreme += count_extreme(null, observed)
+    p = extreme / total if draws is None else monte_carlo_p(extreme, n_permutations)
+    return max(p, floor)
+
+
+def _scaled_sides(
+    t_units: list[list[np.ndarray]], c_units: list[list[np.ndarray]]
+) -> tuple[list[list[np.ndarray]], list[list[np.ndarray]]]:
+    """Both sides multiplied by one common power of two (``statistics.scaled_by_power_of_two``):
+    exact, so every d and rule is unchanged, and no field mean or sum of squares overflows or
+    underflows."""
+    values = np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
+    if not np.isfinite(np.asarray(values, dtype=float)).all():
+        raise ValueError("the field-level test needs finite values; drop missing values first")
+    (scaled_values,) = scaled_by_power_of_two(values)
+    return (
+        _scaled(t_units, scaled_values[: _size(t_units)]),
+        _scaled(c_units, scaled_values[_size(t_units) :]),
     )
-    return max(monte_carlo_p(extreme, n_permutations), floor)
+
+
+def _size(units: list[list[np.ndarray]]) -> int:
+    """The values ``units`` hold."""
+    return sum(len(f) for u in units for f in u)
+
+
+def _scaled(units: list[list[np.ndarray]], scaled: np.ndarray) -> list[list[np.ndarray]]:
+    """``units`` with the values of ``scaled`` (their concatenation, scaled), in order."""
+    out, start = [], 0
+    for unit in units:
+        fields = []
+        for field in unit:
+            fields.append(scaled[start : start + len(field)])
+            start += len(field)
+        out.append(fields)
+    return out
 
 
 def relabellings(
@@ -466,6 +514,7 @@ def randomization_test(
     n_permutations: int,
     rng: np.random.Generator,
     fields_independent: bool = False,
+    reach: float | None = None,
 ) -> dict[str, Any]:
     """The field-level d and the randomization test of one contrast, as table columns.
 
@@ -477,11 +526,15 @@ def randomization_test(
     ``distinct_assignments``), else, without a unit and with
     ``fields_independent``, whole fields. ``p_floor`` is the smallest
     p-value the test can give with these units (``smallest_p``); ``status``
-    is ``"ok"`` or why there is no test (``p_value`` NaN).
+    is ``"ok"`` or why there is no test (``p_value`` NaN). ``reach``: a test whose floor is
+    above it cannot reach the gate and is not run (``_reach.UNREACHABLE``), decided from the
+    floor before the test, so never after an unresolved one (``feature_ranking``).
     """
     n_technical = technical_counts(t_units, c_units, unit)
     by_unit = min(n_technical) >= 2
-    t_means, c_means = field_means(t_units), field_means(c_units)
+    # The field means of the values scaled as permutation_p scales them: the same d, with no
+    # mean overflowing to a false perfect separation near the float64 limit (review of #681).
+    t_means, c_means = (field_means(side) for side in _scaled_sides(t_units, c_units))
     row: dict[str, Any] = {
         "technical": n_technical[0],
         "control_technical": n_technical[1],
@@ -504,6 +557,11 @@ def randomization_test(
         return row
     shuffled = n_technical if by_unit else (len(t_means), len(c_means))
     row["p_floor"] = smallest_p(*shuffled)
+    if reach is not None and row["p_floor"] > reach:
+        row["status"] = UNREACHABLE
+        return row
     row["p_exact"] = is_exact(relabellings(t_units, c_units, by_unit), n_permutations)
     row["p_value"] = permutation_p(t_units, c_units, by_unit, n_permutations, rng)
+    if np.isnan(row["p_value"]):
+        row["status"] = UNRESOLVED  # a d, no p: the arithmetic cannot order the shuffles
     return row

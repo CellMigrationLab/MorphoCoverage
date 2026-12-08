@@ -6,6 +6,21 @@ Targets v0.3.0.
 
 ### Added
 
+- **Public names and schema of the unresolved status** (owner decision 48). New in
+  `sampling_unit.contrast_cells.__all__`: `UNRESOLVED` (the status text, starting
+  "numerically unresolved"), `CellTest` (a named tuple `d, p, unresolved`), `cell_test` (the
+  cell-level test returning it), `for_correction` (the p a correction family reads: an
+  unresolved test as 1) and `skip_doubles`; `cell_randomization` keeps its `(d, p)` return.
+  `trusted_test`'s dictionary gains the key `unresolved` (bool). The cell table
+  (`contrast_cells.cell_table`, `condition_contrast(...).cells`) gains the column
+  `unresolved`: for each row, a list of the p columns whose test is unresolved (`[]` when none,
+  e.g. `["p_cells"]`); those p and their q are NaN. `feature_discovery`, `feature_ranking`,
+  `condition_contrast` and `pairwise_contrasts` give the status `UNRESOLVED` in their `status`
+  column, with p, q (and Bonferroni p) NaN and the gate false. New in `statistics.__all__`:
+  `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
+  `unresolved` (a boolean array, whose flags it also sets for the tests its rerun leaves
+  unresolved). These are owner-approved for v0.3.0 (decision 48).
+
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
   T1-T13, accepted 6 December 2026; T1-T12 done, T13 partial: the round trip on a real
   fiberfeatures output waits for fiberfeatures to write its `fovs.csv`). `morphocoverage run|check <input>` and `run_folder(input,
@@ -201,7 +216,8 @@ Targets v0.3.0.
   weighted by each side's `n - 1`, as every other Cohen's d of the package does. A feature
   whose pooled SD is zero up to rounding is dropped, as an exact zero was before. Values change
   when the labelled and unlabelled counts differ and so do their variances, which is the usual
-  case for a rare label. With equal counts the value is unchanged, except that a feature whose
+  case for a rare label. With equal counts the two formulas are mathematically equal (the
+  values agree up to floating-point rounding, not bit for bit), except that a feature whose
   spread is tiny but not zero (at most `RELATIVE_TOLERANCE` of its mean absolute value) is now
   dropped as zero spread instead of giving a very large d.
 - **The three |d| randomization tests share one rule for zero spread, ties and the p**
@@ -214,31 +230,33 @@ Targets v0.3.0.
   the observed one when it is at least `observed - (1e-12 + 1e-12 * observed)`: one allowance
   in d units, absolute and relative to the observed |d|, with no factor for the values'
   offset (ChatGPT review bl; both 1e-12 are starting values, not a proven bound). Each
-  computes the observed |d| with the same centred sums as its shuffles (new for the cell-level
-  test, whose reported d is still `statistics.cohen_d`; where those sums see no spread that
-  `cohen_d` sees, the observed |d| follows `_null_counts.separations`: undefined, and the p
-  NaN, only when the sums also see the means as equal; otherwise infinite, a perfect
-  separation, and the p finite, counting the shuffles that are perfect separations too). An
-  infinite |d| and an undefined one keep each engine's rule. The rules that can move a value
+  computes the observed |d| directly (two passes; the cell-level test's reported d is still
+  `statistics.cohen_d`) and each shuffle by its fast sums wherever their error bound certifies
+  the shuffle's decision, else directly; a test whose observed or shuffled kind of result
+  cannot be certified even directly is numerically unresolved: see Fixed. An infinite |d| and an
+  undefined one keep each engine's rule. The rules that can move a value
   against 0.2.0:
   - the field-level test scaled a relative 1e-12 by the values' level over their spread
     (`max(1, mean|x| / SD)`), about a third of |d| on near-constant values with an offset, and
     counted shuffles up to that much smaller as ties. Its p, and so its q, Bonferroni p and
-    gate, is now lower on such data: in the comparison below, 12 field-level p moved, each to
-    the p 0.2.0 itself gives on the same values less their level (exact in floating point),
-    e.g. 0.028 to 0.0022 and a gate from fail to pass on a feature of level 1e6 and spread
-    3e-6. On values whose spread is about 1e-12 of their level the field means themselves are
-    rounded to about 1e-4 of their spread, and neither version resolves the p (one row: 0.814
-    in 0.2.0, 0.253 now, 0.439 on the values less the level; a follow-up issue tracks an
-    explicit "unresolved" rule, #678);
+    gate, is now lower on such data: in the comparison below, 12 field-level p moved, and each
+    new p equals the exact p of an independent reference (exact rational field means of the
+    stored values, all 924 assignments enumerated, the zero-spread rule applied exactly;
+    `statistics_0_2_0_exact.json`), which every 0.2.0 p among them misses: e.g. 0.028 and
+    0.037 to 2/924 = 0.0022 (only the observed assignment and its mirror reach the observed
+    |d|) and two gates from fail to pass on a feature of level 1e6 and spread 3e-6. The row of
+    #678 (spread 3e-12 of a level of 1: 0.814 in 0.2.0, 0.253 now) is resolved by that
+    reference too: 254 of its 924 assignments have zero spread by the rule, none within
+    rounding of the threshold, and the exact p is 0.253 (the 0.439 of the values less their
+    level, cited before, is another test: translated, the threshold moves with the values);
   - an observed |d| that is rounding noise of zero ties shuffles of exactly 0 again (p 1), as
     0.2.0's absolute 1e-12 did in the cell-level and balanced tests; 0.2.0's field-level test
     and the first version of this change (a purely relative allowance) did not, which could
     lower p;
   - the cell-level and balanced tests compared ties with an absolute 1e-12; the relative part
     now widens that for |d| above 1. No comparison row moved by it;
-  - the cell-level test's observed |d| now comes from the centred sums its shuffles use, not
-    from `cohen_d`'s arithmetic. On few observations at a large level the two differ by more
+  - the cell-level test's observed |d| now comes from the arithmetic its shuffles use, not
+    from `cohen_d`'s. On few observations at a large level the two differ by more
     than the tie allowance, and the cell-level p moves to the p of the same values less their
     level (translation-invariant): in the comparison below, 0.032 to 0.038 (its q 0.064 to
     0.076) on 6 against 6 cells at a level of 1e6 (`small_n_offset_1e6`; 0.038 is also what
@@ -269,11 +287,16 @@ Targets v0.3.0.
   frozen lab dataset (`data/lab/cct8_cdm_morphology`) is one of them. 68 leaves changed, each
   listed with its reason: 39 label-check d (the entry above), 2 control cancellation (the
   entry below), 25 field-level rows (12 p moved by the tie allowance, 9 q, Bonferroni p or
-  gates that follow from them, and the 4 rows of the unresolved feature) and 2 cell-level
+  gates that follow from them, and the 4 rows of #678's near-threshold feature, now certified)
+  and 2 cell-level
   rows (`feature_discovery`'s `p_cells` and `q_cells` on `small_n_offset_1e6`, the observed
   |d| from the centred sums). On the other compared datasets no cell-level or balanced p, and
   no `feature_discovery` p or q, differs from 0.2.0; on small-n, large-offset data a
-  cell-level p can.
+  cell-level p can. Every enumerated field-level row (94, both routes) now has the exact p of
+  the reference; 0.2.0 misses it on the 12 rows above (and the 2 of #678). On one row
+  (`omitted_outliers` r3) the tie allowance itself counts 46 assignments whose |d| differs
+  from the observed one by about 1e-15 of it, below what double precision resolves: p 0.061
+  with the allowance (both versions), 0.011 with exact ties.
 - **The cell-level test's normalised version refuses the control means `normalize` refuses.**
   `contrast_cells.normalised` divided by any control mean above 0. It now applies
   `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
@@ -287,6 +310,111 @@ Targets v0.3.0.
   (the SD where the MAD is at rounding level) is now that module's `"novelty"` rule, so the
   MAD and its fallback are computed in one place. The transform's values are unchanged
   (bit-identical in a test), since benchmark module P10 has not yet decided on its rule.
+
+### Fixed
+
+- **The randomization tests no longer read a cancelled spread as a perfect separation**
+  (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
+  values centred once, cancel the within-side spread of a nearly perfect separation: sides
+  `[0, 2**-28]` and `[1, 1 + 2**-28]` gave a pooled variance of exactly 0 there, an infinite
+  observed |d|, while `cohen_d` is finite (on three against three such values the cell-level
+  p was 0.052 against the exact 0.1). Each test now also computes the observed labelling
+  directly (each side's mean, then the squares of the deviations) and, when the two disagree
+  beyond the tie allowance, computes the observed labelling and every shuffle directly: the
+  same keys, labellings and draws. The field-level test takes its field means of the values
+  less their common mean, its zero-spread rule still read on the field means as given. No
+  output of the 0.2.0 comparison changed with it. (The switch on the observed labelling alone
+  is replaced by error bounds on every shuffle: see "Numerical validity" below, review bs.)
+- **A test the arithmetic cannot resolve says so** (review bo; owner decision 23). When even
+  the direct |d| and `cohen_d` (or `separation_d`) disagree on whether the sides vary (a
+  spread at the zero-spread threshold), the test has a d and no p, with the status
+  `numerically unresolved` (`_null_counts.UNRESOLVED`). Before, the cell-level test gave a NaN
+  p that `feature_discovery` called "no spread within the condition and the control", or a
+  p from an infinite |d|, and the field-level test gave p 1, the flat feature's. The status is
+  in `feature_discovery`'s, `feature_ranking`'s, `condition_contrast`'s and the pairwise
+  plots' `status`, and in the cell table's new `unresolved` column (the p columns concerned);
+  the reading and the text report say "unresolved" rather than read another version. Such a
+  test never passes a gate: it stays in its correction family as a p of 1 (a test that rejects
+  nothing; its own p, q and Bonferroni p NaN), so withholding it never lets another test pass.
+  Its shuffles are still drawn, so the generator ends where the balanced-first route skips it
+  to (before, an undefined observed |d| returned without drawing).
+- **Numerical validity of the randomization tests beyond the observed labelling** (ChatGPT review
+  bs, blocker 1). Agreement of the fast and direct arithmetic on the observed labelling did not
+  certify the shuffles, and an undefined intermediate could read as zero spread: values `[1..6]`
+  and `[7..12]` times 1e200 (six singleton fields a side) overflowed every sum of squares,
+  `cohen_d` gave 0 and the field-level test p = 1, where the exact p is 2/924. Now
+  `statistics.cohen_d`, `jcs_effect_size`, the field-level, cell-level and balanced tests first
+  multiply their values by one power of two (`statistics.scaled_by_power_of_two`): exact, and d
+  and the relative zero-spread and zero-mean rules are invariant to it, so every value in the
+  normal range is unchanged bit for bit (tested) while values of 1e200, 1e300, 1e-310 or 2**-1070
+  give the unscaled result. `statistics.spread_is_zero_at` no longer reads an undefined (NaN) SD
+  as zero spread (the descriptive scalar `spread_is_zero` still does, as its callers read a single
+  value). The cell-level and field-level tests bound the error of their fast sums and of the
+  direct computation (worst-case float64 bounds for the scaled values; `_null_counts.fast_band`,
+  `direct_band`) and score directly every shuffle whose decision the fast bound cannot certify
+  (`_null_counts.undecided`, `scored`); the observed labelling is always computed directly. A test
+  whose observed labelling, or any shuffle, has a kind of result (zero spread or not, zero
+  difference or not) that even the direct bound cannot certify is unresolved. The direct
+  computation's own rounding at the tie boundary is what the 1e-12 allowance absorbs, as before:
+  these bounds certify that the fast sums decide as the direct computation does, not that every
+  possible input is resolved exactly. The engines refuse values that are not finite (`ValueError`;
+  missing values are dropped before the tests): the cell-level test (`cell_test`), the field-level
+  test (`permutation_p`) and the balanced test (`balanced_draws`). The descriptive `d_fields` of
+  the field-level test is taken on the field means of the same scaled values (decision 50:
+  computed as before, so unchanged in the normal range); before, fields near 1.6e308 gave plain
+  means that overflowed, a d of -inf, a false perfect separation. Values that only become
+  non-finite when normalised (treated values near 1e10 over a control mean near 1e-300) leave the
+  normalised test out, as a control mean that cannot divide does (`contrast_cells.normalised`
+  gives `None`); before, the whole cell table raised. The balanced test is scaled the same way but
+  has no unresolved status: a draw below its kept 0.2.0 variance floor reads as flat, a scope left
+  to #677.
+- **One correction family for an unresolved test everywhere** (review bs, blocker 2; owner
+  decision 47). The refinement that reruns low p-values with the shuffles their family needs
+  (`contrast_cells.refined`, new keyword `unresolved`) counted only the tests with a p, so
+  withholding a p lowered the others' reruns; it now reads the same family mask as the corrections
+  (`_null_counts.in_family`: the tests with a p and the unresolved ones), in `feature_discovery`,
+  the cell table, `feature_ranking`'s floors sentence and `condition_contrast`'s Bonferroni count.
+  Every sentence and column that states a family's size reads the same mask
+  (`_null_counts.family_rows`): the contrast's "Bonferroni-corrected over n comparisons", the
+  ranking's and the discovery's "over n tests" (the discovery's per sub-experiment too), their
+  per-feature `tests` column and the ranking's floors, where they counted only the tests with a p
+  while the numbers counted the unresolved ones too. A test that becomes unresolved only when it
+  is rerun with more shuffles is marked unresolved before the correction (its `unresolved` entry
+  in the cell table, its status in `feature_discovery`), so it stays in its family as p = 1;
+  before, it lost its p, kept the status "ok" and left the correction. Its shuffles are NaN
+  (`permutations`, `balanced_permutations` of the cell table and the discovery), as for a test
+  unresolved at the first count, since no p rests on them. A test the report's shared family
+  (`feature_discovery` over every feature) leaves unresolved has no p or q in the contrast's cell
+  table either, and is listed in its `unresolved` column, instead of keeping the contrast's own.
+  The public `refined` keeps its `(p-values, shuffles)` return and sets such a test's flag in the
+  `unresolved` array it is given, which must be a writable boolean numpy array (`ValueError`
+  otherwise, before any rerun). The cell table's `unresolved` column read back from a CSV (pandas
+  writes the list as `"['p_cells']"`) or from Parquet (a numpy array) is read as the list, by the
+  reading and the cell text; any other text is refused. Whether a field-level test can reach the
+  gate is decided from its design floor before it runs, the same way for a resolved and an
+  unresolved test (`_reach.with_test`; `feature_ranking` no longer runs a test it then marks out
+  of reach, so an unresolved reason is never overwritten). The two modules keep their reach rules
+  (feature_ranking: floor above 0.05; condition_contrast: floor times the tests kept, Bonferroni),
+  unchanged. The pairwise plot marks an unresolved pair `?` (its own mark, in the static figure
+  and on the page, whose hover says "unresolved (...)", not "not tested"), and a pair, or a
+  discovery test, with fewer than 2 observations of a side says so instead of "one value
+  everywhere" / "no spread". The wording "unresolved (spread at rounding)" is now "unresolved
+  (beyond the precision of the values)", since a shuffle at the tie boundary can leave a test
+  unresolved too.
+- **The balanced-first route skips the keys of the test as provided exactly for every
+  generator** (review bs, FILE). `advance(k)` skips `k` doubles only for the PCG generators;
+  others (MT19937, Philox, SFC64) now draw and discard them in bounded blocks
+  (`contrast_cells.skip_doubles`). The package's own generators are PCG64: no value changes.
+- **The 0.2.0 comparison's exact reference is an enforced gate** (review bs, blocker 3).
+  `diff` refuses a reference that omits a row the frozen datasets enumerate (`exact_keys`,
+  the rule alone, without enumerating) or a row the head record enumerated, or holds an extra
+  row; a missing p passes only when the row's status is numerically unresolved and its q (or
+  Bonferroni p) and gate are withheld; the reference's tool, lab-table hashes, rules, Python,
+  platform, NumPy and pandas must match both records (`reference_problems`). The allowance is
+  now decided in exact rational arithmetic (`at_least_within_allowance`; the 94 rows are the
+  same), and the summary lists the rows where the allowance changes the raw conclusion
+  (`allowance_changes_conclusion`: omitted_outliers near r3, 10/924 under exact ties, 56/924
+  under the allowance; decision 49 keeps the allowance's p).
 
 ### Removed
 

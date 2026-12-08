@@ -132,6 +132,17 @@ home = "morphocoverage._robust_sd"
 value = 0.25
 # BIMODAL (5 / 9, morphocoverage._repeat_statistics) is an expression; G3 checks literal values.
 
+# The tie allowance of the |d| randomization tests, in d units (ChatGPT reviews bl and bo).
+[[constants]]
+name = "TIE_ABSOLUTE"
+home = "morphocoverage.sampling_unit._null_counts"
+value = 1e-12
+
+[[constants]]
+name = "TIE_RELATIVE"
+home = "morphocoverage.sampling_unit._null_counts"
+value = 1e-12
+
 # G4: the statistics modules call every primitive. Draws elsewhere (strategies, sampling units,
 # retrospective) are in the baseline, to move to these homes or be registered.
 [primitives]

@@ -3,11 +3,11 @@
  "reasons": {
   "label_cohen_d": "CHANGELOG (Unreleased, Changed): the label check's separating features are statistics.cohen_d (pooled variance weighted by n - 1, in place of the plain average of the two variances); values change wherever the labelled and unlabelled counts and variances differ, which is every dataset here (about one cell in eight labelled)",
   "control_refusal": "CHANGELOG (Unreleased, Changed): the cell-level test's normalised version refuses the control means normalize refuses; repeat r1's control mean is rounding noise of zero, so the normalised test is refused (normalised true -> false) and the trusted test is the raw one, whose d this is (0.928 normalised -> 1.686 raw), not a missing d",
-  "field_tie_allowance": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties; the new p equals 0.2.0's own p on the same values translated exactly to their departure from the level (x - level), checked row by row",
-  "field_tie_allowance_q": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p",
-  "field_tie_allowance_unresolved": "field_tie_allowance on ill-conditioned values: spread 3e-12 of a level of 1, whose field means carry rounding of about 2e-4 of their spread, so distinct shuffles' |d| are not resolved by either version; 0.2.0 gives 0.814 (its inflated tolerance), the new rule 0.253, and either version on the values translated exactly to x - 1 gives 0.439. Recorded for the owner; an explicit 'unresolved' rule for such data is issue #678, not in this change",
-  "cell_observed_sums": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the same centred sums as its shuffles (0.2.0: statistics.cohen_d's arithmetic for the observed labelling only). On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both)",
-  "cell_observed_sums_q": "follows from cell_observed_sums: the Benjamini-Hochberg q of the same family reads the changed cell-level p"
+  "field_tie_allowance": "CHANGELOG (Unreleased, Changed): the three |d| randomization tests count ties within 1e-12 + 1e-12 |observed d| (d units). 0.2.0's field-level test scaled its relative tolerance by the values' level over their spread (about 0.33 of |d| on near-constant values with an offset), counting shuffles up to a third smaller as ties. Certified by the exact reference (statistics_0_2_0_exact.json, tools/compare_statistics_0_2_0.py exact; review bo, blocker 3): on exact rational field means of the stored values, every one of the 924 assignments enumerated and the zero-spread rule applied exactly, each new p equals the exact p, with exact ties and with the allowance alike, and each 0.2.0 p differs from it (diff checks both, comparison.json 'exact'). E.g. d4_ties near_1e_12_offset_1e6_effect r2 and r3: exactly 2 of 924 assignments (the observed one and its mirror) reach the observed |d| (2.671 and 2.905; the nearest other |d| is 14% and 12% smaller), so p = 2/924 = 0.0022 (0.2.0: 0.028 and 0.037)",
+  "field_tie_allowance_q": "follows from field_tie_allowance: the Benjamini-Hochberg q, the Bonferroni p and the gate of the same family read the changed field-level p (recomputed from the recorded p: d4_ties feature_ranking q 0.1227 -> 0.0108 for r2 and r3, both gates False -> True, d defined; r1's q 0.1227 -> 0.0505, gate still False)",
+  "cell_observed_sums": "CHANGELOG (Unreleased, Changed): the cell-level test computes the observed |d| with the arithmetic of its shuffles (the centred sums, or the direct two-pass computation for every labelling where the sums cannot resolve the observed one; review bo), not statistics.cohen_d's arithmetic for the observed labelling only as 0.2.0 did. On few cells at a level of 1e6 (feature_discovery normalises them to about 1 with a relative spread of about 1e-6) the two arithmetics disagree by more than the tie allowance; the new p equals the p of both 0.2.0 and the new version on the same values translated exactly to x - level with the same random state (tools/compare_statistics_0_2_0.py translated, CELL_LEVELS: 0.2.0 0.032 as given, 0.038 less the level; now 0.038 both, rerun at the head of review bo)",
+  "cell_observed_sums_q": "follows from cell_observed_sums: the Benjamini-Hochberg q of the same family reads the changed cell-level p",
+  "field_tie_allowance_near_threshold": "field_tie_allowance on near-constant values (issue #678: omitted_outliers 'near', spread 3e-12 of a level of 1, r2): 254 of the 924 assignments have a pooled SD at or below the zero-spread threshold (1e-12 of the mean absolute field mean), the nearest pooled variance 3.4e-4 (relative) from the threshold variance, far beyond the rounding of the field means of centred values, so the p depends on that rule, not on rounding: the exact reference gives 234/924 = 0.253, the new p, with exact ties and with the allowance alike; 0.2.0 gives 0.814 (its inflated tolerance). The 0.439 of the values less 1, cited before, is a different test: translated, the threshold scales with the departures from 1, so none of those assignments has zero spread. Resolved and certified, so the p and its q are reported, not withheld (decision 23's unresolved status applies to tests the arithmetic cannot resolve; this one it does)"
  },
  "rows": [
   {
@@ -788,7 +788,7 @@
     "float",
     0.7597402597402596
    ],
-   "reason": "field_tie_allowance_unresolved"
+   "reason": "field_tie_allowance_near_threshold"
   },
   {
    "dataset": "omitted_outliers",
@@ -803,7 +803,7 @@
     "float",
     0.2532467532467532
    ],
-   "reason": "field_tie_allowance_unresolved"
+   "reason": "field_tie_allowance_near_threshold"
   },
   {
    "dataset": "omitted_outliers",
@@ -848,7 +848,7 @@
     "float",
     0.2532467532467532
    ],
-   "reason": "field_tie_allowance_unresolved"
+   "reason": "field_tie_allowance_near_threshold"
   },
   {
    "dataset": "omitted_outliers",
@@ -863,7 +863,7 @@
     "float",
     0.30389610389610383
    ],
-   "reason": "field_tie_allowance_unresolved"
+   "reason": "field_tie_allowance_near_threshold"
   },
   {
    "dataset": "omitted_outliers",
