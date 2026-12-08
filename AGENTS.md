@@ -270,6 +270,8 @@ src/morphocoverage/
     described.py           # MC-2: the experiment block of MorphoFeature's coverage.json (schema_version 3) read beside the FOV table (`read_experiment`): the default controls (the description's references; chains as chains), the target suggestions (used only once confirmed), every refusal of the block note section 4 (`DescriptionRefused`)
     _described_shape.py    # private: the experiment block's exact shape (keys, types, hex digests, IDs), its versions and refusal codes (MC-2)
     _repeat_groups.py      # private: `paired_tables`, repeats paired by their `repeat_group`, never by folder label (#617), conditions named by their `condition_id`, each folder kept beside its ID (`Pairing`, `with_folders`); `PairingRefused` with its `code` when absent or ambiguous
+    _repeat_checks.py      # private: `_checked_groups`, the repeat group of every folder checked before anything is paired (absent, empty, not a label, split, merged, disagreeing, or carried by the observations alone without naming every folder of the FOV table), and its refusal codes
+    _field_identity.py     # private: `with_field_identity`, a lean table's condition and repeats attached through the field identifier by the validator's own steps, before the repeats are paired
     _seeds.py              # private: per-group seeds (group_identity, group_seed, group_rng, split_seed) and group_key
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
     _within_identity.py    # private: label_id and patch_id as a feature table's within-field identity (#404), an all-empty one read as absent

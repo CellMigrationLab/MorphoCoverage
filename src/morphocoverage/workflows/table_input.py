@@ -17,7 +17,9 @@ already sets (``docs/common/data_format.md``); neither adds a rule of its own. B
    read or parsed, one that changed while it was read, a column name given twice in a file or
    a FOV table that is not there, ``coverage_table_unreadable``;
 3. rename the columns ``[table.columns]`` maps (T4), ``{data-format name = "column"}``, in both
-   tables; a mapped column in neither is ``coverage_table_unreadable``, and a name a table then
+   tables (``repeat_group`` mapped to the biological repeat's own column declares that the
+   folder labels are the repeat groups, and writes the column from it: owner decision 68); a
+   mapped column in neither is ``coverage_table_unreadable``, and a name a table then
    holds twice (mapped onto a column it has) ``ENTRY_SETTING_INVALID``, before any column is
    read by its name (review bn B2). A column that looks like
    a key and is not mapped stays the validator's near miss, whose fix offers the mapping line;
@@ -51,7 +53,12 @@ import pandas as pd
 
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
 from ..data_check import DataCheck, check_tables, validate_input_tables
-from ..metadata import WITHIN_FOV_METADATA_COLUMNS, column_has_values
+from ..metadata import (
+    REPEAT_COLUMN,
+    REPEAT_GROUP_COLUMN,
+    WITHIN_FOV_METADATA_COLUMNS,
+    column_has_values,
+)
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_errors import InvalidSetting, entry_setting_invalid
 from ._entry_record import ChangedWhileRead, snapshot
@@ -181,12 +188,28 @@ def _mapping(given: Mapping[str, object]) -> dict[str, str]:
     if wrong:
         reason = f"{wrong[0]!r} is not mapped to a column name"
         raise _invalid("table.columns", reason, 'Write each line as name = "column".')
-    sources = list(columns.values())
+    sources = [s for name, s in columns.items() if (name, s) != _declared_groups(columns)]
     twice = sorted({s for s in sources if sources.count(s) > 1})
     if twice:
         reason = f"the column {twice[0]!r} is mapped to more than one name"
-        raise _invalid("table.columns", reason, "Map each column to one name.")
+        fix = (
+            "Map each column to one name (only the biological repeat's column may also be "
+            f"declared as {REPEAT_GROUP_COLUMN})."
+        )
+        raise _invalid("table.columns", reason, fix)
     return columns
+
+
+def _declared_groups(columns: Mapping[str, object]) -> tuple[str, object] | None:
+    """``("repeat_group", column)`` when ``[table.columns]`` maps ``repeat_group`` to the very
+    column that is ``biological_repeat`` (mapped to it too, or under that name in the file):
+    the user's explicit declaration that the folder labels are the repeat groups (owner
+    decision 68 of 8 December 2026). Never inferred: without that line the repeat groups stay
+    unknown."""
+    source = columns.get(REPEAT_GROUP_COLUMN)
+    if source is not None and source == columns.get(REPEAT_COLUMN, REPEAT_COLUMN):
+        return REPEAT_GROUP_COLUMN, source
+    return None
 
 
 def _selection(given: Mapping[str, object]) -> dict[str, str]:
@@ -220,8 +243,11 @@ def _renamed(
             f"{path}: [table.columns] maps a column that is not there: {', '.join(missing)}. "
             f"Its columns are {sorted(map(str, present))}"
         )
-    inverse = {source: name for name, source in columns.items()}
+    declared = _declared_groups(columns)  # the folder labels declared as the repeat groups
+    inverse = {source: name for name, source in columns.items() if (name, source) != declared}
     renamed = {k: None if t is None else t.rename(columns=inverse) for k, t in tables.items()}
+    if declared is not None:
+        renamed = {k: _with_declared_groups(t, k, declared[1]) for k, t in renamed.items()}
     for role, table in renamed.items():  # before any column is read by its name
         names = [] if table is None else list(map(str, table.columns))
         twice = sorted({n for n in names if names.count(n) > 1})
@@ -235,6 +261,26 @@ def _renamed(
             fix = f"Map another name, or remove or rename the {what}'s own {twice[0]!r} column."
             raise _invalid("table.columns", reason, fix)
     return renamed
+
+
+def _with_declared_groups(
+    table: pd.DataFrame | None, role: str, source: object
+) -> pd.DataFrame | None:
+    """``table`` with ``repeat_group`` written from its ``biological_repeat`` column, as
+    ``[table.columns]`` declares (``_declared_groups``); a table that has a ``repeat_group``
+    column of its own is refused, never written over."""
+    if table is None or REPEAT_COLUMN not in table.columns:
+        return table
+    if REPEAT_GROUP_COLUMN in table.columns:
+        what = "FOV table" if role == FOVS else "observation table"
+        reason = (
+            f"{REPEAT_GROUP_COLUMN} = {source!r} declares the folder labels as the repeat "
+            f"groups, and the {what} has a {REPEAT_GROUP_COLUMN!r} column of its own; two "
+            "columns of one name are never chosen between"
+        )
+        fix = f"Remove the line, or remove the {what}'s own {REPEAT_GROUP_COLUMN!r} column."
+        raise _invalid("table.columns", reason, fix)
+    return table.assign(**{REPEAT_GROUP_COLUMN: table[REPEAT_COLUMN]})
 
 
 def _rows_of(table: pd.DataFrame, column: str, value: object) -> pd.Series:

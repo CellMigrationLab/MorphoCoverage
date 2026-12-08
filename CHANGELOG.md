@@ -355,6 +355,75 @@ Targets v0.3.0.
 
 ### Fixed
 
+- **One pairing for the check, the run and the page; no guessed repeat or condition** (ChatGPT
+  reviews bx and by of the pairing check and of the condition IDs on unpaired tables; owner
+  decisions 59 and 60).
+  - *A lean observation table is paired as the check paired it* (bx B1). The check paired the
+    observations with the FOV table's `condition` attached; the report paired the table as
+    given, by its repeat label alone, and said "not compared (`repeat_group_split`)" of a table
+    the check had accepted. The pairing itself (`_repeat_groups.paired_tables`) now attaches
+    the columns a lean table leaves to the FOV table, through the field identifier, by the
+    validator's own steps (`_field_identity.with_field_identity`), and the check pairs the
+    tables as given. Nothing is joined by a repeat label or an object label.
+  - *An ID carried by the observations alone names every acquired folder* (bx B2, by B4). A
+    folder of the FOV table whose fields hold no observation kept its folder label as its
+    repeat group, or as its condition ID, and could merge with an unrelated one. It is refused:
+    `repeat_group_incomplete`, `condition_id_incomplete` (put the column in the FOV table). A
+    folder a table holds and the FOV table does not list is refused the same way.
+  - *The control is looked for in each repeat group* (bx B3). The warning "N repeats have no
+    control field" read the folder labels: it warned of `DrugA/experiment_23` paired with
+    `CTRL/rep1`, and missed a repeat group without a control whose folder shared its name. It
+    now reads the paired tables and names the repeat groups, their folders beside them. The
+    entry on a feature output gives the scan the control of the settings and pairs the tables
+    for the Setup the run will read (`entry.refuse_unpaired`): an export without `repeat_group`
+    and without a description, with `common.control`, passed `check` and `run` wrote a report
+    that compared nothing; both now refuse it (`coverage_tables_refused`).
+  - *A canonical ID that is not one label is refused by the pairing* (bx B4): a list, or a tuple
+    holding one, in `repeat_group` or `condition_id` gave a pandas `TypeError` in `report` and
+    in `check_tables` (the tuple). Every route now refuses it by code (`repeat_group_invalid`,
+    `condition_id_invalid`), and the check's own copy of the rule is gone.
+  - *The page's maps read the paired tables* (bx B5, by B1). The maps, their legend, their
+    points' CSV and the separation under them read the tables as given: conditions by folder
+    label under a report naming them by ID, and repeats by folder label, so the separation of
+    the conditions "within each repeat" was computed across two repeat groups when folders
+    shared a label. They now read the tables and the Setup the report ran; the points' CSV keeps
+    each point's source folders in a `folder` column when they differ from the IDs. The note
+    under the maps no longer says normalised values take a batch out when none are shown.
+  - *Condition IDs that cannot be read are an error of the check without a control too* (by
+    B2). With no control, `check` accepted a table whose `condition_id` was empty, split or
+    merged, and `run` failed once it was computing. `check_tables` now reads the IDs as the
+    analyses do whatever the control.
+  - *An embedding-only report records the pairing it could not make* (by B3): it said "no
+    control is declared" of a declared control, recorded the Setup without it and kept no
+    folder beside the IDs. It now says "not compared", with the code, and records the Setup
+    given, `repeat_pairing` and `folder_labels`, as the report with features does.
+  - *A control that is no condition is refused on unpaired tables* (by B5): `report` dropped it
+    with the pairing and gave `repeat_group_absent` as the reason. It is now
+    `condition_not_found`, as the entry above for decision 60 says.
+  - *The folder labels are declared as the repeat groups in the settings* (owner decision 68,
+    the declaration only). A table with `biological_repeat` and no `repeat_group` is refused
+    with a control (decision 59), and `[table.columns]` refused one column mapped to two names,
+    so the file had to be edited. `repeat_group = "<the biological repeat's column>"` in
+    `[table.columns]` now writes `repeat_group` from that column: explicit, recorded with the
+    mapping in the run record, never inferred, refused when a table has a `repeat_group` of its
+    own; the refusal's fix names the line. The rest of decision 68 (run the exploratory
+    cell- and field-level screen with the control kept when the repeats cannot be paired, skip
+    only the paired test across repeats, `check` warning instead of refusing) is not in this
+    change: until it lands, decision 59's refusal stands on both input forms.
+  Changed behaviour, for the owner's sign-off: the page's separation scores and map labels on
+  tables whose folder labels are not their IDs; the new refusals; and the check's warning.
+  The tests and their roles are unchanged: the cell- and field-level randomization tests stay
+  the exploratory route, the paired test across biological repeats the reproducibility one.
+
+- **The field-level test is resolved wherever a power of two scales its field means exactly**
+  (review of the unresolved status, decision 47). Field means of 1, 0.9, 0.8, 0.95 against x,
+  0.1, 0.2, 0.15, with x = 5e-324, 1e-310 or 3e-308, were "numerically unresolved" with d NaN:
+  scaling 1 into [0.5, 1) rounds the subnormal mean, and the test was withheld although the
+  means need no scaling at all. `_binary_scale.scaled_exactly` now scales by the largest power
+  of two that loses no digit while the largest value stays below `2**500` (no sum of squares
+  overflows), and the test gives d 9.37 and the exact p 1/35, as before the status existed. It
+  stays unresolved only when no power of two is exact (`2**1023` beside `3 * 2**-1074`).
+
 - **The blockers of ChatGPT review bv of the unresolved status** (owner decisions 47 and 66).
   B1: the shared family (`workflows._families`) now replaces the contrast's unresolved flag for
   the version it shares in both directions, so a finite p and q never sit beside

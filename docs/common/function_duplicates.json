@@ -146,7 +146,7 @@
    ],
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
-    "_repeat_groups = 'repeat_group_disagrees'"
+    "_repeat_checks = 'repeat_group_disagrees'"
    ],
    "DRAWS": [
     "data.crick_idr.jcs_effect_fovs = 1000",

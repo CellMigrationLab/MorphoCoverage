@@ -179,9 +179,14 @@ def embeddings(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
 ) -> tuple[str, list[str]]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures."""
-    # The Setup the report ran: without its control when the repeats cannot be paired, so
-    # the maps are not normalised to a control the report did not compare against (#617).
-    setup = paired_inputs(objects, fovs, result.setup).setup
+    # The tables and the Setup the report ran (``paired_inputs``, as ``report`` reads them):
+    # the conditions by their IDs and the repeats by their repeat groups, so the maps, their
+    # legend, their data and the separation under them name and pair what the answers do,
+    # never the source folders (ChatGPT reviews bx, B5, and by, B1); without its control when
+    # the repeats cannot be paired, so the maps are not normalised to a control the report
+    # did not compare against (#617). The working copies keep the rows' order and index.
+    paired = paired_inputs(objects, fovs, result.setup)
+    objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
     # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
     found = population_of(result.results.get("populations"), objects)
@@ -193,7 +198,7 @@ def embeddings(
     control = setup.figure_control
     tables, unnormalisable = _tables(setup, objects, fovs)
     maps = _maps(setup, tables, fovs, top, carry)
-    centring = _centring_note(result, objects, fovs, "centred" in maps)
+    centring = _centring_note(result, setup, (objects, fovs), "centred" in maps)
     spaces = list(maps["raw"])
     several = len(spaces) > 1
     # How far the conditions separate in each space, under its map (owner, 2026-10-05).
@@ -221,10 +226,11 @@ def embeddings(
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
-    shown, data_files = _files(maps, own, separations[declared], folder, setup)
+    shown, data_files = _files(maps, own, separations[declared], folder, paired)
     comparison = comparison_table(separations[declared]) if several else ""
     static = _static(shown, spaces, control, legend, folder)
-    batch = _batch_words(setup, fovs, unnormalisable, "centred" in maps)
+    shown_views = ("normalised" in maps, "centred" in maps)
+    batch = _batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
     markup = _controls(data, spaces, len(setup.columns)) + _body(
         data, legend.note, comparison, data_files, notes
@@ -232,10 +238,13 @@ def embeddings(
     return markup, static
 
 
-def _centring_note(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, centred: bool) -> str:
+def _centring_note(
+    result: Report, setup: Any, tables: tuple[pd.DataFrame, pd.DataFrame], centred: bool
+) -> str:
     """The note under the maps on centring: what the centred view takes out (with it, as a
-    paragraph even when empty), else the acquisition gaps' line when there is one."""
-    setup = result.setup
+    paragraph even when empty), else the acquisition gaps' line when there is one. ``setup``
+    and ``tables`` are the ones the maps read (the Setup the report ran, the paired tables)."""
+    objects, fovs = tables
     ran = "unusual" in result.results
     line = centring_line(objects, fovs, setup, ran) if centred else ""
     contrast = result.results.get("contrast")
@@ -359,10 +368,11 @@ def _files(
     own: list[str],
     separation: Any,
     folder: Path,
-    setup: Any,
+    paired: Any,
 ) -> tuple[list[tuple[str, str, Embedding]], list[tuple[str, str]]]:
-    """The maps shown in the files and the data behind them, written: each map's points and
-    the separation's table."""
+    """The maps shown in the files and the data behind them, written: each map's points
+    (their source folders beside their IDs, ``paired.pairing``) and the separation's table."""
+    setup = paired.setup
     several = len(maps["raw"]) > 1
     # Each map once in the files: an other table's is the same in both values; the centred
     # view is in the interactive maps only, which keeps the page within its budget.
@@ -373,7 +383,10 @@ def _files(
         if values == "raw" or (values == "normalised" and space not in own)
     ]
     data_files = embedding_data(
-        {f"{values}, {s}" if several else values: e for values, s, e in shown}, folder, setup
+        {f"{values}, {s}" if several else values: e for values, s, e in shown},
+        folder,
+        setup,
+        paired.pairing,
     )
     if separation is not None:
         path = write_csv(separation.table, folder, "separation.csv")
@@ -496,8 +509,13 @@ def maps_body(setup: Any, viz: str, static: list[str]) -> str:
     )
 
 
-def _batch_words(setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, centred: bool) -> str:
-    """The end of the maps' note: which view takes a batch between repeats out."""
+def _batch_words(
+    setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, views: tuple[bool, bool]
+) -> str:
+    """The end of the maps' note: which view takes a batch between repeats out, among the
+    ``views`` the page shows (the normalised one, the centred one); normalised values the
+    page does not show are never said to take it out."""
+    normalised, centred = views
     if not setup.columns:  # an embedding-only report: the tables are never divided
         # The map's view; the separation by condition compares within each repeat already.
         view = (
@@ -506,6 +524,11 @@ def _batch_words(setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, cen
             else "a control would let the centred view take out of the map"
         )
         return f"repeats, which {view}.</p></div>"
+    if not normalised and unnormalisable is None:  # no control read: none declared or paired
+        return (
+            "repeats; values normalised to each repeat's control mean would take it out, "
+            "but the report reads no control, so none are shown.</p></div>"
+        )
     if unnormalisable is None:
         return f"repeats, which the normalised values ({_divided(setup, fovs)}) take out.</p></div>"
     return (

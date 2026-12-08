@@ -51,7 +51,9 @@ def _scaled_sides(
     of two can scale exactly (``2**1020``, ``-2**1020`` and ``2**-1020`` in one field: the
     small value would become 0), or when the field means, scaled with the values, are so far
     below them that their squares would underflow (``-1e300, 3, 1e300``) (ChatGPT review bv,
-    B2). When even the field means cannot be scaled exactly, the third value is False and
+    B2). The power of two is the largest that loses no digit (``scaled_exactly``): field
+    means of ``1`` beside ``5e-324`` are not scaled at all, and their test is resolved (review
+    of #685). When even the field means cannot be scaled exactly, the third value is False and
     the test is numerically unresolved, never a field without its small values."""
     values = np.concatenate([f for u in [*t_units, *c_units] for f in u] or [np.zeros(0)])
     if not np.isfinite(np.asarray(values, dtype=float)).all():

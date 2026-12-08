@@ -179,7 +179,7 @@ def report(
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
-        alone = embedding_report(objects, fovs, setup, data_check, tables, integrity)
+        alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
     # One observation per field (one cell per image): the field questions run on the rows as
     # fields, new judged across fields; only the ideas within a field are said not to apply

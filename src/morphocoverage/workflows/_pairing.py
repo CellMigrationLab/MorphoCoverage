@@ -16,8 +16,11 @@ paired, that the conditions were not compared and why; the planning workflows re
 Setup that pairs nothing reads the repeats as given. Unpaired, the conditions are still named
 by their ``condition_id`` (``paired_tables(..., repeats=False)``), as the overview names them.
 The entry never reaches the degraded report: with a control, ``check_tables`` and
-``scan_design`` report the refusal as an error, and the entry refuses the tables before
-anything is computed (``data_check._check_pairing``).
+``scan_design`` report the refusal as an error, and the entry pairs the tables for the Setup
+it will run, strictly, before anything is computed (``data_check._check_pairing``,
+``entry.refuse_unpaired``). A control that is none of the conditions is refused
+(``NOT_FOUND``), never dropped with the pairing, and an ID that is not a label (``INVALID``)
+is refused by name. The page reads the same paired tables (``_html_maps``, ``_html_figures``).
 
 Shared-private: used by ``retrospective``, ``figures``, ``_html_figures`` and ``benchmarks``.
 """
@@ -32,12 +35,15 @@ import pandas as pd
 
 from .._repeat_groups import (
     FOLDER_CONTROL,
+    INVALID,
     NOT_FOUND,
     Pairing,
     PairingRefused,
     declared_conditions,
+    held_conditions,
     paired_tables,
     pairing_note,
+    refuse_unmatched,
     with_folders,
 )
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
@@ -90,34 +96,59 @@ def paired_inputs(
         )  # refused later
     check_described(setup, fovs)  # the description read beside these fields (MC-2)
     names, frames = _frames(feature_tables)
+    read = {
+        "others": frames,
+        "names": setup_conditions(setup),
+        "selected": selected_conditions(setup),
+        # A lean table's condition and repeat, attached as the validator will (bx B1).
+        "field": (setup.fov_col, setup.group_cols),
+    }
     try:
-        paired_objects, paired_fovs, others, pairing = paired_tables(
-            objects,
-            fovs,
-            others=frames,
-            names=setup_conditions(setup),
-            selected=selected_conditions(setup),
-        )
+        paired_objects, paired_fovs, others, pairing = paired_tables(objects, fovs, **read)
     except PairingRefused as refused:
-        if refused.code in (FOLDER_CONTROL, NOT_FOUND):
-            raise  # a declaration to correct, not a property of the tables
+        if refused.code in (FOLDER_CONTROL, NOT_FOUND, INVALID):
+            # A declaration to correct, or an ID that is not a label (a list): tables no
+            # analysis can read, refused by name rather than read without their pairing.
+            raise
         if strict and needs_pairing(setup):
             raise
         # Unpaired, the conditions are still named by their IDs, as the overview names them.
-        objects, fovs, others, pairing = paired_tables(
-            objects,
-            fovs,
-            others=frames,
-            names=setup_conditions(setup),
-            selected=selected_conditions(setup),
-            repeats=False,
-        )
+        objects, fovs, others, pairing = paired_tables(objects, fovs, **read, repeats=False)
         tables = _rebuilt(feature_tables, names, others)
         if not needs_pairing(setup):
             return Paired(objects, fovs, tables, setup, pairing, None, setup)
+        # The control the report will not read is still one of the conditions (by B5).
+        refuse_unmatched(
+            reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
+        )
         return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
     tables = _rebuilt(feature_tables, names, others)
     return Paired(paired_objects, paired_fovs, tables, setup, pairing, None, setup)
+
+
+def said_alone(
+    paired: Paired | None, setup: Setup, reasons: dict[str, str], results: MutableMapping[str, Any]
+) -> tuple[Setup, dict[str, Any]]:
+    """An embedding-only report's record of the pairing, as the report with features records
+    it (``pairing_said``, ``with_folder_labels``): the declaration to keep and the settings
+    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs explainable
+    features, paired or not."""
+    settings: dict[str, Any] = {}
+    if paired is None:
+        return setup, settings
+    unit = reasons.get("unit")
+    declared = pairing_said(paired, setup, settings, reasons)
+    reasons.update({} if unit is None else {"unit": unit})
+    with_folder_labels(results, paired.pairing)
+    return declared, settings
+
+
+def reference_conditions(setup: Setup) -> list[Any]:
+    """The conditions a Setup reads as a control: its control, or every own control of the
+    several-control form (``Setup.reference_control``), when declared on the condition. The
+    treatments of that form and the conditions of a contrast table are not listed: the
+    analyses that read them check them."""
+    return declared_conditions(setup.reference_control, CONDITION_COLUMN)
 
 
 def setup_conditions(setup: Setup) -> list[Any]:
@@ -283,7 +314,9 @@ __all__ = [
     "needs_pairing",
     "paired_inputs",
     "pairing_said",
+    "reference_conditions",
     "refusal_reasons",
+    "said_alone",
     "selected_conditions",
     "setup_conditions",
     "unpaired_setup",

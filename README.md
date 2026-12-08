@@ -73,7 +73,7 @@ fovs = "fovs.csv"                     # next to features.csv
 select = {channel = "collagen"}       # the rows of one channel
 ```
 
-A MorphoFeature run already holds the FOV table of each object set: pass `table.fovs = "<run>/coverage/<set>/fovs.parquet"` (the run's top-level `fovs.parquet` has no `repeat_group`, and is refused when a control is declared), or point `run` at the MorphoFeature run folder itself, the feature-output entry, which reads that export without a `[table]` section.
+A MorphoFeature run already holds the FOV table of each object set: pass `table.fovs = "<run>/coverage/<set>/fovs.parquet"` (the run's top-level `fovs.parquet` has no `repeat_group`, and is refused when a control is declared), or point `run` at the MorphoFeature run folder itself, the feature-output entry, which reads that export without a `[table]` section. In a table of another tool whose repeat column already names the biological repeats, declare it: in `[table.columns]`, map `repeat_group` to the same column as `biological_repeat` (`repeat_group = "<that column>"`). It is your declaration that the folder labels are the repeats; it is recorded with the mapping and never inferred.
 
 ```bash
 morphocoverage check features.csv --settings settings.toml   # the data check, nothing written

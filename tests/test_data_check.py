@@ -1077,4 +1077,5 @@ def test_a_repeat_group_holding_lists_is_an_error_never_a_raise():
         objects, fovs, feature_cols=list(FEATURE_COLS), observation_unit="cell", control=control
     )
     assert not check.ok
-    assert "'repeat_group' holds values that are not labels." in _titles(check, "error")
+    # By the pairing's own rule and code (one routine for the check, the analyses and the run).
+    assert "The repeat groups cannot be read (repeat_group_invalid)." in _titles(check, "error")

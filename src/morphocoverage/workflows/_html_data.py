@@ -28,6 +28,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._repeat_groups import with_folders
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._html_plotly import _observations
@@ -223,10 +224,13 @@ def _stem(key: str) -> str:
 
 
 def embedding_data(
-    embeddings: Mapping[str, Any], folder: Path, setup: Any = None
+    embeddings: Mapping[str, Any], folder: Path, setup: Any = None, pairing: Any = None
 ) -> list[tuple[str, str]]:
     """Every point of the PCA and UMAP, and the loadings, per kind of values (and feature
-    table, ``raw, DINO``); with explainable tables, each loading's table (``setup``)."""
+    table, ``raw, DINO``); with explainable tables, each loading's table (``setup``). The
+    points name their condition and repeat as the report does, by their IDs; when those
+    differ from the folders (``pairing``, ``_repeat_groups.Pairing``), a ``folder`` column
+    keeps each point's source folders beside them (``"DrugA/experiment_23"``)."""
     owner = table_of(setup) if setup is not None else {}
     if owner:  # the other tables' columns too, in a combined space
         owner.update({c: n for n, cols in (setup.feature_tables or {}).items() for c in cols})
@@ -237,6 +241,8 @@ def embedding_data(
         )
         first = [c for c in ("PC1", "PC2", "UMAP1", "UMAP2") if c in points]
         points = points[first + [c for c in points.columns if c not in first]]
+        if pairing is not None:  # each point's source folders beside its IDs
+            points = with_folders(points, pairing)
         label = f"Points, {values} (CSV)" if len(embeddings) > 1 else "Points (CSV)"
         files.append((write_csv(points, folder, f"embedding_{_stem(values)}.csv"), label))
     for values, embedding in embeddings.items():

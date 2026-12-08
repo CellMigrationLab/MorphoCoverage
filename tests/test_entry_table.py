@@ -810,6 +810,50 @@ def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(t
     _nothing_written(table.parent, before)
 
 
+def _declaring(settings: dict, columns: dict) -> dict:
+    return {**settings, "table": {**settings["table"], "columns": columns}}
+
+
+@pytest.mark.parametrize("renamed", [False, True], ids=["as named", "mapped too"])
+def test_the_folder_labels_are_declared_as_the_repeat_groups_in_the_settings(
+    tmp_path, renamed
+) -> None:
+    """Owner decision 68: a table with ``biological_repeat`` and no ``repeat_group`` was refused
+    with a control, and the fix was to edit the file, since one column could not be mapped to
+    two names. ``repeat_group`` mapped to the biological repeat's own column declares the folder
+    labels as the repeat groups: explicit, recorded with the mapping, never inferred."""
+    table = _without_repeat_group(tmp_path / "t")
+    column = "biological_repeat"
+    if renamed:  # another tool's name for the repeat, mapped to both names
+        column = "Experiment"
+        for name in ("features.csv", "fovs.csv"):
+            frame = pd.read_csv(tmp_path / "t" / name)
+            frame.rename(columns={"biological_repeat": column}).to_csv(
+                tmp_path / "t" / name, index=False
+            )
+    columns = {"repeat_group": column, **({"biological_repeat": column} if renamed else {})}
+    undeclared = {"biological_repeat": column} if renamed else {}
+    found = check_table(table, _declaring(CHECK_SETTINGS, undeclared))
+    assert "(repeat_group_absent)" in found.errors[0].title  # nothing is inferred
+    assert "[table.columns]" in found.errors[0].fix
+    assert check_table(table, _declaring(CHECK_SETTINGS, columns)).ok
+    loaded = load_table(table, _declaring(TABLE_SETTINGS, columns))
+    for frame in (loaded.objects, loaded.fovs):
+        assert frame["repeat_group"].tolist() == frame["biological_repeat"].tolist()
+    assert dict(loaded.mapped) == columns  # the declaration, in the run record
+
+
+def test_a_declared_repeat_group_never_writes_over_the_tables_own(tmp_path) -> None:
+    table = fiber_table(tmp_path / "t")  # holds repeat_group
+    settings = _declaring(TABLE_SETTINGS, {"repeat_group": "biological_repeat"})
+    error = _refused("ENTRY_SETTING_INVALID", load_table, table, settings)
+    assert error.subjects == ("table.columns",) and "of its own" in str(error)
+    twice = _declaring(TABLE_SETTINGS, {"condition": "channel", "technical_repeat": "channel"})
+    assert "mapped to more than one name" in str(
+        _refused("ENTRY_SETTING_INVALID", load_table, table, twice)
+    )
+
+
 def test_check_passes_the_same_table_with_its_repeat_groups(tmp_path) -> None:
     table = fiber_table(tmp_path / "t")
     assert entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check.ok
