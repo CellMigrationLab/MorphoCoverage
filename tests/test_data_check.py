@@ -1065,3 +1065,16 @@ def test_repeats_that_cannot_be_paired_to_the_control_are_an_error():
     assert "(repeat_group_absent)" in error.title and "'repeat_group'" in error.fix
     # Without a control nothing is paired, so the tables are analysed as given.
     assert check_tables(objects, fovs, **arguments).ok
+
+
+def test_a_repeat_group_holding_lists_is_an_error_never_a_raise():
+    """check_tables never raises for bad data: lists in repeat_group are reported."""
+    built = SCENARIOS["condition_repeat_groups"]()
+    control = {"condition": built.fovs["condition"].iloc[0]}
+    fovs = built.fovs.assign(repeat_group=[[value] for value in built.fovs["repeat_group"]])
+    objects = built.objects.drop(columns="repeat_group", errors="ignore")
+    check = check_tables(
+        objects, fovs, feature_cols=list(FEATURE_COLS), observation_unit="cell", control=control
+    )
+    assert not check.ok
+    assert "'repeat_group' holds values that are not labels." in _titles(check, "error")

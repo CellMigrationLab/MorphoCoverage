@@ -91,6 +91,16 @@ Targets v0.3.0.
 
 ### Changed
 
+- **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
+  (owner decision pending: refuse up front, or degrade).
+  With a control, tables with `biological_repeat` but no (or an ambiguous) `repeat_group` were
+  accepted, and `report` ran them without pairing ("not compared"). Now `check_tables` and
+  `scan_design` report an error naming the `PairingRefused` code, the scan's status is a
+  problem and its later checks (copied fields and rows) are skipped, and the entry
+  (`morphocoverage check` and `run`) refuses such tables, where on 12e0c8a `run` wrote a full
+  report saying the conditions were not compared (on a feature table it then failed building
+  the page). Library `report` still degrades as before.
+
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
   now `coverage_input_missing` (Spec ADR 0007 T1, T11), no longer `coverage_export_missing`.
@@ -210,7 +220,7 @@ Targets v0.3.0.
 ### Fixed
 
 - **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
-  T13, RE1). With a control declared, `check_tables` now pairs the repeats as the analyses pair
+  T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair
   them (`_repeat_groups.paired_tables`) and reports a `PairingRefused` as an error with its code
   and message (`repeat_group_absent`, `repeat_group_empty`, ...). A feature table with
   `biological_repeat` but no `repeat_group` (a MorphoFeature run's top-level `fovs.parquet`, for
@@ -220,6 +230,12 @@ Targets v0.3.0.
   written. Without a control nothing is paired and the check is unchanged; no measured value
   changes. The README says `repeat_group` is required when repeats are compared, and which FOV
   table of a MorphoFeature run to give (`coverage/<set>/fovs.parquet`).
+
+- **`html_report` writes the page of a report whose repeats could not be paired.** `report`
+  ran such tables without pairing ("not compared", with the reason), but the page's maps still
+  normalised to the declared control, which paired the repeats and raised `PairingRefused`
+  (`repeat_group_absent`) with three or more features; the guided session's page too. The maps
+  now read the Setup through `paired_inputs`, as the feature figures do.
 
 - **The randomization tests no longer read a cancelled spread as a perfect separation**
   (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over

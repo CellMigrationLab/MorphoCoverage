@@ -43,7 +43,12 @@ from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import PairingRefused, declared_conditions, named_by_id, paired_tables
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
 from ._wording import count
-from .metadata import CONDITION_COLUMN, CONDITION_ID_COLUMN, drop_empty_optional_columns
+from .metadata import (
+    CONDITION_COLUMN,
+    CONDITION_ID_COLUMN,
+    REPEAT_GROUP_COLUMN,
+    drop_empty_optional_columns,
+)
 from .schema import ValidatedInput, _validate_input_tables, unhashable_values
 
 FORMAT_DOC = "docs/common/data_format.md"
@@ -147,10 +152,12 @@ def check_tables(
     groups into blocks of fields (a well or a plate under another name),
     multi-position files that repeat a ``label_id``, and repeats without a
     control. A table, ``group_cols``, ``fov_col`` or ``control`` that uses the
-    former name ``repeat`` is refused, naming ``biological_repeat``. With a ``control``, once
-    the tables are otherwise valid, the repeats are paired as every analysis reading the
-    control pairs them (``_repeat_groups.paired_tables``): a refusal (``biological_repeat``
-    without ``repeat_group``: ``repeat_group_absent``) is an error naming its code.
+    former name ``repeat`` is refused, naming ``biological_repeat``. With a ``control`` (the
+    entry's case), once the tables are otherwise valid, the repeats are paired as every
+    analysis reading the control pairs them (``_repeat_groups.paired_tables``): a refusal
+    (``biological_repeat`` without ``repeat_group``: ``repeat_group_absent``) is an error naming
+    its code. Without a control nothing is paired here, although in the library the contrasts,
+    the discovery and the ranking pair repeats without one.
     """
     c = Collector()
     if _not_tables(c, objects, fovs):
@@ -228,8 +235,21 @@ def _check_pairing(
     """Record why the repeats cannot be paired, as the analyses that read the control pair
     them (``_repeat_groups.paired_tables``, #617): a control is read in the control of each
     repeat's own repeat group, so ``biological_repeat`` without a valid ``repeat_group`` is
-    refused here as the analyses would refuse it, before anything is computed."""
+    refused here as the analyses would refuse it, before anything is computed. A
+    ``repeat_group`` holding lists or other values that are not labels is refused too (the
+    other identity columns are checked by the validator's rules)."""
     table = objects if fovs is None else fovs
+    for name, held in (("FOV", table), ("observation", objects)):
+        if REPEAT_GROUP_COLUMN in held.columns:
+            bad = unhashable_values(held[REPEAT_GROUP_COLUMN])
+            if bad.any():
+                c.error(
+                    f"'{REPEAT_GROUP_COLUMN}' holds values that are not labels.",
+                    f"the {name} table, {count(int(bad.sum()), 'row')}.",
+                    f"Give each field one '{REPEAT_GROUP_COLUMN}' label (text or a number), "
+                    "not a list.",
+                )
+                return
     try:
         paired_tables(objects, table, names=declared_conditions(control, CONDITION_COLUMN))
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check

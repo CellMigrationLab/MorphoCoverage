@@ -116,7 +116,7 @@ NucleiSky does not produce per-object phenotype feature tables, so it needs no c
 | `condition`/`biological_repeat` in the observations but not in the FOV table | raises |
 | `condition`/`biological_repeat` in the FOV table only | attached to the observations when the FOV identifier (with the biological repeat, when names restart per repeat) maps to one value; raises otherwise |
 | `repeat`, the former name of `biological_repeat` | refused with an error naming `biological_repeat` |
-| `biological_repeat` without `repeat_group`, or an ambiguous `repeat_group` | a paired analysis raises `PairingRefused` with the reason; with a control declared, `check_tables` reports it as an error (its code, such as `repeat_group_absent`) and the entry's `check` and `run` refuse the tables before anything is computed; without one nothing is paired and the tables are analysed as given |
+| `biological_repeat` without `repeat_group`, or an ambiguous `repeat_group` | a paired analysis raises `PairingRefused` with the reason; `report` runs what needs no pairing and says why. With a control, `check_tables` and `scan_design` report it as an error (its code, such as `repeat_group_absent`), so the entry's `check` and `run` refuse the tables before anything is computed |
 | `Biological_Repeat`/`bio_repeat`/`tec_repeat`/`Repeat`/`Condition` spelling, or a typing error (`biological_repat`, `conditon`) | raises with "did you mean ...?" unless named explicitly in `group_cols` |
 | A patch table's geometry (`patch_y0`, `patch_center_x`, `y0`, `center_x`) | never offered as features by `scan_design`; declared features are used as given |
 | A level recorded as `single` | one member of that level (one biological or technical repeat), like any other label |
