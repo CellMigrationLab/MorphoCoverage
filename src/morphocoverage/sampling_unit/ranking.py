@@ -56,6 +56,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_rng
+from .._statistics_roles import ranking_name
 from .._style import check_detail, table, wrap
 from .._wording import column_word, count, features_counted
 from ..metadata import (
@@ -174,8 +175,7 @@ class FeatureRanking:
         n_tests = int(family_rows(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
         return (
-            f"Ranking within repeats ({'wells' if self.settings.get('unit') else 'fields'} as "
-            f"the unit): each of the "
+            f"{ranking_name('wells' if self.settings.get('unit') else 'fields')}: each of the "
             f"{self.settings['n_features']} declared features, "
             + (
                 "each condition against its own control"
@@ -201,7 +201,7 @@ class FeatureRanking:
         n = self.settings["n_features"]
         units = "wells" if self.settings.get("unit") else "fields"
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
-        name = f"Ranking within repeats ({units} as the unit)"
+        name = ranking_name(units)
         if not n_tests:
             return f"{name}. None is ranked: no contrast could be tested for the {n} features."
         passing = int(self.ranking["score"].notna().sum())

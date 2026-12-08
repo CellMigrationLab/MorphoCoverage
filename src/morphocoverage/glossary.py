@@ -12,6 +12,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._statistics_roles import (
+    EVIDENCE_NOTE,
+    EXPLORATORY_SCREEN,
+    PSEUDO_REPLICATION,
+    REPRODUCIBILITY_ROLE,
+)
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -219,6 +226,16 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
+        "Pseudo-replication",
+        f"{PSEUDO_REPLICATION.split(': ', 1)[1]} The cell-level screen and the tests within "
+        f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
+        f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
+        f"{EVIDENCE_NOTE}",
+        "Do the conditions differ?, the tests behind the reading",
+        (SUPERPLOTS,),
+    ),
+    Term(
+        "Do the conditions differ?",
         "Sign-flip test",
         "A two-sided paired permutation test on the mean of the per-repeat differences: each "
         "difference keeps its magnitude while its sign is flipped under the null. The p is "
@@ -375,6 +392,7 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Balanced test": ("balanced",),
     "Sparse repeat": ("sparse",),
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
+    "Pseudo-replication": ("pseudo-replication",),
     "Sign-flip test": ("sign-flip test",),
     "Bonferroni correction": ("Bonferroni",),
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),

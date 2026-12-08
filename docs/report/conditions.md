@@ -176,6 +176,30 @@ The sign-flip test is given where it can reach 0.05 once corrected (`_reach`). T
 | Cell-level randomization test | Do these wells differ? | the observation | 1 repeat |
 | Paired t on repeat averages | Does the effect repeat? | the biological repeat | 3 repeats |
 
+**Two roles (owner decisions 67 and 69).** The cell-level screen, and the randomization tests
+within one repeat (over wells, technical repeats or, with `Setup(fields_independent=True)`,
+whole fields), are **exploratory**: they treat cells or fields as replicates, so they respond
+with one or two biological repeats, but they give more false positives when the repeats
+differ. The paired t-test on the repeat averages **assesses whether the difference is
+reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
+
+**Pseudo-replication.** The cells of one field, and the fields of one well or repeat, share
+that repeat's culture, staining and imaging, so they are not independent biological
+replicates. A test that counts each cell or field as a replicate finds differences that do not
+repeat more often than its p says. This is why the screen is exploratory, whatever a benchmark
+later finds (the label is the test's role, not a pending validation; see
+[validation.md](../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
+also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
+so its tests account for the field (FOV): a test within a repeat shuffles whole wells or
+whole fields, never single cells, and the cell-level screen is read beside the field-level
+effect sizes and the repeat-level test.
+
+`feature_discovery.csv` labels each feature and condition in its column `evidence_level`:
+`reproducible` (the screen and the paired t-test both give q ≤ 0.05), `exploratory` (the
+screen only) or `not a candidate`. The words come from one place
+(`morphocoverage._statistics_roles`), shared by the report, the page, the CSV and the
+notebook.
+
 **Balance check.** Before the cell-level test the report checks whether the
 repeats weigh the same. The data count as unbalanced when one repeat holds more
 than 25% more observations than another, on the condition's side or the

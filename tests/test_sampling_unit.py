@@ -802,7 +802,10 @@ def test_feature_ranking_gates_by_q_value_and_ranks_by_effect_size():
     assert ranking.loc[0, "score"] > 1 and np.isnan(ranking.loc[1, "score"])
     assert result.top() == ["x"] and result.top(0) == []
     text = result.summary(detail="full")
-    assert "Ranking within repeats (wells as the unit): each of the 2 declared features" in text
+    assert (
+        "Ranking within repeats (wells as the unit, exploratory): each of the 2 declared "
+        "features" in text
+    )
     assert re.search(r"^ +1 +x +\d+\.\d\d .* 2 of 2$", text, re.MULTILINE)
     assert "No contrast passes the gate for 1 feature: y." in text
     # The discovery says what is plotted, not this ranking (audit 10, A9).

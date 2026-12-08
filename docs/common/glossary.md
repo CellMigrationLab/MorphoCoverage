@@ -88,6 +88,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 *Where:* Do the conditions differ?: the test behind 'significant across repeats', the result to report.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
+**Pseudo-replication.** the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not independent biological replicates. A test that counts each cell or field as a replicate finds differences that do not repeat more often than its p says (a higher false-positive rate). The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass), exploratory (the screen only) or not a candidate.
+
+*Where:* Do the conditions differ?, the tests behind the reading.
+*See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
+
 **Sign-flip test.** A two-sided paired permutation test on the mean of the per-repeat differences: each difference keeps its magnitude while its sign is flipped under the null. The p is exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above (20,000 random assignments). Given only where its smallest p can reach 0.05 after the correction (from 6 repeats for one condition).
 
 *Where:* Do the conditions differ?, full detail.

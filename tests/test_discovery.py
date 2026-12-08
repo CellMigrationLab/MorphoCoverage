@@ -53,8 +53,8 @@ def test_a_consistent_difference_passes_both_gates_and_noise_neither():
     )
     assert "Not tested (1 feature, one value everywhere): flat." in text
     assert (
-        "only the paired t-test on the repeat means (3 or more repeats) decides significance"
-        in text
+        "The paired t-test on the repeat means (3 or more repeats) assesses whether the "
+        "difference is reproducible across biological repeats" in text
     )
 
 

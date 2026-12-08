@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .._seeds import group_rng
+from .._statistics_roles import EVIDENCE_COLUMN, evidence_level
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._null_counts import UNRESOLVED, for_correction
@@ -68,6 +69,7 @@ def _gated(
     tests["q_paired_raw"] = corrected(tests["p_paired_raw"], tests["experiment"])
     tests["passes"] = (tests["q_cells"] <= alpha).fillna(False) & tests["d"].notna()
     tests["confirmed"] = tests["passes"] & (tests["q_paired"] <= alpha).fillna(False)
+    tests[EVIDENCE_COLUMN] = evidence_level(tests["passes"], tests["confirmed"])
     tests["near_identical"], tests["family_sd"] = near_identical(tests)
     tests["q_screen"] = screen_wide(
         tests["p_paired"], tests["control_condition"], tests["experiment"]

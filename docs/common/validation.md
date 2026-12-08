@@ -369,6 +369,14 @@ The minimum SI is P0-P5. Until their module validates them, these are labelled
 "exploratory" in the report, the page, the docs and the SI: populations (P7), beyond the
 mean (P9), the covariance fingerprint (P8), the rare target (P6) and novelty (P10).
 
+These labels mean "not yet validated by the benchmark" (`workflows._exploratory`), and a
+module's pull request removes them once it validates its analysis (BENCH-3). They are not the
+role label of the multilevel tests: the cell-level screen and the randomization tests within
+one repeat are exploratory **by design**, because they count cells or fields as replicates
+(pseudo-replication; [conditions.md](../report/conditions.md#the-three-answers)). That role
+label (`_statistics_roles.EXPLORATORY_SCREEN`) is permanent: no benchmark result removes it,
+and BENCH-3's "update the exploratory labels" never applies to it.
+
 ## Provenance of the design ranges
 
 To be filled from `data/simulations/decisions/results/real_parameters.csv` (lab, idr0028)

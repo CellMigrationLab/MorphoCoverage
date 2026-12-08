@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import EXPLORATORY_SCREEN
 from .._style import MARKER_LINE, MARKERS, Status, span
 from .._wording import change, count, listing, p_value
 from ..retrospective.inspection_text import _fields, _keys, field_group
@@ -355,9 +356,9 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         head = (
             f"Compared with {listing(controls, 8)}: with {have}, "
             f"no feature can be called significant (the test across repeats needs "
-            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, exploratory (every "
-            f"{unit} an independent draw, so it asks whether these wells differ, not whether the "
-            "difference repeats):"
+            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, "
+            f"{EXPLORATORY_SCREEN} (every {unit} an independent draw, so it asks whether these "
+            "wells differ, not whether the difference repeats):"
         )
     bullets, quiet = [], {}
     for condition, rows in tests.groupby("condition", sort=False):

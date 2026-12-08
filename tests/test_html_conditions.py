@@ -66,7 +66,7 @@ def test_show_more_holds_the_assumptions_only(card):
     more = more[: more.index("</details>")]
     text = _text(more)
     assert text.startswith("Show more Assumptions")
-    assert "<table" not in more and "Within each repeat:" not in text
+    assert "<table" not in more and "Within each repeat (exploratory):" not in text
     assert "Repeats needed" not in text and "Most repeats searched" not in text
 
 
