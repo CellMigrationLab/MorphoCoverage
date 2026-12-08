@@ -49,6 +49,7 @@ from ._html_map_text import (
     centred_note,
     comparison_table,
 )
+from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
 from .figures import colour_note, highlighted
@@ -178,7 +179,9 @@ def embeddings(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
 ) -> tuple[str, list[str]]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures."""
-    setup = result.setup
+    # The Setup the report ran: without its control when the repeats cannot be paired, so
+    # the maps are not normalised to a control the report did not compare against (#617).
+    setup = paired_inputs(objects, fovs, result.setup).setup
     top = result.discovery.top() if result.discovery is not None else ()
     # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
     found = population_of(result.results.get("populations"), objects)

@@ -642,3 +642,26 @@ def test_check_passes_the_same_table_with_its_repeat_groups(tmp_path) -> None:
     table = fiber_table(tmp_path / "t")
     assert entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check.ok
     assert check_table(table, CHECK_SETTINGS).ok
+
+
+def test_the_page_of_a_report_whose_repeats_cannot_be_paired_is_written(tmp_path) -> None:
+    """In Python, report() on tables without repeat_group compares nothing and says why; its
+    page is written too (with 3 features the maps were normalised to the control, which paired
+    the repeats and raised repeat_group_absent while the page was built). The tables hold the
+    folder labels alone (no condition_id), as a MorphoFeature run's top-level fovs.parquet."""
+    from morphocoverage.workflows import Setup, html_report
+
+    objects, fovs = _python_tables(_without_repeat_group(tmp_path / "t"))
+    objects, fovs = (t.drop(columns="condition_id") for t in (objects, fovs))
+    scan = scan_design(objects, fovs, observation_unit="cell")
+    assert "repeat_group" not in scan.fovs.columns and len(FEATURES) >= 3
+    setup = Setup(
+        readout="nematic_order",
+        features=tuple(FEATURES),
+        control={"condition": "control"},
+        observation_unit="cell",
+    )
+    result = report(scan.objects, scan.fovs, setup)
+    assert "repeat_group_absent" in result.summary(detail="full")
+    html_report(result, scan.objects, scan.fovs, tmp_path / "page")
+    assert (tmp_path / "page" / "report.html").is_file()
