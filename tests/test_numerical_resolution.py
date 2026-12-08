@@ -677,3 +677,37 @@ def test_skipping_the_keys_leaves_every_generator_where_drawing_them_does(bit_ge
     skip_doubles(skipped, 2_500_001)
     drawn.random(2_500_001)
     assert skipped.random() == drawn.random()
+
+
+def test_the_html_page_marks_the_unresolved_test(tmp_path):
+    """The page itself, not only the tables it is built from: the pairwise data carry "?"
+    and the unresolved reason for the unresolved pair, the cell-level table says it is
+    unresolved, and nothing calls it flat."""
+    import json
+    import warnings
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from morphocoverage import FixedFOVStrategy
+    from morphocoverage.plots_pairwise import UNRESOLVED_MARK
+    from morphocoverage.workflows import Setup, html_report, report
+
+    objects, fovs = _unresolved_dataset()
+    setup = Setup(
+        readout="x",
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        rules=(FixedFOVStrategy(4),),
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = html_report(report(objects, fovs, setup), objects, fovs, tmp_path).read_text()
+    start = page.index('"pairwise":')
+    pairwise, _ = json.JSONDecoder().raw_decode(page, start + len('"pairwise":'))
+    names = pairwise["names"]
+    ctrl, drug = names.index("ctrl"), names.index("drug")
+    assert pairwise["b"]["text"][ctrl][drug] == UNRESOLVED_MARK
+    assert UNRESOLVED in pairwise["b"]["hover"][ctrl][drug]
+    assert "p unresolved (beyond the precision of the values)" in page
+    assert "one value everywhere" not in page and "no spread" not in page
