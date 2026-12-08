@@ -13,9 +13,11 @@ run what needs no pairing (``unpaired_setup``: the declaration without its contr
 normalisation and positive control) and the report says, in each section that would have
 paired, that the conditions were not compared and why; the planning workflows refuse
 (``PairingRefused``), since a target they were asked to judge would otherwise be dropped. A
-Setup that pairs nothing reads the tables as given. The entry never reaches the degraded
-report: with a control, ``check_tables`` and ``scan_design`` report the refusal as an error, and
-the entry refuses the tables before anything is computed (``data_check._check_pairing``).
+Setup that pairs nothing reads the repeats as given. Unpaired, the conditions are still named
+by their ``condition_id`` (``paired_tables(..., repeats=False)``), as the overview names them.
+The entry never reaches the degraded report: with a control, ``check_tables`` and
+``scan_design`` report the refusal as an error, and the entry refuses the tables before
+anything is computed (``data_check._check_pairing``).
 
 Shared-private: used by ``retrospective``, ``figures``, ``_html_figures`` and ``benchmarks``.
 """
@@ -99,12 +101,21 @@ def paired_inputs(
     except PairingRefused as refused:
         if refused.code in (FOLDER_CONTROL, NOT_FOUND):
             raise  # a declaration to correct, not a property of the tables
-        if not needs_pairing(setup):
-            return Paired(objects, fovs, feature_tables, setup, Pairing({}), None, setup)
-        if strict:
+        if strict and needs_pairing(setup):
             raise
-        unpaired = unpaired_setup(setup)
-        return Paired(objects, fovs, feature_tables, unpaired, Pairing({}), refused, setup)
+        # Unpaired, the conditions are still named by their IDs, as the overview names them.
+        objects, fovs, others, pairing = paired_tables(
+            objects,
+            fovs,
+            others=frames,
+            names=setup_conditions(setup),
+            selected=selected_conditions(setup),
+            repeats=False,
+        )
+        tables = _rebuilt(feature_tables, names, others)
+        if not needs_pairing(setup):
+            return Paired(objects, fovs, tables, setup, pairing, None, setup)
+        return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
     tables = _rebuilt(feature_tables, names, others)
     return Paired(paired_objects, paired_fovs, tables, setup, pairing, None, setup)
 
