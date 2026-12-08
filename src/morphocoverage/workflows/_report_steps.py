@@ -30,6 +30,7 @@ from ..retrospective import (
     stopping_calibration,
 )
 from ..retrospective.hierarchy import SamplingHierarchy
+from ..retrospective.overview import with_unknown_empty
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -50,12 +51,25 @@ from ._shared import conditions
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
+# Every answer of a report on a FOV table rebuilt from the observations is read with this
+# (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
+REBUILT_LIMIT = (
+    "The FOV table was rebuilt from the observations: fields acquired without observations "
+    "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
+)
+
 
 def overview(
-    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, data_check: Any, tables: Any
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    data_check: Any,
+    tables: Any,
+    fovs_from_observations: bool = False,
 ) -> Any:
-    """What the tables hold, with the data check, the feature tables and the controls."""
-    return dataset_overview(
+    """What the tables hold, with the data check, the feature tables and the controls; a FOV
+    table rebuilt from the observations said so (``fovs_from_observations``)."""
+    counted = dataset_overview(
         objects,
         fovs,
         feature_cols=setup.columns,
@@ -66,6 +80,34 @@ def overview(
         control_experiments=experiments(setup),
         **setup.common,
     )
+    # Which fields were acquired empty is unknown, never none (Spec ADR 0007 T5; bq B2).
+    return with_unknown_empty(counted) if fovs_from_observations else counted
+
+
+def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = False) -> Any:
+    """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
+    fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
+    ``fovs_without_observations``, never 0 (every rebuilt field holds an observation)."""
+    frame = sufficiency.next_fov
+    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
+        return sufficiency
+    frame = frame.copy()
+    frame["fovs_without_observations"] = pd.array([pd.NA] * len(frame), dtype="Int64")
+    return replace(sufficiency, next_fov=frame)
+
+
+def rebuilt_embedding_report(report: Any, fovs_from_observations: bool = False) -> Any:
+    """An embedding-only ``report``, and on a FOV table rebuilt from the observations its
+    overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
+    read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
+    with features has them (review bq B2: the public report API keeps the provenance);
+    ``settings["fovs_from_observations"]`` is there either way, ``False`` with a FOV table."""
+    settings = {**report.settings, "fovs_from_observations": bool(fovs_from_observations)}
+    if not fovs_from_observations:
+        return replace(report, settings=settings)
+    results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
+    document = replace(report.document, notes=(REBUILT_LIMIT, *report.document.notes))
+    return replace(report, results=results, document=document, settings=settings)
 
 
 def positive_control(
@@ -145,10 +187,14 @@ def report_document(
     reasons: dict[str, str],
     gaps: list[dict],
     objects: pd.DataFrame,
+    fovs_from_observations: bool = False,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
-    the note on unlabelled observations."""
+    the note on unlabelled observations; with a FOV table rebuilt from the observations, the
+    note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
     document = assemble(results, setup, per_field)
+    if fovs_from_observations:  # said where the answers are, as the data check says it
+        document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_gap_caution(with_reasons(document, reasons), gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     unlabelled = unlabelled_note(objects, setup)

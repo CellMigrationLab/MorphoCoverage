@@ -1,0 +1,20 @@
+{
+ "files": {
+  "feature_output/v03__morphofeature/coverage/Cells/applicability.csv": "0f26fcce5b5d58697e1063b9b707184ae51a5501619d2290b28e8f635d8d8c21",
+  "feature_output/v03__morphofeature/coverage/Cells/coverage.json": "3059e57140162d275d5be15dddb7df08a6b525d399a83d7d66de35bf6ecf666f",
+  "feature_output/v03__morphofeature/coverage/Cells/fovs.csv": "d2bb36404b171966eaed550ffe969916000efeeb024eaec0a2470302db55c383",
+  "feature_output/v03__morphofeature/coverage/Cells/objects.csv": "9080625b7b28813917a5295177801ca530a054505703fd614a0380da1129ca6c",
+  "feature_output/v03__morphofeature/coverage/Cells/tables/shape.csv": "2eb5fc5bfc294d7d2c56a77b2735ad3c9504652a0230fda1761955749c6bbe86",
+  "feature_output/v03__morphofeature/run_manifest.json": "b3836a6bcd24e66ecd4f38167bd8b4e795c46d20883fb6b91aa9486ef90774a1",
+  "feature_output_na/v03__morphofeature/coverage/Cells/applicability.csv": "0f26fcce5b5d58697e1063b9b707184ae51a5501619d2290b28e8f635d8d8c21",
+  "feature_output_na/v03__morphofeature/coverage/Cells/coverage.json": "6b6cc11dee0fb4bff1e1da4f726d044de03d0efe28f7c8e316e1eadce3f58b47",
+  "feature_output_na/v03__morphofeature/coverage/Cells/fovs.csv": "99956a950838a987db69260734c70ae19ceb839a44e0182fcf90e47822939556",
+  "feature_output_na/v03__morphofeature/coverage/Cells/objects.csv": "062bdd2cdd1ebd2aa5df98c7fbdefcf9705a926f18b366add1eec1f44ca4f80d",
+  "feature_output_na/v03__morphofeature/coverage/Cells/tables/shape.csv": "ed41824975a37981eeff1e31cdf7ca6b898c9d16f7451bdfcc5a9867f1106579",
+  "feature_output_na/v03__morphofeature/run_manifest.json": "72a5504157061a8ed0789b625e753392e7cfca7d8b0f5a607d59ef02932165d3",
+  "settings.json": "b6d9c3098099c089811a14b023cc9de1d2fa2aed40b65570d6e2c52a039f38d3",
+  "table_fovs/features.csv": "76da2f6f0b77fb8ff8ef9ebd48e026a8c7527a6746b2880a94865b6d573f567f",
+  "table_fovs/fovs.csv": "98b1fef0c5df0e90f21db9f4bff385cdf9afc91366f917d62e6aa15b8d036e54",
+  "table_rebuilt/features.csv": "76da2f6f0b77fb8ff8ef9ebd48e026a8c7527a6746b2880a94865b6d573f567f"
+ }
+}

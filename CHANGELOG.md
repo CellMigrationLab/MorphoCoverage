@@ -22,7 +22,8 @@ Targets v0.3.0.
   unresolved). These are owner-approved for v0.3.0 (decision 48).
 
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
-  T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
+  T1-T13, accepted 6 December 2026; T1-T12 done, T13 partial: the round trip on a real
+  fiberfeatures output waits for fiberfeatures to write its `fovs.csv`). `morphocoverage run|check <input>` and `run_folder(input,
   ...)` take a feature output, unchanged, or a feature table: one CSV, TSV or Parquet file of
   observations from any brick or software, decided by what the path is. A new `[table]` settings
   section says how to read it: `format`, `fovs` (its FOV table; without one, the table is
@@ -57,11 +58,12 @@ Targets v0.3.0.
   empty (T7), are now also on the page, in an "About the input" card before "At a glance",
   word for word as `report_short.txt` and `report_full.txt` start with them (the same
   `Prepared.notes`; `html_report(..., notes=...)`, a new keyword, none by default). A feature
-  output has no notes: its page is unchanged, byte for byte.
+  output has no notes: on the same code its page is the same, byte for byte, with or without
+  the keyword.
 
 - **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
   `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
-  beside the brick's own audit, against `tools/gates_baseline.json` (175 existing findings, to
+  beside the brick's own audit, against `tools/gates_baseline.json` (151 existing findings, to
   shrink) with the register `tools/gates_register.toml`. `pyproject.toml` gives each module its
   layer for G8. `tests/test_route_equivalence.py` checks that `morphocoverage run` writes every
   file `run_folder` writes and refuses with the same codes. No result changes.
@@ -73,8 +75,54 @@ Targets v0.3.0.
   `workflows.notebook_figures` (its four figures, built without pyplot). Its cells call them.
   The shared runner executes it on `tests/notebook_tables` (four wells of idr0028 screen B),
   with the register's speed-up replacements. `tests/test_notebook_route.py` compares every file
-  it saves (49) with the same calls made from Python. Its files are the same as before the
-  change (all 49 compared). No result changes.
+  it saves (49) with the same calls made from Python, on the same code (all 49 compared). No
+  result changes.
+
+- **`tools/compare_entry_outputs.py`** (ChatGPT review bq B5, L47): the entry's outputs on
+  fixed inputs compared between two commits, file by file, with per-file manifests (inputs,
+  outputs, provenance, the tool's own SHA-256), in `data/reference/entry_outputs/`. On PR #680's
+  head against main `a3d95c8` and against `4342a41`: a feature output's 14 files are the same
+  (its record differs only in the digests of the page and the answers, whose one difference is
+  the time they were saved); a table's 33 files differ only in the text the CHANGELOG lists
+  (the scan of declared features, the rebuilt FOV table's notes); an export with a field named
+  `NA` was refused (`coverage_tables_refused`) and now runs (decision 33). No CSV and no number
+  differs. The 0.2.0 statistics comparison on the merged head: 3686 leaves, the same 68 changes.
+- **The feature-table entry reads each file once** (review bn B1). A table, its FOV table and an
+  exported feature output's tables are hashed and parsed from one snapshot of the same bytes
+  (spooled to disk above 64 MiB), so the SHA-256 in the record is the digest of what was read.
+  A file changed or removed while it is read is `coverage_table_unreadable` (a feature output's
+  table, `coverage_export_malformed`); the export check and the read of a feature output are one
+  step.
+- **More refusals of a feature table** (review bn B2). Two columns with the same name after
+  `[table.columns]` (`ENTRY_SETTING_INVALID`, `table.columns`), a header with a name twice in
+  the file (CSV, TSV or Parquet), Parquet when pyarrow cannot be imported and a file the system
+  cannot read (`coverage_table_unreadable`) are refused, by `check_table`, `run` and `check`
+  alike. Identity columns are read with no missing-value tokens: `NA`, `None`, `null` or `nan`
+  is a name; only an empty cell is missing (and refused as before). Feature columns keep pandas'
+  missing-value tokens.
+- **Recorded settings are checked as given ones** (review bn B3). A replayed record's settings
+  (`settings_from`) that do not apply to the input (a table's `[table]` or `features` on a
+  feature output, a feature output's `object_set` on a table) or that have the wrong type or an
+  unknown choice are `ENTRY_SETTING_INVALID`, with the fix to delete them from a copy of the
+  earlier `settings_used.toml` and give that as the settings; `check`
+  and `run` refuse alike. A recorded `object_set` the export does not hold is now refused this
+  way.
+- **A rebuilt FOV table is said everywhere** (review bn B4). `check_tables(...,
+  fovs_from_observations=...)` and `report(..., fovs_from_observations=...)` (new keywords,
+  False by default) carry it: the data check warns that no FOV table was given, the overview
+  and page give the empty-FOV count as unknown ("?") instead of 0, and the report and page say
+  the effort is undercounted. The entry and `morphocoverage scan` pass it, so `scan` of
+  tables with no FOV table now warns.
+- **`morphocoverage scan` of a feature table is told its declared features and control**
+  (review bn), so its data check matches `check_table`. `check` of a table is documented as a
+  data check, not a full preflight. `table.fovs` stays part of the output identity: a run with
+  another FOV table path, same bytes or not, is `ENTRY_OUTPUT_EXISTS` (tested).
+- **CI runs on documentation-only pull requests** (review bm B3): the gates, the gate pin and the
+  Spec pin no longer skip them.
+- **The notebook's guided session is a tested route** (review bm, owner decision 19 of 7
+  December 2026). `tests/test_notebook_route.py` drives it with typed answers and compares its
+  18 files with the Python API's, beside the 49 files of the saved-settings route. The gates
+  register lists the Example loader and LIVE branches as demonstrations, not supported routes.
 
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
@@ -101,6 +149,62 @@ Targets v0.3.0.
   report saying the conditions were not compared (on a feature table it then failed building
   the page). Library `report` still degrades as before. The owner chose to refuse (decision
   59): `check` reports the error and `run` writes nothing.
+
+- **One reader of a CSV or TSV on every entry route** (owner decision 33 of 7 December 2026;
+  ChatGPT review bq B4). The feature-table entry, a feature output's export, the guided session
+  (its notebook and `guide`) and a live folder's object files now read a delimited table by one
+  rule (`workflows/_table_read.py`). In an identity column (the groups, the field identifiers,
+  the description's IDs and the declared `fov_col` and `group_cols`) only an empty cell is
+  missing: a non-empty cell, `NA`, `None`, `null` and `nan` included, is a name. **An R-written
+  `NA` in an identity column now becomes a group named "NA"** on every route; before, the export,
+  the guided session and the live folder read it as missing (refused, or a live field that
+  raised), while the table entry kept it. Write an empty cell for a missing identity. Other
+  columns keep pandas' missing-value tokens. A column name given twice and a row with more or
+  fewer fields than the header (before, pandas filled a short row and read a long first row
+  shifted under an implicit index) are refused on every route: `coverage_table_unreadable`
+  (feature table), `coverage_export_malformed` (feature output), a `ValueError` naming the
+  table (guided session, `guide`; asked again in the guided questions) or a live field read
+  again on the next poll. Every committed CSV and TSV of the repository's `data/`, `tests/` and
+  `notebooks/`, compressed or not (455 files with the test-data store's copy, 30 of them
+  `.csv.gz`), reads the same as before. A table compressed as its name says (`.gz`, `.bz2`,
+  `.xz`, `.zip`, `.tar` of one file; `.zst` with `zstandard`) is still read, as pandas read it:
+  its bytes on disk hashed, its text within read. A line of spaces is skipped and a field may
+  be of any length, as before. Newly refused, where pandas read on: **a header with two or
+  more empty names** (`x,,` or `,,x`; one empty name is still `Unnamed: <position>`), now
+  refused for its columns without a name; and **a header ending in a delimiter its rows lack**
+  (`a,b,` over rows `1,2`), refused as rows with fewer fields than the header, where pandas
+  read an empty third column. The notebook (`MorphoCoverage_Workflows_Example`) now loads its
+  CSV files through the same reader (`notebook_steps.read_csv_tables`), so its `NA` group and
+  its `001` position are names there too, in the group columns and FOV column it declares as
+  well. A live folder's object files read the session's declared `fov_col` and `group_cols` as
+  text too (before, a declared group column's `NA` in an object file was missing).
+
+- **A FOV table rebuilt from the observations is unknown effort in the returned objects too**
+  (Spec ADR 0007 T5; ChatGPT review bq B2, L44). Before, only the text said the fields acquired
+  empty were unknown; the objects held 0. Now `Report.results["overview"]` (`DatasetOverview`)
+  has `counts["empty_fields"]` `pd.NA`, a nullable `Int64` `layout["empty_fields"]` of `<NA>`,
+  and two new `settings`: `fovs_from_observations` (`False` with a FOV table given) and
+  `acquisition_scope` (`"acquired fields"` with a FOV table given, `"fields with observations"`
+  when rebuilt). The sufficiency's `next_fov["fovs_without_observations"]` is `<NA>`, the
+  notebook's `acquisition_overview` `empty_fields` too, and the embedding-only report (no
+  explainable feature) keeps the flag, its note and its settings, which it dropped before.
+  `report_full.txt` says "N fields with cells", no longer "N acquired fields", of a rebuilt
+  table. `Report.settings["fovs_from_observations"]` is always there, `True` or `False`, as
+  the overview's. With a FOV table given nothing changes but these settings.
+
+- **What a file read by the entry guarantees, and more changes detected** (ChatGPT review bq
+  B3, L45). Guaranteed: the SHA-256 recorded is the digest of the bytes parsed. Detected, best
+  effort: the file's stamps now include its change time and are also taken on the open file
+  after its bytes are read, so a same-length edit whose modification time was put back (on
+  Linux and macOS; on Windows the change time is the creation time) and a file replaced and
+  replaced back are refused as changed while read (NFS, SMB or an old overlayfs may report or
+  cache the stamps of the path and of the open file differently: best effort there too); a
+  path that is not a regular file (a named pipe, a folder) is refused before it is opened (a
+  pipe blocked the read before). A feature output's `run_manifest.json` and own `morphobricks_entry.json` are
+  read from one snapshot each, each set's `coverage.json` is read once for the settings and the
+  run, and all three must be unchanged once every table is read, else
+  `coverage_export_malformed`. A file not there when it is opened stays
+  `coverage_export_missing`. Documented in `docs/common/data_format.md`.
 
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is

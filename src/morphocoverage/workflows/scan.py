@@ -447,7 +447,6 @@ def scan_declared(
     from . import _scan_rules as rules
 
     feature_cols, control, observation_unit, fov_col, feature_tables, description = declared[:6]
-
     if not isinstance(objects, pd.DataFrame):
         raise TypeError(f"objects must be a pandas DataFrame, not {type(objects).__name__}")
     refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
@@ -476,6 +475,7 @@ def scan_declared(
         group_cols=known.checked,
         observation_unit=observation_unit,
         control=checked_control,
+        fovs_from_observations=not known.given,  # no acquisition's FOV table (T5)
     )
     integrity = None
     if data_check.ok and checked:

@@ -32,11 +32,14 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Mapping
+import stat
+import tempfile
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
 from ._entry_errors import (
     UNCERTAIN_CODE,
@@ -270,6 +273,80 @@ def file_sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+# A snapshot larger than this is kept in a temporary file (removed after), not in memory.
+SPOOL_BYTES = 64 << 20
+
+
+class ChangedWhileRead(OSError):
+    """A file was replaced, edited or removed while ``snapshot`` read it."""
+
+
+def _stamp(status: os.stat_result) -> tuple[int, ...]:
+    """What tells a file's state: its device, inode, size, modification and change times. On
+    POSIX the change time moves with any write or ``utime``, so a restored modification time
+    is seen; on Windows ``st_ctime`` is the creation time and does not move, and a network or
+    layered file system (NFS, SMB, an old overlayfs) may give the path and the open file
+    different stamps, or cache them: a best-effort check, never a guarantee."""
+    return (
+        status.st_dev,
+        status.st_ino,
+        status.st_size,
+        status.st_mtime_ns,
+        status.st_ctime_ns,
+    )
+
+
+def _regular(status: os.stat_result, path: Path) -> None:
+    """Refuse (``OSError``) anything but a regular file: a folder, a pipe, a device."""
+    if not stat.S_ISREG(status.st_mode):
+        raise OSError(f"{path} is not a regular file")
+
+
+@contextmanager
+def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
+    """The bytes of ``path``, read once: their SHA-256 and a handle on those very bytes (in
+    memory, or a temporary file past ``SPOOL_BYTES``, removed on exit), so that what is
+    parsed is what is hashed (Spec ADR 0007 T9; review bn B1).
+
+    What is guaranteed: the digest is the digest of the bytes parsed, always. What is
+    detected, best effort (review bq B3): a change while the file is read. The file's state
+    (device, inode, size, modification and change times, ``_stamp``) is taken from the path
+    before it is opened, from the open descriptor before and after its bytes are read, and
+    from the path again after; any difference, or a byte count other than its size, is
+    ``ChangedWhileRead``, and so is a file removed while it was read. On POSIX the change time
+    catches a same-length edit whose modification time was restored (not on Windows, where
+    ``st_ctime`` is the creation time), and the inode a file replaced (even when replaced
+    back). On NFS, SMB or an old overlayfs, ``stat`` and ``fstat`` may differ or be cached,
+    so a change can be missed there, or a file seen as changed and read again. A change that
+    leaves every stamp equal (a write within one tick of the file system's clock, on a file
+    system that keeps coarse times) cannot be seen by any stamp: inputs must be complete
+    before they are read. A path that is not a regular
+    file is ``OSError`` before it is opened; one not there when it is opened is
+    ``FileNotFoundError`` (not there, not changed)."""
+    before = os.stat(path)
+    _regular(before, path)
+    digest = hashlib.sha256()
+    size = 0
+    with tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES) as spool:
+        with open(path, "rb") as source:
+            opened = os.fstat(source.fileno())
+            _regular(opened, path)
+            for block in iter(lambda: source.read(1 << 20), b""):
+                digest.update(block)
+                spool.write(block)
+                size += len(block)
+            read = os.fstat(source.fileno())  # on the open descriptor, before it is closed
+        try:
+            after = os.stat(path)
+        except FileNotFoundError as error:
+            raise ChangedWhileRead(f"{path} was removed while it was read") from error
+        stamps = {_stamp(before), _stamp(opened), _stamp(read), _stamp(after)}
+        if len(stamps) > 1 or size != before.st_size:
+            raise ChangedWhileRead(f"{path} changed while it was read")
+        spool.seek(0)
+        yield digest.hexdigest(), spool
 
 
 def output_files(folder: Path) -> dict[str, str]:

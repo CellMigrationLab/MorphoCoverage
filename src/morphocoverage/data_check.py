@@ -136,12 +136,17 @@ def check_tables(
     group_cols: Sequence[str] | None = None,
     observation_unit: str | None = None,
     control: Mapping[str, Any] | None = None,
+    fovs_from_observations: bool = False,
 ) -> DataCheck:
     """Check the observation and FOV tables and report every problem (see the module).
 
     Arguments are those of ``validate_input_tables`` (``fovs`` may be passed
     by position here); ``control`` (for example ``{"condition": "MOCK"}``)
-    also checks that the control exists in every repeat. Never raises for bad
+    also checks that the control exists in every repeat. ``fovs_from_observations``
+    says that ``fovs`` was rebuilt from the observations, no acquisition's FOV table
+    (``schema.fov_table_from_observations``): it is checked as given, and the check warns
+    as without one ("No FOV table was given.") and says the fields acquired empty are
+    unknown. Never raises for bad
     data: the problems are in the result. Beyond the validator's rules (and
     its warnings) it warns about what is often a mistake: no FOV table, no
     declared unit, exact copies of rows, a ``label_id`` twice in one field,
@@ -180,7 +185,7 @@ def check_tables(
     _understand_empty_columns(c, objects, fovs, explicit)
     objects, fovs = drop_empty_optional_columns(objects, fovs, explicit)
     _check_spellings(c, objects, fovs, explicit)
-    _understand_sizes(c, objects, fovs, arguments)
+    _understand_sizes(c, objects, fovs, arguments, fovs_from_observations)
 
     resolved = _resolve_fov_col(c, objects, fovs, fov_col) if arguments.fov_col_usable else None
     taken: set[str] = set()

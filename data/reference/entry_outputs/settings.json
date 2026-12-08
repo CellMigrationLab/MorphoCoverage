@@ -1,0 +1,63 @@
+{
+ "feature_output": {
+  "common": {
+   "aim": "population",
+   "features": [
+    "x"
+   ],
+   "readout": "x"
+  }
+ },
+ "feature_output_na": {
+  "common": {
+   "aim": "population",
+   "features": [
+    "x"
+   ],
+   "readout": "x"
+  }
+ },
+ "table_fovs": {
+  "common": {
+   "aim": "population",
+   "control": {
+    "condition": "ctrl"
+   },
+   "features": [
+    "nematic_order",
+    "linearity_mean",
+    "entropy_mean",
+    "coherency_mean"
+   ],
+   "observation_unit": "cell",
+   "readout": "nematic_order"
+  },
+  "table": {
+   "fovs": "fovs.csv",
+   "select": {
+    "channel": "collagen"
+   }
+  }
+ },
+ "table_rebuilt": {
+  "common": {
+   "aim": "population",
+   "control": {
+    "condition": "ctrl"
+   },
+   "features": [
+    "nematic_order",
+    "linearity_mean",
+    "entropy_mean",
+    "coherency_mean"
+   ],
+   "observation_unit": "cell",
+   "readout": "nematic_order"
+  },
+  "table": {
+   "select": {
+    "channel": "collagen"
+   }
+  }
+ }
+}
