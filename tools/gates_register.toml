@@ -175,10 +175,15 @@ tests = [
 # calls made from Python on the same tables (S5, S6).
 # G10 asks for the Spec fixtures; this route reads tables, not a run folder (the notebook never
 # calls run_folder), so its test uses idr0028 tables instead.
+# The guided session of the notebook is a supported route (owner decision 19 of 7 December 2026):
+# its own cell, the box ticked and the answers typed by the test, against guide() from Python.
 [[routes]]
 name = "notebook"
 ships = "notebook:notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
-tests = ["tests/test_notebook_route.py::test_the_notebook_writes_the_python_route_s_files"]
+tests = [
+    "tests/test_notebook_route.py::test_the_notebook_writes_the_python_route_s_files",
+    "tests/test_notebook_route.py::test_the_notebook_s_guided_session_writes_the_python_api_s_files",
+]
 
 [[refusals]]
 code = "ENTRY_SETTING_MISSING"
@@ -215,6 +220,21 @@ cwd = "{work}"
 timeout = 300
 env = { SOURCE_DATE_EPOCH = "0" }
 why = "speed-ups and inputs (the steps and their defaults are the notebook's): four wells of 12 fields (tests/notebook_tables) read through the notebook's own CSV branch; groups and observation unit set to the bundled dataset's declared values (data/crick_idr/datasets.py), which the Example branch reads from the dataset itself; fewer field counts and bootstrap resamples; no wait between simulated fields; run in the temporary folder, which gets its outputs. The Example branch (load(\"idr0028_screenB\")) is not run in CI"
+
+# The notebook's branches that are demonstrations, not supported routes (owner decision 19 of
+# 7 December 2026; ChatGPT review bm B4): shown to the reader, neither compared with the Python API
+# nor run in CI. The gates do not read this table; it records the classification.
+[[notebooks.demonstrations]]
+path = "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
+branch = "Example loader"
+cells = "Load the data: load(\"idr0028_screenB\") from data/crick_idr (the 'Example: idr0028 screen B' choice)"
+why = "owner decision of 7 December 2026 (decision 19): a demonstration of a bundled dataset, not a supported route; the CSV branch, which the route test runs, reads the user's tables"
+
+[[notebooks.demonstrations]]
+path = "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
+branch = "LIVE"
+cells = "Option A: Watch a live folder; Option B: Feed in-memory tables (a simulated microscope; scratch files in a temporary folder outside the saved output folder; decisions displayed)"
+why = "owner decision of 7 December 2026 (decision 19): a demonstration of the live session on replayed fields; it runs in CI (G9) but writes nothing to the saved output folder and is not compared"
 
 [notebooks.run.replace]
 'description="Data:"' = 'value="My own CSV files", description="Data:"'

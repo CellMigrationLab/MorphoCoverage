@@ -13,7 +13,8 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``affects_values``. The two key sets are equal (``declaration``); no ``default`` is declared,
   since none of the Spec's closed list applies to MorphoCoverage.
 - **The values and their sources** (``resolve``): ``given`` (read with ADR 0011's
-  ``set_values``, nothing added), ``record`` (an earlier output's), ``fixed`` (the one allowed
+  ``set_values``, nothing added), ``record`` (an earlier output's, each value checked as a
+  given one, ``recorded_problems``), ``fixed`` (the one allowed
   value from the feature output) or ``execution_default`` (``n_jobs``, an execution setting,
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
@@ -261,6 +262,45 @@ def _absent(key: str, reason: str) -> InvalidSetting:
     return InvalidSetting(key, reason, "Remove the line.")
 
 
+REPLAY_FIX = (
+    "Copy the earlier output's settings_used.toml, delete {keys} there and give that file as "
+    "the settings: an earlier output's settings are taken again only as a whole"
+)
+
+
+def recorded_problems(
+    recorded: Mapping[str, object] | None,
+    absent: Mapping[str, str] = MappingProxyType({}),
+    allowed_of: Allowed = lambda _: None,
+) -> list[InvalidSetting]:
+    """Each problem of an earlier output's ``recorded`` settings, read as given ones would be
+    (owner decision 18 of 7 December 2026; review bn B3): a setting this input does not take
+    (``absent``, e.g. ``common.object_set`` from a feature output's run replayed on a table, or
+    ``[table]`` the other way), a key this version does not declare, a value of the wrong type
+    or outside the allowed values. Nothing recorded is dropped; the fix names the keys to
+    delete."""
+    declared_all = declaration()
+    keys = sorted(k for k in recorded or {} if k in absent or k not in declared_all)
+    fix = REPLAY_FIX.format(keys=", ".join(keys))
+    problems = []
+    for key in sorted(recorded or {}):
+        if key in absent:
+            problems.append(
+                InvalidSetting(key, f"recorded by the earlier output; {absent[key]}", fix)
+            )
+        elif key not in declared_all:
+            reason = "recorded by the earlier output; not a setting of this version"
+            problems.append(InvalidSetting(key, reason, fix))
+        else:
+            declared = declared_all[key]
+            assert recorded is not None
+            problem = _problem(declared, recorded[key], allowed_values(declared, allowed_of))
+            if problem is not None:
+                reason = f"recorded by the earlier output; {problem.reason}"
+                problems.append(InvalidSetting(key, reason, problem.fix))
+    return problems
+
+
 def resolve(
     given: Mapping[str, object],
     problems: list[InvalidSetting],
@@ -275,6 +315,7 @@ def resolve(
     declared_all = {k: d for k, d in declaration().items() if k not in absent}
     problems = list(problems)
     problems += [_absent(key, absent[key]) for key in sorted(absent) if key in given]
+    problems += recorded_problems(recorded, absent, allowed_of)
     values: dict[str, object] = {}
     sources: dict[str, str] = {}
     for key, declared in declared_all.items():

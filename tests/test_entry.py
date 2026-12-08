@@ -576,13 +576,16 @@ def test_one_changed_byte_is_refused_before_any_value_is_read(tmp_path, monkeypa
     source = feature_output(tmp_path)
     _shape_changed(source / "coverage" / SET)
     read: list[str] = []
-    original = _entry_export.read_table
+    original = _entry_export.verified_read
 
-    def spy(path: str, *args):
-        read.append(path)
-        return original(path, *args)
+    def spy(output, path, what, parse):
+        def parsed(handle):  # called only once the bytes are verified
+            read.append(str(path))
+            return parse(handle)
 
-    monkeypatch.setattr(_entry_export, "read_table", spy)
+        return original(output, path, what, parsed)
+
+    monkeypatch.setattr(_entry_export, "verified_read", spy)
     error = _refused(described.EXPORT_MALFORMED, source, settings=SETTINGS, check=True)
     assert f"coverage/{SET}/tables/shape.csv" in str(error)
     assert read and not [p for p in read if p.endswith("shape.csv")]

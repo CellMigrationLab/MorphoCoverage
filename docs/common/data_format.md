@@ -164,6 +164,39 @@ file written with the old name must be written again).
   (`observation_unit_declared=False`), and the report calls them cells (owner,
   2026-10-02: "cells could be the default").
 
+## Reading a CSV or TSV
+
+Every route reads a CSV or TSV the same way (the feature-table entry, a feature output's
+export, the guided session, its notebook and `guide`, and a live folder's object files):
+
+- an identity column (`condition`, `biological_repeat`, `technical_repeat`, the field
+  identifiers, the description's IDs, and the `fov_col` and `group_cols` you declare) is read
+  as text, and **only an empty cell is missing** there: `NA`, `None`, `null` or `nan` is a
+  name, so an `NA` written by R is a group named "NA". Write an empty cell for a missing value;
+- every other column is read with pandas' missing-value tokens (`NA`, `NaN`, `null`, an empty
+  cell, ...), its type as pandas reads it;
+- a column name given twice, two or more columns without a name, and a row with more or
+  fewer fields than the header (a header ending in a delimiter its rows lack included), are
+  refused: name every column, quote a value that holds the delimiter, and write every field of
+  every row. A blank line, or one of spaces only, is skipped;
+- the guided session, its notebook, `guide` and a live folder read a table compressed as its
+  name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
+  `zstandard`): its bytes on disk are hashed, its text within is read.
+
+What a file read by the entry (a feature table, its FOV table, a feature output's files)
+guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed. A change while
+it is read is detected on a best-effort basis, from the file's device, inode, size,
+modification and change times, taken before it is opened, on the open file before and after
+its bytes are read, and after: a file edited (even to the same length, its modification time
+put back), replaced or removed while it is read is refused. A feature output's
+`run_manifest.json`, its own `morphobricks_entry.json` and each set's `coverage.json` must
+still be the bytes read when it was opened once every table is read, or it is refused
+(`coverage_export_malformed`). A change that leaves every one of those stamps equal cannot be
+seen: give the entry files that are complete, not files still being written. The change time
+catches a modification time put back on Linux and macOS only (on Windows it is the creation
+time), and a network or layered file system (NFS, SMB, an old overlayfs) may report the path
+and the open file differently or cache them, so the check is best effort there.
+
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.

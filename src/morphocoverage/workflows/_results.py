@@ -60,7 +60,7 @@ class Report:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as
         ``MicroscopistReport.summary``), then the settings of the run."""
         parts = [self.document.summary(REPORT_QUESTIONS, detail=detail)]
-        if self.settings:
+        if "random_state" in self.settings:  # an embedding-only report replays nothing
             parts.append(report_settings(self.settings))
         return fitted("\n\n".join(parts))
 
