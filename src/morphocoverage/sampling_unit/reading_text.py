@@ -374,27 +374,10 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
     )
 
 
-def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
-    """The readings under a one-line heading, then the conditions never compared (empty
-    without a contrast to read)."""
-    readings = condition_readings(contrast)
-    unpaired = unpaired_conditions(contrast) if contrast is not None else []
-    word = column_word(contrast.settings.get("repeat_col")) if contrast is not None else ""
-    if readings.empty:
-        if not unpaired:
-            return []
-        control = " · ".join(str(v) for v in contrast.settings["control"].values())
-        return [wrap(not_compared(unpaired, control, word), indent, hang=indent + 2)]
-    controls = sorted(set(map(str, readings["control_condition"])))
-    control = listing(controls, 3)
-    if contrast.settings.get("comparisons"):
-        # Every control named, never one hidden behind "and 1 more" (owner, 2026-10-05).
-        control = f"its own control, {listing(controls, len(controls))}"
-    unit = observation_words(contrast.settings)[0]
-    held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
-        "exploratory: it finds candidates, not effects that repeat:"
-    )
+def _head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
+    """The heading of the readings: what is read against ``control`` and which test decides,
+    over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
+    ``screen`` is the sentence on the exploratory screen that ends it."""
     if contrast.settings.get("repeat_col") is None:
         code = unpaired_code(contrast.settings)
         why = (
@@ -435,6 +418,31 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
             f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
             f"this is the result to report{few}. {trend}. Beside it, the {screen}"
         )
+    return head
+
+
+def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
+    """The readings under a one-line heading, then the conditions never compared (empty
+    without a contrast to read)."""
+    readings = condition_readings(contrast)
+    unpaired = unpaired_conditions(contrast) if contrast is not None else []
+    word = column_word(contrast.settings.get("repeat_col")) if contrast is not None else ""
+    if readings.empty:
+        if not unpaired:
+            return []
+        control = " · ".join(str(v) for v in contrast.settings["control"].values())
+        return [wrap(not_compared(unpaired, control, word), indent, hang=indent + 2)]
+    controls = sorted(set(map(str, readings["control_condition"])))
+    control = listing(controls, 3)
+    if contrast.settings.get("comparisons"):
+        # Every control named, never one hidden behind "and 1 more" (owner, 2026-10-05).
+        control = f"its own control, {listing(controls, len(controls))}"
+    unit = observation_words(contrast.settings)[0]
+    held = int(_direction_rows(contrast)["repeats"].max())
+    screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
+        "exploratory: it finds candidates, not effects that repeat:"
+    )
+    head = _head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [

@@ -45,7 +45,7 @@ from ._feature_space import (
     table_columns,
     table_lines,
 )
-from ._pairing import screen_recorded
+from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
@@ -152,16 +152,18 @@ def comparisons(
     prepared: pd.DataFrame,
     reasons: dict[str, str],
     results: dict[str, Any],
-    screen: tuple[pd.DataFrame, pd.DataFrame, Setup, str] | None = None,
+    paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity. ``screen``, the tables and the Setup of the exploratory
-    screen when the repeats could not be paired (``_pairing.screen_inputs``): the conditions
-    and each feature's answers read them, the rest the tables as run."""
+    the controls apart in intensity. When the repeats could not be paired (``paired``, the
+    workflow's inputs), the conditions and each feature's answers read the tables and the
+    Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
+    the tables as run."""
     # The tests read the raw values and normalise to each condition's own control
     # themselves, so their raw columns are raw (owner, 2026-10-05); the populations read
     # the figures' values.
+    screen = None if paired is None else screen_inputs(paired, objects, fovs, setup)
     read = (objects, fovs, setup) if screen is None else screen[:3]
     compared = read[0]
     results.update(conditions(*read, reasons))

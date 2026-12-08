@@ -229,9 +229,10 @@ def screen_reason(refused: PairingRefused) -> str:
     return (
         f"exploratory screen only ({refused.code}): the biological repeats could not be "
         "paired with the control, so each condition was compared with the control over the "
-        "whole table, every observation an independent draw and every repeat folder a unit of "
-        "its own (the exploratory screen: it finds candidates, and gives p ≤ 0.05 without any "
-        "effect more often than 5% of the time when repeats differ). The paired t-test across "
+        "whole table, every observation an independent draw, the units shuffled the technical "
+        "repeats or else the repeat folders (the exploratory screen: it finds candidates, and "
+        "gives p ≤ 0.05 without any effect more often than 5% of the time when repeats "
+        "differ). The paired t-test across "
         "biological repeats, the test of whether an effect is reproducible, was skipped, and "
         f"no value was normalised to the control of its own repeat. The reason: {refused}"
     )

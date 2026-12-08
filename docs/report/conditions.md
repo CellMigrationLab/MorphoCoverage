@@ -580,7 +580,8 @@ the same biological repeat as which folder of the control, and it never pairs th
 folder names. It still runs the exploratory route: each condition against the control over
 the whole table, with the cell-level randomization test (every observation an independent
 draw, its false-positive chance beside it) and, where it can reach 0.05, the randomization
-over whole units, each repeat folder a unit of its own. The verdict of each condition reads
+over whole units: the technical repeats (wells) when the table has them, else each repeat
+folder as a unit of its own. The verdict of each condition reads
 "no repeats paired". The paired t across repeats, the test of whether the effect is
 reproducible, is skipped, and question 9 says why, with the code (for example
 `repeat_group_absent`) and the correction. Nothing is normalised to the control of its own

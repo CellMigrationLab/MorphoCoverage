@@ -149,8 +149,8 @@ Targets v0.3.0.
   - *The exploratory screen runs, the control kept.* Each condition is compared with the
     control over the whole table (`workflows/_pairing.screen_inputs`): the cell-level
     randomization test with every observation an independent draw, its chance of p ≤ 0.05
-    without an effect printed beside it, and the unit-level randomization with every repeat
-    folder a unit of its own. These are the comparisons the analyses already make on a table
+    without an effect printed beside it, and the unit-level randomization, its units the
+    technical repeats or else the repeat folders, each a unit of its own. These are the comparisons the analyses already make on a table
     without biological repeats (`repeat_col=None`); no test was added. The folder label is
     read as an analysis group (`unpaired_repeat`), never as a repeat to pair, so nothing is
     joined by a folder label, no value is normalised to "the control of its own repeat" and
