@@ -471,17 +471,20 @@ def test_the_planning_workflow_still_refuses_repeats_it_cannot_pair():
 # --- a comparison over the whole table is said as one ------------------------------------------
 
 
-def test_a_table_without_biological_repeats_reads_over_the_whole_table():
-    """With a control and no ``biological_repeat`` column the readings said "in one None"."""
+def test_a_table_without_biological_repeats_reads_one_repeat_single():
+    """With a control and no ``biological_repeat`` column the readings said "in one None";
+    the missing level is now one repeat, ``single`` (owner decision 82): read in that one
+    repeat, the paired test skipped for n = 1, and said in the settings."""
     objects, fovs = _whole_tables(*_unpaired())
     drop = [UNPAIRED_COLUMN]
     result = _report(objects.drop(columns=drop), fovs.drop(columns=drop))
     text = re.sub(r"\s+", " ", result.summary(detail="full"))
     assert "one None" not in text
-    assert "over the whole table: the direction and Cohen's d" in text
-    assert "the table holds no biological repeats to pair" in text
+    assert "in one biological repeat: the direction and Cohen's d of the" in text
     short = re.sub(r"\s+", " ", result.summary())
-    assert "to compare with the control, over the whole table" in short
+    assert "no test across repeats: n = 1" in short
+    assert "1 biological repeat (single)" in short
+    assert result.settings["single_levels"].startswith("No biological repeat column")
     assert "repeats_unpaired" not in result.results["contrast"].settings
     assert "conditions" not in result.not_assessed and "folder_repeats" not in result.settings
 

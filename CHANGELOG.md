@@ -152,6 +152,24 @@ Targets v0.3.0.
 
 ### Changed
 
+- **A table without a condition or biological-repeat column reads the level as `single`**
+  (owner decision 82; fixes #481). As morphobricks-preprocessing reads a missing folder level
+  (one member, `single`, the Spec's `morphobricks_normalization.records.SINGLE`, here
+  `_style.SINGLE_LEVEL`), the data check (`check_tables`, `check_table`, the entry's `check`,
+  the scan and the guided session) first asks, as a warning ("No condition column was found."):
+  name the column (`[table.columns] condition = "<column>"`, or `biological_repeat = ...`), or
+  accept one level. Otherwise `report` and `html_report` read every row as one condition, or one
+  repeat, `single` (`_single_levels`, the one place that writes it), and say so in the report's
+  settings and the page's data card ("No condition column: every row is one condition,
+  'single'."). One condition compares nothing; one repeat skips the t test across repeats; the
+  rest runs (decision 81). The page of such a table no longer fails with `KeyError: None`
+  (#481). A control, a positive control (its selector or `pair_cols`) or `group_cols` that names
+  a missing level is refused with the words it had before, never matched against `single`; the
+  data check names the analysis groups the report reads (`condition ('single')`). Repeats that
+  cannot be paired keep their caution: the whole table cannot show how much repeats vary. A
+  column that holds `single` is a label like any other. With one condition, a group of
+  question 10 is no longer called "mostly <condition>, 100% of its cells: its shift, not a
+  subpopulation".
 - **Repeats that cannot be paired: the exploratory screen runs, only the paired test is
   skipped** (owner decision 68 of 8 December 2026, which amends decision 59; decision 77).
   With a control and `biological_repeat` but no valid `repeat_group` (absent, empty, split,

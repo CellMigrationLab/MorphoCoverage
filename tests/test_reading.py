@@ -142,9 +142,11 @@ def test_a_pilot_headline_counts_the_cell_level_test():
     assert headline.startswith(
         "Area, 2 conditions in one biological repeat (n = 1, so no conclusion across repeats):"
     )
+    # One repeat (owner decision 91): the screen's p is said to check the distribution.
     assert (
-        "; exploratory cell-level screen: 0 of 2 at q ≤ 0.05 (one repeat cannot show how much"
-        in headline
+        "; cell-level screen, a check of the data's distribution, not of reproducibility: 0 of 2 "
+        "at q ≤ 0.05 (what its p is for: at typical variation between biological repeats, which "
+        "one repeat cannot show," in headline
     )
 
 

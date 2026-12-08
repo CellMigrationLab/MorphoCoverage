@@ -237,9 +237,9 @@ def test_a_pilot_of_one_repeat_leads_with_the_cell_level_test():
     text = " ".join(one.summary().split())
     # The reading leads, then the cell-level test, the one that responds with one repeat.
     assert text.startswith("Reading, condition by condition") and "Balance" not in text
-    assert text.index("Cell-level screen (exploratory, as in Plot&Stats)") < text.index(
-        "contrast fields"
-    )
+    assert text.index(
+        "Cell-level screen (as in Plot&Stats), describing the cells imaged"
+    ) < text.index("contrast fields")
     assert (one.cells["chance_low"] < one.cells["chance_high"]).all()
     # The full report states the assumed variation between repeats.
     full = " ".join(one.summary(detail="full").split())

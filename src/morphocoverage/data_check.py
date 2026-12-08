@@ -51,6 +51,7 @@ from ._repeat_groups import (
     paired_or_named,
     refuse_not_labels,
 )
+from ._single_levels import ask_line, assumed_line, missing_levels
 from ._statistics_roles import EXPLORATORY_SCREEN
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
 from ._wording import count
@@ -168,14 +169,16 @@ def check_tables(
     zero padding or number against text, a plate well named in two
     conditions of one repeat, an undeclared text column that splits analysis
     groups into blocks of fields (a well or a plate under another name),
-    multi-position files that repeat a ``label_id``, and repeats without a
-    control. A table, ``group_cols``, ``fov_col`` or ``control`` that uses the
-    former name ``repeat`` is refused, naming ``biological_repeat``. With a ``control`` (the
-    entry's case), once the tables are otherwise valid, the repeats are paired as every
-    analysis reading the control pairs them (``_repeat_groups.paired_tables``): a refusal
-    (``biological_repeat`` without ``repeat_group``: ``repeat_group_absent``) is an error naming
-    its code. Without a control nothing is paired here, although in the library the contrasts,
-    the discovery and the ranking pair repeats without one.
+    multi-position files that repeat a ``label_id``, repeats without a
+    control, and a table without a ``condition`` or ``biological_repeat`` column (name the
+    column, or accept one level, ``single``: ``_single_levels``, decision 82). A table,
+    ``group_cols``, ``fov_col`` or ``control`` that uses the former name ``repeat`` is refused,
+    naming ``biological_repeat``. With a ``control`` (the entry's case), once the tables are
+    otherwise valid, the repeats are paired as every analysis reading the control pairs them
+    (``_repeat_groups.paired_tables``): a refusal (``biological_repeat`` without
+    ``repeat_group``: ``repeat_group_absent``) is an error naming its code. Without a control
+    nothing is paired here, although in the library the contrasts, the discovery and the
+    ranking pair repeats without one.
     """
     c = Collector()
     if _not_tables(c, objects, fovs):
@@ -200,11 +203,16 @@ def check_tables(
     objects, fovs = drop_empty_optional_columns(objects, fovs, explicit)
     _check_spellings(c, objects, fovs, explicit)
     _understand_sizes(c, objects, fovs, arguments, fovs_from_observations)
+    # A missing condition or repeat column: asked, and what the report then assumes (82).
+    missing = missing_levels(objects, fovs)
+    for level in missing:
+        c.understood.append(assumed_line(level))
+        c.warning(*ask_line(level))
 
     resolved = _resolve_fov_col(c, objects, fovs, fov_col) if arguments.fov_col_usable else None
     taken: set[str] = set()
     if resolved is not None:
-        objects, taken = _check_fields(c, objects, fovs, arguments, resolved)
+        objects, taken = _check_fields(c, objects, fovs, arguments, resolved, missing)
     if arguments.features_readable:
         _check_features(c, objects, feature_cols, taken)
     c.understood.append(

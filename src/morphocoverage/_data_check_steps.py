@@ -34,8 +34,9 @@ from ._input_traps import (
     _check_unimaged_technical_repeats,
     _check_well_names,
 )
+from ._style import SINGLE_LEVEL
 from ._wording import count
-from .metadata import column_names, empty_optional_columns
+from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
 from .schema import (
     MissingFovTableWarning,
     _validate_input_tables,
@@ -193,10 +194,12 @@ def _check_fields(
     fovs: pd.DataFrame | None,
     arguments: _Arguments,
     resolved: str,
+    missing: tuple[str, ...] = (),
 ) -> tuple[pd.DataFrame, set[str]]:
     """The groups and the field identity understood, then every rule that matches fields;
     the observations with the FOV table's group columns attached, and the columns taken by
-    the identity."""
+    the identity. ``missing``: the levels the report reads as ``single`` (``_single_levels``),
+    named among the default groups as the report names them."""
     groups, identity = _resolve_groups(c, objects, fovs, arguments.group_cols, resolved)
     taken = {resolved, *identity}
     key = [*identity, resolved]
@@ -204,8 +207,15 @@ def _check_fields(
         f"A field is identified by {resolved!r}"
         + (f" within {', '.join(identity)}." if identity else ".")
     )
+    shown = groups
+    if arguments.group_cols is None and missing:  # the report's groups: each level single
+        shown = [
+            f"{g} ({SINGLE_LEVEL!r})" if g in missing else g
+            for g in MORPHOBRICKS_GROUP_COLUMNS
+            if g in groups or g in missing
+        ]
     c.understood.append(
-        "Analysis groups: " + (", ".join(groups) if groups else "none (all fields pooled)") + "."
+        "Analysis groups: " + (", ".join(shown) if shown else "none (all fields pooled)") + "."
     )
     if _identity_hashable(c, objects, fovs, key):
         feature_cols = arguments.feature_cols

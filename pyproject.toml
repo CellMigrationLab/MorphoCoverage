@@ -118,6 +118,7 @@ extend-select = ["E501"]
 "morphocoverage._robust_sd" = "pure"
 "morphocoverage._rule_names" = "pure"
 "morphocoverage._seeds" = "pure"
+"morphocoverage._single_levels" = "pure"
 "morphocoverage._spelling" = "pure"
 "morphocoverage._stage_coordinates" = "pure"
 "morphocoverage._statistics_roles" = "pure"

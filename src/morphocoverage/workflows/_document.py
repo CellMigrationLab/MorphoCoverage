@@ -509,15 +509,20 @@ def held_back_text(settings: Mapping[str, Any]) -> str:
 
 
 def report_settings(settings: Mapping[str, Any]) -> str:
-    """The report's replay settings in one sentence, and the folders paired under another
-    name (``repeat_pairing``), each folder label beside its repeat group (#617)."""
+    """The report's replay settings in one sentence, the levels read as one (``single_levels``,
+    decision 82), and the folders paired under another name (``repeat_pairing``), each folder
+    label beside its repeat group (#617)."""
     orders = _orders_text(settings["recorded_order"], settings["permuted_orders"])
     text = (
         f"Settings: 'Did I image enough?' replays each rule in {orders} (seeded from "
         f"random_state); random_state {settings['random_state']}."
     )
     # The folders paired under another name; unpaired, the folder names read as the repeats.
-    said = [settings.get("repeat_pairing"), settings.get("folder_repeats")]
+    said = [
+        settings.get("single_levels"),  # a missing condition or repeat column (decision 82)
+        settings.get("repeat_pairing"),
+        settings.get("folder_repeats"),
+    ]
     return " ".join([text, *(note for note in said if note)])
 
 
