@@ -304,6 +304,15 @@ def _regular(status: os.stat_result, path: Path) -> None:
         raise OSError(f"{path} is not a regular file")
 
 
+def regular_file(path: Path) -> os.stat_result:
+    """The state of ``path``, a regular file: anything else (a folder, a named pipe, a device,
+    whose size says nothing of its content) is ``OSError``, before it is opened; ``snapshot``
+    and a live folder's object files (review bu B3) check it alike."""
+    status = os.stat(path)
+    _regular(status, path)
+    return status
+
+
 @contextmanager
 def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     """The bytes of ``path``, read once: their SHA-256 and a handle on those very bytes (in
@@ -325,8 +334,7 @@ def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     before they are read. A path that is not a regular
     file is ``OSError`` before it is opened; one not there when it is opened is
     ``FileNotFoundError`` (not there, not changed)."""
-    before = os.stat(path)
-    _regular(before, path)
+    before = regular_file(path)
     digest = hashlib.sha256()
     size = 0
     with tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES) as spool:

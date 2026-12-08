@@ -569,7 +569,9 @@ def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: Callable[[str
         f"{count(conditions, 'condition')}; on {count(cores, 'core')} this takes roughly "
         f"{duration(estimate)}..."
     )
-    result = report(scan.objects, scan.fovs, setup, integrity=True)
+    # A FOV table the scan rebuilt from the observations is never the acquisition's (T5, bu B5).
+    rebuilt = not scan.settings["fovs_given"]
+    result = report(scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt)
     (folder / "report_short.txt").write_text(result.summary() + "\n")
     (folder / "report_full.txt").write_text(result.summary(detail="full") + "\n")
     say(result.summary())

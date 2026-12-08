@@ -344,3 +344,62 @@ def test_a_header_ending_in_a_delimiter_its_rows_lack_is_refused() -> None:
     assert list(pd.read_csv(io.StringIO("a,b,\n1,2\n")).columns) == ["a", "b", "Unnamed: 2"]
     with pytest.raises(MalformedTable, match="2 fields, fewer than its header's 3"):
         read_delimited(b"a,b,\n1,2\n", where="t")
+
+
+# --- records the width check and pandas must read alike --------------------------------------
+
+# A quoted record is data, never a blank line: pandas read each of these as a row whose
+# missing cells it filled, which the width check skipped as a blank line.
+QUOTED_SHORT = {
+    "a quoted space": b'condition,x\n" "\nctrl,1\n',
+    "a quoted empty field": b'condition,x\n""\nctrl,1\n',
+    "a quoted space in a TSV": b'condition\tx\n" "\nctrl\t1\n',
+}
+
+
+@pytest.mark.parametrize("case", sorted(QUOTED_SHORT))
+def test_a_quoted_blank_record_of_a_wider_table_is_a_short_row_refused(case) -> None:
+    """Guards against a short row padded silently: pandas reads the quoted record as a row
+    whose missing cells it fills, so it must not be skipped as a blank line."""
+    data = QUOTED_SHORT[case]
+    sep = "\t" if b"\t" in data else ","
+    padded = pd.read_csv(io.BytesIO(data), sep=sep, index_col=False)
+    assert len(padded) == 2  # pandas reads the quoted record as a padded row
+    with pytest.raises(MalformedTable, match="1 fields, fewer than its header's 2"):
+        read_delimited(data, sep=sep, text=["condition"], where="t")
+
+
+@pytest.mark.parametrize("route", sorted(ROUTES))
+def test_a_quoted_blank_record_is_refused_on_every_route(tmp_path, route) -> None:
+    text = HEADER + 'NA,r1,p1,1.0\n" "\nctrl,r1,p2,2.0\n'
+    with pytest.raises(REFUSED[route]):
+        ROUTES[route](tmp_path, text)
+
+
+def test_a_quoted_blank_record_of_a_one_column_table_is_a_row() -> None:
+    """One column: a quoted space is that column's value and a quoted empty field a missing
+    one, both rows as pandas reads them; an unquoted blank line is still skipped."""
+    data = b'condition\n" "\n""\n   \nctrl\n'
+    table = read_delimited(data, text=["condition"], where="t")
+    assert table["condition"].iloc[0] == " " and pd.isna(table["condition"].iloc[1])
+    assert table["condition"].iloc[2] == "ctrl" and len(table) == 3
+
+
+def test_a_nul_byte_is_refused_never_a_value_cut_short() -> None:
+    """Guards against two names merged: pandas cuts a field at a NUL byte, so "A\\0B" and "A"
+    were one group."""
+    data = b"condition,x\nA\x00B,1\nA,2\n"
+    cut = pd.read_csv(io.BytesIO(data), dtype=str)
+    assert cut["condition"].nunique() < 2 or "\x00" in cut["condition"].iloc[0]
+    with pytest.raises(MalformedTable, match="NUL byte"):
+        read_delimited(data, text=["condition"], where="t")
+    with pytest.raises(MalformedTable, match="NUL byte"):
+        read_delimited(b"condi\x00tion,x\nA,1\n", where="t")
+
+
+def test_quoted_identities_and_multiline_fields_agree_with_pandas() -> None:
+    """Valid quoting (spaces, delimiters, line breaks, quotes doubled, leading blank lines) is
+    read the same by both passes, so it is never refused."""
+    data = b'\n\ncondition,x\n" a ",1\n"b,c",2\n"d\ne",3\n"f""g",4\n'
+    table = read_delimited(data, text=["condition"], where="t")
+    assert table["condition"].tolist() == [" a ", "b,c", "d\ne", 'f"g']

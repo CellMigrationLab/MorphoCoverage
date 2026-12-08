@@ -90,7 +90,7 @@ from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
-from ._entry_record import snapshot
+from ._entry_record import regular_file, snapshot
 from ._guided_tables import TEXT_IDENTITY, session_identity
 from ._live_order import _CheckedSession, _order_check, embedding_columns
 from ._live_text import live_summary
@@ -182,6 +182,21 @@ def print_update(update: LiveUpdate, detail: str = "short") -> None:
     """Print one update's summary (the default ``on_update`` of ``watch``; ``detail`` as
     ``LiveUpdate.summary``)."""
     print(update.summary(detail), flush=True)
+
+
+def _as_text(column: pd.Series, key: str, row: Mapping[str, str]) -> pd.Series:
+    """An object file's copy of the manifest's metadata column ``key``, as text to compare with
+    the manifest's; a missing cell is refused (``ValueError``), since an empty identity is not
+    the manifest's value, nor the name "nan" or "None" (review bu B2)."""
+    missing = int(column.isna().sum())
+    if missing:
+        raise ValueError(
+            f"the object file {row.get(OBJECTS_FILE)!r} leaves {key!r} empty in {missing} of "
+            f"its {len(column)} rows, which {MANIFEST} gives as {row.get(key)!r}; fill the "
+            "column or leave it out (the manifest's value is then used): MorphoCoverage never "
+            "reads an empty identity as a name"
+        )
+    return column.map(str).astype(object)
 
 
 class LiveFolder:
@@ -291,7 +306,9 @@ class LiveFolder:
             )
         entry = row.get(OBJECTS_FILE)  # inside the folder, checked before it is read (#360)
         path = object_file(self.folder, entry, line, outside=self.outside_files) if entry else None
-        if path is not None and path.stat().st_size > 0:
+        # A zero-byte regular file is a field without objects; a named pipe or a device, whose
+        # size is zero whatever it holds, is refused, never counted as an empty field (bu B3).
+        if path is not None and regular_file(path).st_size > 0:
             objects = self._read(path, row)
         else:
             objects = pd.DataFrame(columns=self.session.feature_cols)
@@ -300,9 +317,10 @@ class LiveFolder:
         # The manifest is the authority on metadata: an object file that repeats a
         # metadata column (say a plate number read back as an integer) is compared
         # as text, so only a real disagreement raises.
+        # A missing cell stays missing: it is refused, never read as the name "nan" (bu B2).
         for key, value in metadata.items():
             if key in objects.columns and isinstance(value, str):
-                objects[key] = objects[key].astype(str)
+                objects[key] = _as_text(objects[key], key, row)
         try:
             results = self.session.add_fov(objects, metadata)
         except Exception as error:

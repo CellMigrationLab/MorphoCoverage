@@ -15,7 +15,11 @@ object files (``live``) read a CSV or TSV with ``read_delimited``, by one rule:
 - every row has as many fields as the header: a row with more (pandas would shift the columns
   under an implicit index) or fewer (pandas would fill the missing cells) is refused, naming
   its line; quoted fields, line breaks within quotes included, are one field, of any length; a
-  blank line, or one of spaces only, is skipped, as pandas skips it;
+  blank physical line, or one of spaces and tabs only, is skipped, as pandas skips it, but a
+  quoted record is data (``" "`` or ``""`` alone on a line of a wider table is a row too short,
+  refused; in a one-column table it is a row); a NUL byte is refused, since pandas cuts a field
+  at it; and the rows this check reads must be the rows pandas reads, the identity columns'
+  text cell for cell, else the table is refused (review bu B1);
 - the identity columns (``text``: the groups, the field identifiers, the description's IDs and
   the columns the caller declares) are read as text, and only an empty cell is missing there
   (``IDENTITY_MISSING``): a non-empty cell, ``NA``, ``None``, ``null`` and ``nan`` included, is
@@ -179,19 +183,59 @@ def _header(handle: IO[bytes], sep: str, where: str) -> list[str]:
     return [name or f"Unnamed: {i}" for i, name in enumerate(header)]
 
 
-def _widths_checked(handle: IO[bytes], sep: str, width: int, where: str) -> None:
+class _Lines:
+    """The physical lines given to ``csv.reader``, each kept until its record is read, so a
+    record can be told from a blank line (``csv.reader`` drops the quotes that tell them)."""
+
+    def __init__(self, text: IO[str], where: str) -> None:
+        self._text, self._where, self.lines, self.read = text, where, [], 0
+
+    def __iter__(self) -> _Lines:
+        return self
+
+    def __next__(self) -> str:
+        line = next(self._text)
+        self.read += 1
+        if "\x00" in line:
+            raise MalformedTable(
+                f"{self._where}: line {self.read} holds a NUL byte, which pandas reads as the "
+                "end of its field; remove it (MorphoCoverage never cuts a value short)"
+            )
+        self.lines.append(line)
+        return line
+
+
+def _blank(lines: Sequence[str]) -> bool:
+    """Whether a record is one physical line of nothing, or spaces and tabs only, unquoted:
+    the line pandas skips."""
+    return len(lines) == 1 and not lines[0].strip(" \t\r\n")
+
+
+def _widths_checked(
+    handle: IO[bytes], sep: str, width: int, identity: Sequence[int], where: str
+) -> list[tuple[str, ...]]:
     """Refuse a row with more or fewer fields than the header's ``width``, read as pandas
     reads the rows (quotes kept together, blank lines skipped); pandas itself would fill a
-    short row and shift a long one under an implicit index."""
+    short row and shift a long one under an implicit index. Return, row by row, the text of
+    the fields at the ``identity`` positions, for ``_agreed`` to compare with pandas."""
     text = io.TextIOWrapper(handle, encoding="utf-8-sig", newline="")
+    lines = _Lines(text, where)
     limit = csv.field_size_limit(min(sys.maxsize, 2**31 - 1))  # a field of any length
+    records: list[tuple[str, ...]] = []
     try:
-        rows = csv.reader(text, delimiter=sep)
-        next(rows, None)  # the header
-        for fields in rows:
-            if len(fields) == 1 and not fields[0].strip():
-                continue  # a line of spaces, skipped as pandas skips it
-            if fields and len(fields) != width:
+        rows = csv.reader(lines, delimiter=sep)
+        header = False
+        while True:
+            lines.lines = []
+            fields = next(rows, None)
+            if fields is None:
+                break
+            if _blank(lines.lines):
+                continue  # a blank line or one of spaces, skipped as pandas skips it
+            if not header:
+                header = True  # the header, after any blank line pandas skips too
+                continue
+            if len(fields) != width:
                 more = "more" if len(fields) > width else "fewer"
                 raise MalformedTable(
                     f"{where}: the row ending on line {rows.line_num} has {len(fields)} fields, "
@@ -199,12 +243,36 @@ def _widths_checked(handle: IO[bytes], sep: str, width: int, where: str) -> None
                     "row's values to fit. Write every field of every row, and quote a value "
                     "that holds the delimiter"
                 )
+            records.append(tuple(fields[i] for i in identity))
     except csv.Error as error:
         raise MalformedTable(f"{where} cannot be read as delimited text ({error})") from error
     finally:
         csv.field_size_limit(limit)
         text.detach()
         handle.seek(0)
+    return records
+
+
+def _agreed(
+    table: pd.DataFrame, records: Sequence[tuple[str, ...]], identity: Sequence[str], where: str
+) -> None:
+    """Refuse a table pandas read otherwise than the width check: other rows, or another
+    text in an identity cell (an empty cell is missing in both)."""
+    if len(table) != len(records):
+        raise MalformedTable(
+            f"{where}: pandas reads {len(table)} rows where the check of the rows reads "
+            f"{len(records)}; the table cannot be read unambiguously (a quoted empty record, "
+            "a stray quote?)"
+        )
+    for position, name in enumerate(identity):
+        read = ["" if pd.isna(v) else str(v) for v in table[name].tolist()]
+        checked = [record[position] for record in records]
+        if read != checked:
+            row = next(i for i, (a, b) in enumerate(zip(read, checked, strict=True)) if a != b)
+            raise MalformedTable(
+                f"{where}: row {row + 1} of column {name!r} reads {read[row]!r} in pandas and "
+                f"{checked[row]!r} field by field; the table cannot be read unambiguously"
+            )
 
 
 def read_delimited(
@@ -223,8 +291,9 @@ def read_delimited(
     names = _header(handle, sep, where)
     if not names:
         raise MalformedTable(f"{where} has no header")
-    _widths_checked(handle, sep, len(names), where)
     identity = [name for name in names if name in set(text)]
+    positions = [names.index(name) for name in identity]
+    records = _widths_checked(handle, sep, len(names), positions, where)
     missing = {n: list(IDENTITY_MISSING if n in identity else NUMERIC_MISSING) for n in names}
     table = pd.read_csv(
         handle,
@@ -234,6 +303,7 @@ def read_delimited(
         na_values=missing,
         index_col=False,
     )
+    _agreed(table, records, identity, where)
     if list(map(str, table.columns)) != names:  # fallback: never read under other names
         raise MalformedTable(
             f"{where}: its columns were read as {list(table.columns)}, not {names}"
