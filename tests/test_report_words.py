@@ -225,7 +225,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
         "track-level screen (exploratory) q",
         "q track level",
         "The track-level test treats the tracks as independent",
-        "Candidates come from the track-level test",
+        "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
         "2421 tracks in all, every condition pooled, clustered on",
         "most of its tracks carry the label",

@@ -73,7 +73,7 @@ def reported(tmp_path_factory):
 def test_the_library_report_names_both_roles_and_pseudo_replication_once(reported):
     result, _ = reported
     full = _flat(result.summary(detail="full"))
-    assert full.count(roles.PSEUDO_REPLICATION) == 1
+    assert full.count(roles.pseudo_replication("cells")) == 1
     assert roles.REPRODUCIBILITY_ROLE in full
     assert roles.EVIDENCE_NOTE in full
     assert "decides significance" not in full

@@ -51,13 +51,7 @@ from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
-from .._statistics_roles import (
-    EVIDENCE_COLUMN,
-    EVIDENCE_NOTE,
-    EXPLORATORY_SCREEN,
-    PSEUDO_REPLICATION,
-    REPRODUCIBILITY_ROLE,
-)
+from .._statistics_roles import EVIDENCE_COLUMN, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._wording import (
     change,
@@ -462,15 +456,7 @@ class FeatureDiscovery:
         return lines
 
     def _cautions(self) -> list[str]:
-        cautions = [
-            assumption(
-                f"Candidates come from the {self._unit()}-level screen, which is "
-                f"{EXPLORATORY_SCREEN}: it treats every observation as an independent draw "
-                f"and so finds differences that may not repeat. {PSEUDO_REPLICATION} The "
-                f"paired t-test on the repeat means ({MIN_REPEATS} or more repeats) "
-                f"{REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"
-            )
-        ]
+        cautions = [assumption(screen_caution(*observation_words(self.settings), MIN_REPEATS))]
         note = paired_test_note(self.tests)
         if note:
             cautions.append(note)

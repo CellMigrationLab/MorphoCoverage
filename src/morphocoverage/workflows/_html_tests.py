@@ -36,8 +36,8 @@ from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_
 from .._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
-    PSEUDO_REPLICATION,
     REPRODUCIBILITY_ROLE,
+    pseudo_replication,
 )
 from .._style import low_to_high
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
@@ -361,7 +361,7 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
         "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{PSEUDO_REPLICATION} Balanced: as many from each repeat; normalised: divided by "
+        f"{pseudo_replication(unit)} Balanced: as many from each repeat; normalised: divided by "
         f"each repeat's control mean. {EVIDENCE_NOTE}"
     )
     parts = [

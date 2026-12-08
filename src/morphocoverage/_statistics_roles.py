@@ -39,12 +39,24 @@ EVIDENCE_NOTE = (
 # The benchmark note: separate from the role label, and removed once the benchmark validates.
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
-PSEUDO_REPLICATION = (
-    "Pseudo-replication: the cells of one field, and the fields of one well or repeat, share "
-    "that repeat's culture, staining and imaging, so they are not independent biological "
-    "replicates. A test that counts each cell or field as a replicate finds differences that "
-    "do not repeat more often than its p says (a higher false-positive rate)."
-)
+
+def pseudo_replication_meaning(units: str = "cells") -> str:
+    """What pseudo-replication is, in plain words (``units``: the observations' plural word;
+    the glossary's meaning)."""
+    return (
+        f"The {units} of one field, and the fields of one well or repeat, share that repeat's "
+        "culture, staining and imaging, so they are not independent biological replicates. A "
+        "test that counts each observation or field as a replicate finds differences that do "
+        "not repeat more often than its p says (a higher false-positive rate)."
+    )
+
+
+def pseudo_replication(units: str = "cells") -> str:
+    """Pseudo-replication, named and explained once in the report and on the page."""
+    meaning = pseudo_replication_meaning(units)
+    return f"Pseudo-replication: {meaning[0].lower()}{meaning[1:]}"
+
+
 REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
 
 
@@ -71,6 +83,17 @@ def ranking_name(units: str) -> str:
     return f"Ranking within repeats ({units} as the unit, {EXPLORATORY_SCREEN})"
 
 
+def screen_caution(unit: str, units: str, min_repeats: int) -> str:
+    """The discovery's assumption: the two roles, pseudo-replication and the CSV's label, said
+    once in the report (``unit``, ``units``: the words for one and several observations)."""
+    return (
+        f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
+        "treats every observation as an independent draw and so finds differences that may "
+        f"not repeat. {pseudo_replication(units)} The paired t-test on the repeat means "
+        f"({min_repeats} or more repeats) {REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"
+    )
+
+
 def evidence_level(passes: pd.Series, confirmed: pd.Series) -> pd.Series:
     """Per test, ``REPRODUCIBLE`` when the screen and the paired t-test both pass,
     ``EXPLORATORY_SCREEN`` when only the screen does, else ``NOT_A_CANDIDATE``."""
@@ -89,12 +112,14 @@ __all__ = [
     "EXPLORATORY_SCREEN",
     "NOT_A_CANDIDATE",
     "NOT_YET_BENCHMARKED",
-    "PSEUDO_REPLICATION",
     "REPRODUCIBILITY_ROLE",
     "REPRODUCIBLE",
     "WITHIN_REPEAT_HEAD",
     "WITHIN_REPEAT_ROLE",
     "evidence_level",
+    "pseudo_replication",
+    "pseudo_replication_meaning",
     "ranking_name",
+    "screen_caution",
     "screen_role",
 ]

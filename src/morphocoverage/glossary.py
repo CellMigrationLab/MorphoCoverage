@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from ._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
-    PSEUDO_REPLICATION,
     REPRODUCIBILITY_ROLE,
+    pseudo_replication_meaning,
 )
 
 
@@ -227,7 +227,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Do the conditions differ?",
         "Pseudo-replication",
-        f"{PSEUDO_REPLICATION.split(': ', 1)[1]} The cell-level screen and the tests within "
+        f"{pseudo_replication_meaning()} The cell-level screen and the tests within "
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
