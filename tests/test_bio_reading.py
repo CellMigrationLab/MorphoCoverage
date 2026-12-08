@@ -1,5 +1,5 @@
 """The report as a cell biologist reads it (owner decisions of 2026-10-01, after a reading of
-the four lab reports by a biologist): the verdict says "significant across repeats", the
+the four lab reports by a biologist): the verdict says "reproducible across repeats", the
 markers say what was found, the advice names each condition's repeats, the correction
 family is counted, and a figure-legend paragraph gives n, the test, the adjusted p and the
 change."""
@@ -115,7 +115,7 @@ def test_the_markers_say_what_was_found():
     assert "No conclusion (n = 1)" in chip(
         Status.NOT_ASSESSED, "conditions", "x, 1 condition in one biological repeat (n = 1, so"
     )
-    assert "Differs" in chip(Status.OK, "conditions", "significant across repeats: a")
+    assert "Differs" in chip(Status.OK, "conditions", "reproducible across repeats: a")
     trend = "Area, ...: same direction in every repeat, not significant: a (lower)"
     assert "Trend only" in chip(Status.CAUTION, "conditions", trend)
     assert "Nothing flagged" in chip(Status.OK, "inspect", "no field stands out")
@@ -130,7 +130,7 @@ def test_a_rule_that_does_not_apply_is_not_listed_as_checked():
 
 
 def test_any_feature_significant_across_repeats_answers_yes():
-    """CDM: Round, AR, Major and Feret are significant across repeats: the conditions differ.
+    """CDM: Round, AR, Major and Feret are reproducible across repeats: the conditions differ.
     The report is neutral: Area, the readout optimise and live target, is not singled out."""
     from morphocoverage.retrospective.report_status import conditions_status
     from morphocoverage.sampling_unit.discovery import feature_discovery
@@ -149,7 +149,7 @@ def test_any_feature_significant_across_repeats_answers_yes():
     status, headline = conditions_status(contrast, None, discovery)
     assert status is Status.OK
     assert headline.startswith(
-        "4 of 10 features significant across repeats (Round, AR, Major and Feret)"
+        "4 of 10 features reproducible across repeats (Round, AR, Major and Feret)"
     )
     # Neutral: no feature is singled out as the readout.
     assert "Area" not in headline

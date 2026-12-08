@@ -34,8 +34,19 @@ EVIDENCE_LEVELS = (REPRODUCIBLE, EXPLORATORY_SCREEN, NOT_A_CANDIDATE)
 EVIDENCE_NOTE = (
     f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: "
     f"{REPRODUCIBLE} (the screen and the paired t-test both pass), {EXPLORATORY_SCREEN} "
-    f"(the screen only) or {NOT_A_CANDIDATE}."
+    f"(the screen only) or {NOT_A_CANDIDATE}; its column evidence_note says why a candidate "
+    "is not reproducible (the t test not assessed, with a reason code, or not significant) "
+    "or that a reproducible one rests on near-identical repeats."
 )
+# The column beside it: why a label is not stronger, short and machine-readable.
+EVIDENCE_NOTE_COLUMN = "evidence_note"
+NOT_ASSESSED = "t test not assessed"
+# The reason codes of NOT_ASSESSED: too few repeats hold both sides, or the paired test has
+# no variance to test with (identical repeat effects or a missing value).
+FEW_REPEATS_CODE = "few_repeats"
+NO_VARIANCE_CODE = "no_variance"
+NOT_SIGNIFICANT_NOTE = "t test not significant"
+NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # The benchmark note: separate from the role label, and removed once the benchmark validates.
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
@@ -46,8 +57,10 @@ def pseudo_replication_meaning(units: str = "cells") -> str:
     return (
         f"The {units} of one field, and the fields of one well or repeat, share that repeat's "
         "culture, staining and imaging, so they are not independent biological replicates. A "
-        "test that counts each observation or field as a replicate finds differences that do "
-        "not repeat more often than its p says (a higher false-positive rate)."
+        "test that counts each observation or field as a replicate leaves out the variance "
+        "between repeats and between fields, so when repeats or fields differ it finds "
+        "differences that do not repeat more often than its p says (a higher false-positive "
+        "rate)."
     )
 
 
@@ -105,18 +118,44 @@ def evidence_level(passes: pd.Series, confirmed: pd.Series) -> pd.Series:
     return level
 
 
+def evidence_note(tests: pd.DataFrame, min_repeats: int) -> pd.Series:
+    """Per test of ``feature_discovery``, beside ``evidence_level`` (``tests`` holds that
+    column, ``p_paired``, ``repeats`` and ``near_identical``): an exploratory test says why
+    the paired t-test did not make it reproducible (``t test not assessed: few_repeats`` or
+    ``: no_variance``, or ``t test not significant``); a reproducible one that rests on
+    near-identical repeats says so; empty otherwise."""
+    note = pd.Series("", index=tests.index, dtype=object)
+    level = tests[EVIDENCE_COLUMN]
+    exploratory = level == EXPLORATORY_SCREEN
+    missing = tests["p_paired"].isna()
+    few = tests["repeats"].fillna(0) < min_repeats
+    note[exploratory & missing & few] = f"{NOT_ASSESSED}: {FEW_REPEATS_CODE}"
+    note[exploratory & missing & ~few] = f"{NOT_ASSESSED}: {NO_VARIANCE_CODE}"
+    note[exploratory & ~missing] = NOT_SIGNIFICANT_NOTE
+    near = tests["near_identical"].fillna(False).astype(bool)
+    note[(level == REPRODUCIBLE) & near] = NEAR_IDENTICAL_NOTE
+    return note
+
+
 __all__ = [
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
     "EVIDENCE_NOTE",
+    "EVIDENCE_NOTE_COLUMN",
     "EXPLORATORY_SCREEN",
+    "FEW_REPEATS_CODE",
+    "NEAR_IDENTICAL_NOTE",
+    "NOT_ASSESSED",
     "NOT_A_CANDIDATE",
+    "NOT_SIGNIFICANT_NOTE",
     "NOT_YET_BENCHMARKED",
+    "NO_VARIANCE_CODE",
     "REPRODUCIBILITY_ROLE",
     "REPRODUCIBLE",
     "WITHIN_REPEAT_HEAD",
     "WITHIN_REPEAT_ROLE",
     "evidence_level",
+    "evidence_note",
     "pseudo_replication",
     "pseudo_replication_meaning",
     "ranking_name",

@@ -7,7 +7,7 @@ repeats gives for that feature and condition. First n, the number of data points
 cells shown, from 3 biological repeats, at least 11 per condition and repeat``, given per
 condition when the conditions are not all compared in the same repeats, repeats counted
 only where they hold both the condition and the control; wells only when there is more
-than one per condition and repeat. Then the test behind "significant across repeats" with
+than one per condition and repeat. Then the test behind "reproducible across repeats" with
 its correction family counted, what the figure draws, and per condition the change (the
 fold change the test compares, or the difference of the means), the mean per-repeat
 Cohen's d, the adjusted p and p. With fewer than 3 biological repeats it says that there

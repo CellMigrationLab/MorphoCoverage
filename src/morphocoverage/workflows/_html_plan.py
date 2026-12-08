@@ -101,7 +101,7 @@ def _fingerprint_note(result: Any) -> str:
 
 
 def _features(result: Any) -> list[str]:
-    """The declared features, the readout first, then those significant across repeats in
+    """The declared features, the readout first, then those reproducible across repeats in
     their rank, then the rest as declared."""
     columns = list(result.setup.columns)
     readout = result.setup.readout
@@ -112,7 +112,7 @@ def _features(result: Any) -> list[str]:
 
 
 def _confirmed(result: Any) -> pd.DataFrame | None:
-    """The tests of the discovery significant across repeats; None without any test."""
+    """The tests of the discovery reproducible across repeats; None without any test."""
     discovery = result.discovery
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return None
@@ -183,7 +183,7 @@ def _tolerances(result: Any) -> str:
 
 def _mean_goal(result: Any, feature: str, counts: list[int], extra: str) -> tuple[str, str]:
     readout = result.setup.readout
-    # The features significant across repeats come first (``_features``): no suffix, which
+    # The features reproducible across repeats come first (``_features``): no suffix, which
     # would read as if optimise planned that significance (ChatGPT audit A1, 2026-10-02).
     option = f"The mean of {feature} in every well"
     if not counts:
@@ -213,7 +213,7 @@ def _plans(result: Any) -> list[tuple[str, Any]]:
 
 
 def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
-    """The (feature, condition) pairs significant across repeats."""
+    """The (feature, condition) pairs reproducible across repeats."""
     confirmed = _confirmed(result)
     if confirmed is None:
         return set()
@@ -222,7 +222,7 @@ def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
 
 
 def _difference_goal(result: Any) -> tuple[str, str] | None:
-    """The repeats each condition not yet significant across repeats would need, per
+    """The repeats each condition not yet reproducible across repeats would need, per
     feature; with too few repeats, how many to plan."""
     discovery = result.discovery
     few = (
@@ -241,19 +241,19 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
         return None
     rows, shown = _plan_rows(plans, pilots, _done(result))
     already = list(dict.fromkeys(shown))
-    known = f" Significant across repeats already: {listing(already, 6)}." if already else ""
+    known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
         done_words = (
-            "Every condition with 3 or more repeats is significant across repeats."
+            "Every condition with 3 or more repeats is reproducible across repeats."
             if few
-            else "Every condition is significant across repeats."
+            else "Every condition is reproducible across repeats."
         )
         return option, _panel(f"{done_words}{known}".strip(), extra=pilot)
     sentence = (
         "Optimise plans each well's own measurements, not a comparison: a difference from "
         "the control is planned in biological repeats. For each condition not yet "
-        "significant across repeats, the repeats a paired t-test on the repeat means needs "
+        "reproducible across repeats, the repeats a paired t-test on the repeat means needs "
         f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
         f"repeat with its own control.{known}"
     )
@@ -263,7 +263,7 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
 
 
 def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
-    """The (feature, condition) pairs significant across repeats; without a feature
+    """The (feature, condition) pairs reproducible across repeats; without a feature
     discovery (one feature), the readout's own verdicts."""
     done = _confirmed_pairs(result)
     contrast = result.results.get("contrast")
@@ -522,7 +522,7 @@ def plan_card(
     group_plan, group_live = _group_goals(result, objects, fovs, counts)
     declared_plan, declared_live = _declared_goals(result, objects, fovs, counts, notes)
     difference = _difference_goal(result)
-    # The readout and the features significant across repeats, the groups and declared
+    # The readout and the features reproducible across repeats, the groups and declared
     # targets, the difference from the control, then the other features.
     optimise = [
         *(means[f] for f in first),

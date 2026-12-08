@@ -13,11 +13,17 @@ import numpy as np
 import pandas as pd
 
 from .._seeds import group_rng
-from .._statistics_roles import EVIDENCE_COLUMN, evidence_level
+from .._statistics_roles import (
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
+    evidence_level,
+    evidence_note,
+)
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._null_counts import UNRESOLVED, for_correction
 from ._refine import Retest, refined
+from .contrast_repeats import MIN_REPEATS
 
 
 def _gated(
@@ -71,6 +77,7 @@ def _gated(
     tests["confirmed"] = tests["passes"] & (tests["q_paired"] <= alpha).fillna(False)
     tests[EVIDENCE_COLUMN] = evidence_level(tests["passes"], tests["confirmed"])
     tests["near_identical"], tests["family_sd"] = near_identical(tests)
+    tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS)
     tests["q_screen"] = screen_wide(
         tests["p_paired"], tests["control_condition"], tests["experiment"]
     )

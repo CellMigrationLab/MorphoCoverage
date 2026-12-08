@@ -13,7 +13,7 @@ questions and says, for each, when it is enough as well as when it is not:
   the readout's.
 
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
-of the feature discovery: significant across repeats first), the contrast of each feature
+of the feature discovery: reproducible across repeats first), the contrast of each feature
 (for its detail, one feature at a time) and the precision tally of each. ``with_features``
 puts it at the head of question 2 of the text report: its answer and status, a table across
 the features, and in the full report every feature's resolution. The stopping rules on the
@@ -75,7 +75,7 @@ class FeatureEnough:
 
 
 def _order(features: list[str], discovery: Any) -> list[str]:
-    """The features in the discovery's order (significant across repeats first, then the
+    """The features in the discovery's order (reproducible across repeats first, then the
     candidates by |d|), the rest after them as declared."""
     if discovery is None or not len(getattr(discovery, "ranking", ())):
         return features
@@ -408,7 +408,7 @@ def with_features(
     own = f"; the rule of the last column: the {rule}" if rule else ""
     intro = wrap(
         "Each feature alike, " + count(len(features.table), "feature") + ", ordered as in "
-        f"“Do the conditions differ?” (significant across repeats first){own}:",
+        f"“Do the conditions differ?” (reproducible across repeats first){own}:",
         2,
         hang=4,
     )

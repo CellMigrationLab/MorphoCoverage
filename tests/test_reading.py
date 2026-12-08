@@ -149,7 +149,7 @@ def test_a_pilot_headline_counts_the_cell_level_test():
 
 
 def test_the_short_note_names_the_q_the_readings_use():
-    """#313: the note said 'significant across repeats' uses the normalised q even where a
+    """#313: the note said 'reproducible across repeats' uses the normalised q even where a
     repeat mean is not positive and the reading uses the raw one."""
     from morphocoverage._wording import WITHIN_FAMILY
     from morphocoverage.sampling_unit.repeats_text import repeat_cautions
@@ -228,7 +228,7 @@ def test_seed11_the_trend_line_needs_six_repeats():
         ).assign(same_way=n, q_repeats=0.4)
         return whole_headline(SimpleNamespace(tests=tests))[1]
 
-    assert whole(5) == "no whole-table shift significant across repeats"
+    assert whole(5) == "no whole-table shift reproducible across repeats"
     assert whole(6).endswith("a shifted the same way in every repeat")
 
 

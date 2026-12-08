@@ -141,9 +141,11 @@ def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
     data = base64.b64decode(files["feature_discovery.csv"][1])
     table = pd.read_csv(io.BytesIO(data))
-    assert table.columns[-1] == roles.EVIDENCE_COLUMN
+    assert list(table.columns[-2:]) == [roles.EVIDENCE_COLUMN, roles.EVIDENCE_NOTE_COLUMN]
     expected = roles.evidence_level(table["passes"], table["confirmed"])
     assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
+    notes = roles.evidence_note(table, 3).tolist()
+    assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
 
 
 def test_the_record_holds_each_files_digest_and_the_table_settings(ran) -> None:

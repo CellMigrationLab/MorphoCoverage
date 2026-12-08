@@ -207,7 +207,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 
 ### P1. Core repeat inference
 
-- **Aim**: the test and scale of the per-feature verdict ("significant across repeats")
+- **Aim**: the test and scale of the per-feature verdict ("reproducible across repeats")
   for the default estimand, with the field- and well-balanced estimands reported beside it.
 - **Data** (`p1_repeat_inference.py`): scalar features, two conditions. Core: grid A at 3,
   4 and 6 repeats (30 null designs); alternatives at each number of repeats. Stress: one

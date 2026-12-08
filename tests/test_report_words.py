@@ -185,12 +185,12 @@ def test_undeclared_observations_are_called_cells(pages):
 
 
 def test_the_plan_options_do_not_read_as_planning_significance(pages):
-    """ChatGPT audit A1: "The mean of Round in every well, significant across repeats" read
+    """ChatGPT audit A1: "The mean of Round in every well, reproducible across repeats" read
     as if optimise planned the significance; those features come first instead."""
     _, page = pages["nucleus"]
     text = _visible(page)
     assert "The mean of area in every well" in text
-    assert "in every well, significant across repeats" not in text
+    assert "in every well, reproducible across repeats" not in text
 
 
 @pytest.fixture(scope="module")

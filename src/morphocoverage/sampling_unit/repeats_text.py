@@ -180,7 +180,7 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
         f"The paired t-test on the repeat means treats each {word} as one replicate: "
         f"it keeps false positives at 5%{few}. "
         f"q: Benjamini-Hochberg {family_words(contrast.settings)}; "
-        f"'significant across repeats' uses {used}. {WITHIN_FAMILY}"
+        f"'reproducible across repeats' uses {used}. {WITHIN_FAMILY}"
     )
 
 

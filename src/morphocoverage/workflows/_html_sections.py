@@ -79,7 +79,7 @@ INTROS = {
         "describe, they do not test."
     ),
     "conditions": (
-        "Each condition against the control: the features significant across repeats first, "
+        "Each condition against the control: the features reproducible across repeats first, "
         "then every feature at once, the best-ranked plotted, then the tests behind them."
     ),
     "populations": (
@@ -533,7 +533,7 @@ def _heatmap_key(one: str) -> str:
         '(<span class="hm-key" style="background:#2a78d6"></span> lower · '
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
-        "q ≤ 0.05, exploratory. ✓ also significant across repeats: the paired t-test on "
+        "q ≤ 0.05, exploratory. ✓ also reproducible across repeats: the paired t-test on "
         "the repeat means, q ≤ 0.05. Hover a square for its q-values.</p>"
     )
 

@@ -142,14 +142,27 @@ Targets v0.3.0.
   route that writes it: the entry run, the library report's page): per feature and
   condition, `reproducible` (the cell-level screen and the paired t-test on the repeat means
   both give q ≤ 0.05, i.e. `confirmed`), `exploratory` (the screen only, i.e. `passes` and not
-  `confirmed`) or `not a candidate`. Every existing column and value is unchanged; it is
-  derived from `passes` and `confirmed`.
+  `confirmed`) or `not a candidate`. After it, `evidence_note`, short and machine-readable:
+  `t test not assessed: few_repeats` or `t test not assessed: no_variance` (an exploratory
+  test with no paired p), `t test not significant` (an exploratory test with one),
+  `near-identical repeats` (a reproducible test with `near_identical`, which keeps its label
+  but carries the warning), empty otherwise. The number of repeats is the existing column
+  `repeats`. Every existing column and value is unchanged; both are derived from `passes`,
+  `confirmed`, `p_paired`, `repeats` and `near_identical`.
 
 ### Changed
 
 - **The two levels of testing are named by their roles** (owner decisions 67, 69 and 71). The
   words come from one place, `morphocoverage._statistics_roles`, shared by the report text, the
   page, the CSV, the glossary and the notebook. No analysis value changes.
+  - The verdict "significant across repeats" is renamed "reproducible across repeats"
+    everywhere it is shown (the reading per condition, the discovery, the page's cards, plan
+    and next steps, the legends, the glossary entry "Candidate and reproducible across
+    repeats", the docs); "no feature can be called significant" reads "… reproducible". The
+    negative verdict "not significant across repeats" is unchanged.
+  - The pseudo-replication sentence says the excess false positives come from the variance
+    between repeats and between fields that the test leaves out; with fewer than 3 repeats
+    the page's screen line takes its role from `_statistics_roles.screen_role`.
   - The paired t-test on the repeat means "assesses whether the difference is reproducible
     across biological repeats" instead of "decides": the page's tests paragraph ("Paired t-test
     on the biological repeat means: reproducibility"), the pairwise figure's panel C title and

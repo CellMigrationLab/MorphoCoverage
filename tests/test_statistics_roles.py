@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from _helpers_html import _tables
@@ -41,10 +42,39 @@ def test_evidence_level_follows_the_two_gates():
     ]
 
 
+def test_evidence_note_says_why_a_label_is_not_stronger():
+    """The three notes: the t test not assessed (with its reason code), not significant, and
+    a reproducible verdict on near-identical repeats; empty otherwise."""
+    tests = pd.DataFrame(
+        {
+            roles.EVIDENCE_COLUMN: [
+                roles.EXPLORATORY_SCREEN,
+                roles.EXPLORATORY_SCREEN,
+                roles.EXPLORATORY_SCREEN,
+                roles.REPRODUCIBLE,
+                roles.REPRODUCIBLE,
+                roles.NOT_A_CANDIDATE,
+            ],
+            "p_paired": [np.nan, np.nan, 0.2, 0.001, 0.001, 0.5],
+            "repeats": [2, 3, 3, 3, 4, 3],
+            "near_identical": [False, False, False, True, False, False],
+        }
+    )
+    assert roles.evidence_note(tests, 3).tolist() == [
+        "t test not assessed: few_repeats",
+        "t test not assessed: no_variance",
+        "t test not significant",
+        "near-identical repeats",
+        "",
+        "",
+    ]
+
+
 def test_the_role_label_is_not_the_benchmark_note():
     """The screen is exploratory by design: its label is not the benchmark-pending note, which
     a benchmark removes, and the benchmark's list never holds the screen."""
     assert roles.NOT_YET_BENCHMARKED not in roles.screen_role("cell")
+    assert "pseudo-replication" in roles.screen_role("cell")
     assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
     assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
     assert "decides" not in PANEL_TITLES["C"] + PAIRED_READING
@@ -93,11 +123,14 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
     assert roles.REPRODUCIBILITY_ROLE in body and "Pseudo-replication" in body
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
     table = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
-    assert table.columns[-1] == roles.EVIDENCE_COLUMN
+    assert table.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
     expected = roles.evidence_level(table["passes"], table["confirmed"])
     assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
     assert set(table[roles.EVIDENCE_COLUMN]) == {roles.REPRODUCIBLE, roles.NOT_A_CANDIDATE}
-    assert result.discovery.tests.columns[-1] == roles.EVIDENCE_COLUMN
+    assert table.columns[-2] == roles.EVIDENCE_COLUMN
+    notes = roles.evidence_note(table, 3).tolist()
+    assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
+    assert result.discovery.tests.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
 
 
 def test_the_notebook_explains_the_two_levels_in_the_same_words():
@@ -105,6 +138,6 @@ def test_the_notebook_explains_the_two_levels_in_the_same_words():
     text = _flat(" ".join("".join(c["source"]) for c in cells if c["cell_type"] == "markdown"))
     assert "pseudo-replication" in text.lower()
     assert roles.REPRODUCIBILITY_ROLE in text
-    assert f"`{roles.EVIDENCE_COLUMN}`" in text
+    assert f"`{roles.EVIDENCE_COLUMN}`" in text and f"`{roles.EVIDENCE_NOTE_COLUMN}`" in text
     for level in roles.EVIDENCE_LEVELS:
         assert f"`{level}`" in text

@@ -20,7 +20,7 @@ the declared control, pooled over the biological repeats:
   differences: one scale per feature, the same for every condition, owner 2026-10-06), corrected
   the same way, within each sub-experiment, over every feature and condition with three or
   more repeats. A passing
-  feature that also passes it is *significant across repeats*.
+  feature that also passes it is *reproducible across repeats*.
 - The direction in each repeat (lower or higher than the control), so a feature that
   passes the cell-level gate but changes direction between repeats is seen as such.
 - Cohen's d within each repeat (its mean and range) and the fewest and most observations
@@ -51,7 +51,7 @@ from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
-from .._statistics_roles import EVIDENCE_COLUMN, screen_caution
+from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._wording import (
     change,
@@ -134,6 +134,7 @@ TEST_COLUMNS = [
     "q_screen",
     # Each test's role label (decision 69): reproducible, exploratory or not a candidate.
     EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
 ]
 
 
@@ -254,7 +255,7 @@ class FeatureDiscovery:
         return self.ranking.dropna(subset=["score"])["feature"].head(k).tolist()
 
     def _confirmed_where(self, features: list[str]) -> str:
-        """Each feature significant across repeats with the conditions it is significant for,
+        """Each feature reproducible across repeats with the conditions it is significant for,
         so one siRNA's result is not read as the target's."""
         tests = self.tests
         parts = []
@@ -281,7 +282,7 @@ class FeatureDiscovery:
         return ranked.loc[ranked["confirmed"], "feature"].tolist()
 
     def resting(self) -> pd.DataFrame:
-        """The tests significant across repeats that rest on near-identical repeats
+        """The tests reproducible across repeats that rest on near-identical repeats
         (``_discovery_tests.resting``; audit 10, owner, 2026-10-06)."""
         return resting(self.tests, self.settings["alpha"])
 
@@ -326,7 +327,7 @@ class FeatureDiscovery:
             "paired t-test compares (the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
             "candidate is "
-            "significant across repeats when the paired t-test on the "
+            "reproducible across repeats when the paired t-test on the "
             f"repeat means also gives q ≤ {alpha:g}:"
         )
 
@@ -427,7 +428,7 @@ class FeatureDiscovery:
         lines.append(
             " " * indent
             + (
-                "Significant across repeats (paired t-test on the repeat means, q ≤ "
+                "Reproducible across repeats (paired t-test on the repeat means, q ≤ "
                 f"{self.settings['alpha']:g}): "
                 f"{self._counted(confirmed)}"
                 + (f" ({self._confirmed_where(confirmed)})." if confirmed else ".")

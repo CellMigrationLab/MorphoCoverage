@@ -170,7 +170,7 @@ def test_question_9_leads_with_the_answer_across_repeats(screen):
     assert status.name == "OK"
     assert headline == (
         "Filopodia number, 12 conditions against the control, each in 3 biological repeats "
-        "(18 in all): significant across repeats: siCCT8#5, siCCT8#8, siCSNK1A1#11, "
+        "(18 in all): reproducible across repeats: siCCT8#5, siCCT8#8, siCSNK1A1#11, "
         "siCSNK1A1#5, siSCRIB#6 and siSCRIB#7 (lower); siMAP4K4#5 (higher); not significant "
         "across repeats: siMINK1#10 and siMINK1#3 (lower); siMAP4K4#6, "
         "siNF2#17 and siNF2#7 (higher); the reagents of a target go the same way in every "

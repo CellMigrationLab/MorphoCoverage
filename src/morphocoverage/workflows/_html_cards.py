@@ -8,7 +8,7 @@ the rest under "Show more" (owner, 2026-10-02):
   anomalies' and the inspection's but its new states, which ``new_state_fields`` lists apart
   (owner, 2026-10-06, audit 10).
 - ``significant_summary``: "Do the conditions differ?" in bullets, condition by condition:
-  the features significant across repeats; with fewer than 3 biological repeats, the
+  the features reproducible across repeats; with fewer than 3 biological repeats, the
   candidates of the exploratory cell-level screen, said as such; ``readout_summary`` with
   one feature, the conditions by their verdict on it.
 """
@@ -23,7 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import EXPLORATORY_SCREEN
+from .._statistics_roles import screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
 from .._wording import change, count, listing, p_value
 from ..retrospective.inspection_text import _fields, _keys, field_group
@@ -290,7 +290,7 @@ def _condition_words(
                 )
                 & (candidates["repeats"] >= TREND_REPEATS)
             ]
-            words = "no feature significant across repeats"
+            words = "no feature reproducible across repeats"
             if len(consistent):
                 named = [f"{r.feature} {_direction(r)}" for r in consistent.itertuples()]
                 trend = listing(named, 4)
@@ -315,7 +315,7 @@ def _condition_words(
 def _quiet(unit: str) -> tuple[str, str]:
     """The words of a condition with nothing to say beyond them, one of the quiet ones
     (``unit``: the word for one observation)."""
-    return "no feature significant across repeats", f"no candidate in the {unit}-level screen"
+    return "no feature reproducible across repeats", f"no candidate in the {unit}-level screen"
 
 
 # From this many quiet conditions on, they share one line (stress test, 2026-10-05: 150
@@ -344,7 +344,7 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
             else f"the biological repeats, {span(held)} per condition"
         )
         head = (
-            f"Compared with {listing(controls, 8)}, the features significant across {across} "
+            f"Compared with {listing(controls, 8)}, the features reproducible across {across} "
             "(the paired t-test on the repeat means, adjusted p ≤ 0.05):"
         )
     else:
@@ -355,10 +355,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         )
         head = (
             f"Compared with {listing(controls, 8)}: with {have}, "
-            f"no feature can be called significant (the test across repeats needs "
-            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, "
-            f"{EXPLORATORY_SCREEN} (every {unit} an independent draw, so it asks whether these "
-            "wells differ, not whether the difference repeats):"
+            f"no feature can be called reproducible (the test across repeats needs "
+            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, {screen_role(unit)}:"
         )
     bullets, quiet = [], {}
     for condition, rows in tests.groupby("condition", sort=False):

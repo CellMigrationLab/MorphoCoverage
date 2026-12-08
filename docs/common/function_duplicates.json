@@ -291,6 +291,7 @@
     "workflows._html_plan_repeats = 'not assessable'"
    ],
    "NOT_ASSESSED": [
+    "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
    ],

@@ -74,7 +74,7 @@ def _verdict(
     one: str = "cell",
 ) -> str:
     """The verdict in the reading's words (``reading_text.VERDICTS``): a direction that
-    changes between repeats first, then significant across repeats (the discovery's
+    changes between repeats first, then reproducible across repeats (the discovery's
     ``confirmed``, which also needs the cell-level screen, when given; else q <= 0.05); the
     screen named for the observations, ``one`` (``patch-level``). Enough repeats and no q:
     not assessed, with the reason (``contrast_repeats.untested_reason``), never "not
