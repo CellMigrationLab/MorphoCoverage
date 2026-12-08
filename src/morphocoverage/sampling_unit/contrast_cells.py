@@ -102,8 +102,9 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._binary_scale import stable_mean
 from ..normalize import control_mean_refusal
-from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two, stable_mean
+from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
 from ._balanced import BalancedDesign, BalancedRerun
 from ._cell_chance import (
     TYPICAL_BETWEEN,

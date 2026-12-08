@@ -45,6 +45,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._binary_scale import stable_mean
 from ._control import control_mask, control_text
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import pair_by_repeat_group
@@ -57,7 +58,7 @@ from .metadata import (
     column_names,
 )
 from .schema import ValidatedInput
-from .statistics import mean_is_zero, stable_mean
+from .statistics import mean_is_zero
 
 CONTROL_MEAN = "control_mean"
 METHODS = (CONTROL_MEAN,)

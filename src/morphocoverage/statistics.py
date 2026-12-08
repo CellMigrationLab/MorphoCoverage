@@ -16,12 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import (
-    exact_mean,
-    scaled_by_power_of_two,
-    scaled_exactly,
-    stable_mean,
-)
+from ._binary_scale import scaled_by_power_of_two, stable_mean
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -44,8 +39,7 @@ ALPHA = 0.05
 
 
 def _scale(values: np.ndarray) -> float:
-    """The mean absolute value, the scale against which rounding noise is judged; never an
-    overflow of finite values (``stable_mean``; ChatGPT review bv, B2)."""
+    """The mean absolute value, the scale rounding noise is judged against (review bv, B2)."""
     finite = np.asarray(values, dtype=float)
     finite = finite[np.isfinite(finite)]
     return stable_mean(np.abs(finite)) if len(finite) else 0.0
@@ -103,10 +97,7 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
 
     ``(mean(first) - mean(second)) / sqrt(pooled variance)``; NaN when a side
     has fewer than two values or the pooled variance is zero (up to rounding:
-    a constant feature is not given a d from its rounding noise). The values are scaled by
-    one power of two first (``scaled_by_power_of_two``); a value that scale loses (``2**-1020``
-    beside ``2**1020``) is at most ``2**-1021`` of the largest, below the zero-spread rule's
-    threshold, so d is unchanged by it (ChatGPT review bv, B2).
+    a constant feature is not given a d from its rounding noise); see ``_binary_scale``.
     """
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:
@@ -581,7 +572,6 @@ __all__ = [
     "contrasts_text",
     "describe",
     "design_effect",
-    "exact_mean",
     "excess_kurtosis",
     "field_sample",
     "field_weighted_mean_se",
@@ -602,11 +592,9 @@ __all__ = [
     "repeat_values",
     "robust_sd",
     "scaled_by_power_of_two",
-    "scaled_exactly",
     "sd_upper_bound_factor",
     "small_sample_widening",
     "spread_is_zero",
     "spread_is_zero_at",
     "srs_relative_rmse",
-    "stable_mean",
 ]
