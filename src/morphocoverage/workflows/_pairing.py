@@ -13,7 +13,9 @@ run what needs no pairing (``unpaired_setup``: the declaration without its contr
 normalisation and positive control) and the report says, in each section that would have
 paired, that the conditions were not compared and why; the planning workflows refuse
 (``PairingRefused``), since a target they were asked to judge would otherwise be dropped. A
-Setup that pairs nothing reads the tables as given.
+Setup that pairs nothing reads the tables as given. The entry never reaches the degraded
+report: with a control, ``check_tables`` and ``scan_design`` report the refusal as an error, and
+the entry refuses the tables before anything is computed (``data_check._check_pairing``).
 
 Shared-private: used by ``retrospective``, ``figures``, ``_html_figures`` and ``benchmarks``.
 """
