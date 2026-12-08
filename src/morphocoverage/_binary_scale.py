@@ -9,7 +9,8 @@ result bit for bit (ChatGPT review bs).
 That holds wherever no value leaves the range of float64 when scaled. Values spanning more
 than that range (``2**1020`` and ``2**-1020`` in one test) are not scaled exactly: a small
 value becomes 0 or loses digits as a subnormal (ChatGPT review bv, B2). ``scaled_exactly``
-says so. A value lost that way is at most ``2**-1021`` of the largest, so far below the rules'
+says so, after scaling by another power of two where one loses no digit (``1`` beside
+``5e-324``: no scaling at all). A value lost that way is at most ``2**-1021`` of the largest, so far below the rules'
 thresholds (``RELATIVE_TOLERANCE`` of the mean absolute value) and the tie allowance that d
 and the cell-level test are unchanged; what it can change is a mean whose values cancel (the
 field-level test's field means), which ``exact_mean`` takes in exact rational arithmetic,
@@ -50,11 +51,32 @@ def scaled_by_power_of_two(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
     return tuple(np.ldexp(a, exponent) for a in arrays)
 
 
+# The largest power of two an exactly scaled value may reach: the squares of values below
+# ``2**500``, summed over millions of them, stay below float64's overflow (``scaled_exactly``).
+_HEADROOM = 500
+
+
+def _scaled_back(arrays: tuple[np.ndarray, ...], exponent: int) -> tuple[np.ndarray, ...] | None:
+    """``arrays`` times ``2**exponent`` when every value comes back unchanged, else ``None``."""
+    scaled = tuple(np.ldexp(a, exponent) for a in arrays)
+    same = all(
+        np.array_equal(np.ldexp(s, -exponent), a, equal_nan=True)
+        for s, a in zip(scaled, arrays, strict=True)
+    )
+    return scaled if same else None
+
+
 def scaled_exactly(*arrays: np.ndarray) -> tuple[tuple[np.ndarray, ...], bool]:
     """``scaled_by_power_of_two(*arrays)`` and whether every finite value comes back
-    unchanged when scaled back: False when a nonzero value became 0 or a subnormal that lost
-    digits, so d, the zero-spread rule or a mean of the scaled values may differ from the
-    values' own (ChatGPT review bv, B2). Scaling up never loses a digit."""
+    unchanged when scaled back (ChatGPT review bv, B2). Scaling up never loses a digit.
+
+    When scaling the largest value down into [0.5, 1) would turn a small value into 0 or a
+    subnormal that lost digits (``1`` beside ``5e-324``, ``1e-310`` or ``3e-308``), the values
+    are scaled down by the largest power of two that loses none instead (none at all, there):
+    still exact, with the largest value below ``2**500`` so that no sum of squares overflows,
+    and d and every relative rule as on the values. False only when no power of two does both
+    (``2**1020`` beside ``2**-1020``); then the arrays come back scaled into [0.5, 1), their
+    small values rounded."""
     arrays = tuple(np.asarray(a, dtype=float) for a in arrays)
     if not arrays:
         return arrays, True
@@ -62,13 +84,18 @@ def scaled_exactly(*arrays: np.ndarray) -> tuple[tuple[np.ndarray, ...], bool]:
     if exponent == 0:
         return arrays, True
     scaled = tuple(np.ldexp(a, exponent) for a in arrays)
-    if exponent > 0:
+    if exponent > 0 or _scaled_back(arrays, exponent) is not None:
         return scaled, True
-    exact = all(
-        np.array_equal(np.ldexp(s, -exponent), a, equal_nan=True)
-        for s, a in zip(scaled, arrays, strict=True)
-    )
-    return scaled, exact
+    # Losing no digit is monotone in the exponent: the smallest one that loses none.
+    low, high = exponent + 1, exponent + _HEADROOM
+    if _scaled_back(arrays, high) is None:
+        return scaled, False
+    while low < high:
+        middle = (low + high) // 2
+        low, high = (
+            (low, middle) if _scaled_back(arrays, middle) is not None else (middle + 1, high)
+        )
+    return tuple(np.ldexp(a, low) for a in arrays), True
 
 
 def _fractions(values: np.ndarray) -> list[Fraction]:

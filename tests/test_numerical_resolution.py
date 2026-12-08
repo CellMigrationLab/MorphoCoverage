@@ -1111,6 +1111,38 @@ def test_field_means_beyond_any_exact_scale_are_unresolved_never_flat():
     assert np.isnan(permutation_p([treated], [control], False, 99, np.random.default_rng(0)))
 
 
+@pytest.mark.parametrize("smallest", [5e-324, 1e-310, 3e-308])
+def test_field_means_beside_a_subnormal_are_resolved_when_a_scale_is_exact(smallest):
+    """Review of #685: field means of 1, .9, .8, .95 against ``smallest``, .1, .2, .15 were
+    unresolved with d NaN, since scaling 1 into [0.5, 1) rounds the subnormal mean; they need
+    no scaling at all, and the exact p is 1/35 (the smallest of 4 against 4), as before #685."""
+    treated, control = np.array([1, 0.9, 0.8, 0.95]), np.array([smallest, 0.1, 0.2, 0.15])
+    assert _exact_p(treated, control) == 1 / 35
+    row = randomization_test(
+        _fields(treated), _fields(control), None, 999, np.random.default_rng(0), True
+    )
+    assert row["status"] == "ok" and row["p_exact"] and row["p_value"] == 1 / 35
+    assert row["d_fields"] == cohen_d(treated, control) == pytest.approx(9.36864070030592)
+    p = permutation_p(_fields(treated), _fields(control), False, 999, np.random.default_rng(0))
+    assert p == 1 / 35
+
+
+def test_an_exact_scale_is_the_usual_one_wherever_it_loses_no_digit():
+    """``scaled_exactly``: into [0.5, 1) where that is exact (bit for bit as before), by the
+    largest exact power of two below it otherwise, and False only when none is exact with
+    the squares below the overflow."""
+    from morphocoverage._binary_scale import scaled_by_power_of_two, scaled_exactly
+
+    usual = np.array([3e200, -1e190, 0.0])
+    (scaled,), exact = scaled_exactly(usual)
+    assert exact and np.array_equal(scaled, scaled_by_power_of_two(usual)[0])
+    (kept,), exact = scaled_exactly(np.array([1.0, 5e-324]))
+    assert exact and kept.tolist() == [1.0, 5e-324]
+    (down,), exact = scaled_exactly(np.array([2.0**400, 3 * 2.0**-1000]))
+    assert exact and down.tolist() == [2.0**326, 3 * 2.0**-1074]
+    assert not scaled_exactly(np.array([2.0**1020, 2.0**-1020]))[1]
+
+
 def test_the_cell_level_test_on_values_beyond_an_exact_scale_keeps_the_allowance_p():
     """Review bv, B2, the cell level: pooled, the observations of its fields have a true d
     near -1e-614 and every labelling's |d| within the tie allowance of it, so p = 1 is the
