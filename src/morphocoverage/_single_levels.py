@@ -72,19 +72,17 @@ def _first(table: pd.DataFrame, written: dict[str, str]) -> pd.DataFrame:
 
 
 def single_levels(
-    objects: pd.DataFrame,
-    fovs: pd.DataFrame,
-    declared: tuple[Any, Any] = (None, None),
-    group_cols: Any = None,
+    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any = None
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
     """The report's reading (``with_single_levels``) and what its settings record of it:
     ``{"single_levels": <the assumed lines>}``, or nothing without a missing level.
 
-    ``declared`` is the Setup's ``(control, positive)`` and ``group_cols`` its group columns:
-    one that names a missing level's column is refused before the level is written, never
-    matched against ``single`` (``refuse_declared``)."""
+    ``setup``'s control, positive control and group columns: one that names a missing level's
+    column is refused before the level is written, never matched against ``single``
+    (``refuse_declared``)."""
     missing = missing_levels(objects, fovs)
-    refuse_declared(missing, objects, fovs, declared, group_cols)
+    declared = (getattr(setup, "control", None), getattr(setup, "positive", None))
+    refuse_declared(missing, objects, fovs, declared, getattr(setup, "group_cols", None))
     said = assumed_text(missing)
     objects, fovs = with_single_levels(objects, fovs)
     return objects, fovs, {} if said is None else {"single_levels": said}

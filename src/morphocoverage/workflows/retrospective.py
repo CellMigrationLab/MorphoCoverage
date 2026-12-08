@@ -179,8 +179,7 @@ def report(
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
-    named = (setup.control, setup.positive)  # each refused if it names a missing level
-    objects, fovs, single = single_levels(objects, fovs, named, setup.group_cols)  # 82
+    objects, fovs, single = single_levels(objects, fovs, setup)  # 82
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
