@@ -363,7 +363,10 @@ def features_status(
         names = list(rows.loc[rows["verdict"] == verdict, "feature"].astype(str))
         if names:
             parts.append(f"{verdict} {_for(names, len(rows))}")
-    head = "to compare with the control, within single repeats, of " + count(len(rows), "feature")
+    # Compared over the whole table (no repeat column, or repeats that could not be paired).
+    whole = any(c.settings.get("repeat_col") is None for c in features.contrasts.values())
+    within = "over the whole table" if whole else "within single repeats"
+    head = f"to compare with the control, {within}, of " + count(len(rows), "feature")
     text = f"{head}: {'; '.join(parts)}"
     small = rows[rows["too_small"] > 0]
     flagged = rows.get("flagged", True)

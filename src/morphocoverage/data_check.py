@@ -44,10 +44,11 @@ from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import (
     FOLDER_CONTROL,
     INVALID,
+    SCREEN,
     PairingRefused,
     declared_conditions,
     named_by_id,
-    paired_tables,
+    paired_or_named,
     refuse_not_labels,
 )
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
@@ -255,32 +256,41 @@ def _named_by_id(
     return named[0] if fovs is None else named[1]
 
 
+def _sentence(refused: PairingRefused) -> str:
+    """A refusal's message as a sentence without its full stop."""
+    return f"{str(refused)[:1].upper()}{str(refused)[1:]}"
+
+
 def _check_pairing(
     c: Collector,
     given: tuple[pd.DataFrame, pd.DataFrame | None],
     control: Mapping[str, Any],
     columns: tuple[Any, Any],
 ) -> None:
-    """Record why the repeats cannot be paired, as the analyses that read the control pair
-    them (``_repeat_groups.paired_tables``, #617): a control is read in the control of each
-    repeat's own repeat group, so ``biological_repeat`` without a valid ``repeat_group`` is
-    refused here as the analyses would refuse it, before anything is computed. The tables are
-    paired as ``given`` (a lean observation table's identity attached by the pairing itself),
-    by the one routine, with no rule of this check's own (a ``repeat_group`` that is not a
-    label: ``repeat_group_invalid``). Paired, the control is looked for in every repeat
-    group (``_check_control_repeats``)."""
+    """Record why the repeats cannot be paired, as the report pairs them
+    (``_repeat_groups.paired_or_named``, #617): a control is read in the control of each
+    repeat's own repeat group, so with ``biological_repeat`` and no valid ``repeat_group``
+    the report runs the exploratory screen alone and skips the paired test across repeats
+    (owner decision 68). That is a warning here, with the code, as the run goes on (Spec
+    T13); tables no analysis reads (``UNREADABLE``, or conditions that cannot be named) are
+    an error, as the run refuses them. The tables are paired as ``given`` (a lean
+    observation table's identity attached by the pairing itself), by the one routine, with
+    no rule of this check's own. Paired, the control is looked for in every repeat group
+    (``_check_control_repeats``)."""
     objects, fovs = given
     table = objects if fovs is None else fovs
+    title = "The biological repeats cannot be paired to their control"
+    where = f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table."
+    names = declared_conditions(control, CONDITION_COLUMN)
     try:
-        paired = paired_tables(
-            objects, table, names=declared_conditions(control, CONDITION_COLUMN), field=columns
-        )
+        paired = paired_or_named(objects, table, names=names, field=columns)
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check
-        c.error(
-            f"The biological repeats cannot be paired to their control ({refused.code}).",
-            f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table.",
-            f"{str(refused)[:1].upper()}{str(refused)[1:]}.",
-        )
+        c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
+        return
+    refused = paired[4]
+    if refused is not None:  # the run screens the conditions without the paired test (68)
+        said = f"{title} ({refused.code}): only the exploratory screen runs."
+        c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
         return
     _check_control_repeats(c, paired[1], control, paired[3])
 

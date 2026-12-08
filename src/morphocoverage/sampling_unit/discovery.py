@@ -60,6 +60,7 @@ from .._wording import (
     features_counted,
     listing,
     p_value,
+    unpaired_code,
 )
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -462,6 +463,12 @@ class FeatureDiscovery:
             )
         ]
         note = paired_test_note(self.tests)
+        code = unpaired_code(self.settings)
+        if code is not None:  # the exploratory screen of unpaired tables (owner decision 68)
+            note = (
+                "No paired test: the biological repeats could not be paired with the control "
+                f"({code}), so the test across repeats, the test of reproducibility, was skipped."
+            )
         if note:
             cautions.append(note)
         mixed = self.tests[self.tests["passes"] & (self.tests["lower"] > 0)]

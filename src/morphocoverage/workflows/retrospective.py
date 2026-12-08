@@ -78,7 +78,7 @@ from ._feature_space import (
 from ._fingerprint_space import fingerprint_space
 from ._label_control import label_control
 from ._one_per_field import field_setup, listed_once, one_per_field, one_per_field_reasons
-from ._pairing import paired_inputs, pairing_said, with_folder_labels
+from ._pairing import paired_inputs, pairing_said, screen_inputs, with_folder_labels
 from ._report_steps import (
     check_criteria,
     comparisons,
@@ -209,7 +209,9 @@ def report(
         results["integrity"] = integrity_by_table(objects, fovs, tables=tables_read, **setup.common)
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
-    gaps = comparisons(objects, fovs, setup, prepared, reasons, results)
+    # Unpaired, the conditions are screened without the pairing (owner decision 68).
+    screen = screen_inputs(paired, objects, fovs, setup)
+    gaps = comparisons(objects, fovs, setup, prepared, reasons, results, screen)
     sufficiency = _sufficiency(objects, fovs, setup, space)
     if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
         sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
@@ -221,7 +223,7 @@ def report(
         "random_state": setup.random_state,
         "fovs_from_observations": bool(fovs_from_observations),
     }
-    declared = pairing_said(paired, declared, settings, reasons)
+    declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)
     document = report_document(results, setup, per_field, reasons, gaps, objects, **rebuilt)
     return Report(results, document, declared, reasons, settings, source)

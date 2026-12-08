@@ -744,25 +744,22 @@ def _without_repeat_group(root: Path) -> Path:
     return table
 
 
-def test_check_refuses_repeats_that_cannot_be_paired_as_run_does(tmp_path, capsys) -> None:
-    """A control with biological repeats but no repeat_group: check said the tables can be
-    analysed, and run refused late, building the page (repeat_group_absent). Both now refuse
-    before anything is computed or written."""
+def test_check_warns_of_repeats_that_cannot_be_paired_as_run_screens_them(tmp_path, capsys) -> None:
+    """A control with biological repeats but no repeat_group: check and run agree (Spec T13).
+    Owner decision 68 (which amends 59): check warns, with the code, and run writes the report
+    with the exploratory screen, the paired test across repeats skipped."""
     table = _without_repeat_group(tmp_path / "t")
     found = entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check
-    assert not found.ok
-    (problem,) = found.errors
+    assert found.ok and not found.errors
+    (problem,) = [p for p in found.warnings if "paired" in p.title]
     assert "(repeat_group_absent)" in problem.title
     assert "has no 'repeat_group' column" in problem.fix
     path = _settings_file(tmp_path, CHECK_SETTINGS)
-    assert main(["check", str(table), "--settings", str(path)]) == 1
-    out, err = capsys.readouterr()
-    assert json.loads(out)["check"]["ok"] is False
-    assert json.loads(err)["code"] == described.TABLES_REFUSED
-    before = {p.name for p in table.parent.iterdir()}
-    error = _refused(described.TABLES_REFUSED, entry.run_folder, table, settings=TABLE_SETTINGS)
-    assert "repeat_group_absent" in str(error)
-    _nothing_written(table.parent, before)
+    assert main(["check", str(table), "--settings", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)["check"]["ok"] is True
+    output = entry.run_folder(table, settings=TABLE_SETTINGS).output
+    text = (output / "report_full.txt").read_text(encoding="utf-8")
+    assert "Exploratory screen only (repeat_group_absent)" in text
 
 
 def _without_control(settings: dict) -> dict:
@@ -774,7 +771,7 @@ def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(t
     """condition_id without repeat_group: with no control, check said ok and run crashed
     ("results from different acquisitions cannot be assembled"), as the analyses read the folder
     labels and the overview the IDs (decision 60, Spec T13). Now run writes the report. With a
-    control both still refuse (repeat_group_absent, decision 59)."""
+    control check warns and run screens the conditions (repeat_group_absent, decision 68)."""
     table = _without_repeat_group(tmp_path / "t")
     assert "condition_id" in pd.read_csv(table.parent / "fovs.csv").columns
     assert check_table(table, _without_control(CHECK_SETTINGS)).ok
@@ -783,11 +780,7 @@ def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(t
     assert "drug_a" in (output / "report_full.txt").read_text(encoding="utf-8")
     shutil.rmtree(output)
     found = check_table(table, CHECK_SETTINGS)
-    assert not found.ok and "(repeat_group_absent)" in found.errors[0].title
-    before = {p.name for p in table.parent.iterdir()}
-    error = _refused(described.TABLES_REFUSED, entry.run_folder, table, settings=TABLE_SETTINGS)
-    assert "repeat_group_absent" in str(error)
-    _nothing_written(table.parent, before)
+    assert found.ok and [p for p in found.warnings if "(repeat_group_absent)" in p.title]
 
 
 def _declaring(settings: dict, columns: dict) -> dict:
@@ -814,9 +807,11 @@ def test_the_folder_labels_are_declared_as_the_repeat_groups_in_the_settings(
     columns = {"repeat_group": column, **({"biological_repeat": column} if renamed else {})}
     undeclared = {"biological_repeat": column} if renamed else {}
     found = check_table(table, _declaring(CHECK_SETTINGS, undeclared))
-    assert "(repeat_group_absent)" in found.errors[0].title  # nothing is inferred
-    assert "[table.columns]" in found.errors[0].fix
-    assert check_table(table, _declaring(CHECK_SETTINGS, columns)).ok
+    (unpaired,) = [p for p in found.warnings if "paired" in p.title]
+    assert "(repeat_group_absent)" in unpaired.title  # nothing is inferred
+    assert "[table.columns]" in unpaired.fix
+    declared = check_table(table, _declaring(CHECK_SETTINGS, columns))
+    assert declared.ok and not [p for p in declared.warnings if "paired" in p.title]
     loaded = load_table(table, _declaring(TABLE_SETTINGS, columns))
     for frame in (loaded.objects, loaded.fovs):
         assert frame["repeat_group"].tolist() == frame["biological_repeat"].tolist()

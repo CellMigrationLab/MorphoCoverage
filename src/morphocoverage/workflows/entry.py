@@ -260,24 +260,27 @@ def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: ob
         setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
-    refuse_unpaired(scan, setup, folder)
+    refuse_unreadable(scan, setup, folder)
     return setup
 
 
-def refuse_unpaired(scan: DesignScan, setup: Setup, folder: object) -> None:
-    """Refuse tables whose repeats cannot be paired for the ``Setup`` the run will read
-    (``TABLES_REFUSED``, owner decision 59 of 8 December 2026): the pairing the report makes
-    (``paired_inputs``, strict), on the scan's tables and the effective control, the one of
-    the settings or of the experiment description. Both input forms and both ``check`` and
-    ``run`` pass here, before anything is computed (ChatGPT review bx, B3); a declaration to
-    correct (a control named by a folder label, a selected condition not found) is raised as
-    the report raises it."""
+def refuse_unreadable(scan: DesignScan, setup: Setup, folder: object) -> None:
+    """Refuse tables the report cannot read for the ``Setup`` the run will read
+    (``TABLES_REFUSED``): the pairing the report makes (``paired_inputs``), on the scan's
+    tables and the effective control, the one of the settings or of the experiment
+    description. Both input forms and both ``check`` and ``run`` pass here, before anything
+    is computed (ChatGPT review bx, B3). Repeats that cannot be paired with the control are
+    not refused (owner decision 68, which amends 59): the run screens the conditions
+    (exploratory) and skips the paired test across repeats, and the data check warns of it.
+    What stays refused is what the report itself refuses: an ID that is not a label,
+    conditions that cannot be named, and a declaration to correct (a control named by a
+    folder label, a selected condition not found), raised as the report raises it."""
     try:
-        paired_inputs(scan.objects, scan.fovs, setup, strict=True)
+        paired_inputs(scan.objects, scan.fovs, setup)
     except PairingRefused as refused:
         if refused.code in (FOLDER_CONTROL, NOT_FOUND):
             raise
-        title = f"The biological repeats cannot be paired to their control ({refused.code})"
+        title = f"The tables cannot be read as the report reads them ({refused.code})"
         raise DescriptionRefused(TABLES_REFUSED, f"{folder}: {title}: {refused}.") from refused
 
 

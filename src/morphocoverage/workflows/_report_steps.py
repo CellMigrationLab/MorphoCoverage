@@ -45,6 +45,7 @@ from ._feature_space import (
     table_columns,
     table_lines,
 )
+from ._pairing import screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
@@ -53,6 +54,8 @@ from .setup import Setup
 
 # Every answer of a report on a FOV table rebuilt from the observations is read with this
 # (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
+# What the exploratory screen of unpaired tables computes (``comparisons``).
+SCREENED = ("contrast", "discovery", "ranking", "enough_features", "distribution")
 REBUILT_LIMIT = (
     "The FOV table was rebuilt from the observations: fields acquired without observations "
     "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
@@ -149,24 +152,30 @@ def comparisons(
     prepared: pd.DataFrame,
     reasons: dict[str, str],
     results: dict[str, Any],
+    screen: tuple[pd.DataFrame, pd.DataFrame, Setup, str] | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity."""
+    the controls apart in intensity. ``screen``, the tables and the Setup of the exploratory
+    screen when the repeats could not be paired (``_pairing.screen_inputs``): the conditions
+    and each feature's answers read them, the rest the tables as run."""
     # The tests read the raw values and normalise to each condition's own control
     # themselves, so their raw columns are raw (owner, 2026-10-05); the populations read
     # the figures' values.
-    compared = objects
-    results.update(conditions(compared, fovs, setup, reasons))
+    read = (objects, fovs, setup) if screen is None else screen[:3]
+    compared = read[0]
+    results.update(conditions(*read, reasons))
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
     if "contrast" in results:
         # Question 2 for every feature alike: the report is neutral (owner, 2026-10-01).
         results["enough_features"] = enough_by_feature(
-            objects, fovs, compared, setup, results.get("discovery")
+            read[0], read[1], compared, read[2], results.get("discovery")
         )
-        results["distribution"] = distribution_by_feature(objects, fovs, setup)
+        results["distribution"] = distribution_by_feature(*read)
+    if screen is not None:  # the same fields, the folder label under the screen's column
+        screen_recorded(results, SCREENED, results["overview"], screen[3])
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:

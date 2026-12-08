@@ -216,6 +216,17 @@ def shortened(name: object, most: int = 30) -> str:
     return text[:head].rstrip() + "…" + text[len(text) - tail :].lstrip()
 
 
+# The key of a comparing result's settings that holds why its repeats were not paired (the
+# refusal's code): the result is the exploratory screen of unpaired tables (owner decision 68).
+UNPAIRED_KEY = "repeats_unpaired"
+
+
+def unpaired_code(settings: Mapping[str, Any] | None) -> str | None:
+    """The code of the pairing refused under a screen's result (``UNPAIRED_KEY``), else ``None``."""
+    code = (settings or {}).get(UNPAIRED_KEY)
+    return code if isinstance(code, str) else None
+
+
 def column_word(column: object) -> str:
     """A column's own name as a word: ``plate``, ``biological repeat`` (underscores as spaces)."""
     return str(column).replace("_", " ")
@@ -236,6 +247,7 @@ def rows_of(frame: pd.DataFrame, group: Mapping[str, Any]) -> pd.DataFrame:
 
 
 __all__ = [
+    "UNPAIRED_KEY",
     "WITHIN_FAMILY",
     "change",
     "column_word",
@@ -255,5 +267,6 @@ __all__ = [
     "rate",
     "rows_of",
     "shortened",
+    "unpaired_code",
     "where",
 ]

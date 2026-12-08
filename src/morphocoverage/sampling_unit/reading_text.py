@@ -47,6 +47,7 @@ from .._wording import (
     listing,
     p_value,
     percent_fine,
+    unpaired_code,
 )
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
@@ -66,6 +67,9 @@ NOT_TESTED = "not tested across repeats"
 NOT_ASSESSED = "not assessed across repeats"
 MIXED = "no consistent direction"
 ONE_REPEAT = "one repeat"
+# Compared over the whole table (``repeat_col=None``): no repeat is paired with the control's,
+# as in the exploratory screen of tables whose repeats cannot be paired (owner decision 68).
+WHOLE_TABLE = "no repeats paired"
 _VALUES = {
     None: "values normalised to each repeat's control",
     "ratio": "values normalised to each repeat's control, as declared in the Setup",
@@ -78,7 +82,16 @@ LIMITED_REPLICATION = (
     "verdict gives the change in each repeat and the 95% t interval of the change, which is "
     "wide; a change that is not significant is not evidence of no change."
 )
-VERDICTS = (CONFIRMED, CONSISTENT, NOT_SIGNIFICANT, NOT_ASSESSED, NOT_TESTED, MIXED, ONE_REPEAT)
+VERDICTS = (
+    CONFIRMED,
+    CONSISTENT,
+    NOT_SIGNIFICANT,
+    NOT_ASSESSED,
+    NOT_TESTED,
+    MIXED,
+    ONE_REPEAT,
+    WHOLE_TABLE,
+)
 # The status of a contrast whose repeat holds no control field (``condition_contrast``).
 NO_CONTROL = "no control group in"
 
@@ -248,6 +261,9 @@ def _reading(
     direction = "lower" if lower == n else "higher" if higher == n else "mixed"
     effect = _effect_words(contrast, condition, row, n)
     verdict, parts = _verdict(row, n, direction, effect, word)
+    if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
+        over = f"{direction} than the control over the whole table"
+        verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
     cell = _cells(cells.loc[condition] if condition in cells.index else None, words, n == 1)
@@ -379,7 +395,20 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
         "exploratory: it finds candidates, not effects that repeat:"
     )
-    if held < MIN_REPEATS:
+    if contrast.settings.get("repeat_col") is None:
+        code = unpaired_code(contrast.settings)
+        why = (
+            "the table holds no biological repeats to pair"
+            if code is None
+            else f"the biological repeats could not be paired with the control ({code})"
+        )
+        head = (
+            f"Reading, condition by condition, against {control}, over the whole table: the "
+            f"direction and Cohen's d; {why}, so whether a difference is reproducible across "
+            "repeats is not tested (the paired t-test on the repeat means, which needs "
+            f"{MIN_REPEATS} paired repeats). The {screen}"
+        )
+    elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
         where = f"one {word}" if held == 1 else f"{held} {word}s"
         head = (
@@ -495,11 +524,16 @@ def readings_headline(contrast: Any) -> str | None:
             if these:
                 tail = "" if direction == "mixed" else f" ({direction})"
                 names.append(f"{listing(these, 8)}{tail}")
-        if verdict == ONE_REPEAT:
+        if verdict in (ONE_REPEAT, WHOLE_TABLE):
             groups.append("; ".join(names))
         else:
             groups.append(f"{verdict}: {'; '.join(names)}")
-    if n_repeats == 1:
+    if repeat_col is None:
+        text = (
+            f"{feature}, {count(len(readings), 'condition')} over the whole table (no repeats "
+            "paired, so no conclusion across repeats): "
+        )
+    elif n_repeats == 1:
         text = (
             f"{feature}, {count(len(readings), 'condition')} in one {word} (n = 1, so no "
             "conclusion across repeats): "
@@ -546,6 +580,7 @@ __all__ = [
     "NO_CONTROL",
     "ONE_REPEAT",
     "VERDICTS",
+    "WHOLE_TABLE",
     "change_words",
     "condition_readings",
     "limited_words",

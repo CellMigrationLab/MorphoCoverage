@@ -92,7 +92,10 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
     small = int(rows["too_small"].sum())
     wells = int(between_wells(rows).sum())
     _, fields_word = field_words(contrast)
-    text = f"to compare with the control, within single repeats: shown in {resolved} of " + count(
+    # Compared over the whole table (no repeat column, or repeats that could not be paired).
+    whole = contrast.settings.get("repeat_col") is None
+    within = "over the whole table" if whole else "within single repeats"
+    text = f"to compare with the control, {within}: shown in {resolved} of " + count(
         len(rows), "comparison"
     )
     if len(needing):
