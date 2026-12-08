@@ -54,6 +54,7 @@ from ..statistics import repeat_values
 from ._experiments import bridges, left_out, not_compared
 from ._reading_cells import (
     ONE_REPEAT_SCREEN,
+    WHOLE_TABLE_CHANCE,
     _cell_version,
     _cells,
     _chance_sentence,
@@ -272,8 +273,11 @@ def _reading(
         verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
-    single = n == 1 and contrast.settings.get("repeat_col") is not None  # not a whole table
-    cell = _cells(cells.loc[condition] if condition in cells.index else None, words, single)
+    cell = _cells(
+        cells.loc[condition] if condition in cells.index else None,
+        words,
+        _chance_mode(contrast, n == 1),
+    )
     cell = _whole(cell) if verdict == WHOLE_TABLE else cell
     parts += [cell] if cell else []
     reagents = _reagents(contrast, condition, word)
@@ -519,6 +523,15 @@ def readings_headline(contrast: Any) -> str | None:
     return _whole(text) if repeat_col is None else text
 
 
+def _chance_mode(contrast: Any, one: bool) -> bool | str:
+    """The screen's chance sentence (``_chance_sentence``): one biological repeat (decision
+    91), a whole table read in one block (main's caution, ``WHOLE_TABLE_CHANCE``, which
+    ``_whole`` names), else several repeats."""
+    if contrast.settings.get("repeat_col") is None:
+        return WHOLE_TABLE_CHANCE if one else False
+    return one
+
+
 def one_repeat(contrast: Any) -> bool:
     """Whether the comparison was read in one biological repeat (owner decision 91), never
     the screen over a whole table whose repeats could not be paired."""
@@ -539,7 +552,8 @@ def _cells_headline(contrast: Any) -> str:
     highs = [v[4] for v in tested if pd.notna(v[4])]
     chance = chance_words(min(lows), max(highs)) if lows and highs else ""
     passing = sum(v[2] <= ALPHA for v in tested)
-    single = one_repeat(contrast)
+    mode = _chance_mode(contrast, int(_direction_rows(contrast)["repeats"].max()) == 1)
+    single = mode is True  # one biological repeat: ``one_repeat``
     unit = observation_words(contrast.settings)[0]
     what = (
         f"{unit}-level screen, {ONE_REPEAT_SCREEN}"
@@ -547,7 +561,7 @@ def _cells_headline(contrast: Any) -> str:
         else f"exploratory {unit}-level screen"
     )
     screen = f"; {what}: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
-    return screen + (f" ({_chance_sentence(chance, single)})" if chance else "")
+    return screen + (f" ({_chance_sentence(chance, mode)})" if chance else "")
 
 
 __all__ = [

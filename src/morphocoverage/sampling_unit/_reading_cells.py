@@ -96,10 +96,21 @@ def chance_words(low: float, high: float) -> str:
 ONE_REPEAT_SCREEN = "a check of the data's distribution, not of reproducibility"
 
 
-def _chance_sentence(chance: str, single: bool = False) -> str:
+# The screen over a whole table (repeats not paired, ``repeat_col=None``), as main read it:
+# the one-repeat caution, its repeat named as the whole table by ``reading_text._whole``.
+WHOLE_TABLE_CHANCE = "whole"
+
+
+def _chance_sentence(chance: str, single: bool | str = False) -> str:
     """How often the cell-level test gives p <= alpha with no real effect; with one repeat
     the variation between repeats is not seen, so the range is for typical variation, and it
-    says what the p is for (decision 91)."""
+    says what the p is for (decision 91). ``single=WHOLE_TABLE_CHANCE``: a whole table, which
+    cannot show the variation between repeats either (the caution ``_whole`` rewrites)."""
+    if single == WHOLE_TABLE_CHANCE:
+        return (
+            f"one repeat cannot show how much repeats vary: at typical variation, with no real "
+            f"effect this test gives p ≤ {ALPHA:g} in {chance} of experiments"
+        )
     if single:
         return (
             f"what its p is for: at typical variation between biological repeats, which one "
@@ -119,9 +130,10 @@ def _why_raw(row: pd.Series, label: str, units: str) -> str:
     return "it keeps a scale shared within each repeat"
 
 
-def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) -> str:
+def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = False) -> str:
     """The cell-level screen in words, with its chance of p <= alpha without an effect
-    (``words``: the observations' singular and plural words)."""
+    (``words``: the observations' singular and plural words; ``single``: one repeat, or
+    ``WHOLE_TABLE_CHANCE`` for a whole table, read as exploratory)."""
     if row is None:
         return ""
     label, _, q, low, high, _p_value = _cell_version(row)
@@ -133,7 +145,8 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
             )
         return ""
     chance = chance_words(low, high)
-    what = f", {ONE_REPEAT_SCREEN}," if single else " (exploratory)"
+    one = single is True
+    what = f", {ONE_REPEAT_SCREEN}," if one else " (exploratory)"
     text = f"{words[0]}-level screen{what} q {p_value(q)} ({label}" + (
         f"; {_chance_sentence(chance, single)})" if chance else ")"
     )

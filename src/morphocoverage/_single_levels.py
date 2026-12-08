@@ -72,23 +72,58 @@ def _first(table: pd.DataFrame, written: dict[str, str]) -> pd.DataFrame:
 
 
 def single_levels(
-    objects: pd.DataFrame, fovs: pd.DataFrame, declared: tuple[Any, Any] = (None, None)
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    declared: tuple[Any, Any] = (None, None),
+    group_cols: Any = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
     """The report's reading (``with_single_levels``) and what its settings record of it:
     ``{"single_levels": <the assumed lines>}``, or nothing without a missing level.
 
-    ``declared`` is the Setup's ``(control, positive)``: one that names a missing level's
-    column is refused before the level is written, as without this reading (``ValueError``,
-    "control names columns absent from the FOV table"), never matched against ``single``."""
+    ``declared`` is the Setup's ``(control, positive)`` and ``group_cols`` its group columns:
+    one that names a missing level's column is refused before the level is written, never
+    matched against ``single`` (``refuse_declared``)."""
     missing = missing_levels(objects, fovs)
-    for name, given in zip(("control", "positive"), declared, strict=True):
-        selector = getattr(given, "selector", given)  # a PositiveControl's selector
-        absent = [c for c in selector if c in missing] if isinstance(selector, Mapping) else []
-        if absent:
-            raise ValueError(f"{name} names columns absent from the FOV table: {absent}")
+    refuse_declared(missing, objects, fovs, declared, group_cols)
     said = assumed_text(missing)
     objects, fovs = with_single_levels(objects, fovs)
     return objects, fovs, {} if said is None else {"single_levels": said}
+
+
+def refuse_declared(
+    missing: tuple[str, ...],
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    declared: tuple[Any, Any],
+    group_cols: Any = None,
+) -> None:
+    """Raise ``ValueError`` when a declaration names a ``missing`` level's column, with the
+    words the analyses give a column the tables lack: the control ("control names columns
+    absent from the FOV table"), the positive control's selector ("control column ... is not
+    in the FOV table") and ``pair_cols`` ("pair_cols missing from the FOV table"), and
+    ``group_cols`` ("objects is missing required columns")."""
+    if not missing:
+        return
+    held = set(objects.columns) | (set() if fovs is None else set(fovs.columns))
+    control, positive = declared
+    if isinstance(control, Mapping):
+        absent = [c for c in control if c in missing]
+        if absent:
+            raise ValueError(f"control names columns absent from the FOV table: {absent}")
+    selector = getattr(positive, "selector", None)
+    if isinstance(selector, Mapping):
+        for column in selector:
+            if column in missing:
+                raise ValueError(f"control column {column!r} is not in the FOV table")
+    pair_cols = getattr(positive, "pair_cols", None) or ()
+    if any(c in missing for c in pair_cols):
+        raise ValueError(
+            f"pair_cols missing from the FOV table: {[c for c in pair_cols if c not in held]}"
+        )
+    named = [] if group_cols is None or isinstance(group_cols, str) else list(group_cols)
+    if any(c in missing for c in named):
+        absent = [c for c in named if c not in objects.columns]
+        raise ValueError(f"objects is missing required columns: {absent}")
 
 
 def assumed_line(level: str) -> str:
@@ -128,6 +163,7 @@ __all__ = [
     "assumed_line",
     "assumed_text",
     "missing_levels",
+    "refuse_declared",
     "single_levels",
     "with_single_levels",
 ]

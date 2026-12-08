@@ -163,7 +163,11 @@ Targets v0.3.0.
   settings and the page's data card ("No condition column: every row is one condition,
   'single'."). One condition compares nothing; one repeat skips the t test across repeats; the
   rest runs (decision 81). The page of such a table no longer fails with `KeyError: None`
-  (#481). A column that holds `single` is a label like any other. With one condition, a group of
+  (#481). A control, a positive control (its selector or `pair_cols`) or `group_cols` that names
+  a missing level is refused with the words it had before, never matched against `single`; the
+  data check names the analysis groups the report reads (`condition ('single')`). Repeats that
+  cannot be paired keep their caution: the whole table cannot show how much repeats vary. A
+  column that holds `single` is a label like any other. With one condition, a group of
   question 10 is no longer called "mostly <condition>, 100% of its cells: its shift, not a
   subpopulation".
 - **Repeats that cannot be paired: the exploratory screen runs, only the paired test is

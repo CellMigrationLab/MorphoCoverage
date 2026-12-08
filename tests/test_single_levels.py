@@ -11,6 +11,7 @@ library ``report`` and ``html_report``, the entry's ``run`` and the guided sessi
 from __future__ import annotations
 
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -21,6 +22,7 @@ from _helpers_guided import Script
 from morphocoverage import _brick_settings as brick
 from morphocoverage import check_tables
 from morphocoverage.workflows import entry, guide
+from morphocoverage.workflows._setup_parts import PositiveControl, default_novelty
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.html_report import html_report
 from morphocoverage.workflows.retrospective import report
@@ -277,6 +279,97 @@ def test_a_control_naming_a_missing_column_is_refused_as_before(named) -> None:
     )
     with pytest.raises(ValueError, match=r"control names columns absent from the FOV table"):
         report(objects, fovs, setup)
+
+
+# The words main (d2d40be) gives a declaration naming a column the tables lack.
+REFUSED = {
+    "positive selector": (
+        ("biological_repeat",),
+        {"positive": {"condition": "drug", "biological_repeat": "single"}},
+        "control column 'biological_repeat' is not in the FOV table",
+    ),
+    "positive pair_cols": (
+        ("biological_repeat",),
+        {"positive": {"condition": "drug"}, "pair_cols": ("biological_repeat",)},
+        "pair_cols missing from the FOV table: ['biological_repeat']",
+    ),
+    "group_cols": (
+        ("condition", "biological_repeat"),
+        {"group_cols": ("condition", "biological_repeat")},
+        "objects is missing required columns: ['condition', 'biological_repeat']",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(REFUSED))
+def test_a_declaration_naming_a_missing_level_is_refused_as_on_main(case) -> None:
+    """A positive control (its selector or ``pair_cols``) or ``group_cols`` naming a missing
+    level is refused with main's words, never matched against the ``single`` written."""
+    columns, declared, words = REFUSED[case]
+    objects, fovs = _without(_tables(conditions=("ctrl", "drug")), *columns)
+    setup: dict = {"readout": "area", "features": tuple(FEATURES), "observation_unit": "cell"}
+    if "positive" in declared:
+        positive = PositiveControl(
+            declared["positive"], fovs_seen=5, pair_cols=declared.get("pair_cols")
+        )
+        setup |= {
+            "control": {"condition": "ctrl"},
+            "novelty": default_novelty(FEATURES),
+            "positive": positive,
+        }
+    else:
+        setup["group_cols"] = declared["group_cols"]
+    with pytest.raises(ValueError, match=re.escape(words)):
+        report(objects, fovs, Setup(**setup))
+
+
+@pytest.mark.parametrize(
+    ("case", "groups"),
+    [
+        ("no condition", "condition ('single'), biological_repeat"),
+        ("no repeat", "condition, biological_repeat ('single')"),
+        ("neither", "condition ('single'), biological_repeat ('single')"),
+    ],
+)
+def test_the_check_names_the_analysis_groups_the_report_reads(reported, case, groups) -> None:
+    """The data check names the groups the report reads, each missing level as ``single``,
+    never "none (all fields pooled)" beside a report grouped by condition and repeat."""
+    objects, fovs = _without(_tables(), *LEAN[case])
+    found = check_tables(objects, fovs, feature_cols=FEATURES, observation_unit="cell")
+    assert f"Analysis groups: {groups}." in found.understood
+    result, _ = reported[case]
+    assert "Analysis groups: condition · biological repeat." in result.summary(detail="full")
+
+
+WHOLE_TABLE = {
+    "no repeat_group": "repeat_group",
+    "no biological_repeat": "biological_repeat",
+}
+
+
+@pytest.mark.parametrize("case", list(WHOLE_TABLE))
+def test_a_whole_table_keeps_main_caution(case) -> None:
+    """Repeats that cannot be paired (``biological_repeat`` without ``repeat_group``, or the
+    reverse) are read over the whole table, with main's (d2d40be) caution: the whole table
+    cannot show how much repeats vary; never the sentence for several paired repeats nor
+    the one for one repeat."""
+    tables = _tables(conditions=("ctrl", "drug"))
+    objects, fovs = (t.drop(columns=WHOLE_TABLE[case]) for t in tables)
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": "ctrl"},
+    )
+    text = _flat(report(objects, fovs, setup).summary(detail="full"))
+    reading = text.split("drug — no repeats paired:")[1].split(". ")[0]
+    assert re.search(
+        r"cell-level screen \(exploratory\) q [^(]+ \(normalised; the whole table cannot show "
+        r"how much repeats vary: at typical variation, with no real effect this test gives "
+        r"p ≤ 0\.05 in \d+% to \d+% of experiments\)\.?$",
+        reading,
+    ), reading
+    assert "experiments like this one" not in reading and "what its p is for" not in reading
 
 
 def test_a_repeat_group_without_biological_repeat_is_not_one_repeat() -> None:

@@ -204,14 +204,15 @@ def check_tables(
     _check_spellings(c, objects, fovs, explicit)
     _understand_sizes(c, objects, fovs, arguments, fovs_from_observations)
     # A missing condition or repeat column: asked, and what the report then assumes (82).
-    for level in missing_levels(objects, fovs):
+    missing = missing_levels(objects, fovs)
+    for level in missing:
         c.understood.append(assumed_line(level))
         c.warning(*ask_line(level))
 
     resolved = _resolve_fov_col(c, objects, fovs, fov_col) if arguments.fov_col_usable else None
     taken: set[str] = set()
     if resolved is not None:
-        objects, taken = _check_fields(c, objects, fovs, arguments, resolved)
+        objects, taken = _check_fields(c, objects, fovs, arguments, resolved, missing)
     if arguments.features_readable:
         _check_features(c, objects, feature_cols, taken)
     c.understood.append(
