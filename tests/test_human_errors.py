@@ -27,6 +27,7 @@ from morphocoverage.sampling_unit import fov_variability
 from morphocoverage.workflows import Setup, report
 
 CONTROL = {"condition": "control"}
+_FIELD = ["condition", "biological_repeat", "technical_repeat", "image_file"]
 
 
 def _first_repeat() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -266,7 +267,8 @@ MISTAKES = [
     ),
     Mistake(
         "no FOV table",
-        lambda o, f: (o, None),
+        # The observations carry the repeat groups the control's pairing reads (#617).
+        lambda o, f: (o.merge(f[[*_FIELD, "repeat_group"]], on=_FIELD, how="left"), None),
         "warned",
         ("No FOV table was given.",),
     ),

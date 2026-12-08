@@ -139,6 +139,17 @@ Targets v0.3.0.
 
 ### Changed
 
+- **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
+  (owner decision 59, 8 Dec: refuse up front rather than degrade).
+  With a control, tables with `biological_repeat` but no (or an ambiguous) `repeat_group` were
+  accepted, and `report` ran them without pairing ("not compared"). Now `check_tables` and
+  `scan_design` report an error naming the `PairingRefused` code, the scan's status is a
+  problem and its later checks (copied fields and rows) are skipped, and the entry
+  (`morphocoverage check` and `run`) refuses such tables, where on 12e0c8a `run` wrote a full
+  report saying the conditions were not compared (on a feature table it then failed building
+  the page). Library `report` still degrades as before. The owner chose to refuse (decision
+  59): `check` reports the error and `run` writes nothing.
+
 - **One reader of a CSV or TSV on every entry route** (owner decision 33 of 7 December 2026;
   ChatGPT review bq B4). The feature-table entry, a feature output's export, the guided session
   (its notebook and `guide`) and a live folder's object files now read a delimited table by one
@@ -313,6 +324,38 @@ Targets v0.3.0.
 
 ### Fixed
 
+- **Conditions are named by their ID when the repeats are not paired** (owner decision 60, a
+  v0.3.0 blocker, present since v0.2.0). On tables with `condition_id` but no (or an
+  ambiguous) `repeat_group`, library `report()` raised `ValueError` ("results from different
+  acquisitions cannot be assembled"), with or without a control: the workflows fell back to the
+  tables as given, so the analyses read the folder labels while the overview read the IDs. From
+  the table entry with no control, `check` said ok and `run` crashed (Spec ADR 0007 T13). The
+  unpaired fallback of the workflows now names the conditions by their ID in every table,
+  feature tables included (`_repeat_groups.paired_tables(..., repeats=False)`: the same
+  checks without the repeat groups), refuses a control named by its folder label, and the
+  report names each folder beside its ID. With a control the entry still refuses such tables
+  (decision 59). No value changes. Changed behaviour: on unpaired tables, a selected
+  condition (control, experiment key or target) that the tables do not hold is now refused
+  (`condition_not_found`), as the paired path already did since #628; it used to be ignored.
+
+- **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
+  T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair
+  them (`_repeat_groups.paired_tables`) and reports a `PairingRefused` as an error with its code
+  and message (`repeat_group_absent`, `repeat_group_empty`, ...). A feature table with
+  `biological_repeat` but no `repeat_group` (a MorphoFeature run's top-level `fovs.parquet`, for
+  one) passed `morphocoverage check` ("the tables can be analysed"), and `run` computed the
+  report, then failed building the page with `repeat_group_absent`. Both now refuse it
+  (`coverage_tables_refused`, naming `repeat_group_absent`) before anything is computed or
+  written. Without a control nothing is paired and the check is unchanged; no measured value
+  changes. The README says `repeat_group` is required when repeats are compared, and which FOV
+  table of a MorphoFeature run to give (`coverage/<set>/fovs.parquet`).
+
+- **`html_report` writes the page of a report whose repeats could not be paired.** `report`
+  ran such tables without pairing ("not compared", with the reason), but the page's maps still
+  normalised to the declared control, which paired the repeats and raised `PairingRefused`
+  (`repeat_group_absent`) with three or more features; the guided session's page too. The maps
+  now read the Setup through `paired_inputs`, as the feature figures do.
+
 - **The entry routes' reader and the live and guided routes keep absent apart from empty**
   (ChatGPT review bu, B1-B3, B5). The one reader of a CSV or TSV (`_table_read.read_delimited`)
   now tells a quoted record from a blank line: a quoted `" "` or `""` alone on a line of a
@@ -328,6 +371,7 @@ Targets v0.3.0.
   `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
   report says its fields without observations are unknown (`pd.NA`), never 0 (T5). No
   analysis value of a table read before changes.
+
 - **The randomization tests no longer read a cancelled spread as a perfect separation**
   (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
   values centred once, cancel the within-side spread of a nearly perfect separation: sides

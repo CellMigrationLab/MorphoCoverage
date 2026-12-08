@@ -729,3 +729,90 @@ def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path
     wrong = {**CHECK_SETTINGS, "common": {**CHECK_SETTINGS["common"], "features": "x"}}
     error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=wrong, check=True)
     assert error.subjects == ("common.features",)
+
+
+# --- T8, RE1: check refuses what run would refuse (repeats that cannot be paired) -------------
+
+
+def _without_repeat_group(root: Path) -> Path:
+    """The fiberfeatures-like table whose two tables hold ``biological_repeat`` without
+    ``repeat_group`` (a MorphoFeature run's top-level ``fovs.parquet``, for one)."""
+    table = fiber_table(root)
+    for name in ("features.csv", "fovs.csv"):
+        frame = pd.read_csv(root / name)
+        frame.drop(columns="repeat_group").to_csv(root / name, index=False)
+    return table
+
+
+def test_check_refuses_repeats_that_cannot_be_paired_as_run_does(tmp_path, capsys) -> None:
+    """A control with biological repeats but no repeat_group: check said the tables can be
+    analysed, and run refused late, building the page (repeat_group_absent). Both now refuse
+    before anything is computed or written."""
+    table = _without_repeat_group(tmp_path / "t")
+    found = entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check
+    assert not found.ok
+    (problem,) = found.errors
+    assert "(repeat_group_absent)" in problem.title
+    assert "has no 'repeat_group' column" in problem.fix
+    path = _settings_file(tmp_path, CHECK_SETTINGS)
+    assert main(["check", str(table), "--settings", str(path)]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out)["check"]["ok"] is False
+    assert json.loads(err)["code"] == described.TABLES_REFUSED
+    before = {p.name for p in table.parent.iterdir()}
+    error = _refused(described.TABLES_REFUSED, entry.run_folder, table, settings=TABLE_SETTINGS)
+    assert "repeat_group_absent" in str(error)
+    _nothing_written(table.parent, before)
+
+
+def _without_control(settings: dict) -> dict:
+    common = {key: value for key, value in settings["common"].items() if key != "control"}
+    return {**settings, "common": common}
+
+
+def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(tmp_path) -> None:
+    """condition_id without repeat_group: with no control, check said ok and run crashed
+    ("results from different acquisitions cannot be assembled"), as the analyses read the folder
+    labels and the overview the IDs (decision 60, Spec T13). Now run writes the report. With a
+    control both still refuse (repeat_group_absent, decision 59)."""
+    table = _without_repeat_group(tmp_path / "t")
+    assert "condition_id" in pd.read_csv(table.parent / "fovs.csv").columns
+    assert check_table(table, _without_control(CHECK_SETTINGS)).ok
+    output = entry.run_folder(table, settings=_without_control(TABLE_SETTINGS)).output
+    assert (output / "report.html").is_file()
+    assert "drug_a" in (output / "report_full.txt").read_text(encoding="utf-8")
+    shutil.rmtree(output)
+    found = check_table(table, CHECK_SETTINGS)
+    assert not found.ok and "(repeat_group_absent)" in found.errors[0].title
+    before = {p.name for p in table.parent.iterdir()}
+    error = _refused(described.TABLES_REFUSED, entry.run_folder, table, settings=TABLE_SETTINGS)
+    assert "repeat_group_absent" in str(error)
+    _nothing_written(table.parent, before)
+
+
+def test_check_passes_the_same_table_with_its_repeat_groups(tmp_path) -> None:
+    table = fiber_table(tmp_path / "t")
+    assert entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check.ok
+    assert check_table(table, CHECK_SETTINGS).ok
+
+
+def test_the_page_of_a_report_whose_repeats_cannot_be_paired_is_written(tmp_path) -> None:
+    """In Python, report() on tables without repeat_group compares nothing and says why; its
+    page is written too (with 3 features the maps were normalised to the control, which paired
+    the repeats and raised repeat_group_absent while the page was built). The conditions are
+    named by their condition_id, unpaired too (decision 60)."""
+    from morphocoverage.workflows import Setup, html_report
+
+    objects, fovs = _python_tables(_without_repeat_group(tmp_path / "t"))
+    scan = scan_design(objects, fovs, observation_unit="cell")
+    assert "repeat_group" not in scan.fovs.columns and len(FEATURES) >= 3
+    setup = Setup(
+        readout="nematic_order",
+        features=tuple(FEATURES),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    result = report(scan.objects, scan.fovs, setup)
+    assert "repeat_group_absent" in result.summary(detail="full")
+    html_report(result, scan.objects, scan.fovs, tmp_path / "page")
+    assert (tmp_path / "page" / "report.html").is_file()
