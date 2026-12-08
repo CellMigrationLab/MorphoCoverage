@@ -147,7 +147,10 @@ def check_tables(
     groups into blocks of fields (a well or a plate under another name),
     multi-position files that repeat a ``label_id``, and repeats without a
     control. A table, ``group_cols``, ``fov_col`` or ``control`` that uses the
-    former name ``repeat`` is refused, naming ``biological_repeat``.
+    former name ``repeat`` is refused, naming ``biological_repeat``. With a ``control``, once
+    the tables are otherwise valid, the repeats are paired as every analysis reading the
+    control pairs them (``_repeat_groups.paired_tables``): a refusal (``biological_repeat``
+    without ``repeat_group``: ``repeat_group_absent``) is an error naming its code.
     """
     c = Collector()
     if _not_tables(c, objects, fovs):
@@ -184,15 +187,15 @@ def check_tables(
         else "No feature column."
     )
     if control is not None:
-        readable = not c.has_errors()  # the identity columns hold usable labels
         # Without a FOV table, the fields seen in the observations are all that is known.
         named = _named_by_id(c, objects, fovs, control)
         if named is not None:
             _check_control(c, named, control, fovs is None)
-            if readable:
-                _check_pairing(c, objects, fovs, control)
     if not c.has_errors():
         _check_as_validator(c, objects, fovs, arguments, fov_col)
+    if control is not None and not c.has_errors():
+        # Once the tables are valid: the pairing every analysis reading the control makes.
+        _check_pairing(c, objects, fovs, control)
     return _found(c)
 
 
