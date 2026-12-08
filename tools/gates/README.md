@@ -48,17 +48,20 @@ python tools/gates/gates.py --check-against origin/main --test-report report.xml
   `REF`'s too: a raised limit, a new primitive home, a removed constant, math entry, fast variant, route,
   refusal or wrapper rule, a constant's value changed, a literal scan turned off, a changed route callable or
   a new row callable, a new display call, a notebook excluded or allowed a tag, a changed `[brick]` folder all
-  fail. An `Owner-decision: ...` trailer in
-  a commit of `REF..HEAD` admits them, printed with the decision. A `REF` that is not available fails;
+  fail. An `Owner-decision: ...` trailer in a commit of `REF..HEAD` admits **only the items it names**, each in
+  backticks (see [Owner decisions](#owner-decisions-g2)), printed with the decision. A `REF` that is not
+  available fails;
 - `--test-report XML`: G1, every test the gates rely on (route rows, refusals, fast-variant tests) passed in a
-  JUnit report (`pytest --junitxml=report.xml`); skipped, failed or absent fails;
+  JUnit report (`pytest --junitxml=report.xml`); skipped, xfailed, failed, errored or absent (deselected)
+  fails, and so does a test its suite lists without running it (`pytest --setup-only`: the suite's counts show
+  fewer passes than the tests it lists);
 - `--lower-baseline`: lower entries to the code and drop fixed ones; it never adds or raises an entry. Like
   `--write-baseline`, it exits 1 while a problem that is never baselined (G1, G3, the register) remains;
 - `--rename OLD=NEW` (repeatable): move the entries of `file::function` `OLD` (and its methods) to `NEW` when
   code moves or is renamed; each records `renamed_from`, so `--check-against` compares it with its old entry;
 - `--write-baseline --reason TEXT`: the explicit regeneration of G2 (a brick's first baseline, its audit, or a
   raise the owner decided). Known entries keep their reason; `--check-against` still refuses the new ones
-  unless a commit carries the owner's decision as an `Owner-decision:` trailer;
+  unless a commit carries the owner's decision as an `Owner-decision:` trailer naming them;
 - `--list`: print every finding, baselined or not.
 
 Wiring (G1): `tools/check.py` runs `python tools/gates/gates.py`; CI on every pull request runs it with
@@ -86,7 +89,9 @@ dtype and names) and missing cells and bit-identical values (`0.0` is not `-0.0`
 `1` is not `True` and `None` is not `NaN`). CSV and TSV are read as text, with the run roots and timestamps
 replaced in cells, and their layout (quoting, line endings) is compared too. Records (`.json`, `.jsonl`,
 `.toml`) are compared after masking the volatile keys (default: the run's own timestamps and duration only;
-`time_interval`, `exposure_time` or `track_duration` are compared) and replacing the run roots by `<ROOT>`;
+`time_interval`, `exposure_time` or `track_duration` are compared; an `_at` key only when it names an event of
+the run, `written_at`, `started_at`, `created_at`, `saved_at`, `checked_at`..., so `acquired_at` is compared; a date
+alone is compared, a date with a time of day is masked) and replacing the run roots by `<ROOT>`;
 every other file byte for byte, roots and timestamps replaced. A refusal is compared by its code (the
 exception's `code`, else the first `UPPER_CASE` word of its message or output). `cli_refusal(main, argv)` turns
 a command's non-zero exit, returned or raised, into a refusal with the code it printed. `route_differences` and
@@ -127,6 +132,31 @@ index), `env`, `cwd` (`"{work}"`: run in the temporary folder, for a notebook th
 identical by a SHA-256 test. The brick's `tools/check.py` imports it from `tools/gates/`, and the pin test
 replaces the SHA-256 test.
 
+## Owner decisions (G2)
+
+A change that `--check-against` refuses (a baseline entry new or grown, a register loosening) is admitted by an
+`Owner-decision:` trailer, in any commit of `REF..HEAD`, that names it. A trailer names an item by quoting its
+**subject** in backticks; the rest of the line is the decision (who, when, why). One trailer may name several
+items, and a change may carry several trailers. Each refused line prints the trailer that would admit it.
+
+| Item | Subject | Example |
+|---|---|---|
+| a baseline entry | its key | `` `G6 src/pkg/reader.py::check literal ALPHA` `` |
+| every entry of a baseline the change introduces (a first baseline only; an existing baseline's new or grown entries are named by their keys) | the baseline's path | `` `tools/gates_baseline.json` `` |
+| a raised limit | `[limits] NAME` | `` `[limits] similarity` `` |
+| a constant removed, its scan turned off, its value changed | `[[constants]] removed: NAME`, `[[constants]] literal scan turned off: NAME`, `[[constants]] value: NAME` | `` `[[constants]] literal scan turned off: HIGH` `` |
+| any other register item | the printed line without its values: `TABLE CHANGE: ITEM` | `` `[primitives.homes] pkg.flow: *` ``, `` `[[routes]] removed: cli` ``, `` `[route_callables] cli` `` |
+
+```text
+Register dataset LOW and HIGH with the scan on
+
+Owner-decision: `G6 src/pkg/dataset.py::load literal HIGH` `[[constants]] value: HIGH` decision 26 of 7 December 2026
+```
+
+Subjects are compared after collapsing white space; a subject must fit on the trailer's line. A trailer that
+quotes no subject (the free text that admitted everything before 7 December 2026), or none of the items this change
+raises, admits nothing and is printed as a note.
+
 ## The baseline
 
 ```json
@@ -147,7 +177,7 @@ it with `--lower-baseline`), so the baseline always equals the code.
 | `[brick]` | all | `package` (required); `source`, `notebooks`, `tests`, `exclude` (globs of fixtures not read), `baseline`, `other_baselines` |
 | `[limits]` | G5, G9 | only stricter than ADR 0014: `min_body_statements` (6), `similarity` (0.85), `min_clone_tokens` (50), `max_cell_lines` (15), `max_command_statements` (25); a weaker, non-numeric or non-finite value fails |
 | `[[math]]` | G3, G7 | `name`, `home`, `what`, `edge_rules`, `fast_variants = [{name, home}]` |
-| `[[constants]]` | G3, G6 | `name`, `home`, `value`; `scan_value = false` with `why` stops the literal scan of a common value (a second assignment is still refused) |
+| `[[constants]]` | G3, G6 | `name`, `home`, `value` (of the type the home assigns: `2.0` for `X = 2.0`, `2` for `X = 2`); `scan_value = false` with `why` stops the literal scan of a common value (a second assignment is still refused) |
 | `[primitives]` | G4 | `extra` (the brick's primitives); `[primitives.homes]` module = primitives it may call, `"*"` for all |
 | `[wrappers]` | G8, G9 | `modules`, `layers` (code-rules layers that are wrappers), `commands` (fnmatch over `module.function`), `forbidden_imports`, `display_imports`, `display_calls` |
 | `[route_callables]` | G10 | route name = the function a test calls to run it |
@@ -173,8 +203,11 @@ it with `--lower-baseline`), so the baseline always equals the code.
 - **G6:** a registered constant's name assigned twice in its home or at all outside it; its value as a function
   default, a comparison operand or a keyword argument in a module that does not import **that** constant (by
   name, under any alias or as `module.NAME`; importing another constant of the same value does not count).
-  Assignments include unpacking, `:=` and loop targets; `obj.NAME = ...` and `obj[NAME] = ...` bind nothing. Plot geometry keywords (`figsize`, `width`, `fontsize`...) are not scanned; `alpha`,
-  `size`, `value`, `min` and `max` are.
+  Assignments include unpacking, `:=` and loop targets; `obj.NAME = ...` and `obj[NAME] = ...` bind nothing. A
+  literal matches only a value of its own type (Spec issue #105): `2` never matches `2.0`, so `len(x) < 2` is
+  not a copy of `HIGH = 2.0`, while `len(x) >= 3` is a copy of `MIN_REPEATS = 3`. Plot and widget geometry
+  keywords (`figsize`, `width`, `fontsize`, `step`...) are not scanned; `alpha`, `size`, `value`, `min` and `max`
+  are. Positional arguments are not scanned (ADR 0014 G6 names defaults, comparisons and keywords).
 - **G7:** each fast variant has tests that run `fast_variants.check_fast_variant` (read through the imports;
   a local function of that name is not it) on its registered canonical function and itself, together covering
   random data and constant, missing and tied values. Naming the functions or the cases is not a test of them.
@@ -195,13 +228,38 @@ it with `--lower-baseline`), so the baseline always equals the code.
   types and is left to review.
 - **G9 (register):** every notebook is run or excluded with a `why`; `notebooks.py` runs them.
 - **G10:** each shipped route has its register row and a test that runs it: the test, or a helper or fixture of
-  its file at any depth, **calls** a `[route_callables]` callable or one of the row's own `callables` (or hands
-  it to a call, `cli_refusal(main, argv)`), or, for a notebook, names the notebook's file. A reference is not
+  its file at any depth, **calls** one of **that route's own** callables: its `[route_callables]` entry, its
+  row's `callables` or the target of its `pyproject.toml` script or entry point (or hands it to a call,
+  `cli_refusal(main, argv)`), starts its script in a `subprocess` call with a literal argument list
+  (`["toy", ...]`, `[sys.executable, "-m", "toy.cli", ...]`), or, for a notebook, names the notebook's file.
+  Another route's callable does not count: a Python-only test does not run the CLI or a notebook row (Spec
+  issue 109). A reference is not
   a call (`assert main` runs nothing), and `subprocess.run` does not reach a route called `run`. Each declared
-  refusal is reached on every route that applies it by a test that calls the route's callable **and** names
+  refusal is reached on every route that applies it by a test that runs that route so **and** names
   the code. Every route callable is defined in the package; a test the register names exists. With
   `--test-report`, each passed. G10 checks that the routes are run, not that their outputs are compared (the
-  shared comparison is `equivalence.py`'s; S10 G14 checks that it is used).
+  shared comparison is `equivalence.py`'s; S10 G14 checks that it is used). G14 reads the test, its fixtures and
+  the helpers and nested functions that code calls or hands to a call (a generator only when iterated). It skips
+  what its static reading sees cannot report a failure: code after a `return`, `raise`, `break`, `continue` or
+  `pytest.skip`/`fail`/`xfail`/`exit`; a body under `pytest.raises`/`assertRaises`/`suppress` of an
+  `AssertionError` (directly or through a name); an `except` that catches it without raising again; a `finally`
+  that returns, breaks or continues; a branch a literal condition excludes; a lambda.
+  **G14 limits (left to review):** a neutraliser applied indirectly (`ExitStack.enter_context(raises(...))`, a
+  file-local `@contextmanager` that wraps `raises`); a dead condition that depends on run-time values
+  (`if os.environ.get(...)`); a named result mutated before its assert (`d.clear()`, `d[:] = []`); a rebound
+  helper name (`assert_routes_identical = print`) or a monkeypatched one; a comparison run in another thread
+  (`Thread(target=...)`); a comparison of a route with itself. G14 does not prove the routes had the same input.
+  **G10 limits:** a route callable is matched by its bare name (a file-local `def main` counts as the CLI); a
+  callable the test monkeypatches still counts; a notebook named but not executed counts, and one found by
+  `glob("*.ipynb")` does not; a CLI test that only runs `--help` counts; a command line built outside the
+  `subprocess` call, or run with `shell=True`, is not read; a refusal counts on a route when one test of the
+  refusal runs the route and names the code, even in different places. **G1 limits:** the JUnit report is not
+  bound to a commit (CI must write it in the same job, on the same checkout), and a parametrized test some of
+  whose cases were deselected passes on the cases that ran.
 
 What the gates do not catch is in ADR 0014 S7: two formulas that compute one quantity with different
 primitives. Review still checks new math against the register.
+
+## Proposed documentation gates D1/D2 (not yet active)
+
+[ADR 0016](../../docs/adr/0016-federated-documentation.md) and its [documentation standard](../../docs/documentation-standard.md) propose a common README and standalone entry guide for every software brick. The draft `documentation.py` and `documentation_usage.py` (with `doc_links.py`, shared with `tools/check_doc_links.py`) check the two source Markdown files offline. They are vendored with this folder but inactive in a brick until its register opts in with `[documentation] adopted = true` (ADR 0016 D-E, S10); their findings are never baselined. Shared notebook-cell composition (ADR 0016 D-G) is deferred until after the coordinated release. Run `python tools/gates/documentation.py --audit /path/to/brick` for an audit. Spec self-tests: `python -I -m unittest discover -s tools -p test_documentation.py -v`. This draft is not called by `gates.py`; it does not change G1-G14, CI or baseline rules.
