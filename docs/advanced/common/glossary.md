@@ -8,7 +8,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* At a glance, every answer.
 
-**Assumptions.** What an answer rests on that these data cannot check (cells as independent draws, fields as a random sample of the well). Stated once, after the answer, in grey.
+**Assumptions.** What an answer rests on that these data cannot check (that the cell-level test treats the cells as independent, that the fields are a random sample of the well). Stated once, after the answer, in grey.
 
 *Where:* Every answer.
 
@@ -88,7 +88,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 *Where:* Do the conditions differ?: the test behind 'reproducible across repeats', the result to report.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
-**Pseudo-replication.** The cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not independent biological replicates. A test that counts each observation or field as a replicate leaves out the variance between repeats and between fields, so when repeats or fields differ it finds differences that do not repeat more often than its p says (a higher false-positive rate). The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass), exploratory (the screen only) or not a candidate; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats.
+**Treating cells as replicates.** Each of the cells is a unique individual, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats: a difference measured on them describes the cells imaged, and whether it is reproducible needs biological repeats. A test that counts each observation or field as a replicate leaves out the variance between repeats and between fields, so when repeats or fields differ it finds differences that do not repeat more often than its p says (a higher false-positive rate): its p and q are a check of the data's distribution, not of reproducibility. The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass), exploratory (the screen only) or not a candidate; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats.
 
 *Where:* Do the conditions differ?, the tests behind the reading.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)

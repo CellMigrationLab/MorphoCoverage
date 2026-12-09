@@ -61,7 +61,7 @@ guide is the first run:
   the modes, the project boundary, why fields matter, what the report looks like, the current
   status and the planned development.
 - Developer pages, in `../developer/`: [architecture](../developer/common/architecture.md),
-  [roadmap](../developer/common/roadmap.md), [open work](../developer/common/open_work.md) and the
+  [roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md) (in MorphoFeature), [open work](../developer/common/open_work.md) and the
   records listed at the end of the reading order.
 
 ## Reading order
@@ -98,9 +98,9 @@ guide is the first run:
      and validates each rule (P0-P11), and how the owner runs it;
    - [Project aim](common/project_aim.md) and [scientific contract](common/scientific_contract.md);
    - [Architecture](../developer/common/architecture.md);
-   - [MorphoBricks FOV contract](common/morphobricks_fov_contract.md): what upstream tools
+   - [MorphoBricks FOV contract](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/advanced/contracts/morphobricks-fov-contract.md) (in MorphoFeature): what upstream tools
      need to emit;
-   - [Roadmap](../developer/common/roadmap.md): the phases, milestones and audits, and how the
+   - [Roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md) (in MorphoFeature): the phases, milestones and audits, and how the
      repository stays clean;
    - [Open work](../developer/common/open_work.md), in order.
 

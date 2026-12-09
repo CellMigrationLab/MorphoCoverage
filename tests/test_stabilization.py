@@ -481,7 +481,7 @@ def test_c3_the_object_unit_jcs_rule_states_its_random_object_assumption():
     assert clause in lines["JCS spread, per object, ≤5"]
     assert clause not in lines["JCS spread, per field, ≤5"]
     # Stated once in the short summary, for the object-unit rule only.
-    assert "JCS spread, per object, ≤5 treats objects as independent draws: it assumes" in text
+    assert "JCS spread, per object, ≤5 treats objects as independent: it assumes" in text
     assert "JCS spread, per field, ≤5 treats" not in text
 
 

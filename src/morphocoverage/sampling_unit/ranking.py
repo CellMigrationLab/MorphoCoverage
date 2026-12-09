@@ -11,7 +11,7 @@ condition x repeat, such as ``well``) when each side holds at least two
 (exact when every assignment can be enumerated; a side with a single
 technical repeat is not tested, and the ranking does not gate on it).
 Without such a unit there is no test, since fields of one dish or well are
-not independent draws (with three unrecorded wells a side and no effect, a
+not independent of each other (with three unrecorded wells a side and no effect, a
 null feature was ranked in 95% of datasets), unless ``fields_independent``
 declares them independent: whole fields are then shuffled. The p-values of all
 feature-and-contrast tests are
@@ -166,7 +166,7 @@ class FeatureRanking:
         if self.settings.get("unit"):
             return technical_named(self.settings["unit"])
         if self.settings.get("fields_independent"):
-            return "fields, where the fields are declared independent draws,"
+            return "fields, where the fields are declared independent,"
         return "fields"
 
     def _unit_words(self) -> str:
@@ -289,7 +289,7 @@ class FeatureRanking:
         ):
             cautions.append(
                 assumption(
-                    "Tests over whole fields treat the fields as independent draws, as declared "
+                    "Tests over whole fields treat the fields as independent samples, as declared "
                     "(fields_independent); if they came from a few wells or dishes, those tests "
                     "test the wells, not the condition."
                 )
@@ -353,7 +353,7 @@ def feature_ranking(
     condition by FOV-table value, ``repeat_col`` separates the repeats,
     ``technical_col`` names the FOV-table column of the technical repeats
     (the units whatever ``group_cols`` says; without it a nested group
-    column), ``fields_independent`` declares the fields independent draws
+    column), ``fields_independent`` declares the fields independent
     when no unit exists, ``alpha`` is the Benjamini-Hochberg gate, ``comparisons`` replace
     the control by ``(condition, reference)`` pairs. See the module.
     """

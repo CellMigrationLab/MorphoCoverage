@@ -418,7 +418,7 @@ def test_p3_2_without_a_unit_there_is_no_p_value_unless_fields_are_declared_inde
     row = refused.table.iloc[0]
     assert np.isnan(row["p_value"]) and row["status"] == NOT_INDEPENDENT
     text = " ".join(refused.summary().split())
-    assert "fields of one dish or well are not independent draws" in text
+    assert "fields of one dish or well are not independent of each other" in text
     assert "fields_independent=True" in text
     assert np.isfinite(row["d_fields"])  # the effect sizes are still reported
     declared = condition_contrast(
@@ -427,13 +427,13 @@ def test_p3_2_without_a_unit_there_is_no_p_value_unless_fields_are_declared_inde
     row = declared.table.iloc[0]
     assert row["status"] == "ok" and row["permutation_unit"] == "field"
     assert np.isfinite(row["p_value"])
-    assert "treated as independent draws as declared" in " ".join(declared.summary().split())
-    assert "treated as independent draws as declared" in " ".join(
+    assert "treated as independent samples as declared" in " ".join(declared.summary().split())
+    assert "treated as independent samples as declared" in " ".join(
         declared.summary(detail="full").split()
     )
     ranking = feature_ranking(objects, fovs, features=["x", "y"], control=CONTROL)
     assert ranking.tests["p_value"].isna().all()
-    assert "not independent draws" in " ".join(ranking.summary().split())
+    assert "not independent of each other" in " ".join(ranking.summary().split())
     with pytest.raises(TypeError, match="fields_independent"):
         condition_contrast(objects, fovs, feature="x", control=CONTROL, fields_independent=1)
 

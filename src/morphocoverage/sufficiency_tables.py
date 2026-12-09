@@ -133,7 +133,7 @@ def _final_row(
             "undefined_reason": diagnostics.get("undefined_reason"),
             # A "continue" only because a quantity it reads has too little data says so.
             "insufficient_reason": _insufficient_reason(result),
-            # The object-unit JCB and JCS rules treat objects as independent draws; the
+            # The object-unit JCB and JCS rules treat objects as independent; the
             # sentence says so, since that is what makes a stop after one FOV possible.
             "assumes_spatial_uniformity": bool(
                 diagnostics.get("assumes_spatial_uniformity", False)

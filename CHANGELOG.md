@@ -152,6 +152,32 @@ Targets v0.3.0.
 
 ### Changed
 
+- **Cells are unique individuals, never pseudo-replicates** (owner decision 115). The report,
+  the page, the glossary and the docs now say that a cell-level comparison describes the cells
+  imaged, that reproducibility needs biological repeats, that cell-level p and q values check the
+  data's distribution, and that microscopes sample fields of view (the sampling unit) while the
+  cell or object is the observation. The glossary term "Pseudo-replication" is now "Treating
+  cells as replicates": its anchor in `report.html` moves from `#g-pseudo-replication` to
+  `#g-treating-cells-as-replicates`, and `_statistics_roles.pseudo_replication` and
+  `pseudo_replication_meaning` are renamed `treating_as_replicates` and
+  `treating_as_replicates_meaning`. The report's sentences say "treated as a replicate, which
+  it is not" for the exploratory screen and the tests within a repeat, "independent" for
+  observations and "independent of each other" or "independent samples" for fields, never
+  "independent draws". On unpaired tables the page's tests paragraph says what the screen
+  does: "Normalised: divided by the control's mean over the whole table; the repeats are not
+  paired, so there is no repeat to balance over or to take a control from." (it said
+  "Balanced: as many from each repeat; normalised: divided by each repeat's control mean",
+  which describes the paired screen), and its other versions "Raw: not divided by the
+  control's mean." Owner decision 134: the plan for 1 or 2 repeats says "no difference can be
+  assessed for reproducibility across biological repeats" (it said "can be called
+  significant"), and a figure legend no longer says "0 wells per condition in each repeat"
+  when no technical-repeat column is given (no well is counted, so none is said). The
+  numbers, verdicts and output tables are unchanged.
+- **The FOV contract and the roadmap moved to MorphoFeature** (owner decision 121): every
+  shared MorphoBricks contract lives in MorphoFeature `docs/advanced/contracts/`. The FOV
+  contract is now MorphoFeature `docs/advanced/contracts/morphobricks-fov-contract.md`, and the
+  roadmap `docs/developer/morphobricks-roadmap.md`; `docs/advanced/common/morphobricks_fov_contract.md`
+  and `docs/developer/common/roadmap.md` here are one-line stubs pointing there.
 - **A table without a condition or biological-repeat column reads the level as `single`**
   (owner decision 82; fixes #481). As morphobricks-preprocessing reads a missing folder level
   (one member, `single`, the Spec's `morphobricks_normalization.records.SINGLE`, here
@@ -179,8 +205,8 @@ Targets v0.3.0.
   output, in `check`, `run` and `report`:
   - *The exploratory screen runs, the control kept.* Each condition is compared with the
     control over the whole table (`workflows/_pairing.screen_inputs`): the cell-level
-    randomization test with every observation an independent draw, its chance of p ≤ 0.05
-    without an effect printed beside it, and the unit-level randomization, its units the
+    randomization test with every observation treated as a replicate, which it is not, its
+    chance of p ≤ 0.05 without an effect printed beside it, and the unit-level randomization, its units the
     technical repeats or else the repeat folders, each a unit of its own. These are the
     comparisons the analyses already make on a table without biological repeats
     (`repeat_col=None`); no test was added. The folder label is read as an analysis group
@@ -197,8 +223,8 @@ Targets v0.3.0.
     answer's headline, in the screen's caution, on the page's card and in each figure legend.
     The readings carry the verdict "no repeats paired" (`reading_text.WHOLE_TABLE`) and the
     results record the code in `settings["repeats_unpaired"]`. The words are those of
-    `_statistics_roles`: the screen is "exploratory: every cell counts as a replicate
-    (pseudo-replication) ...", the paired t-test the one that "assesses whether the
+    `_statistics_roles`: the screen is "exploratory: every cell is treated as a replicate,
+    which it is not ...", the paired t-test the one that "assesses whether the
     difference is reproducible across biological repeats". In `feature_discovery.csv`,
     `evidence_note` reads `t test not assessed: <code>` (for example `t test not assessed:
     repeat_group_absent`), never `few_repeats`: the repeats are there, unpaired.
@@ -258,9 +284,11 @@ Targets v0.3.0.
   - The verdict "significant across repeats" is renamed "reproducible across repeats"
     everywhere it is shown (the reading per condition, the discovery, the page's cards, plan
     and next steps, the legends, the glossary entry "Candidate and reproducible across
-    repeats", the docs); "no feature can be called significant" reads "… reproducible". The
+    repeats", the docs); "no feature can be called significant" reads "… reproducible", and
+    the plan's "no difference can be called significant" for 1 or 2 repeats reads "no
+    difference can be assessed for reproducibility across biological repeats". The
     negative verdict "not significant across repeats" is unchanged.
-  - The pseudo-replication sentence says the excess false positives come from the variance
+  - The sentence on treating cells as replicates says the excess false positives come from the variance
     between repeats and between fields that the test leaves out; with fewer than 3 repeats
     the page's screen line takes its role from `_statistics_roles.screen_role`.
   - The paired t-test on the repeat means "assesses whether the difference is reproducible
@@ -273,8 +301,9 @@ Targets v0.3.0.
   - The randomization tests within one repeat are labelled exploratory: "Within each repeat
     (exploratory):", "Ranking within repeats (wells as the unit, exploratory)", and their
     test sentence names the role.
-  - Pseudo-replication is explained once in the report (the discovery's assumption), on the
-    page (the tests paragraph), in the glossary (new entry "Pseudo-replication") and in
+  - Treating cells as replicates is explained once in the report (the discovery's
+    assumption), on the page (the tests paragraph), in the glossary (new entry "Treating cells
+    as replicates") and in
     `docs/advanced/report/conditions.md`.
   - The benchmark-pending note (`workflows._exploratory`, "not yet validated by the
     benchmark") is separate from the screen's role label: the docs (`validation.md`) say the

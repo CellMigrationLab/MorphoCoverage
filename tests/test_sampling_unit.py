@@ -870,4 +870,4 @@ def test_feature_ranking_says_the_fields_are_independent_only_when_declared(inde
     )
     for detail in ("short", "full"):
         text = " ".join(result.summary(detail=detail).split())
-        assert ("declared independent draws" in text) is independent
+        assert ("fields, where the fields are declared independent," in text) is independent

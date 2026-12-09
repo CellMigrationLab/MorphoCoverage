@@ -64,7 +64,7 @@ only on the p-values at or above it). The rerun is seeded from the test's own id
 it does not depend on the order of the tests. The balanced test is rerun with ``B`` new
 labellings, its observed statistic kept (``balanced_draws``, ``refined``).
 
-It treats observations as independent draws. When the difference varies
+It treats observations as independent. When the difference varies
 between repeats by ``s`` observation SDs (the variation between repeats that
 ``repeat_plan`` estimates, ``between_sd``), the variance of the mean difference
 is ``k = 1 + n s^2 / 2`` times what the test assumes (``n`` observations per

@@ -188,11 +188,11 @@ class Setup:
       sample, as explicitly asked (``resolved_effort_strata``).
     - ``acquisition_order_col``, ``stage_cols``: acquisition order and stage
       coordinates, when recorded.
-    - ``fields_independent``: declares that the fields are independent draws of their condition
+    - ``fields_independent``: declares that the fields are independent samples of their condition
       (default ``False``). The condition contrast and the feature ranking shuffle the technical
       repeats (``technical_repeat``), else a group column nested within condition x repeat (a well
       column in ``group_cols``); without either they give no p-value, since fields of one dish or
-      well are not independent draws, unless this is ``True``.
+      well are not independent of each other, unless this is ``True``.
     - ``fov_col``, ``group_cols``, ``observation_unit``: as for ``validate_input_tables``
       (MorphoBricks defaults when ``None``).
     - ``rules``: the stopping rules to assess, calibrate and run live; by
@@ -565,7 +565,7 @@ class Setup:
     def stopping_rules(self) -> tuple[SamplingStrategy, ...]:
         """``rules``, or the mean-precision rule per observation and per FOV at the first
         tolerance; per FOV only for units other than objects (cells, nuclei), since patches
-        or tracks of one image are far from independent draws (owner, 2026-10-02)."""
+        or tracks of one image are far from independent of each other (owner, 2026-10-02)."""
         if self.rules is not None:
             return self.rules
         if not self.mean_target:  # the mean-precision rules read the readout's tolerance

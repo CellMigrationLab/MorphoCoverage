@@ -271,7 +271,7 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
     for text in (short, full, page):
         assert not _stray(text), _stray(text)
     assert "exploratory patch-level screen" in " ".join(short.split())
-    assert "every patch counts as a replicate" in page
+    assert "every patch is treated as a replicate, which it is not" in page
     assert "patch-level d" in page
 
 

@@ -160,6 +160,11 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
         },
     )
     assert _wells(contrast) == "3 wells per condition in each repeat"
+    # No technical-repeat column: no well is counted, so none is said (decision 134, B3e).
+    uncounted = SimpleNamespace(
+        table=table.assign(technical=0, control_technical=0), settings=contrast.settings
+    )
+    assert _wells(uncounted) == ""
     counts = pd.DataFrame(
         {
             "condition": ["drug"] * 3 + ["ctrl"] * 3,

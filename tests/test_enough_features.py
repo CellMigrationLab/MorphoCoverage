@@ -291,7 +291,7 @@ def test_what_every_tab_would_repeat_is_said_once_in_the_help(card):
     # The assumptions of these answers, once, at the end of the card.
     assert words.count("Assumptions") == 1
     assert words.index("Assumptions") > words.index("Within each repeat, does the difference")
-    assert "treats cells as independent draws" in words
+    assert "treats cells as independent: it assumes" in words
 
 
 def test_the_card_has_no_stopping_rules_and_no_code(card):

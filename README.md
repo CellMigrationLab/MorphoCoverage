@@ -112,7 +112,7 @@ format, the setup, the tests behind each answer, and the developer pages.
 - [What happens for what you provide](docs/advanced/common/what_happens.md) and the [glossary](docs/advanced/common/glossary.md)
 - [Optimise](docs/advanced/optimise/optimise.md), [the live session](docs/advanced/live/live_session.md) and
   [benchmarking](docs/advanced/optimise/benchmarking.md)
-- Developer pages: [architecture](docs/developer/common/architecture.md), [roadmap](docs/developer/common/roadmap.md),
+- Developer pages: [architecture](docs/developer/common/architecture.md), [roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md) (in MorphoFeature),
   [open work](docs/developer/common/open_work.md) and [`AGENTS.md`](AGENTS.md)
 
 ## License

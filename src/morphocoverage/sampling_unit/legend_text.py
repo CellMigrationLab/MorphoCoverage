@@ -111,10 +111,12 @@ def _control(contrast: Any) -> Any:
 
 def _wells(contrast: Any) -> str:
     """``3 wells per condition in each repeat``, counted where the control is present; empty
-    with one well per condition and repeat, the usual design."""
+    with one well per condition and repeat, the usual design, and when no well is counted (no
+    technical-repeat column: the count is 0, never said as "0 wells")."""
     table = contrast.table
     paired = table[table["control_observations"] > 0]
     wells = pd.concat([paired["technical"], paired["control_technical"]]).astype(int)
+    wells = wells[wells > 0]
     if not len(wells) or (wells == 1).all():
         return ""
     low, high = int(wells.min()), int(wells.max())

@@ -390,7 +390,7 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
         assumption(
             f"{_unit(contrast).capitalize()}-level test (Cohen's d, randomization over the "
             f"{words}): it assumes the "
-            f"{words} are independent draws, so it asks whether these wells differ, not whether "
+            f"{words} are independent, so it asks whether these wells differ, not whether "
             "the effect repeats, and it responds with one or two repeats. Limitation: when the "
             f"difference varies between repeats it gives p ≤ {ALPHA:g} without an effect in "
             f"about 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each repeat "

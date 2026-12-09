@@ -404,7 +404,7 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         control = f"its own control, {listing(controls, len(controls))}"
     unit = observation_words(contrast.settings)[0]
     held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
+    screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
         "exploratory: it finds candidates, not effects that repeat:"
     )
     head = reading_head(contrast, control, screen, held, word)
