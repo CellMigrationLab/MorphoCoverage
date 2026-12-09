@@ -12,7 +12,9 @@ Setup compares conditions or reads values relative to a control, ``report`` and 
 run what needs no pairing (``unpaired_setup``: the declaration without its control, contrasts,
 normalisation and positive control); the planning workflows refuse (``PairingRefused``), since
 a target they were asked to judge would otherwise be dropped. A Setup that pairs nothing
-reads the repeats as given. Unpaired, the conditions are still named by their
+reads the repeats as given, and the report says the folder names were read as the repeat
+identity when they could not be confirmed (``Paired.unconfirmed``, ChatGPT review cd,
+B1). Unpaired, the conditions are still named by their
 ``condition_id`` (``paired_or_named``), as the overview names them.
 
 Unpaired, the conditions are still compared (owner decision 68 of 8 December 2026, which
@@ -48,6 +50,7 @@ from .._repeat_groups import (
     held_conditions,
     paired_or_named,
     pairing_note,
+    refuse_screen_column,
     refuse_unmatched,
     with_folders,
 )
@@ -82,7 +85,10 @@ UNPAIRED_SECTIONS = ("unit", "profile")
 
 class Paired(NamedTuple):
     """The tables a workflow reads, the Setup it runs, the pairing, why the repeats could not
-    be paired (``None`` when they were, or when nothing needed pairing) and the Setup given."""
+    be paired (``None`` when they were, or when nothing needed pairing), the Setup given, and
+    why they could not be paired when nothing needed pairing (``unconfirmed``): the folder
+    names are then still read as the repeat identity, and the report says so (decision 77.1,
+    ChatGPT review cd, B1)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
@@ -91,6 +97,7 @@ class Paired(NamedTuple):
     pairing: Pairing
     refused: PairingRefused | None
     given: Setup
+    unconfirmed: PairingRefused | None = None
 
 
 def needs_pairing(setup: Setup) -> bool:
@@ -135,7 +142,9 @@ def paired_inputs(
     )
     tables = _rebuilt(feature_tables, names, others)
     if refused is None or not needs_pairing(setup):
-        return Paired(objects, fovs, tables, setup, pairing, None, setup)
+        return Paired(objects, fovs, tables, setup, pairing, None, setup, refused)
+    if setup.compares:  # the screen will read them: its column, refused before it computes
+        refuse_screen_column(objects, fovs)
     # The control the report will not pair is still one of the conditions (by B5).
     refuse_unmatched(
         reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
@@ -366,6 +375,8 @@ def pairing_said(
             (*working, *folders) for working, folders in paired.pairing.folders.items()
         ]
     if paired.refused is None:
+        if paired.unconfirmed is not None:  # nothing compared, the folders still read (77.1)
+            settings["folder_repeats"] = folder_repeats_note(paired.unconfirmed)
         return declared
     settings["folder_repeats"] = folder_repeats_note(paired.refused)
     settings["repeats_unpaired"] = paired.refused.code

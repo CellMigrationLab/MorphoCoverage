@@ -185,7 +185,10 @@ Targets v0.3.0.
     comparisons the analyses already make on a table without biological repeats
     (`repeat_col=None`); no test was added. The folder label is read as an analysis group
     (the column `repeat_folder`, `_wording.UNPAIRED_COLUMN`; a table that already holds a
-    column of that name is refused by name), never as a repeat to pair, so nothing is
+    column of that name is refused by name, with the code `repeat_folder_column_held`, by
+    `check`, the entry's preflight and `report` alike, before anything is computed: ChatGPT
+    review cd, B4; before, `check` accepted it and the report failed midway with a bare
+    `ValueError`), never as a repeat to pair, so nothing is
     joined by a folder label, no test is balanced over repeats, and the normalised version
     divides by the control's mean over the whole table, never by "the control of its own
     repeat".
@@ -219,7 +222,11 @@ Targets v0.3.0.
   - *The folder names read as the repeat identity are said* (decision 77.1): without the
     pairing, the analysis groups, the separation of the conditions within each repeat and
     any centring per repeat still read `biological_repeat`; the report's settings line and
-    the page's overview now say so (`settings["folder_repeats"]`).
+    the page's overview now say so (`settings["folder_repeats"]`). They say it too when no
+    control is declared (ChatGPT review cd, B1): the refusal was dropped when nothing was
+    compared, so a report without a control read the folders as the repeats in silence. It
+    records no `repeats_unpaired` and no section says "not compared": nothing was asked to
+    be compared.
   - *Still refused*, by `check` and `run` alike: a `repeat_group` or `condition_id` that is
     not one label (`*_invalid`, decision 77.3: `report` raises), conditions that cannot be
     named (`condition_id_*`, `condition_id_incomplete` included: without the conditions

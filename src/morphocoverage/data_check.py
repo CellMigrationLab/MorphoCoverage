@@ -50,6 +50,7 @@ from ._repeat_groups import (
     named_by_id,
     paired_or_named,
     refuse_not_labels,
+    refuse_screen_column,
 )
 from ._single_levels import ask_line, assumed_line, missing_levels
 from ._statistics_roles import EXPLORATORY_SCREEN
@@ -297,6 +298,13 @@ def _check_pairing(
         c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
         return
     refused = paired[4]
+    if refused is not None and CONDITION_COLUMN in control:
+        try:  # the screen's column, refused as the run refuses it (cd B4)
+            refuse_screen_column(objects, fovs)
+        except PairingRefused as held:  # fallback: the refusal is a problem of the check
+            said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
+            c.error(said, where, f"{_sentence(held)}.")
+            return
     if refused is not None:  # the run screens the conditions without the paired test (68)
         said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")

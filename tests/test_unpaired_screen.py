@@ -500,3 +500,74 @@ def test_the_figure_legends_count_the_tables_the_comparison_read(tmp_path):
         page = _page_text(html_report(result, objects, fovs, tmp_path))
     assert "n = 128 cells shown, from 2 biological repeat" in page
     assert "in repeats without the control" not in page
+
+
+# --- ChatGPT review cd: the folder names said without a control, the screen's column refused ----
+
+
+def test_a_report_without_a_control_says_the_folder_names_were_read_as_the_repeats(tmp_path):
+    """cd B1 (decision 77.1): with no control the refusal was dropped, so the separation and
+    the analysis groups read the folders as the repeats and the report said nothing of it."""
+    objects, fovs = _unpaired()
+    result = _report(objects, fovs, _setup())
+    assert result.results["separation"] is not None  # still read by folder, as 77.1 allows
+    note = result.settings["folder_repeats"]
+    assert f"could not be paired ({rg.ABSENT})" in note
+    assert "folder names in 'biological_repeat' as the repeat identity" in note
+    assert note in re.sub(r"\s+", " ", result.summary(detail="full"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = _page_text(html_report(result, objects, fovs, tmp_path))
+    assert "folder names in 'biological_repeat' as the repeat identity" in page
+    # Nothing was compared, so no comparison is said to be skipped.
+    assert "repeats_unpaired" not in result.settings
+    assert rg.ABSENT not in result.not_assessed.get("conditions", "")
+    # Paired tables, or tables without a repeat column, say nothing of it.
+    assert "folder_repeats" not in _report(*_design(), _setup()).settings
+    drop = ["biological_repeat"]
+    single = _report(objects.drop(columns=drop), fovs.drop(columns=drop), _setup())
+    assert "folder_repeats" not in single.settings
+
+
+def test_the_screens_column_is_refused_by_the_check_and_before_the_report_computes():
+    """cd B4: ``check`` accepted a table holding ``repeat_folder`` that the screen then
+    refused with a ``ValueError`` in the middle of the report."""
+    objects, fovs = _unpaired()
+    held = {UNPAIRED_COLUMN: "x"}
+    check = _checked(objects.assign(**held), fovs.assign(**held), control=CONTROL)
+    assert not check.ok and [e for e in check.errors if f"({rg.SCREEN_COLUMN})" in e.title]
+    with pytest.raises(rg.PairingRefused) as refused:
+        _report(objects.assign(**held), fovs.assign(**held))
+    assert refused.value.code == rg.SCREEN_COLUMN
+    # In the FOV table alone, too.
+    with pytest.raises(rg.PairingRefused):
+        _report(objects, fovs.assign(**held))
+    # Paired tables, or tables whose conditions are not compared, never read it: they run.
+    paired_objects, paired_fovs = _design()
+    paired = _report(paired_objects.assign(**held), paired_fovs.assign(**held))
+    assert paired.results["contrast"] is not None
+    assert _checked(paired_objects.assign(**held), paired_fovs.assign(**held), control=CONTROL).ok
+    assert _report(objects.assign(**held), fovs.assign(**held), _setup()) is not None
+
+
+@pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
+def test_the_table_entry_refuses_the_screens_column_on_check_and_run_alike(tmp_path, check):
+    """cd B4 on the table entry: ``check`` said the table was fine, ``run`` failed in the
+    report with a bare ``ValueError``; now both refuse it, by code, before computing."""
+    table = fiber_table(tmp_path / "t")
+    for name in ("features.csv", "fovs.csv"):
+        frame = pd.read_csv(tmp_path / "t" / name)
+        frame = frame.drop(columns="repeat_group").assign(**{UNPAIRED_COLUMN: "x"})
+        frame.to_csv(tmp_path / "t" / name, index=False)
+    if check:
+        settings = {
+            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
+            "table": TABLE_SETTINGS["table"],
+        }
+        found = check_table(table, settings)
+        assert not found.ok and [p for p in found.errors if f"({rg.SCREEN_COLUMN})" in p.title]
+        return
+    with pytest.raises(described.DescriptionRefused) as refused:
+        entry.run_folder(table, settings=TABLE_SETTINGS)
+    assert refused.value.code == described.TABLES_REFUSED and rg.SCREEN_COLUMN in str(refused.value)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["t"]  # nothing staged or written
