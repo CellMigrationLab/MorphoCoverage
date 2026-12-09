@@ -414,6 +414,16 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
     assert "compared over the whole table" in page  # the legend's n: no repeat counted
     assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
     assert "its one None" not in page and "in one None" not in page
+    # The screen's versions as the unpaired screen runs them: normalised to the control over
+    # the whole table, never balanced over repeats (discovery.tests: normalised, not balanced).
+    assert not result.results["discovery"].tests["balanced"].any()
+    assert (
+        "Normalised: divided by the control's mean over the whole table; the repeats are not "
+        "paired, so there is no repeat to balance over or to take a control from." in page
+    )
+    assert "Balanced: as many from each repeat" not in page
+    assert "Raw: not divided by the control's mean." in page
+    assert "Raw: not divided by each repeat's control mean." not in page
 
 
 # --- 5. what stays refused ----------------------------------------------------------------------

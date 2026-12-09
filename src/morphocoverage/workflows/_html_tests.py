@@ -40,7 +40,7 @@ from .._statistics_roles import (
     treating_as_replicates,
 )
 from .._style import low_to_high
-from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
+from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -147,7 +147,10 @@ def _cells(result: Any, folder: Path) -> str:
     files = [(write_csv(frame, folder, "tests_cell_level.csv"), "Data (CSV)")]
     body = caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
     column = _chance_column(contrast)
-    return body + _other_versions(by_condition, frame, readout, result.setup.unit_words, column)
+    unpaired = unpaired_code(getattr(result, "settings", None)) is not None
+    return body + _other_versions(
+        by_condition, frame, readout, result.setup.unit_words, column, unpaired=unpaired
+    )
 
 
 def _chances(frame: pd.DataFrame, by_condition: dict, readout: str) -> list[str]:
@@ -268,8 +271,10 @@ def _other_versions(
     readout: str,
     unit: str = "observations",
     chance_column: str = "p ≤ 0.05 with no effect",
+    unpaired: bool = False,
 ) -> str:
-    """The readout's other versions of the screen, its own conditions as the family."""
+    """The readout's other versions of the screen, its own conditions as the family (``unpaired``:
+    the screen of unpaired tables, normalised to the control over the whole table)."""
     shown = set(
         zip(
             frame.loc[frame["feature"] == readout, "condition"],
@@ -308,8 +313,15 @@ def _other_versions(
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
         f"<p>As provided: the {unit} pooled as imaged, so the repeat with most weighs most. "
-        "Raw: not divided by each repeat's control mean. Adjusted over the readout's conditions "
-        "only.</p>" + note + (_table(columns, rows, "rows") if rows else "") + "</details>"
+        + (
+            "Raw: not divided by the control's mean. "
+            if unpaired
+            else "Raw: not divided by each repeat's control mean. "
+        )
+        + "Adjusted over the readout's conditions only.</p>"
+        + note
+        + (_table(columns, rows, "rows") if rows else "")
+        + "</details>"
     )
 
 
@@ -359,6 +371,18 @@ def _beyond(result: Any, folder: Path) -> str:
     return caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
 
 
+def _versions(result: Any) -> str:
+    """The screen's versions in a sentence: balanced and normalised within each repeat, or, for
+    the exploratory screen of unpaired tables (owner decision 68), normalised to the control
+    over the whole table and never balanced, since no repeat is paired."""
+    if unpaired_code(getattr(result, "settings", None)) is not None:
+        return (
+            "Normalised: divided by the control's mean over the whole table; the repeats are "
+            "not paired, so there is no repeat to balance over or to take a control from."
+        )
+    return "Balanced: as many from each repeat; normalised: divided by each repeat's control mean."
+
+
 def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
     unit, one = result.setup.unit_words, result.setup.unit_word
@@ -376,8 +400,7 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
         "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{treating_as_replicates(unit)} Balanced: as many from each repeat; normalised: "
-        f"divided by each repeat's control mean. {EVIDENCE_NOTE}"
+        f"{treating_as_replicates(unit)} {_versions(result)} {EVIDENCE_NOTE}"
     )
     parts = [
         ("Paired t-test on the biological repeat means: reproducibility", paired),
