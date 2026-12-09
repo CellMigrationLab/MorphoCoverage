@@ -137,7 +137,8 @@ and q values only check the distribution of the data. Every answer is explained 
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
 - **`coverage_table_unreadable`**: the file cannot be read: an unknown extension (save an Excel sheet as
-  CSV), Parquet without `pyarrow` (`pip install pyarrow`), or a column the settings name that is not there.
+  CSV), Parquet without `pyarrow` (`pip install pyarrow`), or a column named in `[table.columns]` or
+  `table.select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
 - **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`common.aim`,
   `common.features`) is not given, or a setting is outside its choices; the message names it.

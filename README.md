@@ -17,8 +17,8 @@ feature table (+ FOV table) or MorphoFeature output
   → run_folder(...)                                    <input name>__morphocoverage/: the report
 ```
 
-Every route takes the same steps with the same settings file: Python (`run_folder`, `check_table`), the
-command line (`morphocoverage check`, `morphocoverage run`) and the example notebook.
+Python (`run_folder`, `check_table`) and the command line (`morphocoverage check`, `morphocoverage run`)
+take the same steps with the same settings file. The example notebook sets the same choices in a form.
 
 ## What can you use it for?
 
@@ -81,6 +81,8 @@ It does **not**:
 - depend on CellPatcher, Nyxus, DINO, Torch, or another feature extractor;
 - replace the user's biological inference across independent repeats;
 - control a microscope.
+
+Keep in mind:
 
 - Each cell is a unique individual, not a replicate of the other cells. A difference is shown to be
   reproducible only across biological repeats: the paired test on the repeat means needs 3 repeats or
