@@ -30,7 +30,16 @@ MorphoCoverage has three workflows, one per moment of use:
   how often a stopping rule would have stopped too early, judged on held-back fields.
 - **LIVE**, on the microscope: after each field, continue or stop, using only the fields acquired so far.
 
-Figure: owner to supply (a real-data figure; none is in the repository yet).
+![A MorphoCoverage REPORT figure on JUMP Target2: cell area of DMSO and BI-2536 cells, each biological repeat side by side, with each repeat's median and its 95% interval from resampling fields](docs/images/morphocoverage_report_cells_area.png)
+
+Real data: panel A of the figure the REPORT wrote for its readout, cell area (µm²), on a
+MorphoFeature run over JUMP Target2 (cpg0016-jump, source_4): DMSO (well E08, the control) and
+BI-2536 (well D07), fields f01 and f02 of plates BR00121438, BR00121430 and BR00121427, the
+biological repeats 2021_04_26, 2021_06_07 and 2021_07_26; 12 fields, 916 cells. Each point is
+one cell, an individual, not a replicate. The interval resamples fields, the unit the
+microscope samples, and the comparison of conditions uses the biological repeats' means,
+which are what make a difference reproducible. The report's tables beside it (panels B and C)
+are left out. Cropped by `tools/figures/readme_figure.py`.
 
 ## Supported inputs
 
