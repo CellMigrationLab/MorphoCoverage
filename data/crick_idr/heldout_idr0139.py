@@ -2,7 +2,7 @@
 
 On the development data (12 wells x 28 fields) the well mean of the YAP/TAZ
 ratio was within 5% of held-back fields from 2 fields in every well, and the
-JCB cell-number rule stopped safely at 2 fields (``docs/preliminary_findings.md``,
+JCB cell-number rule stopped safely at 2 fields (``docs/developer/preliminary_findings.md``,
 entries 4 and 5). This script asks the same questions of a dataset those
 conclusions were never tuned on: the 10 wells x 4 fields of idr0139 and the
 paper's fascin ratio, with the registry refusing any claim of tuning on it.

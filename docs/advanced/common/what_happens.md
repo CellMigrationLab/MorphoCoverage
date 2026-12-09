@@ -5,7 +5,7 @@ input switches on, which values each analysis reads, how they are normalised, an
 tests give a verdict. It recaps the rules for each type of feature in one place; the
 details of each analysis are on the page it links to. It describes the code as built
 (`workflows.report` and the modules it calls).
-[The scenarios](../../data/scenarios/README.md) run every path on a small dataset whose
+[The scenarios](../../../data/scenarios/README.md) run every path on a small dataset whose
 answers are known.
 
 ## What you provide
@@ -13,7 +13,7 @@ answers are known.
 **Feature tables.**
 
 - The observation table's own numeric columns that you declare form an implicit
-  explainable table ([data format](data_format.md)).
+  explainable table ([data format](../../common/data_format.md)).
 - Other tables come by name, each tagged: `feature_tables={"fiberfeatures": (fiber,
   "explainable"), "DINOv2": (dino, "non-explainable")}`, given to `report`, `html_report`,
   `scan_design` and `guide`. A bare DataFrame is non-explainable
@@ -72,9 +72,9 @@ between the controls besides every declared column whose name contains "intensit
 feature's tests across repeats; a feature not named keeps the automatic rule, the log ratio
 when every observation is positive, else the difference, which the test description says
 once. A declared ratio on a feature with a value that is not positive is refused
-([setup](setup.md#the-setup); plan v2, owner, 2026-10-06).
+([setup](../../common/setup.md#the-setup); plan v2, owner, 2026-10-06).
 
-**Targets** ([what the acquisition must preserve](setup.md#what-must-the-acquisition-preserve)).
+**Targets** ([what the acquisition must preserve](../../common/setup.md#what-must-the-acquisition-preserve)).
 
 - `tolerances`, default 5% and 2.5%: the readout's mean, always declared with a readout.
 - `fingerprint=(OutcomeCriterion(...), ...)`: on explainable features or on one table's
@@ -227,7 +227,7 @@ values too, and without `normalize` unusual observations read each value relativ
 own control's mean in its repeat (plan v2, owner 2026-10-06); the stopping rules, the
 acquisition anomalies, the other reasons of the fields to check, the Foundation and the
 live session read raw values. The rules are
-in [normalising to the control](setup.md#normalising-to-the-control).
+in [normalising to the control](../../common/setup.md#normalising-to-the-control).
 
 **Batch centring of the non-explainable tables.** A table is never divided. Each column
 is centred per biological repeat on the median of the per-condition medians of the
@@ -284,7 +284,7 @@ without explainable features the combined map has a centred view instead (owner,
 | Clustering in fields | field | groups and states that can reach 0.05: a group whose smallest possible p cannot is left out, "not tested", and a state not found clustered reads "no clustering shown" (owner, 2026-10-06, audit 10) | a state called clustered at q 0.05 or less |
 | Acquisition order | field | Bonferroni over its two tests | a caution beside a stop, never a veto |
 
-Exploratory until their module of [the validation protocol](validation.md) validates them
+Exploratory until their module of [the validation protocol](../../common/validation.md) validates them
 (plan v2, owner, 2026-10-06): population enrichment, beyond the mean, the covariance
 fingerprint, the rare target and novelty. Each section of the report and of the page that
 answers with one of them says so once, in one sentence pointing to that protocol
@@ -306,7 +306,7 @@ and their rules, unusual observations, novelty and the positive control, the lab
 the bimodality line, reagent agreement, the copy and duplicated-feature checks, the
 acquisition anomalies and the acquisition gap. The tests and their assumptions are in
 [Do the conditions differ?](../report/conditions.md). How each test and rule is chosen and
-validated, before any of them changes, is the [validation protocol](validation.md) (owner,
+validated, before any of them changes, is the [validation protocol](../../common/validation.md) (owner,
 2026-10-06).
 
 ## Four worked paths
@@ -369,4 +369,4 @@ given to `report`.
   repeat design, which the report does not support yet" (plan v2, owner, 2026-10-06; before,
   "described, not tested"): two conditions in shared repeats are a legitimate direct
   contrast, which the contrast layer will estimate once validated (module P2 of the
-  [validation protocol](validation.md)); the guided session says the same sentence.
+  [validation protocol](../../common/validation.md)); the guided session says the same sentence.

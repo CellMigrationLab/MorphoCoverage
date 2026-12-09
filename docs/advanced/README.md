@@ -3,7 +3,7 @@
 MorphoCoverage has three workflows, one per moment of use. Each answers one question a
 microscopist asks, and each fixes what information may answer it. Start with the one that
 matches where you are; every workflow starts from the same declaration of the dataset,
-[the setup](common/setup.md).
+[the setup](../common/setup.md).
 
 | Workflow | The microscopist asks | May use | May not use |
 |---|---|---|---|
@@ -41,16 +41,33 @@ In one line each:
   retrospective validation? Is it fast and leakage-free?
 
 A worked example of the workflows, with plots, is the notebook
-[`notebooks/MorphoCoverage_Workflows_Example`](../notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb).
+[`notebooks/MorphoCoverage_Workflows_Example`](../../notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb).
 It runs on the bundled idr0028 dataset or on your own CSV files, locally or on
 Google Colab. It follows the lab's LabConstrictor portability guide: settings
 are ipywidgets (not Colab forms), and Colab-only setup sits behind a Colab check.
 Locally it needs `ipywidgets` and, for the plots, `matplotlib`.
 
+## Where to start
+
+This page is the map of the detailed documentation. The README is the overview, and the entry
+guide is the first run:
+
+- [How to use MorphoCoverage](../usage.md): install MorphoCoverage, report on a feature table in
+  Python and check the result.
+- [Workflow: the entry, its settings and development](workflow.md): the command line, the
+  settings file, a feature output or a feature table from any brick, and a development
+  installation.
+- [How MorphoCoverage works](how-it-works.md): the questions and the functions that answer them,
+  the modes, the project boundary, why fields matter, what the report looks like, the current
+  status and the planned development.
+- Developer pages, in `../developer/`: [architecture](../developer/common/architecture.md),
+  [roadmap](../developer/common/roadmap.md), [open work](../developer/common/open_work.md) and the
+  records listed at the end of the reading order.
+
 ## Reading order
 
-1. [The data format](common/data_format.md): the two tables MorphoCoverage reads.
-2. [The setup](common/setup.md): the dataset declared once, for every workflow.
+1. [The data format](../common/data_format.md): the two tables MorphoCoverage reads.
+2. [The setup](../common/setup.md): the dataset declared once, for every workflow.
 3. REPORT, in `report/`:
    - [Running a report](report/running_a_report.md): the design scan, the guided
      session, `report`, the HTML page;
@@ -77,18 +94,18 @@ Locally it needs `ipywidgets` and, for the plots, `matplotlib`.
    - [What happens for what you provide](common/what_happens.md): which analyses each input
      switches on, the rules per type of feature, normalisation and testing in one place;
    - [Glossary](common/glossary.md), generated from `morphocoverage.glossary`;
-   - [Validation protocol](common/validation.md): the benchmark that chooses
+   - [Validation protocol](../common/validation.md): the benchmark that chooses
      and validates each rule (P0-P11), and how the owner runs it;
    - [Project aim](common/project_aim.md) and [scientific contract](common/scientific_contract.md);
-   - [Architecture](common/architecture.md);
+   - [Architecture](../developer/common/architecture.md);
    - [MorphoBricks FOV contract](common/morphobricks_fov_contract.md): what upstream tools
      need to emit;
-   - [Roadmap](common/roadmap.md): the phases, milestones and audits, and how the
+   - [Roadmap](../developer/common/roadmap.md): the phases, milestones and audits, and how the
      repository stays clean;
-   - [Open work](common/open_work.md), in order.
+   - [Open work](../developer/common/open_work.md), in order.
 
-Records, kept as they were written: [preliminary findings](preliminary_findings.md),
-[audits](audit/README.md) and [proposals](proposals/candidate_estimators_roadmap.md).
+Records, kept as they were written: [preliminary findings](../developer/preliminary_findings.md),
+[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md).
 
 ## Reading the question tables
 

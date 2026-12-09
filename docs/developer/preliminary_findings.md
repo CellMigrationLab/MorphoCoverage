@@ -3,13 +3,13 @@
 These are retrospective observations made while building the framework,
 not publication claims. Entries 1 to 7, 9 and 10 are exploratory analyses,
 not benchmark results. Entry 8 is the result of the locked benchmark
-(`docs/optimise/benchmarking.md`, "The score"), preliminary because it rests on one
+(`docs/advanced/optimise/benchmarking.md`, "The score"), preliminary because it rests on one
 development dataset, one shallow held-out dataset and few independent units.
 Each entry states what was run, what it shows, and what it does not show.
 
 **What the numbers are from.** Every tracked table and number below comes
 from the 2026-09-28 run of `data/crick_idr/run_all.py` after the fourth,
-adversarial audit (`docs/audit/README.md`), with the benchmark under protocol
+adversarial audit (`docs/developer/audit/README.md`), with the benchmark under protocol
 version 5 (`data/crick_idr/benchmark_protocol.py`, locked by digest
 `5ebaa47d` before its run). The tables that run left unchanged (entries 1
 to 3, the treatment comparisons of entry 9, and several tables of entries 4,
@@ -294,7 +294,7 @@ reaches 25%:
 
 **Question.** For a stated tolerance, how often does a random set of `k`
 fields give the same answer as fields that were not used? This is P1 of
-`docs/optimise/optimise.md` (`morphocoverage.retrospective.sampling_reliability`). It is a property
+`docs/advanced/optimise/optimise.md` (`morphocoverage.retrospective.sampling_reliability`). It is a property
 of the acquisition, not of any stopping rule.
 
 **Method** (`data/crick_idr/reliability_idr0028.py`, fixed seed). The data are
@@ -320,7 +320,7 @@ together met the criterion.
 | variance within 10% | 16–31% (22%) | 16–42% (29%) | 12–48% (32%) | 10–50% (30%) |
 
 Each cell gives the range across the 12 wells, with the median in brackets.
-The numbers moved in the third audit's rerun (`docs/audit/README.md`) because
+The numbers moved in the third audit's rerun (`docs/developer/audit/README.md`) because
 each split's reservoir is now seeded with `split_seed`, so the held-back fields
 differ; the fourth audit's rerun left every share unchanged. The curve now
 carries the Monte Carlo standard error of each share (`preserved_mc_se`: the
@@ -369,7 +369,7 @@ counts are within that error.
 mean. A stopping rule decides from the fields seen so far, in the order they
 arrive. When would the rule have stopped, and was it enough at that point,
 judged on fields the rule never saw? This is P6, R2 and P4 of
-`docs/optimise/optimise.md` and `docs/report/questions.md` (`replay_acquisitions`, `stopping_calibration`,
+`docs/advanced/optimise/optimise.md` and `docs/advanced/report/questions.md` (`replay_acquisitions`, `stopping_calibration`,
 `adequacy_points`).
 
 **Method** (`data/crick_idr/stopping_idr0028.py`, fixed seed; 40 s in the third audit's run, not remeasured). The data
@@ -410,7 +410,7 @@ Judged on held-back fields, the mean was first within both tolerances at a
 median of 1 FOV (all 660 replayed acquisitions: 1–6), and lastingly from a
 median of 1 (1–12; 88% by 2 FOVs). The random orders are drawn per well,
 from the replay's seed. Every number moved in the third audit's rerun
-(`docs/audit/README.md`) because each split's reservoir is now seeded with
+(`docs/developer/audit/README.md`) because each split's reservoir is now seeded with
 `split_seed`. In the fourth audit's rerun only the JCB rule on FOVs changed:
 its upper-95 bound now takes Kish's effective number of fields as its degrees
 of freedom and is not yet enough data below 2 effective fields, so it stopped
@@ -462,7 +462,7 @@ of them before.
 ## 6. Protocol, fields to inspect, controls, effort and order on idr0028 (2026-09-24)
 
 **Question.** The other report questions on the same 12 wells (P2, R5, R1,
-P10, P7 and P8 of `docs/report/questions.md` and `docs/optimise/optimise.md`, then the whole report): what field number
+P10, P7 and P8 of `docs/advanced/report/questions.md` and `docs/advanced/optimise/optimise.md`, then the whole report): what field number
 would a protocol need, which fields should be reopened, can these features see
 the declared siYAP phenotype, would more fields or more wells help, and could
 the same positions have been visited in a better order?
@@ -576,7 +576,7 @@ quoted below. idr0028 remains a development dataset.
   widening of the intervals for few units and was not rerun. Resampling only the samples was worse (68%
   for the sample component). A stated difference between allocations
   therefore also needs five or more independent units.
-- **The reading test** (`docs/common/open_work.md`) has not been done by
+- **The reading test** (`docs/developer/common/open_work.md`) has not been done by
   the project owner on this report.
 
 ## 7. Held-out check on idr0139: does "two fields are enough for the mean" transfer? (2026-09-25)
@@ -610,7 +610,7 @@ recorded and 5 random orders.
 | fixed 2 fields | 2 fields | 8%; 83% | 0%; 0% | 58%; 100% | 0%; 0% |
 
 Shares are over the random orders, drawn per well. The third audit
-(`docs/audit/README.md`) reseeded each split's reservoir with `split_seed`,
+(`docs/developer/audit/README.md`) reseeded each split's reservoir with `split_seed`,
 which moved every number here, and the calibration now counts separately the
 stops that not even both stream fields could have fixed: only the rest are
 premature (so a stop at the last stream field is never premature). The
@@ -662,8 +662,8 @@ field and 9 at 2 fields (up to 27 and 30; 10 and 8, up to 18 and 22, before the
 
 **Question.** Do the richer rules, or the JCB and JCS rules per field rather
 than per object, need fewer fields than a fixed count for the same risk of
-stopping too early? This is the benchmark of `docs/optimise/benchmarking.md` (rows R2,
-P5 and P6), scored with `retrospective.frontier` (`docs/optimise/benchmarking.md`,
+stopping too early? This is the benchmark of `docs/advanced/optimise/benchmarking.md` (rows R2,
+P5 and P6), scored with `retrospective.frontier` (`docs/advanced/optimise/benchmarking.md`,
 "The score").
 
 **Method.** `data/crick_idr/benchmark.py` under protocol version 5
@@ -672,7 +672,7 @@ its run; `benchmark_summary.txt` prints `5ebaa47debfc`). Its settings, grids
 and seeds are those of version 1, locked before the first run; the protocol
 file records what each version changed. Version 3 (second audit) drew
 permuted orders per well and fed the rules each prefix in acquisition order;
-version 4 (third audit, `docs/audit/README.md`) seeds each split's reservoir
+version 4 (third audit, `docs/developer/audit/README.md`) seeds each split's reservoir
 with `split_seed`, counts a subset with too few objects for its metric as not
 preserved, gives the JCB rule insufficient data for a feature with no spread
 so far, and withholds a frontier interval when fewer than 90% of its
@@ -802,7 +802,7 @@ version 4 run gave at 10% risk are therefore not repeated.
 
 ## 9. Objects or fields, each paper's own procedure (2026-09-25)
 
-**Question** (the Foundation and P5: `docs/report/questions.md`, `docs/optimise/optimise.md`). Entry 1 compared errors.
+**Question** (the Foundation and P5: `docs/advanced/report/questions.md`, `docs/advanced/optimise/optimise.md`). Entry 1 compared errors.
 This entry runs each reference paper's own procedure twice: once with objects
 (here nuclei with their cytoplasm) drawn at random from the well, as the
 paper does, and once with the same number of objects obtained by imaging
@@ -906,7 +906,7 @@ from 14.4 to 13.9.
 (`data/crick_idr/jcs_effect_fovs.py`). The same effect-size analysis as JCS
 Fig. 3G–I and S3G–I (their Eqn 2, their wells from the companion notebooks,
 1000 samples per size) was run both ways. It compares wells, so it stays a
-benchmark script (`docs/common/open_work.md`). Its tables
+benchmark script (`docs/developer/common/open_work.md`). Its tables
 (`results/jcs_effect_fovs*.csv`) were unchanged by the fourth audit's
 rerun. Share of samples that rank
 two treatments as the full wells do:
@@ -978,7 +978,7 @@ type, since their nuclei (up to 10,134 per well) have a much lower ratio.
 
 ## 10. Unusual objects as a rare-state readout: are they clustered by field? (2026-09-25)
 
-**Question** (R4 of `docs/report/questions.md`). An object-count argument about rare
+**Question** (R4 of `docs/advanced/report/questions.md`). An object-count argument about rare
 states assumes random objects: a state carried by a share `p` of objects is
 missed in `n` objects with probability `(1 - p)^n`. A microscope acquires
 fields, and what decides whether a state is seen is the share of fields that

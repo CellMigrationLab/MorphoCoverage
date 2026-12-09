@@ -373,7 +373,7 @@ These labels mean "not yet validated by the benchmark" (`workflows._exploratory`
 module's pull request removes them once it validates its analysis (BENCH-3). They are not the
 role label of the multilevel tests: the cell-level screen and the randomization tests within
 one repeat are exploratory **by design**, because they count cells or fields as replicates
-(pseudo-replication; [conditions.md](../report/conditions.md#the-three-answers)). That role
+(pseudo-replication; [conditions.md](../advanced/report/conditions.md#the-three-answers)). That role
 label (`_statistics_roles.EXPLORATORY_SCREEN`) is permanent: no benchmark result removes it,
 and BENCH-3's "update the exploratory labels" never applies to it.
 

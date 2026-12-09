@@ -15,7 +15,7 @@ the balance check and the normalisation), and their words in `repeats_text`
 and `cells_text`. The evidence for every number below is the simulation
 `data/simulations/test_choice.py` (results in
 `data/simulations/results/test_choice.csv`, summary in
-`docs/preliminary_findings.md`, entry 11). The runs on the lab datasets are in
+`docs/developer/preliminary_findings.md`, entry 11). The runs on the lab datasets are in
 `data/lab/FINDINGS.md`.
 
 ## Normalised values
@@ -189,7 +189,7 @@ replicates. A test that counts each cell or field as a replicate leaves out the 
 between repeats and between fields, so when they differ it finds differences that do not
 repeat more often than its p says. This is why the screen is exploratory, whatever a benchmark
 later finds (the label is the test's role, not a pending validation; see
-[validation.md](../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
+[validation.md](../../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
 also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
 so its tests account for the field (FOV): a test within a repeat shuffles whole wells or
 whole fields, never single cells, and the cell-level screen is read beside the field-level
@@ -445,7 +445,7 @@ for one to pass.
 ## Beyond the mean, and a labelled share
 
 Beyond the mean is exploratory (plan v2, owner, 2026-10-06): not yet validated by the
-benchmark of [the validation protocol](../common/validation.md); the report and the page say
+benchmark of [the validation protocol](../../common/validation.md); the report and the page say
 so once where it answers.
 
 The report compares a rare label's share between the
@@ -505,7 +505,7 @@ for each condition against its own control, does its centre in the table move aw
 control's, the same way in every biological repeat? It runs for every other feature table
 of every report, beside the per-feature tests, and is the only test of this question in a
 report without explainable features ([embedding-only
-reports](../common/setup.md#embedding-only-reports-no-explainable-features)). The comparisons
+reports](../../common/setup.md#embedding-only-reports-no-explainable-features)). The comparisons
 are the main rows of the contrast table (each condition against its own control, a control
 against its parent); its rows across experiments are tested feature by feature only, as a
 difference of log ratios has no meaning in an embedding, and the report says so once.
@@ -678,7 +678,7 @@ the ranked features' cautions ("Rests on 3 near-identical repeats: tortuosity fo
 0.0018, median 0.18)") and in the headline, whose marker is ⚠️ when every verdict rests on
 such repeats (`feature_discovery.csv`: `repeat_sd`, `family_sd`, `near_identical`). The test
 itself is unchanged; a moderated paired t borrowing the family's variance (limma-style
-empirical Bayes) is a candidate of module P1 of the [validation protocol](../common/validation.md).
+empirical Bayes) is a candidate of module P1 of the [validation protocol](../../common/validation.md).
 The readout alone, with no other feature, has no family of features and is not checked.
 
 With a `target` column, the report also says whether the independent reagents of one

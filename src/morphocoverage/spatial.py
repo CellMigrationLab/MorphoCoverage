@@ -1,6 +1,6 @@
 """Spatial diagnostics: how similar are FOVs as a function of stage distance?
 
-Described in ``docs/common/architecture.md``. The FOV is the
+Described in ``docs/developer/common/architecture.md``. The FOV is the
 acquisition unit, not automatically an independent one. The empirical
 semivariogram
 

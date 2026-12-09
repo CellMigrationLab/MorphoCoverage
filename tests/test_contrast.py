@@ -663,7 +663,7 @@ def screen():
 def test_the_report_says_once_that_the_false_discovery_rate_is_within_each_family(screen):
     joined = " ".join(screen.summary().split())
     assert joined.count(WITHIN_FAMILY) == 1
-    docs = (DOCS / "common" / "what_happens.md").read_text()
+    docs = (DOCS / "advanced" / "common" / "what_happens.md").read_text()
     assert "controls the false discovery rate within each family" in " ".join(docs.split())
 
 

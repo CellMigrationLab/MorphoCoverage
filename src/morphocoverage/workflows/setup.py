@@ -5,9 +5,9 @@ Every scientific choice the workflows make is a field here or an explicit argume
 workflow, visible and recorded; the workflows add the computational settings (draws, splits,
 orders, resamples) and provisional presets (``minimum_detection`` here, ``optimise``'s
 ``protocol_threshold``, ``benchmark``'s ``alphas``), which the declaration and the summaries
-print, and run the package's analyses in the order of ``docs/report/questions.md``. A field left
-at ``None`` switches off the analyses that need it, and the report then says "Not assessed" with
-what it would need.
+print, and run the package's analyses in the order of ``docs/advanced/report/questions.md``. A field
+left at ``None`` switches off the analyses that need it, and the report then says "Not assessed"
+with what it would need.
 
 The declaration also says what the acquisition must preserve (the front door of
 ``docs/common/setup.md``): a population summary (the mean of ``readout`` within ``tolerances``),

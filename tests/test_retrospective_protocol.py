@@ -1,4 +1,5 @@
-"""Tests for protocol-level reliability across samples (P2 of docs/optimise/optimise.md)."""
+"""Tests for protocol-level reliability across samples (P2 of
+docs/advanced/optimise/optimise.md)."""
 
 from __future__ import annotations
 

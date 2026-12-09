@@ -21,7 +21,7 @@ observation table and the FOV table of every acquired position:
    (``unseen_state_max_frequency``), with the extra FOVs needed to rule out
    states above ``novelty_target``. A small chance for the next FOV is not
    evidence that no rare state remains: in the idr0028 frequency control
-   (``docs/preliminary_findings.md``, entry 3) stopping at a 25% bound (after
+   (``docs/developer/preliminary_findings.md``, entry 3) stopping at a 25% bound (after
    a median of 11 FOVs, up to 23) missed a state in 5% of FOVs in almost half
    the acquisitions that had it. ``new_observations`` lists the
    observations counted as new so they can be inspected in the images, and
@@ -60,7 +60,7 @@ Reading it:
   amount of effort says nothing about what the data show.
 - This is self-assessment of one dataset. It says what each criterion
   concludes, not that the criterion is right; that needs held-out deep data
-  (``docs/optimise/benchmarking.md``). The calibration check is the part that tests a
+  (``docs/advanced/optimise/benchmarking.md``). The calibration check is the part that tests a
   prediction against this dataset itself.
 """
 

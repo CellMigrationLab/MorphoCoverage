@@ -289,7 +289,7 @@ def test_inconsistent_questions_are_refused(kwargs):
 def test_the_report_states_what_the_fovs_rule_out():
     # Rule of three: a state absent from all k FOVs is in at most
     # 1 - 0.05 ** (1 / k) of FOVs at 95%, whatever else was new (entry 3 of
-    # docs/preliminary_findings.md shows why this must be said explicitly).
+    # docs/developer/preliminary_findings.md shows why this must be said explicitly).
     report = _novelty_report(novelty_target=0.2)
     row = report.next_fov.iloc[0]
     assert row["unseen_state_max_frequency"] == pytest.approx(1 - 0.05 ** (1 / 13))

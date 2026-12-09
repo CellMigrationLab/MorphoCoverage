@@ -12,7 +12,7 @@ last section (``_html_plan``, which reuses ``fov_counts``, ``_optimise_code`` an
 - ``fields_next``: run the report again without the fields found to be artefacts.
 
 The code reads ``result`` (the ``Report``), ``objects`` and ``fovs``, as named in the
-Python examples of ``docs/report/running_a_report.md``.
+Python examples of ``docs/advanced/report/running_a_report.md``.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from ._population_context import RARE_SHARE, by_evidence, mostly_words
 from ._population_spaces import described, found_words
 from ._populations import labelled_populations, rule_words, tested_populations
 
-# The reservoir optimise holds back to judge each stop, as in docs/report/questions.md (one
+# The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
 RESERVOIR = HELD_BACK
 # The fields named to open for a group.
