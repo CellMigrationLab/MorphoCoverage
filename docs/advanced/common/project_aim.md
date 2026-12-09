@@ -29,7 +29,7 @@ The phrase "how many cells are enough?" can refer to several distinct experiment
 
 #### Biological replication
 
-Work such as SuperPlots emphasizes that individual cells from one experimental sample are generally not independent biological replicates. The number of biological replicates determines the experimental population to which inferential claims can be generalized.
+Work such as SuperPlots emphasizes that individual cells from one experimental sample are not biological replicates: each cell is a unique individual, and reproducibility needs biological repeats. The number of biological replicates determines the experimental population to which inferential claims can be generalized.
 
 This addresses:
 

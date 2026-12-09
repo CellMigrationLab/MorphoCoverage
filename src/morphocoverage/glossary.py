@@ -88,8 +88,9 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Reading the report",
         "Assumptions",
-        "What an answer rests on that these data cannot check (cells as independent observations, "
-        "fields as a random sample of the well). Stated once, after the answer, in grey.",
+        "What an answer rests on that these data cannot check (that a cell-level test treats "
+        "the cells as independent, that the fields are a random sample of the well). Stated "
+        "once, after the answer, in grey.",
         "Every answer",
     ),
     Term(

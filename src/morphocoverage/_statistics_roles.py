@@ -55,10 +55,11 @@ def treating_as_replicates_meaning(units: str = "cells") -> str:
     """What treating the observations as replicates means, in plain words (``units``: the
     observations' plural word; the glossary's meaning)."""
     return (
-        f"The {units} of one field, and the fields of one well or repeat, share that repeat's "
-        "culture, staining and imaging, so they are not biological repeats: a difference "
-        f"between them describes the {units} imaged, and whether it is reproducible needs "
-        "biological repeats. A test that counts each observation or field as a replicate "
+        f"Each of the {units} is a unique individual, but the {units} of one field, and the "
+        "fields of one well or repeat, share that repeat's culture, staining and imaging, so "
+        f"they are not biological repeats: a difference measured on them describes the {units} "
+        "imaged, and whether it is reproducible needs biological repeats. A test that counts "
+        "each observation or field as a replicate "
         "leaves out the variance between repeats and between fields, so when repeats or fields "
         "differ it finds differences that do not repeat more often than its p says (a higher "
         "false-positive rate): its p and q are a check of the data's distribution, not of "
@@ -79,14 +80,14 @@ REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across b
 def screen_role(unit: str) -> str:
     """The cell-level screen's role (``unit``: the word for one observation)."""
     return (
-        f"{EXPLORATORY_SCREEN}: every {unit} counts as a replicate, so "
+        f"{EXPLORATORY_SCREEN}: every {unit} is treated as a replicate, which it is not, so "
         "it runs with few biological repeats but gives more false positives"
     )
 
 
 WITHIN_REPEAT_ROLE = (
-    f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are not "
-    "biological repeats"
+    f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are treated "
+    "as replicates, which they are not: they are not biological repeats"
 )
 
 # The head of the tests within one repeat in the report (over wells, technical repeats or

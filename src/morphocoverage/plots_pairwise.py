@@ -80,7 +80,8 @@ UNRESOLVED_MARK = "?"
 # What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = (
     f"{EXPLORATORY_SCREEN.capitalize()}: good for finding candidates, but prone to false "
-    "positives when the repeats differ: every observation counts as a replicate."
+    "positives when the repeats differ: every observation is treated as a replicate, which it "
+    "is not."
 )
 PAIRED_READING = (
     f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "

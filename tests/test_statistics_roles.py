@@ -74,7 +74,7 @@ def test_the_role_label_is_not_the_benchmark_note():
     """The screen is exploratory by design: its label is not the benchmark-pending note, which
     a benchmark removes, and the benchmark's list never holds the screen."""
     assert roles.NOT_YET_BENCHMARKED not in roles.screen_role("cell")
-    assert "every cell counts as a replicate, so" in roles.screen_role("cell")
+    assert "every cell is treated as a replicate, which it is not, so" in roles.screen_role("cell")
     assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
     assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
     assert "decides" not in PANEL_TITLES["C"] + PAIRED_READING

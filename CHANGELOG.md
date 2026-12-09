@@ -152,6 +152,23 @@ Targets v0.3.0.
 
 ### Changed
 
+- **Cells are unique individuals, never pseudo-replicates** (owner decision 115). The report,
+  the page, the glossary and the docs now say that a cell-level comparison describes the cells
+  imaged, that reproducibility needs biological repeats, that cell-level p and q values check the
+  data's distribution, and that microscopes sample fields of view (the sampling unit) while the
+  cell or object is the observation. The glossary term "Pseudo-replication" is now "Treating
+  cells as replicates": its anchor in `report.html` moves from `#g-pseudo-replication` to
+  `#g-treating-cells-as-replicates`, and `_statistics_roles.pseudo_replication` and
+  `pseudo_replication_meaning` are renamed `treating_as_replicates` and
+  `treating_as_replicates_meaning`. The report's sentences say "treated as a replicate, which
+  it is not" for the exploratory screen and the tests within a repeat, "independent" for
+  observations and "independent of each other" or "independent samples" for fields, never
+  "independent draws". The numbers, verdicts and output tables are unchanged.
+- **The FOV contract and the roadmap moved to MorphoFeature** (owner decision 121): every
+  shared MorphoBricks contract lives in MorphoFeature `docs/advanced/contracts/`. The FOV
+  contract is now MorphoFeature `docs/advanced/contracts/morphobricks-fov-contract.md`, and the
+  roadmap `docs/developer/morphobricks-roadmap.md`; `docs/advanced/common/morphobricks_fov_contract.md`
+  and `docs/developer/common/roadmap.md` here are one-line stubs pointing there.
 - **A table without a condition or biological-repeat column reads the level as `single`**
   (owner decision 82; fixes #481). As morphobricks-preprocessing reads a missing folder level
   (one member, `single`, the Spec's `morphobricks_normalization.records.SINGLE`, here

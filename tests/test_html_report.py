@@ -38,7 +38,7 @@ def test_text_becomes_paragraphs_status_lines_and_tables():
         "    other      0.20           more than 30",
         "  ✅ Data checks: no warning.",
         "  - siCCT8#5 — lower in 3 of 3",
-        "  Assumptions: Cells are independent observations.",
+        "  Assumptions: A cell-level test treats the cells as independent.",
     ]
     page = text_html("\n".join(lines))
     # A wrapped sentence is joined again.
@@ -47,7 +47,7 @@ def test_text_becomes_paragraphs_status_lines_and_tables():
     assert '<td class="num">-0.57</td>' in page
     assert 'aria-label="Answered">✅</span> Data checks: no warning.' in page
     assert '<p class="item">siCCT8#5 — lower in 3 of 3</p>' in page
-    assert "<strong>Assumptions</strong> Cells are independent observations." in page
+    assert "<strong>Assumptions</strong> A cell-level test treats the cells as independent." in page
 
 
 def test_text_is_escaped_and_ragged_tables_stay_preformatted():

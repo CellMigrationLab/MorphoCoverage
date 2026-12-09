@@ -404,7 +404,7 @@ changed after this commit is a deviation.
 
 The owner runs it on Google Colab with
 [`benchmark_colab.ipynb`](../../data/simulations/decisions/benchmark_colab.ipynb): get the
-code (the repository is private: a token in Colab's secrets, or an uploaded zip), mount
+code (a token in Colab's secrets, or an uploaded zip), mount
 Google Drive and choose the output folder, choose the modules (P0 and P1-P5) and the size
 (smoke, pilot or full), run (a progress line after each chunk, with the time left), then
 summarise and zip the results. Each module script also runs from a terminal:
