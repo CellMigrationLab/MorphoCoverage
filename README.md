@@ -30,7 +30,9 @@ MorphoCoverage has three workflows, one per moment of use:
   how often a stopping rule would have stopped too early, judged on held-back fields.
 - **LIVE**, on the microscope: after each field, continue or stop, using only the fields acquired so far.
 
-Figure: owner to supply (a real-data figure; none is in the repository yet).
+![Input, MorphoFeature's export, any feature table or a LIVE folder, read as FOVs (one square each, one dot per cell) in three biological repeats; the modes REPORT, OPTIMISE and LIVE, and the questions REPORT answers with this run's markers; and the output, report.html and its readout figure by biological repeat](docs/images/morphocoverage_report_cells_area.png)
+
+*JUMP Target2 (cpg0016-jump), DMSO E08 and BI-2536 D07, fields f01-f02 of plates BR00121438, BR00121430 and BR00121427 (12 FOVs, 916 cells); the FOV is the sampling unit and each cell its own individual; made by `tools/figures/readme_figure.py`.*
 
 ## Supported inputs
 
