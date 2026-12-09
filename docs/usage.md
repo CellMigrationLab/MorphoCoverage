@@ -20,17 +20,13 @@ repeat means needs 3 repeats or more.
 
 ## Installation
 
-Install the latest release, v0.2.0, into a new virtual environment:
+Upcoming release: v0.3.0 is not tagged yet.
+
+Install the latest release, v0.3.0, into a new virtual environment:
 
 ```bash
-python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.2.0"
+python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.3.0"
 ```
-
-The first analysis below needs the development version until the next release: v0.2.0 reads only a
-feature output (MorphoFeature's run folder) and has no `check_table`; reading a feature table came after
-it. Until then, install the development version from a clone instead of v0.2.0
-([development installation](advanced/workflow.md#development)). The rest of this guide also describes the
-development version.
 
 ## Prepare your inputs
 
@@ -132,8 +128,8 @@ and q values only check the distribution of the data. Every answer is explained 
 
 ## If something does not work
 
-- **`ImportError: cannot import name 'check_table'`**: v0.2.0 is installed; install the development version
-  ([development installation](advanced/workflow.md#development)).
+- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.3.0
+  ([Installation](#installation)).
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
 - **`coverage_table_unreadable`**: the file cannot be read: an unknown extension (save an Excel sheet as

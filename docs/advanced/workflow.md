@@ -65,7 +65,7 @@ From Python, `morphocoverage.check_table("features.csv", "settings.toml")` retur
 
 ## Development
 
-Python 3.11+ is required. Runtime dependencies (unchanged in 0.2.0; no MorphoBricks package): `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
+Python 3.11+ is required. Runtime dependencies (unchanged in 0.3.0; no MorphoBricks package): `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
 
 ```bash
 git clone https://github.com/CellMigrationLab/MorphoCoverage.git
