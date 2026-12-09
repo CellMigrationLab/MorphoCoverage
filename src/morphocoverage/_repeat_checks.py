@@ -37,6 +37,9 @@ NO_SOURCE = "repeat_group_without_biological_repeat"
 INVALID = "repeat_group_invalid"
 INCOMPLETE = "repeat_group_incomplete"
 FOLDER_PAIRING = "repeat_col_pairs_by_folder_label"
+# A table holding the column the exploratory screen keeps the repeat folders under (ChatGPT
+# review cd, B4): refused before anything is computed, by the check and the run alike.
+SCREEN_COLUMN = "repeat_folder_column_held"
 _BY_GROUP = (
     f"repeats are paired by their confirmed repeat group ({REPEAT_GROUP_COLUMN!r}), never by "
     f"the folder label in {REPEAT_COLUMN!r}"
