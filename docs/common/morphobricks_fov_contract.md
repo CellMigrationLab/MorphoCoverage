@@ -77,7 +77,7 @@ Already compatible:
 - `position_id` is a real `PatchRegion` field and column, set per image from `image_metadata` (`_stamp_image_metadata`, `pipeline.py`), and the `t`/`z0`/`z1`/`c` of each plane are columns beside it. Planes of one position share it when the caller gives them the same value; nothing derives it from the files.
 - `label_id` exists.
 
-All four changes this contract once asked of CellPatcher are done (re-verified 2026-11-07 against local CellPatcher `031bba9`, not fetched; the contract of record is CellPatcher's [configuration reference](https://github.com/CellMigrationLab/CellPatcher/blob/main/docs/configuration_reference.md), which this page does not restate):
+All four changes this contract once asked of CellPatcher are done (re-verified 2026-11-07 against local CellPatcher `031bba9`, not fetched; the contract of record is CellPatcher's [configuration reference](https://github.com/CellMigrationLab/CellPatcher/blob/main/docs/advanced/configuration_reference.md), which this page does not restate):
 
 1. **Per-image table:** `images.csv` is written beside every `patches.csv`, one row per image considered including images without patches (`IMAGE_TABLE_FILENAME`, `export.py`).
 2. **`image_id` is not an FOV identifier:** the reference calls it the image's place in the run, "not an identity across runs"; the stable identifier is `position_id` or `image_file`.
