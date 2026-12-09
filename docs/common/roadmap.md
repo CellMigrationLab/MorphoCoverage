@@ -65,7 +65,7 @@ offline batch extraction with classical providers **and** DINO embeddings, so IN
 consuming those embeddings offline, moves from V1.5 into V1. LIVE stays in V2 (DEC-20),
 as does MorphoFeature's LIVE ingestion. VIEW-1 to VIEW-3 stay in V1.5. The decisions are
 recorded in MorphoFeature's
-[M0 decision ledger](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/decisions/m0-decision-ledger.md)
+[M0 decision ledger](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/decisions/m0-decision-ledger.md)
 (D04, D18, D20).
 
 **Viewer direction (owner discussion, 2026-10-24):** MorphoBricks is the intended
