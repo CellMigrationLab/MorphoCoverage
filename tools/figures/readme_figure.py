@@ -2,19 +2,22 @@
 
 Output: docs/images/morphocoverage_report_cells_area.png.
 
-Input -> what the REPORT asks -> what you get, from one real run; nothing is invented. The run:
-the JUMP Target2 subset (cpg0016-jump, source_4), DMSO (well E08, the control) and BI-2536 (well
-D07), fields f01 and f02 of plates BR00121438, BR00121430 and BR00121427 (biological repeats
-2021_04_26, 2021_06_07 and 2021_07_26), 12 fields and 916 cells, measured by MorphoFeature and
-reported by MorphoCoverage's run_folder on MorphoFeature's output (the end-to-end check of
-8-9 Dec 2026, MorphoCoverage 0.3.0 candidate d9e596c, aim population, readout Cells__area).
+Input (MorphoFeature's export, any feature table, or a LIVE folder; the design it reads: FOVs,
+conditions, biological repeats) -> the modes (REPORT, OPTIMISE, LIVE) and the questions the
+REPORT answers, with this run's markers -> output (report.html and its readout figure). Labels
+only; the README caption carries the rest. Nothing is invented. The run: the JUMP Target2
+subset (cpg0016-jump, source_4), DMSO (well E08, the control) and BI-2536 (well D07), fields
+f01 and f02 of plates BR00121438, BR00121430 and BR00121427 (biological repeats 2021_04_26,
+2021_06_07 and 2021_07_26), 12 fields and 916 cells, measured by MorphoFeature and reported by
+MorphoCoverage's run_folder on MorphoFeature's output (the end-to-end check of 8-9 Dec 2026,
+MorphoCoverage 0.3.0 candidate d9e596c, aim population, readout Cells__area).
 
-- Input: rows of the output's coverage tables (coverage/Cells/fovs.parquet and
-  tables/morphoobjects.parquet), as the report read them.
-- What it asks: the questions and the markers of the report's "At a glance", parsed from its
-  report.html.
-- What you get: a screenshot of report.html (headless Google Chrome), panel A of the report's
-  figures/Cells__area.png at its own pixels, and the "Did I image enough?" answer as written.
+- Input: the design drawn from the output's coverage/Cells/fovs.parquet and objects table (one
+  square per FOV, one dot per cell, grouped by biological repeat).
+- Questions: the report's "At a glance" rows and markers, parsed from its report.html, shown
+  under short names (SHORT below).
+- Output: a screenshot of report.html (headless Google Chrome) and panel A of the report's
+  figures/Cells__area.png at its own pixels.
 
 The figure shows no channel name (the run's description declared its channels in the wrong
 order; Cells__area needs none).
@@ -32,7 +35,6 @@ import html
 import re
 import subprocess
 import tempfile
-import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -41,11 +43,23 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 from PIL import Image
 
 PANEL_A = (0, 0, 975, 700)  # panel A of the report's 975 x 2244 figures/Cells__area.png
 CHIP_COLOURS = {"ok": "#2e7d32", "caution": "#b26a00", "na": "#6b6b6b", "bad": "#c62828"}
-STAGE = ("#1b6ca8", "#3a9d5d", "#b5520b")
+SHORT = {  # the report's question -> the short name shown
+    "The data": "Data clean?",
+    "Fields to check (quality control)": "Fields to check?",
+    "Are there populations or groups of cells?": "Groups of cells?",
+    "Do the conditions differ?": "Conditions differ?",
+    "Did I image enough?": "Imaged enough?",
+    "What limits the sampling?": "Sampling limit?",
+    "Why count fields, and not only cells?": "Why count fields?",
+    "Can these features detect what I care about?": "Features sensitive?",
+}
+WIDTH, HEIGHT = 16, 5.4
 OUT = Path("docs/images/morphocoverage_report_cells_area.png")
 
 
@@ -79,137 +93,214 @@ def screenshot(report: Path, chrome: str) -> Image.Image:
         return Image.open(target).convert("RGB")
 
 
-def stage_title(fig: plt.Figure, x: float, number: int, text: str) -> None:
-    """Write a numbered stage title in the stage colour."""
-    fig.text(
-        x,
-        0.955,
-        f"{number}  {text}",
-        fontsize=15,
-        fontweight="bold",
-        color=STAGE[number - 1],
-        va="center",
-    )
+# --- shared look of the six MorphoBricks README figures (same block in each script) ---
+INK, MUTED, RULE = "#191919", "#666666", "#d9d9d9"
+STAGES = {"input": "#257de0", "does": "#6a4ce2", "output": "#f47230"}
+OVERLAY = ("#f2a600", "#ee7fac", "#00b894", "#257de0")  # yellow, magenta, aqua, blue
+CONDITION = {"DMSO": "#257de0", "BI-2536": "#f47230"}
+plt.rcParams.update(
+    {
+        "font.family": "DejaVu Sans",
+        "font.size": 10,
+        "text.color": INK,
+        "axes.edgecolor": MUTED,
+        "axes.labelcolor": INK,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
+)
 
 
-def arrow(fig: plt.Figure, x0: float, x1: float, y: float = 0.55) -> None:
-    """Draw a grey arrow between two stages."""
+def stage(fig: plt.Figure, x: float, text: str, kind: str, y: float = 0.93) -> None:
+    """Write a stage title (Input, what the brick does, Output) in its stage colour."""
+    fig.text(x, y, text, fontsize=17, fontweight="bold", color=STAGES[kind])
+
+
+def label(fig: plt.Figure, x: float, y: float, text: str, **style: object) -> None:
+    """Write a short panel label."""
+    fig.text(x, y, text, fontsize=style.pop("fontsize", 11), color=style.pop("color", INK), **style)
+
+
+def arrow(fig: plt.Figure, x0: float, x1: float, y: float, colour: str = "#b5b5b5") -> None:
+    """Draw the one arrow style of the set, in figure coordinates."""
     fig.add_artist(
-        matplotlib.patches.FancyArrowPatch(
+        FancyArrowPatch(
             (x0, y),
             (x1, y),
             transform=fig.transFigure,
-            color="#9a9a9a",
-            mutation_scale=1.5,
-            arrowstyle="simple,head_width=12,head_length=12",
+            color=colour,
+            mutation_scale=1.4,
+            arrowstyle="simple,head_width=11,head_length=11,tail_width=3.5",
         )
     )
+
+
+def card(fig: plt.Figure, box: tuple, colour: str, fill: bool = True, width: float = 1.6) -> None:
+    """Draw a rounded card (a box around a panel or a group), in figure coordinates."""
+    x, y, w, h = box
+    fig.add_artist(
+        FancyBboxPatch(
+            (x, y),
+            w,
+            h,
+            boxstyle="round,pad=0.003,rounding_size=0.008",
+            transform=fig.transFigure,
+            facecolor=colour + "14" if fill else "none",
+            edgecolor=colour,
+            linewidth=width,
+            zorder=0,
+        )
+    )
+
+
+def picture(
+    fig: plt.Figure,
+    box: tuple,
+    pixels: np.ndarray,
+    vmax: float | None = None,
+    text: str = "",
+    cmap: str = "gray",
+) -> plt.Axes:
+    """Draw one image without ticks or frame, with an optional short label underneath."""
+    axis = fig.add_axes(box)
+    axis.imshow(pixels, cmap=cmap, vmin=0 if vmax is not None else None, vmax=vmax)
+    axis.set_axis_off()
+    if text:
+        axis.text(0.5, -0.04, text, transform=axis.transAxes, ha="center", va="top", fontsize=10)
+    return axis
+
+
+def outline(axis: plt.Axes, rectangles: list, colour: str, width: float = 0.9) -> None:
+    """Outline rectangles given as (y0, y1, x0, x1) on an image axis."""
+    for y0, y1, x0, x1 in rectangles:
+        axis.add_patch(
+            Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor=colour, linewidth=width)
+        )
+
+
+# --- end of the shared look ---
+
+
+def folder(fig: plt.Figure, x: float, y: float, w: float, h: float, colour: str) -> None:
+    """Draw a folder icon (a tab and a body) in figure coordinates."""
+    fig.add_artist(
+        Polygon(
+            [(x, y + h), (x, y + h + 0.03), (x + w * 0.35, y + h + 0.03), (x + w * 0.42, y + h)],
+            transform=fig.transFigure,
+            facecolor=colour + "55",
+            edgecolor=colour,
+            linewidth=1.4,
+        )
+    )
+    card(fig, (x, y, w, h), colour)
+
+
+def sheet(fig: plt.Figure, x: float, y: float, w: float, h: float) -> None:
+    """Draw a table icon: a card with grid lines."""
+    card(fig, (x, y, w, h), MUTED)
+    for step in range(1, 4):
+        fig.add_artist(
+            Line2D(
+                [x, x + w],
+                [y + h * step / 4] * 2,
+                transform=fig.transFigure,
+                color=MUTED,
+                linewidth=0.6,
+            )
+        )
+        fig.add_artist(
+            Line2D(
+                [x + w * step / 4] * 2,
+                [y, y + h],
+                transform=fig.transFigure,
+                color=MUTED,
+                linewidth=0.6,
+            )
+        )
 
 
 def draw_input(fig: plt.Figure, output: Path) -> None:
-    """Draw stage 1, rows of the feature table with their FOV and biological repeat."""
+    """Draw the input: three kinds of source, and the design read from them (FOVs, cells)."""
+    stage(fig, 0.015, "Input", "input")
+    folder(fig, 0.015, 0.68, 0.05, 0.1, STAGES["input"])
+    label(fig, 0.04, 0.63, "MorphoFeature", ha="center", fontsize=9.5)
+    sheet(fig, 0.085, 0.68, 0.045, 0.12)
+    label(fig, 0.1075, 0.63, "any table", ha="center", fontsize=9.5)
+    folder(fig, 0.15, 0.68, 0.05, 0.1, OVERLAY[2])
+    label(fig, 0.175, 0.63, "LIVE", ha="center", fontsize=9.5)
     coverage = output / "coverage" / "Cells"
     fovs = pd.read_parquet(coverage / "fovs.parquet")
-    table = pd.read_parquet(coverage / "tables" / "morphoobjects.parquet")
-    table = table.merge(fovs[["position_id", "repeat_group"]], on="position_id")
-    excerpt = table.groupby(["condition", "repeat_group"]).head(1).iloc[[0, 2, 3, 5]]
-    rows = [
-        [r.position_id, r.condition, r.repeat_group, f"{r.Cells__area:,.0f}"]
-        for _, r in excerpt.iterrows()
-    ]
-    fig.text(
-        0.012, 0.89, "a feature table, one row per cell", fontsize=10.5, fontweight="bold", va="top"
-    )
-    axis = fig.add_axes((0.012, 0.6, 0.215, 0.24))
-    axis.set_axis_off()
-    shown = axis.table(
-        cellText=rows + [["...", "", "", ""]],
-        colLabels=["FOV", "condition", "repeat_group", "Cells__area"],
-        loc="upper center",
-        cellLoc="center",
-        colWidths=[0.38, 0.18, 0.23, 0.21],
-    )
-    shown.auto_set_font_size(False)
-    shown.set_fontsize(7.5)
-    shown.scale(1, 1.6)
-    fig.text(0.012, 0.47, "the design it reads", fontsize=10.5, fontweight="bold", va="top")
-    counts = (fovs.position_id.nunique(), fovs.condition.nunique(), fovs.repeat_group.nunique())
-    fig.text(
-        0.012,
-        0.43,
-        f"{counts[0]} FOVs, the sampling unit\n{counts[1]} conditions "
-        f"(control DMSO)\n{counts[2]} biological repeats\n{len(table)} cells, each its own "
-        "individual",
-        fontsize=9.5,
-        va="top",
-        linespacing=1.4,
-    )
-    fig.text(0.012, 0.22, "your declaration", fontsize=10.5, fontweight="bold", va="top")
-    fig.text(
-        0.012,
-        0.18,
-        'aim = "population"\nreadout = "Cells__area"\nfeatures = 6 columns',
-        fontsize=9,
-        family="monospace",
-        va="top",
-    )
+    cells = pd.read_parquet(coverage / "objects.parquet").position_id.value_counts()
+    rng = np.random.default_rng(0)
+    for column, (repeat, group) in enumerate(fovs.groupby("repeat_group")):
+        x0 = 0.015 + column * 0.064
+        card(fig, (x0, 0.1, 0.058, 0.4), MUTED, fill=False, width=1)
+        label(fig, x0 + 0.029, 0.04, f"repeat {column + 1}", ha="center", fontsize=9.5)
+        for row, fov in enumerate(group.sort_values("condition").itertuples()):
+            axis = fig.add_axes((x0 + 0.006, 0.405 - row * 0.095, 0.046, 0.085))
+            axis.set_xticks([]), axis.set_yticks([])
+            for spine in axis.spines.values():
+                spine.set_visible(True), spine.set_color(CONDITION[fov.condition])
+                spine.set_linewidth(1.8)
+            count = int(cells.get(fov.position_id, 0))
+            axis.scatter(
+                *rng.uniform(0.06, 0.94, (2, count)), s=1.2, color=CONDITION[fov.condition], lw=0
+            )
+            axis.set_xlim(0, 1), axis.set_ylim(0, 1)
+    for index, (condition, colour) in enumerate(CONDITION.items()):
+        label(fig, 0.015 + index * 0.075, 0.54, f"■ {condition}", color=colour, fontsize=9.5)
 
 
 def draw_questions(fig: plt.Figure, rows: list[tuple[str, str, str, str]]) -> None:
-    """Draw stage 2, the report's questions, each with the marker this run got."""
-    fig.text(
-        0.25,
-        0.89,
-        "REPORT, after imaging: the questions\nand this run's answers",
-        fontsize=10.5,
-        fontweight="bold",
-        va="top",
-    )
+    """Draw the modes, then the questions REPORT answers, each with this run's marker."""
+    stage(fig, 0.255, "Modes", "does")
+    for index, mode in enumerate(("REPORT", "OPTIMISE", "LIVE")):
+        x = 0.26 + index * 0.082
+        active = index == 0
+        card(
+            fig, (x, 0.74, 0.068, 0.08), STAGES["does"] if active else RULE, fill=active, width=1.6
+        )
+        label(
+            fig,
+            x + 0.034,
+            0.78,
+            mode,
+            ha="center",
+            va="center",
+            fontsize=10,
+            color=STAGES["does"] if active else MUTED,
+            fontweight="bold",
+        )
     for index, (question, kind, word, _) in enumerate(rows):
-        y = 0.79 - index * 0.075
-        fig.text(0.25, y, question, fontsize=9.5, va="top", wrap=True)
+        y = 0.64 - index * 0.075
+        label(fig, 0.262, y, SHORT.get(question, question), va="center", fontsize=10.5)
         fig.text(
-            0.25,
-            y - 0.032,
+            0.39,
+            y,
             f" {word} ",
-            fontsize=8.5,
-            va="top",
+            fontsize=9,
+            va="center",
             color="white",
             fontweight="bold",
-            bbox={"boxstyle": "round,pad=0.25", "lw": 0, "fc": CHIP_COLOURS.get(kind, "#6b6b6b")},
+            bbox={"boxstyle": "round,pad=0.25", "lw": 0, "fc": CHIP_COLOURS.get(kind, MUTED)},
         )
-    fig.text(
-        0.25,
-        0.155,
-        "also: what these data cannot tell, and\n"
-        "OPTIMISE (how many fields, wells and\nrepeats to plan) and LIVE (continue or\n"
-        "stop on the microscope)",
-        fontsize=9,
-        va="top",
-        color="#333333",
-    )
 
 
-def draw_output(fig: plt.Figure, page: Image.Image, figure: Image.Image, answer: str) -> None:
-    """Draw stage 3, the report page, its readout figure and one answer."""
-    axis = fig.add_axes((0.49, 0.05, 0.27, 0.83))
+def draw_output(fig: plt.Figure, page: Image.Image, figure: Image.Image) -> None:
+    """Draw the output: the report page and its readout figure."""
+    stage(fig, 0.56, "Output", "output")
+    axis = fig.add_axes((0.56, 0.09, 0.2, 0.74))
     axis.imshow(np.asarray(page))
     axis.set_xticks([]), axis.set_yticks([])
-    axis.set_title("report.html (also as text)", fontsize=10)
-    axis = fig.add_axes((0.775, 0.45, 0.22, 0.42))
+    for spine in axis.spines.values():
+        spine.set_visible(True), spine.set_color(RULE)
+    axis.set_xlabel("report.html", fontsize=10.5)
+    axis = fig.add_axes((0.775, 0.18, 0.215, 0.62))
     axis.imshow(np.asarray(figure.crop(PANEL_A)))
     axis.set_axis_off()
-    axis.set_title("its readout figure, by biological repeat", fontsize=10)
-    fig.text(
-        0.775,
-        0.44,
-        "each point a cell; median and 95% interval\nfrom resampling fields",
-        fontsize=8.5,
-        va="top",
-        color="#333333",
-    )
-    fig.text(0.775, 0.34, "Did I image enough?", fontsize=10, fontweight="bold", va="top")
-    fig.text(0.775, 0.305, textwrap.fill(answer, 46), fontsize=8.5, va="top")
+    label(fig, 0.8825, 0.12, "readout by repeat", ha="center", fontsize=10.5)
 
 
 def main() -> None:
@@ -221,19 +312,15 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = glance((args.report / "report.html").read_text(encoding="utf-8"))
-    answer = next(a for q, _, _, a in rows if q == "Did I image enough?")
-    fig = plt.figure(figsize=(15, 7), dpi=90)
-    stage_title(fig, 0.012, 1, "Input")
-    stage_title(fig, 0.25, 2, "What it asks")
-    stage_title(fig, 0.49, 3, "What you get")
+    fig = plt.figure(figsize=(WIDTH, HEIGHT), dpi=90)
     draw_input(fig, args.output)
-    arrow(fig, 0.215, 0.245)
+    arrow(fig, 0.21, 0.25, 0.45)
     draw_questions(fig, rows)
-    arrow(fig, 0.455, 0.485)
+    arrow(fig, 0.51, 0.55, 0.45)
     figure = Image.open(args.report / "figures" / "Cells__area.png").convert("RGB")
     if figure.size != (975, 2244):
         raise SystemExit(f"unexpected figure size {figure.size}: check PANEL_A")
-    draw_output(fig, screenshot(args.report / "report.html", args.chrome), figure, answer)
+    draw_output(fig, screenshot(args.report / "report.html", args.chrome), figure)
     fig.savefig(OUT, dpi=90)
     print(OUT, OUT.stat().st_size)
 
