@@ -36,6 +36,7 @@ from morphocoverage.workflows._entry_record import (
     check_entry_record,
     output_files,
 )
+from morphocoverage.workflows._entry_report import SCAN_FILE
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.guided import ANSWERS_FILE, Answers, load_answers
 from morphocoverage.workflows.setup import Setup
@@ -576,13 +577,16 @@ def test_one_changed_byte_is_refused_before_any_value_is_read(tmp_path, monkeypa
     source = feature_output(tmp_path)
     _shape_changed(source / "coverage" / SET)
     read: list[str] = []
-    original = _entry_export.read_table
+    original = _entry_export.verified_read
 
-    def spy(path: str, *args):
-        read.append(path)
-        return original(path, *args)
+    def spy(output, path, what, parse):
+        def parsed(handle):  # called only once the bytes are verified
+            read.append(str(path))
+            return parse(handle)
 
-    monkeypatch.setattr(_entry_export, "read_table", spy)
+        return original(output, path, what, parsed)
+
+    monkeypatch.setattr(_entry_export, "verified_read", spy)
     error = _refused(described.EXPORT_MALFORMED, source, settings=SETTINGS, check=True)
     assert f"coverage/{SET}/tables/shape.csv" in str(error)
     assert read and not [p for p in read if p.endswith("shape.csv")]
@@ -676,7 +680,7 @@ def test_a_feature_outputs_page_is_html_report_without_notes(tmp_path, monkeypat
     assert prepared.notes == ()
     scan = prepared.scan
     result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
-    attach = [output / entry.SCAN_FILE, output / ANSWERS_FILE]
+    attach = [output / SCAN_FILE, output / ANSWERS_FILE]
     page = html_report(result, scan.objects, scan.fovs, tmp_path / "python", attach=attach)
     written = (output / "report.html").read_bytes()
     assert written == page.read_bytes()

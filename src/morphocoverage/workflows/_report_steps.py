@@ -30,6 +30,7 @@ from ..retrospective import (
     stopping_calibration,
 )
 from ..retrospective.hierarchy import SamplingHierarchy
+from ..retrospective.overview import with_unknown_empty
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -44,18 +45,34 @@ from ._feature_space import (
     table_columns,
     table_lines,
 )
+from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
+# Every answer of a report on a FOV table rebuilt from the observations is read with this
+# (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
+# What the exploratory screen of unpaired tables computes (``comparisons``).
+SCREENED = ("contrast", "discovery", "ranking", "enough_features", "distribution")
+REBUILT_LIMIT = (
+    "The FOV table was rebuilt from the observations: fields acquired without observations "
+    "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
+)
+
 
 def overview(
-    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, data_check: Any, tables: Any
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    data_check: Any,
+    tables: Any,
+    fovs_from_observations: bool = False,
 ) -> Any:
-    """What the tables hold, with the data check, the feature tables and the controls."""
-    return dataset_overview(
+    """What the tables hold, with the data check, the feature tables and the controls; a FOV
+    table rebuilt from the observations said so (``fovs_from_observations``)."""
+    counted = dataset_overview(
         objects,
         fovs,
         feature_cols=setup.columns,
@@ -66,6 +83,34 @@ def overview(
         control_experiments=experiments(setup),
         **setup.common,
     )
+    # Which fields were acquired empty is unknown, never none (Spec ADR 0007 T5; bq B2).
+    return with_unknown_empty(counted) if fovs_from_observations else counted
+
+
+def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = False) -> Any:
+    """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
+    fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
+    ``fovs_without_observations``, never 0 (every rebuilt field holds an observation)."""
+    frame = sufficiency.next_fov
+    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
+        return sufficiency
+    frame = frame.copy()
+    frame["fovs_without_observations"] = pd.array([pd.NA] * len(frame), dtype="Int64")
+    return replace(sufficiency, next_fov=frame)
+
+
+def rebuilt_embedding_report(report: Any, fovs_from_observations: bool = False) -> Any:
+    """An embedding-only ``report``, and on a FOV table rebuilt from the observations its
+    overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
+    read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
+    with features has them (review bq B2: the public report API keeps the provenance);
+    ``settings["fovs_from_observations"]`` is there either way, ``False`` with a FOV table."""
+    settings = {**report.settings, "fovs_from_observations": bool(fovs_from_observations)}
+    if not fovs_from_observations:
+        return replace(report, settings=settings)
+    results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
+    document = replace(report.document, notes=(REBUILT_LIMIT, *report.document.notes))
+    return replace(report, results=results, document=document, settings=settings)
 
 
 def positive_control(
@@ -107,24 +152,32 @@ def comparisons(
     prepared: pd.DataFrame,
     reasons: dict[str, str],
     results: dict[str, Any],
+    paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity."""
+    the controls apart in intensity. When the repeats could not be paired (``paired``, the
+    workflow's inputs), the conditions and each feature's answers read the tables and the
+    Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
+    the tables as run."""
     # The tests read the raw values and normalise to each condition's own control
     # themselves, so their raw columns are raw (owner, 2026-10-05); the populations read
     # the figures' values.
-    compared = objects
-    results.update(conditions(compared, fovs, setup, reasons))
+    screen = None if paired is None else screen_inputs(paired, objects, fovs, setup)
+    read = (objects, fovs, setup) if screen is None else screen[:3]
+    compared = read[0]
+    results.update(conditions(*read, reasons))
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
     if "contrast" in results:
         # Question 2 for every feature alike: the report is neutral (owner, 2026-10-01).
         results["enough_features"] = enough_by_feature(
-            objects, fovs, compared, setup, results.get("discovery")
+            read[0], read[1], compared, read[2], results.get("discovery")
         )
-        results["distribution"] = distribution_by_feature(objects, fovs, setup)
+        results["distribution"] = distribution_by_feature(*read)
+    if screen is not None:  # the same fields, the folder label under the screen's column
+        screen_recorded(results, SCREENED, results["overview"], screen[3])
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
@@ -145,10 +198,14 @@ def report_document(
     reasons: dict[str, str],
     gaps: list[dict],
     objects: pd.DataFrame,
+    fovs_from_observations: bool = False,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
-    the note on unlabelled observations."""
+    the note on unlabelled observations; with a FOV table rebuilt from the observations, the
+    note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
     document = assemble(results, setup, per_field)
+    if fovs_from_observations:  # said where the answers are, as the data check says it
+        document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_gap_caution(with_reasons(document, reasons), gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     unlabelled = unlabelled_note(objects, setup)

@@ -252,7 +252,7 @@ def test_a_pilot_condition_is_named_and_the_others_still_planned(plain):
     assert "With 2 biological repeats for narrow" in words
     listed = {c for _, c in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td>", panel)}
     assert "narrow" not in listed
-    assert listed or "Every condition with 3 or more repeats is significant" in words
+    assert listed or "Every condition with 3 or more repeats is reproducible" in words
 
 
 def test_the_incidence_counts_the_fields_without_observations():
@@ -320,9 +320,9 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
     assert panel == (
         "<p>Optimise plans each well&#x27;s own measurements, not a comparison: a difference "
         "from the control is planned in biological repeats. For each condition not yet "
-        "significant across repeats, the repeats a paired t-test on the repeat means needs for "
+        "reproducible across repeats, the repeats a paired t-test on the repeat means needs for "
         "80% power, if the change and the variation seen here recur, each repeat with its own "
-        "control. Significant across repeats already: area. Not assessable: these data give "
+        "control. Reproducible across repeats already: area. Not assessable: these data give "
         "no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
         "<th>condition</th><th>change seen</th><th>repeats needed</th>"

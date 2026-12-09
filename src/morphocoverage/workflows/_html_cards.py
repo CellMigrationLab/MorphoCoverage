@@ -8,7 +8,7 @@ the rest under "Show more" (owner, 2026-10-02):
   anomalies' and the inspection's but its new states, which ``new_state_fields`` lists apart
   (owner, 2026-10-06, audit 10).
 - ``significant_summary``: "Do the conditions differ?" in bullets, condition by condition:
-  the features significant across repeats; with fewer than 3 biological repeats, the
+  the features reproducible across repeats; with fewer than 3 biological repeats, the
   candidates of the exploratory cell-level screen, said as such; ``readout_summary`` with
   one feature, the conditions by their verdict on it.
 """
@@ -23,8 +23,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
-from .._wording import change, count, listing, p_value
+from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit.acquisition import difference_words
@@ -289,7 +290,7 @@ def _condition_words(
                 )
                 & (candidates["repeats"] >= TREND_REPEATS)
             ]
-            words = "no feature significant across repeats"
+            words = "no feature reproducible across repeats"
             if len(consistent):
                 named = [f"{r.feature} {_direction(r)}" for r in consistent.itertuples()]
                 trend = listing(named, 4)
@@ -314,12 +315,36 @@ def _condition_words(
 def _quiet(unit: str) -> tuple[str, str]:
     """The words of a condition with nothing to say beyond them, one of the quiet ones
     (``unit``: the word for one observation)."""
-    return "no feature significant across repeats", f"no candidate in the {unit}-level screen"
+    return "no feature reproducible across repeats", f"no candidate in the {unit}-level screen"
 
 
 # From this many quiet conditions on, they share one line (stress test, 2026-10-05: 150
 # bullets saying the same).
 QUIET_FOLDED = 4
+
+
+def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) -> str:
+    """The heading of the candidates when no feature can be called reproducible: too few
+    repeats (``held``, each condition's number), or repeats that could not be paired (the
+    exploratory screen of unpaired tables, owner decision 68)."""
+    have = (
+        count(held[0], "biological repeat")
+        if len(held) == 1
+        else f"{span(held)} biological repeats"
+    )
+    code = unpaired_code(getattr(discovery, "settings", {}))
+    why = (
+        f"with {have}, no feature can be called reproducible (the test across repeats "
+        f"needs {MIN_REPEATS})"
+        if code is None
+        else "the biological repeats could not be paired with the control "
+        f"({code}), so no feature can be called reproducible (the paired t-test on the "
+        f"repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
+    )
+    return (
+        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
+        f"{screen_role(unit)}:"
+    )
 
 
 def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
@@ -343,22 +368,11 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
             else f"the biological repeats, {span(held)} per condition"
         )
         head = (
-            f"Compared with {listing(controls, 8)}, the features significant across {across} "
+            f"Compared with {listing(controls, 8)}, the features reproducible across {across} "
             "(the paired t-test on the repeat means, adjusted p ≤ 0.05):"
         )
     else:
-        have = (
-            count(held[0], "biological repeat")
-            if len(held) == 1
-            else f"{span(held)} biological repeats"
-        )
-        head = (
-            f"Compared with {listing(controls, 8)}: with {have}, "
-            f"no feature can be called significant (the test across repeats needs "
-            f"{MIN_REPEATS}). The candidates of the {unit}-level screen, exploratory (every "
-            f"{unit} an independent draw, so it asks whether these wells differ, not whether the "
-            "difference repeats):"
-        )
+        head = _candidates_head(discovery, listing(controls, 8), held, unit)
     bullets, quiet = [], {}
     for condition, rows in tests.groupby("condition", sort=False):
         beyond = []

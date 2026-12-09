@@ -13,7 +13,7 @@ questions and says, for each, when it is enough as well as when it is not:
   the readout's.
 
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
-of the feature discovery: significant across repeats first), the contrast of each feature
+of the feature discovery: reproducible across repeats first), the contrast of each feature
 (for its detail, one feature at a time) and the precision tally of each. ``with_features``
 puts it at the head of question 2 of the text report: its answer and status, a table across
 the features, and in the full report every feature's resolution. The stopping rules on the
@@ -46,7 +46,7 @@ from ..retrospective.report_resolved import (
     resolved_notes,
 )
 from ..sampling_unit.contrast import condition_contrast
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL
+from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency import sufficiency_report
 from ..sufficiency_short import rule_tallies
@@ -75,7 +75,7 @@ class FeatureEnough:
 
 
 def _order(features: list[str], discovery: Any) -> list[str]:
-    """The features in the discovery's order (significant across repeats first, then the
+    """The features in the discovery's order (reproducible across repeats first, then the
     candidates by |d|), the rest after them as declared."""
     if discovery is None or not len(getattr(discovery, "ranking", ())):
         return features
@@ -294,7 +294,8 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
         "to show the rest",
         f"{word}s whose mean meets the rule",
     ]
-    return table(rows, columns if rule else columns[:3], indent=indent)
+    body = table(rows, columns if rule else columns[:3], indent=indent)
+    return units_said(body, next(iter(features.contrasts.values()), None))
 
 
 def default_precision(setup: Setup) -> bool:
@@ -363,7 +364,10 @@ def features_status(
         names = list(rows.loc[rows["verdict"] == verdict, "feature"].astype(str))
         if names:
             parts.append(f"{verdict} {_for(names, len(rows))}")
-    head = "to compare with the control, within single repeats, of " + count(len(rows), "feature")
+    # Compared over the whole table (no repeat column, or repeats that could not be paired).
+    whole = any(c.settings.get("repeat_col") is None for c in features.contrasts.values())
+    within = "over the whole table" if whole else "within single repeats"
+    head = f"to compare with the control, {within}, of " + count(len(rows), "feature")
     text = f"{head}: {'; '.join(parts)}"
     small = rows[rows["too_small"] > 0]
     flagged = rows.get("flagged", True)
@@ -386,7 +390,7 @@ def features_status(
     if len(precise):
         text += _precision_part(precise, word, default)
     status = Status.OK if (rows["verdict"] == ENOUGH).all() else Status.CAUTION
-    return status, text
+    return status, units_said(text, next(iter(features.contrasts.values()), None))
 
 
 def with_features(
@@ -408,7 +412,7 @@ def with_features(
     own = f"; the rule of the last column: the {rule}" if rule else ""
     intro = wrap(
         "Each feature alike, " + count(len(features.table), "feature") + ", ordered as in "
-        f"“Do the conditions differ?” (significant across repeats first){own}:",
+        f"“Do the conditions differ?” (reproducible across repeats first){own}:",
         2,
         hang=4,
     )

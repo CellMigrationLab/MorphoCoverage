@@ -9,9 +9,12 @@ check, load or refuse tables without computing a report, except the table of ano
 
 from __future__ import annotations
 
+import base64
 import html
 import importlib
+import io
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -33,13 +36,16 @@ from _helpers_table import (
 
 import morphocoverage
 from morphocoverage import _brick_settings as brick
+from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
 from morphocoverage.data_check import DataCheck
+from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows import entry, table_input
 from morphocoverage.workflows._entry_errors import EntryError
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
 from morphocoverage.workflows._entry_record import file_sha256
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
+from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.retrospective import report
 from morphocoverage.workflows.scan import Declared, scan_declared, scan_design
@@ -124,6 +130,24 @@ def test_the_output_is_next_to_the_table_and_holds_the_report(ran) -> None:
     assert "24 fields, 1 without cells" in (output / "report_short.txt").read_text()
 
 
+def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
+    """Decision 69 on the entry route: the report, the page and feature_discovery.csv carry
+    the roles from ``_statistics_roles``."""
+    _, output = ran
+    full = " ".join((output / "report_full.txt").read_text(encoding="utf-8").split())
+    assert roles.treating_as_replicates("cells") in full and roles.REPRODUCIBILITY_ROLE in full
+    page = (output / "report.html").read_text(encoding="utf-8")
+    assert "Paired t-test on the biological repeat means: reproducibility" in page
+    files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
+    data = base64.b64decode(files["feature_discovery.csv"][1])
+    table = pd.read_csv(io.BytesIO(data))
+    assert list(table.columns[-2:]) == [roles.EVIDENCE_COLUMN, roles.EVIDENCE_NOTE_COLUMN]
+    expected = roles.evidence_level(table["passes"], table["confirmed"])
+    assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
+    notes = roles.evidence_note(table, 3).tolist()
+    assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
+
+
 def test_the_record_holds_each_files_digest_and_the_table_settings(ran) -> None:
     table, output = ran
     record = _record(output)
@@ -204,6 +228,52 @@ def test_without_a_fov_table_the_report_says_empty_fields_are_not_counted(other)
     text = (output / "report_short.txt").read_text(encoding="utf-8")
     assert text.startswith(REBUILT_NOTE)
     assert "138 cells in 23 fields" in text  # the empty field of the FOV table is not there
+
+
+@pytest.mark.parametrize(("fixture", "rebuilt"), [("other", True), ("ran", False)])
+def test_a_rebuilt_fov_table_keeps_its_provenance_through_report_and_page(
+    request, fixture, rebuilt
+) -> None:
+    """T5 (review bn B4): no FOV file against a real FOV file with an empty field. The rebuilt
+    table is never passed on as the acquisition's: the report's data check warns as without
+    one, its overview says the empty fields are unknown (not none), every answer is read with
+    the undercounted-effort note, and the page says all of it; the real one counts its empty
+    field and says none of it."""
+    output = request.getfixturevalue(fixture)[1]
+    assert _record(output)["run_folder"]["fovs_from_observations"] is rebuilt
+    full = (output / "report_full.txt").read_text(encoding="utf-8")
+    short = (output / "report_short.txt").read_text(encoding="utf-8")
+    page = (output / "report.html").read_text(encoding="utf-8")
+    unknown = UNKNOWN_EMPTY.lstrip(", ")
+    for text in (" ".join(full.split()), " ".join(short.split())):
+        assert (REBUILT_LIMIT in text) is rebuilt
+        assert (unknown in text) is rebuilt
+        assert "none empty" not in text  # the real table has an empty field; the rebuilt, unknown
+    assert ("No FOV table was given" in full) is rebuilt
+    assert (html.escape(REBUILT_LIMIT) in " ".join(page.split())) is rebuilt
+    assert (html.escape(unknown) in page) is rebuilt
+    if not rebuilt:  # the acquisition's empty field, counted
+        assert "1 without cells" in " ".join(short.split())
+    scan = (output / "scan.txt").read_text(encoding="utf-8")
+    assert ("Add a FOV table" in scan) is rebuilt
+
+
+def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) -> None:
+    """``check_tables(..., fovs_from_observations=True)``, as the scan and the report call it
+    on a rebuilt table: the warning of no FOV table, the rows said rebuilt; unchanged without."""
+    from morphocoverage import check_tables
+
+    loaded = load_table(fiber_table(tmp_path), TABLE_SETTINGS)
+    args = (loaded.objects, loaded.fovs)
+    kwargs = {"feature_cols": list(loaded.feature_columns), "observation_unit": "cell"}
+    given = check_tables(*args, **kwargs)
+    rebuilt = check_tables(*args, **kwargs, fovs_from_observations=True)
+    titles = [p.title for p in rebuilt.warnings]
+    assert titles == ["No FOV table was given.", *(p.title for p in given.warnings)]
+    assert "rebuilt from the observations" in rebuilt.understood[0]
+    assert "rebuilt" not in given.understood[0]
+    scanned = scan_design(loaded.objects, None, observation_unit="cell").data_check
+    assert any(p.title == "No FOV table was given." for p in scanned.warnings)
 
 
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
@@ -290,6 +360,17 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         settings["table"]["fovs"] = "acquired.csv"
     elif kind == "tables":  # the channel column neither selected nor grouped
         del settings["table"]["select"]
+    elif kind == "collision":  # mapped onto a column the table has, then selected (bn B2)
+        features = pd.read_csv(table)
+        features["Treatment"] = features["condition"]
+        features.to_csv(table, index=False)
+        settings["table"]["columns"] = {"condition": "Treatment"}
+        settings["table"]["select"] = {"channel": "collagen", "condition": "control"}
+    elif kind == "feature_collision":  # a named feature mapped onto another feature
+        settings["table"]["columns"] = {"nematic_order": "linearity_mean"}
+    elif kind == "header":  # a column name twice, which pandas would rename "x.1"
+        lines = table.read_text(encoding="utf-8").split("\n", 1)
+        table.write_text(lines[0].replace("linearity_mean", "nematic_order") + "\n" + lines[1])
     return table, settings
 
 
@@ -302,6 +383,9 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         ("selected", described.TABLE_UNREADABLE, "'stain'"),
         ("fovs", described.TABLE_UNREADABLE, "acquired.csv"),
         ("tables", described.TABLES_REFUSED, "table.select = {channel"),
+        ("collision", "ENTRY_SETTING_INVALID", "condition = 'Treatment'"),
+        ("feature_collision", "ENTRY_SETTING_INVALID", "nematic_order = 'linearity_mean'"),
+        ("header", described.TABLE_UNREADABLE, "names a column twice: ['nematic_order']"),
     ],
 )
 def test_each_refusal_comes_before_anything_is_computed_or_written(
@@ -311,9 +395,12 @@ def test_each_refusal_comes_before_anything_is_computed_or_written(
     before = {p.name for p in tmp_path.iterdir()}
     error = _refused(code, entry.run_folder, table, settings=settings)
     assert named in str(error)
+    if kind != "tables":  # a data problem is check_table's DataCheck, not a refusal
+        assert named in str(_refused(code, check_table, table, settings))
     path = _settings_file(tmp_path.parent, settings, f"{kind}.toml")
-    assert main(["run", str(table), "--settings", str(path)]) == 1
-    assert json.loads(capsys.readouterr().err)["code"] == code
+    for command in ("run", "check"):
+        assert main([command, str(table), "--settings", str(path)]) == 1
+        assert json.loads(capsys.readouterr().err)["code"] == code
     _nothing_written(tmp_path, before)
 
 
@@ -452,7 +539,12 @@ def test_a_rebuilt_fov_table_is_scanned_as_no_fov_table(tmp_path) -> None:
         prepared = entry.prepare(source, values)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         objects = load_table(table, settings).objects
-    expected = scan_design(objects, None, observation_unit="cell")
+    told = Declared(
+        feature_cols=[f for f in COMMON["features"] if f != EMPTY_FEATURE],
+        control=COMMON["control"],
+        observation_unit="cell",
+    )
+    expected = scan_declared(objects, None, told)  # the declared control and features (bn FILE)
     assert prepared.scan.summary() == expected.summary()
     assert "Add a FOV table" in prepared.scan.summary()
     assert "named like a control" not in prepared.scan.summary()
@@ -597,8 +689,191 @@ def test_the_check_of_a_table_takes_an_earlier_outputs_settings(ran) -> None:
     assert result.check == check_table(table, TABLE_SETTINGS)
 
 
+# --- L27 (owner decision 18 of 7 December 2026): an earlier output of the other input kind ----
+
+
+def test_a_table_outputs_settings_replayed_on_a_feature_output_are_refused_by_check_and_run(
+    ran, tmp_path
+) -> None:
+    """The earlier output read a table: its [table] keys are named, never dropped."""
+    _, output = ran
+    source = feature_output(tmp_path)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, source, settings=output, check=check
+        )
+        # its features and unit are not this export's either: refused as given ones would be
+        assert {"table.fovs", "table.select"} <= set(error.subjects)
+        assert "delete table.fovs, table.select there" in str(error)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
+
+
+def _replayed(monkeypatch, recorded: dict) -> None:
+    """An earlier output whose record holds ``recorded`` (``entry._given``'s second part)."""
+    monkeypatch.setattr(entry, "_given", lambda settings: (None, dict(recorded)))
+
+
+def test_a_feature_outputs_settings_replayed_on_a_table_are_refused_by_check_and_run(
+    tmp_path, monkeypatch
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in {**COMMON, "object_set": "Cells", "n_jobs": 1}.items()}
+    _replayed(monkeypatch, recorded)
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == ("common.object_set",)
+        assert "delete common.object_set there" in str(error)
+    _nothing_written(table.parent, {"features.csv", "fovs.csv"})
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("common.features", "nematic_order"), ("common.aim", "anything"), ("common.unknown", 1)],
+)
+def test_recorded_settings_are_checked_as_given_ones_by_check_and_run(
+    tmp_path, monkeypatch, key, value
+) -> None:
+    table = fiber_table(tmp_path / "t")
+    recorded = {f"common.{k}": v for k, v in COMMON.items()}
+    recorded |= {f"table.{k}": v for k, v in TABLE_SETTINGS["table"].items()}
+    _replayed(monkeypatch, {**recorded, key: value})
+    for check in (True, False):
+        error = _refused(
+            "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
+        )
+        assert error.subjects == (key,) and "recorded by the earlier output" in str(error)
+
+
 def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path) -> None:
     table = fiber_table(tmp_path / "t")
     wrong = {**CHECK_SETTINGS, "common": {**CHECK_SETTINGS["common"], "features": "x"}}
     error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=wrong, check=True)
     assert error.subjects == ("common.features",)
+
+
+# --- T8, RE1: check refuses what run would refuse (repeats that cannot be paired) -------------
+
+
+def _without_repeat_group(root: Path) -> Path:
+    """The fiberfeatures-like table whose two tables hold ``biological_repeat`` without
+    ``repeat_group`` (a MorphoFeature run's top-level ``fovs.parquet``, for one)."""
+    table = fiber_table(root)
+    for name in ("features.csv", "fovs.csv"):
+        frame = pd.read_csv(root / name)
+        frame.drop(columns="repeat_group").to_csv(root / name, index=False)
+    return table
+
+
+def test_check_warns_of_repeats_that_cannot_be_paired_as_run_screens_them(tmp_path, capsys) -> None:
+    """A control with biological repeats but no repeat_group: check and run agree (Spec T13).
+    Owner decision 68 (which amends 59): check warns, with the code, and run writes the report
+    with the exploratory screen, the paired test across repeats skipped."""
+    table = _without_repeat_group(tmp_path / "t")
+    found = entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check
+    assert found.ok and not found.errors
+    (problem,) = [p for p in found.warnings if "paired" in p.title]
+    assert "(repeat_group_absent)" in problem.title
+    assert "has no 'repeat_group' column" in problem.fix
+    path = _settings_file(tmp_path, CHECK_SETTINGS)
+    assert main(["check", str(table), "--settings", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)["check"]["ok"] is True
+    output = entry.run_folder(table, settings=TABLE_SETTINGS).output
+    text = (output / "report_full.txt").read_text(encoding="utf-8")
+    assert "Exploratory screen only (repeat_group_absent)" in text
+
+
+def _without_control(settings: dict) -> dict:
+    common = {key: value for key, value in settings["common"].items() if key != "control"}
+    return {**settings, "common": common}
+
+
+def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(tmp_path) -> None:
+    """condition_id without repeat_group: with no control, check said ok and run crashed
+    ("results from different acquisitions cannot be assembled"), as the analyses read the folder
+    labels and the overview the IDs (decision 60, Spec T13). Now run writes the report. With a
+    control check warns and run screens the conditions (repeat_group_absent, decision 68)."""
+    table = _without_repeat_group(tmp_path / "t")
+    assert "condition_id" in pd.read_csv(table.parent / "fovs.csv").columns
+    assert check_table(table, _without_control(CHECK_SETTINGS)).ok
+    output = entry.run_folder(table, settings=_without_control(TABLE_SETTINGS)).output
+    assert (output / "report.html").is_file()
+    assert "drug_a" in (output / "report_full.txt").read_text(encoding="utf-8")
+    shutil.rmtree(output)
+    found = check_table(table, CHECK_SETTINGS)
+    assert found.ok and [p for p in found.warnings if "(repeat_group_absent)" in p.title]
+
+
+def _declaring(settings: dict, columns: dict) -> dict:
+    return {**settings, "table": {**settings["table"], "columns": columns}}
+
+
+@pytest.mark.parametrize("renamed", [False, True], ids=["as named", "mapped too"])
+def test_the_folder_labels_are_declared_as_the_repeat_groups_in_the_settings(
+    tmp_path, renamed
+) -> None:
+    """Owner decision 68: a table with ``biological_repeat`` and no ``repeat_group`` was refused
+    with a control, and the fix was to edit the file, since one column could not be mapped to
+    two names. ``repeat_group`` mapped to the biological repeat's own column declares the folder
+    labels as the repeat groups: explicit, recorded with the mapping, never inferred."""
+    table = _without_repeat_group(tmp_path / "t")
+    column = "biological_repeat"
+    if renamed:  # another tool's name for the repeat, mapped to both names
+        column = "Experiment"
+        for name in ("features.csv", "fovs.csv"):
+            frame = pd.read_csv(tmp_path / "t" / name)
+            frame.rename(columns={"biological_repeat": column}).to_csv(
+                tmp_path / "t" / name, index=False
+            )
+    columns = {"repeat_group": column, **({"biological_repeat": column} if renamed else {})}
+    undeclared = {"biological_repeat": column} if renamed else {}
+    found = check_table(table, _declaring(CHECK_SETTINGS, undeclared))
+    (unpaired,) = [p for p in found.warnings if "paired" in p.title]
+    assert "(repeat_group_absent)" in unpaired.title  # nothing is inferred
+    assert "[table.columns]" in unpaired.fix
+    declared = check_table(table, _declaring(CHECK_SETTINGS, columns))
+    assert declared.ok and not [p for p in declared.warnings if "paired" in p.title]
+    loaded = load_table(table, _declaring(TABLE_SETTINGS, columns))
+    for frame in (loaded.objects, loaded.fovs):
+        assert frame["repeat_group"].tolist() == frame["biological_repeat"].tolist()
+    assert dict(loaded.mapped) == columns  # the declaration, in the run record
+
+
+def test_a_declared_repeat_group_never_writes_over_the_tables_own(tmp_path) -> None:
+    table = fiber_table(tmp_path / "t")  # holds repeat_group
+    settings = _declaring(TABLE_SETTINGS, {"repeat_group": "biological_repeat"})
+    error = _refused("ENTRY_SETTING_INVALID", load_table, table, settings)
+    assert error.subjects == ("table.columns",) and "of its own" in str(error)
+    twice = _declaring(TABLE_SETTINGS, {"condition": "channel", "technical_repeat": "channel"})
+    assert "mapped to more than one name" in str(
+        _refused("ENTRY_SETTING_INVALID", load_table, table, twice)
+    )
+
+
+def test_check_passes_the_same_table_with_its_repeat_groups(tmp_path) -> None:
+    table = fiber_table(tmp_path / "t")
+    assert entry.run_folder(table, settings=CHECK_SETTINGS, check=True).check.ok
+    assert check_table(table, CHECK_SETTINGS).ok
+
+
+def test_the_page_of_a_report_whose_repeats_cannot_be_paired_is_written(tmp_path) -> None:
+    """In Python, report() on tables without repeat_group compares nothing and says why; its
+    page is written too (with 3 features the maps were normalised to the control, which paired
+    the repeats and raised repeat_group_absent while the page was built). The conditions are
+    named by their condition_id, unpaired too (decision 60)."""
+    from morphocoverage.workflows import Setup, html_report
+
+    objects, fovs = _python_tables(_without_repeat_group(tmp_path / "t"))
+    scan = scan_design(objects, fovs, observation_unit="cell")
+    assert "repeat_group" not in scan.fovs.columns and len(FEATURES) >= 3
+    setup = Setup(
+        readout="nematic_order",
+        features=tuple(FEATURES),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    result = report(scan.objects, scan.fovs, setup)
+    assert "repeat_group_absent" in result.summary(detail="full")
+    html_report(result, scan.objects, scan.fovs, tmp_path / "page")
+    assert (tmp_path / "page" / "report.html").is_file()

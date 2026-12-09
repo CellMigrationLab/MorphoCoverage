@@ -45,6 +45,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._binary_scale import stable_mean
 from ._control import control_mask, control_text
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import pair_by_repeat_group
@@ -285,6 +286,10 @@ def _control_rows(
         if chosen.empty:
             return rows, (label, [])
         means = chosen.mean(axis=0, skipna=True)
+        # A mean whose sum overflows is taken again without overflow (stable_mean): two
+        # control values of 1e308 have the mean 1e308, never "undefined" (review bv, B2).
+        for column in means.index[~np.isfinite(means.to_numpy(dtype=float))]:
+            means[column] = stable_mean(chosen[column].dropna().to_numpy(dtype=float))
         refused = _refused_means(means, chosen, feature_cols)
         if refused:
             return rows, (label, refused)

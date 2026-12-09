@@ -3,8 +3,8 @@
 REPORT, OPTIMISE and LIVE all start from one `Setup`: the readout, the features, the
 control, the targets the acquisition must preserve and the columns that place each field.
 This page is every field of it. `scan_design` and the guided session build one for you
-([Running a report](../report/running_a_report.md)).
-[What happens for what you provide](what_happens.md) maps each field to the analyses it
+([Running a report](../advanced/report/running_a_report.md)).
+[What happens for what you provide](../advanced/common/what_happens.md) maps each field to the analyses it
 switches on.
 
 ## The `Setup`
@@ -64,7 +64,7 @@ explicit request. The declaration prints every such preset.
 `RobustStandardize` transform), so a few extreme objects such as clumps or
 debris cannot widen the scale and hide a new state elsewhere. It was chosen
 on idr0028 with the mean and SD, the version behind the numbers of
-[`preliminary_findings.md`](../preliminary_findings.md) until they are
+[`preliminary_findings.md`](../developer/preliminary_findings.md) until they are
 regenerated after audit 4. Its radius is `sqrt(len(features))`: with 8 or more standardized
 features two objects of one ordinarily variable state often sit farther
 apart than that, and `Setup` warns (reduce the dimension, for example
@@ -93,9 +93,9 @@ experiment, and any other condition holding several is refused. By default (`Non
 families are the sub-experiments the design gives. The declaration says so once.
 
 `fields_independent` (default `False`) declares that the fields are
-independent draws of their condition. Only then do the condition contrast and
+independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [question 9](../report/conditions.md#within-each-repeat)): fields of one dish or well are not independent draws.
+(see [question 9](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,
@@ -105,7 +105,7 @@ Features measured plane by plane are split before the `Setup`:
 ## Features from explainable tables
 
 Features may come from several tables, each tagged explainable or not (owner, 2026-10-06;
-[feature tables](../report/feature_tables_and_maps.md#explainable-and-non-explainable-tables)).
+[feature tables](../advanced/report/feature_tables_and_maps.md#explainable-and-non-explainable-tables)).
 An explainable table's columns are declared in `features` (or as the `readout`) under their
 names in the report (a name also in another table is prefixed, `"fiberfeatures: area"`).
 With explainable tables given and no `features` declared, every column of the explainable
@@ -139,14 +139,14 @@ column relative to its own control's mean in its repeat) and never divides them,
 tables are never divided by a control. The targets are the user's choice among those
 that need no single readout: the **whole distribution**, the fingerprint of each table
 (read on its first principal components,
-[feature tables](../report/feature_tables_and_maps.md#other-feature-tables-embeddings)), a
+[feature tables](../advanced/report/feature_tables_and_maps.md#other-feature-tables-embeddings)), a
 **labelled phenotype** (`rare`, `rare_label`) when a column marks one, or both; averages
 are not offered. The mean-precision rules read the readout, so they are not applicable,
 which the declaration says once, and there is no default stopping rule.
 
 `report`, `html_report`, `scan_design` and `guide` accept such a Setup with
 `feature_tables=`. In the report, "Do the conditions differ?" is answered by the
-[whole-table test](../report/conditions.md#the-whole-table-test-other-feature-tables) of
+[whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables) of
 each table, its only test, which the answer leads with; "Did I image enough?" by the
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'
 weighted combined space (one table: its columns), and the maps, the populations, the
@@ -214,7 +214,7 @@ values, so its "raw" d and paired t were the normalised ones).
 
 Several controls are declared as `control={"condition": {control: {treatment: condition}
 or [conditions], ...}}`, with `control_parents` and `master_control`
-([conditions.md](../report/conditions.md#several-controls)). One control declared that way,
+([conditions.md](../advanced/report/conditions.md#several-controls)). One control declared that way,
 as a list, a keyed dict or with itself as the master, and without parents, is
 `{"condition": control}`: the `Setup` reduces it, so the output is identical to the one
 control's (owner, 2026-10-05).
@@ -275,9 +275,9 @@ The live decision runs under the objective made of the declared targets
 `decision_view` shows each target's decision and the overall (O4).
 
 The report answers the declared targets beside the mean, from the fields acquired: in
-[Did I image enough?](../report/did_i_image_enough.md), [Do the conditions
-differ?](../report/conditions.md), [populations](../report/questions.md) and [whether the
-features detect what you care about](../report/questions.md).
+[Did I image enough?](../advanced/report/did_i_image_enough.md), [Do the conditions
+differ?](../advanced/report/conditions.md), [populations](../advanced/report/questions.md) and [whether the
+features detect what you care about](../advanced/report/questions.md).
 
 Every document opens with the declaration (`setup.declaration()`), one
 sentence per target, and a target that is not declared says so, so that an
@@ -289,7 +289,7 @@ has an "Acquisition order:" line: the order check printed beside every stop
 (with `acquisition_order_col`, a trend of the readout's field means with
 order; with `stage_cols`, alike means in neighbouring fields), or, with
 neither column, that every stop treats the fields as a random sample of the
-well's positions ([Stopping rules](../live/stopping_rules.md#acquisition-order-random-or-dispersed)).
+well's positions ([Stopping rules](../advanced/live/stopping_rules.md#acquisition-order-random-or-dispersed)).
 A flagged trend is a caution beside the stop, never a veto; image fields in
 a random or dispersed order.
 

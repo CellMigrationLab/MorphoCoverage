@@ -418,7 +418,7 @@ def test_p3_2_without_a_unit_there_is_no_p_value_unless_fields_are_declared_inde
     row = refused.table.iloc[0]
     assert np.isnan(row["p_value"]) and row["status"] == NOT_INDEPENDENT
     text = " ".join(refused.summary().split())
-    assert "fields of one dish or well are not independent draws" in text
+    assert "fields of one dish or well are not independent of each other" in text
     assert "fields_independent=True" in text
     assert np.isfinite(row["d_fields"])  # the effect sizes are still reported
     declared = condition_contrast(
@@ -427,13 +427,13 @@ def test_p3_2_without_a_unit_there_is_no_p_value_unless_fields_are_declared_inde
     row = declared.table.iloc[0]
     assert row["status"] == "ok" and row["permutation_unit"] == "field"
     assert np.isfinite(row["p_value"])
-    assert "treated as independent draws as declared" in " ".join(declared.summary().split())
-    assert "treated as independent draws as declared" in " ".join(
+    assert "treated as independent samples as declared" in " ".join(declared.summary().split())
+    assert "treated as independent samples as declared" in " ".join(
         declared.summary(detail="full").split()
     )
     ranking = feature_ranking(objects, fovs, features=["x", "y"], control=CONTROL)
     assert ranking.tests["p_value"].isna().all()
-    assert "not independent draws" in " ".join(ranking.summary().split())
+    assert "not independent of each other" in " ".join(ranking.summary().split())
     with pytest.raises(TypeError, match="fields_independent"):
         condition_contrast(objects, fovs, feature="x", control=CONTROL, fields_independent=1)
 
@@ -584,7 +584,7 @@ def test_g3_bonferroni_counts_the_contrasts_tested():
         objects[objects["image_file"].isin(kept["image_file"])], kept, **COMMON
     )
     assert "Bonferroni over 1 comparison:" in " ".join(result.summary(detail="full").split())
-    assert "Bonferroni-corrected over 1 comparison." in " ".join(result.summary().split())
+    assert "Bonferroni-corrected over 1 comparison;" in " ".join(result.summary().split())
 
 
 def test_g4_the_jcs_line_is_kept_without_a_repeat_column():
@@ -663,7 +663,7 @@ def screen():
 def test_the_report_says_once_that_the_false_discovery_rate_is_within_each_family(screen):
     joined = " ".join(screen.summary().split())
     assert joined.count(WITHIN_FAMILY) == 1
-    docs = (DOCS / "common" / "what_happens.md").read_text()
+    docs = (DOCS / "advanced" / "common" / "what_happens.md").read_text()
     assert "controls the false discovery rate within each family" in " ".join(docs.split())
 
 
@@ -870,14 +870,14 @@ def test_counts_are_each_conditions_own(designs):
     result = Result()
     result.discovery, result.results = discovery, {}
     words = significant_summary(result, str)
-    assert "significant across the biological repeats, 1 to 4 per condition" in words
+    assert "reproducible across the biological repeats, 1 to 4 per condition" in words
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):
     contrast, _ = designs["E1"]
     reading = _flat(readings_parts(contrast))
-    assert "Significant across repeats:" not in reading
-    assert "in one biological repeat: the direction and Cohen's d of that repeat" in reading
+    assert "Reproducible across repeats:" not in reading
+    assert "in one biological repeat: the direction and Cohen's d of the" in reading
     assert "Cohen's d +" in reading and "per repeat, mean" not in reading
     text = " ".join(contrast_summary(contrast, "full").split())
     assert "each of 1 repeat" not in text and "the fields a side the one repeat needs" in text

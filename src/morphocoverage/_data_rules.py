@@ -403,7 +403,8 @@ def _check_fov_table(
 def _check_control(
     c: Collector, fovs: pd.DataFrame, control: Any, from_observations: bool = False
 ) -> None:
-    """The declared control is a non-empty mapping, exists, and in every repeat.
+    """The declared control is a non-empty mapping and exists (in every repeat:
+    ``_check_control_repeats``, on the paired tables).
 
     ``fovs`` is the FOV table, or the observation table when there is none
     (``from_observations``): the fields seen there are then all that is known.
@@ -450,14 +451,34 @@ def _check_control(
             "Check the spelling of the control condition.",
         )
         return
-    if REPEAT_COLUMN in fovs.columns:
-        with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
-        lacking = [r for r in fovs[REPEAT_COLUMN].drop_duplicates() if r not in with_control]
-        if lacking:
-            c.warning(
-                f"{count(len(lacking), 'repeat')} {'has' if len(lacking) == 1 else 'have'} no "
-                f"control field.",
-                f"repeats without {control_name(control)}: {_names(lacking)}.",
-                "Normalising to the control and comparing conditions work within a repeat; add "
-                "the control to those repeats or leave them out.",
-            )
+
+
+def _check_control_repeats(
+    c: Collector, fovs: pd.DataFrame, control: Mapping[str, Any], pairing: Any
+) -> None:
+    """Warn of the biological repeats without a control field. ``fovs`` is the paired working
+    table (``_repeat_groups.paired_tables``): its conditions named by their IDs and its
+    repeats by their confirmed repeat groups, so ``CTRL/rep1`` and ``DrugA/experiment_23`` of
+    one repeat group are one repeat with its control, and two ``rep1`` folders of two repeat
+    groups are two (ChatGPT review bx, B3). The control is the declaration as given (one
+    label, or several controls pooled); never read from a folder label."""
+    if REPEAT_COLUMN not in fovs.columns or any(k not in fovs.columns for k in control):
+        return
+    is_control = control_mask(fovs, control)
+    with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
+    lacking = [r for r in fovs[REPEAT_COLUMN].drop_duplicates() if r not in with_control]
+    if not lacking:
+        return
+    folders = [
+        f"{group}: {'/'.join(str(part) for part in folder)}"
+        for (_, group), folder in pairing.folders.items()
+        if group in lacking and folder[1] is not None
+    ]
+    c.warning(
+        f"{count(len(lacking), 'repeat')} {'has' if len(lacking) == 1 else 'have'} no "
+        f"control field.",
+        f"repeats without {control_name(control)}: {_names(lacking)}"
+        + (f" (folders, by repeat group: {'; '.join(folders)})." if folders else "."),
+        "Normalising to the control and comparing conditions work within a repeat; add "
+        "the control to those repeats or leave them out.",
+    )

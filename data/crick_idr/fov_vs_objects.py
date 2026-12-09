@@ -17,7 +17,7 @@ Usage::
     python data/crick_idr/fov_vs_objects.py
 
 The summary tables are written to ``results/fov_vs_objects_*.csv`` with the
-source commit, so the numbers in ``docs/preliminary_findings.md`` (entry 1)
+source commit, so the numbers in ``docs/developer/preliminary_findings.md`` (entry 1)
 come from tracked files.
 
 Exploratory and retrospective: the full-well mean is the reference, and only

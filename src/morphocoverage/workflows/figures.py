@@ -190,7 +190,7 @@ def _add_pairwise(
 
 def highlighted(ranking: Any, most: int = len(COLOURS) - 1) -> tuple[list[Any], str]:
     """The conditions a figure of more than 12 keeps in colour beside the control (owner,
-    2026-10-05), at most ``most``, and the words that say which: those significant across
+    2026-10-05), at most ``most``, and the words that say which: those reproducible across
     repeats on any feature, else the cell-level screen's candidates, else those with the
     largest effects, each by its largest |d|. None without a discovery."""
     tests = getattr(ranking, "tests", None)
@@ -200,7 +200,7 @@ def highlighted(ranking: Any, most: int = len(COLOURS) - 1) -> tuple[list[Any], 
         "_size", ascending=False, kind="stable"
     )
     for column, words in (
-        ("confirmed", "significant across repeats"),
+        ("confirmed", "reproducible across repeats"),
         ("passes", "best-ranked candidates of the cell-level screen"),
         ("_size", "with the largest effects"),
     ):

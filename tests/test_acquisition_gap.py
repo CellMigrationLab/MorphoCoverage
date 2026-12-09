@@ -180,5 +180,5 @@ def test_the_maps_say_the_gap_centring_leaves():
 def test_the_two_fold_gap_is_said_to_be_an_engineering_threshold_for_quality_control():
     caution = gap_caution([{"controls": ("a", "b"), "feature": "intensity", "fold": 13.0}])
     assert caution.endswith("2-fold is an engineering threshold for quality control, not a test.")
-    docs = (DOCS / "report" / "conditions.md").read_text()
+    docs = (DOCS / "advanced" / "report" / "conditions.md").read_text()
     assert "engineering threshold for quality" in docs

@@ -218,7 +218,7 @@ def test_the_screen_is_given_as_provided_and_balanced(screen):
     assert status.name == "OK"
     assert headline.startswith(
         "Filopodia number, 12 conditions against the control, each in 3 biological repeats "
-        "(18 in all): significant"
+        "(18 in all): reproducible"
     )
     # Normalised to its own repeats' control, MAP4K4#5 is above it as in every repeat.
     assert cells.loc["siMAP4K4#5", "d_cells_normalised"] > 0
@@ -237,9 +237,9 @@ def test_a_pilot_of_one_repeat_leads_with_the_cell_level_test():
     text = " ".join(one.summary().split())
     # The reading leads, then the cell-level test, the one that responds with one repeat.
     assert text.startswith("Reading, condition by condition") and "Balance" not in text
-    assert text.index("Cell-level screen (exploratory, as in Plot&Stats)") < text.index(
-        "contrast fields"
-    )
+    assert text.index(
+        "Cell-level screen (as in Plot&Stats), describing the cells imaged"
+    ) < text.index("contrast fields")
     assert (one.cells["chance_low"] < one.cells["chance_high"]).all()
     # The full report states the assumed variation between repeats.
     full = " ".join(one.summary(detail="full").split())

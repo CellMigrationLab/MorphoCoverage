@@ -76,6 +76,10 @@
    "retrospective.report_plan:effort_short"
   ],
   [
+   "sampling_unit._field_sums:_direct_separations",
+   "sampling_unit._field_sums:_separations"
+  ],
+  [
    "sampling_unit.object_rules:DescriptorSpreadCheck.summary",
    "sampling_unit.object_rules:ObjectRuleCheck.summary",
    "sampling_unit.variability:FOVVariability.summary"
@@ -142,7 +146,7 @@
    ],
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
-    "_repeat_groups = 'repeat_group_disagrees'"
+    "_repeat_checks = 'repeat_group_disagrees'"
    ],
    "DRAWS": [
     "data.crick_idr.jcs_effect_fovs = 1000",
@@ -287,6 +291,7 @@
     "workflows._html_plan_repeats = 'not assessable'"
    ],
    "NOT_ASSESSED": [
+    "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
    ],
@@ -300,6 +305,7 @@
     "sampling_unit.reading_text = 'no control group in'"
    ],
    "NO_SPREAD": [
+    "plots_pairwise = 'one value everywhere'",
     "sampling_unit._discovery_tests = 'no spread within the condition and the control'",
     "sampling_unit.contrast_repeats = 'the repeat effects are identical, so the paired test has no variance to test wi"
    ],
@@ -419,6 +425,10 @@
     "data.simulations.decisions.p4_sequential = 0.05",
     "retrospective._feature_relations = 0.0001"
    ],
+   "TOO_FEW": [
+    "plots_pairwise = 'fewer than 2 observations of a condition'",
+    "sampling_unit._discovery_tests = 'fewer than 2 observations of the condition or of the control'"
+   ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",
     "workflows._enough_targets = 0.1"
@@ -502,6 +512,7 @@
    "1024": [
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
+    "workflows._table_read: 1024",
     "workflows.guided: 1024"
    ],
    "199": [

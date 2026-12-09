@@ -51,7 +51,11 @@ DETAILS = ("short", "full")
 WIDTH = 100
 DASH = "—"
 SEPARATOR = " · "
-# CellPatcher's value for a folder level an experiment did not have.
+# The value of a level with one member: CellPatcher's and morphobricks-preprocessing's for a
+# folder level an experiment did not have (preprocessing's docs/contract.md, "Folders named
+# single"), the Spec's ``morphobricks_normalization.records.SINGLE``; written for a missing
+# condition or repeat column by ``_single_levels`` (decision 82). Defined here, not imported:
+# MorphoCoverage does not depend on normalization.
 SINGLE_LEVEL = "single"
 _KEPT = "\u00a0·\u00a0"  # the separator while wrapping: textwrap never breaks a no-break space
 

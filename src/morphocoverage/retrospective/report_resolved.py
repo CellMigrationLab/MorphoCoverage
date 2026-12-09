@@ -27,9 +27,15 @@ import pandas as pd
 from .._caveats import assumption, caveat_lines
 from .._control import versus
 from .._style import SINGLE_LEVEL, Status, low_to_high, table, wrap
-from .._wording import count, percent
+from .._wording import count, percent, technical_words, well_words
 from ..metadata import REPEAT_COLUMN
-from ..sampling_unit.contrast_sampling import LEVEL, MIN_FIELDS, MORE_WELLS, PRACTICAL
+from ..sampling_unit.contrast_sampling import (
+    LEVEL,
+    MIN_FIELDS,
+    MORE_WELLS,
+    PRACTICAL,
+    units_said,
+)
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
 from ..sufficiency_short import met_count
@@ -92,7 +98,10 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
     small = int(rows["too_small"].sum())
     wells = int(between_wells(rows).sum())
     _, fields_word = field_words(contrast)
-    text = f"to compare with the control, within single repeats: shown in {resolved} of " + count(
+    # Compared over the whole table (no repeat column, or repeats that could not be paired).
+    whole = contrast.settings.get("repeat_col") is None
+    within = "over the whole table" if whole else "within single repeats"
+    text = f"to compare with the control, {within}: shown in {resolved} of " + count(
         len(rows), "comparison"
     )
     if len(needing):
@@ -110,7 +119,7 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
         )
     # The marker says what was found: every comparison shown is enough, any other partly or
     # not yet (owner, 2026-10-01).
-    return (Status.OK if resolved == len(rows) else Status.CAUTION), text
+    return (Status.OK if resolved == len(rows) else Status.CAUTION), units_said(text, contrast)
 
 
 def _name(row: dict[str, Any]) -> str:
@@ -163,7 +172,7 @@ def _columns(contrast: Any) -> list[str]:
         f"{fields} (condition vs control)",
         # d is computed on the observations, whatever the first column counts (fields).
         f"d on {words} ({percent(LEVEL)} interval)",
-        "enough in this repeat?",
+        "enough?" if contrast.settings.get("repeat_col") is None else "enough in this repeat?",
     ]
 
 
@@ -183,7 +192,7 @@ def _notes(contrast: Any) -> list[str]:
     kinds = _intervals(contrast)
     exact = (
         "exact from the noncentral t distribution, each field holding one observation and "
-        "each side one well, so the observations are independent draws"
+        "each side one well, so the observations are independent"
     )
     if kinds == {"noncentral t"}:
         return [
@@ -210,17 +219,34 @@ def _notes(contrast: Any) -> list[str]:
                 "show."
             )
         ]
-    return [
-        assumption(
-            f"Shown: the {percent(LEVEL)} interval of d, from resampling the technical repeats "
-            f"and their fields as acquired, empty fields included, excludes 0.{also} {few} The "
-            f"{fields} a side it would take are projected from the part of the interval within "
-            f"wells (narrowing as 1/sqrt({fields})); the part between wells does not shrink with "
-            f"more {fields}, and when it alone is as wide as the difference, more {fields} will "
-            f"not resolve it: {MORE_WELLS}. Beyond {PRACTICAL} times the {fields} acquired a "
-            "difference is called too small to show."
+    unit = contrast.settings.get("unit")
+    wells = well_words(unit)[1]
+    said = assumption(
+        f"Shown: the {percent(LEVEL)} interval of d, from resampling the "
+        f"{technical_words(unit)[1]} "
+        f"and their fields as acquired, empty fields included, excludes 0.{also} {few} The "
+        f"{fields} a side it would take are projected from the part of the interval within "
+        f"{wells} (narrowing as 1/sqrt({fields})); the part between {wells} does not shrink "
+        f"with more {fields}, and when it alone is as wide as the difference, more {fields} "
+        f"will not resolve it: {MORE_WELLS}. Beyond {PRACTICAL} times the {fields} acquired a "
+        "difference is called too small to show."
+    )
+    return [units_said(said, contrast)]
+
+
+def _asked(contrast: Any) -> str:
+    """What the table asks, and against which control: within each repeat, or over the
+    whole table (no repeat column, or repeats that could not be paired)."""
+    feature = contrast.settings["feature"]
+    if contrast.settings.get("repeat_col") is None:
+        return (
+            "Over the whole table, does the difference from the control show? "
+            f"{feature}, each condition against the control"
         )
-    ]
+    return (
+        "Within each repeat, does the difference from the control show? "
+        f"{feature}, each condition against the control of the same repeat"
+    )
 
 
 def resolved_parts(
@@ -230,20 +256,11 @@ def resolved_parts(
     every comparison, and ``where=False`` leaves out that the full report has them all (the
     HTML page says so once, in its help)."""
     rows = _table(contrast)
-    lines = [
-        wrap(
-            "Within each repeat, does the difference from the control show? "
-            f"{contrast.settings['feature']}, each condition against the control of the same "
-            "repeat:",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    lines = [wrap(f"{_asked(contrast)}:", indent, hang=indent + 2)]
     shown = rows if every or len(rows) <= SHORT_ROWS else rows[~rows["resolved"]]
     if len(shown):
-        lines.append(
-            table(_rows(shown, field_words(contrast)[1]), _columns(contrast), indent=indent + 2)
-        )
+        body = table(_rows(shown, field_words(contrast)[1]), _columns(contrast), indent=indent + 2)
+        lines.append(units_said(body, contrast))
     if len(shown) < len(rows):
         hidden = len(rows) - len(shown)
         full = " (every one in the full report)" if where else ""
@@ -261,12 +278,10 @@ def resolved_full(contrast: Any, notes: bool = True) -> str:
     """Every contrast with its interval and answer, then the notes (``notes``)."""
     rows = _table(contrast)
     head = (
-        "Within each repeat, does the difference from the control show? "
-        f"{contrast.settings['feature']}, each condition against the control of the same "
-        f"repeat, {percent(LEVEL)} interval of d "
-        "from the fields resampled as acquired:"
+        f"{_asked(contrast)}, {percent(LEVEL)} interval of d from the fields resampled as acquired:"
     )
     body = table(_rows(rows, field_words(contrast)[1]), _columns(contrast), indent=2)
+    body = units_said(body, contrast)
     # ``notes=False``: a report of several features says them once (audit 10, A22).
     said = [f"  {n}" for n in _notes(contrast)] if notes else []
     return "\n".join([wrap(head, 0, hang=2), body, *said])

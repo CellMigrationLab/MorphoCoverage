@@ -10,33 +10,64 @@ groups are used as given.
 When the repeats cannot be paired (no ``repeat_group`` column, or an ambiguous one) and the
 Setup compares conditions or reads values relative to a control, ``report`` and the figures
 run what needs no pairing (``unpaired_setup``: the declaration without its control, contrasts,
-normalisation and positive control) and the report says, in each section that would have
-paired, that the conditions were not compared and why; the planning workflows refuse
-(``PairingRefused``), since a target they were asked to judge would otherwise be dropped. A
-Setup that pairs nothing reads the tables as given.
+normalisation and positive control); the planning workflows refuse (``PairingRefused``), since
+a target they were asked to judge would otherwise be dropped. A Setup that pairs nothing
+reads the repeats as given, and the report says the folder names were read as the repeat
+identity when they could not be confirmed (``Paired.unconfirmed``, ChatGPT review cd,
+B1). Unpaired, the conditions are still named by their
+``condition_id`` (``paired_or_named``), as the overview names them.
+
+Unpaired, the conditions are still compared (owner decision 68 of 8 December 2026, which
+amends 59): ``report`` runs the exploratory screen, the control kept, on ``screen_inputs``:
+each condition against the control over the whole table, the folder label an analysis group
+and never a repeat to pair. Only the paired test across biological repeats, the test of
+reproducibility, is skipped, and the conditions' section says so with the code
+(``screen_reason``); the object rule and the unusual observations, which read the control of
+the same repeat, say "not compared". The report also says that what it still reads per
+repeat used the folder names as the repeat identity (``folder_repeats_note``, decision 77.1).
+The data check warns of the same refusal by the same routine (``data_check._check_pairing``)
+and the entry runs. A control that is none of the conditions is refused (``NOT_FOUND``),
+never dropped with the pairing, and an ID that is not a label (``INVALID``) is refused by
+name, by the report, the check and the entry's preflight (``entry.refuse_unreadable``) alike.
+The page reads the same paired tables (``_html_maps``, ``_html_figures``, ``_html_tests``).
 
 Shared-private: used by ``retrospective``, ``figures``, ``_html_figures`` and ``benchmarks``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping
 from dataclasses import replace
 from typing import Any, NamedTuple
 
 import pandas as pd
 
+from .._acquisition import ACQUISITION, recorded, result_identity
 from .._repeat_groups import (
-    FOLDER_CONTROL,
-    NOT_FOUND,
     Pairing,
     PairingRefused,
     declared_conditions,
-    paired_tables,
+    held_conditions,
+    paired_or_named,
     pairing_note,
+    refuse_screen_column,
+    refuse_unmatched,
     with_folders,
 )
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from .._statistics_roles import (
+    EVIDENCE_NOTE_COLUMN,
+    EXPLORATORY_SCREEN,
+    REPRODUCIBILITY_ROLE,
+    screen_role,
+    unpaired_note,
+)
+from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY
+from ..metadata import (
+    CONDITION_COLUMN,
+    MORPHOBRICKS_GROUP_COLUMNS,
+    REPEAT_COLUMN,
+    REPEAT_GROUP_COLUMN,
+)
 from ._contrasts import declared_conditions as contrast_conditions
 from ._described import check_described
 from .setup import Setup
@@ -44,11 +75,20 @@ from .setup import Setup
 # The sections of the report that pair repeats: the Foundation's object rule and the unusual
 # observations (against the control of the same repeat), and the conditions (question 9).
 PAIRED_SECTIONS = ("unit", "profile", "conditions")
+# What still reads the control of the same repeat, so is not run without the pairing: the
+# Foundation's object rule and the unusual observations. The conditions are screened.
+UNPAIRED_SECTIONS = ("unit", "profile")
+# ``UNPAIRED_COLUMN`` (``_wording``): the column the exploratory screen of unpaired tables keeps
+# each repeat folder in, a unit of the acquisition, never a biological repeat to pair with the
+# control's (owner decision 68).
 
 
 class Paired(NamedTuple):
     """The tables a workflow reads, the Setup it runs, the pairing, why the repeats could not
-    be paired (``None`` when they were, or when nothing needed pairing) and the Setup given."""
+    be paired (``None`` when they were, or when nothing needed pairing), the Setup given, and
+    why they could not be paired when nothing needed pairing (``unconfirmed``): the folder
+    names are then still read as the repeat identity, and the report says so (decision 77.1,
+    ChatGPT review cd, B1)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
@@ -57,6 +97,7 @@ class Paired(NamedTuple):
     pairing: Pairing
     refused: PairingRefused | None
     given: Setup
+    unconfirmed: PairingRefused | None = None
 
 
 def needs_pairing(setup: Setup) -> bool:
@@ -86,25 +127,54 @@ def paired_inputs(
         )  # refused later
     check_described(setup, fovs)  # the description read beside these fields (MC-2)
     names, frames = _frames(feature_tables)
-    try:
-        paired_objects, paired_fovs, others, pairing = paired_tables(
-            objects,
-            fovs,
-            others=frames,
-            names=setup_conditions(setup),
-            selected=selected_conditions(setup),
-        )
-    except PairingRefused as refused:
-        if refused.code in (FOLDER_CONTROL, NOT_FOUND):
-            raise  # a declaration to correct, not a property of the tables
-        if not needs_pairing(setup):
-            return Paired(objects, fovs, feature_tables, setup, Pairing({}), None, setup)
-        if strict:
-            raise
-        unpaired = unpaired_setup(setup)
-        return Paired(objects, fovs, feature_tables, unpaired, Pairing({}), refused, setup)
+    read = {
+        "others": frames,
+        "names": setup_conditions(setup),
+        "selected": selected_conditions(setup),
+        # A lean table's condition and repeat, attached as the validator will (bx B1).
+        "field": (setup.fov_col, setup.group_cols),
+    }
+    # A declaration to correct, or an ID that is not a label (a list): tables no analysis can
+    # read, refused by name; unpaired, the conditions are still named by their IDs, as the
+    # overview names them (``paired_or_named``).
+    objects, fovs, others, pairing, refused = paired_or_named(
+        objects, fovs, strict and needs_pairing(setup), **read
+    )
     tables = _rebuilt(feature_tables, names, others)
-    return Paired(paired_objects, paired_fovs, tables, setup, pairing, None, setup)
+    if refused is None or not needs_pairing(setup):
+        return Paired(objects, fovs, tables, setup, pairing, None, setup, refused)
+    if setup.compares:  # the screen will read them: its column, refused before it computes
+        refuse_screen_column(objects, fovs)
+    # The control the report will not pair is still one of the conditions (by B5).
+    refuse_unmatched(
+        reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
+    )
+    return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
+
+
+def said_alone(
+    paired: Paired | None, setup: Setup, reasons: dict[str, str], results: MutableMapping[str, Any]
+) -> tuple[Setup, dict[str, Any]]:
+    """An embedding-only report's record of the pairing, as the report with features records
+    it (``pairing_said``, ``with_folder_labels``): the declaration to keep and the settings
+    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs explainable
+    features, paired or not."""
+    settings: dict[str, Any] = {}
+    if paired is None:
+        return setup, settings
+    unit = reasons.get("unit")
+    declared = pairing_said(paired, setup, settings, reasons)
+    reasons.update({} if unit is None else {"unit": unit})
+    with_folder_labels(results, paired.pairing)
+    return declared, settings
+
+
+def reference_conditions(setup: Setup) -> list[Any]:
+    """The conditions a Setup reads as a control: its control, or every own control of the
+    several-control form (``Setup.reference_control``), when declared on the condition. The
+    treatments of that form and the conditions of a contrast table are not listed: the
+    analyses that read them check them."""
+    return declared_conditions(setup.reference_control, CONDITION_COLUMN)
 
 
 def setup_conditions(setup: Setup) -> list[Any]:
@@ -158,14 +228,140 @@ def unpaired_setup(setup: Setup) -> Setup:
     )
 
 
-def refusal_reasons(refused: PairingRefused) -> dict[str, str]:
-    """The reason each paired section of the report gives: not compared, and why."""
+def refusal_reasons(refused: PairingRefused, screened: bool = False) -> dict[str, str]:
+    """The reason each section of the report that pairs repeats gives: not compared, and why.
+    ``screened``, the conditions were compared by the exploratory screen (``screen_inputs``): their
+    section says which test was skipped, with the same code (``screen_reason``)."""
     reason = f"not compared ({refused.code}): {refused}"
-    return dict.fromkeys(PAIRED_SECTIONS, reason)
+    if not screened:
+        return dict.fromkeys(PAIRED_SECTIONS, reason)
+    return {**dict.fromkeys(UNPAIRED_SECTIONS, reason), "conditions": screen_reason(refused)}
+
+
+def screen_reason(refused: PairingRefused) -> str:
+    """What the conditions' section says when the repeats could not be paired (owner decision
+    68): the screen that ran and its role, the test that was skipped and its role, the code
+    and the correction."""
+    return (
+        f"{EXPLORATORY_SCREEN} screen only ({refused.code}): the biological repeats could not "
+        "be paired with the control, so each condition was compared with the control over the "
+        f"whole table. The screen is {screen_role('observation')}; where a randomization "
+        "shuffles whole units, they are the technical repeats when the table has them, else "
+        "the repeat folders. The paired t-test on the biological repeat means, which "
+        f"{REPRODUCIBILITY_ROLE}, was skipped; no "
+        "test was balanced over repeats, and normalised values are divided by the control's "
+        f"mean over the whole table, never by the control of a repeat. The reason: {refused}"
+    )
+
+
+def screen_inputs(
+    paired: Paired, objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup
+) -> tuple[pd.DataFrame, pd.DataFrame, Setup, str] | None:
+    """The tables and the Setup of the exploratory screen of unpaired tables (owner decision
+    68), from the tables and the Setup the report runs without the pairing, with the refusal's
+    code; ``None`` when the
+    repeats were paired, or when the Setup given compares no condition.
+
+    The screen keeps the control and the comparisons of the Setup given and pairs nothing:
+    the folder label leaves ``biological_repeat`` for ``UNPAIRED_COLUMN``, an analysis group
+    like a well, and an unreadable ``repeat_group`` is dropped, so the comparing analyses
+    read tables without biological repeats, as they read any such table: each condition
+    against the control over the whole table, the folders the units a randomization
+    shuffles, no paired test and no control "of the same repeat". Nothing is joined by a
+    folder label."""
+    given = paired.given
+    if paired.refused is None or not given.compares:
+        return None
+    restored = replace(
+        setup,
+        control=given.control,
+        contrasts=given.contrasts,
+        master_control=given.master_control,
+        control_parents=given.control_parents,
+        experiment=given.experiment,
+        scales=given.scales,
+        group_cols=_screen_groups(setup, fovs),
+    )
+    return _unpaired(objects), _unpaired(fovs), restored, paired.refused.code
+
+
+def screen_recorded(
+    results: MutableMapping[str, Any], names: Iterable[str], known: Any, code: str
+) -> None:
+    """Record, in the screen's results (``names``), that the repeats were not paired
+    (``settings[UNPAIRED_KEY]``, the code: their words then name the test skipped, never "one
+    repeat") and the acquisition of the result ``known``: the screen read the same fields,
+    their folder label under another column name, which alone changes the digest of the
+    field keys (``_acquisition``)."""
+    identity = result_identity(known)
+    for name in names:
+        result = results.get(name)
+        if identity is not None and recorded(getattr(result, "settings", None)) is not None:
+            said = {**result.settings, ACQUISITION: identity, UNPAIRED_KEY: code}
+            tests = getattr(result, "tests", None)
+            noted = {"tests": unpaired_note(tests, code)} if _noted(tests) else {}
+            results[name] = replace(result, settings=said, **noted)
+
+
+def _noted(tests: Any) -> bool:
+    """Whether ``tests`` is a discovery's table with the evidence note to restate."""
+    return isinstance(tests, pd.DataFrame) and EVIDENCE_NOTE_COLUMN in tests
+
+
+def folder_repeats_note(refused: PairingRefused) -> str:
+    """What the report says of the repeat identity it read without the pairing (owner
+    decision 77.1)."""
+    return (
+        f"The biological repeats could not be paired ({refused.code}): what the report reads "
+        "per repeat without a control (the analysis groups, the separation of the conditions "
+        "within each repeat, and the centring per repeat where a view is centred) used the "
+        f"folder names in '{REPEAT_COLUMN}' as the repeat identity, so two conditions' "
+        "folders of one name were read as one repeat."
+    )
+
+
+def compared_inputs(
+    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+    """The tables the report's comparisons read, from the tables and the Setup given, with
+    their validation arguments: paired by repeat group, else the screen's
+    (``screen_inputs``), so what the page counts beside a comparison names the conditions
+    and the repeats as the comparison does."""
+    paired = paired_inputs(objects, fovs, setup)
+    screen = screen_inputs(paired, paired.objects, paired.fovs, paired.setup)
+    if screen is None:
+        return paired.objects, paired.fovs, paired.setup.common
+    return screen[0], screen[1], screen[2].common
+
+
+def _unpaired(table: pd.DataFrame) -> pd.DataFrame:
+    """``table`` with its folder label in ``UNPAIRED_COLUMN`` and without ``repeat_group``."""
+    if UNPAIRED_COLUMN in table.columns:
+        raise ValueError(
+            f"The tables hold a column '{UNPAIRED_COLUMN}', the name the exploratory screen "
+            "of repeats that cannot be paired keeps the repeat folders under: rename that "
+            f"column, or pair the repeats ('{REPEAT_GROUP_COLUMN}')."
+        )
+    table = table.drop(columns=[c for c in (REPEAT_GROUP_COLUMN,) if c in table.columns])
+    return table.rename(columns={REPEAT_COLUMN: UNPAIRED_COLUMN})
+
+
+def _screen_groups(setup: Setup, fovs: pd.DataFrame) -> tuple[str, ...]:
+    """The analysis groups of the screen: the Setup's (by default the MorphoBricks columns
+    the FOV table holds), the folder label under its screen name, the repeat group left out."""
+    groups = setup.group_cols
+    if groups is None:
+        groups = tuple(c for c in MORPHOBRICKS_GROUP_COLUMNS if c in fovs.columns)
+    renamed = (UNPAIRED_COLUMN if c == REPEAT_COLUMN else c for c in groups)
+    return tuple(dict.fromkeys(c for c in renamed if c != REPEAT_GROUP_COLUMN))
 
 
 def pairing_said(
-    paired: Paired, declared: Setup, settings: dict[str, Any], reasons: dict[str, str]
+    paired: Paired,
+    declared: Setup,
+    settings: dict[str, Any],
+    reasons: dict[str, str],
+    screened: bool = False,
 ) -> Setup:
     """What the report records of the pairing: the folders paired under another name in
     ``settings["repeat_pairing"]`` (absent when none is), and when the repeats could not be
@@ -179,8 +375,12 @@ def pairing_said(
             (*working, *folders) for working, folders in paired.pairing.folders.items()
         ]
     if paired.refused is None:
+        if paired.unconfirmed is not None:  # nothing compared, the folders still read (77.1)
+            settings["folder_repeats"] = folder_repeats_note(paired.unconfirmed)
         return declared
-    reasons.update(refusal_reasons(paired.refused))
+    settings["folder_repeats"] = folder_repeats_note(paired.refused)
+    settings["repeats_unpaired"] = paired.refused.code
+    reasons.update(refusal_reasons(paired.refused, screened))
     return paired.given
 
 
@@ -267,10 +467,17 @@ def _rebuilt(
 __all__ = [
     "PAIRED_SECTIONS",
     "Paired",
+    "compared_inputs",
+    "folder_repeats_note",
     "needs_pairing",
     "paired_inputs",
     "pairing_said",
+    "reference_conditions",
     "refusal_reasons",
+    "said_alone",
+    "screen_inputs",
+    "screen_reason",
+    "screen_recorded",
     "selected_conditions",
     "setup_conditions",
     "unpaired_setup",

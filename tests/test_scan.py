@@ -33,6 +33,7 @@ def _usual(n_repeats=3, per_field=10, fields=6, seed=0):
                         {
                             "condition": condition,
                             "biological_repeat": repeat,
+                            "repeat_group": repeat,  # the folder labels are the repeats
                             "image_file": f"{condition}_{repeat}_{field}.tif",
                             "label_id": label + 1,
                             "area": rng.normal(100, 10),
@@ -222,11 +223,13 @@ def test_the_fields_are_those_of_the_fov_table_empty_ones_included():
 def test_a_condition_or_repeat_held_only_by_empty_fields_is_counted():
     """The conditions and repeats are those of the FOV table, as its fields are (#363)."""
     objects = _usual()
-    fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
+    fovs = objects[["condition", "biological_repeat", "repeat_group", "image_file"]]
+    fovs = fovs.drop_duplicates()
     extra = [
         {"condition": "drugC", "biological_repeat": "2026_01_01", "image_file": "c.tif"},
         {"condition": "siCTRL", "biological_repeat": "2026_04_01", "image_file": "r.tif"},
     ]
+    extra = [{**field, "repeat_group": field["biological_repeat"]} for field in extra]
     fovs = pd.concat([fovs, pd.DataFrame(extra)], ignore_index=True)
     scan = scan_design(objects, fovs, control={"condition": "siCTRL"})
     assert scan.design["fields"] == len(fovs) == 56
@@ -258,6 +261,7 @@ def _lean_wells():
                             "position_id": pid,
                             "condition": c,
                             "biological_repeat": r,
+                            "repeat_group": r,  # the folder labels are the repeats
                             "technical_repeat": w,
                         }
                     )

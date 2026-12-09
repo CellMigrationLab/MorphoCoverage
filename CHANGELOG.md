@@ -3,14 +3,30 @@
 ## 0.3.0 (unreleased: the owner tags it)
 
 One entry for any feature table (ADR 0007 T1-T13), the shared statistics computed once, and the ADR 0014 gates.
-It changes 26 of 987 statistics values compared against 0.2.0, each explained below
+It changes 68 of the 3686 recorded statistics outputs compared against 0.2.0, each explained below
 (`data/reference/statistics_0_2_0_comparison.json`), and renames the refusal code `coverage_export_missing`
 to `coverage_input_missing` where the path is neither input (breaking).
 
 ### Added
 
+- **Public names and schema of the unresolved status** (owner decision 48). New in
+  `sampling_unit.contrast_cells.__all__`: `UNRESOLVED` (the status text, starting
+  "numerically unresolved"), `CellTest` (a named tuple `d, p, unresolved`), `cell_test` (the
+  cell-level test returning it), `for_correction` (the p a correction family reads: an
+  unresolved test as 1) and `skip_doubles`; `cell_randomization` keeps its `(d, p)` return.
+  `trusted_test`'s dictionary gains the key `unresolved` (bool). The cell table
+  (`contrast_cells.cell_table`, `condition_contrast(...).cells`) gains the column
+  `unresolved`: for each row, a list of the p columns whose test is unresolved (`[]` when none,
+  e.g. `["p_cells"]`); those p and their q are NaN. `feature_discovery`, `feature_ranking`,
+  `condition_contrast` and `pairwise_contrasts` give the status `UNRESOLVED` in their `status`
+  column, with p, q (and Bonferroni p) NaN and the gate false. New in `statistics.__all__`:
+  `scaled_by_power_of_two`. `contrast_cells.refined` takes the keyword
+  `unresolved` (a boolean array, whose flags it also sets for the tests its rerun leaves
+  unresolved). These are owner-approved for v0.3.0 (decision 48).
+
 - **The entry on any feature table** (MorphoBricks-Spec ADR 0007, amendment of 5 December 2026,
-  T1-T13, accepted 6 December 2026). `morphocoverage run|check <input>` and `run_folder(input,
+  T1-T13, accepted 6 December 2026; T1-T12 done, T13 partial: the round trip on a real
+  fiberfeatures output waits for fiberfeatures to write its `fovs.csv`). `morphocoverage run|check <input>` and `run_folder(input,
   ...)` take a feature output, unchanged, or a feature table: one CSV, TSV or Parquet file of
   observations from any brick or software, decided by what the path is. A new `[table]` settings
   section says how to read it: `format`, `fovs` (its FOV table; without one, the table is
@@ -45,11 +61,12 @@ to `coverage_input_missing` where the path is neither input (breaking).
   empty (T7), are now also on the page, in an "About the input" card before "At a glance",
   word for word as `report_short.txt` and `report_full.txt` start with them (the same
   `Prepared.notes`; `html_report(..., notes=...)`, a new keyword, none by default). A feature
-  output has no notes: its page is unchanged, byte for byte.
+  output has no notes: on the same code its page is the same, byte for byte, with or without
+  the keyword.
 
 - **ADR 0014 gates.** MorphoBricks-Spec's shared gates (ADR 0014 S9) are vendored in
   `tools/gates/`, pinned in `tools/gates.PIN` (checked by `tests/test_gates_pin.py`), and run in CI
-  beside the brick's own audit, against `tools/gates_baseline.json` (175 existing findings, to
+  beside the brick's own audit, against `tools/gates_baseline.json` (151 existing findings, to
   shrink) with the register `tools/gates_register.toml`. `pyproject.toml` gives each module its
   layer for G8. `tests/test_route_equivalence.py` checks that `morphocoverage run` writes every
   file `run_folder` writes and refuses with the same codes. No result changes.
@@ -61,8 +78,54 @@ to `coverage_input_missing` where the path is neither input (breaking).
   `workflows.notebook_figures` (its four figures, built without pyplot). Its cells call them.
   The shared runner executes it on `tests/notebook_tables` (four wells of idr0028 screen B),
   with the register's speed-up replacements. `tests/test_notebook_route.py` compares every file
-  it saves (49) with the same calls made from Python. Its files are the same as before the
-  change (all 49 compared). No result changes.
+  it saves (49) with the same calls made from Python, on the same code (all 49 compared). No
+  result changes.
+
+- **`tools/compare_entry_outputs.py`** (ChatGPT review bq B5, L47): the entry's outputs on
+  fixed inputs compared between two commits, file by file, with per-file manifests (inputs,
+  outputs, provenance, the tool's own SHA-256), in `data/reference/entry_outputs/`. On PR #680's
+  head against main `a3d95c8` and against `4342a41`: a feature output's 14 files are the same
+  (its record differs only in the digests of the page and the answers, whose one difference is
+  the time they were saved); a table's 33 files differ only in the text the CHANGELOG lists
+  (the scan of declared features, the rebuilt FOV table's notes); an export with a field named
+  `NA` was refused (`coverage_tables_refused`) and now runs (decision 33). No CSV and no number
+  differs. The 0.2.0 statistics comparison on the merged head: 3686 leaves, the same 68 changes.
+- **The feature-table entry reads each file once** (review bn B1). A table, its FOV table and an
+  exported feature output's tables are hashed and parsed from one snapshot of the same bytes
+  (spooled to disk above 64 MiB), so the SHA-256 in the record is the digest of what was read.
+  A file changed or removed while it is read is `coverage_table_unreadable` (a feature output's
+  table, `coverage_export_malformed`); the export check and the read of a feature output are one
+  step.
+- **More refusals of a feature table** (review bn B2). Two columns with the same name after
+  `[table.columns]` (`ENTRY_SETTING_INVALID`, `table.columns`), a header with a name twice in
+  the file (CSV, TSV or Parquet), Parquet when pyarrow cannot be imported and a file the system
+  cannot read (`coverage_table_unreadable`) are refused, by `check_table`, `run` and `check`
+  alike. Identity columns are read with no missing-value tokens: `NA`, `None`, `null` or `nan`
+  is a name; only an empty cell is missing (and refused as before). Feature columns keep pandas'
+  missing-value tokens.
+- **Recorded settings are checked as given ones** (review bn B3). A replayed record's settings
+  (`settings_from`) that do not apply to the input (a table's `[table]` or `features` on a
+  feature output, a feature output's `object_set` on a table) or that have the wrong type or an
+  unknown choice are `ENTRY_SETTING_INVALID`, with the fix to delete them from a copy of the
+  earlier `settings_used.toml` and give that as the settings; `check`
+  and `run` refuse alike. A recorded `object_set` the export does not hold is now refused this
+  way.
+- **A rebuilt FOV table is said everywhere** (review bn B4). `check_tables(...,
+  fovs_from_observations=...)` and `report(..., fovs_from_observations=...)` (new keywords,
+  False by default) carry it: the data check warns that no FOV table was given, the overview
+  and page give the empty-FOV count as unknown ("?") instead of 0, and the report and page say
+  the effort is undercounted. The entry and `morphocoverage scan` pass it, so `scan` of
+  tables with no FOV table now warns.
+- **`morphocoverage scan` of a feature table is told its declared features and control**
+  (review bn), so its data check matches `check_table`. `check` of a table is documented as a
+  data check, not a full preflight. `table.fovs` stays part of the output identity: a run with
+  another FOV table path, same bytes or not, is `ENTRY_OUTPUT_EXISTS` (tested).
+- **CI runs on documentation-only pull requests** (review bm B3): the gates, the gate pin and the
+  Spec pin no longer skip them.
+- **The notebook's guided session is a tested route** (review bm, owner decision 19 of 7
+  December 2026). `tests/test_notebook_route.py` drives it with typed answers and compares its
+  18 files with the Python API's, beside the 49 files of the saved-settings route. The gates
+  register lists the Example loader and LIVE branches as demonstrations, not supported routes.
 
 - **Public names for fiberfeatures' coverage screen.** `morphocoverage.sampling_unit` exports
   `smallest_p` (the smallest p the randomization test can give), `paired_test_note` (why
@@ -77,7 +140,249 @@ to `coverage_input_missing` where the path is neither input (breaking).
   the boundary at `RELATIVE_TOLERANCE` times the scale), and the |d| randomization engines'
   `sampling_unit._null_counts` calls them instead of keeping a copy of the rules.
 
+- **`feature_discovery.csv` gains the column `evidence_level`** (owner decision 69). The
+  last column of `feature_discovery(...).tests` (and of `feature_discovery.csv`, on every
+  route that writes it: the entry run, the library report's page): per feature and
+  condition, `reproducible` (the cell-level screen and the paired t-test on the repeat means
+  both give q ≤ 0.05, i.e. `confirmed`), `exploratory` (the screen only, i.e. `passes` and not
+  `confirmed`) or `not a candidate`. After it, `evidence_note`, short and machine-readable:
+  `t test not assessed: few_repeats` or `t test not assessed: no_variance` (an exploratory
+  test with no paired p), `t test not significant` (an exploratory test with one),
+  `near-identical repeats` (a reproducible test with `near_identical`, which keeps its label
+  but carries the warning), empty otherwise. The number of repeats is the existing column
+  `repeats`. Every existing column and value is unchanged; both are derived from `passes`,
+  `confirmed`, `p_paired`, `repeats` and `near_identical`.
+
 ### Changed
+
+- **Cells are unique individuals, never pseudo-replicates** (owner decision 115). The report,
+  the page, the glossary and the docs now say that a cell-level comparison describes the cells
+  imaged, that reproducibility needs biological repeats, that cell-level p and q values check the
+  data's distribution, and that microscopes sample fields of view (the sampling unit) while the
+  cell or object is the observation. The glossary term "Pseudo-replication" is now "Treating
+  cells as replicates": its anchor in `report.html` moves from `#g-pseudo-replication` to
+  `#g-treating-cells-as-replicates`, and `_statistics_roles.pseudo_replication` and
+  `pseudo_replication_meaning` are renamed `treating_as_replicates` and
+  `treating_as_replicates_meaning`. The report's sentences say "treated as a replicate, which
+  it is not" for the exploratory screen and the tests within a repeat, "independent" for
+  observations and "independent of each other" or "independent samples" for fields, never
+  "independent draws". On unpaired tables the page's tests paragraph says what the screen
+  does: "Normalised: divided by the control's mean over the whole table; the repeats are not
+  paired, so there is no repeat to balance over or to take a control from." (it said
+  "Balanced: as many from each repeat; normalised: divided by each repeat's control mean",
+  which describes the paired screen), and its other versions "Raw: not divided by the
+  control's mean." Owner decision 134: the plan for 1 or 2 repeats says "no difference can be
+  assessed for reproducibility across biological repeats" (it said "can be called
+  significant"), and a figure legend no longer says "0 wells per condition in each repeat"
+  when no technical-repeat column is given (no well is counted, so none is said). The
+  numbers, verdicts and output tables are unchanged.
+- **The FOV contract and the roadmap moved to MorphoFeature** (owner decision 121): every
+  shared MorphoBricks contract lives in MorphoFeature `docs/advanced/contracts/`. The FOV
+  contract is now MorphoFeature `docs/advanced/contracts/morphobricks-fov-contract.md`, and the
+  roadmap `docs/developer/morphobricks-roadmap.md`; `docs/advanced/common/morphobricks_fov_contract.md`
+  and `docs/developer/common/roadmap.md` here are one-line stubs pointing there.
+- **A table without a condition or biological-repeat column reads the level as `single`**
+  (owner decision 82; fixes #481). As morphobricks-preprocessing reads a missing folder level
+  (one member, `single`, the Spec's `morphobricks_normalization.records.SINGLE`, here
+  `_style.SINGLE_LEVEL`), the data check (`check_tables`, `check_table`, the entry's `check`,
+  the scan and the guided session) first asks, as a warning ("No condition column was found."):
+  name the column (`[table.columns] condition = "<column>"`, or `biological_repeat = ...`), or
+  accept one level. Otherwise `report` and `html_report` read every row as one condition, or one
+  repeat, `single` (`_single_levels`, the one place that writes it), and say so in the report's
+  settings and the page's data card ("No condition column: every row is one condition,
+  'single'."). One condition compares nothing; one repeat skips the t test across repeats; the
+  rest runs (decision 81). The page of such a table no longer fails with `KeyError: None`
+  (#481). A control, a positive control (its selector or `pair_cols`) or `group_cols` that names
+  a missing level is refused with the words it had before, never matched against `single`; the
+  data check names the analysis groups the report reads (`condition ('single')`). Repeats that
+  cannot be paired keep their caution: the whole table cannot show how much repeats vary. A
+  column that holds `single` is a label like any other. With one condition, a group of
+  question 10 is no longer called "mostly <condition>, 100% of its cells: its shift, not a
+  subpopulation".
+- **Repeats that cannot be paired: the exploratory screen runs, only the paired test is
+  skipped** (owner decision 68 of 8 December 2026, which amends decision 59; decision 77).
+  With a control and `biological_repeat` but no valid `repeat_group` (absent, empty, split,
+  merged, disagreeing, or carried by the observations alone without naming every folder:
+  `repeat_group_incomplete`), the entry refused the tables and library `report` wrote "not
+  compared" under question 9, with no test at all. Now, on a feature table and on a feature
+  output, in `check`, `run` and `report`:
+  - *The exploratory screen runs, the control kept.* Each condition is compared with the
+    control over the whole table (`workflows/_pairing.screen_inputs`): the cell-level
+    randomization test with every observation treated as a replicate, which it is not, its
+    chance of p ≤ 0.05 without an effect printed beside it, and the unit-level randomization, its units the
+    technical repeats or else the repeat folders, each a unit of its own. These are the
+    comparisons the analyses already make on a table without biological repeats
+    (`repeat_col=None`); no test was added. The folder label is read as an analysis group
+    (the column `repeat_folder`, `_wording.UNPAIRED_COLUMN`; a table that already holds a
+    column of that name is refused by name, with the code `repeat_folder_column_held`, by
+    `check`, the entry's preflight and `report` alike, before anything is computed: ChatGPT
+    review cd, B4; before, `check` accepted it and the report failed midway with a bare
+    `ValueError`), never as a repeat to pair, so nothing is
+    joined by a folder label, no test is balanced over repeats, and the normalised version
+    divides by the control's mean over the whole table, never by "the control of its own
+    repeat".
+  - *Only the paired t-test across biological repeats is skipped*, with the reason and its
+    code: under question 9 ("Exploratory screen only (`repeat_group_absent`): ..."), in the
+    answer's headline, in the screen's caution, on the page's card and in each figure legend.
+    The readings carry the verdict "no repeats paired" (`reading_text.WHOLE_TABLE`) and the
+    results record the code in `settings["repeats_unpaired"]`. The words are those of
+    `_statistics_roles`: the screen is "exploratory: every cell is treated as a replicate,
+    which it is not ...", the paired t-test the one that "assesses whether the
+    difference is reproducible across biological repeats". In `feature_discovery.csv`,
+    `evidence_note` reads `t test not assessed: <code>` (for example `t test not assessed:
+    repeat_group_absent`), never `few_repeats`: the repeats are there, unpaired.
+  - *Never "1 biological repeat", never a technical repeat* (review of #694). The page's
+    plan no longer says "With 1 biological repeat ... Plan at least 3" of repeats it could
+    not pair: it says they could not be paired with the control, the code, and to declare
+    `repeat_group`. Its "Across repeats" tab says the test was skipped, with no rows of
+    "higher in 1 of 1". The unit above the field, when it is the repeat folder, is called a
+    "repeat folder" in every text, card and legend ("with the repeat folder as the unit",
+    "3 repeat folders per condition", "more repeat folders (biological repeats)"), never a
+    technical repeat or a well, and the screen's column name is never printed. The words
+    are chosen in one place (`_wording.technical_words`, `well_words`, `technical_named`;
+    `contrast_sampling.units_said`).
+  - *`check` warns instead of refusing* (Spec T13: it accepts what `run` accepts):
+    `check_tables` and `scan_design` give the warning "The biological repeats cannot be
+    paired to their control (code): only the exploratory screen runs.", by the routine the
+    report pairs with (`_repeat_groups.paired_or_named`). The entry's preflight
+    (`entry.refuse_unreadable`, formerly `refuse_unpaired`) no longer refuses such tables.
+  - *An undescribed feature output with `common.control` and no `repeat_group` runs again*:
+    the screen, the paired test skipped with its reason.
+  - *The folder names read as the repeat identity are said* (decision 77.1): without the
+    pairing, the analysis groups, the separation of the conditions within each repeat and
+    any centring per repeat still read `biological_repeat`; the report's settings line and
+    the page's overview now say so (`settings["folder_repeats"]`). They say it too when no
+    control is declared (ChatGPT review cd, B1): the refusal was dropped when nothing was
+    compared, so a report without a control read the folders as the repeats in silence. It
+    records no `repeats_unpaired` and no section says "not compared": nothing was asked to
+    be compared.
+  - *Still refused*, by `check` and `run` alike: a `repeat_group` or `condition_id` that is
+    not one label (`*_invalid`, decision 77.3: `report` raises), conditions that cannot be
+    named (`condition_id_*`, `condition_id_incomplete` included: without the conditions
+    nothing can be compared, the screen neither), a control named by a folder label or that
+    is no condition. A repeat group without a control field stays a warning (decision
+    77.2). The planning workflows (`optimise`, `benchmark`) still refuse unpaired repeats.
+    The Foundation's object rule and the unusual observations, which read the control of
+    the same repeat, are still not run ("not compared", with the code).
+  - *Words of a comparison over the whole table.* A table without a `biological_repeat`
+    column and with a control read "in one None" and "its one None" in the readings; they
+    now read "over the whole table", with the verdict "no repeats paired" instead of "one
+    repeat", "to compare with the control, over the whole table" under question 2, and
+    the figure legend no longer counts "1 biological repeat". Likewise over the whole table:
+    question 2 asks "Over the whole table, does the difference from the control show? ...
+    each condition against the control" (it read "Within each repeat ... the control of the
+    same repeat", its column "enough in this repeat?" now "enough?"), the page reads "Over
+    the whole table, the fields imaged show ..." and "over the whole table" in a feature's
+    tab, and the discovery says "normalised to the control over the whole table" with a
+    column "direction" (`higher`) in place of "repeats" (`1 of 1 higher`). No number
+    changes.
+  - *The figure legends count the tables the comparison read*: on tables whose condition
+    folders are not their IDs they counted every observation "in repeats without the
+    control, not compared".
+  The roles are unchanged and said: the cell- and field-level randomization tests are the
+  exploratory route, the paired test across biological repeats the test of reproducibility.
+- **The two levels of testing are named by their roles** (owner decisions 67, 69 and 71). The
+  words come from one place, `morphocoverage._statistics_roles`, shared by the report text, the
+  page, the CSV, the glossary and the notebook. No analysis value changes.
+  - The verdict "significant across repeats" is renamed "reproducible across repeats"
+    everywhere it is shown (the reading per condition, the discovery, the page's cards, plan
+    and next steps, the legends, the glossary entry "Candidate and reproducible across
+    repeats", the docs); "no feature can be called significant" reads "… reproducible", and
+    the plan's "no difference can be called significant" for 1 or 2 repeats reads "no
+    difference can be assessed for reproducibility across biological repeats". The
+    negative verdict "not significant across repeats" is unchanged.
+  - The sentence on treating cells as replicates says the excess false positives come from the variance
+    between repeats and between fields that the test leaves out; with fewer than 3 repeats
+    the page's screen line takes its role from `_statistics_roles.screen_role`.
+  - The paired t-test on the repeat means "assesses whether the difference is reproducible
+    across biological repeats" instead of "decides": the page's tests paragraph ("Paired t-test
+    on the biological repeat means: reproducibility"), the pairwise figure's panel C title and
+    reading, and the discovery's assumption ("only the paired t-test ... decides
+    significance" is gone).
+  - The cell-level screen is "exploratory" in the pairwise figure's panel B ("discovery"
+    before).
+  - The randomization tests within one repeat are labelled exploratory: "Within each repeat
+    (exploratory):", "Ranking within repeats (wells as the unit, exploratory)", and their
+    test sentence names the role.
+  - Treating cells as replicates is explained once in the report (the discovery's
+    assumption), on the page (the tests paragraph), in the glossary (new entry "Treating cells
+    as replicates") and in
+    `docs/advanced/report/conditions.md`.
+  - The benchmark-pending note (`workflows._exploratory`, "not yet validated by the
+    benchmark") is separate from the screen's role label: the docs (`validation.md`) say the
+    role label is permanent and BENCH-3 never removes it.
+  - The README no longer says fields are shuffled without a `technical_repeat` column: they
+    are only with `Setup(fields_independent=True)`, as the code does.
+  - The notebook gains a markdown cell on the two levels and their roles.
+
+- **`check_tables` and `scan_design` refuse repeats that cannot be paired to the control**
+  (owner decision 59, 8 Dec: refuse up front rather than degrade). **Amended by owner decision
+  68 (entry above): these tables are no longer refused; the check warns and the run screens
+  the conditions.** As first made:
+  With a control, tables with `biological_repeat` but no (or an ambiguous) `repeat_group` were
+  accepted, and `report` ran them without pairing ("not compared"). Now `check_tables` and
+  `scan_design` report an error naming the `PairingRefused` code, the scan's status is a
+  problem and its later checks (copied fields and rows) are skipped, and the entry
+  (`morphocoverage check` and `run`) refuses such tables, where on 12e0c8a `run` wrote a full
+  report saying the conditions were not compared (on a feature table it then failed building
+  the page). Library `report` still degrades as before. The owner chose to refuse (decision
+  59): `check` reports the error and `run` writes nothing.
+
+- **One reader of a CSV or TSV on every entry route** (owner decision 33 of 7 December 2026;
+  ChatGPT review bq B4). The feature-table entry, a feature output's export, the guided session
+  (its notebook and `guide`) and a live folder's object files now read a delimited table by one
+  rule (`workflows/_table_read.py`). In an identity column (the groups, the field identifiers,
+  the description's IDs and the declared `fov_col` and `group_cols`) only an empty cell is
+  missing: a non-empty cell, `NA`, `None`, `null` and `nan` included, is a name. **An R-written
+  `NA` in an identity column now becomes a group named "NA"** on every route; before, the export,
+  the guided session and the live folder read it as missing (refused, or a live field that
+  raised), while the table entry kept it. Write an empty cell for a missing identity. Other
+  columns keep pandas' missing-value tokens. A column name given twice and a row with more or
+  fewer fields than the header (before, pandas filled a short row and read a long first row
+  shifted under an implicit index) are refused on every route: `coverage_table_unreadable`
+  (feature table), `coverage_export_malformed` (feature output), a `ValueError` naming the
+  table (guided session, `guide`; asked again in the guided questions) or a live field read
+  again on the next poll. Every committed CSV and TSV of the repository's `data/`, `tests/` and
+  `notebooks/`, compressed or not (455 files with the test-data store's copy, 30 of them
+  `.csv.gz`), reads the same as before. A table compressed as its name says (`.gz`, `.bz2`,
+  `.xz`, `.zip`, `.tar` of one file; `.zst` with `zstandard`) is still read, as pandas read it:
+  its bytes on disk hashed, its text within read. A line of spaces is skipped and a field may
+  be of any length, as before. Newly refused, where pandas read on: **a header with two or
+  more empty names** (`x,,` or `,,x`; one empty name is still `Unnamed: <position>`), now
+  refused for its columns without a name; and **a header ending in a delimiter its rows lack**
+  (`a,b,` over rows `1,2`), refused as rows with fewer fields than the header, where pandas
+  read an empty third column. The notebook (`MorphoCoverage_Workflows_Example`) now loads its
+  CSV files through the same reader (`notebook_steps.read_csv_tables`), so its `NA` group and
+  its `001` position are names there too, in the group columns and FOV column it declares as
+  well. A live folder's object files read the session's declared `fov_col` and `group_cols` as
+  text too (before, a declared group column's `NA` in an object file was missing).
+
+- **A FOV table rebuilt from the observations is unknown effort in the returned objects too**
+  (Spec ADR 0007 T5; ChatGPT review bq B2, L44). Before, only the text said the fields acquired
+  empty were unknown; the objects held 0. Now `Report.results["overview"]` (`DatasetOverview`)
+  has `counts["empty_fields"]` `pd.NA`, a nullable `Int64` `layout["empty_fields"]` of `<NA>`,
+  and two new `settings`: `fovs_from_observations` (`False` with a FOV table given) and
+  `acquisition_scope` (`"acquired fields"` with a FOV table given, `"fields with observations"`
+  when rebuilt). The sufficiency's `next_fov["fovs_without_observations"]` is `<NA>`, the
+  notebook's `acquisition_overview` `empty_fields` too, and the embedding-only report (no
+  explainable feature) keeps the flag, its note and its settings, which it dropped before.
+  `report_full.txt` says "N fields with cells", no longer "N acquired fields", of a rebuilt
+  table. `Report.settings["fovs_from_observations"]` is always there, `True` or `False`, as
+  the overview's. With a FOV table given nothing changes but these settings.
+
+- **What a file read by the entry guarantees, and more changes detected** (ChatGPT review bq
+  B3, L45). Guaranteed: the SHA-256 recorded is the digest of the bytes parsed. Detected, best
+  effort: the file's stamps now include its change time and are also taken on the open file
+  after its bytes are read, so a same-length edit whose modification time was put back (on
+  Linux and macOS; on Windows the change time is the creation time) and a file replaced and
+  replaced back are refused as changed while read (NFS, SMB or an old overlayfs may report or
+  cache the stamps of the path and of the open file differently: best effort there too); a
+  path that is not a regular file (a named pipe, a folder) is refused before it is opened (a
+  pipe blocked the read before). A feature output's `run_manifest.json` and own `morphobricks_entry.json` are
+  read from one snapshot each, each set's `coverage.json` is read once for the settings and the
+  run, and all three must be unchanged once every table is read, else
+  `coverage_export_malformed`. A file not there when it is opened stays
+  `coverage_export_missing`. Documented in `docs/common/data_format.md`.
 
 - **Breaking change to a public refusal code: a path that is neither a feature output nor a
   file** (a preprocessing run folder, a folder without an export, a path that is not there) is
@@ -100,27 +405,57 @@ to `coverage_input_missing` where the path is neither input (breaking).
   weighted by each side's `n - 1`, as every other Cohen's d of the package does. A feature
   whose pooled SD is zero up to rounding is dropped, as an exact zero was before. Values change
   when the labelled and unlabelled counts differ and so do their variances, which is the usual
-  case for a rare label. With equal counts the value is unchanged, except that a feature whose
+  case for a rare label. With equal counts the two formulas are mathematically equal (the
+  values agree up to floating-point rounding, not bit for bit), except that a feature whose
   spread is tiny but not zero (at most `RELATIVE_TOLERANCE` of its mean absolute value) is now
   dropped as zero spread instead of giving a very large d.
 - **The three |d| randomization tests share one rule for zero spread, ties and the p**
   (`sampling_unit._null_counts`). The field-level test (`condition_contrast`,
   `feature_ranking`), the cell-level test (`contrast_cells.cell_randomization`) and the
-  balanced test (`_balanced`) keep their fast vectorised arithmetic. Each now reads a spread as
-  zero by `statistics.spread_is_zero`'s rule (an SD of at most `RELATIVE_TOLERANCE` of the
-  values' mean absolute value). Each judges ties with the field-level test's relative
-  tolerance and gives `(k + 1) / (B + 1)` from one function. The p-values of ordinary data are
-  unchanged at the same seed: a test pins them, and 420 results on 30 random datasets, offsets
-  of 1e3 included, are bit-identical to 0.2.0. In those tests and in
-  `data/reference/statistics_0_2_0_comparison.json`, only near-constant or few-valued features
-  moved. That is an observation on the tested data, not a guarantee; the rules that can move a
-  value are these:
+  balanced test (`_balanced`), with `feature_discovery` through the last two, keep their fast
+  vectorised arithmetic. Each now reads a spread as zero by `statistics.spread_is_zero`'s rule
+  (an SD of at most `RELATIVE_TOLERANCE` of the values' mean absolute value) and gives
+  `(k + 1) / (B + 1)` from one function. Each counts a shuffled |d| as at least as extreme as
+  the observed one when it is at least `observed - (1e-12 + 1e-12 * observed)`: one allowance
+  in d units, absolute and relative to the observed |d|, with no factor for the values'
+  offset (ChatGPT review bl; both 1e-12 are starting values, not a proven bound). Each
+  computes the observed |d| directly (two passes; the cell-level test's reported d is still
+  `statistics.cohen_d`) and each shuffle by its fast sums wherever their error bound certifies
+  the shuffle's decision, else directly; a test whose observed or shuffled kind of result
+  cannot be certified even directly is numerically unresolved: see Fixed. An infinite |d| and an
+  undefined one keep each engine's rule. The rules that can move a value
+  against 0.2.0:
+  - the field-level test scaled a relative 1e-12 by the values' level over their spread
+    (`max(1, mean|x| / SD)`), about a third of |d| on near-constant values with an offset, and
+    counted shuffles up to that much smaller as ties. Its p, and so its q, Bonferroni p and
+    gate, is now lower on such data: in the comparison below, 12 field-level p moved, and each
+    new p equals the exact p of an independent reference (exact rational field means of the
+    stored values, all 924 assignments enumerated, the zero-spread rule applied exactly;
+    `statistics_0_2_0_exact.json`), which every 0.2.0 p among them misses: e.g. 0.028 and
+    0.037 to 2/924 = 0.0022 (only the observed assignment and its mirror reach the observed
+    |d|) and two gates from fail to pass on a feature of level 1e6 and spread 3e-6. The row of
+    #678 (spread 3e-12 of a level of 1: 0.814 in 0.2.0, 0.253 now) is resolved by that
+    reference too: 254 of its 924 assignments have zero spread by the rule, none within
+    rounding of the threshold, and the exact p is 0.253 (the 0.439 of the values less their
+    level, cited before, is another test: translated, the threshold moves with the values);
+  - an observed |d| that is rounding noise of zero ties shuffles of exactly 0 again (p 1), as
+    0.2.0's absolute 1e-12 did in the cell-level and balanced tests; 0.2.0's field-level test
+    and the first version of this change (a purely relative allowance) did not, which could
+    lower p;
+  - the cell-level and balanced tests compared ties with an absolute 1e-12; the relative part
+    now widens that for |d| above 1. No comparison row moved by it;
+  - the cell-level test's observed |d| now comes from the arithmetic its shuffles use, not
+    from `cohen_d`'s. On few observations at a large level the two differ by more
+    than the tie allowance, and the cell-level p moves to the p of the same values less their
+    level (translation-invariant): in the comparison below, 0.032 to 0.038 (its q 0.064 to
+    0.076) on 6 against 6 cells at a level of 1e6 (`small_n_offset_1e6`; 0.038 is also what
+    both versions give on the values less the level, with the same random state). The
+    independent review of this change found the same on 17 of 1000 random small-n,
+    large-offset cases, e.g. 0.425 to 0.455 (scale 1, offset 1e6, seed 34, 6 against 3);
   - the cell-level null now counts a shuffle that leaves neither side any spread as a perfect
     separation (an infinite |d|) when the means differ. Before, rounding could make that
     shuffle's pooled variance slightly negative. Its square root was then NaN and the shuffle
     was not counted, so p came out too small (two-valued data: 0.458 against the exact 0.486);
-  - the cell-level and balanced tests compare ties with the relative tolerance in place of an
-    absolute 1e-12;
   - a draw of the balanced test is undefined when its pooled SD is zero by that rule, judged
     against the mean absolute value of the observations that draw takes on its two sides
     (`n_a + n_b` of them), as `statistics.cohen_d` judges those sides. Before, the rule was
@@ -128,19 +463,294 @@ to `coverage_input_missing` where the path is neither input (breaking).
     beside the new rule, since it is what the engine's sums of squares resolve (a draw of
     zeros whose centre is set by observations it leaves out keeps a rounding variance there).
     A draw changes only when its SD is at most 1e-12 of its own mean absolute value and above
-    that floor (second review, ChatGPT bj: the first version of this change judged every
-    draw against all of the test's observations, so an outlier a draw left out could make
-    its spread zero, and dropped the floor, so such a draw of zeros got a d from rounding).
+    that floor (second review, ChatGPT bj). Because the floor is kept, the single draw of
+    every observation equals `statistics.cohen_d` only above it: a genuinely nonzero variance
+    at or below it gives no d there (a stable fallback is #677).
+
+  The p-values of ordinary data are unchanged at the same seed (a test pins them); that is an
+  observation on the tested data, not a guarantee.
+  `data/reference/statistics_0_2_0_comparison.json` (`tools/compare_statistics_0_2_0.py`, both
+  sides run from clean worktrees in one environment, 0.2.0 at 3173588; the raw records and the
+  reason of each changed row beside it) compares 3686 selected output leaves of 14 datasets,
+  booleans and status strings included, not every number every public route produces; a
+  frozen lab dataset (`data/lab/cct8_cdm_morphology`) is one of them. 68 leaves changed, each
+  listed with its reason: 39 label-check d (the entry above), 2 control cancellation (the
+  entry below), 25 field-level rows (12 p moved by the tie allowance, 9 q, Bonferroni p or
+  gates that follow from them, and the 4 rows of #678's near-threshold feature, now certified)
+  and 2 cell-level
+  rows (`feature_discovery`'s `p_cells` and `q_cells` on `small_n_offset_1e6`, the observed
+  |d| from the centred sums). On the other compared datasets no cell-level or balanced p, and
+  no `feature_discovery` p or q, differs from 0.2.0; on small-n, large-offset data a
+  cell-level p can. Every enumerated field-level row (94, both routes) now has the exact p of
+  the reference; 0.2.0 misses it on the 12 rows above (and the 2 of #678). On one row
+  (`omitted_outliers` r3) the tie allowance itself counts 46 assignments whose |d| differs
+  from the observed one by about 1e-15 of it, below what double precision resolves: p 0.061
+  with the allowance (both versions), 0.011 with exact ties.
 - **The cell-level test's normalised version refuses the control means `normalize` refuses.**
   `contrast_cells.normalised` divided by any control mean above 0. It now applies
   `normalize.control_mean_refusal`, the rule `normalize_to_control` reads, and gives no
   normalised test when a repeat's control mean is undefined, negative or zero up to rounding.
   The last case is the one that changes: a positive mean that is rounding noise of zero
-  (control values of both signs) now gives NaN instead of an enormous fold change.
+  (control values of both signs) no longer gives an enormous fold change. The normalised test
+  is refused and the cell-level test falls back to the raw one, as intended, not to a missing
+  d: in the comparison, `feature_discovery` gives `normalised` false (was true) and the raw d,
+  1.686, in place of the normalised 0.928.
 - **`transforms.RobustStandardize` reads its scale from `_robust_sd.robust_sd`.** Its rule
   (the SD where the MAD is at rounding level) is now that module's `"novelty"` rule, so the
   MAD and its fallback are computed in one place. The transform's values are unchanged
   (bit-identical in a test), since benchmark module P10 has not yet decided on its rule.
+
+### Fixed
+
+- **One pairing for the check, the run and the page; no guessed repeat or condition** (ChatGPT
+  reviews bx and by of the pairing check and of the condition IDs on unpaired tables; owner
+  decisions 59 and 60).
+  - *A lean observation table is paired as the check paired it* (bx B1). The check paired the
+    observations with the FOV table's `condition` attached; the report paired the table as
+    given, by its repeat label alone, and said "not compared (`repeat_group_split`)" of a table
+    the check had accepted. The pairing itself (`_repeat_groups.paired_tables`) now attaches
+    the columns a lean table leaves to the FOV table, through the field identifier, by the
+    validator's own steps (`_field_identity.with_field_identity`), and the check pairs the
+    tables as given. Nothing is joined by a repeat label or an object label.
+  - *An ID carried by the observations alone names every acquired folder* (bx B2, by B4). A
+    folder of the FOV table whose fields hold no observation kept its folder label as its
+    repeat group, or as its condition ID, and could merge with an unrelated one. It is refused:
+    `repeat_group_incomplete`, `condition_id_incomplete` (put the column in the FOV table). A
+    folder a table holds and the FOV table does not list is refused the same way.
+  - *The control is looked for in each repeat group* (bx B3). The warning "N repeats have no
+    control field" read the folder labels: it warned of `DrugA/experiment_23` paired with
+    `CTRL/rep1`, and missed a repeat group without a control whose folder shared its name. It
+    now reads the paired tables and names the repeat groups, their folders beside them. The
+    entry on a feature output gives the scan the control of the settings and pairs the tables
+    for the Setup the run will read (`entry.refuse_unpaired`): an export without `repeat_group`
+    and without a description, with `common.control`, passed `check` and `run` wrote a report
+    that compared nothing; both now refuse it (`coverage_tables_refused`).
+  - *A canonical ID that is not one label is refused by the pairing* (bx B4): a list, or a tuple
+    holding one, in `repeat_group` or `condition_id` gave a pandas `TypeError` in `report` and
+    in `check_tables` (the tuple). Every route now refuses it by code (`repeat_group_invalid`,
+    `condition_id_invalid`), and the check's own copy of the rule is gone.
+  - *The page's maps read the paired tables* (bx B5, by B1). The maps, their legend, their
+    points' CSV and the separation under them read the tables as given: conditions by folder
+    label under a report naming them by ID, and repeats by folder label, so the separation of
+    the conditions "within each repeat" was computed across two repeat groups when folders
+    shared a label. They now read the tables and the Setup the report ran; the points' CSV keeps
+    each point's source folders in a `folder` column when they differ from the IDs. The note
+    under the maps no longer says normalised values take a batch out when none are shown.
+  - *Condition IDs that cannot be read are an error of the check without a control too* (by
+    B2). With no control, `check` accepted a table whose `condition_id` was empty, split or
+    merged, and `run` failed once it was computing. `check_tables` now reads the IDs as the
+    analyses do whatever the control.
+  - *An embedding-only report records the pairing it could not make* (by B3): it said "no
+    control is declared" of a declared control, recorded the Setup without it and kept no
+    folder beside the IDs. It now says "not compared", with the code, and records the Setup
+    given, `repeat_pairing` and `folder_labels`, as the report with features does.
+  - *A control that is no condition is refused on unpaired tables* (by B5): `report` dropped it
+    with the pairing and gave `repeat_group_absent` as the reason. It is now
+    `condition_not_found`, as the entry above for decision 60 says.
+  - *The folder labels are declared as the repeat groups in the settings* (owner decision 68,
+    the declaration only). A table with `biological_repeat` and no `repeat_group` is refused
+    with a control (decision 59), and `[table.columns]` refused one column mapped to two names,
+    so the file had to be edited. `repeat_group = "<the biological repeat's column>"` in
+    `[table.columns]` now writes `repeat_group` from that column: explicit, recorded with the
+    mapping in the run record, never inferred, refused when a table has a `repeat_group` of its
+    own; the refusal's fix names the line. The rest of decision 68 (run the exploratory
+    cell- and field-level screen with the control kept when the repeats cannot be paired, skip
+    only the paired test across repeats, `check` warning instead of refusing) is not in this
+    change (it is the first entry under Changed).
+  Changed behaviour, for the owner's sign-off: the page's separation scores and map labels on
+  tables whose folder labels are not their IDs; the new refusals; and the check's warning.
+  The tests and their roles are unchanged: the cell- and field-level randomization tests stay
+  the exploratory route, the paired test across biological repeats the reproducibility one.
+
+- **The field-level test is resolved wherever a power of two scales its field means exactly**
+  (review of the unresolved status, decision 47). Field means of 1, 0.9, 0.8, 0.95 against x,
+  0.1, 0.2, 0.15, with x = 5e-324, 1e-310 or 3e-308, were "numerically unresolved" with d NaN:
+  scaling 1 into [0.5, 1) rounds the subnormal mean, and the test was withheld although the
+  means need no scaling at all. `_binary_scale.scaled_exactly` now scales by the largest power
+  of two that loses no digit while the largest value stays below `2**500` (no sum of squares
+  overflows), and the test gives d 9.37 and the exact p 1/35, as before the status existed. It
+  stays unresolved only when no power of two is exact (`2**1023` beside `3 * 2**-1074`).
+
+- **The blockers of ChatGPT review bv of the unresolved status** (owner decisions 47 and 66).
+  B1: the shared family (`workflows._families`) now replaces the contrast's unresolved flag for
+  the version it shares in both directions, so a finite p and q never sit beside
+  `unresolved=['p_cells']`; `contrast_cells.refined` refuses a flag array whose elements share
+  memory (a zero-stride view) and a flagged test with a finite p, and raises when a rerun leaves a
+  test unresolved and no flag array was given (before, its NaN p read as no test). B2: one power of
+  two is exact only within the range of float64 (`_binary_scale.scaled_exactly` says when it is not);
+  the field-level test reads its values only through field means, so a field whose values cancel
+  (`sum |x| / |sum x|` above 2**20) has its mean taken in exact rational arithmetic
+  (`_binary_scale.exact_mean`), and fields that span more than a scale can hold, or whose means
+  would underflow beside their values, are replaced by their exact means before scaling: twelve
+  fields `[2**1020, -2**1020, 3k 2**-1020]` (or `[1e20, -1e20, 3k]`), six a side, gave "the field
+  means do not vary" where the exact p is 2/924, and now give 2/924; field means even a scale of
+  their own cannot hold exactly give the unresolved status, never "no variation". The cell-level
+  test and `cohen_d` are unchanged: a value the scale loses is at most 2**-1021 of the largest,
+  below their relative thresholds and the tie allowance. A control mean is `_binary_scale.stable_mean`
+  (`np.mean` when finite, else exact): two control values of 1e308 normalise (before, refused as
+  an undefined mean) in `contrast_cells.normalised` and in `normalize.control_means`, and
+  `contrast_cells.normalisation_refusal` gives the reason a normalisation is refused (a control
+  mean refused, with its repeat, or a quotient beyond float64). B4: the paired sign-flip test and
+  the paired t scale their differences by one power of two (both are scale invariant), and the
+  tests across repeats and across experiments form differences that would overflow from scaled
+  means (`contrast_repeats.tested_differences`): four differences of 1e308 give the exact p 0.125
+  (before 0.75). B3: `tools/compare_statistics_0_2_0.py` checks the unresolved status in both
+  directions on both routes (unresolved means no p, adjusted p or passing gate; a finite p means a
+  resolved status with its adjusted p and gate), checks the type of each leaf it reads, and
+  refuses an enumerated `condition_contrast` row the reference lacks, as it did for
+  `feature_ranking`.
+
+- **Conditions are named by their ID when the repeats are not paired** (owner decision 60, a
+  v0.3.0 blocker, present since v0.2.0). On tables with `condition_id` but no (or an
+  ambiguous) `repeat_group`, library `report()` raised `ValueError` ("results from different
+  acquisitions cannot be assembled"), with or without a control: the workflows fell back to the
+  tables as given, so the analyses read the folder labels while the overview read the IDs. From
+  the table entry with no control, `check` said ok and `run` crashed (Spec ADR 0007 T13). The
+  unpaired fallback of the workflows now names the conditions by their ID in every table,
+  feature tables included (`_repeat_groups.paired_tables(..., repeats=False)`: the same
+  checks without the repeat groups), refuses a control named by its folder label, and the
+  report names each folder beside its ID. With a control the entry still refuses such tables
+  (decision 59). No value changes. Changed behaviour: on unpaired tables, a selected
+  condition (control, experiment key or target) that the tables do not hold is now refused
+  (`condition_not_found`), as the paired path already did since #628; it used to be ignored.
+
+- **`check` refuses a table whose repeats `run` cannot pair** (MorphoBricks-Spec ADR 0007 T8,
+  T13, RE1). With a control (the entry's case), once the tables are otherwise valid, `check_tables` now pairs the repeats as the analyses pair
+  them (`_repeat_groups.paired_tables`) and reports a `PairingRefused` as an error with its code
+  and message (`repeat_group_absent`, `repeat_group_empty`, ...). A feature table with
+  `biological_repeat` but no `repeat_group` (a MorphoFeature run's top-level `fovs.parquet`, for
+  one) passed `morphocoverage check` ("the tables can be analysed"), and `run` computed the
+  report, then failed building the page with `repeat_group_absent`. Both now refuse it
+  (`coverage_tables_refused`, naming `repeat_group_absent`) before anything is computed or
+  written. Without a control nothing is paired and the check is unchanged; no measured value
+  changes. The README says `repeat_group` is required when repeats are compared, and which FOV
+  table of a MorphoFeature run to give (`coverage/<set>/fovs.parquet`).
+
+- **`html_report` writes the page of a report whose repeats could not be paired.** `report`
+  ran such tables without pairing ("not compared", with the reason), but the page's maps still
+  normalised to the declared control, which paired the repeats and raised `PairingRefused`
+  (`repeat_group_absent`) with three or more features; the guided session's page too. The maps
+  now read the Setup through `paired_inputs`, as the feature figures do.
+
+- **The entry routes' reader and the live and guided routes keep absent apart from empty**
+  (ChatGPT review bu, B1-B3, B5). The one reader of a CSV or TSV (`_table_read.read_delimited`)
+  now tells a quoted record from a blank line: a quoted `" "` or `""` alone on a line of a
+  wider table is a row too short, refused (pandas read it as a row it padded with missing
+  cells; in a one-column table it is a row, as pandas reads it); a NUL byte is refused (pandas
+  cut a field at it, so `A\0B` and `A` were one group); and the rows the width check reads
+  must be the rows pandas reads, the identity columns' text cell for cell, else the table is
+  refused. A live object file that leaves a metadata column empty in some rows is refused,
+  naming the column (before, `astype(str)` made the empty cell the name "nan" under pandas 2,
+  which matched a manifest field named "nan"; pandas 3 kept it missing). A live object file must be a regular file before a size of zero
+  counts as a field without objects (`_entry_record.regular_file`, the check `snapshot` uses):
+  a named pipe is refused, never an empty acquired field. `guide` passes
+  `fovs_from_observations` to `report` when the scan rebuilt the FOV table, so the guided
+  report says its fields without observations are unknown (`pd.NA`), never 0 (T5). No
+  analysis value of a table read before changes.
+
+- **The randomization tests no longer read a cancelled spread as a perfect separation**
+  (ChatGPT review bo). The fast sums of the cell-level and field-level tests, one pass over
+  values centred once, cancel the within-side spread of a nearly perfect separation: sides
+  `[0, 2**-28]` and `[1, 1 + 2**-28]` gave a pooled variance of exactly 0 there, an infinite
+  observed |d|, while `cohen_d` is finite (on three against three such values the cell-level
+  p was 0.052 against the exact 0.1). Each test now also computes the observed labelling
+  directly (each side's mean, then the squares of the deviations) and, when the two disagree
+  beyond the tie allowance, computes the observed labelling and every shuffle directly: the
+  same keys, labellings and draws. The field-level test takes its field means of the values
+  less their common mean, its zero-spread rule still read on the field means as given. No
+  output of the 0.2.0 comparison changed with it. (The switch on the observed labelling alone
+  is replaced by error bounds on every shuffle: see "Numerical validity" below, review bs.)
+- **A test the arithmetic cannot resolve says so** (review bo; owner decision 23). When even
+  the direct |d| and `cohen_d` (or `separation_d`) disagree on whether the sides vary (a
+  spread at the zero-spread threshold), the test has a d and no p, with the status
+  `numerically unresolved` (`_null_counts.UNRESOLVED`). Before, the cell-level test gave a NaN
+  p that `feature_discovery` called "no spread within the condition and the control", or a
+  p from an infinite |d|, and the field-level test gave p 1, the flat feature's. The status is
+  in `feature_discovery`'s, `feature_ranking`'s, `condition_contrast`'s and the pairwise
+  plots' `status`, and in the cell table's new `unresolved` column (the p columns concerned);
+  the reading and the text report say "unresolved" rather than read another version. Such a
+  test never passes a gate: it stays in its correction family as a p of 1 (a test that rejects
+  nothing; its own p, q and Bonferroni p NaN), so withholding it never lets another test pass.
+  Its shuffles are still drawn, so the generator ends where the balanced-first route skips it
+  to (before, an undefined observed |d| returned without drawing).
+- **Numerical validity of the randomization tests beyond the observed labelling** (ChatGPT review
+  bs, blocker 1). Agreement of the fast and direct arithmetic on the observed labelling did not
+  certify the shuffles, and an undefined intermediate could read as zero spread: values `[1..6]`
+  and `[7..12]` times 1e200 (six singleton fields a side) overflowed every sum of squares,
+  `cohen_d` gave 0 and the field-level test p = 1, where the exact p is 2/924. Now
+  `statistics.cohen_d`, `jcs_effect_size`, the field-level, cell-level and balanced tests first
+  multiply their values by one power of two (`statistics.scaled_by_power_of_two`): exact, and d
+  and the relative zero-spread and zero-mean rules are invariant to it, so every value in the
+  normal range is unchanged bit for bit (tested; values spanning more than float64's range are
+  not scaled exactly, see review bv above) while values of 1e200, 1e300, 1e-310 or 2**-1070
+  give the unscaled result. `statistics.spread_is_zero_at` no longer reads an undefined (NaN) SD
+  as zero spread (the descriptive scalar `spread_is_zero` still does, as its callers read a single
+  value). The cell-level and field-level tests bound the error of their fast sums and of the
+  direct computation (worst-case float64 bounds for the scaled values; `_null_counts.fast_band`,
+  `direct_band`) and score directly every shuffle whose decision the fast bound cannot certify
+  (`_null_counts.undecided`, `scored`); the observed labelling is always computed directly. A test
+  whose observed labelling, or any shuffle, has a kind of result (zero spread or not, zero
+  difference or not) that even the direct bound cannot certify is unresolved. The direct
+  computation's own rounding at the tie boundary is what the 1e-12 allowance absorbs, as before:
+  these bounds certify that the fast sums decide as the direct computation does, not that every
+  possible input is resolved exactly. The engines refuse values that are not finite (`ValueError`;
+  missing values are dropped before the tests): the cell-level test (`cell_test`), the field-level
+  test (`permutation_p`) and the balanced test (`balanced_draws`). The descriptive `d_fields` of
+  the field-level test is taken on the field means of the same scaled values (decision 50:
+  computed as before, so unchanged in the normal range); before, fields near 1.6e308 gave plain
+  means that overflowed, a d of -inf, a false perfect separation. Values that only become
+  non-finite when normalised (treated values near 1e10 over a control mean near 1e-300) leave the
+  normalised test out, as a control mean that cannot divide does (`contrast_cells.normalised`
+  gives `None`); before, the whole cell table raised. The balanced test is scaled the same way but
+  has no unresolved status: a draw below its kept 0.2.0 variance floor reads as flat, a scope left
+  to #677.
+- **One correction family for an unresolved test everywhere** (review bs, blocker 2; owner
+  decision 47). The refinement that reruns low p-values with the shuffles their family needs
+  (`contrast_cells.refined`, new keyword `unresolved`) counted only the tests with a p, so
+  withholding a p lowered the others' reruns; it now reads the same family mask as the corrections
+  (`_null_counts.in_family`: the tests with a p and the unresolved ones), in `feature_discovery`,
+  the cell table, `feature_ranking`'s floors sentence and `condition_contrast`'s Bonferroni count.
+  Every sentence and column that states a family's size reads the same mask
+  (`_null_counts.family_rows`): the contrast's "Bonferroni-corrected over n comparisons", the
+  ranking's and the discovery's "over n tests" (the discovery's per sub-experiment too), their
+  per-feature `tests` column and the ranking's floors, where they counted only the tests with a p
+  while the numbers counted the unresolved ones too. A test that becomes unresolved only when it
+  is rerun with more shuffles is marked unresolved before the correction (its `unresolved` entry
+  in the cell table, its status in `feature_discovery`), so it stays in its family as p = 1;
+  before, it lost its p, kept the status "ok" and left the correction. Its shuffles are NaN
+  (`permutations`, `balanced_permutations` of the cell table and the discovery), as for a test
+  unresolved at the first count, since no p rests on them. A test the report's shared family
+  (`feature_discovery` over every feature) leaves unresolved has no p or q in the contrast's cell
+  table either, and is listed in its `unresolved` column, instead of keeping the contrast's own.
+  The public `refined` keeps its `(p-values, shuffles)` return and sets such a test's flag in the
+  `unresolved` array it is given, which must be a writable boolean numpy array (`ValueError`
+  otherwise, before any rerun). The cell table's `unresolved` column read back from a CSV (pandas
+  writes the list as `"['p_cells']"`) or from Parquet (a numpy array) is read as the list, by the
+  reading and the cell text; any other text is refused. Whether a field-level test can reach the
+  gate is decided from its design floor before it runs, the same way for a resolved and an
+  unresolved test (`_reach.with_test`; `feature_ranking` no longer runs a test it then marks out
+  of reach, so an unresolved reason is never overwritten). The two modules keep their reach rules
+  (feature_ranking: floor above 0.05; condition_contrast: floor times the tests kept, Bonferroni),
+  unchanged. The pairwise plot marks an unresolved pair `?` (its own mark, in the static figure
+  and on the page, whose hover says "unresolved (...)", not "not tested"), and a pair, or a
+  discovery test, with fewer than 2 observations of a side says so instead of "one value
+  everywhere" / "no spread". The wording "unresolved (spread at rounding)" is now "unresolved
+  (beyond the precision of the values)", since a shuffle at the tie boundary can leave a test
+  unresolved too.
+- **The balanced-first route skips the keys of the test as provided exactly for every
+  generator** (review bs, FILE). `advance(k)` skips `k` doubles only for the PCG generators;
+  others (MT19937, Philox, SFC64) now draw and discard them in bounded blocks
+  (`contrast_cells.skip_doubles`). The package's own generators are PCG64: no value changes.
+- **The 0.2.0 comparison's exact reference is an enforced gate** (review bs, blocker 3).
+  `diff` refuses a reference that omits a row the frozen datasets enumerate (`exact_keys`,
+  the rule alone, without enumerating) or a row the head record enumerated, or holds an extra
+  row; a missing p passes only when the row's status is numerically unresolved and its q (or
+  Bonferroni p) and gate are withheld; the reference's tool, lab-table hashes, rules, Python,
+  platform, NumPy and pandas must match both records (`reference_problems`). The allowance is
+  now decided in exact rational arithmetic (`at_least_within_allowance`; the 94 rows are the
+  same), and the summary lists the rows where the allowance changes the raw conclusion
+  (`allowance_changes_conclusion`: omitted_outliers near r3, 10/924 under exact ties, 56/924
+  under the allowance; decision 49 keeps the allowance's p).
 
 ### Removed
 

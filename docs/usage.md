@@ -1,0 +1,151 @@
+# How to use MorphoCoverage
+
+This guide takes you from installation to the report on a first feature table, in Python, and shows how to
+check the result. The command line, the settings file, the three workflows and the full references are
+listed in the [advanced documentation](advanced/README.md).
+
+## Before you start
+
+You need Python 3.11 or newer and Git. MorphoCoverage does not read images or masks and does not measure
+features: it reads the features another tool measured (fiberfeatures, MorphoObjects, MorphoFeature,
+CellProfiler or any other), one row per observation, with the field of view (FOV) each row came from. The
+microscope samples FOVs: the FOV is the sampling unit, and the cell or object is the observation unit (the
+FOV itself, for FOV-level measurements).
+
+Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
+analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
+`patch`, ...), and the control condition. Each cell is a unique individual, not a replicate of the other
+cells: a difference is shown to be reproducible only across biological repeats, and the paired test on the
+repeat means needs 3 repeats or more.
+
+## Installation
+
+Install the latest release, v0.2.0, into a new virtual environment:
+
+```bash
+python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.2.0"
+```
+
+The first analysis below needs the development version until the next release: v0.2.0 reads only a
+feature output (MorphoFeature's run folder) and has no `check_table`; reading a feature table came after
+it. Until then, install the development version from a clone instead of v0.2.0
+([development installation](advanced/workflow.md#development)). The rest of this guide also describes the
+development version.
+
+## Prepare your inputs
+
+MorphoCoverage reads two linked tables:
+
+1. **The feature table**, for example `features.csv`: one row per observation, with a field identifier
+   (`position_id`, `image_file` or `fov_id`), `condition`, `biological_repeat`, `repeat_group` (which
+   biological repeat of the control each repeat is paired with) and the feature columns.
+2. **The FOV table**, for example `fovs.csv`: one row per acquired field, the fields with no observation
+   included, with the same identifier and group columns.
+
+```text
+features.csv                                                     fovs.csv
+image_file,condition,biological_repeat,repeat_group,area,...    image_file,condition,biological_repeat,repeat_group
+control_rep1_field01.tif,control,rep1,rep1,312.5,...            control_rep1_field01.tif,control,rep1,rep1
+```
+
+Every column, mandatory and optional, is in the [data format](common/data_format.md). A table whose
+columns carry other names is mapped in the settings, never guessed
+([Run on a feature table from any brick](advanced/workflow.md#run-on-a-feature-table-from-any-brick)).
+Without the FOV table, fields with no observation are missing, so the imaging effort is undercounted and
+every sampling answer is optimistic.
+
+Then write the settings file, `settings.toml`, next to the tables. Replace the feature names, the readout
+and the control with yours:
+
+<!-- usage: settings -->
+```toml
+[common]
+aim = "population"
+features = ["area", "circularity", "mean_intensity"]
+readout = "area"
+observation_unit = "cell"
+control = {condition = "control"}
+
+[table]
+fovs = "fovs.csv"
+```
+
+`aim = "population"` asks whether the fields preserve the mean of the readout. The output of a MorphoBricks
+pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the same way, without a
+`[table]` section ([Run on a feature output](advanced/workflow.md#run-on-a-feature-output)).
+
+## Your first analysis
+
+This example checks the tables, then writes the report. Run it in the folder that holds `features.csv`,
+`fovs.csv` and `settings.toml`:
+
+<!-- usage: first-analysis -->
+```python
+from morphocoverage import check_table, run_folder
+
+check = check_table("features.csv", "settings.toml")  # every problem with its fix, nothing written
+print(check.summary())
+result = run_folder("features.csv", settings="settings.toml")
+print(result.output)
+```
+
+`check_table` reports every problem of the tables with where it is and how to fix it, and writes nothing.
+`run_folder` refuses the same tables before anything is computed or written; otherwise it writes the report
+into `features__morphocoverage` next to the table. The command line runs the same analysis
+(`morphocoverage check`, then `morphocoverage run`;
+[workflow](advanced/workflow.md#run-on-a-feature-table-from-any-brick)).
+
+The notebook [MorphoCoverage_Workflows_Example.ipynb](../notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb)
+runs the three workflows, REPORT, OPTIMISE and LIVE, on the example dataset or your own tables, locally or
+on Google Colab.
+
+## Change the settings
+
+One settings file (TOML) drives every route. `[common]` holds the declaration: `aim`, `features`,
+`readout`, `observation_unit`, the controls; `[table]` says how to read a feature table (its FOV table,
+`select` to keep the rows of one channel, `[table.columns]` to map other column names). `[objective]`,
+`[rare]` and `[calibration]` are off unless given. From Python, `morphocoverage.settings` has
+`load_settings`, `update_settings` and `save_settings`; `morphocoverage settings -o settings.toml` writes a
+file to fill.
+
+[Workflow: the entry, its settings and development](advanced/workflow.md) explains every section, and
+[the setup](common/setup.md) what each declaration switches on. A changed setting gives a different output:
+run it into a new output folder (`run_folder(table, output, settings=...)`).
+
+## Check that it worked
+
+The example prints the data check and the output folder. `check.summary()` opens with the number of errors
+and warnings and says what was understood: the observations, how a field is identified, the analysis groups
+and the feature columns. The output folder holds `report.html` (the report as one page), `report_short.txt`
+and `report_full.txt` (the report in sentences), `scan.txt` (the design scan), `figures/`, the answers the
+report was run with (`morphocoverage_answers.json`), the settings used (`settings_used.toml`) and the run's
+record (`morphobricks_entry.json`).
+
+Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("At a glance"),
+each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
+➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
+biological repeats. Check that the
+conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
+reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its p
+and q values only check the distribution of the data. Every answer is explained in
+[the report's questions](advanced/report/questions.md).
+
+## If something does not work
+
+- **`ImportError: cannot import name 'check_table'`**: v0.2.0 is installed; install the development version
+  ([development installation](advanced/workflow.md#development)).
+- **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
+  `check.summary(detail="full")` shows example rows.
+- **`coverage_table_unreadable`**: the file cannot be read: an unknown extension (save an Excel sheet as
+  CSV), Parquet without `pyarrow` (`pip install pyarrow`), or a column named in `[table.columns]` or
+  `table.select` that is not there (a missing feature column is reported by the data check).
+- **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
+- **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`common.aim`,
+  `common.features`) is not given, or a setting is outside its choices; the message names it.
+- **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
+  folder.
+- **The paired test across repeats is skipped** (`repeat_group_absent`): the table has no valid
+  `repeat_group`; only the exploratory screen runs.
+
+The [data format](common/data_format.md), [Run on a feature table from any brick](advanced/workflow.md#run-on-a-feature-table-from-any-brick)
+and [Running a report](advanced/report/running_a_report.md) give more detail.

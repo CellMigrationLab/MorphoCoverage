@@ -11,7 +11,7 @@ condition x repeat, such as ``well``) when each side holds at least two
 (exact when every assignment can be enumerated; a side with a single
 technical repeat is not tested, and the ranking does not gate on it).
 Without such a unit there is no test, since fields of one dish or well are
-not independent draws (with three unrecorded wells a side and no effect, a
+not independent of each other (with three unrecorded wells a side and no effect, a
 null feature was ranked in 95% of datasets), unless ``fields_independent``
 declares them independent: whole fields are then shuffled. The p-values of all
 feature-and-contrast tests are
@@ -56,8 +56,9 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_rng
+from .._statistics_roles import ranking_name
 from .._style import check_detail, table, wrap
-from .._wording import column_word, count, features_counted
+from .._wording import column_word, count, features_counted, technical_named, well_words
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
@@ -68,6 +69,7 @@ from ..metadata import (
 from ..schema import ValidatedInput
 from ..statistics import ALPHA, benjamini_hochberg
 from ._common import groups, validated
+from ._null_counts import UNRESOLVED, family_rows, for_correction
 from ._units import (
     FIELD,
     NOT_INDEPENDENT,
@@ -83,7 +85,6 @@ from ._units import (
     side_units,
     sides,
 )
-from .contrast import UNREACHABLE
 
 _UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
 _FIELDS_OUT = (
@@ -132,7 +133,8 @@ class FeatureRanking:
         alpha = self.settings["alpha"]
         if self.tests.empty:
             return []
-        tested = self.tests[self.tests["p_value"].notna()]
+        # The family the correction reads: an unresolved test counts (in_family).
+        tested = self.tests[family_rows(self.tests, "p_value")]
         m = len(tested)
         lines = []
         by_unit = tested[tested["permutation_unit"] != FIELD]
@@ -162,19 +164,24 @@ class FeatureRanking:
     def _units(self) -> str:
         """What the tests shuffle: technical repeats, or fields (declared independent)."""
         if self.settings.get("unit"):
-            return f"technical repeats ({self.settings['unit']})"
+            return technical_named(self.settings["unit"])
         if self.settings.get("fields_independent"):
-            return "fields, where the fields are declared independent draws,"
+            return "fields, where the fields are declared independent,"
         return "fields"
+
+    def _unit_words(self) -> str:
+        """The unit of the ranking's name: wells, the repeat folders of an unpaired table, or
+        fields."""
+        unit = self.settings.get("unit")
+        return well_words(unit)[1] if unit else "fields"
 
     def _head(self) -> str:
         """How the ranking was made, in one sentence (the full form's first line)."""
         control, alpha = self.settings["control"], self.settings["alpha"]
-        n_tests = int(self.tests["p_value"].notna().sum()) if len(self.tests) else 0
+        n_tests = int(family_rows(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
         return (
-            f"Ranking within repeats ({'wells' if self.settings.get('unit') else 'fields'} as "
-            f"the unit): each of the "
+            f"{ranking_name(self._unit_words())}: each of the "
             f"{self.settings['n_features']} declared features, "
             + (
                 "each condition against its own control"
@@ -196,11 +203,11 @@ class FeatureRanking:
 
     def _short_head(self) -> str:
         """The short form's first line: how many features pass, and how they were tested."""
-        n_tests = int(self.tests["p_value"].notna().sum()) if len(self.tests) else 0
+        n_tests = int(family_rows(self.tests, "p_value").sum())
         n = self.settings["n_features"]
-        units = "wells" if self.settings.get("unit") else "fields"
+        units = self._unit_words()
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
-        name = f"Ranking within repeats ({units} as the unit)"
+        name = ranking_name(units)
         if not n_tests:
             return f"{name}. None is ranked: no contrast could be tested for the {n} features."
         passing = int(self.ranking["score"].notna().sum())
@@ -282,7 +289,7 @@ class FeatureRanking:
         ):
             cautions.append(
                 assumption(
-                    "Tests over whole fields treat the fields as independent draws, as declared "
+                    "Tests over whole fields treat the fields as independent samples, as declared "
                     "(fields_independent); if they came from a few wells or dishes, those tests "
                     "test the wells, not the condition."
                 )
@@ -346,7 +353,7 @@ def feature_ranking(
     condition by FOV-table value, ``repeat_col`` separates the repeats,
     ``technical_col`` names the FOV-table column of the technical repeats
     (the units whatever ``group_cols`` says; without it a nested group
-    column), ``fields_independent`` declares the fields independent draws
+    column), ``fields_independent`` declares the fields independent
     when no unit exists, ``alpha`` is the Benjamini-Hochberg gate, ``comparisons`` replace
     the control by ``(condition, reference)`` pairs. See the module.
     """
@@ -398,7 +405,10 @@ def feature_ranking(
         return FeatureRanking(pd.DataFrame(), pd.DataFrame(), settings)
     rows = _feature_rows(all_groups, described, contrasts, settings)
     tests = pd.DataFrame(rows)
-    tests["q_value"] = benjamini_hochberg(tests["p_value"].to_numpy(dtype=float))
+    # An unresolved test stays in the family as one that rejects nothing, without a q.
+    unresolved = (tests["status"] == UNRESOLVED).to_numpy(dtype=bool)
+    q = benjamini_hochberg(for_correction(tests["p_value"].to_numpy(dtype=float), unresolved))
+    tests["q_value"] = np.where(unresolved, np.nan, q)
     tests["passes_gate"] = (tests["q_value"] <= alpha).fillna(False) & tests["d_fields"].notna()
     ranking = _rank(tests, features)
     return FeatureRanking(tests, ranking, settings)
@@ -452,11 +462,9 @@ def _feature_row(
             settings["n_permutations"],
             rng,
             settings["fields_independent"],
+            reach=settings["alpha"],
         )
     )
-    if row["p_floor"] > settings["alpha"]:
-        # As in condition_contrast: a test that cannot reach the gate is not run.
-        row.update(p_value=np.nan, p_exact=False, status=UNREACHABLE)
     return row
 
 
@@ -521,7 +529,7 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
                 "control_condition": best["control_condition"] if best is not None else None,
                 "q_value": float(best["q_value"]) if best is not None else np.nan,
                 "passing": int(block["passes_gate"].sum()),
-                "tests": int(block["p_value"].notna().sum()),
+                "tests": int(family_rows(block, "p_value").sum()),
             }
         )
     ranking = pd.DataFrame(rows)

@@ -24,7 +24,7 @@ from morphocoverage.workflows._html_render import adjusted_p
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
-# corrected / uncorrected (docs/report/conditions.md: the adjusted p throughout).
+# corrected / uncorrected (docs/advanced/report/conditions.md: the adjusted p throughout).
 _Q = re.compile(r"(?<![\w-])q(?: ?[<≤=:]| \d| (?:un)?corrected\b|\))|\(q\)")
 
 
@@ -63,7 +63,7 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     section = body[body.index('id="conditions"') : body.index('id="enough"')]
     tests = section[section.index("The tests behind the reading") :]
     assert tests.index("The tests, in short") < tests.index("<table")
-    assert "Paired t-test on the biological repeat means: decides" in tests
+    assert "Paired t-test on the biological repeat means: reproducibility" in tests
     assert "Cell-level screen: exploratory" in tests
     assert "<th>p</th><th>adjusted p</th>" in tests
     # The q-value is called the adjusted p in the page's text, its tables and sentences:

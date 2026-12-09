@@ -38,7 +38,7 @@ of null comparisons, 11-15% from 5 vs 4 to 10 vs 3 (audit 10B). Below ``MIN_FIEL
 with observations on either side the row is ``assessable`` False and never ``resolved``;
 its interval and sampling errors are kept for the plan of the next experiment
 (``repeat_plan``), not for a verdict. **One observation per field and no wells**: the
-observations are then independent draws, and the interval of d is the exact one, from the
+observations are then independent, and the interval of d is the exact one, from the
 noncentral t distribution of ``d sqrt(n1 n2 / (n1 + n2))`` (``noncentral_d_interval``),
 instead of the bootstrap's; the bootstrap still gives the sampling errors.
 
@@ -54,6 +54,7 @@ from typing import Any
 import numpy as np
 from scipy import optimize, stats
 
+from .._wording import folder_unit
 from ..statistics import cohen_d
 
 # The share of the bootstrap draws the interval covers.
@@ -65,6 +66,18 @@ N_BOOT = 400
 PRACTICAL = 4
 # What a difference that more fields will not resolve needs (owner, 2026-10-05).
 MORE_WELLS = "more wells or biological repeats"
+# The same on an unpaired table, whose units above the field are its repeat folders (the
+# exploratory screen, owner decision 68): there is no well to add, only repeats.
+MORE_FOLDERS = "more repeat folders (biological repeats)"
+
+
+def units_said(text: str, contrast: object) -> str:
+    """``text`` with what a difference needs said for the unit of ``contrast``: on an
+    unpaired table, more repeat folders (``MORE_FOLDERS``), never more wells."""
+    unit = (getattr(contrast, "settings", None) or {}).get("unit")
+    return text.replace(MORE_WELLS, MORE_FOLDERS) if folder_unit(unit) else text
+
+
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,
 # owner, 2026-10-06).
 MIN_FIELDS = 5
@@ -168,7 +181,7 @@ def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> t
 
 def _one_per_field(units: list[list[np.ndarray]]) -> bool:
     """Whether a side is one unit (no wells) whose fields hold at most one observation each:
-    its observations are then independent draws."""
+    its observations are then independent."""
     units = [u for u in units if u]
     return len(units) == 1 and all(len(field) <= 1 for field in units[0])
 
@@ -283,6 +296,7 @@ def sampling_row(
 __all__ = [
     "LEVEL",
     "MIN_FIELDS",
+    "MORE_FOLDERS",
     "MORE_WELLS",
     "NOT_SAMPLED",
     "N_BOOT",
@@ -291,4 +305,5 @@ __all__ = [
     "noncentral_d_interval",
     "projected_fields",
     "sampling_row",
+    "units_said",
 ]

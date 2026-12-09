@@ -39,8 +39,8 @@ result.
 | --- | --- | --- | --- |
 | `condition` | both, or FOV table only | string | Experimental group. A default analysis group and part of field identity. Needed to declare a control (`Setup.control`), to normalise to it, and for the condition contrast. |
 | `biological_repeat` | both, or FOV table only | string | Biological repeat, `YYYY_MM_DD` or `single` in MorphoBricks; any label is accepted. A default analysis group and part of field identity. Normalisation and the condition contrast work within each repeat. Formerly named `repeat`: that name is refused (see [The former name `repeat`](#the-former-name-repeat)). |
-| `repeat_group` | FOV table (may also be in the observation table) | string | The confirmed biological repeat a folder belongs to: the canonical repeat ID of the MorphoBricks experiment description (MorphoBricks-Spec experiment-v1 section 3.4), written beside the folder label `biological_repeat`, which stays the field's identity. **Repeats are paired by it, never by `biological_repeat`** (#617): the condition contrast, the feature ranking and discovery, the normalisation to the control of the same repeat, the object rule, unusual observations within their sub-experiment and a positive control paired within repeats all read it, so `CTRL/rep1` and `DrugA/experiment_23` in one repeat group are one biological repeat, and `rep1` of two conditions may be two. Required whenever the FOV table has a `biological_repeat` column and an analysis pairs repeats: without it, or when it is ambiguous (a folder in two groups, a group holding two folders of one condition, a field without a value, an observation table that disagrees), the paired analysis is refused with the reason (`PairingRefused`, its `code`); `report` then runs what needs no pairing and says, under question 9, why nothing was compared. Nothing falls back to the folder label. In a table of your own whose folder labels are the repeats, set it to `biological_repeat`; a table with labels equal to their groups gives the same results as before. The analyses that pair repeats take `repeat_col="repeat_group"` by default; `repeat_col="biological_repeat"` named explicitly pairs by folder name and is refused while the tables hold `repeat_group` (`PairingRefused`, code `repeat_col_pairs_by_folder_label`). A column of your own named with `repeat_col` (or `repeat_col=None`, the whole table one repeat) is your explicit declaration and is used as given. Never a feature. |
-| `condition_id` | FOV table (may also be in the observation table) | string | The condition's ID in the MorphoBricks experiment description, beside the folder label `condition`, which stays the field's identity (experiment-v1 section 3.4; `v33`: the folder `control` has the ID `ctrl`). With it, the paired analyses and the workflows name every condition by its ID, so a control is declared by its ID (`Setup(control={"condition": "ctrl"})`); a control named by a folder label that is not an ID is refused with the ID to use (code `condition_named_by_folder_label`), as is a positive control, a Setup `experiment` mapping, comparisons or a contrast table that names one; a positive control or an `experiment` key that matches no condition is refused, listing the IDs (code `condition_not_found`). `check_tables`, `scan_design`, the overview and the plots read conditions by their IDs too. The outputs keep the folder label beside the ID: the per-repeat rows of the condition contrast gain `folder` and `control_folder` (`DrugA/experiment_23`), the fields to check and the acquisition anomalies' rows (`folder`) name their folders, and the report and its page say once which folders are named by which ID. Each folder must have one ID in every field and each ID one folder (else `PairingRefused`: `condition_id_empty`, `condition_id_split`, `condition_id_merged`, `condition_id_disagrees`, `condition_id_without_condition`). A table without it names conditions by their folder labels, as before. Never a feature. |
+| `repeat_group` | FOV table (may also be in the observation table) | string | The confirmed biological repeat a folder belongs to: the canonical repeat ID of the MorphoBricks experiment description (MorphoBricks-Spec experiment-v1 section 3.4), written beside the folder label `biological_repeat`, which stays the field's identity. **Repeats are paired by it, never by `biological_repeat`** (#617): the condition contrast, the feature ranking and discovery, the normalisation to the control of the same repeat, the object rule, unusual observations within their sub-experiment and a positive control paired within repeats all read it, so `CTRL/rep1` and `DrugA/experiment_23` in one repeat group are one biological repeat, and `rep1` of two conditions may be two. Required whenever the FOV table has a `biological_repeat` column and an analysis pairs repeats: without it, or when it is ambiguous (a folder in two groups, a group holding two folders of one condition, a field without a value, an observation table that disagrees), the paired analysis is refused with the reason (`PairingRefused`, its `code`). A value that is not one label (a list, a tuple) is refused by every route, the report included (`repeat_group_invalid`). When the observation table alone carries the column, it must name every folder of the FOV table: a folder whose fields hold no observation has no known repeat group, and its folder label is never read as one (`repeat_group_incomplete`; put the column in the FOV table). A lean observation table that leaves `condition` or `biological_repeat` to the FOV table is paired through its field identifier, as the validator attaches those columns, by the check and the report alike. Refused, `report` still compares each condition with the control by the exploratory screen (owner decision 68): over the whole table, every observation counted as independent, the units a randomization shuffles being the technical repeats or else the repeat folders, with the screen's chance of p ≤ 0.05 without an effect beside it; only the paired test across biological repeats, the test of reproducibility, is skipped, and question 9 says so with the code ("Exploratory screen only (`repeat_group_absent`)"). No test is balanced over repeats and nothing is normalised to the control of its own repeat (the screen's normalised version divides by the control's mean over the whole table), the object rule and the unusual observations are not run, `html_report` writes its page without the maps normalised to the control, and the report says that the folder names in `biological_repeat` were read as the repeat identity by what it still reads per repeat (the analysis groups, the separation of the conditions, a centred view). With a control, `check_tables` and `scan_design` report the same refusal as a warning (its code, such as `repeat_group_absent`) once the tables are otherwise valid, so `morphocoverage check` and `run`, on a feature table or a feature output, accept such tables alike. Conditions that cannot be named and an ID that is not one label stay refused (`coverage_tables_refused`). A repeat group that is valid but holds no control field is not refused: the check warns, naming the repeat group and its folders. Nothing falls back to the folder label. In a table of your own whose folder labels are the repeats, set it to `biological_repeat`; the entry on a feature table declares the same without editing the file, by mapping `repeat_group` to the biological repeat's own column in `[table.columns]` (`repeat_group = "<that column>"`, owner decision 68: explicit, recorded with the mapping, never inferred, and refused when a table has a `repeat_group` of its own); a table with labels equal to their groups gives the same results as before. The analyses that pair repeats take `repeat_col="repeat_group"` by default; `repeat_col="biological_repeat"` named explicitly pairs by folder name and is refused while the tables hold `repeat_group` (`PairingRefused`, code `repeat_col_pairs_by_folder_label`). A column of your own named with `repeat_col` (or `repeat_col=None`, the whole table one repeat) is your explicit declaration and is used as given. Never a feature. |
+| `condition_id` | FOV table (may also be in the observation table) | string | The condition's ID in the MorphoBricks experiment description, beside the folder label `condition`, which stays the field's identity (experiment-v1 section 3.4; `v33`: the folder `control` has the ID `ctrl`). With it, the paired analyses and the workflows name every condition by its ID, so a control is declared by its ID (`Setup(control={"condition": "ctrl"})`); a control named by a folder label that is not an ID is refused with the ID to use (code `condition_named_by_folder_label`), as is a positive control, a Setup `experiment` mapping, comparisons or a contrast table that names one; a positive control or an `experiment` key that matches no condition is refused, listing the IDs (code `condition_not_found`). `check_tables`, `scan_design`, the overview and the plots read conditions by their IDs too. The outputs keep the folder label beside the ID: the per-repeat rows of the condition contrast gain `folder` and `control_folder` (`DrugA/experiment_23`), the fields to check and the acquisition anomalies' rows (`folder`) name their folders, and the report and its page say once which folders are named by which ID. Each folder must have one ID in every field and each ID one folder (else `PairingRefused`: `condition_id_empty`, `condition_id_split`, `condition_id_merged`, `condition_id_disagrees`, `condition_id_without_condition`, and `condition_id_invalid` for an ID that is not one label). When the observation table alone carries it, it must name every condition folder of the FOV table: a folder acquired without observations has no known ID and is never left under its folder label among the IDs (`condition_id_incomplete`). `check_tables` reports each of these as an error, with or without a control, so the entry refuses such tables before anything is computed. A control that is none of the conditions is refused (`condition_not_found`) on tables whose repeats cannot be paired too, never dropped with the pairing. A table without it names conditions by their folder labels, as before. Never a feature. |
 | `technical_repeat` | both, or FOV table only | string | Technical repeat within the biological repeat: a well, a dish, a coverslip. Never a biological repeat. A default analysis group and part of field identity. The overview counts technical repeats. Plots shape points by them and resample them before fields. The contrast shuffles whole technical repeats when its smallest p can reach 0.05 after the Bonferroni correction, 4 a side for one contrast. `Setup` derives the hierarchy "field within technical repeat within repeat" from it, for "more fields or more technical repeats?". `single` means one technical repeat per repeat (see [A level with one member](#a-level-with-one-member-single)). |
 | `technical_repeat_id` | FOV table | string | The technical repeat's ID in the MorphoBricks experiment description, beside the folder label `technical_repeat`. A shared column: read as metadata, never a feature, and not used for grouping (the technical repeat is identified with its condition and biological repeat). |
 | `target` | FOV table (may also be in the observation table) | string | What each condition acts on, for example the gene two siRNAs silence (`CCT8` for `siCCT8#5` and `siCCT8#8`; `non-targeting` for the control). Not a group column. Question 9 then says, per target with two or more reagents, in how many repeats all of them are on the same side of the control; this is described, not tested. One target per condition, or the contrast raises. |
@@ -66,6 +66,20 @@ cell means something else: the value was not recorded. An empty
 being absent; a partly empty one, or an empty `condition` or
 `biological_repeat` value, is refused, since the observation's group would
 be unknown.
+
+A table with no `condition` column, or no `biological_repeat` column, in
+either table is read the same way (owner decision 82, as
+morphobricks-preprocessing reads a missing folder level). The data check
+(`check_tables`, `check_table`, `morphocoverage check`, the scan and the
+guided session) first asks, as a warning: name the column that holds the
+level (on a feature table, `[table.columns] condition = "<column>"` or
+`biological_repeat = "<column>"`; in Python, rename it), or accept one
+level. Otherwise `report` and `html_report` read every row as one condition,
+or one biological repeat (its `repeat_group` too), `single`, and say so in
+the report's settings and the page's data card ("No condition column: every
+row is one condition, 'single'."). One condition leaves nothing to compare;
+one repeat leaves the paired t test across repeats without replicates, so it
+is skipped with its reason; everything else runs.
 
 ## The former name `repeat`
 
@@ -163,6 +177,45 @@ file written with the old name must be written again).
   generic objects, every result records that the unit was assumed
   (`observation_unit_declared=False`), and the report calls them cells (owner,
   2026-10-02: "cells could be the default").
+
+## Reading a CSV or TSV
+
+Every route reads a CSV or TSV the same way (the feature-table entry, a feature output's
+export, the guided session, its notebook and `guide`, and a live folder's object files):
+
+- an identity column (`condition`, `biological_repeat`, `technical_repeat`, the field
+  identifiers, the description's IDs, and the `fov_col` and `group_cols` you declare) is read
+  as text, and **only an empty cell is missing** there: `NA`, `None`, `null` or `nan` is a
+  name, so an `NA` written by R is a group named "NA". Write an empty cell for a missing value;
+- every other column is read with pandas' missing-value tokens (`NA`, `NaN`, `null`, an empty
+  cell, ...), its type as pandas reads it;
+- a column name given twice, two or more columns without a name, and a row with more or
+  fewer fields than the header (a header ending in a delimiter its rows lack included), are
+  refused: name every column, quote a value that holds the delimiter, and write every field of
+  every row. A blank line, or one of spaces and tabs only, is skipped, but a quoted record is
+  a row: `" "` or `""` alone on a line of a table of several columns is a row too short,
+  refused. A NUL byte is refused, and the rows must read the same field by field as pandas
+  reads them, the identity columns' text cell for cell;
+- a live folder's object file is a regular file (a named pipe or a device is refused; a
+  zero-byte regular file is a field without objects), and a metadata column it repeats from
+  the manifest is filled in every row: an empty cell there is refused, never read as "nan";
+- the guided session, its notebook, `guide` and a live folder read a table compressed as its
+  name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
+  `zstandard`): its bytes on disk are hashed, its text within is read.
+
+What a file read by the entry (a feature table, its FOV table, a feature output's files)
+guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed. A change while
+it is read is detected on a best-effort basis, from the file's device, inode, size,
+modification and change times, taken before it is opened, on the open file before and after
+its bytes are read, and after: a file edited (even to the same length, its modification time
+put back), replaced or removed while it is read is refused. A feature output's
+`run_manifest.json`, its own `morphobricks_entry.json` and each set's `coverage.json` must
+still be the bytes read when it was opened once every table is read, or it is refused
+(`coverage_export_malformed`). A change that leaves every one of those stamps equal cannot be
+seen: give the entry files that are complete, not files still being written. The change time
+catches a modification time put back on Linux and macOS only (on Windows it is the creation
+time), and a network or layered file system (NFS, SMB, an old overlayfs) may report the path
+and the open file differently or cache them, so the check is best effort there.
 
 ## Checking your tables
 
@@ -331,20 +384,20 @@ before the tags gives the same report.
   enough?" per feature), one Benjamini-Hochberg family over the explainable
   features of every table. With no features declared, every column of the
   explainable tables is a feature; the readout is always declared. See
-  [Feature tables and maps](../report/feature_tables_and_maps.md#explainable-and-non-explainable-tables).
+  [Feature tables and maps](../advanced/report/feature_tables_and_maps.md#explainable-and-non-explainable-tables).
 - A **non-explainable** table, such as the deep-learning embedding of a DINO
   model, is not read one by one (owner, 2026-10-05). Several can be loaded
   side by side, a DINOv2 and a DINOv3 embedding say, to compare the models.
   They are never tested feature by feature: each is tested whole, beside the
   per-feature tests (owner, 2026-10-06,
-  [the whole-table test](../report/conditions.md#the-whole-table-test-other-feature-tables)),
+  [the whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables)),
   and a dataset may have no explainable feature at all
   ([embedding-only reports](setup.md#embedding-only-reports-no-explainable-features)); they join the PCA and UMAP (one map per
   table, and a weighted combined map first), the populations (searched in each
   table, in the explainable features and in the combined space), the copy checks
   (on each table apart) and their own fingerprints, never novelty or unusual
   observations, which read the explainable features only (owner, 2026-10-06;
-  [Feature tables and maps](../report/feature_tables_and_maps.md)).
+  [Feature tables and maps](../advanced/report/feature_tables_and_maps.md)).
 
 Pass them by name to `report`, `html_report`, `scan_design` and `guide`;
 `attach_feature_tables` checks them on their own.
@@ -403,7 +456,7 @@ explainable tables, each is a table of its own there). An explainable
 table follows the features' normalisation (`Setup.normalize`); a
 non-explainable table is never divided by a control: an embedding has no ratio
 scale; it is centred per repeat instead
-([batch normalisation](../report/feature_tables_and_maps.md)).
+([batch normalisation](../advanced/report/feature_tables_and_maps.md)).
 
 ```python
 import numpy as np

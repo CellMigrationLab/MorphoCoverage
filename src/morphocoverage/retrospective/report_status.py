@@ -112,8 +112,8 @@ The rules, question by question:
   how many are significant on the repeat means (paired t-test, q ≤ 0.05 with
   Benjamini-Hochberg within each sub-experiment; the sign-flip test's floor is said
   in the section). With several features, the features lead: how many are
-  significant across repeats (named), then the readout's own verdict; ✅ when
-  any feature is significant across repeats for a condition, whichever was
+  reproducible across repeats (named), then the readout's own verdict; ✅ when
+  any feature is reproducible across repeats for a condition, whichever was
   declared the readout (owner, 2026-10-01). ⚠️ when none is: a trend at most is
   never a green answer. Then the
   contrasts within repeats: without the across-repeat answer, their number and

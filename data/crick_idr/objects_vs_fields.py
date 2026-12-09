@@ -1,6 +1,6 @@
 """Objects or fields? The sampling-unit checks of the report, on the stored datasets.
 
-Runs the report's Foundation (``docs/report/questions.md``) and the clustering of
+Runs the report's Foundation (``docs/advanced/report/questions.md``) and the clustering of
 unusual objects (R4) with ``morphocoverage.sampling_unit``, one analysis group
 per well:
 
@@ -23,7 +23,7 @@ Usage::
     python data/crick_idr/objects_vs_fields.py
 
 Tables are written to ``results/objects_vs_fields_*.csv`` and the summary
-quoted in ``docs/preliminary_findings.md`` (entries 9 and 10) to
+quoted in ``docs/developer/preliminary_findings.md`` (entries 9 and 10) to
 ``results/objects_vs_fields_summary.txt``.
 """
 

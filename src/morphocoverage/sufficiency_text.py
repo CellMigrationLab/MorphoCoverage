@@ -27,7 +27,7 @@ from .evidence import Direction
 from .metadata import column_names
 from .results import StrategyResult
 from .strategies.support_novelty import SupportNoveltyEstimator
-from .sufficiency_null import is_uninformative
+from .sufficiency_null import is_uninformative, known_count
 from .transforms import RobustStandardize, Standardize
 
 
@@ -100,7 +100,7 @@ def _enough_answer(final: Mapping[str, Any], stops: Sequence[Mapping[str, Any]])
     else:
         head = f"{criterion}: yes, its threshold was met by the {acquired} acquired FOVs"
     if final.get("assumes_spatial_uniformity"):
-        head += " (treats observations as independent draws: assumes a spatially uniform sample)"
+        head += " (treats observations as independent: assumes a spatially uniform sample)"
     # The rule's own caveats (FOV size related to FOV mean, SD above 50% CV) follow its answer;
     # a standing assumption among them is stated, never called a caution (_caveats).
     listed = final["warning_list"]
@@ -244,7 +244,7 @@ def _chance_line(row: Mapping[str, Any], confidence: str, min_other_fovs: int) -
 def _unseen_line(row: Mapping[str, Any], confidence: str) -> str:
     """The bound on a state no FOV has shown, with the states never counted (too few
     similar observations) and the FOVs without observations."""
-    empty = int(row.get("fovs_without_observations", 0) or 0)
+    empty = known_count(row.get("fovs_without_observations"))
     counted = (
         f" The count includes {count(empty, 'FOV')} without observations, "
         "which cannot show a state."
@@ -349,7 +349,7 @@ def _technical_repeats_line(row: Mapping[str, Any], confidence: str) -> list[str
     a state held by some technical repeats is clustered in their fields: the
     per-FOV bound above then fails far more often than its level, while ``n``
     technical repeats none of which showed the state bound its share of
-    technical repeats as ``n`` independent draws.
+    technical repeats as ``n`` independent samples.
     """
     n = row.get("technical_repeats")
     share = row.get("unseen_state_max_technical_share")
@@ -357,7 +357,7 @@ def _technical_repeats_line(row: Mapping[str, Any], confidence: str) -> list[str
         return []
     return [
         (
-            f"Fields of one technical repeat are not independent draws: this group pools "
+            f"Fields of one technical repeat are not independent of each other: this group pools "
             f"{int(n)} technical repeats, so the FOV bound above is optimistic; a state none "
             f"of them showed is in at most {percent(share)} of technical repeats "
             f"({confidence} confidence, {int(n)} independent technical repeats)."

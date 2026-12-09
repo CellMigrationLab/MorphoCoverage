@@ -2,8 +2,10 @@
 after an audit found it hard to read): what each test is, first, then one table per test, built
 from the results rather than cut from the text report.
 
-- **The tests, in short**: each test in a paragraph (what it compares, on which unit, whether it
-  decides or finds candidates), Cohen's d in each table, p and the adjusted p.
+- **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
+  role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
+  across biological repeats, the screen is exploratory), what treating cells as replicates
+  means, Cohen's d in each table, p and the adjusted p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
   per-repeat d, p and the adjusted p (Benjamini-Hochberg, one family, ``_families``), the
@@ -31,13 +33,20 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_lines
+from .._statistics_roles import (
+    EVIDENCE_NOTE,
+    EXPLORATORY_SCREEN,
+    REPRODUCIBILITY_ROLE,
+    treating_as_replicates,
+)
 from .._style import low_to_high
-from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
+from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit.cells_text import balance_lines
+from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
+from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
 from ..statistics import ALPHA
 from ._exploratory import exploratory_html
@@ -46,6 +55,7 @@ from ._feature_space import with_table
 from ._html_across import _across, _direction, _order, _table, across_frame, d_per_repeat
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
+from ._pairing import compared_inputs
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
 # those of the shared family (``_families``).
@@ -82,7 +92,9 @@ def figure_legends(
     shown = {}
     if objects is not None and fovs is not None:
         features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
-        shown = feature_counts(objects, fovs, features, contrast, result.setup.common)
+        # Counted on the tables the contrast read (paired, or the screen's): bx B5.
+        objects, fovs, common = compared_inputs(objects, fovs, result.setup)
+        shown = feature_counts(objects, fovs, features, contrast, common)
     legends = {}
     for feature, rows in frame.groupby("feature", sort=False):
         text = figure_legend(contrast, rows, result.setup.unit_words, shown.get(feature))
@@ -130,11 +142,15 @@ def _cells(result: Any, folder: Path) -> str:
         "adjusted p",
         "candidate",
     ]
-    columns += [] if many else ["p ≤ 0.05 with no effect"]
+    columns += [] if many else [_chance_column(contrast)]
     caption = _cells_caption(result, frame, chance, many)
     files = [(write_csv(frame, folder, "tests_cell_level.csv"), "Data (CSV)")]
     body = caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
-    return body + _other_versions(by_condition, frame, readout, result.setup.unit_words)
+    column = _chance_column(contrast)
+    unpaired = unpaired_code(getattr(result, "settings", None)) is not None
+    return body + _other_versions(
+        by_condition, frame, readout, result.setup.unit_words, column, unpaired=unpaired
+    )
 
 
 def _chances(frame: pd.DataFrame, by_condition: dict, readout: str) -> list[str]:
@@ -243,10 +259,22 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     return caption
 
 
+def _chance_column(contrast: Any) -> str:
+    """The chance column's name: with one biological repeat, what its p is for (decision 91)."""
+    one = contrast is not None and one_repeat(contrast)
+    return ONE_REPEAT_CHANCE if one else "p ≤ 0.05 with no effect"
+
+
 def _other_versions(
-    by_condition: dict, frame: pd.DataFrame, readout: str, unit: str = "observations"
+    by_condition: dict,
+    frame: pd.DataFrame,
+    readout: str,
+    unit: str = "observations",
+    chance_column: str = "p ≤ 0.05 with no effect",
+    unpaired: bool = False,
 ) -> str:
-    """The readout's other versions of the screen, its own conditions as the family."""
+    """The readout's other versions of the screen, its own conditions as the family (``unpaired``:
+    the screen of unpaired tables, normalised to the control over the whole table)."""
     shown = set(
         zip(
             frame.loc[frame["feature"] == readout, "condition"],
@@ -281,12 +309,19 @@ def _other_versions(
         else ""
     )
     columns = ["condition", "version", f"d ({unit})", "p", "adjusted p"]
-    columns.append("p ≤ 0.05 with no effect")
+    columns.append(chance_column)
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
         f"<p>As provided: the {unit} pooled as imaged, so the repeat with most weighs most. "
-        "Raw: not divided by each repeat's control mean. Adjusted over the readout's conditions "
-        "only.</p>" + note + (_table(columns, rows, "rows") if rows else "") + "</details>"
+        + (
+            "Raw: not divided by the control's mean. "
+            if unpaired
+            else "Raw: not divided by each repeat's control mean. "
+        )
+        + "Adjusted over the readout's conditions only.</p>"
+        + note
+        + (_table(columns, rows, "rows") if rows else "")
+        + "</details>"
     )
 
 
@@ -336,13 +371,25 @@ def _beyond(result: Any, folder: Path) -> str:
     return caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
 
 
+def _versions(result: Any) -> str:
+    """The screen's versions in a sentence: balanced and normalised within each repeat, or, for
+    the exploratory screen of unpaired tables (owner decision 68), normalised to the control
+    over the whole table and never balanced, since no repeat is paired."""
+    if unpaired_code(getattr(result, "settings", None)) is not None:
+        return (
+            "Normalised: divided by the control's mean over the whole table; the repeats are "
+            "not paired, so there is no repeat to balance over or to take a control from."
+        )
+    return "Balanced: as many from each repeat; normalised: divided by each repeat's control mean."
+
+
 def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
     unit, one = result.setup.unit_words, result.setup.unit_word
     paired = (
         f"In each biological repeat, the mean of the condition's {unit} is divided by the "
         "mean of the control of the same repeat; the repeats' ratios are tested against no "
-        f"change. Each repeat counts once, so the answer holds across repeats. It needs "
+        f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
         f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach adjusted "
         f"p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in every repeat without "
         "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
@@ -352,12 +399,12 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"Cohen's d of every {one} against the control's, and a randomization test that "
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
-        "candidates, not effects that repeat. Balanced: as many from each repeat; "
-        "normalised: divided by each repeat's control mean."
+        "candidates, not effects that repeat, and runs with one or two repeats. "
+        f"{treating_as_replicates(unit)} {_versions(result)} {EVIDENCE_NOTE}"
     )
     parts = [
-        ("Paired t-test on the biological repeat means: decides", paired),
-        (f"{one.capitalize()}-level screen: exploratory", screen),
+        ("Paired t-test on the biological repeat means: reproducibility", paired),
+        (f"{one.capitalize()}-level screen: {EXPLORATORY_SCREEN}", screen),
     ]
     if "Beyond the mean" in kinds:
         beyond = (

@@ -26,7 +26,7 @@ ALLOWED = (
     "tools/baselines/duplicates_reviewed.json",
 )
 # directories whose own name carries a word by design; the files in them are still read
-ALLOWED_DIRECTORIES = ("docs/audit",)
+ALLOWED_DIRECTORIES = ("docs/developer/audit",)
 # byte-exact copies of another repository (MorphoBricks-Spec's tools/vendor.py), whose names
 # are that repository's: not read at all
 VENDORED = ("tests/spec_fixtures/",)

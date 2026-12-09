@@ -57,36 +57,45 @@ from ._condition_ids import (
     FOLDER_CONTROL,
     ID_DISAGREES,
     ID_EMPTY,
+    ID_INCOMPLETE,
+    ID_INVALID,
     ID_MERGED,
     ID_NO_SOURCE,
     ID_SPLIT,
     NOT_FOUND,
     PairingRefused,
-    _listed,
     checked_condition_ids,
     declared_conditions,
     held_conditions,
     refuse_folder_names,
+    refuse_not_labels,
     refuse_unmatched,
 )
 from ._control import VS
-from ._repeat_alias import refuse_repeat_alias
+from ._field_identity import with_field_identity
+from ._repeat_checks import (
+    _BY_GROUP,
+    ABSENT,
+    DISAGREES,
+    EMPTY,
+    FOLDER_PAIRING,
+    INCOMPLETE,
+    INVALID,
+    MERGED,
+    NO_SOURCE,
+    SCREEN_COLUMN,
+    SPLIT,
+    _checked_groups,
+)
+from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, screen_role
+from ._wording import UNPAIRED_COLUMN
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
-    empty_values,
 )
 
-# Why a pairing is refused, by code (``PairingRefused.code``).
-ABSENT = "repeat_group_absent"
-EMPTY = "repeat_group_empty"
-SPLIT = "repeat_group_split"
-MERGED = "repeat_group_merged"
-DISAGREES = "repeat_group_disagrees"
-NO_SOURCE = "repeat_group_without_biological_repeat"
-FOLDER_PAIRING = "repeat_col_pairs_by_folder_label"
 CODES = (
     ABSENT,
     EMPTY,
@@ -94,22 +103,23 @@ CODES = (
     MERGED,
     DISAGREES,
     NO_SOURCE,
+    INVALID,
+    INCOMPLETE,
     FOLDER_PAIRING,
+    SCREEN_COLUMN,
     ID_EMPTY,
     ID_SPLIT,
     ID_MERGED,
     ID_DISAGREES,
     ID_NO_SOURCE,
+    ID_INVALID,
+    ID_INCOMPLETE,
     FOLDER_CONTROL,
     NOT_FOUND,
 )
 
 # The columns a figure's biological-repeat level can be, the canonical one first (``repeat_level``).
 REPEAT_LEVEL_COLUMNS = (REPEAT_GROUP_COLUMN, REPEAT_COLUMN)
-_BY_GROUP = (
-    f"repeats are paired by their confirmed repeat group ({REPEAT_GROUP_COLUMN!r}), never by "
-    f"the folder label in {REPEAT_COLUMN!r}"
-)
 
 
 @dataclass(frozen=True)
@@ -141,6 +151,8 @@ def paired_tables(
     others: Sequence[pd.DataFrame] = (),
     names: Iterable[Any] = (),
     selected: Iterable[Any] = (),
+    repeats: bool = True,
+    field: tuple[str | None, Sequence[str] | None] = (None, None),
 ) -> tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame], Pairing]:
     """The tables with each folder label replaced by its repeat group and each condition
     folder by its ``condition_id``, and the pairing.
@@ -153,18 +165,70 @@ def paired_tables(
     each select one (a positive control, an experiment mapping's keys): one that matches no
     condition is refused (``NOT_FOUND``) after the folder labels. ``others`` (feature tables
     holding the FOV key) are relabelled the same way. When every label is its ID the tables
-    are returned as given (not copied).
+    are returned as given (not copied). ``repeats=False`` leaves the repeats as given and names
+    the conditions alone, with the same checks, for tables whose repeats cannot be paired
+    (``paired_inputs``), so the analyses name the conditions as the overview does (#628).
+
+    A lean table (the observations, or one of ``others``) that leaves the condition or the
+    repeat to the FOV table is read with them attached through the field identifier, as the
+    validator attaches them (``_field_identity.with_field_identity``; ``field`` is the
+    ``(fov_col, group_cols)`` the validator is given), so the data check and every analysis
+    pair the same representation of the tables (ChatGPT review bx, B1).
     """
-    groups = _checked_groups(objects, fovs, condition_col)
+    lean = (objects, *others)
+    objects, *others = (with_field_identity(t, fovs, *field) for t in lean)
+    groups = _checked_groups(objects, fovs, condition_col) if repeats else {}
     ids = checked_condition_ids(objects, fovs, condition_col)
     selected = list(selected)
     refuse_folder_names([*names, *selected], ids)
     refuse_unmatched(selected, held_conditions(objects, fovs, ids, condition_col))
     pairing = _pairing(groups, ids)
     if not pairing.renamed and not pairing.conditions:
-        return objects, fovs, list(others), pairing
+        return lean[0], fovs, list(lean[1:]), pairing
     tables = [_relabelled(t, groups, ids, condition_col) for t in (objects, fovs, *others)]
     return tables[0], tables[1], tables[2:], pairing
+
+
+# The refusals no analysis reads the tables under: a declaration to correct, or an ID that is
+# not a label. Every other refusal of the repeats leaves the exploratory screen
+# (``paired_or_named``).
+UNREADABLE = (FOLDER_CONTROL, NOT_FOUND, INVALID)
+SCREEN = (
+    f"the {EXPLORATORY_SCREEN} screen still runs (each condition against the control over the "
+    f"whole table; {screen_role('observation')}); the paired t-test on the biological repeat "
+    f"means, which {REPRODUCIBILITY_ROLE}, is skipped"
+)
+
+
+def paired_or_named(
+    objects: pd.DataFrame, fovs: pd.DataFrame, strict: bool = False, **read: Any
+) -> tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame], Pairing, PairingRefused | None]:
+    """``paired_tables``, or, when the repeats cannot be paired, the tables with their
+    conditions named alone (``repeats=False``) and the refusal (owner decision 68): what the
+    report then reads, and what the data check then warns of, by this one routine. A refusal
+    no analysis reads the tables under (``UNREADABLE``), any refusal with ``strict`` (the
+    planning workflows), and conditions that cannot be named are raised."""
+    try:
+        return (*paired_tables(objects, fovs, **read), None)
+    except PairingRefused as refused:
+        if strict or refused.code in UNREADABLE:
+            raise
+        return (*paired_tables(objects, fovs, **read, repeats=False), refused)
+
+
+def refuse_screen_column(*tables: pd.DataFrame | None) -> None:
+    """Refuse tables holding ``UNPAIRED_COLUMN`` (``SCREEN_COLUMN``) when the exploratory
+    screen of repeats that cannot be paired will read them: the screen keeps the repeat
+    folders under that name, and a column of the user's is never overwritten. Called by the
+    pairing the report makes (``_pairing.paired_inputs``, so the entry's preflight too) and by
+    the data check, before anything is computed (ChatGPT review cd, B4)."""
+    if any(t is not None and UNPAIRED_COLUMN in t.columns for t in tables):
+        raise PairingRefused(
+            SCREEN_COLUMN,
+            f"the tables hold a column {UNPAIRED_COLUMN!r}, the name the exploratory screen of "
+            "repeats that cannot be paired keeps the repeat folders under: rename that column, "
+            f"or pair the repeats ({REPEAT_GROUP_COLUMN!r})",
+        )
 
 
 def pair_by_repeat_group(
@@ -275,113 +339,6 @@ def _pairing(groups: dict[tuple[Any, Any], Any], ids: dict[Any, Any]) -> Pairing
     return Pairing(renamed, conditions, folders)
 
 
-def _checked_groups(
-    objects: pd.DataFrame, fovs: pd.DataFrame, condition_col: str
-) -> dict[tuple[Any, Any], Any]:
-    """The repeat group of every ``(condition, folder label)``, checked (``repeat_groups``)."""
-    refuse_repeat_alias(objects=objects, fovs=fovs)
-    if REPEAT_COLUMN not in fovs.columns:
-        if REPEAT_GROUP_COLUMN in fovs.columns:
-            raise PairingRefused(
-                NO_SOURCE,
-                f"the FOV table has a {REPEAT_GROUP_COLUMN!r} column but no {REPEAT_COLUMN!r} "
-                "column: the FOV key keeps the source folder label of each repeat beside its "
-                f"repeat group; add the {REPEAT_COLUMN!r} column",
-            )
-        return {}
-    if REPEAT_GROUP_COLUMN not in fovs.columns and {REPEAT_COLUMN, REPEAT_GROUP_COLUMN} <= set(
-        objects.columns
-    ):
-        # The observation table may carry it alone; its folders' groups are read there.
-        fovs = objects
-    if REPEAT_GROUP_COLUMN not in fovs.columns:
-        raise PairingRefused(
-            ABSENT,
-            f"the FOV table has no {REPEAT_GROUP_COLUMN!r} column, so the biological repeats "
-            f"cannot be paired across conditions: {_BY_GROUP}. Add a {REPEAT_GROUP_COLUMN!r} "
-            "column, the same value for the folders that are one biological repeat (the "
-            "MorphoBricks export writes it from the experiment description; in a table of your "
-            f"own, set it to {REPEAT_COLUMN!r} only where the folder labels are the repeats)",
-        )
-    keys = [c for c in (condition_col,) if c in fovs.columns] + [REPEAT_COLUMN]
-    _refuse_empty(fovs, keys)
-    groups = _groups_of(fovs, keys)
-    _refuse_merged(groups, keys)
-    if REPEAT_GROUP_COLUMN in objects.columns:
-        _refuse_disagreeing(objects, keys, groups)
-    return groups
-
-
-def _refuse_empty(fovs: pd.DataFrame, keys: list[str]) -> None:
-    """Refuse fields without a repeat group: their repeat is unknown."""
-    empty = empty_values(fovs[REPEAT_GROUP_COLUMN])
-    if empty.any():
-        first = fovs.loc[empty, keys].iloc[0]
-        where = ", ".join(f"{c} {first[c]!r}" for c in keys)
-        raise PairingRefused(
-            EMPTY,
-            f"{int(empty.sum())} of the {len(fovs)} fields have no {REPEAT_GROUP_COLUMN!r} "
-            f"value (the first: {where}), so their biological repeat is unknown: {_BY_GROUP}; "
-            "fill it in for every field",
-        )
-
-
-def _groups_of(fovs: pd.DataFrame, keys: list[str]) -> dict[tuple[Any, Any], Any]:
-    """The repeat group of each folder (``keys``: condition and label); a folder in two
-    groups is refused."""
-    found: dict[tuple[Any, Any], list[Any]] = {}
-    for row in fovs[[*keys, REPEAT_GROUP_COLUMN]].drop_duplicates().itertuples(index=False):
-        values = tuple(row)
-        key = (values[0], values[1]) if len(keys) == 2 else (None, values[0])
-        found.setdefault(key, []).append(values[-1])
-    for (condition, label), groups in found.items():
-        if len(groups) > 1:
-            raise PairingRefused(
-                SPLIT,
-                f"the folder {label!r}{_of(condition)} is in {len(groups)} repeat groups "
-                f"({_listed(groups)}): a folder belongs to exactly one biological repeat, so "
-                f"its fields cannot be paired; give each folder one {REPEAT_GROUP_COLUMN!r}",
-            )
-    return {key: groups[0] for key, groups in found.items()}
-
-
-def _refuse_merged(groups: dict[tuple[Any, Any], Any], keys: list[str]) -> None:
-    """Refuse a repeat group that holds two folders of one condition: which of them pairs
-    with the other conditions' folder is ambiguous."""
-    folders: dict[tuple[Any, Any], list[Any]] = {}
-    for (condition, label), group in groups.items():
-        folders.setdefault((condition, group), []).append(label)
-    for (condition, group), labels in folders.items():
-        if len(labels) > 1:
-            raise PairingRefused(
-                MERGED,
-                f"the repeat group {group!r} holds {len(labels)} folders{_of(condition)} "
-                f"({_listed(labels)}): a repeat group holds at most one folder per condition, "
-                "so which of them pairs with the other conditions is ambiguous; give each "
-                "folder its own repeat group, or merge the folders",
-            )
-
-
-def _refuse_disagreeing(
-    objects: pd.DataFrame, keys: list[str], groups: dict[tuple[Any, Any], Any]
-) -> None:
-    """Refuse an observation table whose ``repeat_group`` differs from the FOV table's."""
-    held = [c for c in keys if c in objects.columns]
-    if held != keys:
-        return  # the observations take their repeat from the FOV table
-    rows = objects[[*keys, REPEAT_GROUP_COLUMN]].drop_duplicates()
-    for values in rows.itertuples(index=False):
-        values = tuple(values)
-        key = (values[0], values[1]) if len(keys) == 2 else (None, values[0])
-        if key in groups and str(groups[key]) != str(values[-1]):
-            raise PairingRefused(
-                DISAGREES,
-                f"the observation table puts the folder {key[1]!r}{_of(key[0])} in repeat "
-                f"group {values[-1]!r} and the FOV table in {groups[key]!r}: give both tables "
-                f"the same {REPEAT_GROUP_COLUMN!r}",
-            )
-
-
 def _relabelled(
     table: pd.DataFrame,
     groups: dict[tuple[Any, Any], Any],
@@ -404,12 +361,31 @@ def _relabelled(
             by_label = _by_label(groups)
             pairs = [(None, label) for label in labels]
             groups = {(None, label): group for label, group in by_label.items()}
-        relabelled = [groups.get(_pair(pair), pair[1]) for pair in pairs]
+        relabelled = [_mapped(groups, _pair(pair), REPEAT_GROUP_COLUMN) for pair in pairs]
         out[REPEAT_COLUMN] = pd.Series(relabelled, index=table.index, dtype=object)
     if has_condition:
-        named = [ids.get(c, c) if isinstance(c, Hashable) else c for c in table[condition_col]]
+        named = [_mapped(ids, c, CONDITION_ID_COLUMN) for c in table[condition_col]]
         out[condition_col] = pd.Series(named, index=table.index, dtype=object)
     return out
+
+
+def _mapped(known: Mapping[Any, Any], key: Any, column: str) -> Any:
+    """The ID of a folder (``key``: a condition, or a ``(condition, label)`` pair). A folder
+    the FOV table does not list has no ID and is refused, never left under its folder label
+    among the IDs (ChatGPT reviews bx, B2, and by, B4); a missing or unhashable label is left
+    for the validator, which refuses it by name."""
+    label = key[-1] if isinstance(key, tuple) else key
+    if not isinstance(label, Hashable) or (pd.api.types.is_scalar(label) and pd.isna(label)):
+        return label
+    if key in known:
+        return known[key]
+    code = INCOMPLETE if column == REPEAT_GROUP_COLUMN else ID_INCOMPLETE
+    where = "/".join(str(part) for part in (key if isinstance(key, tuple) else (key,)) if part)
+    raise PairingRefused(
+        code,
+        f"a table holds the folder {where!r}, which the FOV table does not list, so its "
+        f"{column!r} is unknown: list every field of every table in the FOV table",
+    )
 
 
 def _by_label(groups: dict[tuple[Any, Any], Any]) -> dict[Any, Any]:
@@ -430,11 +406,6 @@ def _by_label(groups: dict[tuple[Any, Any], Any]) -> dict[Any, Any]:
 def _pair(pair: tuple[Any, Any]) -> tuple[Any, Any]:
     """A ``(condition, label)`` key, hashable whatever the values."""
     return tuple(value if isinstance(value, Hashable) else str(value) for value in pair)
-
-
-def _of(condition: Any) -> str:
-    """`` of condition 'CTRL'`` (empty without a condition column)."""
-    return "" if condition is None else f" of condition {condition!r}"
 
 
 def with_folders(table: pd.DataFrame, pairing: Pairing) -> pd.DataFrame:
@@ -515,15 +486,22 @@ __all__ = [
     "FOLDER_PAIRING",
     "ID_DISAGREES",
     "ID_EMPTY",
+    "ID_INCOMPLETE",
+    "ID_INVALID",
     "ID_MERGED",
     "ID_NO_SOURCE",
     "ID_SPLIT",
+    "INCOMPLETE",
+    "INVALID",
     "MERGED",
     "NOT_FOUND",
     "NO_SOURCE",
     "REPEAT_GROUP_COLUMN",
     "REPEAT_LEVEL_COLUMNS",
+    "SCREEN",
+    "SCREEN_COLUMN",
     "SPLIT",
+    "UNREADABLE",
     "Pairing",
     "PairingRefused",
     "checked_condition_ids",
@@ -531,9 +509,12 @@ __all__ = [
     "held_conditions",
     "named_by_id",
     "pair_by_repeat_group",
+    "paired_or_named",
     "paired_tables",
     "pairing_note",
     "refuse_folder_names",
+    "refuse_not_labels",
+    "refuse_screen_column",
     "refuse_unmatched",
     "repeat_groups",
     "repeat_level",

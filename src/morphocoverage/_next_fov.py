@@ -202,7 +202,7 @@ def _add_chances(
     # else was new.
     row["unseen_state_max_frequency"] = upper_bound(0, k, novelty.confidence)
     # Pooled technical repeats cluster a state in their fields (P3-8): they are
-    # the independent draws, and none of them showed the state.
+    # the independent samples, and none of them showed the state.
     technical = row["technical_repeats"]
     many = technical is not None and technical > 1
     row["unseen_state_max_technical_share"] = (
@@ -260,7 +260,7 @@ def _seen_in_few(
         # binomial number of FOVs to see it at least once with probability
         # ``confidence`` at the observed incidence and at the interval's low end.
         # The model was checked against the planted-state control
-        # (docs/preliminary_findings.md, entry 3; tests/test_crick_idr.py).
+        # (docs/developer/preliminary_findings.md, entry 3; tests/test_crick_idr.py).
         low, high = interval(seen, k, novelty.confidence)
         row.update(
             {

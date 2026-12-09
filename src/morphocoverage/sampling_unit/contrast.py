@@ -2,7 +2,7 @@
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
 randomization test that shuffles condition labels over the observations, with a Bonferroni
-correction over the comparisons. That treats every object as an independent draw. The Foundation
+correction over the comparisons. That treats every object as independent. The Foundation
 of the report says a microscope acquires objects through fields, and objects of one field enter
 together, so this check computes the effect size and the test both ways: as Plot&Stats does, on
 the objects, and with the field (or the technical repeat) as the unit.
@@ -39,11 +39,11 @@ pooled within the repeat, and the summary says so):
   unit gets no test: its fields cannot stand in for technical repeats, since
   a well-to-well shift would then pass for a condition effect; its effect
   sizes are still reported. **Without a unit there is no test** (fields of one
-  dish or well are not independent draws: with no condition effect, 42-57% of
+  dish or well are not independent of each other: with no condition effect, 42-57% of
   field-level tests over one to three unrecorded wells or dishes a side gave
   p <= 0.05), unless the caller declares ``fields_independent=True``: whole
   fields are then shuffled, and the summary says the p-value treats them as
-  independent draws;
+  independent;
 - **the JCS effect size** (Marcotti et al. 2026, Eqn 2: the treated mean
   minus the control mean over the control SD) from every object, and from
   ``object_counts`` objects drawn as random objects (the paper's procedure)
@@ -101,7 +101,8 @@ from ..schema import ValidatedInput
 from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
-from ._reach import reachable
+from ._null_counts import UNRESOLVED, in_family
+from ._reach import UNREACHABLE, reachable, with_test
 from ._units import (
     check_arguments,
     contrasts_of,
@@ -243,7 +244,7 @@ def condition_contrast(
     ``group_cols`` says, an analysis group holding several being split by it (see the module).
     Without it, a group column nested within condition x repeat (a ``well`` column in
     ``group_cols``) is the unit; without either, there is no randomization test unless
-    ``fields_independent=True`` declares the fields independent draws, when whole fields are
+    ``fields_independent=True`` declares the fields independent, when whole fields are
     shuffled. ``object_counts`` are the JCS sample sizes; counts above what a side holds are
     left out. ``target_col`` names what each condition acts on (default the ``target`` column,
     when the FOV table has it): the reagents of one target are then said to agree or not across
@@ -370,9 +371,10 @@ def _compared(
     rows, effect_rows, pooled = _contrast_rows(run, contrasts)
     table = _without_unreachable(pd.DataFrame(rows)[_COLUMNS])
     tested = table["p_value"].notna()
-    table["p_bonferroni"] = np.where(
-        tested, np.minimum(1.0, table["p_value"] * int(tested.sum())), np.nan
-    )
+    # An unresolved test counts among the comparisons, without a corrected p: the one family
+    # mask (_null_counts.in_family).
+    counted = int(in_family(table["p_value"], table["status"] == UNRESOLVED).sum())
+    table["p_bonferroni"] = np.where(tested, np.minimum(1.0, table["p_value"] * counted), np.nan)
     log, random_state = settings["log_scale"], run.random_state
     repeats = across_repeats(table, run.repeat_col, random_state, log, families)
     held = (run.all_groups, run.described, run.feature, run.technical_col)
@@ -436,17 +438,13 @@ def _targets(fovs: pd.DataFrame, condition_col: str, target_col: str | None) -> 
     return {condition: values[0] for condition, values in per.items()}
 
 
-# Why a test is not run when the design cannot make it informative.
-UNREACHABLE = (
-    "too few technical repeats on a side for the randomization test to reach p ≤ 0.05 after "
-    "the Bonferroni correction, so it is not run"
-)
-
-
 def _without_unreachable(table: pd.DataFrame) -> pd.DataFrame:
     """The per-repeat table with the tests that cannot help set aside (``UNREACHABLE``):
-    with 2 technical repeats a side the exact test's smallest p is 1/3, so it is not run."""
-    tested = table["p_value"].notna()
+    with 2 technical repeats a side the exact test's smallest p is 1/3, so it is not run.
+    Decided from the design's floors of every test run, resolved or unresolved
+    (``_reach.with_test``), before any p is read, so an unresolved test is set aside, or
+    kept in the Bonferroni family, by the rule that sets a resolved one aside or keeps it."""
+    tested = with_test(table)
     drop = tested & ~reachable(table["p_floor"].where(tested))
     table.loc[drop, ["p_value", "p_bonferroni"]] = np.nan
     table.loc[drop, "p_exact"] = False

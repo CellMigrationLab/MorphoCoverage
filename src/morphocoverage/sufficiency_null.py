@@ -60,6 +60,13 @@ def split_uninformative(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
     return frame[~mask], frame[mask]
 
 
+def known_count(value: Any) -> int:
+    """A count of a table's row as a number to say: 0 when absent or unknown (``<NA>``: the
+    fields without observations of a FOV table rebuilt from the observations, which the
+    overview says are unknown), so no sentence claims a count it does not know."""
+    return 0 if value is None or pd.isna(value) else int(value)
+
+
 def uninformative_sentence(silent: pd.DataFrame, groups: int) -> str | None:
     """One line for the groups where the chance of a new state is not given, with the fields
     it was judged at and the rates the definition showed on a homogeneous population;
@@ -67,7 +74,7 @@ def uninformative_sentence(silent: pd.DataFrame, groups: int) -> str | None:
     if silent.empty:
         return None
     fields = sorted(
-        int(imaged) - int(empty)
+        int(imaged) - known_count(empty)
         for imaged, empty in zip(
             silent["fovs_imaged"], silent["fovs_without_observations"], strict=True
         )

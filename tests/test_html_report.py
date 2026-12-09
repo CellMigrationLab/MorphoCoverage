@@ -38,7 +38,7 @@ def test_text_becomes_paragraphs_status_lines_and_tables():
         "    other      0.20           more than 30",
         "  ✅ Data checks: no warning.",
         "  - siCCT8#5 — lower in 3 of 3",
-        "  Assumptions: Cells are independent draws.",
+        "  Assumptions: The cell-level test treats the cells as independent.",
     ]
     page = text_html("\n".join(lines))
     # A wrapped sentence is joined again.
@@ -47,7 +47,8 @@ def test_text_becomes_paragraphs_status_lines_and_tables():
     assert '<td class="num">-0.57</td>' in page
     assert 'aria-label="Answered">✅</span> Data checks: no warning.' in page
     assert '<p class="item">siCCT8#5 — lower in 3 of 3</p>' in page
-    assert "<strong>Assumptions</strong> Cells are independent draws." in page
+    assumption = "<strong>Assumptions</strong> The cell-level test treats the cells as independent."
+    assert assumption in page
 
 
 def test_text_is_escaped_and_ragged_tables_stay_preformatted():
@@ -125,7 +126,8 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
 
 def test_docs_glossary_is_the_rendering_of_the_glossary():
     root = Path(__file__).resolve().parents[1]
-    assert (root / "docs" / "common" / "glossary.md").read_text() == glossary_markdown()
+    page = root / "docs" / "advanced" / "common" / "glossary.md"
+    assert page.read_text() == glossary_markdown()
     names = [term.name for term in GLOSSARY]
     assert len(names) == len(set(names))
     assert "Mean-precision rule" in names
@@ -303,7 +305,10 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert matrix["names"] == ["ctrl", "drug"]
     assert "randomization test on d" in matrix["b"]["hover"][0][1]
     assert "paired t-test" in matrix["c"]["hover"][1][0]
-    assert "<strong>Legend:</strong>" in page and "<p>(C) The test that decides" in page
+    assert (
+        "<strong>Legend:</strong>" in page
+        and "<p>(C) The test that assesses whether the difference is reproducible" in page
+    )
     assert matrix["b"]["text"][1][0].startswith("+") and matrix["b"]["text"][0][1]
     assert 'class="pl-pair"' in page and "The static figure (as in the PDF)" in page
     # Its caption says how the interactive figure is coloured.

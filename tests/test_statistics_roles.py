@@ -1,0 +1,143 @@
+"""The roles of the two levels of testing in words (owner decision 69): the labels come from
+``_statistics_roles`` and appear on every route (library report, page, CSV, notebook; the entry
+run in ``test_entry_table``)."""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+from _helpers_html import _tables
+
+from morphocoverage import _statistics_roles as roles
+from morphocoverage.plots_pairwise import PAIR_READING, PAIRED_READING, PANEL_TITLES
+from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._exploratory import exploratory_line, exploratory_names
+
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOK = (
+    ROOT / "notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb"
+)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_evidence_level_follows_the_two_gates():
+    passes = pd.Series([True, True, False, False, None])
+    confirmed = pd.Series([True, False, False, True, None])
+    assert roles.evidence_level(passes, confirmed).tolist() == [
+        roles.REPRODUCIBLE,
+        roles.EXPLORATORY_SCREEN,
+        roles.NOT_A_CANDIDATE,
+        roles.NOT_A_CANDIDATE,  # never reproducible without the screen
+        roles.NOT_A_CANDIDATE,
+    ]
+
+
+def test_evidence_note_says_why_a_label_is_not_stronger():
+    """The three notes: the t test not assessed (with its reason code), not significant, and
+    a reproducible verdict on near-identical repeats; empty otherwise."""
+    tests = pd.DataFrame(
+        {
+            roles.EVIDENCE_COLUMN: [
+                roles.EXPLORATORY_SCREEN,
+                roles.EXPLORATORY_SCREEN,
+                roles.EXPLORATORY_SCREEN,
+                roles.REPRODUCIBLE,
+                roles.REPRODUCIBLE,
+                roles.NOT_A_CANDIDATE,
+            ],
+            "p_paired": [np.nan, np.nan, 0.2, 0.001, 0.001, 0.5],
+            "repeats": [2, 3, 3, 3, 4, 3],
+            "near_identical": [False, False, False, True, False, False],
+        }
+    )
+    assert roles.evidence_note(tests, 3).tolist() == [
+        "t test not assessed: few_repeats",
+        "t test not assessed: no_variance",
+        "t test not significant",
+        "near-identical repeats",
+        "",
+        "",
+    ]
+
+
+def test_the_role_label_is_not_the_benchmark_note():
+    """The screen is exploratory by design: its label is not the benchmark-pending note, which
+    a benchmark removes, and the benchmark's list never holds the screen."""
+    assert roles.NOT_YET_BENCHMARKED not in roles.screen_role("cell")
+    assert "every cell is treated as a replicate, which it is not, so" in roles.screen_role("cell")
+    assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
+    assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
+    assert "decides" not in PANEL_TITLES["C"] + PAIRED_READING
+    assert (
+        roles.EXPLORATORY_SCREEN in PANEL_TITLES["B"]
+        and roles.EXPLORATORY_SCREEN in PAIR_READING.lower()
+    )
+    assert roles.REPRODUCIBILITY_ROLE in PAIRED_READING
+
+
+@pytest.fixture(scope="module")
+def reported(tmp_path_factory):
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    result = report(objects, fovs, setup)
+    page = html_report(result, objects, fovs, tmp_path_factory.mktemp("page")).read_text()
+    return result, page
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_the_library_report_names_both_roles_and_as_replicates_once(reported):
+    result, _ = reported
+    full = _flat(result.summary(detail="full"))
+    assert full.count(roles.treating_as_replicates("cells")) == 1
+    assert roles.REPRODUCIBILITY_ROLE in full
+    assert roles.EVIDENCE_NOTE in full
+    assert "decides significance" not in full
+    # The benchmark's list of analyses never holds the screen, whatever it validates.
+    names = [
+        n for listed in exploratory_names(result.results, result.setup).values() for n in listed
+    ]
+    assert not any("screen" in name for name in names)
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
+    result, page = reported
+    body = _flat(re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL))
+    assert "Paired t-test on the biological repeat means: reproducibility" in body
+    assert "Cell-level screen: exploratory" in body
+    assert roles.REPRODUCIBILITY_ROLE in body and "Treating cells as replicates" in body
+    files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
+    table = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
+    assert table.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
+    expected = roles.evidence_level(table["passes"], table["confirmed"])
+    assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
+    assert set(table[roles.EVIDENCE_COLUMN]) == {roles.REPRODUCIBLE, roles.NOT_A_CANDIDATE}
+    assert table.columns[-2] == roles.EVIDENCE_COLUMN
+    notes = roles.evidence_note(table, 3).tolist()
+    assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
+    assert result.discovery.tests.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
+
+
+def test_the_notebook_explains_the_two_levels_in_the_same_words():
+    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+    text = _flat(" ".join("".join(c["source"]) for c in cells if c["cell_type"] == "markdown"))
+    assert "treating cells as replicates" in text.lower()
+    assert roles.REPRODUCIBILITY_ROLE in text
+    assert f"`{roles.EVIDENCE_COLUMN}`" in text and f"`{roles.EVIDENCE_NOTE_COLUMN}`" in text
+    for level in roles.EVIDENCE_LEVELS:
+        assert f"`{level}`" in text

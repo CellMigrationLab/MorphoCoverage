@@ -488,3 +488,33 @@ def test_answers_name_every_optional_answer():
         "Fingerprint tolerance: 10%.",
         "Experiments, each corrected on its own: e1 and e2.",
     ]
+
+
+def test_a_report_on_a_rebuilt_fov_table_says_its_empty_fields_are_unknown(tmp_path):
+    """Guards against the guided report reading the FOV table the scan rebuilt from the
+    observations as the acquisition's: its empty fields are unknown (``pd.NA``), never 0, and
+    the settings and the text say the table was rebuilt; with a FOV table given they are
+    counted."""
+    from morphocoverage.retrospective.overview import ACQUIRED_FIELDS, OBSERVED_FIELDS
+    from morphocoverage.workflows._report_steps import REBUILT_LIMIT
+
+    cells = _cells()
+    rebuilt, _ = _run(cells, tmp_path / "rebuilt", ["y", "", "", "", "", "", "all", "", ""])
+    assert rebuilt.scan.settings["fovs_given"] is False
+    overview = rebuilt.report.results["overview"]
+    assert overview.counts["empty_fields"] is pd.NA
+    assert overview.settings["acquisition_scope"] == OBSERVED_FIELDS
+    assert rebuilt.report.settings["fovs_from_observations"] is True
+    full = (tmp_path / "rebuilt" / "report_full.txt").read_text()
+    assert REBUILT_LIMIT.split(",")[0] in " ".join(full.split())
+    fovs = _fields(cells)
+    given, _ = _guided_report(cells, fovs, tmp_path / "given")
+    assert given.report.settings["fovs_from_observations"] is False
+    assert given.report.results["overview"].settings["acquisition_scope"] == ACQUIRED_FIELDS
+    assert given.report.results["overview"].counts["empty_fields"] == 0
+
+
+def _guided_report(objects, fovs, folder):
+    script = Script(["y", "", "", "", "", "", "all", "", ""])
+    result = guide(objects, fovs, folder=folder, ask=script.ask, say=script.say)
+    return result, script

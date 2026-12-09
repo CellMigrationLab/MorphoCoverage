@@ -25,15 +25,20 @@ from ..statistics import (
     repeat_effect,
     repeat_values,
 )
+from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides
 from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
 
 # Why a condition was not tested, beyond one value everywhere: as provided its control would
 # pool other repeats and no balanced test could be formed (contrast_cells.trusted_test), or
-# there is no Cohen's d (each side holds one value of its own); UNTESTED for mixed reasons.
+# there is no Cohen's d (each side holds one value of its own), or the test is numerically
+# unresolved (_null_counts.UNRESOLVED: a d, no p); UNTESTED for mixed reasons.
 POOLED_CONTROL = "its control would include repeats the condition was not imaged in"
 NO_SPREAD = "no spread within the condition and the control"
+# Too few observations on a side for a Cohen's d: not the same as no spread (ChatGPT
+# review bs).
+TOO_FEW = "fewer than 2 observations of the condition or of the control"
 # A verdict on exactly MIN_REPEATS repeats whose log ratios vary across the repeats less than
 # this share of the median over its family's tests rests on near-identical repeats (audit 10,
 # owner, 2026-10-06: a fifth; a glioma verdict had 0.0018 against a median of 0.18).
@@ -153,7 +158,7 @@ def paired_test_note(tests: pd.DataFrame) -> str | None:
 
 
 def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
-    """The tests significant across repeats (paired q at most ``alpha``) that rest on
+    """The tests reproducible across repeats (paired q at most ``alpha``) that rest on
     ``MIN_REPEATS`` near-identical repeats (``near_identical``)."""
     if "near_identical" not in tests or not len(tests):
         return tests.iloc[:0]
@@ -197,6 +202,16 @@ def _per_repeat(by_t: dict, by_c: dict) -> dict[str, float]:
     }
 
 
+def _untested(test: dict[str, Any], pooled_control: bool) -> str:
+    """Why a test that is not unresolved has no p: its control would pool other repeats, a
+    side holds fewer than 2 observations, or there is no spread."""
+    if pooled_control:
+        return POOLED_CONTROL
+    if min(test["observations"], test["control_observations"]) < 2:
+        return TOO_FEW
+    return NO_SPREAD
+
+
 def _row(
     feature: str,
     condition: Any,
@@ -229,8 +244,11 @@ def _row(
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}, []
     test = trusted_test(by_t, by_c, side["every"], n_permutations, rng)
     retest = test["retest"] if test["p"] <= alpha else []
-    if not np.isfinite(test["p"]):
-        row["status"] = POOLED_CONTROL if len(side["every"]) > len(by_c) else NO_SPREAD
+    if test["unresolved"]:
+        # d defined, p NaN: the arithmetic, not the data, leaves the test without a p.
+        row["status"] = UNRESOLVED
+    elif not np.isfinite(test["p"]):
+        row["status"] = _untested(test, len(side["every"]) > len(by_c))
     return {
         **row,
         "observations": test["observations"],
@@ -330,6 +348,8 @@ def control_only_repeats(described: list, repeat_col: str | None) -> list:
 __all__ = [
     "NO_SPREAD",
     "POOLED_CONTROL",
+    "TOO_FEW",
+    "UNRESOLVED",
     "control_only_repeats",
     "paired_test_note",
     "tested_rows",

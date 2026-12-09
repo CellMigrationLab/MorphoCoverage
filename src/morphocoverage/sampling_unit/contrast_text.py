@@ -32,11 +32,26 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
+from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
-from .._wording import column_word, count, listing, number, percent
+from .._wording import (
+    FOLDER_WORDS,
+    between_words,
+    column_word,
+    count,
+    folder_status,
+    folder_unit,
+    listing,
+    number,
+    percent,
+    technical_drawn,
+    technical_named,
+    technical_words,
+)
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
+from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
@@ -57,7 +72,7 @@ _MEANS_ONLY = (
     "{words} or to the shape of the distribution is not tested (see the unusual {words}{rare})."
 )
 _DECLARED = (
-    "whole fields, treated as independent draws as declared (fields_independent; if they came "
+    "whole fields, treated as independent samples as declared (fields_independent; if they came "
     "from a few wells or dishes, the p-value tests those wells, not the condition)"
 )
 
@@ -88,9 +103,8 @@ def _head(contrast: Any, short: bool) -> str:
     # With comparisons each condition is against its own control, named in its rows.
     against = f"the control ({control_name(control)})" if control else "its own control"
     if short:
-        units = (
-            f"{words}, fields and technical repeats (tech.)" if shared else f"{words} and fields"
-        )
+        above = "repeat folders" if folder_unit(shared) else "technical repeats (tech.)"
+        units = f"{words}, fields and {above}" if shared else f"{words} and fields"
         return (
             f"{settings['feature']}, each condition against {against}{within}; the "
             f"fields of a condition's analysis groups are pooled. Cohen's d with {units} as "
@@ -102,8 +116,8 @@ def _head(contrast: Any, short: bool) -> str:
         f"{words.capitalize()} are compared as Plot&Stats does and, since a "
         "microscope acquires them through fields, with the field as the unit"
         + (
-            f" and, where each side has at least two, with the technical repeat ({shared}) as "
-            "the unit."
+            f" and, where each side has at least two, with the {technical_named(shared, False)} "
+            "as the unit."
             if shared
             else "."
         )
@@ -139,6 +153,8 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
     # One observation per field: the d on field means is the d on observations.
     by_field = not _one_per_field(contrast)
     technical = "tech. repeats" if full else "tech."
+    if folder_unit(shared):
+        technical = "repeat folders" if full else "folders"
     columns = ["contrast", "fields", words, *([technical] if shared else [])]
     columns += [f"d on {words}", *(["d on field means"] if by_field else [])]
     columns += [f"d on {technical} means"] if with_technical else []
@@ -210,6 +226,8 @@ def _untested(contrast: Any) -> list[str]:
         which = among(len(rows), n, "contrast")
         named = "" if len(rows) == n else f" ({listing(names, 3)})"
         text = f"no well-level test within a repeat in {which}{named}: {status}"
+        if folder_unit(contrast.settings.get("unit")):
+            text = f"no test over whole repeat folders in {which}{named}: {folder_status(status)}"
         if design_limited(status):
             if not across_tested(contrast):
                 lines.append(assumption(f"{text[0].upper()}{text[1:]}."))
@@ -253,10 +271,10 @@ def _cautions(contrast: Any) -> list[str]:
             )
             cautions.append(
                 assumption(
-                    "The whole-field draws take the fields of technical repeats "
-                    f"({listing(resampled)}) drawn with replacement, so their same-sign share "
-                    f"includes well-to-well variation{partly}; the random-object draws treat "
-                    f"{words} as independent draws, so their same-sign share is not a confidence "
+                    f"The whole-field draws take the fields of {technical_drawn(resampled)} "
+                    "drawn with replacement, so their same-sign share includes "
+                    f"{between_words(resampled)} variation{partly}; the random-object draws treat "
+                    f"{words} as independent, so their same-sign share is not a confidence "
                     "in the effect."
                 )
             )
@@ -356,7 +374,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         lines.append(table(rows, columns, indent=indent + 2))
         lines += reagents_parts(contrast, indent)[0] + cell_lines
         lines.append(
-            wrap(f"Within each repeat: {_head(contrast, short=True)}", indent, hang=indent + 2)
+            wrap(f"{WITHIN_REPEAT_HEAD}: {_head(contrast, short=True)}", indent, hang=indent + 2)
         )
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
@@ -374,7 +392,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         )
     elif across and len(rows) > SHORT_CONTRASTS:
         lines[-1] = wrap(
-            f"Within each repeat: {count(len(rows), 'contrast')}, one per condition and "
+            f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "
             "repeat, with Cohen's d on observations and on fields and the randomization test, "
             "are in the full report (report_full.txt).",
             indent,
@@ -406,9 +424,9 @@ def _tests_short(contrast: Any) -> str | None:
     units = sorted(set(tested["permutation_unit"]))
     over = listing(
         [
-            "whole fields (declared independent draws)"
+            "whole fields (declared independent)"
             if unit == FIELD
-            else f"whole technical repeats ({unit})"
+            else f"whole {technical_named(unit)}"
             for unit in units
         ]
     )
@@ -423,10 +441,10 @@ def _tests_short(contrast: Any) -> str | None:
         if tested["p_exact"].all()
         else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
     )
-    n = int(contrast.table["p_value"].notna().sum())
+    n = int(family_rows(contrast.table, "p_value").sum())
     return (
         f"Randomization tests over {over}{fewest} ({exact}); p Bonferroni-corrected over "
-        f"{count(n, 'comparison')}."
+        f"{count(n, 'comparison')}; {WITHIN_REPEAT_ROLE}."
     )
 
 
@@ -436,8 +454,9 @@ def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
         shuffled = _DECLARED
     else:
         shuffled = (
-            f"whole technical repeats ({row['permutation_unit']}; only "
-            f"{int(row['distinct_assignments'])} distinct assignments exist)"
+            f"whole {technical_words(row['permutation_unit'])[1]} ("
+            + ("" if folder_unit(row["permutation_unit"]) else f"{row['permutation_unit']}; ")
+            + f"only {int(row['distinct_assignments'])} distinct assignments exist)"
         )
     how = (
         "every assignment of the condition labels enumerated, so p is exact"
@@ -473,7 +492,8 @@ def _draw_cells(
     cells.append("–" if taken is None or pd.isna(taken) else f"about {number(taken)}")
     if resampled:
         unit = None if whole is None else whole["resampled"]
-        cells.append(unit if isinstance(unit, str) else "fields only")
+        named = FOLDER_WORDS[1] if folder_unit(unit) else unit
+        cells.append(named if isinstance(unit, str) else "fields only")
     return cells
 
 
@@ -509,17 +529,19 @@ def _full(contrast: Any) -> str:
         lines += [wrap(_repeat_head(contrast), 0, hang=2), table(rows, columns)]
         lines += reagents_parts(contrast, 0)[0]
         lines += cells_parts(contrast, 0, full=True)[0]
-        lines.append(wrap("Within each repeat:", 0, hang=2))
+        lines.append(wrap(f"{WITHIN_REPEAT_HEAD}:", 0, hang=2))
     else:
         lines += cells_parts(contrast, 0, full=True)[0]
     rows, columns = _contrast_rows(contrast, full=True)
     lines.append(table(rows, columns))
     tested = contrast.table[contrast.table["status"] == "ok"]
-    n_contrasts = int(contrast.table["p_value"].notna().sum())
+    n_contrasts = int(family_rows(contrast.table, "p_value").sum())
     lines += [
         wrap(_test_sentence(contrast, row, n_contrasts), 2, hang=4)
         for row in tested.to_dict("records")
     ]
+    if len(tested):
+        lines.append(wrap(f"These tests within a repeat are {WITHIN_REPEAT_ROLE}.", 2, hang=4))
     if not contrast.effects.empty:
         words = observation_words(contrast.settings)[1]
         lines.append(

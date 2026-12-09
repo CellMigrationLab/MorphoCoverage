@@ -185,12 +185,12 @@ def test_undeclared_observations_are_called_cells(pages):
 
 
 def test_the_plan_options_do_not_read_as_planning_significance(pages):
-    """ChatGPT audit A1: "The mean of Round in every well, significant across repeats" read
+    """ChatGPT audit A1: "The mean of Round in every well, reproducible across repeats" read
     as if optimise planned the significance; those features come first instead."""
     _, page = pages["nucleus"]
     text = _visible(page)
     assert "The mean of area in every well" in text
-    assert "in every well, significant across repeats" not in text
+    assert "in every well, reproducible across repeats" not in text
 
 
 @pytest.fixture(scope="module")
@@ -225,7 +225,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
         "track-level screen (exploratory) q",
         "q track level",
         "The track-level test treats the tracks as independent",
-        "Candidates come from the track-level test",
+        "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
         "2421 tracks in all, every condition pooled, clustered on",
         "most of its tracks carry the label",
@@ -271,7 +271,7 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
     for text in (short, full, page):
         assert not _stray(text), _stray(text)
     assert "exploratory patch-level screen" in " ".join(short.split())
-    assert "every patch an independent draw" in page
+    assert "every patch is treated as a replicate, which it is not" in page
     assert "patch-level d" in page
 
 

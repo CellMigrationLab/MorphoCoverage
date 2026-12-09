@@ -27,6 +27,7 @@ from .._style import span, table, wrap
 from .._wording import column_word, count, features_counted, listing, p_value, percent
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
+from ._reading_cells import ONE_REPEAT_SCREEN, unresolved_columns
 from .contrast_cells import (
     ALPHA,
     BALANCED_DRAWS,
@@ -35,7 +36,7 @@ from .contrast_cells import (
     SPARSE,
     TYPICAL_BETWEEN,
 )
-from .reading_text import chance_words
+from .reading_text import chance_words, one_repeat
 
 
 def _cells(contrast: Any) -> pd.DataFrame:
@@ -47,10 +48,13 @@ def _unit(contrast: Any) -> str:
     return observation_words(contrast.settings)[0]
 
 
-def _test(d: float, p: float, corrected: float) -> str:
-    """``d, p (q)``: the effect, its uncorrected and its corrected p."""
+def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str:
+    """``d, p (q)``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
+    a defined d has no p (``_null_counts.UNRESOLVED``)."""
     if pd.isna(d):
         return "–"
+    if unresolved:
+        return f"{d:+.2f}, p unresolved (beyond the precision of the values)"
     return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)} ({p_value(corrected)})"
 
 
@@ -221,11 +225,17 @@ def _as_provided(cells: pd.DataFrame) -> list[list[str]]:
     return [
         [
             versus(row["condition"], row["control_condition"]),
-            _test(row["d_cells"], row["p_cells"], row["q_cells"]),
+            _test(
+                row["d_cells"],
+                row["p_cells"],
+                row["q_cells"],
+                "p_cells" in unresolved_columns(row.get("unresolved")),
+            ),
             _test(
                 row["d_cells_normalised"],
                 row["p_cells_normalised"],
                 row["q_cells_normalised"],
+                "p_cells_normalised" in unresolved_columns(row.get("unresolved")),
             ),
             _chance(row),
         ]
@@ -304,6 +314,10 @@ def _family_note(settings: dict[str, Any], indent: int) -> list[str]:
     ]
 
 
+# The chance column with one biological repeat: what the p is for (owner decision 91).
+ONE_REPEAT_CHANCE = f"p ≤ {ALPHA:g} where conditions do not differ (typical repeats)"
+
+
 def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
     """The balance check, the table of the cell-level test and its note (empty without it)."""
     cells = _cells(contrast)
@@ -311,14 +325,19 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         return [], []
     words = observation_words(contrast.settings)[1]
     balanced = bool(cells["p_balanced"].notna().any())
+    single = one_repeat(contrast)  # one biological repeat: decision 91
+    heading = (
+        f"{_unit(contrast).capitalize()}-level screen (as in Plot&Stats), describing the "
+        f"{words} imaged: Cohen's d on every {_unit(contrast)} against the control; the "
+        f"randomization test's p and q, the labels shuffled over the {words}, are "
+        f"{ONE_REPEAT_SCREEN}:"
+        if single
+        else f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
+        f"Cohen's d on every {_unit(contrast)} against the "
+        f"control, the randomization test shuffling the labels over the {words}:"
+    )
     lines = [
-        wrap(
-            f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
-            f"Cohen's d on every {_unit(contrast)} against the "
-            f"control, the randomization test shuffling the labels over the {words}:",
-            indent,
-            hang=indent + 2,
-        ),
+        wrap(heading, indent, hang=indent + 2),
         *(wrap(line, indent + 2, hang=indent + 4) for line in balance_lines(contrast)),
     ]
     # A test that pools the control of repeats the condition was not imaged in gets no
@@ -331,7 +350,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         "condition",
         "raw: d, p (q)",
         "normalised: d, p (q)",
-        f"gives p ≤ {ALPHA:g} with no effect",
+        ONE_REPEAT_CHANCE if single else f"gives p ≤ {ALPHA:g} with no effect",
     ]
     if balanced and as_provided:
         lines.append(wrap("As provided:", indent + 2, hang=indent + 4))
@@ -347,7 +366,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
 
 def _short_notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
     """The same assumptions in a sentence each, for the short report (the full report and
-    docs/report/conditions.md give the formula and the simulations)."""
+    docs/advanced/report/conditions.md give the formula and the simulations)."""
     words = observation_words(contrast.settings)[1]
     text = (
         f"The {_unit(contrast)}-level test treats the {words} as independent, so it asks "
@@ -371,7 +390,7 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
         assumption(
             f"{_unit(contrast).capitalize()}-level test (Cohen's d, randomization over the "
             f"{words}): it assumes the "
-            f"{words} are independent draws, so it asks whether these wells differ, not whether "
+            f"{words} are independent, so it asks whether these wells differ, not whether "
             "the effect repeats, and it responds with one or two repeats. Limitation: when the "
             f"difference varies between repeats it gives p ≤ {ALPHA:g} without an effect in "
             f"about 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each repeat "

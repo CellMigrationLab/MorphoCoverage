@@ -1022,7 +1022,7 @@ def test_p2_4_object_rule_line_states_its_assumption():
     first = fovs.iloc[0]
     rows = objects[objects["image_file"].eq(first["image_file"])]
     per_object, per_field = session.add_fov(rows, first.to_dict())
-    clause = "treats observations as independent draws: assumes a spatially uniform sample"
+    clause = "treats observations as independent: assumes a spatially uniform sample"
     assert clause in per_object.explain()
     assert clause not in per_field.explain()
 

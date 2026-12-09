@@ -18,8 +18,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
-from .._wording import change, contrasts_words, p_value
+from .._wording import change, contrasts_words, p_value, unpaired_code
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 from ..sampling_unit.discovery import declared_scales
 from ..sampling_unit.reading_text import (
@@ -74,7 +75,7 @@ def _verdict(
     one: str = "cell",
 ) -> str:
     """The verdict in the reading's words (``reading_text.VERDICTS``): a direction that
-    changes between repeats first, then significant across repeats (the discovery's
+    changes between repeats first, then reproducible across repeats (the discovery's
     ``confirmed``, which also needs the cell-level screen, when given; else q <= 0.05); the
     screen named for the observations, ``one`` (``patch-level``). Enough repeats and no q:
     not assessed, with the reason (``contrast_repeats.untested_reason``), never "not
@@ -221,6 +222,17 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     frame = across_frame(result)
     if frame.empty:
         return "", 0
+    code = unpaired_code(getattr(result, "settings", None))
+    if code is not None:
+        # The exploratory screen of an unpaired table (owner decision 68): no repeat was
+        # paired, so there is no row to give, never "higher in 1 of 1" or "needs 3 repeats".
+        said = (
+            "No test across repeats: the biological repeats could not be paired with the "
+            f"control ({code}), so the paired t-test on the repeat means, which "
+            f"{REPRODUCIBILITY_ROLE}, was skipped. The conditions were compared over the "
+            "whole table: see the screen's tab."
+        )
+        return f"<p>{html.escape(said)}</p>", 0
     many = frame["feature"].nunique() > 1
     # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
     three = bool((frame["repeats"] == MIN_REPEATS).any())

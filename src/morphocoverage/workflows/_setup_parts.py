@@ -35,7 +35,7 @@ MANY_NOVELTY_FEATURES = 8
 
 
 def default_novelty(features: Sequence[str]) -> SupportNoveltyEstimator:
-    """The definition of "new" used in ``docs/preliminary_findings.md`` (entries 2, 3, 6).
+    """The definition of "new" used in ``docs/developer/preliminary_findings.md`` (entries 2, 3, 6).
 
     Robustly standardized features (``RobustStandardize``: median and MAD, so
     a few extreme objects such as clumps or debris cannot widen the scale and

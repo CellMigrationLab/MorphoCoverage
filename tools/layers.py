@@ -2,7 +2,7 @@
 
 Layers (``layer``): the core modules (``morphocoverage/*.py``, ``plots`` included),
 ``strategies``, ``sampling_unit``, ``retrospective`` and ``workflows``. ``RULES`` is the rule,
-stated once here and in ``docs/common/architecture.md``:
+stated once here and in ``docs/developer/common/architecture.md``:
 
 - the core and ``strategies`` are the bottom: either may import the other (the core is the
   framework over the strategy interface), and neither imports ``sampling_unit``,

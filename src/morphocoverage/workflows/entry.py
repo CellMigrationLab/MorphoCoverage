@@ -41,14 +41,17 @@ The steps; every refusal comes before anything is computed or written:
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
    nothing computed or written; another is never overwritten (``_entry_record``).
 5. The report of the guided session (``report``, its text and page, the scan and the saved
-   answers) into a staging folder beside the output, with ``settings_used.toml`` and, last,
-   ``morphobricks_entry.json``; then one exclusive rename publishes it (``_entry_publish``).
+   answers), written by ``_entry_report.write_report``, the one writer ``guide`` writes with
+   too (owner decision 101), into a staging folder beside the output, with
+   ``settings_used.toml`` and, last, ``morphobricks_entry.json``; then one exclusive rename
+   publishes it (``_entry_publish``).
 
 ``check=True`` stops after step 4; on a feature table it is ``check_table`` (T8): steps 1
 and 3's reading of the table and its data check, the output's place, and no other setting
-asked for (``_check_table``). Results of two acquisitions are never assembled: one entry
-run reads one exported set or one table, and every result records its acquisition
-(``_acquisition``).
+asked for (``_check_table``): a data check, not a full preflight (``run`` may still refuse
+the other settings, an empty readout or an existing output). Results of two acquisitions
+are never assembled: one entry run reads one exported set or one table, and every result
+records its acquisition (``_acquisition``).
 """
 
 from __future__ import annotations
@@ -62,6 +65,7 @@ from typing import Any
 
 from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
+from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
 from ..objectives import RareTarget
 from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
@@ -94,9 +98,17 @@ from ._entry_record import (
     reuse_or_refuse,
     write_entry_record,
 )
-from ._entry_settings import EntrySettings, given_values, resolve, template
+from ._entry_report import write_report
+from ._entry_settings import (
+    EntrySettings,
+    given_values,
+    recorded_problems,
+    resolve,
+    template,
+)
 from ._guided_tables import entries, tagged
-from .guided import ANSWERS_FILE, Answers, save_answers, table_checksum
+from ._pairing import paired_inputs
+from .guided import Answers, save_answers, table_checksum
 from .scan import Declared, DesignScan, scan_declared, scan_design
 from .setup import Setup
 from .table_input import LoadedTable, check_table, load_table
@@ -104,7 +116,6 @@ from .table_input import LoadedTable, check_table, load_table
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
-SCAN_FILE = "scan.txt"
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [common] give (the others are facts of the tables).
@@ -248,9 +259,31 @@ def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: ob
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
     try:
-        return answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
+        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
+    refuse_unreadable(scan, setup, folder)
+    return setup
+
+
+def refuse_unreadable(scan: DesignScan, setup: Setup, folder: object) -> None:
+    """Refuse tables the report cannot read for the ``Setup`` the run will read
+    (``TABLES_REFUSED``): the pairing the report makes (``paired_inputs``), on the scan's
+    tables and the effective control, the one of the settings or of the experiment
+    description. Both input forms and both ``check`` and ``run`` pass here, before anything
+    is computed (ChatGPT review bx, B3). Repeats that cannot be paired with the control are
+    not refused (owner decision 68, which amends 59): the run screens the conditions
+    (exploratory) and skips the paired test across repeats, and the data check warns of it.
+    What stays refused is what the report itself refuses: an ID that is not a label,
+    conditions that cannot be named, and a declaration to correct (a control named by a
+    folder label, a selected condition not found), raised as the report raises it."""
+    try:
+        paired_inputs(scan.objects, scan.fovs, setup)
+    except PairingRefused as refused:
+        if refused.code in (FOLDER_CONTROL, NOT_FOUND):
+            raise
+        title = f"The tables cannot be read as the report reads them ({refused.code})"
+        raise DescriptionRefused(TABLES_REFUSED, f"{folder}: {title}: {refused}.") from refused
 
 
 def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prepared:
@@ -265,6 +298,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_design(
         tables.objects,
         tables.fovs,
+        # The control the analysis reads, when the settings give it (else the description's).
+        control=answers.control,
         observation_unit=answers.observation_unit,
         feature_tables=tagged(tables.tables) or None,
         description=description,
@@ -303,7 +338,15 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
         fix = "Choose a readout among the feature columns with values."
         raise entry_setting_invalid([InvalidSetting("common.readout", reason, fix)])
     answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
-    told = Declared(observation_unit=answers.observation_unit, group_cols=loaded.group_cols)
+    # The scan is told what the analysis uses (review bn FILE): the declared control (none
+    # when common.control is not given, so a control named like one is only suggested) and
+    # the feature columns kept, never other columns read as candidates.
+    told = Declared(
+        feature_cols=list(answers.features),
+        control=answers.control,
+        observation_unit=answers.observation_unit,
+        group_cols=loaded.group_cols,
+    )
     # A rebuilt FOV table is no acquisition's (T5): the scan is given none, as the library is,
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
@@ -340,7 +383,9 @@ def run_folder(
     TSV or Parquet, read with the settings' ``[table]``; ``load_table``). ``output`` is where the
     output goes, by default ``<parent>/<feature output name>__morphocoverage`` (a table's
     ``<table stem>__morphocoverage``). ``check=True`` makes every check and refusal and computes
-    and writes nothing; on a feature table it is ``check_table``'s check (T8), which needs the
+    and writes nothing; on a feature table it is ``check_table``'s data check (T8), not a full
+    preflight (a passing data check does not mean ``run`` will accept the other settings, the
+    readout or an existing output), which needs the
     ``[table]`` settings and the ``[common]`` ones the check reads (the features, the readout,
     the observation unit, the control) and no other, and returns its ``DataCheck`` in the
     result's ``check``, every problem with its fix, never raising for bad data (the output's
@@ -378,6 +423,9 @@ def _check_table(
     """The check of a feature table (T8): ``check_table`` with the settings given (an earlier
     output's recorded ones), then the output's place; no other setting is asked for."""
     given, recorded = _given(settings)
+    problems = recorded_problems(recorded, TABLE_ABSENT_SETTINGS)
+    if problems:  # as run refuses them (resolve), owner decision 18 of 7 December 2026
+        raise entry_setting_invalid(problems)
     if recorded is not None:  # an earlier output: its recorded settings, as sections
         given = {}
         for key, value in recorded.items():
@@ -389,20 +437,17 @@ def _check_table(
 
 
 def _write_report(prepared: Prepared, folder: Path) -> None:
-    """The guided session's files of one report in ``folder``: the scan, the saved answers,
-    the report's short and full text, and its page with its figures."""
-    from .html_report import html_report
-    from .retrospective import report
-
-    scan, notes = prepared.scan, list(prepared.notes)
-    (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
+    """The entry's report files in ``folder``: the saved answers, then ``write_report``'s (the
+    writer ``guide`` writes with too), with the input's notes."""
     save_answers(folder, prepared.answers)
-    result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
-    for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
-        text = "\n\n".join([*notes, result.summary(detail=detail)])
-        (folder / name).write_text(text + "\n", encoding="utf-8")
-    attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
-    html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
+    write_report(
+        folder,
+        prepared.scan,
+        prepared.setup,
+        notes=prepared.notes,
+        # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
+        fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
+    )
 
 
 def _compute(prepared: Prepared, target: Path) -> EntryResult:

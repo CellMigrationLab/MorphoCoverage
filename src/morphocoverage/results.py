@@ -153,7 +153,7 @@ class StrategyResult:
         own threshold is not a held-out check: the line names the quantity so the
         reader can see when a stop rests on the number of FOVs alone.
 
-        A rule that treats objects as independent draws says so
+        A rule that treats objects as independent says so
         (``assumes_spatial_uniformity``). Beside a stop, the line says what the
         stop rests on: the caution of ``order_check`` (the acquisition-order check
         of the fields seen so far), or without one the assumption that the fields
@@ -166,7 +166,7 @@ class StrategyResult:
         if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
             "assumes_random_object_sampling"
         ):
-            line += "; treats observations as independent draws: assumes a spatially uniform sample"
+            line += "; treats observations as independent: assumes a spatially uniform sample"
         if Decision.STOP in (self.decision, self.rule_decision):
             line += f"; {stop_caution(order_check, rare=self.decides_rare)}"
         return line
@@ -394,7 +394,7 @@ def decision_view(results: Sequence[StrategyResult], order_check: OrderCheck | N
     assumption that the fields are a random sample of the well's positions).
     The results must share one objective (one session, one acquisition
     state); the view answers "if the targets disagree, is that obvious?"
-    (``docs/live/live_session.md`` O4). The live view prints its entries one per line
+    (``docs/advanced/live/live_session.md`` O4). The live view prints its entries one per line
     (``_target_decisions``).
     """
     return "; ".join(entry.text for entry in _target_decisions(results, order_check))

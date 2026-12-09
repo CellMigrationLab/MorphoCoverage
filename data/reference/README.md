@@ -124,13 +124,78 @@ A `TMPDIR` path longer than about 70 characters breaks the worker pools of the `
 ## The statistics of 0.2.0 against the consolidation
 
 [`tools/compare_statistics_0_2_0.py`](../../tools/compare_statistics_0_2_0.py) is a narrower
-check for the statistics consolidation (ADR 0014 S2, PR #669): nine seeded synthetic datasets
-(ordinary, offsets of 1e3 and 1e6, few-valued Poisson counts, near-constant, with missing
-values, unequal repeats, a control whose mean is rounding noise of zero, near-constant values
-with outliers a balanced draw leaves out) through `feature_discovery`, `feature_ranking`,
-`condition_contrast`, `contrast_cells.cell_randomization`, the balanced test and the label
-check, each feature's d, p, q and gate written exactly. `run` uses the package on
-`PYTHONPATH` (a `git worktree` of 0.2.0, 3173588, then the change), `diff` lists every value
-that differs with the CHANGELOG entry that explains it and exits with 1 on an unexplained one.
-[`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json) is its summary for
-the pull request: 987 values, 26 changed, each explained.
+check for the statistics consolidation (ADR 0014 S2, PR #669, review bl): 12 seeded synthetic
+datasets (ordinary, offsets of 1e3 and 1e6, few-valued Poisson counts, near-constant, with
+missing values, unequal repeats, a control whose mean is rounding noise of zero, near-constant
+values with outliers a balanced draw leaves out, an exact zero d and a d of rounding noise,
+near-constant values with offsets of 1e3 and 1e6, a repeat with no value, effects on both
+sides of the gate) and the frozen lab dataset `data/lab/cct8_cdm_morphology`, through
+`feature_discovery`, `feature_ranking`, `condition_contrast`,
+`contrast_cells.cell_randomization`, the balanced test and the label check. Each selected
+output leaf (d, p, q, gates, flags and status strings) is written exactly, with its type.
+
+`compare` runs 0.2.0 (3173588) and the change from two clean detached worktrees, each in its
+own process in one environment, and refuses a run whose package is not the worktree's, whose
+`HEAD` is not the expected commit or whose tree is not clean, and a pair recorded in different
+environments. It fails on a missing column, a duplicate row key, any exception, a row on one
+side only, and a changed leaf that the reasons file does not list with those exact before and
+after values. The files:
+
+- [`statistics_0_2_0_base.json`](statistics_0_2_0_base.json) and
+  [`statistics_0_2_0_head.json`](statistics_0_2_0_head.json): the raw records, with commit,
+  `src` tree, module path, Python, every installed distribution's version, threads and BLAS
+  (threadpoolctl);
+- [`statistics_0_2_0_reasons.json`](statistics_0_2_0_reasons.json): the reviewed reason of each
+  changed leaf;
+- [`statistics_0_2_0_exact.json`](statistics_0_2_0_exact.json): the exact reference of the
+  field-level p (`python tools/compare_statistics_0_2_0.py exact`, also written by `compare`;
+  review bo): for every `feature_ranking` row whose assignments are enumerated (94 rows), the
+  field means as exact rationals of the stored values, every assignment enumerated, the
+  zero-spread rule applied exactly, ties exact and with the tie allowance (decided in exact
+  rational arithmetic), computed without the package; with the tool's and both lab tables'
+  SHA-256, Python, NumPy and pandas. `diff` requires the head's p (`feature_ranking` and
+  `condition_contrast`) to equal it, or to be withheld as numerically unresolved (status
+  unresolved, q or Bonferroni p and gate withheld), and records the base's agreement. It
+  refuses a reference that omits or adds a row against the rows the frozen datasets enumerate
+  (`exact_keys`) or the head record enumerated, or that was made with another tool, lab
+  tables, rules, Python, platform, NumPy or pandas than the two records (review bs);
+- [`statistics_0_2_0_comparison.json`](statistics_0_2_0_comparison.json): the summary, with the
+  SHA-256 of the four files above. It covers 3686 selected output leaves of 14 datasets
+  (booleans and status strings included; not every number every public route produces). 68
+  changed: 39 label-check d, 2 control cancellation, 25 field-level rows of the tie allowance
+  (12 p, 9 q, Bonferroni p and gates following them, 4 rows of #678's near-threshold feature)
+  and 2 cell-level rows (a p and its q) of the observed |d| from the centred sums. Against
+  the exact reference the head agrees on all 188 field-level p (94 rows, two routes) and 0.2.0
+  misses 14 (the 12 moved p and the 2 of #678); on one row the tie allowance and exact ties
+  give different p (`omitted_outliers` r3, |d| apart by about 1e-15 of it), and there the
+  allowance changes the raw conclusion (10/924 under exact ties, 56/924 under the allowance,
+  `allowance_changes_conclusion`; owner decision 49 keeps the allowance's p). After review bs's
+  fixes (power-of-two scaling, error bounds on every shuffle, one family mask) every one of the
+  3686 recorded leaves is identical to the run before them.
+
+`tests/test_compare_statistics_tool.py` checks the refusals, and that the committed summary is
+the diff of the committed records made by the tool's current text.
+
+## The entry's outputs between commits
+
+[`tools/compare_entry_outputs.py`](../../tools/compare_entry_outputs.py) (ChatGPT review bq B5,
+L47) runs the entry (`run_folder`) on fixed inputs with the package of a clean worktree and
+compares two runs file by file with the Spec's comparator (`tools/gates/equivalence.py`). The
+inputs, written once from the test helpers, are a MorphoFeature export (`feature_output`), the
+same export with a field named `NA` (`feature_output_na`, owner decision 33), and the fiber
+table with and without its FOV table (`table_fovs`, `table_rebuilt`). In
+[`entry_outputs/`](entry_outputs): `fixtures.json` (the SHA-256 of every input file), one
+`record_<commit>.json` per run (commit, `src` tree, module path, Python, every installed
+distribution's version, the fixtures' digest and the SHA-256 of every output file, or the
+refusal code of a case) and one `comparison_<base>_<head>.json` per pair (the SHA-256 of both
+records; per case, every file and its first difference). The output trees are not committed:
+the records' digests identify them, and the tool writes them again.
+
+[`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds the 0.2.0 statistics
+comparison run again on PR #680's combined head (`d696108`, `src` tree `f5acdfa`, merged with
+main `a3d95c8`) on another machine, with `compare_statistics_0_2_0.py` unchanged: 3686 leaves,
+68 changed, the same changes as `statistics_0_2_0_comparison.json` above, 0 problems; and
+`run` of main `a3d95c8` on the same machine (`statistics_0_2_0_main_a3d95c8.json`), whose
+leaves equal the head's. Against the committed records, 19 leaves of both 0.2.0 and the head
+differ in their last digits alike (OpenBLAS kernels: Haswell here, SkylakeX there; the same
+library versions), so the changes between them are the same. The records above are kept.

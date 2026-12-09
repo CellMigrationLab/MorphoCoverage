@@ -34,8 +34,9 @@ from ._input_traps import (
     _check_unimaged_technical_repeats,
     _check_well_names,
 )
+from ._style import SINGLE_LEVEL
 from ._wording import count
-from .metadata import column_names, empty_optional_columns
+from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
 from .schema import (
     MissingFovTableWarning,
     _validate_input_tables,
@@ -138,30 +139,34 @@ def _read_arguments(
     )
 
 
+# Said of a FOV table rebuilt from the observations (Spec ADR 0007 T5; review bn B4).
+REBUILT_ROWS = ", rebuilt from the observations (which fields were acquired empty is unknown)"
+
+
 def _understand_sizes(
-    c: Collector, objects: pd.DataFrame, fovs: pd.DataFrame | None, arguments: _Arguments
+    c: Collector,
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    arguments: _Arguments,
+    rebuilt: bool = False,
 ) -> None:
-    """The tables' sizes and the unit, understood first; no FOV table, no observation and
-    no declared unit warned about."""
+    """The tables' sizes and the unit, understood first; no FOV table (none given, or one
+    ``rebuilt`` from the observations), no observation and no declared unit warned about."""
     observation_unit = arguments.observation_unit
     unit = (
         normalize_observation_unit(observation_unit)
         if observation_unit is not None
         else "objects, unit not declared"
     )
-    c.understood.insert(
-        0,
-        f"{count(len(objects), 'observation')} ({unit})"
-        + (
-            f"; {count(len(fovs), 'row')} in the FOV table."
-            if fovs is not None
-            else "; no FOV table."
-        ),
-    )
-    if fovs is None:
+    rows = "" if fovs is None else f"; {count(len(fovs), 'row')} in the FOV table"
+    said = "; no FOV table." if fovs is None else f"{rows}{REBUILT_ROWS * rebuilt}."
+    c.understood.insert(0, f"{count(len(objects), 'observation')} ({unit}){said}")
+    if fovs is None or rebuilt:
         c.warning(
             "No FOV table was given.",
-            "fovs=None.",
+            "fovs_from_observations=True (the FOV table rebuilt from the observations)."
+            if rebuilt and fovs is not None
+            else "fovs=None.",
             "Pass the list of every acquired field, including fields with no observation; "
             "without it, empty fields are missing and every sampling answer is optimistic. "
             "The workflows (report, optimise, benchmark, plots) need it; "
@@ -189,10 +194,12 @@ def _check_fields(
     fovs: pd.DataFrame | None,
     arguments: _Arguments,
     resolved: str,
+    missing: tuple[str, ...] = (),
 ) -> tuple[pd.DataFrame, set[str]]:
     """The groups and the field identity understood, then every rule that matches fields;
     the observations with the FOV table's group columns attached, and the columns taken by
-    the identity."""
+    the identity. ``missing``: the levels the report reads as ``single`` (``_single_levels``),
+    named among the default groups as the report names them."""
     groups, identity = _resolve_groups(c, objects, fovs, arguments.group_cols, resolved)
     taken = {resolved, *identity}
     key = [*identity, resolved]
@@ -200,8 +207,15 @@ def _check_fields(
         f"A field is identified by {resolved!r}"
         + (f" within {', '.join(identity)}." if identity else ".")
     )
+    shown = groups
+    if arguments.group_cols is None and missing:  # the report's groups: each level single
+        shown = [
+            f"{g} ({SINGLE_LEVEL!r})" if g in missing else g
+            for g in MORPHOBRICKS_GROUP_COLUMNS
+            if g in groups or g in missing
+        ]
     c.understood.append(
-        "Analysis groups: " + (", ".join(groups) if groups else "none (all fields pooled)") + "."
+        "Analysis groups: " + (", ".join(shown) if shown else "none (all fields pooled)") + "."
     )
     if _identity_hashable(c, objects, fovs, key):
         feature_cols = arguments.feature_cols

@@ -300,12 +300,16 @@ def test_the_report_pairs_by_repeat_group():
 def test_the_report_without_the_column_runs_what_needs_no_pairing_and_says_why():
     objects, fovs = _tables({})
     result = report(objects, fovs.drop(columns="repeat_group"), _setup())
-    assert "contrast" not in result.results and "discovery" not in result.results
+    # The conditions are screened over the whole table (owner decision 68), nothing paired.
+    assert result.results["contrast"].settings["repeat_col"] is None
     assert {"overview", "variability", "inspection"} <= set(result.results)
-    for section in ("unit", "profile", "conditions"):
+    for section in ("unit", "profile"):
         reason = result.not_assessed[section]
         assert reason.startswith(f"not compared ({rg.ABSENT}): the FOV table has no")
         assert "cannot be paired" in reason
+    screened = result.not_assessed["conditions"]
+    assert screened.startswith(f"exploratory screen only ({rg.ABSENT})")
+    assert "cannot be paired" in screened
     text = result.summary(detail="full")
     assert "cannot be paired" in text and "never by the folder label" in text
     # The declaration printed is the one given.
@@ -340,11 +344,16 @@ def test_the_planning_workflow_refuses_a_target_it_cannot_pair():
 
 def test_a_table_without_the_condition_column_keeps_each_folder_in_its_own_group():
     # DrugA's Day1 and Day2 repeats are in swapped folders; CTRL's folders are their groups.
-    # A table without the condition column cannot tell CTRL's "Day1" (group Day1) from
-    # DrugA's "Day1" (group Day2): refused, never relabelled by DrugA's renaming.
+    # A table without the condition column is read through its field (image_file), as the
+    # validator attaches the condition: each row gets its own folder's group.
     objects, fovs = _tables({("DrugA", "Day1"): "Day2", ("DrugA", "Day2"): "Day1"})
+    lean = objects.drop(columns="condition")
+    paired = rg.paired_tables(objects, fovs, others=[lean])
+    assert paired[2][0]["biological_repeat"].tolist() == paired[0]["biological_repeat"].tolist()
+    # Without the field either, it cannot tell CTRL's "Day1" (group Day1) from DrugA's "Day1"
+    # (group Day2): refused, never relabelled by DrugA's renaming.
     with pytest.raises(rg.PairingRefused) as caught:
-        rg.paired_tables(objects, fovs, others=[objects.drop(columns="condition")])
+        rg.paired_tables(objects, fovs, others=[lean.drop(columns="image_file")])
     assert caught.value.code == rg.SPLIT
     assert "in different repeat groups" in str(caught.value)
 
@@ -491,3 +500,24 @@ def test_a_setup_naming_the_control_by_its_folder_is_refused_by_the_report():
     result = report(_with_ids(objects), _with_ids(fovs), _setup(control={"condition": "ctrl"}))
     assert set(result.results["contrast"].table["control_condition"]) == {"ctrl"}
     assert "ctrl (folder CTRL)" in result.settings["repeat_pairing"]
+
+
+@pytest.mark.parametrize("control", [None, {"condition": "ctrl"}], ids=["no_control", "control"])
+def test_unpaired_repeats_still_name_the_conditions_by_their_id(control):
+    """With condition_id but no repeat_group, report() raised "results from different
+    acquisitions cannot be assembled": the analyses read the folder labels while the overview
+    read the IDs (decision 60). Unpaired, every analysis now names the conditions by their ID."""
+    objects, fovs = _tables({})
+    objects, fovs = _with_ids(objects), _with_ids(fovs).drop(columns="repeat_group")
+    setup = _setup(control=control) if control else Setup(readout="x", features=("x", "y"))
+    result = report(objects, fovs, setup)
+    assert set(result.results["variability"].groups["condition"]) == {"ctrl", "drug_a"}
+    assert "ctrl (folder CTRL); drug_a (folder DrugA)" in result.settings["repeat_pairing"]
+    assert ("cannot be paired" in result.summary(detail="full")) is bool(control)
+
+
+def test_unpaired_repeats_still_refuse_a_control_named_by_its_folder():
+    objects, fovs = _tables({})
+    objects, fovs = _with_ids(objects), _with_ids(fovs).drop(columns="repeat_group")
+    with pytest.raises(rg.PairingRefused, match="declare it as 'ctrl'"):
+        report(objects, fovs, _setup())

@@ -1,16 +1,59 @@
 """The cell-level screen in a condition's reading (``reading_text``): the version of the test
 trusted most (balanced and normalised, balanced, normalised, raw), its corrected and
-uncorrected p, and how often it gives p <= 0.05 without an effect, in words.
+uncorrected p, and how often it gives p <= 0.05 without an effect, in words; and the heading
+of the readings (``reading_head``): which test decides, over the whole table, with too few
+repeats, or across the repeats.
 """
 
 from __future__ import annotations
 
+import ast
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
-from .._wording import p_value, percent
+from .._wording import p_value, percent, unpaired_code
+from ..schema import observation_words
+from ._experiments import family_words
 from .contrast_cells import ALPHA
+from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
+
+_VALUES = {
+    None: "values normalised to each repeat's control",
+    "ratio": "values normalised to each repeat's control, as declared in the Setup",
+    "difference": "the differences from each repeat's control, as declared in the Setup",
+}
+
+
+def unresolved_columns(value: Any) -> list[str]:
+    """The p columns a cell-table row's ``unresolved`` names: the list itself, or its form in
+    a CSV the table was written to and read back (``"['p_cells']"``, ``"[]"``: pandas writes a
+    list as its repr) or as the array a Parquet file gives back, or none when the cell is
+    empty. Any other value is refused, never read as "not unresolved" (review of #681)."""
+    if isinstance(value, (list, tuple, np.ndarray)):  # an array: read back from Parquet
+        return [str(column) for column in value]
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return []
+    text = value.strip() if isinstance(value, str) else None
+    if text == "":
+        return []
+    parsed = _literal(text) if text is not None else None
+    if isinstance(parsed, list) and all(isinstance(column, str) for column in parsed):
+        return parsed
+    raise ValueError(f"a cell table's unresolved column holds a list of p columns, not {value!r}")
+
+
+def _literal(text: str) -> Any:
+    """``text`` read as a Python literal, or ``text`` itself when it is not one (refused by
+    ``unresolved_columns``, as any value that is not a list of p columns)."""
+    try:
+        return ast.literal_eval(text)
+    # fallback: not a literal; the caller refuses it with the value named
+    except (ValueError, SyntaxError):
+        return text
 
 
 def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, float]:
@@ -28,7 +71,11 @@ def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, floa
     # As provided, a control pooled from repeats the condition was not imaged in gets no
     # number (cells_text): only the balanced test, against its own repeats' control.
     pooled = row.get("other_control_repeats", 0) > 0
+    unresolved = unresolved_columns(row.get("unresolved"))
     for label, d, p, limits in versions[:2] if pooled else versions:
+        if p in unresolved:
+            # The version read is numerically unresolved: no q, and no other version instead.
+            return label, float(row[d]), np.nan, np.nan, np.nan, np.nan
         if pd.notna(row.get(p)):
             q = float(row[p.replace("p_", "q_", 1)])
             return label, float(row[d]), q, *map(float, limits), float(row[p])
@@ -44,13 +91,31 @@ def chance_words(low: float, high: float) -> str:
     return low_to_high(percent(low), percent(high))
 
 
-def _chance_sentence(chance: str, single: bool = False) -> str:
+# One biological repeat (owner decision 91): the cell-level comparison describes the cells
+# imaged; its p and q check the data's distribution; reproducibility needs biological repeats.
+ONE_REPEAT_SCREEN = "a check of the data's distribution, not of reproducibility"
+
+
+# The screen over a whole table (repeats not paired, ``repeat_col=None``), as main read it:
+# the one-repeat caution, its repeat named as the whole table by ``reading_text._whole``.
+WHOLE_TABLE_CHANCE = "whole"
+
+
+def _chance_sentence(chance: str, single: bool | str = False) -> str:
     """How often the cell-level test gives p <= alpha with no real effect; with one repeat
-    the variation between repeats is not seen, so the range is for typical variation."""
-    if single:
+    the variation between repeats is not seen, so the range is for typical variation, and it
+    says what the p is for (decision 91). ``single=WHOLE_TABLE_CHANCE``: a whole table, which
+    cannot show the variation between repeats either (the caution ``_whole`` rewrites)."""
+    if single == WHOLE_TABLE_CHANCE:
         return (
             f"one repeat cannot show how much repeats vary: at typical variation, with no real "
             f"effect this test gives p ≤ {ALPHA:g} in {chance} of experiments"
+        )
+    if single:
+        return (
+            f"what its p is for: at typical variation between biological repeats, which one "
+            f"repeat cannot show, it gives p ≤ {ALPHA:g} in {chance} of experiments whose "
+            "conditions do not differ"
         )
     return f"with no real effect it gives p ≤ {ALPHA:g} in {chance} of experiments like this one"
 
@@ -65,16 +130,24 @@ def _why_raw(row: pd.Series, label: str, units: str) -> str:
     return "it keeps a scale shared within each repeat"
 
 
-def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) -> str:
+def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = False) -> str:
     """The cell-level screen in words, with its chance of p <= alpha without an effect
-    (``words``: the observations' singular and plural words)."""
+    (``words``: the observations' singular and plural words; ``single``: one repeat, or
+    ``WHOLE_TABLE_CHANCE`` for a whole table, read as exploratory)."""
     if row is None:
         return ""
     label, _, q, low, high, _p_value = _cell_version(row)
     if pd.isna(q):
+        if label:  # the version read is numerically unresolved (_cell_version)
+            return (
+                f"{words[0]}-level screen (exploratory) unresolved ({label}: beyond the "
+                "precision of the values)"
+            )
         return ""
     chance = chance_words(low, high)
-    text = f"{words[0]}-level screen (exploratory) q {p_value(q)} ({label}" + (
+    one = single is True
+    what = f", {ONE_REPEAT_SCREEN}," if one else " (exploratory)"
+    text = f"{words[0]}-level screen{what} q {p_value(q)} ({label}" + (
         f"; {_chance_sentence(chance, single)})" if chance else ")"
     )
     # A withheld test as provided has no q (contrast_cells): its p says whether to explain.
@@ -82,3 +155,62 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool = False) 
     if label != "raw" and q > ALPHA and pd.notna(raw) and raw <= ALPHA:
         text += f"; the raw pooled test is not read here: {_why_raw(row, label, words[1])}"
     return text
+
+
+def reading_head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
+    """The heading of the readings: what is read against ``control`` and which test decides,
+    over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
+    ``screen`` is the sentence on the exploratory screen that ends it."""
+    if contrast.settings.get("repeat_col") is None:
+        code = unpaired_code(contrast.settings)
+        why = (
+            "the table holds no biological repeats to pair"
+            if code is None
+            else f"the biological repeats could not be paired with the control ({code})"
+        )
+        head = (
+            f"Reading, condition by condition, against {control}, over the whole table: the "
+            f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "
+            f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
+            f"{screen}"
+        )
+    elif held == 1:
+        # One repeat (owner decision 91): a description of the cells imaged; reproducibility,
+        # what needs biological repeats, not assessed; the screen's p for the distribution.
+        unit, units = observation_words(contrast.settings)
+        head = (
+            f"Reading, condition by condition, against {control}, in one {word}: the direction "
+            f"and Cohen's d of the {units} imaged in it, a description of these {units}. "
+            "Whether a difference is reproducible across independent experiments needs "
+            f"biological repeats, at least {MIN_REPEATS} (the paired t-test on the repeat "
+            f"means); with one it is not assessed. The {unit}-level screen's p and q are "
+            f"{ONE_REPEAT_SCREEN}:"
+        )
+    elif held < MIN_REPEATS:
+        # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
+        where = f"one {word}" if held == 1 else f"{held} {word}s"
+        head = (
+            f"Reading, condition by condition, against {control}, in {where}: the direction "
+            f"and Cohen's d of {'that repeat' if held == 1 else 'each'}; whether a difference "
+            f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
+            f"repeat means). The {screen}"
+        )
+    else:
+        # The scale declared said (plan v2); the trend, the 3-repeat clause where they apply.
+        values = _VALUES.get(contrast.settings.get("scale"), _VALUES[None])
+        few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
+        trend = (
+            "Same direction, not significant: on one side of the control in every repeat without "
+            "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
+            f"{TREND_REPEATS} repeats"
+            if held >= TREND_REPEATS
+            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
+            "way by chance too often (1 experiment in 4 with 3 repeats)"
+        )
+        head = (
+            f"Reading, condition by condition, against {control}. Reproducible across repeats: "
+            f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
+            f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
+            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
+        )
+    return head

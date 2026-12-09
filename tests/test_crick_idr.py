@@ -319,7 +319,7 @@ def test_the_binomial_incidence_model_matches_the_planted_state_control():
     # The planning line for a state seen in few FOVs assumes independent,
     # representative FOVs: the share of acquisitions that had seen a state
     # planted in a share p of FOVs after k FOVs should be 1 - (1 - p) ** k.
-    # The tracked frequency control (docs/preliminary_findings.md, entry 3)
+    # The tracked frequency control (docs/developer/preliminary_findings.md, entry 3)
     # replayed 50 planted acquisitions per plate, frequency and layout.
     table = pd.read_csv(DATA / "results" / "frequency_control_idr0028.csv")
     seen = table.groupby(["frequency", "fovs_seen"])["state_seen"].mean()

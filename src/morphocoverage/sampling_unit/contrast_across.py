@@ -43,7 +43,13 @@ from .._seeds import group_rng
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..schema import fov_positions
-from ..statistics import benjamini_hochberg, log_scale, paired_t, repeat_values
+from ..statistics import (
+    benjamini_hochberg,
+    log_scale,
+    paired_t,
+    repeat_values,
+    scaled_by_power_of_two,
+)
 from ._reach import reachable
 from ._units import side_units
 from .contrast_repeats import MIN_REPEATS, sign_flip_test
@@ -120,6 +126,20 @@ def _effects(
     return values, effects, fold
 
 
+def _tested_effects(kind: str, sides: list[list[float]], log: bool | None) -> np.ndarray:
+    """The effects the scale-invariant tests read (the sign-flip test, the paired t): as
+    ``_effects`` gives them when every one is finite, else of every mean multiplied by one
+    common power of two, so finite means never give an infinite raw difference (ChatGPT
+    review bv, B4)."""
+    # fallback: an overflowing raw difference is formed again on the scaled means below
+    with np.errstate(over="ignore", invalid="ignore"):
+        effects = _effects(kind, sides, log)[1]
+    if np.isfinite(effects).all():
+        return effects
+    scaled = scaled_by_power_of_two(*[np.asarray(side, dtype=float) for side in sides])
+    return _effects(kind, [list(side) for side in scaled], log)[1]
+
+
 def _sides(row: Mapping[str, Any]) -> tuple[Any, ...]:
     """The conditions whose repeat means a row compares, in the order of ``_effects``."""
     if row["kind"] == MASTER_RAW:
@@ -173,8 +193,9 @@ def _row(
         else {"across": entry["label"], "feature": feature}
     )
     rng = group_rng(random_state, key)
-    p, floor, exact = sign_flip_test(effects, rng)
-    row.update(p_paired_t=paired_t(effects), p_sign_flip=p, p_sign_flip_floor=floor)
+    tested = _tested_effects(entry["kind"], [[means[(c, r)] for r in held] for c in sides], log)
+    p, floor, exact = sign_flip_test(tested, rng)
+    row.update(p_paired_t=paired_t(tested), p_sign_flip=p, p_sign_flip_floor=floor)
     row["p_sign_flip_exact"] = exact
     return row
 

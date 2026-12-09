@@ -20,6 +20,7 @@ from morphocoverage import workflows
 from morphocoverage.workflows import report
 from morphocoverage.workflows._html_cards import significant_summary
 from morphocoverage.workflows._html_next import (
+    _repeats_line,
     fields_next,
     fields_value,
     fov_counts,
@@ -71,7 +72,7 @@ def _words(markup):
 
 def test_the_summary_names_the_significant_features_per_condition():
     words = _words(significant_summary(_Result(_tests(3, 3, 0, confirmed=True)), str))
-    assert "features significant across the 3 biological repeats" in words
+    assert "features reproducible across the 3 biological repeats" in words
     assert "drug : 1 feature" in words
     assert "area: lower in 3 of 3 repeats (adjusted p 0.010; cell-level d -1.20)" in words
 
@@ -79,16 +80,16 @@ def test_the_summary_names_the_significant_features_per_condition():
 def test_without_a_significant_feature_the_trends_are_named_once():
     # The trend line only from 6 repeats (owner, 2026-10-06, audit 8).
     words = _words(significant_summary(_Result(_tests(6, 6, 0)), str))
-    assert "drug : no feature significant across repeats" in words
+    assert "drug : no feature reproducible across repeats" in words
     assert words.count("area lower") == 1 and words.count("dna higher") == 1
     fewer = _words(significant_summary(_Result(_tests(3, 3, 0)), str))
-    assert "drug : no feature significant across repeats" in fewer
+    assert "drug : no feature reproducible across repeats" in fewer
     assert "area lower" not in fewer and "dna higher" not in fewer
 
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
     words = _words(significant_summary(_Result(_tests(2, 1, 1)), str))
-    assert "with 2 biological repeats, no feature can be called significant" in words
+    assert "with 2 biological repeats, no feature can be called reproducible" in words
     # area goes down in one repeat and up in the other: left out.
     assert "1 candidate that goes the same way in both repeats" in words
     assert "dna: higher" in words and "area" not in words.split("drug")[-1]
@@ -96,8 +97,19 @@ def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
 
 def test_with_one_repeat_every_candidate_is_given_as_exploratory():
     words = _words(significant_summary(_Result(_tests(1, 1, 0)), str))
-    assert "with 1 biological repeat, no feature can be called significant" in words
+    assert "with 1 biological repeat, no feature can be called reproducible" in words
     assert "2 candidates" in words and "exploratory" in words
+
+
+def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():
+    # Owner decision 134 (cd review B3d): no "called significant" for a 1-2 repeat pilot.
+    discovery = SimpleNamespace(tests=_tests(2, 1, 1), settings={})
+    line = _repeats_line(discovery)
+    assert line.startswith(
+        "With 2 biological repeats, no difference can be assessed for reproducibility across "
+        "biological repeats: the test across repeats needs at least 3. Plan at least 3"
+    )
+    assert "significant" not in line
 
 
 def test_the_plots_are_the_best_ranked_the_readout_only_when_it_ranks(screen):
@@ -214,7 +226,7 @@ def test_with_one_feature_the_summary_gives_the_conditions_by_verdict():
     assert significant_summary(result, str) == ""
     words = _words(readout_summary(result, str))
     assert words.strip().startswith("area, compared with siCTRL, condition by condition:")
-    assert re.search(r"(Significant across repeats|Same direction|No consistent)", words)
+    assert re.search(r"(Reproducible across repeats|Same direction|No consistent)", words)
     assert "arrest" in words and "narrow" in words
 
 
@@ -246,7 +258,7 @@ def test_conditions_with_nothing_to_say_share_one_line():
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
-    assert "5 conditions : no feature significant across repeats (siGENE001" in words
+    assert "5 conditions : no feature reproducible across repeats (siGENE001" in words
     assert words.count("siGENE000") == 1 and "1 feature" in words
 
 

@@ -12,7 +12,7 @@ last section (``_html_plan``, which reuses ``fov_counts``, ``_optimise_code`` an
 - ``fields_next``: run the report again without the fields found to be artefacts.
 
 The code reads ``result`` (the ``Report``), ``objects`` and ``fovs``, as named in the
-Python examples of ``docs/report/running_a_report.md``.
+Python examples of ``docs/advanced/report/running_a_report.md``.
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import numpy as np
 import pandas as pd
 
 from .._identity import IdentityKey, identity_key
-from .._wording import count, listing, percent_fine
+from .._wording import count, listing, percent_fine, unpaired_code
 from ..data_check import validate_input_tables
-from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
+from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
 from ..schema import observation_words
@@ -36,7 +36,7 @@ from ._population_context import RARE_SHARE, by_evidence, mostly_words
 from ._population_spaces import described, found_words
 from ._populations import labelled_populations, rule_words, tested_populations
 
-# The reservoir optimise holds back to judge each stop, as in docs/report/questions.md (one
+# The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
 RESERVOIR = HELD_BACK
 # The fields named to open for a group.
@@ -132,6 +132,19 @@ def _repeat_counts(discovery: Any) -> dict[Any, int]:
 def _repeats_line(discovery: Any) -> str:
     """With fewer than MIN_REPEATS biological repeats: how many to plan. When only some
     conditions have so few, those are named (the others are planned in repeats)."""
+    unit = observation_words(getattr(discovery, "settings", {}))[0]
+    code = unpaired_code(getattr(discovery, "settings", None))
+    if code is not None:
+        # The repeats are there, unpaired (owner decision 68): never "with 1 biological repeat".
+        return (
+            "The biological repeats could not be paired with the control "
+            f"({code}), so no difference can be called reproducible across repeats: the "
+            "paired t-test on the repeat means was skipped. Declare which folders are one "
+            f"biological repeat (a '{REPEAT_GROUP_COLUMN}' column in the FOV table, the same "
+            "value for a condition's folder and its control's) and run the report again; the "
+            f"candidates of the {unit}-level screen, in “Do the conditions differ?”, say which "
+            "features to watch."
+        )
     counts = _repeat_counts(discovery)
     pilots = {c: n for c, n in counts.items() if n < MIN_REPEATS}
     if not pilots:
@@ -140,10 +153,10 @@ def _repeats_line(discovery: Any) -> str:
     have = " or ".join(str(n) for n in few)
     plural = "s" if few != [1] else ""
     named = "" if len(pilots) == len(counts) else f" for {listing([str(c) for c in pilots], 6)}"
-    unit = observation_words(getattr(discovery, "settings", {}))[0]
     return (
-        f"With {have} biological repeat{plural}{named}, no difference can be called "
-        f"significant: the test across repeats needs at least {MIN_REPEATS}. Plan at least "
+        f"With {have} biological repeat{plural}{named}, no difference can be assessed for "
+        "reproducibility across biological repeats: the test across repeats needs at least "
+        f"{MIN_REPEATS}. Plan at least "
         f"{MIN_REPEATS} (more for small effects), each with its own control; the candidates "
         f"of the {unit}-level screen, in “Do the conditions differ?”, say which features to "
         "watch."

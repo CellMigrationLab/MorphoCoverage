@@ -1046,3 +1046,37 @@ def test_data_check_marker_and_forms():
     assert broken.status is Status.PROBLEM and broken.summary().startswith(PROBLEM)
     with pytest.raises(ValueError, match="Where: missing"):
         broken.raise_if_errors()  # a refusal carries the full form
+
+
+def test_repeats_that_cannot_be_paired_to_the_control_are_a_warning():
+    """With a control, the repeats are paired as the report pairs them (``paired_or_named``):
+    ``biological_repeat`` without ``repeat_group`` is warned of (``repeat_group_absent``), as
+    the report then runs the exploratory screen alone (owner decision 68, which amends 59)."""
+    built = SCENARIOS["condition_repeat_groups"]()
+    control = {"condition": built.fovs["condition"].iloc[0]}
+    arguments = {"feature_cols": list(FEATURE_COLS), "observation_unit": "cell"}
+    assert "repeat_group" in built.fovs.columns
+    assert check_tables(built.objects, built.fovs, control=control, **arguments).ok
+    objects = built.objects.drop(columns="repeat_group", errors="ignore")
+    fovs = built.fovs.drop(columns="repeat_group")
+    check = check_tables(objects, fovs, control=control, **arguments)
+    assert check.ok and not check.errors
+    (warning,) = [p for p in check.warnings if "paired" in p.title]
+    assert "(repeat_group_absent)" in warning.title and "'repeat_group'" in warning.fix
+    assert "only the exploratory screen runs" in warning.title
+    # Without a control nothing is paired, so the tables are analysed as given.
+    assert check_tables(objects, fovs, **arguments).ok
+
+
+def test_a_repeat_group_holding_lists_is_an_error_never_a_raise():
+    """check_tables never raises for bad data: lists in repeat_group are reported."""
+    built = SCENARIOS["condition_repeat_groups"]()
+    control = {"condition": built.fovs["condition"].iloc[0]}
+    fovs = built.fovs.assign(repeat_group=[[value] for value in built.fovs["repeat_group"]])
+    objects = built.objects.drop(columns="repeat_group", errors="ignore")
+    check = check_tables(
+        objects, fovs, feature_cols=list(FEATURE_COLS), observation_unit="cell", control=control
+    )
+    assert not check.ok
+    # By the pairing's own rule and code (one routine for the check, the analyses and the run).
+    assert "The repeat groups cannot be read (repeat_group_invalid)." in _titles(check, "error")

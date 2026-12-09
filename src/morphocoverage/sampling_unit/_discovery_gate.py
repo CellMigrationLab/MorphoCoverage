@@ -9,12 +9,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from .._seeds import group_rng
+from .._statistics_roles import (
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
+    evidence_level,
+    evidence_note,
+)
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
-from .contrast_cells import Retest, refined
+from ._null_counts import UNRESOLVED, for_correction
+from ._refine import Retest, refined
+from .contrast_repeats import MIN_REPEATS
 
 
 def _gated(
@@ -30,7 +39,12 @@ def _gated(
     the gate's p refined and every q, ``passes``, ``confirmed``, ``near_identical`` and
     ``family_sd``; ``held``: the repeats each condition is compared in."""
     tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
+    # An unresolved test stays in its family as one that rejects nothing, without a q: one
+    # family mask for the shuffles the others are rerun with and for the correction.
+    status = tests["status"] if "status" in tests else pd.Series("", index=tests.index)
+    unresolved = (status == UNRESOLVED).to_numpy(dtype=bool, copy=True)  # refined writes it
     # The tests at p <= alpha rerun with the shuffles their family needs (contrast_cells).
+    before = unresolved.copy()
     tests["p_cells"], tests["permutations"] = refined(
         tests["p_cells"],
         tests["experiment"],
@@ -46,14 +60,24 @@ def _gated(
         ),
         alpha,
         n_jobs=workers,
+        unresolved=unresolved,
     )
+    # A test the rerun left unresolved (refined sets its flag) is marked so before the
+    # correction (review of #681).
+    tests.loc[unresolved & ~before, "status"] = UNRESOLVED
     # Corrected over every feature and condition of a sub-experiment (_experiments).
-    tests["q_cells"] = corrected(tests["p_cells"], tests["experiment"])
+    q_cells = corrected(
+        pd.Series(for_correction(tests["p_cells"], unresolved), index=tests.index),
+        tests["experiment"],
+    )
+    tests["q_cells"] = np.where(unresolved, np.nan, q_cells)
     tests["q_paired"] = corrected(tests["p_paired"], tests["experiment"])
     tests["q_paired_raw"] = corrected(tests["p_paired_raw"], tests["experiment"])
     tests["passes"] = (tests["q_cells"] <= alpha).fillna(False) & tests["d"].notna()
     tests["confirmed"] = tests["passes"] & (tests["q_paired"] <= alpha).fillna(False)
+    tests[EVIDENCE_COLUMN] = evidence_level(tests["passes"], tests["confirmed"])
     tests["near_identical"], tests["family_sd"] = near_identical(tests)
+    tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS)
     tests["q_screen"] = screen_wide(
         tests["p_paired"], tests["control_condition"], tests["experiment"]
     )

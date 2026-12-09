@@ -1,4 +1,5 @@
-"""The benchmark protocol, fixed before the benchmark is run (``docs/optimise/benchmarking.md``).
+"""The benchmark protocol, fixed before the benchmark is run
+(``docs/advanced/optimise/benchmarking.md``).
 
 Everything that decides a result is declared here, before any score exists:
 the datasets and their roles, the questions and their criteria, each rule
@@ -13,7 +14,7 @@ wins.
 
 Versions:
 
-- 1 (locked 2026-09-25, before the first run; ``docs/preliminary_findings.md``
+- 1 (locked 2026-09-25, before the first run; ``docs/developer/preliminary_findings.md``
   entry 8).
 - 2 (2026-09-25): names only. The families "JCB per cell" and "JCS spread per
   cell" became "JCB per object" and "JCS spread per object", and the rare
@@ -25,7 +26,7 @@ Versions:
   was added; the objective is not part of the protocol digest, and the
   frontier reads each rule's own verdict (``StrategyResult.rule_decision``),
   so the scores are unchanged.)
-- 3 (2026-09-26, second function audit, ``docs/audit/README.md``): the
+- 3 (2026-09-26, second function audit, ``docs/developer/audit/README.md``): the
   replay changed under the settings, not the settings. Permuted orders are
   drawn per analysis group, from the group's FOVs in key order, seeded from
   ``random_state``, the group identity, the order and the split
@@ -36,7 +37,7 @@ Versions:
   well ``technical_repeat`` (the column's new name; version 2's digest was
   taken when it was ``well``, which is why version 2 no longer matched its
   lock). Every threshold, grid, split count and seed is that of version 2.
-- 4 (2026-09-28, third audit, ``docs/audit/README.md``): again the replay
+- 4 (2026-09-28, third audit, ``docs/developer/audit/README.md``): again the replay
   under the settings, not the settings. Each split's reservoir is seeded
   with ``split_seed(random_state, split)`` (version 3 used
   ``random_state + split``, so neighbouring seeds shared hold-outs); a
@@ -59,7 +60,8 @@ Versions:
   interval is widened for its units and withheld below 5 units. Every
   threshold, grid, split count and seed is that of version 4.
 
-Questions scored (codes of ``docs/report/questions.md`` and ``docs/optimise/optimise.md``):
+Questions scored (codes of ``docs/advanced/report/questions.md`` and
+``docs/advanced/optimise/optimise.md``):
 
 - **mean** (R2 average, P5, P6; stage 1): the well mean of the YAP/TAZ ratio
   within 5% and within 2.5% of the held-back fields. Families: the JCB rule
@@ -70,7 +72,7 @@ Questions scored (codes of ``docs/report/questions.md`` and ``docs/optimise/opti
 - **rare** (R2 rare, P5): whether the acquisition, ended at the stop, saw a
   planted rare state that the held-back fields show. Semi-synthetic: 5 siYAP
   nuclei added to a share of the fields of a MOCK well (as in the frequency
-  control, ``docs/preliminary_findings.md`` entry 3). Families: the support
+  control, ``docs/developer/preliminary_findings.md`` entry 3). Families: the support
   novelty bound (the report's definition of new) and the beta-binomial rare
   incidence rule, which reads the planted label and so stands for "when
   labels exist".

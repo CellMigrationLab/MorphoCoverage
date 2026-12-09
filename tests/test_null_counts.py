@@ -2,7 +2,8 @@
 (``sampling_unit._null_counts``): each engine's observed statistic is ``statistics.cohen_d``
 (or ``_units.separation_d``) on the same values, a shuffle whose sides do not vary is read
 alike by all three, and ordinary data keep the p-values they had before the rules were
-shared (pinned below at the same seeds)."""
+shared (pinned below at the same seeds). The tie rule, an allowance in d units, is tested
+in ``tests/test_tie_rule.py``."""
 
 from __future__ import annotations
 
@@ -15,7 +16,9 @@ import pytest
 
 from morphocoverage.sampling_unit import _null_counts
 from morphocoverage.sampling_unit._balanced import BalancedDesign
+from morphocoverage.sampling_unit._null_counts import magnitude
 from morphocoverage.sampling_unit._units import (
+    _direct_separations,
     _membership,
     _separations,
     _shuffled_items,
@@ -41,9 +44,12 @@ def test_the_field_level_engine_observes_separation_d(seed, by_unit):
     offset = (0.0, 1e4, -7.0)[seed % 3]
     t, c = _units(rng, 3, 0.5, offset), _units(rng, 4, 0.0, offset)
     items, n_treated = _shuffled_items(t, c, by_unit)
-    observed = _separations(items, _membership([list(range(n_treated))], len(items)))[0]
+    scale = magnitude(np.concatenate(items))
+    first = _membership([list(range(n_treated))], len(items))
+    observed = _separations(items, first, scale)[0]
     expected = abs(separation_d(field_means(t), field_means(c)))
     assert observed == pytest.approx(expected, rel=1e-9)
+    assert _direct_separations(items, first, scale)[0] == pytest.approx(expected, rel=1e-9)
     assert expected == pytest.approx(abs(cohen_d(field_means(t), field_means(c))), rel=1e-12)
 
 
@@ -52,10 +58,14 @@ def test_the_field_level_engine_reads_no_spread_as_separation_d_does():
     constant = [np.array([0.1]), np.array([0.1])], [np.array([0.1]), np.array([0.1])]
     for first, second in (separated, constant):
         items = [*first, *second]
-        observed = _separations(items, _membership([[0, 1]], 4))[0]
+        observed = _separations(items, _membership([[0, 1]], 4), magnitude(np.concatenate(items)))[
+            0
+        ]
         expected = abs(separation_d(np.concatenate(first), np.concatenate(second)))
         assert observed == expected or (np.isnan(observed) and np.isnan(expected))
-    assert np.isinf(_separations([*separated[0], *separated[1]], _membership([[0, 1]], 4))[0])
+    items = [*separated[0], *separated[1]]
+    assert np.isinf(_separations(items, _membership([[0, 1]], 4), 0.2)[0])
+    assert np.isinf(_direct_separations(items, _membership([[0, 1]], 4), 0.2)[0])
 
 
 @pytest.mark.parametrize("seed", range(6))
@@ -257,17 +267,26 @@ def test_ordinary_data_keep_their_p_values():
 
 
 def test_the_shared_rules():
+    # An undefined SD is a numerical failure, never zero spread (ChatGPT review bs).
     assert list(_null_counts.zero_spread(np.array([0.0, 1e-17, 1e-3, np.nan]), 0.1)) == [
         True,
         True,
         False,
-        True,
+        False,
     ]
     d = _null_counts.separations(np.array([0.2, 1e-18, 0.2]), np.array([0.0, 0.0, 0.04]), 0.2)
     assert np.isinf(d[0]) and np.isnan(d[1]) and d[2] == pytest.approx(1.0)
-    statistic = np.array([1.0, 1.0 - 1e-15, 0.9, np.inf, np.nan])
-    assert _null_counts.count_extreme(statistic, 1.0, 1e-12) == 3
-    assert _null_counts.count_extreme(statistic, 1.0, 1e-12, undefined_extreme=True) == 4
-    assert _null_counts.count_extreme(statistic, np.inf, 1e-12) == 1
+    # An undefined pooled variance (inf - inf) is an undefined |d|, never a perfect separation.
+    assert np.isnan(_null_counts.separations(np.array([0.2]), np.array([np.nan]), 0.2)[0])
     assert _null_counts.monte_carlo_p(4, 999) == 0.005
-    assert _null_counts.tie_tolerance(np.array([1e6 - 1, 1e6 + 1])) == pytest.approx(1e-6)
+
+
+def test_the_kept_0_2_0_floor_refuses_a_draw_cohen_d_defines():
+    """Pinned as it is (ChatGPT review bl, D3; a stable fallback is #677): the single draw of
+    every observation equals ``cohen_d`` only above the 0.2.0 variance floor. These sides have
+    a pooled SD of about 7e-9, far above ``spread_is_zero``'s rule, and a pooled variance
+    below the floor, so the balanced test gives no d where ``cohen_d`` gives one."""
+    treated, control = np.array([0.0, 1e-8]), np.array([1.0, 1.0 + 1e-8])
+    assert np.isfinite(cohen_d(treated, control))
+    d, p = balanced_draws([treated], [control], np.random.default_rng(0))[:2]
+    assert np.isnan(d) and np.isnan(p)

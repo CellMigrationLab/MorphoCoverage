@@ -5,7 +5,7 @@ repeats, the cell-level test, raw and normalised, balanced when the repeats are 
 agreement of independent reagents); this module reads them together, condition by condition, so the
 reader does not have to. Each condition gets one verdict:
 
-- **significant across repeats**: the paired test across repeats gives q <= 0.05
+- **reproducible across repeats**: the paired test across repeats gives q <= 0.05
   (Benjamini-Hochberg within the condition's sub-experiment, ``_experiments``; on normalised values
   when they exist, else raw), with the condition on one side of the control in every repeat;
 - **same direction, not significant**: on one side of the control in every repeat, from
@@ -51,13 +51,21 @@ from .._wording import (
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import repeat_values
-from ._experiments import bridges, family_words, left_out, not_compared
-from ._reading_cells import _cell_version, _cells, _chance_sentence, chance_words
+from ._experiments import bridges, left_out, not_compared
+from ._reading_cells import (
+    ONE_REPEAT_SCREEN,
+    WHOLE_TABLE_CHANCE,
+    _cell_version,
+    _cells,
+    _chance_sentence,
+    chance_words,
+    reading_head,
+)
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
-CONFIRMED = "significant across repeats"
+CONFIRMED = "reproducible across repeats"
 CONSISTENT = "same direction in every repeat, not significant"
 NOT_SIGNIFICANT = "not significant across repeats"
 NOT_TESTED = "not tested across repeats"
@@ -66,11 +74,9 @@ NOT_TESTED = "not tested across repeats"
 NOT_ASSESSED = "not assessed across repeats"
 MIXED = "no consistent direction"
 ONE_REPEAT = "one repeat"
-_VALUES = {
-    None: "values normalised to each repeat's control",
-    "ratio": "values normalised to each repeat's control, as declared in the Setup",
-    "difference": "the differences from each repeat's control, as declared in the Setup",
-}
+# Compared over the whole table (``repeat_col=None``): no repeat is paired with the control's,
+# as in the exploratory screen of tables whose repeats cannot be paired (owner decision 68).
+WHOLE_TABLE = "no repeats paired"
 # With exactly MIN_REPEATS repeats each verdict shows its repeats' contrasts and the t interval
 # of the effect, and its section says this once (plan v2, owner, 2026-10-06).
 LIMITED_REPLICATION = (
@@ -78,7 +84,16 @@ LIMITED_REPLICATION = (
     "verdict gives the change in each repeat and the 95% t interval of the change, which is "
     "wide; a change that is not significant is not evidence of no change."
 )
-VERDICTS = (CONFIRMED, CONSISTENT, NOT_SIGNIFICANT, NOT_ASSESSED, NOT_TESTED, MIXED, ONE_REPEAT)
+VERDICTS = (
+    CONFIRMED,
+    CONSISTENT,
+    NOT_SIGNIFICANT,
+    NOT_ASSESSED,
+    NOT_TESTED,
+    MIXED,
+    ONE_REPEAT,
+    WHOLE_TABLE,
+)
 # The status of a contrast whose repeat holds no control field (``condition_contrast``).
 NO_CONTROL = "no control group in"
 
@@ -219,6 +234,11 @@ def _reagents(contrast: Any, condition: Any, word: str) -> str:
     return ""
 
 
+def _whole(text: str) -> str:
+    """The screen's words over the whole table: no repeat is seen apart, one or several."""
+    return text.replace("one repeat cannot show", "the whole table cannot show")
+
+
 def condition_readings(contrast: Any) -> pd.DataFrame:
     """One row per condition: ``condition``, ``control_condition``, ``verdict`` (one of
     ``VERDICTS``), ``direction`` (lower, higher or mixed) and ``reading``, the sentence."""
@@ -248,9 +268,17 @@ def _reading(
     direction = "lower" if lower == n else "higher" if higher == n else "mixed"
     effect = _effect_words(contrast, condition, row, n)
     verdict, parts = _verdict(row, n, direction, effect, word)
+    if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
+        over = f"{direction} than the control over the whole table"
+        verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
-    cell = _cells(cells.loc[condition] if condition in cells.index else None, words, n == 1)
+    cell = _cells(
+        cells.loc[condition] if condition in cells.index else None,
+        words,
+        _chance_mode(contrast, n == 1),
+    )
+    cell = _whole(cell) if verdict == WHOLE_TABLE else cell
     parts += [cell] if cell else []
     reagents = _reagents(contrast, condition, word)
     parts += [reagents] if reagents else []
@@ -312,7 +340,7 @@ FEW_CONTROL_FIELDS = 3
 
 def _together(contrast: Any, discovery: Any) -> dict[Any, dict[str, list[str]]]:
     """Per control: the features (``""`` for the readout alone) on which two or more
-    conditions are significant across repeats the same way against it."""
+    conditions are reproducible across repeats the same way against it."""
     if discovery is not None and len(getattr(discovery, "tests", ())):
         tests = discovery.tests[discovery.tests["confirmed"].fillna(False).astype(bool)]
         up = tests["higher"] == tests["repeats"]
@@ -376,36 +404,10 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         control = f"its own control, {listing(controls, len(controls))}"
     unit = observation_words(contrast.settings)[0]
     held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} an independent draw) is " + (
+    screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
         "exploratory: it finds candidates, not effects that repeat:"
     )
-    if held < MIN_REPEATS:
-        # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
-        where = f"one {word}" if held == 1 else f"{held} {word}s"
-        head = (
-            f"Reading, condition by condition, against {control}, in {where}: the direction "
-            f"and Cohen's d of {'that repeat' if held == 1 else 'each'}; whether a difference "
-            f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
-            f"repeat means). The {screen}"
-        )
-    else:
-        # The scale declared said (plan v2); the trend, the 3-repeat clause where they apply.
-        values = _VALUES.get(contrast.settings.get("scale"), _VALUES[None])
-        few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
-        trend = (
-            "Same direction, not significant: on one side of the control in every repeat without "
-            "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
-            f"{TREND_REPEATS} repeats"
-            if held >= TREND_REPEATS
-            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
-            "way by chance too often (1 experiment in 4 with 3 repeats)"
-        )
-        head = (
-            f"Reading, condition by condition, against {control}. Significant across repeats: "
-            f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
-            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
-        )
+    head = reading_head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [
@@ -495,11 +497,16 @@ def readings_headline(contrast: Any) -> str | None:
             if these:
                 tail = "" if direction == "mixed" else f" ({direction})"
                 names.append(f"{listing(these, 8)}{tail}")
-        if verdict == ONE_REPEAT:
+        if verdict in (ONE_REPEAT, WHOLE_TABLE):
             groups.append("; ".join(names))
         else:
             groups.append(f"{verdict}: {'; '.join(names)}")
-    if n_repeats == 1:
+    if repeat_col is None:
+        text = (
+            f"{feature}, {count(len(readings), 'condition')} over the whole table (no repeats "
+            "paired, so no conclusion across repeats): "
+        )
+    elif n_repeats == 1:
         text = (
             f"{feature}, {count(len(readings), 'condition')} in one {word} (n = 1, so no "
             "conclusion across repeats): "
@@ -513,7 +520,24 @@ def readings_headline(contrast: Any) -> str | None:
     text += "; ".join(groups)
     if n_repeats < MIN_REPEATS:
         text += _cells_headline(contrast)
-    return text
+    return _whole(text) if repeat_col is None else text
+
+
+def _chance_mode(contrast: Any, one: bool) -> bool | str:
+    """The screen's chance sentence (``_chance_sentence``): one biological repeat (decision
+    91), a whole table read in one block (main's caution, ``WHOLE_TABLE_CHANCE``, which
+    ``_whole`` names), else several repeats."""
+    if contrast.settings.get("repeat_col") is None:
+        return WHOLE_TABLE_CHANCE if one else False
+    return one
+
+
+def one_repeat(contrast: Any) -> bool:
+    """Whether the comparison was read in one biological repeat (owner decision 91), never
+    the screen over a whole table whose repeats could not be paired."""
+    rows = _direction_rows(contrast)
+    whole = contrast.settings.get("repeat_col") is None
+    return not whole and bool(len(rows)) and int(rows["repeats"].max()) == 1
 
 
 def _cells_headline(contrast: Any) -> str:
@@ -528,10 +552,16 @@ def _cells_headline(contrast: Any) -> str:
     highs = [v[4] for v in tested if pd.notna(v[4])]
     chance = chance_words(min(lows), max(highs)) if lows and highs else ""
     passing = sum(v[2] <= ALPHA for v in tested)
-    single = int(_direction_rows(contrast)["repeats"].max()) == 1
+    mode = _chance_mode(contrast, int(_direction_rows(contrast)["repeats"].max()) == 1)
+    single = mode is True  # one biological repeat: ``one_repeat``
     unit = observation_words(contrast.settings)[0]
-    screen = f"; exploratory {unit}-level screen: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
-    return screen + (f" ({_chance_sentence(chance, single)})" if chance else "")
+    what = (
+        f"{unit}-level screen, {ONE_REPEAT_SCREEN}"
+        if single
+        else f"exploratory {unit}-level screen"
+    )
+    screen = f"; {what}: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
+    return screen + (f" ({_chance_sentence(chance, mode)})" if chance else "")
 
 
 __all__ = [
@@ -546,6 +576,7 @@ __all__ = [
     "NO_CONTROL",
     "ONE_REPEAT",
     "VERDICTS",
+    "WHOLE_TABLE",
     "change_words",
     "condition_readings",
     "limited_words",

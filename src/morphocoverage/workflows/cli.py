@@ -24,10 +24,11 @@ Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reus
 ``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
 ``fix``, ``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output``
 and ``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where`` and
-``fix``, and the ``summary`` in full), and exits ``0`` when the table can be analysed; when the
-check finds an error, it also refuses as ``run`` would (``coverage_tables_refused`` on stderr,
-with the same summary) and exits ``1``. The guided session keeps its own command,
-``python -m morphocoverage.workflows``.
+``fix``, and the ``summary`` in full), and exits ``0`` when the data check finds no error. It is
+a data check, not a full preflight: ``run`` may still refuse the other settings, an empty readout
+or an existing output. When the check finds an error, it also refuses as ``run`` would
+(``coverage_tables_refused`` on stderr, with the same summary) and exits ``1``. The guided
+session keeps its own command, ``python -m morphocoverage.workflows``.
 """
 
 from __future__ import annotations
@@ -55,7 +56,10 @@ def parser() -> argparse.ArgumentParser:
     """The command line's parser (its actions are the flags the declaration test lists)."""
     main = argparse.ArgumentParser(prog=PROGRAM, description=__doc__.split("\n\n")[0])
     commands = main.add_subparsers(dest="command", required=True)
-    for name, text in (("run", "report on a feature output or table"), ("check", "check only")):
+    for name, text in (
+        ("run", "report on a feature output or table"),
+        ("check", "check only: on a table, a data check, not a full preflight"),
+    ):
         command = commands.add_parser(name, help=text)
         command.add_argument(
             "feature_output",

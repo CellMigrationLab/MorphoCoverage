@@ -216,8 +216,14 @@ def read_coverage(path: str | Path) -> CoverageRecord:
     path = Path(path)
     if path.is_dir():
         path = path / COVERAGE_FILE
+    return coverage_from_text(path.read_text(encoding="utf-8"), path)
+
+
+def coverage_from_text(text: str, path: str | Path) -> CoverageRecord:
+    """``read_coverage`` of a ``coverage.json`` already read (``text``, from ``path``): the
+    entry parses the very bytes it verified (Spec ADR 0007 T9)."""
     try:
-        record = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+        record = json.loads(text, object_pairs_hook=_unique_keys)
     except json.JSONDecodeError as error:
         raise DescriptionRefused(MALFORMED, f"{path}: not valid JSON ({error})") from error
     except _DuplicateKey as duplicate:
@@ -531,6 +537,7 @@ __all__ = [
     "ExperimentBlock",
     "TargetSuggestions",
     "confirmed_targets",
+    "coverage_from_text",
     "parse_coverage",
     "read_coverage",
     "read_experiment",

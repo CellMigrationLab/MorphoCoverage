@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import os
 import shutil
 import warnings
 
@@ -468,3 +469,47 @@ def test_max_fovs_zero_adds_no_field(tmp_path):
     live = _folder_session(tmp_path)
     assert live.watch(interval=0.01, timeout=1, max_fovs=0, on_update=None) == []
     assert _fields_in(live) == 0 and len(live.poll()) == 1
+
+
+@pytest.mark.parametrize("name", ["nan", "None", "NA", "007"])
+def test_a_missing_identity_cell_never_matches_a_manifest_name(tmp_path, name):
+    """Guards against an empty identity cell read as the name "nan" (``astype(str)``), which
+    then matched a manifest field named "nan": a missing cell is refused, naming the column."""
+    objects = pd.DataFrame({"position_id": [name, None, name], "x": [1.0, 2.0, 3.0]})
+    write_fov(tmp_path, objects, {"condition": "A", "biological_repeat": "r1", "position_id": name})
+    folder = LiveFolder(tmp_path, live_session(Setup(readout="x")))
+    with pytest.raises(ValueError, match="leaves 'position_id' empty in 1 of its 3 rows"):
+        folder.poll()
+    assert folder.updates == []  # the field is read again on the next poll, never added
+
+
+@pytest.mark.parametrize("name", ["nan", "None", "007"])
+def test_a_filled_or_absent_identity_column_matches_its_manifest(tmp_path, name):
+    """Filled in every row, the column is compared as text (leading zeros kept); left out, the
+    manifest's value is used."""
+    full = pd.DataFrame({"position_id": [name] * 3, "x": [1.0, 2.0, 3.0]})
+    meta = {"condition": "A", "biological_repeat": "r1", "position_id": name}
+    write_fov(tmp_path, full, meta)
+    write_fov(tmp_path, full[["x"]], {**meta, "position_id": f"{name}b"})
+    updates = LiveFolder(tmp_path, live_session(Setup(readout="x"))).poll()
+    assert [u.n_objects for u in updates] == [3, 3]
+    assert [u.fov_metadata["position_id"] for u in updates] == [name, f"{name}b"]
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes are POSIX")
+def test_a_named_pipe_is_refused_never_an_empty_field(tmp_path):
+    """Guards against a path that is not a regular file (a named pipe, whose size is zero)
+    counted as an acquired field without objects; a zero-byte regular file still is one."""
+    meta = {"condition": "A", "biological_repeat": "r1"}
+    empty = write_fov(tmp_path, pd.DataFrame(), {**meta, "position_id": "p1"})
+    pipe = write_fov(tmp_path, pd.DataFrame(), {**meta, "position_id": "p2"})
+    pipe.unlink()
+    os.mkfifo(pipe)
+    assert empty.stat().st_size == 0 and pipe.stat().st_size == 0
+    folder = LiveFolder(tmp_path, live_session(Setup(readout="x")))
+    with pytest.raises(OSError, match="is not a regular file"):
+        folder.poll()
+    assert [u.n_objects for u in folder.updates] == [0]  # the regular empty file only
+    pipe.unlink()  # removed: the field is not there, never an empty one
+    with pytest.raises(FileNotFoundError):
+        folder.poll()

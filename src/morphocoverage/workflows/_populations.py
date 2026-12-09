@@ -93,6 +93,13 @@ class PopulationsResult:
     not_normalised: str | None = None
 
 
+def _context(row: dict[str, Any], marked: pd.DataFrame, several: bool) -> dict[str, Any]:
+    """A group read against the conditions: mostly one condition (only with several: one
+    condition is every group's own, never its shift; decision 82) and a rule on few values."""
+    mostly = composition(marked, row["population"]) if several else None
+    return {"mostly": mostly, "few": few_valued(row, marked)}
+
+
 def populations_in_report(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, raw: pd.DataFrame | None = None
 ) -> PopulationsResult | None:
@@ -151,8 +158,7 @@ def populations_in_report(
     # control, mostly one condition, a rule on few values.
     against = against_controls(populations.table, marked, setup)
     context = {
-        row["population"]: {"mostly": composition(marked, row["population"])}
-        | {"few": few_valued(row, marked)}
+        row["population"]: _context(row, marked, several)
         for row in populations.table.to_dict("records")
         if row["kind"] == "group"
     }
@@ -270,7 +276,7 @@ def _finding(result: PopulationsResult, name: str, units: str, trend: bool = Fal
     q 0.048)``, for its significant conditions; with ``trend``, those on one side of the
     control in every one of 6 or more repeats, ``higher in every repeat, not significant``;
     a group mostly of one condition, ``mostly a1, 94% of its cells: its shift, not a
-    subpopulation`` (owner, 2026-10-06, audit 10: never "significant across repeats")."""
+    subpopulation`` (owner, 2026-10-06, audit 10: never "reproducible across repeats")."""
     row = result.populations.table.set_index("population").loc[name]
     tests = _tests(result, name)
     tests = tests[trends(tests)] if trend else tests[tests["q_paired"] <= ALPHA]
