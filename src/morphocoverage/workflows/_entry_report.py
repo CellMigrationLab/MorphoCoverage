@@ -1,0 +1,57 @@
+"""The entry's writer of one report's files (owner decision 101): ``run_folder`` and the guided
+session (``guide``) both write through ``write_report``, one orchestration (ADR 0014 S3; audit of
+8 December 2026, B4).
+
+Each caller saves the answers (``ANSWERS_FILE``) first: the entry into its fresh staging folder,
+the guided session before it asks whether to run. ``write_report`` then writes the scan, the
+report's short and full text, its page with the scan and the answers attached, and, with
+``archive`` (the guided session's option), the whole folder as ``<folder>.zip``.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+from ._results import Report
+from .html_report import html_report, zip_results
+from .retrospective import report
+from .scan import DesignScan
+from .setup import Setup
+
+ANSWERS_FILE = "morphocoverage_answers.json"
+SCAN_FILE = "scan.txt"
+
+
+def write_report(
+    folder: Path,
+    scan: DesignScan,
+    setup: Setup,
+    *,
+    notes: Sequence[str] = (),
+    fovs_from_observations: bool = False,
+    archive: bool = False,
+) -> Report:
+    """Write one report's files in ``folder``, beside the answers already saved there: the
+    scan, the report's short and full text (``notes`` first), its page with its figures and,
+    with ``archive``, the folder zipped (``zip_results``). ``fovs_from_observations``: a FOV
+    table rebuilt from the observations, never passed on as the acquisition's (T5). Returns
+    the report."""
+    notes = list(notes)
+    (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
+    rebuilt = fovs_from_observations
+    result = report(scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt)
+    for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
+        text = "\n\n".join([*notes, result.summary(detail=detail)])
+        (folder / name).write_text(text + "\n", encoding="utf-8")
+    # The figures an earlier session left in figures/ are not this report's.
+    started = time.time() - 1
+    attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
+    html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
+    if archive:
+        zip_results(folder, since=started)
+    return result
+
+
+__all__ = ["ANSWERS_FILE", "SCAN_FILE", "write_report"]

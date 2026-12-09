@@ -197,11 +197,11 @@ tests = [
 ]
 
 # The guided session, guide() (python -m morphocoverage.workflows, and the notebook's guided cell):
-# its asks and checks, then the entry's writer, entry.write_report, the one run_folder writes with
-# (owner decision 101; audit of 8 December 2026, B4: no second orchestration). The zip is its
-# archive option (guide(archive=...)). "module:" is not one of the gates' kinds (a module run with
-# python -m, not a console script); the row's callable is what G10 reads. Its test continues from
-# the answers run_folder saved for the same tables and compares every report file.
+# its asks and checks, then the entry's writer, _entry_report.write_report, the one run_folder
+# writes with (owner decision 101; audit of 8 December 2026, B4: no second orchestration). The zip
+# is the writer's archive option, which guide() takes. "module:" is not one of the gates' kinds (a
+# module run with python -m, not a console script); the row's callable is what G10 reads. Its test
+# continues from the answers run_folder saved for the same tables and compares every report file.
 [[routes]]
 name = "guided"
 ships = "module:morphocoverage.workflows"

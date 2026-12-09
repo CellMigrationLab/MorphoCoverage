@@ -16,6 +16,7 @@ import datetime
 import io
 import json
 import shutil
+import zipfile
 
 import pytest
 from _helpers_entry import certain_identity, feature_output
@@ -192,9 +193,9 @@ def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> N
 
 def test_the_guided_session_writes_the_python_route_s_files(tmp_path, monkeypatch) -> None:
     """``guide`` on the tables of a feature output, continuing from the answers ``run_folder``
-    saved for them (the same tables and the same settings), writes the same report files through
-    the entry's writer (``entry.write_report``): the scan, the answers, the short and full text,
-    the page and its figures. Without ``archive`` it writes no zip."""
+    saved for them (the same tables and the same settings), writes the same report files
+    through the entry's writer (``_entry_report.write_report``): the scan, the answers, the
+    short and full text, the page and its figures; its archive holds exactly those files."""
     _fixed_time(monkeypatch)
     from morphocoverage.workflows import guide
     from morphocoverage.workflows._guided_tables import tagged
@@ -217,11 +218,16 @@ def test_the_guided_session_writes_the_python_route_s_files(tmp_path, monkeypatc
         say=lambda text: None,
         feature_tables=tagged(tables.tables),
         description=description,
-        archive=False,
         n_jobs=1,
     )
-    assert not typed and result.report is not None and result.archive is None
-    assert not list(guided.glob("*.zip"))
+    assert not typed and result.report is not None
+    # The writer's archive option: the folder's other files, byte for byte (a zip stamps each
+    # member with its file's time, which no route fixes, so it is checked here, then removed).
+    with zipfile.ZipFile(result.archive) as archive:
+        zipped = {name: archive.read(name) for name in archive.namelist()}
+    result.archive.unlink()
+    files = [p for p in guided.rglob("*") if p.is_file()]
+    assert zipped == {f"guided/{p.relative_to(guided).as_posix()}": p.read_bytes() for p in files}
     # What only the entry's run writes (owner decision 101), its record of the feature output and
     # its settings file, is left out ([[excluded_outputs]]); every report file is compared.
     volatile = Volatile(files=["morphobricks_entry.json", "settings_used.toml"])

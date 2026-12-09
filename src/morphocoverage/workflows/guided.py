@@ -36,14 +36,13 @@
    published meaning, so the user states it).
 5. **Save** the answers to ``ANSWERS_FILE`` in the folder, ask whether to run the report now
    (the default) or stop there (as ``run_report=False``), then run the **report** with the
-   ``Setup`` they make, and save it through the entry's writer (``entry.write_report``, the
+   ``Setup`` they make, and save it through the entry's writer (``write_report``, the
    one ``run_folder`` writes with: one orchestration, owner decision 101): ``report.html``
    (``html_report``: every answer and what to do next, the best-ranked features, the
    interactive PCA and UMAP, the glossary, and every file inside it for download, so the
    page alone can be shared), the figures in ``figures/`` as PNG, PDF and their data as CSV,
-   ``report_short.txt``, ``report_full.txt``, and, with ``archive`` (the default;
-   ``guide(archive=False)`` leaves it out), the whole folder as ``<folder>.zip``
-   (``zip_results``).
+   ``report_short.txt``, ``report_full.txt``, and the whole folder as ``<folder>.zip``
+   (the writer's ``archive`` option, ``zip_results``).
 
 Every question has a default the user takes with Enter. ``ask`` and ``say`` are the
 input and output functions (``input`` and ``print`` by default; a notebook cell works the
@@ -74,6 +73,7 @@ from ..multivariate_outcomes import CovarianceError
 from ..objectives import RareTarget
 from ..retrospective.criteria import OutcomeCriterion
 from . import _guided_ask as q
+from ._entry_report import ANSWERS_FILE, write_report
 from ._feature_space import features_words
 from ._guided_controls import ask_experiment
 from ._guided_described import ask_any_controls, ask_targets
@@ -97,7 +97,6 @@ from .retrospective import Report
 from .scan import DesignScan, scan_design
 from .setup import PositiveControl, Setup, default_novelty
 
-ANSWERS_FILE = "morphocoverage_answers.json"
 ANSWERS_VERSION = 2  # 2: the FOV table's checksum (owner, 2026-10-05)
 DEFAULT_FOLDER = "morphocoverage_results"
 # The reference fields seen before a positive-control field is judged (PositiveControl).
@@ -336,7 +335,7 @@ def load_answers(folder: str | Path) -> Answers | None:
 class GuidedResult:
     """What a guided session produced: the ``scan``, the ``answers`` (``None`` when the user
     stopped), the ``setup`` and the ``report`` (``None`` when not run), and the ``folder``;
-    ``archive``, the folder's zip when the report was written with ``archive`` (else ``None``).
+    ``archive``, the folder's zip when the report was written (else ``None``).
     """
 
     folder: Path
@@ -502,7 +501,6 @@ def guide(
     run_report: bool = True,
     feature_tables: Mapping[str, Any] | None = None,
     description: DescribedExperiment | None = None,
-    archive: bool = True,
     **setup_fields: Any,
 ) -> GuidedResult:
     """Run the guided session (see the module) and return what it produced.
@@ -514,9 +512,7 @@ def guide(
     other feature tables by name (DataFrames or CSV paths, non-explainable, or either with its
     tag: ``(table, "explainable")``), asked for with their tags when the tables are paths.
     ``description`` is a MorphoFeature export's experiment description (``read_experiment``):
-    see ``_guided_described``. The report's files are written by the entry's writer
-    (``entry.write_report``, the one ``run_folder`` writes with; owner decision 101), with
-    ``archive`` (the default) the folder zipped as ``<folder>.zip`` too.
+    see ``_guided_described``.
     """
     objects, fovs, tables, dataset = _load(
         ask, say, objects, fovs, feature_tables, text_identity(setup_fields)
@@ -560,18 +556,13 @@ def guide(
         run_report = False
     if not run_report:
         return GuidedResult(folder, scan, answers, setup, None)
-    result = _run_report(folder, scan, answers, setup, say, archive)
-    zipped = folder / f"{folder.name}.zip" if archive else None
-    return GuidedResult(folder, scan, answers, setup, result, archive=zipped)
+    result = _run_report(folder, scan, setup, say)
+    return GuidedResult(folder, scan, answers, setup, result, archive=folder / f"{folder.name}.zip")
 
 
-def _run_report(
-    folder: Path, scan: DesignScan, answers: Answers, setup: Setup, say: q.Say, archive: bool
-) -> Report:
-    """Run the session's report and save its files in ``folder`` through the entry's writer
-    (``entry.write_report``, owner decision 101), the archive when asked; say where."""
-    from .entry import write_report  # entry imports this module
-
+def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: q.Say) -> Report:
+    """Run the session's report and save its files and archive in ``folder`` through the
+    entry's writer (``write_report``, owner decision 101); say where."""
     fields = scan.fovs
     conditions = int(fields[CONDITION_COLUMN].nunique()) if CONDITION_COLUMN in fields else 1
     cores = setup.n_jobs if setup.n_jobs > 0 else os.cpu_count() or 1
@@ -583,18 +574,14 @@ def _run_report(
         f"{duration(estimate)}..."
     )
     rebuilt = not scan.settings["fovs_given"]  # a FOV table rebuilt by the scan (T5, bu B5)
-    result = write_report(
-        folder, scan, answers, setup, fovs_from_observations=rebuilt, archive=archive
-    )
+    result = write_report(folder, scan, setup, fovs_from_observations=rebuilt, archive=True)
     say(result.summary())
-    zipped = (
-        f"; and all of it in {folder.name}.zip, to archive or send as one file" if archive else ""
-    )
     say(
         f"Saved in {folder}: {REPORT_FILE}, one file to open with a double click (it carries "
         f"its figures and files up to {EMBED_BUDGET // 1024**2} MB, to share as it is; past "
         "that the largest open from figures/); scan.txt, report_short.txt, "
-        f"report_full.txt, {ANSWERS_FILE}, the figures in figures/ as PNG and PDF{zipped}."
+        f"report_full.txt, {ANSWERS_FILE}, the figures in figures/ as PNG and PDF; and all of "
+        f"it in {folder.name}.zip, to archive or send as one file."
     )
     return result
 
