@@ -154,8 +154,9 @@ def _repeats_line(discovery: Any) -> str:
     plural = "s" if few != [1] else ""
     named = "" if len(pilots) == len(counts) else f" for {listing([str(c) for c in pilots], 6)}"
     return (
-        f"With {have} biological repeat{plural}{named}, no difference can be called "
-        f"significant: the test across repeats needs at least {MIN_REPEATS}. Plan at least "
+        f"With {have} biological repeat{plural}{named}, no difference can be assessed for "
+        "reproducibility across biological repeats: the test across repeats needs at least "
+        f"{MIN_REPEATS}. Plan at least "
         f"{MIN_REPEATS} (more for small effects), each with its own control; the candidates "
         f"of the {unit}-level screen, in “Do the conditions differ?”, say which features to "
         "watch."

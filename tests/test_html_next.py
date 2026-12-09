@@ -20,6 +20,7 @@ from morphocoverage import workflows
 from morphocoverage.workflows import report
 from morphocoverage.workflows._html_cards import significant_summary
 from morphocoverage.workflows._html_next import (
+    _repeats_line,
     fields_next,
     fields_value,
     fov_counts,
@@ -98,6 +99,17 @@ def test_with_one_repeat_every_candidate_is_given_as_exploratory():
     words = _words(significant_summary(_Result(_tests(1, 1, 0)), str))
     assert "with 1 biological repeat, no feature can be called reproducible" in words
     assert "2 candidates" in words and "exploratory" in words
+
+
+def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():
+    # Owner decision 134 (cd review B3d): no "called significant" for a 1-2 repeat pilot.
+    discovery = SimpleNamespace(tests=_tests(2, 1, 1), settings={})
+    line = _repeats_line(discovery)
+    assert line.startswith(
+        "With 2 biological repeats, no difference can be assessed for reproducibility across "
+        "biological repeats: the test across repeats needs at least 3. Plan at least 3"
+    )
+    assert "significant" not in line
 
 
 def test_the_plots_are_the_best_ranked_the_readout_only_when_it_ranks(screen):
