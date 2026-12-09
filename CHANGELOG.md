@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased: the owner tags it)
+## 0.3.0 - 2026-12-10 (the owner tags it)
 
 One entry for any feature table (ADR 0007 T1-T13), the shared statistics computed once, and the ADR 0014 gates.
 It changes 26 of 987 statistics values compared against 0.2.0, each explained below
