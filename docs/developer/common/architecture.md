@@ -268,7 +268,7 @@ Examples of families not yet implemented include:
 
 A new method should not require changes to MorphoBricks metadata handling or group separation unless the data contract itself genuinely changes.
 
-See [`morphobricks_fov_contract.md`](../../advanced/common/morphobricks_fov_contract.md) for what upstream MorphoBricks tools must emit for FOV identity to be correct.
+See [the MorphoBricks FOV contract](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/advanced/contracts/morphobricks-fov-contract.md) (in MorphoFeature) for what upstream MorphoBricks tools must emit for FOV identity to be correct.
 
 ## Import layers
 

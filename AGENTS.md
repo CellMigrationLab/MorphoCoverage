@@ -189,7 +189,7 @@ Where practical, preserve compatibility with MorphoBricks metadata names such as
 
 The user-facing description of both tables, every mandatory and optional column, and the validation rules is [`docs/common/data_format.md`](docs/common/data_format.md); keep it in step with this section, with `schema.validate_input_tables` and with `data_check.check_tables` (which must accept exactly what the validator accepts). `tests/test_data_check.py` checks that agreement, and `tests/test_docs.py` runs the page's example and checks that every shared column is listed.
 
-An optional shared column that is empty in every row (`position_id`, `technical_repeat`: `metadata.EMPTY_MEANS_ABSENT`) is read as absent, because producers that write every column, CellPatcher among them, leave it empty when it does not apply; a partly empty one still raises, and one named explicitly in `group_cols`/`fov_col` is kept; when only the observation table's copy is empty, the FOV table's values are used. Group metadata such as `condition`/`biological_repeat` may live only in the FOV table when the supplied FOV identifier (with the other group columns, when field names restart in each repeat) maps unambiguously to one metadata value; the validator then attaches it to observation rows. A MorphoBricks column in the observations but not in the FOV table raises. If an FOV identifier is reused across different metadata values, callers must include the grouping columns on the observation rows or use a globally unique FOV identifier. Non-canonical spellings still raise unless named explicitly. Columns MorphoCoverage adds or recognises beyond the shared contract (`fov_id` as a fallback FOV identifier, `label_id`, acquisition order, stage coordinates, area) are documented in `docs/developer/common/architecture.md` and `docs/advanced/common/morphobricks_fov_contract.md`. The test data in `data/crick_idr/` uses plate IDs as `biological_repeat`, since no dates exist in the source (see its README); its stored files name the plate `biological_repeat` and the well `technical_repeat`, so `datasets.load` renames nothing.
+An optional shared column that is empty in every row (`position_id`, `technical_repeat`: `metadata.EMPTY_MEANS_ABSENT`) is read as absent, because producers that write every column, CellPatcher among them, leave it empty when it does not apply; a partly empty one still raises, and one named explicitly in `group_cols`/`fov_col` is kept; when only the observation table's copy is empty, the FOV table's values are used. Group metadata such as `condition`/`biological_repeat` may live only in the FOV table when the supplied FOV identifier (with the other group columns, when field names restart in each repeat) maps unambiguously to one metadata value; the validator then attaches it to observation rows. A MorphoBricks column in the observations but not in the FOV table raises. If an FOV identifier is reused across different metadata values, callers must include the grouping columns on the observation rows or use a globally unique FOV identifier. Non-canonical spellings still raise unless named explicitly. Columns MorphoCoverage adds or recognises beyond the shared contract (`fov_id` as a fallback FOV identifier, `label_id`, acquisition order, stage coordinates, area) are documented in `docs/developer/common/architecture.md` and [the MorphoBricks FOV contract](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/advanced/contracts/morphobricks-fov-contract.md) (MorphoFeature). The test data in `data/crick_idr/` uses plate IDs as `biological_repeat`, since no dates exist in the source (see its README); its stored files name the plate `biological_repeat` and the well `technical_repeat`, so `datasets.load` renames nothing.
 
 ### Outputs
 
@@ -595,8 +595,8 @@ docs/                      # Spec ADR 0016: usage.md, the entry guide; advanced/
         optimise/          # OPTIMISE: optimise.md (P1-P10, held-back outcomes), benchmarking.md, sampling_objectives.md
         live/              # LIVE: live_session.md (O1-O9), stopping_rules.md, online_acquisition.md
         common/            # what_happens.md, glossary.md (generated from glossary.py), project_aim.md,
-                           # scientific_contract.md, morphobricks_fov_contract.md
-    developer/             # common/ (architecture.md, roadmap.md: phases, audits, clean-up rules; open_work.md);
+                           # scientific_contract.md, morphobricks_fov_contract.md (a stub: moved to MorphoFeature)
+    developer/             # common/ (architecture.md; roadmap.md, a stub: moved to MorphoFeature; open_work.md);
                            # audit/, proposals/, preliminary_findings.md: records, kept as written
     common/                # the pages the package's own messages name, so they stay here: data_format.md,
                            # setup.md, validation.md (the benchmark fixed before its runs); function_index.jsonl
@@ -634,7 +634,7 @@ selection, and a reusable phenotype explorer in the MorphoBricks application. Ph
 interface ideas, not a mandatory dependency; optional interoperability needs
 a demonstrated use case and verified provenance. V2 adds prospectively tested when/where
 recommendations and separately controlled microscope adapters. The original milestone IDs
-stay in [the roadmap](docs/developer/common/roadmap.md); M4/AUD-4 are V2 gates, not V1 blockers.
+stay in [the roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md); M4/AUD-4 are V2 gates, not V1 blockers.
 MorphoCoverage consumes externally extracted features and spatial tables; image storage,
 patch extraction and physical microscope control remain outside its core.
 The shared explorer consumes read-only precomputed coordinates and canonical typed
@@ -644,7 +644,7 @@ from cell counts, or silently collapse missing/failed FOVs. Keep normal standalo
 REPORT independent of PhenoMe, image I/O, Torch and browser services. A feature-table
 quickstart must never infer an unobserved FOV or biological repeat silently.
 
-The schedule is [`docs/developer/common/roadmap.md`](docs/developer/common/roadmap.md). Its decisions, taken by the owner on 2026-10-13 (DEC-n are the roadmap's ids):
+The schedule is [the MorphoBricks roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md) (MorphoFeature `docs/developer/morphobricks-roadmap.md`). Its decisions, taken by the owner on 2026-10-13 (DEC-n are the roadmap's ids):
 
 - DEC-1, DEC-21: the benchmark app lives in its own private repository, `guijacquemet/MorphoCoverage-Benchmark`, where GitHub Actions run; its builds read this repository with a read-only token stored as an Actions secret. This repository keeps the local gate of section 13 beside its own Actions, which run a subset (section 13).
 - DEC-2: the ECM tables are development data.
@@ -870,7 +870,7 @@ Scientific and computational benchmarking are separate dimensions. Runtime is fi
 | 2 | MorphoFeature (planned), orchestrating fiberfeatures and other extractors (e.g. MorphoEmbed for DINO, Nyxus, CellProfiler) | Feature extraction | https://github.com/CellMigrationLab/MorphoFeature, https://github.com/CellMigrationLab/fiberfeatures |
 | 3 | MorphoCoverage | FOV-aware sampling adequacy | https://github.com/CellMigrationLab/MorphoCoverage |
 
-Inputs: a phenotype-observation feature table from any step-2 tool, plus a FOV table that lists every acquired spatial position, including positions without observations. Current step-1/step-2 outputs do not yet emit such a table; `docs/advanced/common/morphobricks_fov_contract.md` lists what they need to change.
+Inputs: a phenotype-observation feature table from any step-2 tool, plus a FOV table that lists every acquired spatial position, including positions without observations. Current step-1/step-2 outputs do not yet emit such a table; [the MorphoBricks FOV contract](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/advanced/contracts/morphobricks-fov-contract.md) (in MorphoFeature) lists what they need to change.
 
 Usage contexts: the importable API and notebooks; napari, Fiji, QuPath and the command line through LabConstrictor's Tools bridge, whose tools call the API (owner, 2026-10-13, DEC-17; roadmap BRICK-5). The pipeline reaches MorphoCoverage through its entry on a feature output (`morphocoverage run <feature_output>`, section 5), after MorphoFeature's own entry has validated the run folder.
 
