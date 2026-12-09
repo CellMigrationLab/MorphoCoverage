@@ -574,7 +574,7 @@ def test_p3_8_a_group_pooling_technical_repeats_bounds_their_share():
     row = report.next_fov.iloc[0]
     assert row["technical_repeats"] == 3
     assert row["unseen_state_max_technical_share"] == pytest.approx(upper_bound(0, 3, 0.95))
-    assert "Fields of one technical repeat are not independent draws" in row["answer"]
+    assert "Fields of one technical repeat are not independent of each other" in row["answer"]
     per_well = sufficiency_report(
         objects,
         fovs,
@@ -877,7 +877,7 @@ def test_short_novelty_lines_with_pooled_technical_repeats():
             "fields acquired in a raster over patchy states make them too low"
         ),
         (
-            "fields of one technical repeat are not independent draws: where a group pools "
+            "fields of one technical repeat are not independent of each other: where a group pools "
             "technical repeats, the field bound is optimistic"
         ),
     ]

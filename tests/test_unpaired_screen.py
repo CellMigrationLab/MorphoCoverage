@@ -117,7 +117,8 @@ def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said()
     assert reason.startswith(f"exploratory screen only ({rg.ABSENT})")
     # The two roles, in the words of ``_statistics_roles`` (owner decisions 67, 69 and 71): the
     # screen exploratory with its false-positive caveat, the paired test the one skipped.
-    assert roles.screen_role("observation") in reason and "pseudo-replication" in reason
+    assert roles.screen_role("observation") in reason
+    assert roles.treating_as_replicates("observations") in reason
     assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in reason
     assert "Add a 'repeat_group' column" in reason  # which column is missing, and the fix
     # The analyses against the control of the same repeat are still not run, with the code.

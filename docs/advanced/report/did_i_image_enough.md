@@ -27,7 +27,7 @@ shrinks as 1/fields. When the part between wells alone is as wide as the differe
 the answer is that more fields will not resolve it: more wells or biological repeats.
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. With one observation per field and no wells the
-observations are independent draws, and the interval of d is the exact one, from the
+observations are independent, and the interval of d is the exact one, from the
 noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,

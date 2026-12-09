@@ -38,7 +38,7 @@ of null comparisons, 11-15% from 5 vs 4 to 10 vs 3 (audit 10B). Below ``MIN_FIEL
 with observations on either side the row is ``assessable`` False and never ``resolved``;
 its interval and sampling errors are kept for the plan of the next experiment
 (``repeat_plan``), not for a verdict. **One observation per field and no wells**: the
-observations are then independent draws, and the interval of d is the exact one, from the
+observations are then independent, and the interval of d is the exact one, from the
 noncentral t distribution of ``d sqrt(n1 n2 / (n1 + n2))`` (``noncentral_d_interval``),
 instead of the bootstrap's; the bootstrap still gives the sampling errors.
 
@@ -181,7 +181,7 @@ def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> t
 
 def _one_per_field(units: list[list[np.ndarray]]) -> bool:
     """Whether a side is one unit (no wells) whose fields hold at most one observation each:
-    its observations are then independent draws."""
+    its observations are then independent."""
     units = [u for u in units if u]
     return len(units) == 1 and all(len(field) <= 1 for field in units[0])
 

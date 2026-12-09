@@ -342,7 +342,7 @@ def _novelty_cautions(
     ]
     if pooled:
         cautions.append(
-            "fields of one technical repeat are not independent draws: where a group pools "
+            "fields of one technical repeat are not independent of each other: where a group pools "
             "technical repeats, the field bound is optimistic"
         )
     if target is not None:
@@ -406,9 +406,9 @@ def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> lis
 
 def uniformity_assumption(label: str, unit: str) -> str:
     """The standing assumption of a rule that treats ``unit`` observations as independent
-    draws (``rule_tallies``' label), as the rules' text and the HTML page state it."""
+    (``rule_tallies``' label), as the rules' text and the HTML page state it."""
     return assumption(
-        f"{label} treats {plural(unit)} as independent draws: it assumes a spatially uniform sample"
+        f"{label} treats {plural(unit)} as independent: it assumes a spatially uniform sample"
     )
 
 

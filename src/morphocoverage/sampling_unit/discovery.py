@@ -26,7 +26,7 @@ the declared control, pooled over the biological repeats:
 - Cohen's d within each repeat (its mean and range) and the fewest and most observations
   on a side of one repeat, which the page's table across repeats and figure legends give.
 
-The cell-level gate treats every observation as an independent draw: it finds candidates,
+The cell-level gate treats every observation as independent: it finds candidates,
 and when the difference varies between repeats it passes more often than ``alpha`` without
 an effect (question 9 gives that chance for the readout). The paired test holds its rate
 but needs ``MIN_REPEATS`` repeats and, with three, has little power. A feature with one

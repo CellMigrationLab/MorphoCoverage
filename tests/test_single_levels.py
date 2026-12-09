@@ -424,6 +424,7 @@ def test_one_repeat_describes_the_cells_and_reads_no_cell_level_p_as_a_finding()
     for old in (
         "hypotheses for another repeat",
         "every cell an independent draw",
+        "every cell counted as independent",
         "it finds candidates, not effects that repeat",
         "gives p ≤ 0.05 with no effect",
         "with no real effect this test gives",

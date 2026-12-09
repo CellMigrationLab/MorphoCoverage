@@ -16,7 +16,7 @@ from ._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
-    pseudo_replication_meaning,
+    treating_as_replicates_meaning,
 )
 
 
@@ -88,7 +88,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Reading the report",
         "Assumptions",
-        "What an answer rests on that these data cannot check (cells as independent draws, "
+        "What an answer rests on that these data cannot check (cells as independent observations, "
         "fields as a random sample of the well). Stated once, after the answer, in grey.",
         "Every answer",
     ),
@@ -226,8 +226,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
-        "Pseudo-replication",
-        f"{pseudo_replication_meaning()} The cell-level screen and the tests within "
+        "Treating cells as replicates",
+        f"{treating_as_replicates_meaning()} The cell-level screen and the tests within "
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
@@ -393,7 +393,7 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Balanced test": ("balanced",),
     "Sparse repeat": ("sparse",),
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
-    "Pseudo-replication": ("pseudo-replication",),
+    "Treating cells as replicates": ("treating cells as replicates",),
     "Sign-flip test": ("sign-flip test",),
     "Bonferroni correction": ("Bonferroni",),
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),

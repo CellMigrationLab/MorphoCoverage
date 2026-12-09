@@ -4,8 +4,8 @@ from the results rather than cut from the text report.
 
 - **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
-  across biological repeats, the screen is exploratory), what pseudo-replication is, Cohen's d
-  in each table, p and the adjusted p.
+  across biological repeats, the screen is exploratory), what treating cells as replicates
+  means, Cohen's d in each table, p and the adjusted p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
   per-repeat d, p and the adjusted p (Benjamini-Hochberg, one family, ``_families``), the
@@ -37,7 +37,7 @@ from .._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
-    pseudo_replication,
+    treating_as_replicates,
 )
 from .._style import low_to_high
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent
@@ -376,8 +376,8 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
         "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{pseudo_replication(unit)} Balanced: as many from each repeat; normalised: divided by "
-        f"each repeat's control mean. {EVIDENCE_NOTE}"
+        f"{treating_as_replicates(unit)} Balanced: as many from each repeat; normalised: "
+        f"divided by each repeat's control mean. {EVIDENCE_NOTE}"
     )
     parts = [
         ("Paired t-test on the biological repeat means: reproducibility", paired),

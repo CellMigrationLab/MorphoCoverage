@@ -18,7 +18,7 @@ default) is compact:
   of the order check, or no check run, is a ⚠️ caution about these fields;
   the standing assumptions (the fields as a random sample of the well's
   positions when the check found nothing, where a rare-phenotype stop has
-  looked, the rules that treat observations as independent draws, what an
+  looked, the rules that treat observations as independent, what an
   averaging CV is at an overall stop of the population summary) are listed
   under "Assumptions:". The full form states them beside every stop, as
   ``explain`` does.
@@ -72,7 +72,7 @@ _QUANTITY_WORDS = {
     "averaging_cv": "averaging CV",
     "pilot_projected_averaging_cv": "projected averaging CV",
 }
-INDEPENDENT_DRAWS = "observations as independent draws: assumes a spatially uniform sample"
+INDEPENDENT_OBSERVATIONS = "observations as independent: assumes a spatially uniform sample"
 
 
 def mark(decision: Decision | None) -> str:
@@ -266,7 +266,7 @@ def _cautions(update: LiveUpdate) -> list[str]:
     ]
     if independent:
         verb = "treats" if len(independent) == 1 else "treat"
-        cautions.append(assumption(f"{listing(independent)} {verb} {INDEPENDENT_DRAWS}"))
+        cautions.append(assumption(f"{listing(independent)} {verb} {INDEPENDENT_OBSERVATIONS}"))
     population = next((e for e in entries if e.component is Component.POPULATION), None)
     if population is not None and population.decision is Decision.STOP:
         thresholds = [

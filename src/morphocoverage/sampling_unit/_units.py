@@ -85,16 +85,16 @@ _CHUNK = 4096  # assignments scored at once
 
 # Why a contrast without a unit that fields share gets no test (``untested_reason``).
 NOT_INDEPENDENT = (
-    "fields of one dish or well are not independent draws: no technical-repeat column and "
+    "fields of one dish or well are not independent of each other: no technical-repeat column and "
     "no group column nested within condition x repeat says which fields share a well, so "
     "shuffling fields would let a well-to-well shift pass for a condition effect"
 )
 # What to do about it, said once by the contrast and the ranking alike.
 UNKNOWN_WELLS_ADVICE = (
     "No test where the fields' wells or dishes are unknown (fields of one dish or well are not "
-    "independent draws): record the technical_repeat column (or name the well column in "
+    "independent of each other): record the technical_repeat column (or name the well column in "
     "group_cols) to test over wells, or pass fields_independent=True (Setup.fields_independent) "
-    "if the fields are independent draws of the condition."
+    "if the fields are independent samples of the condition."
 )
 
 
@@ -320,7 +320,7 @@ def untested_reason(
     well-to-well shift then passes for a condition effect (in a check with no
     condition effect, 60% of such tests gave p <= 0.05). One well cannot be
     compared with another condition's wells. Without a unit the fields are
-    shuffled only when the caller declared them independent draws
+    shuffled only when the caller declared them independent
     (``fields_independent``); otherwise there is no test (``NOT_INDEPENDENT``).
     """
     if min(n_fields) < 2:

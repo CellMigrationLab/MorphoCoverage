@@ -1,7 +1,7 @@
 """Why count fields, and not only objects? Checks of the sampling unit.
 
-A microscope acquires phenotype observations through spatial fields, not as
-a random sample of individual objects: every object of a FOV enters together.
+A microscope samples fields of view, not individual objects: the FOV is the
+sampling unit and every object of a FOV, an observation, enters together.
 Object-count rules, including the published JCB and JCS rules this package
 reproduces, assume the objects they count are a random sample of the well.
 These checks measure, on a completed acquisition, whether that assumption

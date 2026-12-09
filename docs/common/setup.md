@@ -93,9 +93,9 @@ experiment, and any other condition holding several is refused. By default (`Non
 families are the sub-experiments the design gives. The declaration says so once.
 
 `fields_independent` (default `False`) declares that the fields are
-independent draws of their condition. Only then do the condition contrast and
+independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [question 9](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent draws.
+(see [question 9](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,

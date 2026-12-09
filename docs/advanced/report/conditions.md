@@ -183,11 +183,13 @@ with one or two biological repeats, but they give more false positives when the 
 differ. The paired t-test on the repeat averages **assesses whether the difference is
 reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
 
-**Pseudo-replication.** The cells of one field, and the fields of one well or repeat, share
-that repeat's culture, staining and imaging, so they are not independent biological
-replicates. A test that counts each cell or field as a replicate leaves out the variance
-between repeats and between fields, so when they differ it finds differences that do not
-repeat more often than its p says. This is why the screen is exploratory, whatever a benchmark
+**Treating cells as replicates.** Each cell is a unique individual, and a cell-level
+comparison describes the cells imaged. The cells of one field, and the fields of one well or
+repeat, share that repeat's culture, staining and imaging, so they are not biological
+repeats: whether a difference is reproducible needs biological repeats. A test that counts
+each cell or field as a replicate leaves out the variance between repeats and between
+fields, so when they differ it finds differences that do not repeat more often than its p
+says: its p and q values check the data distribution, not reproducibility. This is why the screen is exploratory, whatever a benchmark
 later finds (the label is the test's role, not a pending validation; see
 [validation.md](../../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
 also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
@@ -263,7 +265,7 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **Cohen's d** compares means in units of the pooled observation SD. It says
   nothing about a difference confined to a subpopulation or to the shape of the
   distribution (see the unusual objects and the rare label).
-- **The cell-level test** assumes the observations are independent draws. Its p
+- **The cell-level test** assumes the observations are independent. Its p
   is therefore about these wells, not about the treatment: a well's own offset
   (its plating, its focus, the day) is shared by every observation in it.
 - **The paired t** assumes the per-repeat differences (raw) or log ratios
@@ -385,7 +387,7 @@ one contrast (`sampling_unit._reach`), so one well per condition and repeat, the
 usual design, gets none. A side with a single unit gets no test, since
 its fields cannot stand in for wells, and its effect sizes are still
 reported. **Without a unit there is no p-value**, unless
-`Setup(fields_independent=True)` declares the fields independent draws;
+`Setup(fields_independent=True)` declares the fields independent of each other;
 whole fields are then shuffled and the section says the p-value treats them
 so. When no contrast within a repeat has a test, the short form says why from their
 statuses: the control has one well in each repeat, each condition and its control have one,
@@ -678,7 +680,7 @@ the ranked features' cautions ("Rests on 3 near-identical repeats: tortuosity fo
 0.0018, median 0.18)") and in the headline, whose marker is ⚠️ when every verdict rests on
 such repeats (`feature_discovery.csv`: `repeat_sd`, `family_sd`, `near_identical`). The test
 itself is unchanged; a moderated paired t borrowing the family's variance (limma-style
-empirical Bayes) is a candidate of module P1 of the [validation protocol](../../common/validation.md).
+empirical Bayes) is one of the methods module P1 of the [validation protocol](../../common/validation.md) compares.
 The readout alone, with no other feature, has no family of features and is not checked.
 
 With a `target` column, the report also says whether the independent reagents of one

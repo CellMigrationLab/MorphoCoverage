@@ -11,7 +11,7 @@ after it was fixed is recorded under [Deviations](#deviations) with its reason a
 
 The code is in [`data/simulations/decisions/`](../../data/simulations/decisions/README.md):
 one design skeleton, separate outcome generators, one runner, one script per module, the
-candidate methods the package does not hold yet, and the notebook the owner runs the
+methods being compared that the package does not hold yet, and the notebook the owner runs the
 benchmark with. P0 is a test file, [`tests/test_validation_p0.py`](../../tests/test_validation_p0.py).
 
 ## Purpose
@@ -180,7 +180,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 | P10 | Novelty and combined spaces | medium | later; exploratory until run |
 | P11 | Separation score | low | later |
 
-"Ours" below is the package's rule today; a candidate the package does not hold is in
+"Ours" below is the package's rule today; a method being compared that the package does not hold is in
 `data/simulations/decisions/candidates/`, never wired into the reports.
 
 ### P0. Analytical and design validation
@@ -188,7 +188,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 - **Aim**: prove what algebra can prove, so no simulation has to.
 - **Data**: constructed inputs (random designs; an anisotropic embedding; small tables).
 - **Estimands**: none; properties.
-- **Methods**: (1) estimability of the candidate contrast layer on complete, connected
+- **Methods**: (1) estimability of the proposed contrast layer on complete, connected
   incomplete, disconnected and parent-chain designs, a contrast without a control, and 40
   random designs, the algebraic answer checked against the graph's; the model's estimate
   equal to the mean paired difference in a complete design. (2) Rotation equivariance of
@@ -373,7 +373,7 @@ These labels mean "not yet validated by the benchmark" (`workflows._exploratory`
 module's pull request removes them once it validates its analysis (BENCH-3). They are not the
 role label of the multilevel tests: the cell-level screen and the randomization tests within
 one repeat are exploratory **by design**, because they count cells or fields as replicates
-(pseudo-replication; [conditions.md](../advanced/report/conditions.md#the-three-answers)). That role
+([conditions.md](../advanced/report/conditions.md#the-three-answers)). That role
 label (`_statistics_roles.EXPLORATORY_SCREEN`) is permanent: no benchmark result removes it,
 and BENCH-3's "update the exploratory labels" never applies to it.
 
@@ -422,7 +422,7 @@ the chunks in progress. What is sent back is each module's `summary.md` and `sum
 - **2026-10-06, amendment to P1, before any confirmatory run** (owner, audit 10). A verdict
   on 3 biological repeats rested on three nearly identical log ratios (SD 0.0018 against a
   median of 0.18 over its family): the paired t-test divides by the repeats' own SD, so
-  repeats that agree by chance give a tiny p. P1 adds a candidate, the moderated paired t
+  repeats that agree by chance give a tiny p. P1 adds a method to compare, the moderated paired t
   across a family of features (limma-style empirical Bayes, Smyth 2004:
   `candidates/repeat_means.moderated_t`), and the design points it needs: a null family of
   20 features at 3, 4 and 6 repeats (`core_null_n*_family`) and the alternative class

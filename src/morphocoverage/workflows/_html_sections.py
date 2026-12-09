@@ -93,8 +93,8 @@ INTROS = {
         "and whether rare states sit in a few fields."
     ),
     "unit": (
-        "Whether the cells of one field behave like independent draws; when they do not, the "
-        "field is the unit to count, and more cells per field help little."
+        "Whether the cells of one field behave like independent observations; when they do not, "
+        "the field is the unit to count, and more cells per field help little."
     ),
     "controls": (
         "Whether the features can see a known change: a positive control (a condition known "

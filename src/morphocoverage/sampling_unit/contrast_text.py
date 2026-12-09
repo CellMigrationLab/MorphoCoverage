@@ -72,7 +72,7 @@ _MEANS_ONLY = (
     "{words} or to the shape of the distribution is not tested (see the unusual {words}{rare})."
 )
 _DECLARED = (
-    "whole fields, treated as independent draws as declared (fields_independent; if they came "
+    "whole fields, treated as independent samples as declared (fields_independent; if they came "
     "from a few wells or dishes, the p-value tests those wells, not the condition)"
 )
 
@@ -274,7 +274,7 @@ def _cautions(contrast: Any) -> list[str]:
                     f"The whole-field draws take the fields of {technical_drawn(resampled)} "
                     "drawn with replacement, so their same-sign share includes "
                     f"{between_words(resampled)} variation{partly}; the random-object draws treat "
-                    f"{words} as independent draws, so their same-sign share is not a confidence "
+                    f"{words} as independent, so their same-sign share is not a confidence "
                     "in the effect."
                 )
             )
@@ -424,7 +424,7 @@ def _tests_short(contrast: Any) -> str | None:
     units = sorted(set(tested["permutation_unit"]))
     over = listing(
         [
-            "whole fields (declared independent draws)"
+            "whole fields (declared independent)"
             if unit == FIELD
             else f"whole {technical_named(unit)}"
             for unit in units

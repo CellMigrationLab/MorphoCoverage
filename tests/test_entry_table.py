@@ -135,7 +135,7 @@ def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
     the roles from ``_statistics_roles``."""
     _, output = ran
     full = " ".join((output / "report_full.txt").read_text(encoding="utf-8").split())
-    assert roles.pseudo_replication("cells") in full and roles.REPRODUCIBILITY_ROLE in full
+    assert roles.treating_as_replicates("cells") in full and roles.REPRODUCIBILITY_ROLE in full
     page = (output / "report.html").read_text(encoding="utf-8")
     assert "Paired t-test on the biological repeat means: reproducibility" in page
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))

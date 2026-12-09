@@ -23,7 +23,7 @@ under each plot: the effect size and the test, in one matrix.
   darker the smaller; grey above it), and † where the two conditions were imaged in
   different repeats.
 
-The randomization test treats every observation as an independent draw: it finds
+The randomization test treats every observation as independent: it finds
 differences between these cells, and when the difference varies between repeats it passes
 more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives that chance
 for the readout); the paired test holds its rate but needs the repeats.
@@ -80,8 +80,7 @@ UNRESOLVED_MARK = "?"
 # What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = (
     f"{EXPLORATORY_SCREEN.capitalize()}: good for finding candidates, but prone to false "
-    "positives when the repeats differ: every observation counts as an independent draw "
-    "(pseudo-replication)."
+    "positives when the repeats differ: every observation counts as a replicate."
 )
 PAIRED_READING = (
     f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "

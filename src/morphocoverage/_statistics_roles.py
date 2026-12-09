@@ -5,7 +5,7 @@ notebook use:
 
 - The multilevel tests are the exploratory route: the cell-level screen, and the
   randomization tests within one repeat (over wells, technical repeats or fields). They count
-  cells or fields as replicates (pseudo-replication), so they give more false positives than
+  cells or fields as replicates, so they give more false positives than
   their p says when the repeats differ, but they run with one or two biological repeats.
 - The paired t-test on the biological repeat means assesses whether a difference is
   reproducible across biological repeats; it needs ``MIN_REPEATS`` repeats.
@@ -51,23 +51,26 @@ NEAR_IDENTICAL_NOTE = "near-identical repeats"
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
 
-def pseudo_replication_meaning(units: str = "cells") -> str:
-    """What pseudo-replication is, in plain words (``units``: the observations' plural word;
-    the glossary's meaning)."""
+def treating_as_replicates_meaning(units: str = "cells") -> str:
+    """What treating the observations as replicates means, in plain words (``units``: the
+    observations' plural word; the glossary's meaning)."""
     return (
         f"The {units} of one field, and the fields of one well or repeat, share that repeat's "
-        "culture, staining and imaging, so they are not independent biological replicates. A "
-        "test that counts each observation or field as a replicate leaves out the variance "
-        "between repeats and between fields, so when repeats or fields differ it finds "
-        "differences that do not repeat more often than its p says (a higher false-positive "
-        "rate)."
+        "culture, staining and imaging, so they are not biological repeats: a difference "
+        f"between them describes the {units} imaged, and whether it is reproducible needs "
+        "biological repeats. A test that counts each observation or field as a replicate "
+        "leaves out the variance between repeats and between fields, so when repeats or fields "
+        "differ it finds differences that do not repeat more often than its p says (a higher "
+        "false-positive rate): its p and q are a check of the data's distribution, not of "
+        "reproducibility."
     )
 
 
-def pseudo_replication(units: str = "cells") -> str:
-    """Pseudo-replication, named and explained once in the report and on the page."""
-    meaning = pseudo_replication_meaning(units)
-    return f"Pseudo-replication: {meaning[0].lower()}{meaning[1:]}"
+def treating_as_replicates(units: str = "cells") -> str:
+    """Treating the observations as replicates, named and explained once in the report and on
+    the page."""
+    meaning = treating_as_replicates_meaning(units)
+    return f"Treating {units} as replicates: {meaning[0].lower()}{meaning[1:]}"
 
 
 REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
@@ -76,14 +79,14 @@ REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across b
 def screen_role(unit: str) -> str:
     """The cell-level screen's role (``unit``: the word for one observation)."""
     return (
-        f"{EXPLORATORY_SCREEN}: every {unit} counts as a replicate (pseudo-replication), so "
+        f"{EXPLORATORY_SCREEN}: every {unit} counts as a replicate, so "
         "it runs with few biological repeats but gives more false positives"
     )
 
 
 WITHIN_REPEAT_ROLE = (
     f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are not "
-    "biological repeats (pseudo-replication)"
+    "biological repeats"
 )
 
 # The head of the tests within one repeat in the report (over wells, technical repeats or
@@ -97,12 +100,13 @@ def ranking_name(units: str) -> str:
 
 
 def screen_caution(unit: str, units: str, min_repeats: int) -> str:
-    """The discovery's assumption: the two roles, pseudo-replication and the CSV's label, said
+    """The discovery's assumption: the two roles, treating observations as replicates and the
+    CSV's label, said
     once in the report (``unit``, ``units``: the words for one and several observations)."""
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
-        "treats every observation as an independent draw and so finds differences that may "
-        f"not repeat. {pseudo_replication(units)} The paired t-test on the repeat means "
+        "treats every observation as independent and so finds differences that may "
+        f"not repeat. {treating_as_replicates(units)} The paired t-test on the repeat means "
         f"({min_repeats} or more repeats) {REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"
     )
 
@@ -168,10 +172,10 @@ __all__ = [
     "WITHIN_REPEAT_ROLE",
     "evidence_level",
     "evidence_note",
-    "pseudo_replication",
-    "pseudo_replication_meaning",
     "ranking_name",
     "screen_caution",
     "screen_role",
+    "treating_as_replicates",
+    "treating_as_replicates_meaning",
     "unpaired_note",
 ]

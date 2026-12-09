@@ -33,7 +33,7 @@ minus the column's (signed, blue lower, red higher), and above it the
 randomization test on d (the condition labels shuffled over every observation of
 the two conditions, pooled over the repeats, 1999 shuffles seeded from
 `random_state`), Benjamini-Hochberg corrected over the pairs (q, green and bold
-at 0.05). It treats every observation as an independent draw, so when the
+at 0.05). It treats every observation as independent, so when the
 repeats differ it passes more often than 5% without an effect; the table keeps
 the paired t-test on the repeats' means beside it, drawn as panel C (`p_paired`
 below the diagonal, uncorrected, and `q_paired`, Benjamini-Hochberg over the pairs

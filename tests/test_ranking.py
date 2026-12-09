@@ -105,7 +105,7 @@ def test_h15_untested_features_are_listed_as_untested():
     fovs = pd.concat([fovs, pd.DataFrame([{**empty, "position_id": "empty"}])], ignore_index=True)
     objects["y"] = np.where(objects["condition"] == "drug", np.nan, objects["x"])
     objects["w"] = np.random.default_rng(0).normal(size=len(objects))
-    # Fields compared as independent draws (audit 4 Q1): the wells are left out of the
+    # Fields compared as independent samples (audit 4 Q1): the wells are left out of the
     # groups and the unit, and the fields declared independent.
     common = {
         "control": CONTROL,

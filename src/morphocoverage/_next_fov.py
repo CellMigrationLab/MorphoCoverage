@@ -202,7 +202,7 @@ def _add_chances(
     # else was new.
     row["unseen_state_max_frequency"] = upper_bound(0, k, novelty.confidence)
     # Pooled technical repeats cluster a state in their fields (P3-8): they are
-    # the independent draws, and none of them showed the state.
+    # the independent samples, and none of them showed the state.
     technical = row["technical_repeats"]
     many = technical is not None and technical > 1
     row["unseen_state_max_technical_share"] = (
