@@ -1,6 +1,7 @@
 """The axes scenarios ``make_scenarios.py`` writes: the tables x the controls x normalisation x
 the unit x the wells x the target, every pair of values in at least one scenario, and the
-truth ``docs/common/what_happens.md`` gives for each (``make_scenarios`` lists the truth's keys).
+truth ``docs/advanced/common/what_happens.md`` gives for each (``make_scenarios`` lists the truth's
+keys).
 """
 
 from __future__ import annotations
@@ -249,8 +250,8 @@ def axes_checks(axes: dict[str, Any], truth: dict[str, Any]) -> str:
 
 
 def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
-    """What ``docs/common/what_happens.md`` says runs for these inputs, and why the rest does
-    not (``not_applicable``: a part of the reason in ``Report.not_assessed`` or the
+    """What ``docs/advanced/common/what_happens.md`` says runs for these inputs, and why the rest
+    does not (``not_applicable``: a part of the reason in ``Report.not_assessed`` or the
     question's headline)."""
     embedding = str(axes["tables"]).startswith("embed")
     control = axes["controls"] != "none"

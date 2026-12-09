@@ -16,7 +16,7 @@ it lists this page's ids and, against each, the pull request that closed it.
 What this page does not hold:
 
 - **What an item is.** That lives in [open work](open_work.md) and the GitHub issues, and
-  for the simulation benchmark in [the validation protocol](validation.md).
+  for the simulation benchmark in [the validation protocol](../../common/validation.md).
 - **Decisions.** They live in AGENTS.md and in the protocol's "Deviations".
 
 How the orders relate:
@@ -24,7 +24,7 @@ How the orders relate:
 - Open work is ordered by importance.
 - AGENTS.md section 8 is the development sequence.
 - This page orders the work in time, within that sequence.
-- `docs/proposals/candidate_estimators_roadmap.md` is a proposal; an estimator enters this
+- `docs/developer/proposals/candidate_estimators_roadmap.md` is a proposal; an estimator enters this
   page only through an issue or open work.
 
 ## Codes used here
@@ -33,9 +33,9 @@ Four sets of codes start with the same letters, so this page always prefixes the
 
 | Prefix | Means | Defined in |
 |---|---|---|
-| VP0-VP11 | a module of the simulation benchmark ("P4" in the protocol is VP4 here) | [validation.md](validation.md) |
-| OPT-P1-P10 | a question of OPTIMISE | [optimise.md](../optimise/optimise.md) |
-| R1-R8, O1-O9 | a question of REPORT, of LIVE | [questions.md](../report/questions.md), [live_session.md](../live/live_session.md) |
+| VP0-VP11 | a module of the simulation benchmark ("P4" in the protocol is VP4 here) | [validation.md](../../common/validation.md) |
+| OPT-P1-P10 | a question of OPTIMISE | [optimise.md](../../advanced/optimise/optimise.md) |
+| R1-R8, O1-O9 | a question of REPORT, of LIVE | [questions.md](../../advanced/report/questions.md), [live_session.md](../../advanced/live/live_session.md) |
 | OW n | item n of open work | [open_work.md](open_work.md) |
 
 This page's own ids:
@@ -65,7 +65,7 @@ offline batch extraction with classical providers **and** DINO embeddings, so IN
 consuming those embeddings offline, moves from V1.5 into V1. LIVE stays in V2 (DEC-20),
 as does MorphoFeature's LIVE ingestion. VIEW-1 to VIEW-3 stay in V1.5. The decisions are
 recorded in MorphoFeature's
-[M0 decision ledger](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/decisions/m0-decision-ledger.md)
+[M0 decision ledger](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/decisions/m0-decision-ledger.md)
 (D04, D18, D20).
 
 **Viewer direction (owner discussion, 2026-10-24):** MorphoBricks is the intended
@@ -239,8 +239,8 @@ of code cleanup substitutes for those acquisitions or confirmatory runs.
 |---|---|---|
 | ENG-1 | CI runs again (DEC-1). Until then, the local gate: each PR description pastes the output of `pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py` and `python tools/audit.py --check-against <base>`. AGENTS.md's CI sentence says what holds today. | One PR green on CI, or the local gate written in AGENTS.md and used on every PR. |
 | ENG-2 | 38 test files import from another test file, for example `test_html_*` from `test_rare_fingerprint`, `test_human_errors` from `test_end_to_end`. Their shared helpers move to `tests/_helpers_*.py`, and the 27 helper names that collide are renamed. | No test file imports from another test file. |
-| ENG-3 | Two groups of test files fold into the test files of the modules they test. The first is the 62 audit-, review-, refactor- and plan-named ones: `test_audit*`, `test_review_*`, `test_refactor_*`, `test_plan_v2_phase1.py`, `test_microscopist_audit.py`. The second is the ones named for a date or a pass: `test_feature_tables_1006`, `test_owner_1005_workflows`, `test_owner_decisions_1002`, `test_owner_decisions_1005_wording`, `test_style_r1`, `_r2`, `_R3`, `_r4`, `_R5`, `test_style_polish`. Their references follow: the tests tree in AGENTS.md, `pyproject.toml`'s filterwarnings comment, `docs/report/integrity.md`. | `pytest --collect-only -q` gives the same number of tests before and after. The old ids map one to one onto the new ones. The suite has the same passes and xfails (last full run: 4368 passed, 6 xfailed). |
-| ENG-4 | The naming rule in AGENTS.md: no file, test, directory or document is named after a dated or numbered audit, a review, a pull request, a plan phase or a date. Allowed by name: `tools/audit.py`, `tools/jscpd_review.py`, `tools/baselines/duplicates_reviewed.json`, `docs/audit/`. The guard is part of `tools/audit.py`, so it runs in ENG-1's local gate, also on doc-only PRs, which CI skips. | The guard fails on a planted `tests/test_audit99.py` and a planted `docs/review_x.md`, and passes on the allowed names. |
+| ENG-3 | Two groups of test files fold into the test files of the modules they test. The first is the 62 audit-, review-, refactor- and plan-named ones: `test_audit*`, `test_review_*`, `test_refactor_*`, `test_plan_v2_phase1.py`, `test_microscopist_audit.py`. The second is the ones named for a date or a pass: `test_feature_tables_1006`, `test_owner_1005_workflows`, `test_owner_decisions_1002`, `test_owner_decisions_1005_wording`, `test_style_r1`, `_r2`, `_R3`, `_r4`, `_R5`, `test_style_polish`. Their references follow: the tests tree in AGENTS.md, `pyproject.toml`'s filterwarnings comment, `docs/advanced/report/integrity.md`. | `pytest --collect-only -q` gives the same number of tests before and after. The old ids map one to one onto the new ones. The suite has the same passes and xfails (last full run: 4368 passed, 6 xfailed). |
+| ENG-4 | The naming rule in AGENTS.md: no file, test, directory or document is named after a dated or numbered audit, a review, a pull request, a plan phase or a date. Allowed by name: `tools/audit.py`, `tools/jscpd_review.py`, `tools/baselines/duplicates_reviewed.json`, `docs/developer/audit/`. The guard is part of `tools/audit.py`, so it runs in ENG-1's local gate, also on doc-only PRs, which CI skips. | The guard fails on a planted `tests/test_audit99.py` and a planted `docs/review_x.md`, and passes on the allowed names. |
 | ENG-5 | The reference check of PR #405 becomes a repository script, outside `tools/`, which must not import the package. It removes the run time stamps and the benchmark's printed replay seconds, nothing else. Two tiers: committed data (the 50 report scenarios, the 3 lab datasets, synthetic, fiberfeatures, the `data/crick_idr` scripts), runnable by anyone; and an optional tier for the 5 further real-data runs of #405, on the owner's data outside the repository. | Two runs on main agree file for file. The run time is in the script's README. |
 | ENG-6 | Records: OW 18's two rules: the held-out rule goes into AGENTS.md section 9, before any further held-out read, and the new-method rule into section 20. The ECM tables' role is recorded (DEC-2), and idr0139's status per choice: `object_rules`'s `min_fields=2` was set with it in view. The MAD rule left open for novelty (owner, 2026-10-13: `RobustStandardize` keeps its zero rule until VP10) goes into the protocol under VP10. | All of these written in AGENTS.md or the protocol. |
 | ENG-7 | The audit history: every audit after the six on [the audit page](../audit/README.md) that the code or git history names (today audits 6, 7, 8, 10, 11 and 12) gets one paragraph, added after the existing ones, which stay as written. A table maps the old test file names to the new ones (DEC-3). | Every audit the code names has a paragraph. Every test file the page names can be found through the table. |
@@ -292,7 +292,7 @@ milestone, by that milestone's protocol.
 | Id | What | Needs | Pass condition |
 |---|---|---|---|
 | BENCH-1 | Five things before any confirmatory run:<br>1. the lab cards verified (DATA-6);<br>2. the protocol's provenance table filled, from `real_parameters.csv` and the owner's ECM summaries;<br>3. VP4's truth (`sequential.Sequence.truth`) changed to the estimand of DEC-5, the mean over the wells that could have been sampled;<br>4. the benchmark app installed (BRICK-0);<br>5. each module's pilot run with it, with its cost recorded. | DATA-6, BRICK-0 | All five done. The pilots' cost recorded in #381. |
-| BENCH-2 | Confirmatory runs of VP1 to VP5 at full size and the confirmatory seed (`runner.CONFIRMATORY_SEED`). They run on the machine of DEC-7 with the benchmark app, every core a worker (`--workers`), resuming from the chunks on disk. The review's pilots of 2026-10-13, on 4 CPUs, extrapolate to about 160 CPU-hours, mostly VP1 and VP3: about 10 hours on 16 cores, about 80 on a 2-CPU Colab runtime. | BENCH-1, DEC-7 | The protocol's [selection rule](validation.md#selection-rule), applied by `summarise`. `summary.md`, `summary.csv` and `selection_<question>.csv` are archived for the paper. |
+| BENCH-2 | Confirmatory runs of VP1 to VP5 at full size and the confirmatory seed (`runner.CONFIRMATORY_SEED`). They run on the machine of DEC-7 with the benchmark app, every core a worker (`--workers`), resuming from the chunks on disk. The review's pilots of 2026-10-13, on 4 CPUs, extrapolate to about 160 CPU-hours, mostly VP1 and VP3: about 10 hours on 16 cores, about 80 on a 2-CPU Colab runtime. | BENCH-1, DEC-7 | The protocol's [selection rule](../../common/validation.md#selection-rule), applied by `summarise`. `summary.md`, `summary.csv` and `selection_<question>.csv` are archived for the paper. |
 | BENCH-3 | Per module, a pull request ships what the protocol's "What ships" says: the winner, or, when no method is eligible, the limitation stated in the report.<br>Each PR also:<br>- lists every changed output with ENG-5's script;<br>- updates the exploratory labels (`workflows._exploratory` and the docs);<br>- re-versions and re-locks the real-data stopping benchmark (`data/crick_idr/benchmark_protocol.py`) when it changes a rule that benchmark replays, rerun on development data only. | BENCH-2, DEC-18 | Per module: the owner and the second reviewer of DEC-18 verify the implementation, and the full suite passes. |
 | BENCH-4 | The six rotation-invariance xfails of `tests/test_validation_p0.py` go to their modules:<br>- VP3: the centring of the tables, the whole-table test's scaling, and the robust scaling where that test uses it;<br>- VP7: the populations' distance space;<br>- VP10: the unusual-observation score and MFA's robust scaling;<br>- VP11: the separation score. | its module | Each xfail removed in its module's PR, by an operation that passes, or kept with the reason. |
 | BENCH-5 | VP6 to VP11, VP7 with #397 (the reproducibility of discovered groups over whole-field splits). Each module starts with its ADEMP section, committed as a deviation with the owner's sign-off; VP9 first needs its claim (DEC-8). Then candidates, scripts, pilots and runs. VP7 and VP8 are high cost. | M1 | The same selection rule. The result is "validated in simulation" until VAL-4. |
@@ -309,7 +309,7 @@ extract the image features. As checked on 2026-10-24, CellPatcher exports an
 `images.csv` table that can preserve zero-patch images, and MorphoRelate
 documents `fov_manifest.csv` (including failures) plus a processed-only
 `fov_table.csv`. These are **not** evidence that BRICK-1/2 end-to-end
-acceptance has passed. The [upstream FOV contract](morphobricks_fov_contract.md)
+acceptance has passed. The [upstream FOV contract](../../advanced/common/morphobricks_fov_contract.md)
 requires a fresh reconciliation, including failures and repeated spatial
 positions; fiberfeatures, morphobricks-preprocessing and
 morphobricks-normalization must also be checked at pinned commits. Packaging
@@ -320,7 +320,7 @@ mandatory; all experimental host-specific bridges are not. BRICK-6 moves to V2.
 | Id | What | Needs | Pass condition |
 |---|---|---|---|
 | BRICK-0 | The benchmark app, in its own private repository, `guijacquemet/MorphoCoverage-Benchmark`, where GitHub Actions run (DEC-1, DEC-21). It is for the owner and reviewers rerunning the benchmark, not for users, so it never ships in the MorphoBricks installer. That keeps its comparators out of that installer, including the GPL-3.0 harmonypy, and lets one installer match one protocol commit, archived for the paper. It is a LabConstrictor app that pip-installs MorphoCoverage with its `validation` extra at a pinned tag, reading this private repository with a read-only token stored as an Actions secret. The benchmark code stays in MorphoCoverage, in `data/simulations/decisions/`, next to the protocol and its smoke tests. The app's `src/` carries a copy taken from the pinned commit, which each summary records. A notebook or command runs a module at a chosen size on every local core, resumes, and summarises. VP0 stays a repository run, since it is a test file. It is the first test of LabConstrictor packaging and needs none of the upstream MorphoBricks changes. | DEC-14 | On the owner's machine, the installed app runs each module's pilot and resumes after being stopped. Its `summary.csv` equals that of a run from the repository at the same seed in every column but the run times, and it selects the same methods. |
-| BRICK-1 | The FOV table and identities upstream: the CellPatcher and fiberfeatures changes in [the FOV contract](morphobricks_fov_contract.md), section 2. CellPatcher's technical-repeat PR #9 is not merged yet (DEC-9), and this work proceeds without it. MorphoRelate is added to AGENTS.md section 18. | — | Each upstream main emits the per-image table: zero-object and failed images listed, `position_id` where a file is not one position, the shared column names. |
+| BRICK-1 | The FOV table and identities upstream: the CellPatcher and fiberfeatures changes in [the FOV contract](../../advanced/common/morphobricks_fov_contract.md), section 2. CellPatcher's technical-repeat PR #9 is not merged yet (DEC-9), and this work proceeds without it. MorphoRelate is added to AGENTS.md section 18. | — | Each upstream main emits the per-image table: zero-object and failed images listed, `position_id` where a file is not one position, the shared column names. |
 | BRICK-2 | The end-to-end test on DS-3: raw images, then CellPatcher, then feature extraction, then MorphoCoverage's `report` and `html_report`, every tool at a pinned commit. It also becomes a job of ENG-5's script, run on every pin change. | BRICK-1, DATA-3 | The FOV table lists every image: the zero-object image with 0 objects, the failed image marked failed, not dropped. Repeated file names stay distinct fields. `check_tables` reports no error. A second run is identical. An image removed from the inputs shows as a missing field. |
 | BRICK-3 | Each module pip-installable at a pinned version: MorphoCoverage, CellPatcher and the feature extraction each get a version (`__version__` and git tags, DEC-14) and are installable from their git tags until 1.0, from PyPI after (DEC-10). Until the repositories are public, at paper submission (DEC-15), an install needs a read-only token. | — | `pip install` of each module at its pinned version works in a clean environment. The MorphoCoverage notebook runs from a clean Colab. |
 | BRICK-4 | One MorphoBricks installer, from a single MorphoBricks repository that does the packaging (DEC-10). That repository is a LabConstrictor app. It holds the pipeline's notebooks and the bridge's tools module, and no science code. Its `requirements.yaml` pip-installs each module at its pinned version. The modules keep their own repositories, tests and releases; a new release of a module reaches users when the MorphoBricks repository moves its pin and builds a new installer. The beta is built after M1 and BRICK-2. The release installer is built from the 1.0 candidate and passes this item again before the tag. | M1, BRICK-2, BRICK-3, DEC-10 | The installer installs on Windows, macOS and Linux. On a clean machine, the end-to-end notebook gives on DS-3 the same report as BRICK-2. The App Centre manifest (`labconstrictor-app.yaml`) is valid and lists the hosts of BRICK-5. |
@@ -344,7 +344,7 @@ mandatory; all experimental host-specific bridges are not. BRICK-6 moves to V2.
   recommendation that relies on them. An unestimable outcome is named; it is
   never quietly scored as zero. VAL-4 is the **method-specific** gate for
   removing exploratory labels from VP6-VP11 and is not a blanket V1 gate.
-- A written verdict on [the project aim](project_aim.md)'s applicable
+- A written verdict on [the project aim](../../advanced/common/project_aim.md)'s applicable
   retrospective success and falsification criteria is published; truly
   prospective criteria remain for M4/V2.
 - Independent users complete the report/advice reading test and the report

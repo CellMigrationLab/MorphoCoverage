@@ -517,7 +517,7 @@ def idr0139():
 
 
 def test_idr0139_fovs_are_not_random_objects(idr0139):
-    """Regression of docs/preliminary_findings.md entry 9 on the committed wells."""
+    """Regression of docs/developer/preliminary_findings.md entry 9 on the committed wells."""
     objects, fovs, ratio = idr0139
     groups = ["condition", "biological_repeat", "technical_repeat"]
     variability = fov_variability(objects, fovs, feature=ratio, group_cols=groups).groups.set_index(

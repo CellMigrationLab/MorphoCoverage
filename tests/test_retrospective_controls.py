@@ -1,4 +1,4 @@
-"""Tests for representation controls (R1 of docs/report/questions.md)."""
+"""Tests for representation controls (R1 of docs/advanced/report/questions.md)."""
 
 from __future__ import annotations
 

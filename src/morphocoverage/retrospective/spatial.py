@@ -1,7 +1,7 @@
 """Could the same positions have been visited in a better order? Acquisition-order efficiency.
 
-Questions P7 and P8 of ``docs/optimise/optimise.md``. This asks about the order of the acquired
-positions, not about whether they were the right positions (that is
+Questions P7 and P8 of ``docs/advanced/optimise/optimise.md``. This asks about the order of the
+acquired positions, not about whether they were the right positions (that is
 sampling-frame bias, P9, not implemented):
 
 - ``dispersed_order``: greedy farthest-point order on stage coordinates, from

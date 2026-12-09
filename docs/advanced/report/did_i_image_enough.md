@@ -49,7 +49,7 @@ plan `optimise` would make are not in this card: they are in the text report
 ## A rare phenotype and a fingerprint
 
 The covariance fingerprint and the rare target are exploratory (plan v2, owner, 2026-10-06):
-not yet validated by the benchmark of [the validation protocol](../common/validation.md); the
+not yet validated by the benchmark of [the validation protocol](../../common/validation.md); the
 answer says so once, in one line, as it does for novelty below.
 
 With a rare label or a fingerprint declared, the answer says, per well, whether the labelled state was
@@ -79,7 +79,7 @@ within 0.2"), never by its metric's code name (audit 10, owner, 2026-10-06).
 ## The stopping rules and the next field: `sufficiency_report`
 
 Novelty, the chance that one more field shows something new, is exploratory (plan v2, owner,
-2026-10-06) until [the validation protocol](../common/validation.md) validates it.
+2026-10-06) until [the validation protocol](../../common/validation.md) validates it.
 
 `sufficiency_report(objects, fovs, feature_cols=..., strategies=..., objective=..., orders=..., novelty=..., novelty_target=..., calibration=...)` answers two questions per analysis group of an analysed dataset:
 

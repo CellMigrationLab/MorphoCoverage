@@ -19,7 +19,7 @@ The project has two connected aims:
 
 The project deliberately does **not** assume in advance what mathematical method will solve these problems. Ecological coverage estimators, missing-mass methods, clustering, nearest-neighbour novelty, distributional distances, Bayesian approaches, information-theoretic quantities, and simple empirical stopping rules are candidate solutions to be compared, not assumptions built into the project definition.
 
-The candidate estimators not yet built, with the benchmark prerequisites they must meet, are listed in [`docs/proposals/candidate_estimators_roadmap.md`](../proposals/candidate_estimators_roadmap.md).
+The candidate estimators not yet built, with the benchmark prerequisites they must meet, are listed in [`docs/developer/proposals/candidate_estimators_roadmap.md`](../../developer/proposals/candidate_estimators_roadmap.md).
 
 ## 1. Why this project is needed
 
@@ -577,7 +577,7 @@ MorphoCoverage is a strategy-comparison framework. Candidate methods implement o
 
 By default, the canonical MorphoBricks `condition`, `biological_repeat` and `technical_repeat` columns present define independent analysis groups. `position_id` is preferred as the spatial FOV identity; `image_file` is only a fallback when one file equals one position. Pooling must be explicit.
 
-Scientific performance and computational performance are benchmarked separately. Runtime is a first-class outcome because one intended application is online smart microscopy. See [Benchmarking](../optimise/benchmarking.md) and [Architecture](architecture.md).
+Scientific performance and computational performance are benchmarked separately. Runtime is a first-class outcome because one intended application is online smart microscopy. See [Benchmarking](../optimise/benchmarking.md) and [Architecture](../../developer/common/architecture.md).
 
 
 ### Multidimensional acquisitions

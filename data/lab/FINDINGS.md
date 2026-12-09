@@ -220,7 +220,7 @@ other repeats are balanced). All three datasets are unbalanced, and none has suc
 Question 9 now gives every test on raw values and on values normalised to the mean of the
 control of the same repeat (a fold change): Cohen's d, the cell-level randomization test (as
 provided and, when unbalanced, balanced), and the paired t on the repeat averages (on log ratios
-when normalised). Their assumptions and limitations are in `docs/report/conditions.md`. The
+when normalised). Their assumptions and limitations are in `docs/advanced/report/conditions.md`. The
 cell-level test's generators now depend on the values tested, so its raw p-values differ slightly
 from the seventh run (CDM siCCT8#5: Bonferroni p 0.040 here, 0.028 there).
 
@@ -237,7 +237,7 @@ from the seventh run (CDM siCCT8#5: Bonferroni p 0.040 here, 0.028 there).
   (0.26-0.30 raw).
 - **Reading**: in these datasets, normalising does most of what balancing does, because the
   imbalance is mostly a control from other repeats. Where both run, they agree.
-- **After the unbalanced-repeats simulation** (`docs/preliminary_findings.md`, entry 12): the
+- **After the unbalanced-repeats simulation** (`docs/developer/preliminary_findings.md`, entry 12): the
   false-positive label now weights each repeat by its share of the cells. On these datasets it
   moves by 1-4 points (glioma CCT7 34% to 38%), since no repeat holds more than about half the
   cells. The balanced table now carries its own label at the cells per repeat it keeps. No repeat

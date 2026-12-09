@@ -2,7 +2,7 @@
 
 `make_scenarios.py` builds one small acquisition for each kind of input a user gives
 MorphoCoverage, so that every path through the report runs on data whose answers are known.
-`docs/common/what_happens.md` says which analyses each input switches on; these folders
+`docs/advanced/common/what_happens.md` says which analyses each input switches on; these folders
 check it.
 
 ## What is in a folder

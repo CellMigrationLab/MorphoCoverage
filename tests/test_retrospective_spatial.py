@@ -1,4 +1,4 @@
-"""Tests for acquisition-order efficiency (P8 of docs/optimise/optimise.md)."""
+"""Tests for acquisition-order efficiency (P8 of docs/advanced/optimise/optimise.md)."""
 
 from __future__ import annotations
 

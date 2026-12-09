@@ -8,7 +8,7 @@ fixes and where its tests are. The full texts of the first four, with every
 finding, are in git history, and the commands below print them; the fifth and
 sixth were never committed, so this page and their commit messages are their
 record. The
-work they left open is in [`docs/common/open_work.md`](../common/open_work.md).
+work they left open is in [`docs/developer/common/open_work.md`](../common/open_work.md).
 
 **2026-09-25: the microscopist audit.** An adversarial audit of the three
 moments of use (report, plan, online) at commit `ec80e53`: every question was
@@ -32,7 +32,7 @@ whose truth is known. The most important fixes:
 
 Tests: `tests/test_microscopist_audit.py`. Added in `9658c29` (merged in PR
 #34, `4865096`); its second and third passes came in PR #36 (`f503570`). Full
-text: `git show de08769:docs/audit/microscopist_audit_2026-09-25.md`.
+text: `git show de08769:docs/developer/audit/microscopist_audit_2026-09-25.md`.
 
 **2026-09-26: the foundation assessment.** An assessment, not an audit of
 defects: every claim of the proposal to make "why FOVs matter" the foundation
@@ -47,7 +47,7 @@ section, and "what this dataset cannot tell me". These were built in PR #43
 `tests/test_sampling_unit.py`, `tests/test_objectives.py` and others); the
 assessment itself fixed nothing and has no regression tests. Added in
 `22eb0e9` (its second part in `87b9be2`), merged in PR #43 (`210f227`). Full
-text: `git show de08769:docs/audit/foundation_proposal_assessment_2026-09-26.md`.
+text: `git show de08769:docs/developer/audit/foundation_proposal_assessment_2026-09-26.md`.
 
 **2026-09-26: the first function audit.** Every module read function by
 function at commit `0728583`, looking for places where the code, its
@@ -72,7 +72,7 @@ Tests: `tests/test_audit_strategies.py`, `tests/test_audit_sufficiency.py`,
 `tests/test_audit_workflows.py` (groups A and B in the module tests, the sweep
 in `tests/test_end_to_end.py` and `tests/test_human_errors.py`). Added in
 `81ae29f` (merged in PR #46, `e78b520`). Full text:
-`git show de08769:docs/audit/function_audit_2026-09-26.md`.
+`git show de08769:docs/developer/audit/function_audit_2026-09-26.md`.
 
 **2026-09-26: the second function audit.** Ten passes at commit `07c20f5`:
 nine read the package module by module, checking each function against its
@@ -102,7 +102,7 @@ The benchmark was rerun under protocol version 3 afterwards. Tests:
 `tests/test_audit2.py` (the shared foundations) and `tests/test_audit2_a.py`,
 `_b`, `_cd`, `_ef`, `_g`, `_h` and `_i` (one file per group of findings; the
 test names carry the finding ids). Added in `6a42b43` (merged in PR #48,
-`de08769`). Full text: `git show de08769:docs/audit/function_audit_2_2026-09-26.md`.
+`de08769`). Full text: `git show de08769:docs/developer/audit/function_audit_2_2026-09-26.md`.
 
 **2026-09-26 to 2026-09-28: the third function audit.** Eleven passes, A to K,
 from commit `2abde25`: nine read the package module by module as the second

@@ -268,7 +268,7 @@ Targets v0.3.0.
     test sentence names the role.
   - Pseudo-replication is explained once in the report (the discovery's assumption), on the
     page (the tests paragraph), in the glossary (new entry "Pseudo-replication") and in
-    `docs/report/conditions.md`.
+    `docs/advanced/report/conditions.md`.
   - The benchmark-pending note (`workflows._exploratory`, "not yet validated by the
     benchmark") is separate from the screen's role label: the docs (`validation.md`) say the
     role label is permanent and BENCH-3 never removes it.

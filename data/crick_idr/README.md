@@ -149,7 +149,7 @@ complete plates contain the paper's wells with the same values.
   rebuild FOVs from blocks of nuclei for the semi-synthetic controls.
 
 The analyses below run on the stored tables and write to `results/`; each is
-described in `docs/preliminary_findings.md` (entry in brackets). Run them from
+described in `docs/developer/preliminary_findings.md` (entry in brackets). Run them from
 the repository root, for example `python data/crick_idr/fov_vs_objects.py`.
 
 - `fov_vs_objects.py` (entry 1): whole FOVs against random objects on the
@@ -174,7 +174,7 @@ the repository root, for example `python data/crick_idr/fov_vs_objects.py`.
   `microscopist_report`: that one lacked the acquisition block, the
   exploratory labels, the unusual split and the copy checks, so it no longer
   showed what a user reads. The step tables are kept, as the entries of
-  `docs/preliminary_findings.md` read them.
+  `docs/developer/preliminary_findings.md` read them.
 - `heldout_idr0139.py` (entry 7): `results/heldout_*_idr0139.csv`.
 - `benchmark.py` (entry 8) with its locked `benchmark_protocol.py`: the
   benchmark score, `results/benchmark_*`.

@@ -41,7 +41,7 @@ development dataset: nothing here is a protocol.
   with ``microscopist_report``: the step-built report lacked what the workflow
   adds (the acquisition block, the exploratory labels, the unusual split, the
   copy checks), so it no longer showed what a user gets. The steps' tables are
-  kept: other entries of ``docs/preliminary_findings.md`` read them.
+  kept: other entries of ``docs/developer/preliminary_findings.md`` read them.
 
 Usage::
 

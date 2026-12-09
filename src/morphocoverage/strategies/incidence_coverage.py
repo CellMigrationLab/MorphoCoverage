@@ -1,7 +1,7 @@
 """Incidence-based sample coverage and Chao2 richness for externally labelled states.
 
-Described in ``docs/common/architecture.md``. Restricted to the category source that
-the critical category rule (``docs/proposals/candidate_estimators_roadmap.md``)
+Described in ``docs/developer/common/architecture.md``. Restricted to the category source that
+the critical category rule (``docs/developer/proposals/candidate_estimators_roadmap.md``)
 accepts first: labels fixed independently of the evaluated acquisition
 (``label_col``, for example an annotated object type). The FOV is the sampling
 unit: with ``T`` visible FOVs (acquired FOVs without observations included),
