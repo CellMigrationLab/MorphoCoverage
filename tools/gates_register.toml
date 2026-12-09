@@ -196,6 +196,30 @@ tests = [
     "tests/test_notebook_route.py::test_the_notebook_s_guided_session_writes_the_python_api_s_files",
 ]
 
+# The guided session, guide() (python -m morphocoverage.workflows, and the notebook's guided cell):
+# its asks and checks, then the entry's writer, entry.write_report, the one run_folder writes with
+# (owner decision 101; audit of 8 December 2026, B4: no second orchestration). The zip is its
+# archive option (guide(archive=...)). "module:" is not one of the gates' kinds (a module run with
+# python -m, not a console script); the row's callable is what G10 reads. Its test continues from
+# the answers run_folder saved for the same tables and compares every report file.
+[[routes]]
+name = "guided"
+ships = "module:morphocoverage.workflows"
+callables = ["guide"]
+tests = [
+    "tests/test_route_equivalence.py::test_the_guided_session_writes_the_python_route_s_files",
+]
+
+# G14: what only the entry's run on a feature output writes, left out of the guided route's
+# comparison (every report file is compared).
+[[excluded_outputs]]
+pattern = "morphobricks_entry.json"
+why = "the entry's run record (ADR 0007) of a feature output read from disk, with its digests and settings sources; guide() is given tables, not a feature output, and writes no run record (owner decision 101 keeps the report files one writer's, not the record)"
+
+[[excluded_outputs]]
+pattern = "settings_used.toml"
+why = "the entry's resolved settings file (ADR 0011), written by run_folder beside its record; guide() records the same settings as its saved answers (morphocoverage_answers.json), which are compared, and takes Setup fields outside the entry's settings (guide(**setup_fields)), so it writes none"
+
 [[refusals]]
 code = "ENTRY_SETTING_MISSING"
 rule = "a required setting (common.aim, common.features) not given"
