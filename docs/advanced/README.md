@@ -47,6 +47,23 @@ Google Colab. It follows the lab's LabConstrictor portability guide: settings
 are ipywidgets (not Colab forms), and Colab-only setup sits behind a Colab check.
 Locally it needs `ipywidgets` and, for the plots, `matplotlib`.
 
+## Where to start
+
+This page is the map of the detailed documentation. The README is the overview, and the entry
+guide is the first run:
+
+- [How to use MorphoCoverage](../usage.md): install MorphoCoverage, report on a feature table in
+  Python and check the result.
+- [Workflow: the entry, its settings and development](workflow.md): the command line, the
+  settings file, a feature output or a feature table from any brick, and a development
+  installation.
+- [How MorphoCoverage works](how-it-works.md): the questions and the functions that answer them,
+  the modes, the project boundary, why fields matter, what the report looks like, the current
+  status and the planned development.
+- Developer pages, in `../developer/`: [architecture](../developer/common/architecture.md),
+  [roadmap](../developer/common/roadmap.md), [open work](../developer/common/open_work.md) and the
+  records listed at the end of the reading order.
+
 ## Reading order
 
 1. [The data format](../common/data_format.md): the two tables MorphoCoverage reads.
