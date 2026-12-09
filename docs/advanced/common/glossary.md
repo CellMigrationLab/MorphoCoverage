@@ -8,7 +8,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* At a glance, every answer.
 
-**Assumptions.** What an answer rests on that these data cannot check (that a cell-level test treats the cells as independent, that the fields are a random sample of the well). Stated once, after the answer, in grey.
+**Assumptions.** What an answer rests on that these data cannot check (that the cell-level test treats the cells as independent, that the fields are a random sample of the well). Stated once, after the answer, in grey.
 
 *Where:* Every answer.
 
