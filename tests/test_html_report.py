@@ -47,7 +47,8 @@ def test_text_becomes_paragraphs_status_lines_and_tables():
     assert '<td class="num">-0.57</td>' in page
     assert 'aria-label="Answered">✅</span> Data checks: no warning.' in page
     assert '<p class="item">siCCT8#5 — lower in 3 of 3</p>' in page
-    assert "<strong>Assumptions</strong> The cell-level test treats the cells as independent." in page
+    assumption = "<strong>Assumptions</strong> The cell-level test treats the cells as independent."
+    assert assumption in page
 
 
 def test_text_is_escaped_and_ragged_tables_stay_preformatted():
