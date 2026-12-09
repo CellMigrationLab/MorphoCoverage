@@ -120,7 +120,7 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
     body = _flat(re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL))
     assert "Paired t-test on the biological repeat means: reproducibility" in body
     assert "Cell-level screen: exploratory" in body
-    assert roles.REPRODUCIBILITY_ROLE in body and roles.treating_as_replicates("cells") in body
+    assert roles.REPRODUCIBILITY_ROLE in body and "Treating cells as replicates" in body
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
     table = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
     assert table.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
