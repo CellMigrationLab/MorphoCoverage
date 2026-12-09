@@ -454,7 +454,7 @@ src/morphocoverage/
         _html_tests.py     # private: "The tests behind the reading": the tests explained, then one table per test (p, adjusted p)
         _html_across.py    # private: its table across repeats (with exactly 3 repeats, each repeat's change and the 95% t interval) and tests_across_repeats.csv
         _families.py       # private: one correction family: the readout's tests take the feature discovery's p and q
-        guided.py          # guide, Answers: load, scan, ask, save the answers (continue or start over), report
+        guided.py          # guide, Answers: load, scan, ask, save the answers (continue or start over), report through the entry's writer
         _guided_ask.py     # private: the guided session's questions and how each answer is read
         _guided_controls.py  # private: its control gate: one control, or several with their conditions, parents and master; whether sets of conditions are separate experiments
         _guided_described.py  # private: guide(description=...): the description's default controls instead of the control questions, its target suggestions confirmed, edited or left (Enter leaves them; #631)
@@ -472,6 +472,7 @@ src/morphocoverage/
         _entry_record.py   # private: morphobricks_entry.json (the shared record schema, written with MorphoCoverage's own code), its identity, reuse or refusal (RE10)
         _entry_identity.py # private: the record's code identity (the installed files hashed against RECORD, the libraries by RECORD digest)
         _entry_publish.py  # private: the output's place (RE9, ENTRY_OUTPUT_PLACE), the staging folder and the exclusive publication
+        _entry_report.py   # private: write_report, the one writer of a report's files (scan, text, page, figures, the zip as an option) that run_folder and guide both call (owner decision 101)
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)

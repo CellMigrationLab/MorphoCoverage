@@ -41,8 +41,10 @@ The steps; every refusal comes before anything is computed or written:
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
    nothing computed or written; another is never overwritten (``_entry_record``).
 5. The report of the guided session (``report``, its text and page, the scan and the saved
-   answers) into a staging folder beside the output, with ``settings_used.toml`` and, last,
-   ``morphobricks_entry.json``; then one exclusive rename publishes it (``_entry_publish``).
+   answers), written by ``_entry_report.write_report``, the one writer ``guide`` writes with
+   too (owner decision 101), into a staging folder beside the output, with
+   ``settings_used.toml`` and, last, ``morphobricks_entry.json``; then one exclusive rename
+   publishes it (``_entry_publish``).
 
 ``check=True`` stops after step 4; on a feature table it is ``check_table`` (T8): steps 1
 and 3's reading of the table and its data check, the output's place, and no other setting
@@ -96,6 +98,7 @@ from ._entry_record import (
     reuse_or_refuse,
     write_entry_record,
 )
+from ._entry_report import write_report
 from ._entry_settings import (
     EntrySettings,
     given_values,
@@ -105,7 +108,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
-from .guided import ANSWERS_FILE, Answers, save_answers, table_checksum
+from .guided import Answers, save_answers, table_checksum
 from .scan import Declared, DesignScan, scan_declared, scan_design
 from .setup import Setup
 from .table_input import LoadedTable, check_table, load_table
@@ -113,7 +116,6 @@ from .table_input import LoadedTable, check_table, load_table
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
-SCAN_FILE = "scan.txt"
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [common] give (the others are facts of the tables).
@@ -435,24 +437,17 @@ def _check_table(
 
 
 def _write_report(prepared: Prepared, folder: Path) -> None:
-    """The guided session's files of one report in ``folder``: the scan, the saved answers,
-    the report's short and full text, and its page with its figures."""
-    from .html_report import html_report
-    from .retrospective import report
-
-    scan, notes = prepared.scan, list(prepared.notes)
-    (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
+    """The entry's report files in ``folder``: the saved answers, then ``write_report``'s (the
+    writer ``guide`` writes with too), with the input's notes."""
     save_answers(folder, prepared.answers)
-    # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
-    rebuilt = bool(prepared.run_folder.get("fovs_from_observations"))
-    result = report(
-        scan.objects, scan.fovs, prepared.setup, integrity=True, fovs_from_observations=rebuilt
+    write_report(
+        folder,
+        prepared.scan,
+        prepared.setup,
+        notes=prepared.notes,
+        # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
+        fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
     )
-    for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
-        text = "\n\n".join([*notes, result.summary(detail=detail)])
-        (folder / name).write_text(text + "\n", encoding="utf-8")
-    attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
-    html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
 
 
 def _compute(prepared: Prepared, target: Path) -> EntryResult:

@@ -15,6 +15,8 @@ import contextlib
 import datetime
 import io
 import json
+import shutil
+import zipfile
 
 import pytest
 from _helpers_entry import certain_identity, feature_output
@@ -187,3 +189,49 @@ def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> N
     assert printed["ok"] is python.ok
     assert [p["title"] for p in printed["problems"]] == [p.title for p in python.problems]
     assert not list((tmp_path / "table").glob("*__morphocoverage"))
+
+
+def test_the_guided_session_writes_the_python_route_s_files(tmp_path, monkeypatch) -> None:
+    """``guide`` on the tables of a feature output, continuing from the answers ``run_folder``
+    saved for them (the same tables and the same settings), writes the same report files
+    through the entry's writer (``_entry_report.write_report``): the scan, the answers, the
+    short and full text, the page and its figures; its archive holds exactly those files."""
+    _fixed_time(monkeypatch)
+    from morphocoverage.workflows import guide
+    from morphocoverage.workflows._guided_tables import tagged
+    from morphocoverage.workflows.guided import ANSWERS_FILE
+
+    source = feature_output(tmp_path)
+    python = entry.run_folder(source, tmp_path / "python", settings=SETTINGS).output
+    exported = entry.read_set(entry.open_feature_output(source), "Cells")
+    tables = entry.read_tables(exported)
+    description = entry.read_experiment(exported.coverage, tables.fovs)
+    guided = tmp_path / "guided"
+    guided.mkdir()
+    shutil.copy(python / ANSWERS_FILE, guided / ANSWERS_FILE)
+    typed = ["continue", "1"]  # continue with the saved answers; run the report now
+    result = guide(
+        tables.objects,
+        tables.fovs,
+        folder=guided,
+        ask=lambda prompt: typed.pop(0),
+        say=lambda text: None,
+        feature_tables=tagged(tables.tables),
+        description=description,
+        n_jobs=1,
+    )
+    assert not typed and result.report is not None
+    # The writer's archive option: the folder's other files, byte for byte (a zip stamps each
+    # member with its file's time, which no route fixes, so it is checked here, then removed).
+    with zipfile.ZipFile(result.archive) as archive:
+        zipped = {name: archive.read(name) for name in archive.namelist()}
+    result.archive.unlink()
+    files = [p for p in guided.rglob("*") if p.is_file()]
+    assert zipped == {f"guided/{p.relative_to(guided).as_posix()}": p.read_bytes() for p in files}
+    # What only the entry's run writes (owner decision 101), its record of the feature output and
+    # its settings file, is left out ([[excluded_outputs]]); every report file is compared.
+    volatile = Volatile(files=["morphobricks_entry.json", "settings_used.toml"])
+    volatile = volatile.with_roots(source, tmp_path)
+    outputs = {"python": read_output(python, volatile), "guided": read_output(guided, volatile)}
+    assert "report.html" in outputs["guided"] and len(outputs["guided"]) == len(outputs["python"])
+    assert_routes_identical(outputs)

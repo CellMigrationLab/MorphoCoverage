@@ -302,6 +302,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._entry_inventory" = "orchestration"
 "morphocoverage.workflows._entry_publish" = "orchestration"
 "morphocoverage.workflows._entry_record" = "orchestration"
+"morphocoverage.workflows._entry_report" = "orchestration"
 "morphocoverage.workflows._entry_settings" = "orchestration"
 "morphocoverage.workflows._exploratory" = "orchestration"
 "morphocoverage.workflows._families" = "orchestration"

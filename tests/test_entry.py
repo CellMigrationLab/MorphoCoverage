@@ -36,6 +36,7 @@ from morphocoverage.workflows._entry_record import (
     check_entry_record,
     output_files,
 )
+from morphocoverage.workflows._entry_report import SCAN_FILE
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.guided import ANSWERS_FILE, Answers, load_answers
 from morphocoverage.workflows.setup import Setup
@@ -679,7 +680,7 @@ def test_a_feature_outputs_page_is_html_report_without_notes(tmp_path, monkeypat
     assert prepared.notes == ()
     scan = prepared.scan
     result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
-    attach = [output / entry.SCAN_FILE, output / ANSWERS_FILE]
+    attach = [output / SCAN_FILE, output / ANSWERS_FILE]
     page = html_report(result, scan.objects, scan.fovs, tmp_path / "python", attach=attach)
     written = (output / "report.html").read_bytes()
     assert written == page.read_bytes()
