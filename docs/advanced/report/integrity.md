@@ -168,4 +168,4 @@ collapsed between-field variation are exploratory: they are not
 deterministic and would need calibration on imaging datasets before any
 threshold could be trusted. The between-field share is already reported by
 `fov_variability` with its uncertainty; a calibrated near-duplicate
-detector stays [open work](../common/open_work.md).
+detector stays [open work](../../developer/common/open_work.md).

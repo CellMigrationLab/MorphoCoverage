@@ -1,4 +1,5 @@
-"""Tests for the scalar hierarchical effort projection (P10 of docs/optimise/optimise.md)."""
+"""Tests for the scalar hierarchical effort projection (P10 of
+docs/advanced/optimise/optimise.md)."""
 
 from __future__ import annotations
 

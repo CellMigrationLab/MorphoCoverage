@@ -61,10 +61,11 @@ def _constructed_wells() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def test_objects_or_fields_example_runs(tmp_path, capsys):
-    """The usage example of docs/report/objects_or_fields.md runs against the current API."""
-    text = (ROOT / "docs" / "report" / "objects_or_fields.md").read_text()
+    """The usage example of docs/advanced/report/objects_or_fields.md runs against the current
+    API."""
+    text = (ROOT / "docs" / "advanced" / "report" / "objects_or_fields.md").read_text()
     section = re.search(r"## Checking your own data.*?```python\n(.*?)```", text, flags=re.DOTALL)
-    assert section, "docs/report/objects_or_fields.md example not found"
+    assert section, "docs/advanced/report/objects_or_fields.md example not found"
     script = tmp_path / "objects_or_fields_example.py"
     script.write_text(section.group(1))
     objects, fovs = _constructed_wells()
@@ -169,12 +170,12 @@ def test_setup_md_says_what_reads_the_normalised_values_as_the_code_does():
 
 
 def test_the_docs_give_the_exact_chance_of_one_direction_in_every_repeat():
-    docs = " ".join((DOCS / "report" / "conditions.md").read_text().split())
+    docs = " ".join((DOCS / "advanced" / "report" / "conditions.md").read_text().split())
     assert "the exact chance that all `n` repeats go the same way is `2^(1-n)`: 25% at 3" in docs
     assert "12.5% at 4" in docs and "3.1% at 6" in docs
 
 
 def test_the_whole_table_correction_is_described_as_asymptotic_not_exact():
-    docs = " ".join((DOCS / "report" / "conditions.md").read_text().split())
+    docs = " ".join((DOCS / "advanced" / "report" / "conditions.md").read_text().split())
     assert "asymptotic high-dimensional, low-sample-size (HDLSS) correlation correction" in docs
     assert "not an exact one" in docs

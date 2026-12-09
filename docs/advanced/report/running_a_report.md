@@ -4,7 +4,7 @@ You have finished imaging and want to know what the acquisition can be trusted f
 This page is how to get the report: scan the tables, answer the questions of the guided
 session or declare a `Setup` yourself, run `report`, and write the HTML page. What each
 section of the report answers is in [the report's questions](questions.md), in the order
-of the page. The `Setup` itself is described in [the setup](../common/setup.md).
+of the page. The `Setup` itself is described in [the setup](../../common/setup.md).
 
 ## Scan the design first
 
@@ -63,7 +63,7 @@ whose tolerance has no default. Nothing in the scan is estimated or tested.
 numeric feature and other feature tables are given (a table of images and a DINO
 embedding), the scan checks the tables' columns, and `scan.setup(None, goal="fingerprint"
 or "rare", ...)` builds a Setup without a readout
-([the setup](../common/setup.md#embedding-only-reports-no-explainable-features)). The report
+([the setup](../../common/setup.md#embedding-only-reports-no-explainable-features)). The report
 then answers "Do the conditions differ?" with the
 [whole-table test](conditions.md#the-whole-table-test-other-feature-tables) of each table,
 "Did I image enough?" with the fingerprint of each table and the labelled phenotype, and

@@ -5,7 +5,7 @@ This page explains, without statistics, what the foundation of the report
 committed data. An
 object is one measured thing: here a cell, elsewhere a nucleus, a patch or a
 slice. The detailed numbers, the methods and their limits are in
-[preliminary findings](../preliminary_findings.md), entries 1, 9 and 10. The code is
+[preliminary findings](../../developer/preliminary_findings.md), entries 1, 9 and 10. The code is
 `morphocoverage.sampling_unit`; the analyses on the committed data are
 `data/crick_idr/objects_vs_fields.py` and `data/crick_idr/jcs_effect_fovs.py`.
 
@@ -142,7 +142,7 @@ and changed only that one thing.
   outnumber those acquired, and the report says so; a group of fewer than 5 pictures with
   objects is not assessable, its draws mostly repeating its own few pictures (audit 10,
   owner, 2026-10-06). The minimum of 5 stays; the idr0139 finding of
-  `docs/preliminary_findings.md` entry 9, on wells of 4 fields, was made with the earlier
+  `docs/developer/preliminary_findings.md` entry 9, on wells of 4 fields, was made with the earlier
   minimum of 2 and is labelled so (owner, 2026-10-06).
 - **Some measures shift between runs.** The JCS stability measure varies from
   run to run, so only its direction is reliable: pictures are less stable

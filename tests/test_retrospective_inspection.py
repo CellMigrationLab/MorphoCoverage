@@ -1,4 +1,4 @@
-"""Tests for the inspect-these-fields report (R5 of docs/report/questions.md)."""
+"""Tests for the inspect-these-fields report (R5 of docs/advanced/report/questions.md)."""
 
 from __future__ import annotations
 

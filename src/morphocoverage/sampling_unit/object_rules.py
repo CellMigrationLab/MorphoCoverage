@@ -223,8 +223,8 @@ def object_rule_check(
     lists every acquired FOV; FOVs without observations can be drawn and add
     no objects. A group of fewer than ``min_fields`` fields with objects is not assessable
     (audit 10, owner, 2026-10-06; ``min_fields=2``, the rule before, reproduces
-    ``docs/preliminary_findings.md`` entry 9 on idr0139's wells of 4 fields). Other arguments
-    are those of ``validate_input_tables``.
+    ``docs/developer/preliminary_findings.md`` entry 9 on idr0139's wells of 4 fields). Other
+    arguments are those of ``validate_input_tables``.
     """
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(objects, fovs, repeat_col, control=control)

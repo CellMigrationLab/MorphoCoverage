@@ -26,7 +26,7 @@ Roles (``registry()`` declares the first two for the benchmark;
 held-out data):
 
 - ``idr0028_screenB`` is **development**: every threshold, preset and
-  definition of new in ``docs/preliminary_findings.md`` was chosen while
+  definition of new in ``docs/developer/preliminary_findings.md`` was chosen while
   looking at it. ``idr0028_screenB_plates`` contains its wells.
 - ``idr0139`` is **held out**, its status per choice in AGENTS.md section 9. It
   is shallow (a reservoir of 2 fields judges 1 or 2 stream fields), so it can

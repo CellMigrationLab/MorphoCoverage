@@ -83,7 +83,7 @@ html_report(result, objects, fovs, "results", feature_tables=tables)
 ```
 
 Each table is checked against the observation table at loading
-([its rules](../common/data_format.md#other-feature-tables-embeddings-beside-the-explainable-features):
+([its rules](../../common/data_format.md#other-feature-tables-embeddings-beside-the-explainable-features):
 every observation matched exactly once by the same identity, numeric columns, no column
 without a value, missing values counted, constant columns listed, a name found twice
 prefixed, a name of its own), and `result.setup.feature_tables` names their columns. They are never tested
@@ -101,7 +101,7 @@ audit found 99.6% of the cells of null data called new and a planted new state m
 distance to the nearest cell of another field does not follow a radius set for the
 explainable features. A report with **no explainable feature** at all (an embedding-only
 Setup, `readout=None`, owner 2026-10-06) reads the tables alone: see
-[the Setup](../common/setup.md#embedding-only-reports-no-explainable-features); its unusual
+[the Setup](../../common/setup.md#embedding-only-reports-no-explainable-features); its unusual
 observations are judged on the tables' weighted combined space (one table: its columns),
 and the report says which space.
 

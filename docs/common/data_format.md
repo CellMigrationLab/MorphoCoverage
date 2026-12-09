@@ -384,20 +384,20 @@ before the tags gives the same report.
   enough?" per feature), one Benjamini-Hochberg family over the explainable
   features of every table. With no features declared, every column of the
   explainable tables is a feature; the readout is always declared. See
-  [Feature tables and maps](../report/feature_tables_and_maps.md#explainable-and-non-explainable-tables).
+  [Feature tables and maps](../advanced/report/feature_tables_and_maps.md#explainable-and-non-explainable-tables).
 - A **non-explainable** table, such as the deep-learning embedding of a DINO
   model, is not read one by one (owner, 2026-10-05). Several can be loaded
   side by side, a DINOv2 and a DINOv3 embedding say, to compare the models.
   They are never tested feature by feature: each is tested whole, beside the
   per-feature tests (owner, 2026-10-06,
-  [the whole-table test](../report/conditions.md#the-whole-table-test-other-feature-tables)),
+  [the whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables)),
   and a dataset may have no explainable feature at all
   ([embedding-only reports](setup.md#embedding-only-reports-no-explainable-features)); they join the PCA and UMAP (one map per
   table, and a weighted combined map first), the populations (searched in each
   table, in the explainable features and in the combined space), the copy checks
   (on each table apart) and their own fingerprints, never novelty or unusual
   observations, which read the explainable features only (owner, 2026-10-06;
-  [Feature tables and maps](../report/feature_tables_and_maps.md)).
+  [Feature tables and maps](../advanced/report/feature_tables_and_maps.md)).
 
 Pass them by name to `report`, `html_report`, `scan_design` and `guide`;
 `attach_feature_tables` checks them on their own.
@@ -456,7 +456,7 @@ explainable tables, each is a table of its own there). An explainable
 table follows the features' normalisation (`Setup.normalize`); a
 non-explainable table is never divided by a control: an embedding has no ratio
 scale; it is centred per repeat instead
-([batch normalisation](../report/feature_tables_and_maps.md)).
+([batch normalisation](../advanced/report/feature_tables_and_maps.md)).
 
 ```python
 import numpy as np

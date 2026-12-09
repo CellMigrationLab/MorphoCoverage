@@ -1,4 +1,4 @@
-"""Guards against the bug classes the three audits kept finding (docs/audit/README.md).
+"""Guards against the bug classes the three audits kept finding (docs/developer/audit/README.md).
 
 Each audit found some of the same kinds of error again, in a place the last
 fix had not reached: the live session and the replay resolving a field

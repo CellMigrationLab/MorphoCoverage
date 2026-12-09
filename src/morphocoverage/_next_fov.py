@@ -260,7 +260,7 @@ def _seen_in_few(
         # binomial number of FOVs to see it at least once with probability
         # ``confidence`` at the observed incidence and at the interval's low end.
         # The model was checked against the planted-state control
-        # (docs/preliminary_findings.md, entry 3; tests/test_crick_idr.py).
+        # (docs/developer/preliminary_findings.md, entry 3; tests/test_crick_idr.py).
         low, high = interval(seen, k, novelty.confidence)
         row.update(
             {

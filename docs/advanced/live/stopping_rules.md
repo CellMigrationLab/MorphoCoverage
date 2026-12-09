@@ -38,7 +38,7 @@ declared target has no rule), then one table of the rules and, at a stop, each c
 `setup.objective()`, whose components are the declared targets. Read the quantity, not only the word: with nothing new among `k`
 FOVs the novelty bound is `1 - 0.05 ** (1 / k)` whatever the data, so a stop
 on it after 11 FOVs is a statement about the next field, not about rare
-states (`docs/preliminary_findings.md`, entry 3). A rule's threshold is its
+states (`docs/developer/preliminary_findings.md`, entry 3). A rule's threshold is its
 own; whether its stops were premature is the retrospective calibration
 (`morphocoverage.retrospective.stopping_calibration`).
 
