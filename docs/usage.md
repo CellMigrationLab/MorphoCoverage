@@ -20,8 +20,6 @@ repeat means needs 3 repeats or more.
 
 ## Installation
 
-Upcoming release: v0.3.0 is not tagged yet.
-
 Install the latest release, v0.3.0, into a new virtual environment:
 
 ```bash

@@ -1,0 +1,10 @@
+src/morphocoverage/outcomes.py::RandomObjectRelativeError ~ src/morphocoverage/outcomes.py::RelativeMeanError: 112 tokens repeated (baseline 111)
+src/morphocoverage/outcomes.py::RandomObjectRelativeError.name ~ src/morphocoverage/outcomes.py::RelativeMeanError.name: 56 tokens repeated (baseline 50)
+src/morphocoverage/retrospective/overview.py::DatasetOverview._closing_lines ~ src/morphocoverage/retrospective/overview.py::DatasetOverview.short_lines: 58 tokens repeated (new)
+src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapEstimator.__post_init__ ~ src/morphocoverage/strategies/fov_bootstrap.py::FOVBootstrapStrategy.__post_init__: 67 tokens repeated (baseline 60)
+src/morphocoverage/strategies/stabilization.py::DescriptorSpreadEstimator.__post_init__ ~ src/morphocoverage/strategies/stabilization.py::DescriptorSpreadStrategy.__post_init__: 65 tokens repeated (baseline 58)
+src/morphocoverage/transforms.py::PCA.fit_matrix ~ src/morphocoverage/transforms.py::RobustStandardize.fit_matrix: 58 tokens repeated (baseline 53)
+src/morphocoverage/transforms.py::PCA.fit_matrix ~ src/morphocoverage/transforms.py::Standardize.fit_matrix: 58 tokens repeated (baseline 53)
+src/morphocoverage/transforms.py::RobustStandardize.fit_matrix ~ src/morphocoverage/transforms.py::Standardize.fit_matrix: 68 tokens repeated (baseline 63)
+src/morphocoverage/workflows/_declaration_rare.py::rare_line ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short: 57 tokens repeated (new)
+ADR 0014 gates: 152 findings, 9 problems
