@@ -10,7 +10,7 @@
   an unpaired design (W_REFERENCE_UNPAIRED); ..." and its section says what may be reported:
   the values per repeat, descriptive only (with the HTML page, panel A of the readout's figure
   and `figures/<readout>_repeats.csv`), and that a d between conditions imaged in different
-  repeats (panel B, `figures/<readout>_pairs.csv`, marked †) is not a comparison.
+  repeats (marked † in panel B; status "imaged in different repeats" in `figures/<readout>_pairs.csv`) is not a comparison.
   The check warns "The design pairs nothing (W_REFERENCE_UNPAIRED)" instead of advising to
   leave those repeats out; the advice stays when only some repeats miss their control.
   `NOTHING_COMPARED` keeps its first words. No unpaired test is added; whether the exploratory

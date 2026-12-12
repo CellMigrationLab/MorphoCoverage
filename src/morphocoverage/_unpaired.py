@@ -51,7 +51,8 @@ def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
         f"nothing is tested here. What may be reported: the values per {word}, descriptive "
         f"only (with the HTML page, panel A of the figure of {readout} and its table "
         f"figures/{readout}_repeats.csv). A Cohen's d between conditions imaged in different "
-        f"{word}s (marked †, as in panel B and figures/{readout}_pairs.csv) is not a "
+        f"{word}s (marked † in panel B; status 'imaged in different repeats' in "
+        f"figures/{readout}_pairs.csv) is not a "
         f"comparison: the difference between the {word}s is in it."
     )
 

@@ -294,8 +294,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   biological repeat, so nothing is tested. The section names the design, and says what may be
   reported instead: the values per biological repeat, descriptive only (with the HTML page,
   panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`). A Cohen's d
-  between conditions imaged in different repeats (marked †, in panel B and
-  `figures/<readout>_pairs.csv`) is not a comparison: the difference between the repeats is in
+  between conditions imaged in different repeats (marked † in panel B, with the
+  status "imaged in different repeats" in `figures/<readout>_pairs.csv`) is not a comparison: the difference between the repeats is in
   it. The cells and the fields are never counted as replicates to compare the conditions
   instead. `morphocoverage
   check` warns that the design pairs nothing; question 6 says that the influence of a field on
