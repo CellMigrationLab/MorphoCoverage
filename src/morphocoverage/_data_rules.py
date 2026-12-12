@@ -183,6 +183,19 @@ def _check_group_column(
         )
 
 
+def _unlisted_fix(spelling: str) -> str:
+    """The advice for observations of fields the FOV table does not list (``spelling``: what
+    must be spelt alike, with its verb). An entry may leave a field out of its FOV table on
+    purpose (a failed image), so adding it back is advised only for a field that was sampled:
+    a failed field counted as sampled would be wrong (#710)."""
+    return (
+        "Either add those fields to the FOV table, if they were sampled, or leave their "
+        "observations out, if the field was left out on purpose (for example a failed image; "
+        f"the entry's status table says why). Also check that {spelling} spelt the same way in "
+        "both tables."
+    )
+
+
 def _attach(
     c: Collector,
     objects: pd.DataFrame,
@@ -216,8 +229,7 @@ def _attach(
                 c.error(
                     "Some observations belong to fields that are not in the FOV table.",
                     f"observation table, {_examples(enriched, unknown, key)}.",
-                    f"Add those fields to the FOV table, or check that {fov_col!r} is spelt the "
-                    "same way in both tables.",
+                    _unlisted_fix(f"{fov_col!r} is"),
                 )
         reused = mapping[key].duplicated(keep=False)
         if reused.any():
@@ -384,8 +396,7 @@ def _check_fov_table(
             "Some observations belong to fields that are not in the FOV table.",
             f"observation table, {_examples(objects, observed, key)}."
             + _near_values(objects[observed], fovs, key),
-            "Add those fields to the FOV table, or check that condition, repeat and the field "
-            "identifier are spelt the same way in both tables.",
+            _unlisted_fix("condition, repeat and the field identifier are"),
         )
     seen = set(zip(*(objects[k].tolist() for k in key)))
     empty = pd.Series(

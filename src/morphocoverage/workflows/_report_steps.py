@@ -189,6 +189,8 @@ def comparisons(
         results["distribution"] = distribution_by_feature(*read)
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
+        if results.get("enough_features") is not None:  # question 2 says it is the screen
+            results["enough_features"] = replace(results["enough_features"], screened=screen[3])
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:

@@ -270,3 +270,20 @@ def test_a_control_only_repeat_is_named_as_not_judged_473():
     result = _on_result(objects, fovs)
     assert [e["label"] for e in result.settings["skipped_unpaired"]] == ["ctrl · repeat r4"]
     assert "influence" in result.settings["checked"]
+
+
+@pytest.mark.parametrize("unpaired_repeat", [False, True])
+def test_one_paired_repeat_is_named_never_checked_711(unpaired_repeat):
+    # n = 1: one repeat holds a condition and its control, so the result is that repeat's
+    # change alone; with a drug-only repeat beside it, that repeat is no comparison either.
+    objects, fovs = _noisy({"r1": 5, "r2": 5} if unpaired_repeat else {"r1": 5})
+    if unpaired_repeat:
+        alone = (objects["biological_repeat"] == "r2") & (objects["condition"] == "ctrl")
+        objects = objects[~alone]
+        fovs = fovs[~((fovs["biological_repeat"] == "r2") & (fovs["condition"] == "ctrl"))]
+    result = _on_result(objects, fovs, spread=None)
+    assert "influence" not in result.settings["checked"]
+    assert not _flagged(result)  # the planted field is not judged
+    one = result.settings["skipped_one_repeat"]
+    assert [e["label"] for e in one] == ["ctrl · repeat r1", "drug · repeat r1"]
+    assert len(result.settings["skipped_unpaired"]) == int(unpaired_repeat)

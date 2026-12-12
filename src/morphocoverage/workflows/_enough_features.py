@@ -72,6 +72,9 @@ class FeatureEnough:
     table: pd.DataFrame
     contrasts: dict[str, Any]
     precision: dict[str, dict[str, Any]]
+    # The code under which the conditions were screened over the whole table (decision 68,
+    # or an unpaired design), so the answer says the comparison is the exploratory screen.
+    screened: str | None = None
 
 
 def _order(features: list[str], discovery: Any) -> list[str]:
@@ -367,6 +370,8 @@ def features_status(
     # Compared over the whole table (no repeat column, or repeats that could not be paired).
     whole = any(c.settings.get("repeat_col") is None for c in features.contrasts.values())
     within = "over the whole table" if whole else "within single repeats"
+    if features.screened is not None:  # repeats not paired: decision 68, an unpaired design
+        within += " (the exploratory screen)"
     head = f"to compare with the control, {within}, of " + count(len(rows), "feature")
     text = f"{head}: {'; '.join(parts)}"
     small = rows[rows["too_small"] > 0]

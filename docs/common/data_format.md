@@ -149,6 +149,12 @@ file written with the old name must be written again).
   result: the microscope looked and found nothing. Keep it in the FOV table.
   A failed image (unreadable, failed segmentation) is not an empty field. Mark
   it in its own column, or leave it out and say so.
+- **Every observation belongs to a listed field.** Observations of a field the
+  FOV table does not list are refused. Add the field to the FOV table if it
+  was sampled; if the FOV table left it out on purpose (a failed image, as a
+  feature brick's FOV table does), leave its observations out too, since adding
+  the field back would count a failed field as sampled. The entry's status
+  table says why a field was left out.
 - **Planes are not fields.** When the field identifier is found automatically
   as `image_file` or `fov_id`, and each field holds a single `z`, `c` or `t`
   value (on the observations, or in the FOV table) that varies across fields,
