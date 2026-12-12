@@ -25,11 +25,12 @@
  "truth": {
   "outcome": "runs",
   "results": [
-   "contrast"
-  ],
-  "absent": [
+   "contrast",
    "enough_features"
   ],
+  "headlines": {
+   "conditions": "the paired test across repeats was not run"
+  },
   "untested_across": true,
   "untested_whole": "no repeat holds both",
   "overview": [
