@@ -57,6 +57,16 @@
 
 ### Fixed
 
+- **Question 6 decides "one paired biological repeat" for each condition.** Before, influence
+  was left unassessed only when the whole design had one paired repeat; a condition paired
+  with its control in one repeat, beside conditions paired in three or more, was still judged.
+  Now each condition is decided against its control: one paired repeat means its groups are
+  named as not judged ("one paired biological repeat only for drugB, so there is no result
+  across repeats to sway"), the control's fields are judged against the other conditions
+  only, and the answer names the conditions ("influence not assessed for drugB: one paired
+  biological repeat"; `one_repeat_conditions` in the inspection's settings). Designs where
+  every condition has two paired repeats or more, and designs with one paired repeat in all,
+  are unchanged.
 - **Question 6 no longer calls influence checked with one paired biological repeat.** With one
   repeat holding a condition and its control (n = 1) the result is that repeat's change alone,
   with no test across repeats: its groups are named as not judged (`skipped_one_repeat` in the

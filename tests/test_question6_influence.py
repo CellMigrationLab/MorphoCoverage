@@ -17,8 +17,10 @@ import pytest
 from _helpers_sampling_unit import _three
 from ecm_design import CONTROLS, MASTER, PARENTS, tables
 
+from morphocoverage._unpaired import influence_note
 from morphocoverage.retrospective import Summary, inspect_fovs
 from morphocoverage.retrospective.inspection import stands_out
+from morphocoverage.retrospective.report_status import inspect_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._result_influence import influence_on_result, with_result_influence
@@ -287,3 +289,71 @@ def test_one_paired_repeat_is_named_never_checked_711(unpaired_repeat):
     one = result.settings["skipped_one_repeat"]
     assert [e["label"] for e in one] == ["ctrl · repeat r1", "drug · repeat r1"]
     assert len(result.settings["skipped_unpaired"]) == int(unpaired_repeat)
+
+
+def _with_lone(objects: pd.DataFrame, fovs: pd.DataFrame, repeats=("r1",)) -> tuple:
+    """``drugB`` beside ``ctrl`` and ``drug``: a copy of drug's fields in ``repeats`` only."""
+
+    def lone(frame: pd.DataFrame) -> pd.DataFrame:
+        keep = (frame["condition"] == "drug") & frame["biological_repeat"].isin(repeats)
+        copy = frame[keep].assign(condition="drugB")
+        copy["position_id"] = "B" + copy["position_id"]
+        return pd.concat([frame, copy], ignore_index=True)
+
+    return lone(objects), lone(fovs)
+
+
+def test_a_condition_paired_in_one_repeat_is_not_judged_beside_others_714():
+    # drug is paired with ctrl in 3 repeats, drugB in r1 only (n = 1): drugB is not judged and
+    # named, drug still is, and ctrl of r1 is judged against drug only.
+    objects, fovs = _with_lone(*_noisy({"r1": 5, "r2": 5, "r3": 4}))
+    result = _on_result(objects, fovs)
+    settings = result.settings
+    assert "influence" in settings["checked"]
+    assert [e["label"] for e in settings["skipped_one_repeat"]] == ["drugB · repeat r1"]
+    assert settings["one_repeat_conditions"] == ["drugB"]
+    assert {e["reason"] for e in settings["skipped_one_repeat"]} == {
+        "one paired biological repeat only for drugB, so there is no result across repeats to sway"
+    }
+    assert PLANTED in _flagged(result)  # drug's planted field is still judged
+    assert not any(p.startswith("B") for p in _flagged(result))
+    _, headline = inspect_status(result)
+    assert headline.endswith("; influence not assessed for drugB: one paired biological repeat")
+    text = " ".join(result.summary().split())
+    assert "Influence on the result not judged in drugB · repeat r1" in text
+
+
+def test_a_control_held_only_by_lone_conditions_is_named_too_714():
+    # r4 holds ctrl and drugB only: drugB has one paired repeat, so ctrl of r4 sways nothing.
+    objects, fovs = _noisy({"r1": 5, "r2": 5, "r3": 5, "r4": 5})
+    objects, fovs = _with_lone(objects, fovs, ("r4",))
+    gone = (objects["condition"] == "drug") & (objects["biological_repeat"] == "r4")
+    objects = objects[~gone]
+    fovs = fovs[~((fovs["condition"] == "drug") & (fovs["biological_repeat"] == "r4"))]
+    settings = _on_result(objects, fovs).settings
+    assert "influence" in settings["checked"]
+    assert [e["label"] for e in settings["skipped_one_repeat"]] == [
+        "ctrl · repeat r4",
+        "drugB · repeat r4",
+    ]
+    assert settings["one_repeat_conditions"] == ["drugB"]
+
+
+def test_every_condition_with_two_paired_repeats_names_none_714():
+    objects, fovs = _with_lone(*_noisy({"r1": 5, "r2": 5, "r3": 5}), ("r1", "r2"))
+    settings = _on_result(objects, fovs).settings
+    assert settings["skipped_one_repeat"] == [] and settings["one_repeat_conditions"] == []
+    assert "influence" in settings["checked"]
+
+
+def test_conditions_each_paired_in_a_different_single_repeat_are_named_714():
+    # drug paired in r1 only, drugB in r2 only: two repeats, but each comparison n = 1.
+    objects, fovs = _with_lone(*_noisy({"r1": 5, "r2": 5}), ("r2",))
+    drop_o = (objects["condition"] == "drug") & (objects["biological_repeat"] == "r2")
+    drop_f = (fovs["condition"] == "drug") & (fovs["biological_repeat"] == "r2")
+    settings = _on_result(objects[~drop_o], fovs[~drop_f]).settings
+    assert "influence" not in settings["checked"]
+    assert settings["one_repeat_conditions"] == ["drug", "drugB"]
+    assert influence_note(settings) == (
+        "influence not assessed for drug and drugB: one paired biological repeat"
+    )
