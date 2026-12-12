@@ -275,6 +275,7 @@ src/morphocoverage/
     _field_identity.py     # private: `with_field_identity`, a lean table's condition and repeats attached through the field identifier by the validator's own steps, before the repeats are paired
     _seeds.py              # private: per-group seeds (group_identity, group_seed, group_rng, split_seed) and group_key
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
+    _unpaired.py           # private: the unpaired design's words (no repeat holds a condition and its control; W_REFERENCE_UNPAIRED)
     _within_identity.py    # private: label_id and patch_id as a feature table's within-field identity (#404), an all-empty one read as absent
     _observation_keys.py   # private: each observation's identity as one collision-free text for the feature tables: typed field key, within-field ids as text, filled in every row, patch identity checked
     _identity.py           # private: typed identity of FOVs, blocks, conditions and repeats: (text, type) keys, canonical order and codes, display labels (1 and "1" are two values)
