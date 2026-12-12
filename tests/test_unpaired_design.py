@@ -108,7 +108,10 @@ def test_question_9_names_the_unpaired_design_and_what_may_be_reported(reports):
     section = " ".join(document.sections["conditions"].split())
     assert f"Unpaired design ({UNPAIRED})" in section
     assert "values per biological repeat, descriptive only" in section
-    assert "figures/f1_repeats.csv" in section
+    assert "panel A of the figure of f1 and its table figures/f1_repeats.csv" in section
+    # The d between different patients (panel B, the pairs table) is said to be no comparison.
+    assert "imaged in different biological repeats (marked †" in section
+    assert "is not a comparison" in section
 
 
 @pytest.mark.parametrize("variant", ["paired", "no_group"])
@@ -139,3 +142,19 @@ def test_question_6_still_checks_influence_when_the_repeats_are_paired(reports):
     assert "influence" in inspection.settings["checked"]
     assert inspection.settings["skipped_unpaired"] == []
     assert INFLUENCE_UNPAIRED not in reports["paired"].document.headlines["inspect"]
+
+
+def test_a_negative_value_does_not_make_an_unpaired_influence_checked():
+    # One group skipped for a negative value used to count as compared, so question 6 said
+    # "(influence, count checked)" on a design that pairs nothing.
+    objects, fovs = _tables("unpaired")
+    objects.loc[objects.index[0], "f1"] = -1.0
+    setup = Setup(features=("f1", "f2"), readout="f1", control=CONTROL, observation_unit="image")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, setup)
+    settings = result.results["inspection"].settings
+    assert "influence" not in settings["checked"]
+    assert len(settings["skipped_unpaired"]) == 5 and len(settings["skipped_summaries"]) == 1
+    assert INFLUENCE_UNPAIRED in result.document.headlines["inspect"]
+    assert "influence, count checked" not in result.document.sections["inspect"]

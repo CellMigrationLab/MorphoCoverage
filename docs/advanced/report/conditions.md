@@ -292,9 +292,12 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   when each condition comes from different patients (each patient a biological repeat, its
   cores the fields): MorphoCoverage tests a condition only against the control of the same
   biological repeat, so nothing is tested. The section names the design, and says what may be
-  reported instead: the values per biological repeat, descriptive only (with the HTML page, the
-  readout's repeats figure and its table, `figures/<readout>_repeats.csv`). The cells and the
-  fields are never counted as replicates to compare the conditions instead. `morphocoverage
+  reported instead: the values per biological repeat, descriptive only (with the HTML page,
+  panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`). A Cohen's d
+  between conditions imaged in different repeats (marked †, in panel B and
+  `figures/<readout>_pairs.csv`) is not a comparison: the difference between the repeats is in
+  it. The cells and the fields are never counted as replicates to compare the conditions
+  instead. `morphocoverage
   check` warns that the design pairs nothing; question 6 says that the influence of a field on
   the result was not assessed, since there is no result to sway. In this case the exploratory
   screen over the whole table does not run either.

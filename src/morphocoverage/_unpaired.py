@@ -40,14 +40,19 @@ INFLUENCE_UNPAIRED = (
 def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
     """Question 9's paragraph when nothing is compared: the design named, why nothing is
     tested, and what may be reported (``word``: what a repeat is called, ``readout``: the
-    feature whose per-repeat values the page writes)."""
+    feature whose per-repeat values the page writes). Only what holds no difference
+    between conditions is pointed to: panel A of the readout's figure and its per-repeat
+    table; the Cohen's d of panel B and of the pairs table, between conditions imaged in
+    different repeats, is said to be no comparison."""
     return (
         f"Unpaired design ({UNPAIRED}): no {word} holds both a condition and its control, as "
         "when each condition comes from different patients. A condition is tested only "
         f"against the control of the same {word} (the paired t-test on the repeat means), so "
         f"nothing is tested here. What may be reported: the values per {word}, descriptive "
-        f"only (with the HTML page, the repeats figure of {readout} and its table, "
-        f"figures/{readout}_repeats.csv)."
+        f"only (with the HTML page, panel A of the figure of {readout} and its table "
+        f"figures/{readout}_repeats.csv). A Cohen's d between conditions imaged in different "
+        f"{word}s (marked †, as in panel B and figures/{readout}_pairs.csv) is not a "
+        f"comparison: the difference between the {word}s is in it."
     )
 
 

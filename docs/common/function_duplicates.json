@@ -459,6 +459,10 @@
     "feature_tables = {*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADAT",
     "workflows.scan = {*MORPHOBRICKS_SHARED_COLUMNS, *WITHIN_FOV_METADATA_COLUMNS, TARGET_COLUMN, REPE"
    ],
+   "_MISSING": [
+    "workflows._result_influence = \"has no value on one side of this repeat's comparison, so there is no result to ",
+    "workflows._source = hashlib.sha256(b'missing').digest()"
+   ],
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",

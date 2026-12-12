@@ -243,3 +243,30 @@ def test_a_group_without_a_comparison_in_its_repeat_is_named_never_checked_473()
     assert "influence" not in nothing.settings["checked"]
     assert len(nothing.settings["skipped_unpaired"]) == 7  # r4 holds the drug only
     assert "(influence" not in nothing.summary()
+
+
+def test_a_comparison_without_a_mean_on_one_side_is_named_with_its_own_reason_473():
+    # r1 holds both conditions, but its control has no readout value: the comparison lacks a
+    # mean, which is not "no condition and its control together".
+    objects, fovs = _noisy({"r1": 5, "r2": 5, "r3": 5})
+    objects.loc[(objects["biological_repeat"] == "r1") & (objects["condition"] == "ctrl"), "x"] = (
+        np.nan
+    )
+    result = _on_result(objects, fovs)
+    assert result.settings["skipped_unpaired"] == []
+    missing = result.settings["skipped_summaries"]
+    assert {entry["label"] for entry in missing} == {"ctrl · repeat r1", "drug · repeat r1"}
+    assert {entry["reason"] for entry in missing} == {
+        "has no value on one side of this repeat's comparison, so there is no result to sway"
+    }
+    assert "influence" in result.settings["checked"]  # r2 and r3 are judged
+
+
+def test_a_control_only_repeat_is_named_as_not_judged_473():
+    objects, fovs = _noisy({"r1": 5, "r2": 5, "r3": 5, "r4": 5})
+    drug = (objects["biological_repeat"] == "r4") & (objects["condition"] == "drug")
+    objects = objects[~drug]
+    fovs = fovs[~((fovs["biological_repeat"] == "r4") & (fovs["condition"] == "drug"))]
+    result = _on_result(objects, fovs)
+    assert [e["label"] for e in result.settings["skipped_unpaired"]] == ["ctrl · repeat r4"]
+    assert "influence" in result.settings["checked"]

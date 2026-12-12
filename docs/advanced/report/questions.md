@@ -180,7 +180,8 @@ change against the control and the paired t-test's p with the field and without 
 control field: the condition it moves most), on the values the test compares (raw with
 several controls). A group that no comparison of its repeat holds (a condition without its
 control in that repeat, or a control beside no condition) has no result to sway: it is named
-as not judged, and when no repeat holds a condition and its control (an unpaired design) the
+as not judged (a comparison whose mean is missing on one side is named with that reason), and
+when no repeat holds a condition and its control (an unpaired design) the
 answer says that influence was not assessed, and why, never that it was checked. Without a
 control, it is the field-weighted mean of its group, by the
 same rule.

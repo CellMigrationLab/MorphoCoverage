@@ -29,8 +29,8 @@ from ..sampling_unit.contrast_text import (
 )
 from ..sampling_unit.reading_text import (
     CONFIRMED,
-    NO_CONTROL,
     condition_readings,
+    none_compared,
     readings_headline,
 )
 from ..sampling_unit.reagents_text import reagents_headline
@@ -86,15 +86,6 @@ def _untested_words(statuses: Sequence[str]) -> str:
         for s in statuses
     }
     return words.pop() if len(words) == 1 else "too few units on a side"
-
-
-# The answer when no repeat holds a condition and its own control: the unpaired design named,
-# with what may be reported (``_unpaired``; Spec warning W_REFERENCE_UNPAIRED).
-
-
-def _none_compared(table: Any) -> bool:
-    """Whether every contrast lacks its control in its repeat (``NO_CONTROL``)."""
-    return bool(table["status"].astype(str).str.startswith(NO_CONTROL).all())
 
 
 def _trends(tests: pd.DataFrame) -> str:
@@ -298,7 +289,7 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
     if contrast is None and ranking is None and discovery is None:
         return Status.NOT_ASSESSED, "not assessed"
     status, parts, limited, trend = Status.OK, [], False, False
-    if contrast is not None and len(contrast.table) and _none_compared(contrast.table):
+    if contrast is not None and len(contrast.table) and none_compared(contrast.table):
         # No repeat holds a condition and its control: nothing was compared, no difference
         # sought (audit 10, F12): ➖, never "no consistent difference".
         return Status.NOT_ASSESSED, NOTHING_COMPARED

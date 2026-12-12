@@ -56,12 +56,14 @@ from ..retrospective.inspection import (
     stands_out,
 )
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.reading_text import NO_CONTROL
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
 
 THRESHOLD = 0.10
 _NEGATIVE = "has negative values, so a relative change is undefined"
 _ZERO = "is 0 here, so a relative change is undefined"
+_MISSING = "has no value on one side of this repeat's comparison, so there is no result to sway"
 
 
 def influence_on_result(contrast: Any) -> bool:
@@ -173,12 +175,12 @@ def _found(
     """The influence rows of one analysis group's fields (see the module); a mean of 0 has
     no relative change and goes in ``skipped``, as ``inspect_fovs`` records it, and a group
     too small to judge in ``small``; ``log`` the readout's scale in the test. ``None`` when
-    no comparison of its repeat holds the group (no own control, or no condition beside a
-    control): there is no result for it to sway."""
+    no comparison of its repeat with both means holds the group (``_unjudged`` says why):
+    there is no result for it to sway."""
     condition, repeat = group.get(CONDITION_COLUMN), group.get(REPEAT_COLUMN)
     rows, columns = _sides(group_data, condition, table[table[REPEAT_COLUMN] == repeat], setup)
     if rows.empty:
-        return None  # no comparison in its repeat holds this group: nothing to sway
+        return None  # no comparison with both means holds this group: nothing to sway
     readout = setup.readout
     sums, counts = _sums(group_data, readout)
     unit = group_data.observation_unit or "observation"
@@ -233,6 +235,23 @@ def _found(
     return found
 
 
+def _unjudged(
+    group: dict[str, Any], group_data: ValidatedInput, full: pd.DataFrame, setup: Any
+) -> tuple[str, dict[str, Any]]:
+    """Why a group has no comparison to sway, and where to record it: a comparison of its
+    repeat that holds it but lacks a mean on one side (``skipped_summaries``: the mean is
+    unavailable, #473's own case), else no comparison holds it (``skipped_unpaired``; a row
+    without its control in the repeat, ``NO_CONTROL``, is no comparison)."""
+    condition, repeat = group.get(CONDITION_COLUMN), group.get(REPEAT_COLUMN)
+    compared = ~full["status"].astype(str).str.startswith(NO_CONTROL)
+    in_repeat = full[compared & (full[REPEAT_COLUMN] == repeat)]
+    rows, _ = _sides(group_data, condition, in_repeat, setup)
+    if rows.empty:
+        return "skipped_unpaired", {**_where(group), "reason": UNPAIRED_GROUP}
+    summary = f"mean of {setup.readout}"
+    return "skipped_summaries", {**_where(group), "summary": summary, "reason": _MISSING}
+
+
 def with_result_influence(
     inspection: InspectionResult,
     objects: pd.DataFrame,
@@ -248,17 +267,16 @@ def with_result_influence(
     alone, every group judged."""
     if not influence_on_result(contrast):
         return inspection
-    table = contrast.table
-    table = table[table["mean"].notna() & table["control_mean"].notna()]
+    full = contrast.table
+    table = full[full["mean"].notna() & full["control_mean"].notna()]
     data = validate_input_tables(objects, fovs=fovs, feature_cols=[setup.readout], **setup.common)
     trace = inspection.settings.get("trace", [])
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     small: list[dict[str, Any]] = []
     unpaired: list[dict[str, Any]] = []
-    groups = 0
+    judged = False
     for group, both in iter_analysis_groups(data):
-        groups += 1
         group_data = both.with_tables(feature_cols=(setup.readout,))
         values = group_data.feature_values(setup.readout)
         if np.nanmin(values, initial=0.0) < 0:
@@ -269,12 +287,14 @@ def with_result_influence(
         log = contrast.settings.get("log_scale")
         found = _found(group, group_data, table, setup, threshold, skipped, small, spread, log)
         if found is None:
-            unpaired.append({**_where(group), "reason": UNPAIRED_GROUP})
+            key, entry = _unjudged(group, group_data, full, setup)
+            (unpaired if key == "skipped_unpaired" else skipped).append(entry)
             continue
+        judged = True
         rows += field_rows(group, group_data, found, trace)
     frame = pd.concat([inspection.fovs, pd.DataFrame(rows)], ignore_index=True)
-    # Influence is checked only when some group had a comparison in its repeat (#473).
-    assessed = {"influence"} if len(unpaired) < groups else set()
+    # Influence is checked only when some group was judged against its comparison (#473).
+    assessed = {"influence"} if judged else set()
     checked = list(inspection.settings.get("checked", []))
     order = ("new state", "influence", "count", "neighbours")
     checked = [reason for reason in order if reason in {*checked, *assessed}]
