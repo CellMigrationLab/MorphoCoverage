@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._style import low_to_high, wrap
+from .._unpaired import unpaired_design
 from .._wording import (
     change,
     column_word,
@@ -396,7 +397,11 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         if not unpaired:
             return []
         control = " · ".join(str(v) for v in contrast.settings["control"].values())
-        return [wrap(not_compared(unpaired, control, word), indent, hang=indent + 2)]
+        lines = [not_compared(unpaired, control, word)]
+        if contrast.table["status"].astype(str).str.startswith(NO_CONTROL).all():
+            # Nothing compared at all: the unpaired design named, and what may be reported.
+            lines.append(unpaired_design(contrast.settings.get("feature"), word))
+        return [wrap(line, indent, hang=indent + 2) for line in lines]
     controls = sorted(set(map(str, readings["control_condition"])))
     control = listing(controls, 3)
     if contrast.settings.get("comparisons"):

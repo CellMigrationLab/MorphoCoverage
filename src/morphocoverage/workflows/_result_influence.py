@@ -22,6 +22,10 @@ more than ``INFLUENCE_SPREAD`` robust SDs from its analysis group's median chang
 A relative change needs a positive scale: a readout with negative values (standardised,
 centred), or a mean of 0, is not checked, as ``inspect_fovs`` skips it, and the report says
 so once.
+A group that no comparison of its repeat holds (a condition without its control in the repeat,
+or a control beside no condition; every group of an unpaired design) has no result to sway: it
+is named in ``skipped_unpaired``, never judged, and when no group is compared influence is not
+counted as checked, so question 6 says it was not assessed and why.
 Without biological repeats kept apart there is no test across repeats to sway, and the
 report keeps the field-weighted check (``influence_on_result``).
 """
@@ -37,6 +41,7 @@ import pandas as pd
 
 from .._control import comparison_label
 from .._style import group_label
+from .._unpaired import UNPAIRED_GROUP
 from .._wording import change, p_value, percent
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
@@ -164,14 +169,16 @@ def _found(
     small: list[dict[str, Any]],
     spread: float | None = INFLUENCE_SPREAD,
     log: bool | None = None,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, Any]] | None:
     """The influence rows of one analysis group's fields (see the module); a mean of 0 has
     no relative change and goes in ``skipped``, as ``inspect_fovs`` records it, and a group
-    too small to judge in ``small``; ``log`` the readout's scale in the test."""
+    too small to judge in ``small``; ``log`` the readout's scale in the test. ``None`` when
+    no comparison of its repeat holds the group (no own control, or no condition beside a
+    control): there is no result for it to sway."""
     condition, repeat = group.get(CONDITION_COLUMN), group.get(REPEAT_COLUMN)
     rows, columns = _sides(group_data, condition, table[table[REPEAT_COLUMN] == repeat], setup)
     if rows.empty:
-        return []
+        return None  # no comparison in its repeat holds this group: nothing to sway
     readout = setup.readout
     sums, counts = _sums(group_data, readout)
     unit = group_data.observation_unit or "observation"
@@ -248,7 +255,10 @@ def with_result_influence(
     rows: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     small: list[dict[str, Any]] = []
+    unpaired: list[dict[str, Any]] = []
+    groups = 0
     for group, both in iter_analysis_groups(data):
+        groups += 1
         group_data = both.with_tables(feature_cols=(setup.readout,))
         values = group_data.feature_values(setup.readout)
         if np.nanmin(values, initial=0.0) < 0:
@@ -258,11 +268,16 @@ def with_result_influence(
             continue
         log = contrast.settings.get("log_scale")
         found = _found(group, group_data, table, setup, threshold, skipped, small, spread, log)
+        if found is None:
+            unpaired.append({**_where(group), "reason": UNPAIRED_GROUP})
+            continue
         rows += field_rows(group, group_data, found, trace)
     frame = pd.concat([inspection.fovs, pd.DataFrame(rows)], ignore_index=True)
+    # Influence is checked only when some group had a comparison in its repeat (#473).
+    assessed = {"influence"} if len(unpaired) < groups else set()
     checked = list(inspection.settings.get("checked", []))
     order = ("new state", "influence", "count", "neighbours")
-    checked = [reason for reason in order if reason in {*checked, "influence"}]
+    checked = [reason for reason in order if reason in {*checked, *assessed}]
     settings = {
         **inspection.settings,
         "checked": checked,
@@ -271,6 +286,7 @@ def with_result_influence(
         "influence_spread": None if spread is None else float(spread),
         "skipped_summaries": skipped,
         "skipped_small": small,
+        "skipped_unpaired": unpaired,
     }
     return replace(inspection, fovs=frame, settings=settings)
 

@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, span
+from .._unpaired import NOTHING_COMPARED
 from .._wording import (
     FOLDER_WORDS,
     column_word,
@@ -87,8 +88,8 @@ def _untested_words(statuses: Sequence[str]) -> str:
     return words.pop() if len(words) == 1 else "too few units on a side"
 
 
-# The answer when no repeat holds a condition and its own control.
-NOTHING_COMPARED = "nothing compared: no biological repeat holds both a condition and its control"
+# The answer when no repeat holds a condition and its own control: the unpaired design named,
+# with what may be reported (``_unpaired``; Spec warning W_REFERENCE_UNPAIRED).
 
 
 def _none_compared(table: Any) -> bool:
