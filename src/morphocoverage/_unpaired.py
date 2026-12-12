@@ -14,10 +14,10 @@ conditions is not part of the contract.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ._wording import count
+from ._wording import count, listing
 
 # The Spec's warning code (``described`` reads it from here for the described export).
 UNPAIRED = "W_REFERENCE_UNPAIRED"
@@ -45,10 +45,23 @@ ONE_REPEAT_GROUP = (
 INFLUENCE_ONE_REPEAT = "influence not assessed: one paired biological repeat"
 
 
+def one_repeat_group(conditions: Sequence[Any]) -> str:
+    """Why a group is not judged when the comparisons that hold it (``conditions``) have one
+    paired biological repeat, beside others with more: decided per comparison (#714)."""
+    return (
+        f"one paired biological repeat only for {listing(conditions)}, so there is no result "
+        "across repeats to sway"
+    )
+
+
 def influence_note(settings: Mapping[str, Any]) -> str:
     """Why question 6 did not assess influence on the result, from the inspection's
-    ``settings``: one paired repeat, or none; empty when influence was checked or the
-    groups were never compared."""
+    ``settings``: for the comparisons with one paired repeat, named, when the design has
+    more than one paired repeat (``one_repeat_conditions``); one paired repeat in the whole
+    design, or none; empty when influence was checked or the groups were never compared."""
+    lone = settings.get("one_repeat_conditions")
+    if lone:
+        return f"influence not assessed for {listing(lone)}: one paired biological repeat"
     if "influence" in settings.get("checked", []):
         return ""
     if settings.get("skipped_one_repeat"):
@@ -146,6 +159,7 @@ __all__ = [
     "UNPAIRED_GROUP",
     "UNPAIRED_WHY",
     "influence_note",
+    "one_repeat_group",
     "unpaired_check",
     "unpaired_design",
     "unpaired_plan",

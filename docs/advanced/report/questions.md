@@ -187,7 +187,11 @@ and influence is judged on the field-weighted mean, as without biological repeat
 alone, the paired contrast's answer says that influence was not assessed, and why). With one
 paired biological repeat (n = 1) the result is that repeat's change alone, with no test
 across repeats, so influence is not assessed either: the answer reads "influence not
-assessed: one paired biological repeat", and the groups of that repeat are named. Without a
+assessed: one paired biological repeat", and the groups of that repeat are named. This is
+decided for each condition against its control: a condition paired with its control in one
+biological repeat only is not judged, even when other conditions have three repeats or more,
+and the answer names it ("influence not assessed for drugB: one paired biological repeat");
+the control's fields are still judged against the conditions with more repeats. Without a
 control, it is the field-weighted mean of its group, by the
 same rule.
 

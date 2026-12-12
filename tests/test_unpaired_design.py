@@ -275,3 +275,20 @@ def test_question_6_says_influence_was_not_assessed_with_one_paired_repeat():
     section = " ".join(result.document.sections["inspect"].split())
     assert "influence, count checked" not in section
     assert "only one biological repeat holds both a condition and its control" in section
+
+
+@pytest.mark.parametrize("variant", ["unpaired", "no_group", "paired"])
+def test_question_2_says_the_exploratory_screen_only_on_the_screen_paths(reports, variant):
+    # Both screen paths (an unpaired design with a valid repeat_group, and no repeat_group)
+    # compare over the whole table and say it is the exploratory screen; the paired design
+    # compares within single repeats and never says it.
+    headline = reports[variant].document.headlines["enough"]
+    short = " ".join(reports[variant].summary().split())
+    screen = "over the whole table (the exploratory screen)"
+    if variant == "paired":
+        assert "(the exploratory screen)" not in headline
+        assert "within single repeats" in headline
+        assert "(the exploratory screen)" not in short
+    else:
+        assert screen in headline
+        assert f"Did I image enough? — to compare with the control, {screen}" in short

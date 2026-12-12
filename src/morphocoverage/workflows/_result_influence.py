@@ -28,7 +28,11 @@ is named in ``skipped_unpaired``, never judged, and when no group is compared in
 counted as checked, so question 6 says it was not assessed and why. With one paired biological
 repeat (n = 1) the result is that repeat's change alone, with no test across repeats: its
 groups are named in ``skipped_one_repeat``, never judged, and influence is not assessed either
-(owner, 2026-12-12).
+(owner, 2026-12-12). This is decided per comparison: a condition paired with its control in one
+biological repeat only is not judged, even when other conditions have three repeats or more;
+its groups are named in ``skipped_one_repeat`` and the condition in ``one_repeat_conditions``,
+so question 6 names it. A control group is judged against the comparisons of its repeat that
+have two paired repeats or more, and named only when it is in none.
 Without biological repeats kept apart there is no test across repeats to sway, and the
 report keeps the field-weighted check (``influence_on_result``).
 """
@@ -44,7 +48,7 @@ import pandas as pd
 
 from .._control import comparison_label
 from .._style import group_label
-from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP
+from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP, one_repeat_group
 from .._wording import change, p_value, percent
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
@@ -172,6 +176,22 @@ def _held(
     return not _sides(group_data, group.get(CONDITION_COLUMN), in_repeat, setup)[0].empty
 
 
+def _lone(table: pd.DataFrame) -> list[Any]:
+    """The comparisons (contrast rows' ``condition``) that only one biological repeat holds
+    with both means: n = 1, no result across repeats to sway (owner decision on #711)."""
+    repeats = table.groupby("condition", sort=False)[REPEAT_COLUMN].nunique()
+    return [label for label, n in repeats.items() if n == 1]
+
+
+def _one_repeat(
+    group: dict[str, Any], group_data: ValidatedInput, table: pd.DataFrame, setup: Any
+) -> list[Any]:
+    """The comparisons of a group's repeat with both means that hold it, in table order."""
+    in_repeat = table[table[REPEAT_COLUMN] == group.get(REPEAT_COLUMN)]
+    rows, _ = _sides(group_data, group.get(CONDITION_COLUMN), in_repeat, setup)
+    return list(dict.fromkeys(rows["condition"]))
+
+
 def _found(
     group: dict[str, Any],
     group_data: ValidatedInput,
@@ -287,7 +307,12 @@ def with_result_influence(
     small: list[dict[str, Any]] = []
     unpaired: list[dict[str, Any]] = []
     one_repeat: list[dict[str, Any]] = []
-    single = table[REPEAT_COLUMN].nunique() == 1  # one paired repeat: no result across repeats
+    # One paired repeat in the whole design, or for some comparisons only (#714): those
+    # comparisons have no result across repeats, so the rest are judged without them.
+    single = table[REPEAT_COLUMN].nunique() == 1
+    lone = _lone(table)
+    paired = table[~table["condition"].isin(lone)]
+    named: list[Any] = []
     judged = False
     for group, both in iter_analysis_groups(data):
         group_data = both.with_tables(feature_cols=(setup.readout,))
@@ -297,11 +322,14 @@ def with_result_influence(
                 {**_where(group), "summary": f"mean of {setup.readout}", "reason": _NEGATIVE}
             )
             continue
-        if single and _held(group, group_data, table, setup):
-            one_repeat.append({**_where(group), "reason": ONE_REPEAT_GROUP})
+        held = _one_repeat(group, group_data, table, setup) if lone else []
+        if held and not _held(group, group_data, paired, setup):
+            reason = ONE_REPEAT_GROUP if single else one_repeat_group(held)
+            one_repeat.append({**_where(group), "reason": reason})
+            named += [label for label in held if label not in named]
             continue
         log = contrast.settings.get("log_scale")
-        found = _found(group, group_data, table, setup, threshold, skipped, small, spread, log)
+        found = _found(group, group_data, paired, setup, threshold, skipped, small, spread, log)
         if found is None:
             key, entry = _unjudged(group, group_data, full, setup)
             (unpaired if key == "skipped_unpaired" else skipped).append(entry)
@@ -324,6 +352,8 @@ def with_result_influence(
         "skipped_small": small,
         "skipped_unpaired": unpaired,
         "skipped_one_repeat": one_repeat,
+        # Named in question 6 when other comparisons were judged (#714).
+        "one_repeat_conditions": [] if single else [str(label) for label in named],
     }
     return replace(inspection, fovs=frame, settings=settings)
 
