@@ -117,6 +117,17 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "The design",
+        "Unpaired design",
+        "No biological repeat holds both a condition and its control, as when each condition "
+        "comes from different patients (each patient a biological repeat, its cores the "
+        "fields). A condition is tested only against the control of the same biological "
+        "repeat, so nothing is compared: the answer reads 'nothing compared' and names the "
+        "design (W_REFERENCE_UNPAIRED), and the values per repeat may be reported, descriptive "
+        "only. The cells and fields are never counted as replicates to compare instead.",
+        "Do the conditions differ?, Which fields should I look at?, the data check",
+    ),
+    Term(
+        "The design",
         "Well (technical repeat)",
         "A well, dish or coverslip within a biological repeat (the data's technical_repeat "
         "column); never a biological repeat. With one well per condition in each repeat, no "

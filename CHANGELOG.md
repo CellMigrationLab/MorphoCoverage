@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **An unpaired design is named, not only refused.** When no biological repeat holds both a
+  condition and its control (for example different patients per condition), question 9 at a
+  glance reads "nothing compared: no biological repeat holds both a condition and its control,
+  an unpaired design (W_REFERENCE_UNPAIRED); ..." and its section says what may be reported:
+  the values per repeat, descriptive only (with the HTML page, panel A of the readout's figure
+  and `figures/<readout>_repeats.csv`), and that a d between conditions imaged in different
+  repeats (marked † in panel B; status "imaged in different repeats" in `figures/<readout>_pairs.csv`) is not a comparison.
+  The check warns "The design pairs nothing (W_REFERENCE_UNPAIRED)" instead of advising to
+  leave those repeats out; the advice stays when only some repeats miss their control.
+  `NOTHING_COMPARED` keeps its first words. No unpaired test is added; whether the exploratory
+  screen should run in this case is still open (it runs without `repeat_group`, not with a
+  valid unpaired one).
+
+### Fixed
+
+- **Question 6 no longer calls influence checked when nothing is paired.** A group that no
+  comparison of its repeat holds is named as not judged (`skipped_unpaired` in the inspection's
+  settings); a comparison whose mean is missing on one side is named with its own reason; when
+  no group is judged against its comparison, "influence" is left out of `checked` and the answer
+  reads "influence not assessed: no biological repeat holds both a condition and its control".
+
 ## 0.3.0 - 2026-12-10 (the owner tags it)
 
 One entry for any feature table (ADR 0007 T1-T13), the shared statistics computed once, and the ADR 0014 gates.

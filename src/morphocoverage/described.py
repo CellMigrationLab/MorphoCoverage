@@ -89,6 +89,7 @@ from ._described_shape import (
     checked_version,
     parsed_block,
 )
+from ._unpaired import UNPAIRED
 from ._wording import listing
 from .metadata import (
     CONDITION_COLUMN,
@@ -100,7 +101,6 @@ from .metadata import (
 COVERAGE_FILE = "coverage.json"
 # The FOV-table columns a block is checked against (note section 4.4).
 CHECKED_COLUMNS = (CONDITION_COLUMN, CONDITION_ID_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN)
-UNPAIRED = "W_REFERENCE_UNPAIRED"
 
 
 @dataclass(frozen=True)

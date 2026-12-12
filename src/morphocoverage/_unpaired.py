@@ -1,0 +1,85 @@
+"""The unpaired design: no biological repeat holds both a condition and its control.
+
+MorphoCoverage tests a condition only against the control of the same biological repeat (the
+paired t-test on the repeat means; the repeats paired by ``repeat_group``, MorphoBricks-Spec
+experiment-v1 section 3.4). When no repeat holds both, as when each condition comes from
+different patients, nothing is compared. The Spec names this warning ``W_REFERENCE_UNPAIRED``
+(experiment-v1 sections 5 and 6): the condition and its control are not paired, and the report
+says so (coverage-experiment-block section 4). This module holds those words once, for the
+check, the answer at a glance and question 9: they name the design and what may still be
+reported, the values per repeat, descriptive only. No unpaired test is offered: the cells and
+the fields stay out of the unit of inference, and a test between repeats of different
+conditions is not part of the contract.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ._wording import count
+
+# The Spec's warning code (``described`` reads it from here for the described export).
+UNPAIRED = "W_REFERENCE_UNPAIRED"
+
+# Question 9 at a glance when no repeat holds a condition and its control (➖, never "no
+# consistent difference"; its first words are the chip's, "Nothing compared").
+NOTHING_COMPARED = (
+    "nothing compared: no biological repeat holds both a condition and its control, an "
+    f"unpaired design ({UNPAIRED}); a condition is tested only against the control of its own "
+    "repeat, so the values per repeat are descriptive only"
+)
+
+# Question 6: a group no comparison of its repeat holds has no result for its fields to sway,
+# so its influence is not judged; with no group compared, influence is not assessed at all.
+UNPAIRED_GROUP = "no condition and its control together in this biological repeat"
+INFLUENCE_UNPAIRED = (
+    "influence not assessed: no biological repeat holds both a condition and its control"
+)
+
+
+def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
+    """Question 9's paragraph when nothing is compared: the design named, why nothing is
+    tested, and what may be reported (``word``: what a repeat is called, ``readout``: the
+    feature whose per-repeat values the page writes). Only what holds no difference
+    between conditions is pointed to: panel A of the readout's figure and its per-repeat
+    table; the Cohen's d of panel B and of the pairs table, between conditions imaged in
+    different repeats, is said to be no comparison."""
+    return (
+        f"Unpaired design ({UNPAIRED}): no {word} holds both a condition and its control, as "
+        "when each condition comes from different patients. A condition is tested only "
+        f"against the control of the same {word} (the paired t-test on the repeat means), so "
+        f"nothing is tested here. What may be reported: the values per {word}, descriptive "
+        f"only (with the HTML page, panel A of the figure of {readout} and its table "
+        f"figures/{readout}_repeats.csv). A Cohen's d between conditions imaged in different "
+        f"{word}s (marked † in panel B; status 'imaged in different repeats' in "
+        f"figures/{readout}_pairs.csv) is not a "
+        f"comparison: the difference between the {word}s is in it."
+    )
+
+
+def unpaired_check(lacking: int) -> tuple[str, str]:
+    """The data check's warning when no repeat holds a condition and its control: the issue
+    and its advice (``lacking``: the repeats without a control field)."""
+    have = "has" if lacking == 1 else "have"
+    issue = (
+        f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
+        f"control, and {count(lacking, 'repeat')} {have} no control field."
+    )
+    fix = (
+        "MorphoCoverage tests a condition only against the control of the same biological "
+        "repeat, so with these tables (an unpaired design, for example different patients per "
+        "condition) nothing is compared, and the report says so; the values per repeat are "
+        "reported, descriptive only. If folders of different conditions are in fact one "
+        "biological repeat, give them the same repeat_group."
+    )
+    return issue, fix
+
+
+__all__ = [
+    "INFLUENCE_UNPAIRED",
+    "NOTHING_COMPARED",
+    "UNPAIRED",
+    "UNPAIRED_GROUP",
+    "unpaired_check",
+    "unpaired_design",
+]

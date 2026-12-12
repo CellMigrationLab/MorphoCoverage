@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._style import low_to_high, wrap
+from .._unpaired import unpaired_design
 from .._wording import (
     change,
     column_word,
@@ -386,6 +387,11 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
     )
 
 
+def none_compared(table: Any) -> bool:
+    """Whether every contrast lacks its control in its repeat (``NO_CONTROL``)."""
+    return bool(table["status"].astype(str).str.startswith(NO_CONTROL).all())
+
+
 def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     """The readings under a one-line heading, then the conditions never compared (empty
     without a contrast to read)."""
@@ -396,7 +402,11 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         if not unpaired:
             return []
         control = " · ".join(str(v) for v in contrast.settings["control"].values())
-        return [wrap(not_compared(unpaired, control, word), indent, hang=indent + 2)]
+        lines = [not_compared(unpaired, control, word)]
+        if none_compared(contrast.table):
+            # Nothing compared at all: the unpaired design named, and what may be reported.
+            lines.append(unpaired_design(contrast.settings.get("feature"), word))
+        return [wrap(line, indent, hang=indent + 2) for line in lines]
     controls = sorted(set(map(str, readings["control_condition"])))
     control = listing(controls, 3)
     if contrast.settings.get("comparisons"):
@@ -580,6 +590,7 @@ __all__ = [
     "change_words",
     "condition_readings",
     "limited_words",
+    "none_compared",
     "readings_headline",
     "readings_parts",
     "shared_control_line",

@@ -31,6 +31,7 @@ from ._data_problems import (  # noqa: F401  (re-exported)
     _names,
     _value,
 )
+from ._unpaired import unpaired_check
 from ._wording import count
 from .metadata import (
     EMPTY_MEANS_ABSENT,
@@ -474,11 +475,19 @@ def _check_control_repeats(
         for (_, group), folder in pairing.folders.items()
         if group in lacking and folder[1] is not None
     ]
+    detail = f"repeats without {control_name(control)}: {_names(lacking)}" + (
+        f" (folders, by repeat group: {'; '.join(folders)})." if folders else "."
+    )
+    if not set(fovs.loc[~is_control, REPEAT_COLUMN]) & with_control:
+        # No repeat holds both a condition and its control: the design pairs nothing, and
+        # leaving the repeats out would leave nothing (W_REFERENCE_UNPAIRED).
+        issue, fix = unpaired_check(len(lacking))
+        c.warning(issue, detail, fix)
+        return
     c.warning(
         f"{count(len(lacking), 'repeat')} {'has' if len(lacking) == 1 else 'have'} no "
         f"control field.",
-        f"repeats without {control_name(control)}: {_names(lacking)}"
-        + (f" (folders, by repeat group: {'; '.join(folders)})." if folders else "."),
+        detail,
         "Normalising to the control and comparing conditions work within a repeat; add "
         "the control to those repeats or leave them out.",
     )

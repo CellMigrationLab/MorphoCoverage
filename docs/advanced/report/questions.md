@@ -178,7 +178,12 @@ fields a group, leaving almost any field out moves the mean by 10%, so the 10% a
 and the groups are named once (owner, 2026-10-05). The reason gives the condition's
 change against the control and the paired t-test's p with the field and without it (a
 control field: the condition it moves most), on the values the test compares (raw with
-several controls). Without a control, it is the field-weighted mean of its group, by the
+several controls). A group that no comparison of its repeat holds (a condition without its
+control in that repeat, or a control beside no condition) has no result to sway: it is named
+as not judged (a comparison whose mean is missing on one side is named with that reason), and
+when no repeat holds a condition and its control (an unpaired design) the
+answer says that influence was not assessed, and why, never that it was checked. Without a
+control, it is the field-weighted mean of its group, by the
 same rule.
 
 The new states are exploratory, said once in the section, and judged against the definition
@@ -288,7 +293,10 @@ no `normalize` the groups found on values normalised to each own control (owner,
 
 Question 9, each condition against its control: [Do the conditions
 differ?](conditions.md), with the tests, the contrast table of several controls, and what
-the page shows.
+the page shows. A condition is compared only with the control of the same biological repeat:
+when no repeat holds both (an unpaired design, as when each condition comes from different
+patients), the answer is ➖ "nothing compared", naming the design, and the section says what
+may be reported instead, the values per repeat, descriptive only.
 
 ### Did I image enough?
 

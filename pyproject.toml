@@ -123,6 +123,7 @@ extend-select = ["E501"]
 "morphocoverage._stage_coordinates" = "pure"
 "morphocoverage._statistics_roles" = "pure"
 "morphocoverage._style" = "pure"
+"morphocoverage._unpaired" = "pure"
 "morphocoverage._within_identity" = "pure"
 "morphocoverage._wording" = "pure"
 "morphocoverage.benchmark" = "pure"
