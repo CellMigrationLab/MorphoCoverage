@@ -19,8 +19,14 @@ import pytest
 
 from morphocoverage import check_tables
 from morphocoverage._style import Status
-from morphocoverage._unpaired import INFLUENCE_UNPAIRED, NOTHING_COMPARED, UNPAIRED
-from morphocoverage.workflows import Setup, report
+from morphocoverage._unpaired import (
+    INFLUENCE_ONE_REPEAT,
+    INFLUENCE_UNPAIRED,
+    NOTHING_COMPARED,
+    UNPAIRED,
+)
+from morphocoverage.plots_pairwise import DIFFERENT_REPEATS
+from morphocoverage.workflows import Setup, html_report, plots, report
 
 CONTROL = {"condition": "ctrl"}
 LEAVE_OUT = "add the control to those repeats or leave them out"
@@ -60,6 +66,9 @@ def _check(variant: str) -> str:
         objects, fovs, feature_cols=["f1", "f2"], observation_unit="image", control=CONTROL
     )
     return " ".join(found.summary(detail="full").split())
+
+
+SETUP = Setup(features=("f1", "f2"), readout="f1", control=CONTROL, observation_unit="image")
 
 
 @pytest.fixture(scope="module")
@@ -109,9 +118,12 @@ def test_question_9_names_the_unpaired_design_and_what_may_be_reported(reports):
     assert f"Unpaired design ({UNPAIRED})" in section
     assert "values per biological repeat, descriptive only" in section
     assert "panel A of the figure of f1 and its table figures/f1_repeats.csv" in section
-    # The d between different patients (panel B, the pairs table) is said to be no comparison.
-    assert "imaged in different biological repeats (marked †" in section
+    # The d between different patients is not shown, and the section says so and why.
+    assert "No Cohen's d between conditions imaged in different biological repeats is given" in (
+        section
+    )
     assert "is not a comparison" in section
+    assert "marked †" not in section and "f1_pairs.csv" not in section
 
 
 @pytest.mark.parametrize("variant", ["paired", "no_group"])
@@ -158,3 +170,74 @@ def test_a_negative_value_does_not_make_an_unpaired_influence_checked():
     assert len(settings["skipped_unpaired"]) == 5 and len(settings["skipped_summaries"]) == 1
     assert INFLUENCE_UNPAIRED in result.document.headlines["inspect"]
     assert "influence, count checked" not in result.document.sections["inspect"]
+
+
+def _pairs(objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return plots(objects, fovs, SETUP)["f1"][0].pairwise
+
+
+def test_nothing_paired_leaves_the_cross_repeat_d_out_of_panel_b_and_the_pairs_table(
+    reports, tmp_path
+):
+    # Owner, 2026-12-12: the d between different patients is dropped, not shown with a †.
+    assert _pairs(*_tables("unpaired")).empty
+    paired = _pairs(*_tables("paired"))
+    assert list(paired["status"]) == ["ok"] and int(paired["shared_repeats"].iloc[0]) == 3
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        html_report(reports["unpaired"], *_tables("unpaired"), tmp_path)
+    figures = tmp_path / "figures"
+    assert (figures / "f1_repeats.csv").exists()  # panel A's values stay
+    assert not list(figures.glob("*_pairs.csv"))  # no pair left to write
+    page = (tmp_path / "report.html").read_text()
+    assert 'class="pl-pair"' not in page and "Pairs (CSV)" not in page
+
+
+def test_partly_paired_repeats_keep_the_cross_repeat_d_marked():
+    # ctrl and drugA share patients 1-3; drugB has its own patients: its d against ctrl
+    # stays, described as imaged in different repeats (marked † in panel B).
+    objects, _ = _tables("paired")
+    other = objects[objects["condition"] == "treated"].assign(
+        condition="drugB",
+        biological_repeat=lambda t: "b_" + t["biological_repeat"],
+        repeat_group=lambda t: "b_" + t["repeat_group"],
+        position_id=lambda t: "b_" + t["position_id"],
+    )
+    objects = pd.concat([objects, other], ignore_index=True)
+    pairs = _pairs(objects, objects.drop(columns=["f1", "f2"])).set_index(["first", "second"])
+    apart = pairs.loc[("ctrl", "drugB")]
+    assert apart["status"] == DIFFERENT_REPEATS and np.isfinite(apart["d"])
+    assert pairs.loc[("ctrl", "treated"), "status"] == "ok"
+
+
+def test_question_6_says_influence_was_not_assessed_with_one_paired_repeat():
+    # One biological repeat holds both conditions (n = 1): no result across repeats to sway.
+    rng = np.random.default_rng(1)
+    rows = [
+        {
+            "condition": condition,
+            "biological_repeat": "patient_1",
+            "repeat_group": "patient_1",
+            "position_id": f"{condition}_{field}",
+            "f1": value,
+            "f2": rng.normal(2, 0.5),
+        }
+        for condition, level in (("ctrl", 5.0), ("treated", 6.0))
+        for field in range(5)
+        for value in rng.normal(level, 0.2, 4)
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects.drop(columns=["f1", "f2"]).drop_duplicates("position_id")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, SETUP)
+    settings = result.results["inspection"].settings
+    assert "influence" not in settings["checked"]
+    assert len(settings["skipped_one_repeat"]) == 2 and settings["skipped_unpaired"] == []
+    headline = result.document.headlines["inspect"]
+    assert INFLUENCE_ONE_REPEAT in headline and INFLUENCE_UNPAIRED not in headline
+    section = " ".join(result.document.sections["inspect"].split())
+    assert "influence, count checked" not in section
+    assert "only one biological repeat holds both a condition and its control" in section

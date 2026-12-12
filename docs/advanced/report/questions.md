@@ -182,7 +182,10 @@ several controls). A group that no comparison of its repeat holds (a condition w
 control in that repeat, or a control beside no condition) has no result to sway: it is named
 as not judged (a comparison whose mean is missing on one side is named with that reason), and
 when no repeat holds a condition and its control (an unpaired design) the
-answer says that influence was not assessed, and why, never that it was checked. Without a
+answer says that influence was not assessed, and why, never that it was checked. With one
+paired biological repeat (n = 1) the result is that repeat's change alone, with no test
+across repeats, so influence is not assessed either: the answer reads "influence not
+assessed: one paired biological repeat", and the groups of that repeat are named. Without a
 control, it is the field-weighted mean of its group, by the
 same rule.
 

@@ -120,7 +120,15 @@ MISTAKES = [
         "a field missing from the FOV table",
         lambda o, f: (o, f.drop(index=0)),
         "refused",
-        ("Some observations belong to fields that are not in the FOV table.",),
+        (
+            "Some observations belong to fields that are not in the FOV table.",
+            # A field left out on purpose (a failed image) is not added back as sampled.
+            (
+                "Either add those fields to the FOV table, if they were sampled, or leave their "
+                "observations out, if the field was left out on purpose (for example a failed "
+                "image; the entry's status table says why)."
+            ),
+        ),
     ),
     Mistake(
         "a field listed twice",

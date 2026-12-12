@@ -25,7 +25,10 @@ so once.
 A group that no comparison of its repeat holds (a condition without its control in the repeat,
 or a control beside no condition; every group of an unpaired design) has no result to sway: it
 is named in ``skipped_unpaired``, never judged, and when no group is compared influence is not
-counted as checked, so question 6 says it was not assessed and why.
+counted as checked, so question 6 says it was not assessed and why. With one paired biological
+repeat (n = 1) the result is that repeat's change alone, with no test across repeats: its
+groups are named in ``skipped_one_repeat``, never judged, and influence is not assessed either
+(owner, 2026-12-12).
 Without biological repeats kept apart there is no test across repeats to sway, and the
 report keeps the field-weighted check (``influence_on_result``).
 """
@@ -41,7 +44,7 @@ import pandas as pd
 
 from .._control import comparison_label
 from .._style import group_label
-from .._unpaired import UNPAIRED_GROUP
+from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP
 from .._wording import change, p_value, percent
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
@@ -161,6 +164,14 @@ def _is_control(group_data: ValidatedInput, control: Mapping[str, Any]) -> bool:
     return len(values) == 1 and all(values.iloc[0][c] == v for c, v in control.items())
 
 
+def _held(
+    group: dict[str, Any], group_data: ValidatedInput, table: pd.DataFrame, setup: Any
+) -> bool:
+    """Whether a comparison of the group's repeat with both means holds the group."""
+    in_repeat = table[table[REPEAT_COLUMN] == group.get(REPEAT_COLUMN)]
+    return not _sides(group_data, group.get(CONDITION_COLUMN), in_repeat, setup)[0].empty
+
+
 def _found(
     group: dict[str, Any],
     group_data: ValidatedInput,
@@ -275,6 +286,8 @@ def with_result_influence(
     skipped: list[dict[str, Any]] = []
     small: list[dict[str, Any]] = []
     unpaired: list[dict[str, Any]] = []
+    one_repeat: list[dict[str, Any]] = []
+    single = table[REPEAT_COLUMN].nunique() == 1  # one paired repeat: no result across repeats
     judged = False
     for group, both in iter_analysis_groups(data):
         group_data = both.with_tables(feature_cols=(setup.readout,))
@@ -283,6 +296,9 @@ def with_result_influence(
             skipped.append(
                 {**_where(group), "summary": f"mean of {setup.readout}", "reason": _NEGATIVE}
             )
+            continue
+        if single and _held(group, group_data, table, setup):
+            one_repeat.append({**_where(group), "reason": ONE_REPEAT_GROUP})
             continue
         log = contrast.settings.get("log_scale")
         found = _found(group, group_data, table, setup, threshold, skipped, small, spread, log)
@@ -307,6 +323,7 @@ def with_result_influence(
         "skipped_summaries": skipped,
         "skipped_small": small,
         "skipped_unpaired": unpaired,
+        "skipped_one_repeat": one_repeat,
     }
     return replace(inspection, fovs=frame, settings=settings)
 

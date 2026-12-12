@@ -14,6 +14,7 @@ conditions is not part of the contract.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from ._wording import count
@@ -35,6 +36,24 @@ UNPAIRED_GROUP = "no condition and its control together in this biological repea
 INFLUENCE_UNPAIRED = (
     "influence not assessed: no biological repeat holds both a condition and its control"
 )
+# With one paired biological repeat (n = 1) the result is that repeat's change alone, with no
+# test across repeats, so no field's influence on it is assessed (owner, 2026-12-12).
+ONE_REPEAT_GROUP = (
+    "only one biological repeat holds both a condition and its control, so there is no "
+    "result across repeats to sway"
+)
+INFLUENCE_ONE_REPEAT = "influence not assessed: one paired biological repeat"
+
+
+def influence_note(settings: Mapping[str, Any]) -> str:
+    """Why question 6 did not assess influence on the result, from the inspection's
+    ``settings``: one paired repeat, or none; empty when influence was checked or the
+    groups were never compared."""
+    if "influence" in settings.get("checked", []):
+        return ""
+    if settings.get("skipped_one_repeat"):
+        return INFLUENCE_ONE_REPEAT
+    return INFLUENCE_UNPAIRED if settings.get("skipped_unpaired") else ""
 
 
 def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
@@ -42,18 +61,18 @@ def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
     tested, and what may be reported (``word``: what a repeat is called, ``readout``: the
     feature whose per-repeat values the page writes). Only what holds no difference
     between conditions is pointed to: panel A of the readout's figure and its per-repeat
-    table; the Cohen's d of panel B and of the pairs table, between conditions imaged in
-    different repeats, is said to be no comparison."""
+    table; a Cohen's d between conditions imaged in different repeats is not shown, in the
+    figure or its pairs table (``workflows.figures.paired_only``; owner, 2026-12-12), and the
+    paragraph says why."""
     return (
         f"Unpaired design ({UNPAIRED}): no {word} holds both a condition and its control, as "
         "when each condition comes from different patients. A condition is tested only "
         f"against the control of the same {word} (the paired t-test on the repeat means), so "
         f"nothing is tested here. What may be reported: the values per {word}, descriptive "
         f"only (with the HTML page, panel A of the figure of {readout} and its table "
-        f"figures/{readout}_repeats.csv). A Cohen's d between conditions imaged in different "
-        f"{word}s (marked † in panel B; status 'imaged in different repeats' in "
-        f"figures/{readout}_pairs.csv) is not a "
-        f"comparison: the difference between the {word}s is in it."
+        f"figures/{readout}_repeats.csv). No Cohen's d between conditions imaged in different "
+        f"{word}s is given, in the figure or in its tables: the difference between the "
+        f"{word}s would be in it, so it is not a comparison."
     )
 
 
@@ -76,10 +95,13 @@ def unpaired_check(lacking: int) -> tuple[str, str]:
 
 
 __all__ = [
+    "INFLUENCE_ONE_REPEAT",
     "INFLUENCE_UNPAIRED",
     "NOTHING_COMPARED",
+    "ONE_REPEAT_GROUP",
     "UNPAIRED",
     "UNPAIRED_GROUP",
+    "influence_note",
     "unpaired_check",
     "unpaired_design",
 ]
