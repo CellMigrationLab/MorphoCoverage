@@ -49,6 +49,7 @@ from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
+from ._unpaired_screen import unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -159,14 +160,24 @@ def comparisons(
     the controls apart in intensity. When the repeats could not be paired (``paired``, the
     workflow's inputs), the conditions and each feature's answers read the tables and the
     Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
-    the tables as run."""
+    the tables as run; so do they when the repeats were paired but none holds a condition and
+    its control (``_unpaired_screen``, owner decision of 12 December 2026)."""
     # The tests read the raw values and normalise to each condition's own control
     # themselves, so their raw columns are raw (owner, 2026-10-05); the populations read
     # the figures' values.
     screen = None if paired is None else screen_inputs(paired, objects, fovs, setup)
     read = (objects, fovs, setup) if screen is None else screen[:3]
+    found = conditions(*read, reasons)
+    design = unpaired_design(paired, found) if screen is None else None
+    if design is not None and paired is not None:
+        # Paired, yet no repeat holds a condition and its control: the screen runs too
+        # (owner decision of 12 December 2026, #708 question 5).
+        screen = unpaired_screen(paired, design, read, reasons)
+        if screen is not None:
+            read = screen[:3]
+            found = conditions(*read, reasons)
     compared = read[0]
-    results.update(conditions(*read, reasons))
+    results.update(found)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)

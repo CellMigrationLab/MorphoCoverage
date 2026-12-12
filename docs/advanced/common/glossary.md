@@ -26,7 +26,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?.
 
-**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested only against the control of the same biological repeat, so nothing is compared: the answer reads 'nothing compared' and names the design (W_REFERENCE_UNPAIRED), and the values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to compare instead.
+**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing; the values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
 
 *Where:* Do the conditions differ?, Which fields should I look at?, the data check.
 

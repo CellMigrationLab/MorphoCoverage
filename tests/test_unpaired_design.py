@@ -4,9 +4,10 @@ Two conditions from different patients, each patient a biological repeat with 3 
 fields), a valid ``repeat_group``: MorphoCoverage tests a condition only against the control
 of the same repeat, so nothing is compared. The check says the design pairs nothing (not "leave
 them out"), question 9 names the design with the Spec's code and what may be reported (the
-values per repeat, descriptive only), and question 6 never calls the influence on the result
-checked (there is no result to sway). The same tables paired by patient, and without
-``repeat_group``, keep their answers.
+values per repeat, descriptive only). The exploratory screen runs, as it does without
+``repeat_group`` (owner decision of 12 December 2026): each condition against the control over
+the whole table, labelled exploratory, the paired t-test across repeats not run, with the code.
+The same tables paired by patient, and without ``repeat_group``, keep their answers.
 """
 
 from __future__ import annotations
@@ -18,9 +19,8 @@ import pandas as pd
 import pytest
 
 from morphocoverage import check_tables
-from morphocoverage._style import Status
-from morphocoverage._unpaired import INFLUENCE_UNPAIRED, NOTHING_COMPARED, UNPAIRED
-from morphocoverage.workflows import Setup, report
+from morphocoverage._unpaired import INFLUENCE_UNPAIRED, UNPAIRED, UNPAIRED_WHY
+from morphocoverage.workflows import Setup, html_report, report
 
 CONTROL = {"condition": "ctrl"}
 LEAVE_OUT = "add the control to those repeats or leave them out"
@@ -74,7 +74,12 @@ def test_the_check_says_an_unpaired_design_pairs_nothing_and_why():
     text = _check("unpaired")
     assert f"The design pairs nothing ({UNPAIRED})" in text
     assert "no repeat holds both a condition and its control" in text
-    assert "tests a condition only against the control of the same biological repeat" in text
+    assert "tests a condition across repeats only against the control of the same biological" in (
+        text
+    )
+    assert "only the exploratory screen runs" in text and "The exploratory screen still runs" in (
+        text
+    )
     assert LEAVE_OUT not in text  # wrong advice for this design
 
 
@@ -98,20 +103,50 @@ def test_a_paired_design_gets_no_unpaired_warning():
     assert UNPAIRED not in text and "no control field" not in text
 
 
-def test_question_9_names_the_unpaired_design_and_what_may_be_reported(reports):
-    document = reports["unpaired"].document
-    assert document.statuses["conditions"] is Status.NOT_ASSESSED
+def test_question_9_screens_an_unpaired_design_and_names_it(reports):
+    # Owner decision of 12 December 2026: the exploratory screen runs, labelled exploratory,
+    # as without repeat_group; only the paired t-test, which this design cannot run, is not.
+    result = reports["unpaired"]
+    document = result.document
     headline = document.headlines["conditions"]
-    assert headline == NOTHING_COMPARED
-    assert headline.startswith("nothing compared: no biological repeat holds both")
-    assert UNPAIRED in headline and "descriptive only" in headline
+    assert not headline.startswith("nothing compared")
+    assert "candidates in the exploratory image-level screen" in headline
+    assert f"the paired test across repeats was not run: {UNPAIRED_WHY}" in headline
+    assert "repeat_group" not in headline  # nothing to declare in this design
     section = " ".join(document.sections["conditions"].split())
-    assert f"Unpaired design ({UNPAIRED})" in section
-    assert "values per biological repeat, descriptive only" in section
+    assert f"Exploratory screen only ({UNPAIRED}): " in section
+    assert "every observation is treated as a replicate, which it is not" in section
+    assert "an unpaired design" in section
+    assert "the values per biological repeat may be reported, descriptive only" in section
     assert "panel A of the figure of f1 and its table figures/f1_repeats.csv" in section
-    # The d between different patients (panel B, the pairs table) is said to be no comparison.
-    assert "imaged in different biological repeats (marked †" in section
-    assert "is not a comparison" in section
+    # The screen's results carry the code, as the screen of unpaired tables does.
+    assert result.settings["repeats_unpaired"] == UNPAIRED
+    tests = result.results["discovery"].tests
+    assert set(tests["evidence_note"].dropna()) <= {f"t test not assessed: {UNPAIRED}", ""}
+    assert "exploratory" in set(tests["evidence_level"])
+
+
+def test_the_screen_of_an_unpaired_design_matches_the_screen_without_repeat_group(reports):
+    # The same tables, read the same way: each condition against the control, whole table.
+    unpaired = reports["unpaired"].results["discovery"].tests
+    absent = reports["no_group"].results["discovery"].tests
+    columns = ["feature", "condition", "d"]
+    paired_rows = unpaired[columns].sort_values(["feature", "condition"]).reset_index(drop=True)
+    absent_rows = absent[columns].sort_values(["feature", "condition"]).reset_index(drop=True)
+    assert np.sign(paired_rows["d"]).tolist() == np.sign(absent_rows["d"]).tolist()
+    assert len(paired_rows) == len(absent_rows) == 2
+
+
+def test_the_page_plan_never_asks_to_declare_repeat_groups_for_an_unpaired_design(
+    reports, tmp_path
+):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = html_report(reports["unpaired"], *_tables("unpaired"), tmp_path)
+    text = page.read_text()
+    assert "Declare which folders are one biological repeat" not in text
+    assert f"({UNPAIRED}, an unpaired design)" in text
+    assert "compared with it over the whole table" in text
 
 
 @pytest.mark.parametrize("variant", ["paired", "no_group"])
@@ -124,17 +159,17 @@ def test_question_9_is_unchanged_where_something_is_compared(reports, variant):
         assert "exploratory image-level screen" in document.headlines["conditions"]
 
 
-def test_question_6_says_influence_was_not_assessed_when_nothing_is_paired(reports):
-    inspection = reports["unpaired"].results["inspection"]
-    assert "influence" not in inspection.settings["checked"]
-    assert len(inspection.settings["skipped_unpaired"]) == 6
-    document = reports["unpaired"].document
-    status, headline = document.statuses["inspect"], document.headlines["inspect"]
-    assert status is not Status.OK
-    assert INFLUENCE_UNPAIRED in headline
-    section = " ".join(document.sections["inspect"].split())
-    assert "(influence, count checked)" not in section
-    assert "Influence on the result not judged in treated · repeat treated_patient_3" in section
+def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
+    # The screen compares over the whole table, as without repeat_group: no result across
+    # repeats to sway, so influence is judged on each group's field-weighted mean, never
+    # said to be on a paired result.
+    for variant in ("unpaired", "no_group"):
+        inspection = reports[variant].results["inspection"]
+        assert inspection.settings.get("influence_on") != "result"
+        assert "skipped_unpaired" not in inspection.settings
+    assert INFLUENCE_UNPAIRED not in reports["unpaired"].document.headlines["inspect"]
+    unpaired = reports["unpaired"].document.headlines["inspect"]
+    assert unpaired == reports["no_group"].document.headlines["inspect"]
 
 
 def test_question_6_still_checks_influence_when_the_repeats_are_paired(reports):
@@ -142,19 +177,3 @@ def test_question_6_still_checks_influence_when_the_repeats_are_paired(reports):
     assert "influence" in inspection.settings["checked"]
     assert inspection.settings["skipped_unpaired"] == []
     assert INFLUENCE_UNPAIRED not in reports["paired"].document.headlines["inspect"]
-
-
-def test_a_negative_value_does_not_make_an_unpaired_influence_checked():
-    # One group skipped for a negative value used to count as compared, so question 6 said
-    # "(influence, count checked)" on a design that pairs nothing.
-    objects, fovs = _tables("unpaired")
-    objects.loc[objects.index[0], "f1"] = -1.0
-    setup = Setup(features=("f1", "f2"), readout="f1", control=CONTROL, observation_unit="image")
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
-    settings = result.results["inspection"].settings
-    assert "influence" not in settings["checked"]
-    assert len(settings["skipped_unpaired"]) == 5 and len(settings["skipped_summaries"]) == 1
-    assert INFLUENCE_UNPAIRED in result.document.headlines["inspect"]
-    assert "influence, count checked" not in result.document.sections["inspect"]

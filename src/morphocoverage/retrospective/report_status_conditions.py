@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, span
-from .._unpaired import NOTHING_COMPARED
+from .._unpaired import NOTHING_COMPARED, UNPAIRED, UNPAIRED_WHY
 from .._wording import (
     FOLDER_WORDS,
     column_word,
@@ -179,6 +179,8 @@ def _no_test(discovery: Any, held: int) -> str:
     """Why no feature was tested across repeats: too few, or repeats that could not be
     paired (the exploratory screen of unpaired tables, owner decision 68)."""
     code = unpaired_code(discovery.settings)
+    if code == UNPAIRED:  # an unpaired design: nothing to declare (owner, 2026-12-12)
+        return f"the paired test across repeats was not run: {UNPAIRED_WHY}"
     if code is not None:
         return (
             f"the paired test across repeats was skipped: the repeats could not be paired, {code}"

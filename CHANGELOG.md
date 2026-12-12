@@ -4,6 +4,25 @@
 
 ### Changed
 
+- **An unpaired design gets the exploratory screen.** When the repeats pair by a valid
+  `repeat_group` but no biological repeat holds both a condition and its control (for example
+  different patients per condition), the report now runs the exploratory screen, as it does
+  when the repeats cannot be paired at all (decision 68): each condition against the control
+  over the whole table, labelled exploratory (it treats every observation as a replicate,
+  which it is not, so it describes these data and confirms nothing), with the code
+  `W_REFERENCE_UNPAIRED` where decision 68 gives its pairing code (owner decision of
+  12 December 2026, answer 5 on #708). Before, question 9 read "nothing compared" and
+  screened nothing, so correct metadata gave less than missing metadata. Question 9's headline
+  reads "... (the paired test across repeats was not run: no biological repeat holds both a
+  condition and its control, W_REFERENCE_UNPAIRED)", its section ends "Exploratory screen only
+  (W_REFERENCE_UNPAIRED): ..." with the design named and the values per repeat descriptive
+  only; `feature_discovery.csv` gives `t test not assessed: W_REFERENCE_UNPAIRED`; the report's
+  settings record `repeats_unpaired`; the page's plan says the paired test needs a condition
+  and its control in one repeat (never to declare `repeat_group`). As with decision 68,
+  question 2 compares over the whole table and question 6 judges influence on the
+  field-weighted mean. The check's warning says only the exploratory screen runs. Paired
+  designs and tables without `repeat_group` are unchanged.
+
 - **An unpaired design is named, not only refused.** When no biological repeat holds both a
   condition and its control (for example different patients per condition), question 9 at a
   glance reads "nothing compared: no biological repeat holds both a condition and its control,
@@ -13,9 +32,8 @@
   repeats (marked † in panel B; status "imaged in different repeats" in `figures/<readout>_pairs.csv`) is not a comparison.
   The check warns "The design pairs nothing (W_REFERENCE_UNPAIRED)" instead of advising to
   leave those repeats out; the advice stays when only some repeats miss their control.
-  `NOTHING_COMPARED` keeps its first words. No unpaired test is added; whether the exploratory
-  screen should run in this case is still open (it runs without `repeat_group`, not with a
-  valid unpaired one).
+  `NOTHING_COMPARED` keeps its first words. No unpaired test is added; the exploratory
+  screen now runs in this case (the first entry above).
 
 ### Fixed
 
