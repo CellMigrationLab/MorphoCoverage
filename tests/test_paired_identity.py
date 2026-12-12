@@ -234,7 +234,7 @@ def test_a_repeat_group_without_its_control_is_named_whatever_its_folder():
     # No repeat group holds both: the design pairs nothing (an unpaired design).
     assert warning.title == (
         "The design pairs nothing (W_REFERENCE_UNPAIRED): no repeat holds both a condition "
-        "and its control, and 1 repeat has no control field."
+        "and its control, and 1 repeat has no control field; only the exploratory screen runs."
     )
     assert "leave them out" not in warning.fix
     assert "'G2'" in warning.where and "G2: DrugA/rep1" in warning.where

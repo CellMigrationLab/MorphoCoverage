@@ -31,6 +31,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage._style import Status, width
+from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.retrospective.report_status_conditions import NOTHING_COMPARED
 from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
@@ -254,17 +255,19 @@ def test_the_whole_distribution_alone_runs_when_its_fingerprint_is_not_assessabl
 def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and_its_control(
     tmp_path: Path,
 ) -> None:
-    # e02: the discovery compares nothing, so its ranking is empty; the page was refused a
-    # KeyError on its missing score column. It builds and says what was not compared.
+    # e02: no repeat holds a condition and its control. The page was once refused a KeyError
+    # on an empty ranking; since the owner's decision of 12 December 2026 the exploratory
+    # screen runs over the whole table, and the page says the paired test was not run, why,
+    # and never "No consistent difference" (F12).
     loaded = make_scenarios.load("e02_control_in_other_repeats")
     result = _report(loaded, Setup(**loaded.setup))
-    assert result.discovery.top() == []
     _page(result, loaded, {"table_column": False}, tmp_path)
     page = (tmp_path / "report.html").read_text()
-    assert "Not compared: a (no " in page
-    # Nothing was compared: ➖ with the reason, never "No consistent difference" (F12).
-    assert result.document.headlines["conditions"] == NOTHING_COMPARED
-    assert "Nothing compared" in page and "No consistent difference" not in page
+    headline = result.document.headlines["conditions"]
+    assert headline != NOTHING_COMPARED and UNPAIRED in headline
+    assert "exploratory" in headline
+    assert "No consistent difference" not in page
+    assert "compared with it over the whole table" in page
 
 
 def test_the_committed_scenarios_are_what_the_generator_writes(tmp_path: Path) -> None:

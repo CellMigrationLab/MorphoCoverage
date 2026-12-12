@@ -17,11 +17,14 @@ import pandas as pd
 import pytest
 from _helpers_embedding import MITOTIC, SEVERAL, _cells, _embedding_only, _several
 from _helpers_html import _tables
-from _helpers_workflows import _report, _scenario_report
+from _helpers_workflows import _report, _scenario_report, make_scenarios
 
 from morphocoverage import FixedFOVStrategy
 from morphocoverage._style import Status
+from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, slug
+from morphocoverage.retrospective.report_status_conditions import conditions_status
+from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
 from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._html_figures import COLOURS, file_stem
@@ -351,9 +354,20 @@ def test_the_zip_leaves_out_only_itself(tmp_path):
 
 def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     # F12 note (e02): the chip read "⚠️ No consistent difference" when nothing was compared.
+    # The report now screens such a design (owner decision of 12 December 2026): the
+    # paired test is said not to run, with the code; the paired contrast alone still reads
+    # "Nothing compared".
     result = _scenario_report("e02_control_in_other_repeats")
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
+    assert "the paired test across repeats was not run" in headline and UNPAIRED in headline
+    assert "No consistent difference" not in chip(status, "conditions", headline)
+    loaded = make_scenarios.load("e02_control_in_other_repeats")
+    setup = Setup(**loaded.setup)
+    contrast = condition_contrast(
+        loaded.objects, loaded.fovs, feature=setup.readout, control=setup.control, **setup.common
+    )
+    status, headline = conditions_status(contrast, None)
     assert status is Status.NOT_ASSESSED
     assert headline.startswith("nothing compared: no biological repeat holds both a condition")
     assert "Nothing compared" in chip(status, "conditions", headline)

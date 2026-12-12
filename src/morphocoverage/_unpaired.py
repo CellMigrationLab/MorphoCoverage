@@ -82,16 +82,58 @@ def unpaired_check(lacking: int) -> tuple[str, str]:
     have = "has" if lacking == 1 else "have"
     issue = (
         f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
-        f"control, and {count(lacking, 'repeat')} {have} no control field."
+        f"control, and {count(lacking, 'repeat')} {have} no control field; only the "
+        "exploratory screen runs."
     )
     fix = (
-        "MorphoCoverage tests a condition only against the control of the same biological "
-        "repeat, so with these tables (an unpaired design, for example different patients per "
-        "condition) nothing is compared, and the report says so; the values per repeat are "
-        "reported, descriptive only. If folders of different conditions are in fact one "
-        "biological repeat, give them the same repeat_group."
+        "MorphoCoverage tests a condition across repeats only against the control of the same "
+        "biological repeat, so with these tables (an unpaired design, for example different "
+        "patients per condition) the paired t-test on the repeat means, which assesses whether "
+        "a difference is reproducible across biological repeats, is not run, and the report "
+        f"says so. The exploratory screen still runs ({SCREEN_WORDS}), and the values per "
+        "repeat are reported, descriptive only. If folders of different conditions are in "
+        "fact one biological repeat, give them the same repeat_group."
     )
     return issue, fix
+
+
+# The exploratory screen of an unpaired design (owner decision of 12 December 2026, #708
+# question 5): it runs as it does when the repeats cannot be paired at all (decision 68), each
+# condition against the control over the whole table, labelled exploratory: it describes the
+# data and is no test of the conditions, since the cells are not replicates.
+SCREEN_WORDS = (
+    "each condition against the control over the whole table; exploratory: every observation "
+    "is treated as a replicate, which it is not, so it describes these data and gives more "
+    "false positives than its p says"
+)
+# Question 9's headline, why the paired test was not run (``report_status_conditions``).
+UNPAIRED_WHY = f"no biological repeat holds both a condition and its control, {UNPAIRED}"
+
+
+def unpaired_screen_reason(readout: Any, word: str = "biological repeat") -> str:
+    """Why the conditions of an unpaired design were screened, not tested across repeats: the
+    reason ``_pairing.screen_reason`` gives after its own words on the screen (``readout``:
+    the feature whose per-repeat values the page writes; ``word``: what a repeat is called)."""
+    return (
+        f"no {word} holds both a condition and its control, as when each condition comes "
+        f"from different patients (an unpaired design). A condition is tested across "
+        f"{word}s only against the control of the same {word}, so the paired t-test cannot "
+        f"run on these tables. Beyond the screen, the values per {word} may be reported, "
+        f"descriptive only (with the HTML page, panel A of the figure of {readout} and its "
+        f"table figures/{readout}_repeats.csv)"
+    )
+
+
+def unpaired_plan(unit: str) -> str:
+    """The plan's line on repeats for an unpaired design (``unit``: what an observation is
+    called): no repeat to declare, unlike repeats that could not be paired."""
+    return (
+        f"No biological repeat holds both a condition and its control ({UNPAIRED}, an "
+        "unpaired design), so no difference can be called reproducible across repeats: the "
+        "paired t-test on the repeat means needs a condition and its control in the same "
+        f"biological repeat. The candidates of the {unit}-level screen, in “Do the conditions "
+        "differ?”, are exploratory: they say which features to watch."
+    )
 
 
 __all__ = [
@@ -99,9 +141,13 @@ __all__ = [
     "INFLUENCE_UNPAIRED",
     "NOTHING_COMPARED",
     "ONE_REPEAT_GROUP",
+    "SCREEN_WORDS",
     "UNPAIRED",
     "UNPAIRED_GROUP",
+    "UNPAIRED_WHY",
     "influence_note",
     "unpaired_check",
     "unpaired_design",
+    "unpaired_plan",
+    "unpaired_screen_reason",
 ]

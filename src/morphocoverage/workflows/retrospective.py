@@ -112,6 +112,7 @@ from ._shared import (
 )
 from ._shared import orders as _orders
 from ._source import same_source, source_identity
+from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
 
@@ -220,7 +221,7 @@ def report(
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
         "fovs_from_observations": bool(fovs_from_observations),
-        **single,
+        **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)

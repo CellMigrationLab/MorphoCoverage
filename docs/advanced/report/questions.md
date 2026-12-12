@@ -181,8 +181,10 @@ control field: the condition it moves most), on the values the test compares (ra
 several controls). A group that no comparison of its repeat holds (a condition without its
 control in that repeat, or a control beside no condition) has no result to sway: it is named
 as not judged (a comparison whose mean is missing on one side is named with that reason), and
-when no repeat holds a condition and its control (an unpaired design) the
-answer says that influence was not assessed, and why, never that it was checked. With one
+when no repeat holds a condition and its control (an unpaired design) influence on the result
+is never said to be checked: the report then screens the conditions over the whole table,
+and influence is judged on the field-weighted mean, as without biological repeats (read
+alone, the paired contrast's answer says that influence was not assessed, and why). With one
 paired biological repeat (n = 1) the result is that repeat's change alone, with no test
 across repeats, so influence is not assessed either: the answer reads "influence not
 assessed: one paired biological repeat", and the groups of that repeat are named. Without a
@@ -298,8 +300,13 @@ Question 9, each condition against its control: [Do the conditions
 differ?](conditions.md), with the tests, the contrast table of several controls, and what
 the page shows. A condition is compared only with the control of the same biological repeat:
 when no repeat holds both (an unpaired design, as when each condition comes from different
-patients), the answer is ➖ "nothing compared", naming the design, and the section says what
-may be reported instead, the values per repeat, descriptive only.
+patients), the paired test cannot run, and the exploratory screen runs instead, as when the
+repeats cannot be paired at all: each condition against the control over the whole table,
+labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), and the values
+per repeat descriptive only. The readout's figure gives no d between conditions imaged in
+different repeats (panel B and the pairs table leave them out); the screen's whole-table d is
+in the answer, labelled exploratory. Read alone, without the screen, the paired contrast
+answers ➖ "nothing compared", naming the design.
 
 ### Did I image enough?
 

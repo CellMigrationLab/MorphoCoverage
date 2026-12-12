@@ -86,8 +86,9 @@ def control_elsewhere() -> Scenario:
         design,
         {**READOUT, **CTRL},
         {
-            "results": ["contrast"],
-            "absent": ["enough_features"],
+            # The exploratory screen runs, the paired test does not (owner, 2026-12-12).
+            "results": ["contrast", "enough_features"],
+            "headlines": {"conditions": "the paired test across repeats was not run"},
             "untested_across": True,
             "untested_whole": "no repeat holds both",
             "overview": ["in every repeat of its sub-experiment: ctrl in"],

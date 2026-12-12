@@ -285,24 +285,40 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   already).
 - **Balancing** assumes the observations of a repeat are exchangeable, so any
   subset of them represents it.
-- **Nothing compared.** When no biological repeat holds both a condition and its control, the
-  question reads "➖ nothing compared: no biological repeat holds both a condition and its
-  control, an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never
-  "No consistent difference" (audit 10, owner, 2026-10-06). This is an **unpaired design**, as
-  when each condition comes from different patients (each patient a biological repeat, its
-  cores the fields): MorphoCoverage tests a condition only against the control of the same
-  biological repeat, so nothing is tested. The section names the design, and says what may be
-  reported instead: the values per biological repeat, descriptive only (with the HTML page,
-  panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`). No Cohen's d
-  between conditions imaged in different repeats is given: the difference between the repeats
-  would be in it, so it is not a comparison. The readout's figure leaves those pairs out of
-  panel B and `figures/<readout>_pairs.csv`; when no pair is left (two conditions, for
-  example), the figure is panel A alone and no pairs table is written. When some repeats are paired, such a
-  pair keeps its d, marked †. The cells and the fields are never counted as replicates to compare the conditions
-  instead. `morphocoverage
-  check` warns that the design pairs nothing; question 6 says that the influence of a field on
-  the result was not assessed, since there is no result to sway. In this case the exploratory
-  screen over the whole table does not run either.
+- **An unpaired design: the exploratory screen only.** When no biological repeat holds both
+  a condition and its control, as when each condition comes from different patients (each
+  patient a biological repeat, its cores the fields), the design is an **unpaired design**
+  (`W_REFERENCE_UNPAIRED`). MorphoCoverage tests a condition across repeats only against the
+  control of the same biological repeat, so the paired t-test cannot run. As when the repeats
+  cannot be paired at all (below), the exploratory screen runs: each condition against the
+  control over the whole table, labelled exploratory, since it treats every observation as a
+  replicate, which it is not, so it describes these data and is no test of the conditions
+  (owner decision of 12 December 2026). Question 9 reads "... candidates in the exploratory
+  image-level screen ... (the paired test across repeats was not run: no biological repeat
+  holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with
+  "Exploratory screen only (W_REFERENCE_UNPAIRED): ...", naming the design and what may be
+  reported beyond the screen: the values per biological repeat, descriptive only (with the
+  HTML page, panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`).
+  `feature_discovery.csv` gives `t test not assessed: W_REFERENCE_UNPAIRED` in
+  `evidence_note`, and the page's plan says that the paired test needs a condition and its
+  control in the same biological repeat, never to declare `repeat_group`.
+  - **Two kinds of d.** The readout's figure gives no Cohen's d between conditions imaged in
+    different repeats: panel B and `figures/<readout>_pairs.csv` leave those pairs out, and
+    when no pair is left (two conditions, for example) the figure is panel A alone and no
+    pairs table is written. When some repeats are paired, such a pair keeps its d, marked †.
+    The screen does give a whole-table d for each condition against the control (in question
+    9, `figures/tests_cell_level.csv` and `figures/heatmap_d.csv`), labelled exploratory: the
+    difference between the repeats is in it, so it describes these data and confirms nothing.
+  - The cells and the fields are never counted as replicates to confirm a difference.
+    `morphocoverage check` warns that the design pairs nothing and that only the exploratory
+    screen runs. Question 6 judges a field's influence on its group's field-weighted mean, as
+    without biological repeats, since the screen has no result across repeats to sway.
+  - When the screen does not run (a library call on the paired analyses alone), question 9
+    reads "➖ nothing compared: no biological repeat holds both a condition and its control,
+    an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "No
+    consistent difference" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
+    between conditions imaged in different repeats is given, and question 6 that the
+    influence on the result was not assessed.
 - **Benjamini-Hochberg** correction is applied within each sub-experiment
   (the conditions that share their biological repeats and their control, as
   when a screen runs target by target), each test separately: one part of a
