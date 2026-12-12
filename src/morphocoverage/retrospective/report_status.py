@@ -152,7 +152,7 @@ import pandas as pd
 from .._caveats import has_caution
 from .._integrity_text import rows_only
 from .._style import Status, among, worst
-from .._unpaired import INFLUENCE_UNPAIRED
+from .._unpaired import influence_note
 from .._wording import count, listing, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..sampling_unit.variability import ONE_PER_FIELD
@@ -478,15 +478,16 @@ def inspect_status(inspection: Any) -> Answer:
     if inspection is None:
         return Status.NOT_ASSESSED, "not assessed"
     settings = inspection.settings
-    keys = (*SKIPPED_KEYS, "uninformative_novelty", "skipped_unpaired")
+    keys = (*SKIPPED_KEYS, "uninformative_novelty", "skipped_unpaired", "skipped_one_repeat")
     skipped = sum(len(settings.get(key, [])) for key in keys)
     small = settings.get("skipped_small", [])
-    # No group compared in its repeat: influence not assessed, said with why (#473).
-    unpaired = bool(settings.get("skipped_unpaired")) and "influence" not in settings["checked"]
+    # No group compared in its repeat, or one repeat only: influence not assessed, said
+    # with why (#473, #711).
+    unpaired = influence_note(settings)
     if inspection.fovs.empty and unpaired:
         if not settings["checked"]:
-            return Status.NOT_ASSESSED, f"not assessed: {INFLUENCE_UNPAIRED}"
-        return Status.CAUTION, f"no field stands out; {INFLUENCE_UNPAIRED}"
+            return Status.NOT_ASSESSED, f"not assessed: {unpaired}"
+        return Status.CAUTION, f"no field stands out; {unpaired}"
     if inspection.fovs.empty:
         if settings.get("checked") == []:
             return Status.NOT_ASSESSED, "no reason could be judged in any group"
@@ -503,7 +504,7 @@ def inspect_status(inspection: Any) -> Answer:
     )
     where = count(groups, group_word(inspection))
     found = f"{count(fields, 'field')} to reopen in {where} ({reasons})"
-    return Status.CAUTION, f"{found}; {INFLUENCE_UNPAIRED}" if unpaired else found
+    return Status.CAUTION, f"{found}; {unpaired}" if unpaired else found
 
 
 def order_status(efficiency: Any) -> Answer:

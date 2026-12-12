@@ -14,7 +14,7 @@ from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
-from ..plots_pairwise import add_pairwise, pairwise_contrasts
+from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._pairing import paired_inputs
@@ -177,6 +177,7 @@ def _add_pairwise(
                 scale=setup.scale_of(feature),
                 **setup.common,
             )
+            table = paired_only(table, control, own)
             figure.pairwise = table.reset_index(drop=True)
             figure.pairwise_verdicts = verdicts(ranking, feature, conditions)
             add_pairwise(
@@ -186,6 +187,27 @@ def _add_pairwise(
                 several=own is not None,
                 verdicts=figure.pairwise_verdicts,
             )
+
+
+def paired_only(table: pd.DataFrame, control: Any, own: dict[Any, Any] | None) -> pd.DataFrame:
+    """The pairs ``table`` without its pairs imaged in different repeats when nothing is
+    paired: no condition shares a biological repeat with its control (``own``: each
+    condition's own control, else ``control``), the design question 9 reads "nothing
+    compared". A d between conditions of different repeats holds the difference between the
+    repeats, so it is no comparison and is not shown (owner, 2026-12-12); the figure then
+    has no panels B and C, and no pairs CSV is written, when no pair is left. Unchanged when
+    some condition shares a repeat with its control: there such a pair keeps its d, marked
+    †."""
+    own = own or {}
+    shared = [
+        int(pair.shared_repeats)
+        for pair in table.itertuples()
+        if own.get(pair.first, control) == pair.second
+        or own.get(pair.second, control) == pair.first
+    ]
+    if not shared or any(shared):
+        return table
+    return table[table["status"] != DIFFERENT_REPEATS]
 
 
 def highlighted(ranking: Any, most: int = len(COLOURS) - 1) -> tuple[list[Any], str]:

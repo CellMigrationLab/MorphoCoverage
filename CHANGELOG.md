@@ -4,6 +4,22 @@
 
 ### Changed
 
+- **No cross-repeat d when nothing is paired.** When no condition shares a biological repeat
+  with its control (question 9's "nothing compared"), the readout figure's panel B and
+  `figures/<readout>_pairs.csv` leave out the pairs imaged in different repeats, instead of
+  giving their Cohen's d marked †: that d holds the difference between the repeats, so it is no
+  comparison (owner decision of 12 December 2026). With no pair left (two conditions), the
+  figure is panel A alone (no panels B and C) and no pairs CSV is written; panel A and
+  `<readout>_repeats.csv` stay. Question 9 now says that no such d is given, instead of
+  pointing to panel B and the pairs table. When some repeats are paired, a cross-repeat pair
+  keeps its d, marked †. `plots_pairwise.DIFFERENT_REPEATS` names that status;
+  `workflows.figures.paired_only` drops the pairs.
+- **The advice for observations of fields missing from the FOV table names both cases.**
+  The refusal is unchanged; its fix now reads "Either add those fields to the FOV table, if
+  they were sampled, or leave their observations out, if the field was left out on purpose
+  (for example a failed image; the entry's status table says why)", then the spelling check
+  as before.
+
 - **An unpaired design is named, not only refused.** When no biological repeat holds both a
   condition and its control (for example different patients per condition), question 9 at a
   glance reads "nothing compared: no biological repeat holds both a condition and its control,
@@ -19,6 +35,11 @@
 
 ### Fixed
 
+- **Question 6 no longer calls influence checked with one paired biological repeat.** With one
+  repeat holding a condition and its control (n = 1) the result is that repeat's change alone,
+  with no test across repeats: its groups are named as not judged (`skipped_one_repeat` in the
+  inspection's settings), "influence" is left out of `checked`, and the answer reads "influence
+  not assessed: one paired biological repeat" (owner decision of 12 December 2026).
 - **Question 6 no longer calls influence checked when nothing is paired.** A group that no
   comparison of its repeat holds is named as not judged (`skipped_unpaired` in the inspection's
   settings); a comparison whose mean is missing on one side is named with its own reason; when

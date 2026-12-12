@@ -44,7 +44,10 @@ only, so its key says "adjusted over this figure only", and the legend gives eac
 condition's verdict q beside it, the feature family's ("Verdict q (the feature's family):
 KD 0.074"; `figure.pairwise_verdicts`), since the two can fall either side of 0.05 (audit 10,
 owner, 2026-10-06). A pair imaged in different repeats is marked †, since the
-difference between batches is in it (`plots_pairwise.pairwise_contrasts` gives
+difference between batches is in it; when no condition shares a repeat with its control
+(an unpaired design, question 9's "nothing compared"), such pairs are left out of the
+matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
+panels B and C and no pairs table (`plots_pairwise.pairwise_contrasts` gives
 the table, and each figure carries it as `figure.pairwise`). Every object is a
 jittered point in its condition's colour (the HTML report's colours), shaped by
 technical repeat (`technical_col`, by default
@@ -99,7 +102,7 @@ the pairs of that figure (a split figure tests its own conditions); (C) the pair
 diagonal and its Benjamini-Hochberg q above (with 3 repeats that imaged both; it
 holds its false-positive rate but has little power on three). A pair imaged in
 different repeats is marked †, since the batch is in its difference
-(`plots_pairwise`). With several controls the normalised values divide each condition by
+(`plots_pairwise`), and left out when no condition shares a repeat with its control. With several controls the normalised values divide each condition by
 its own control, so there only two conditions normalised to the same control are compared:
 every other pair is marked ≠, "different references: not compared", with no d and no test,
 and the raw values compare it; the legend reads "the pair of a condition and its own control
@@ -124,7 +127,8 @@ Every figure carries the data it draws as CSV, beside its PNG and PDF (in
 feature figure `<feature>_data.csv` (every observation, raw and normalised, with
 its condition, `biological_repeat`, `technical_repeat` and field), `<feature>_repeats.csv`
 (each biological repeat's median and interval, under `biological_repeat`) and `<feature>_pairs.csv` (every pair of
-conditions); for the maps `embedding_<values>.csv` (the PCA and UMAP coordinates
+conditions, none imaged in different repeats when nothing is paired, and no file when no
+pair is left); for the maps `embedding_<values>.csv` (the PCA and UMAP coordinates
 of every point, with its condition, repeat, field, `observation` (its index in the
 observation table), `label_id` when the table has one, population and standardised
 features) and `pca_loadings_<values>.csv` (with other feature tables

@@ -106,6 +106,8 @@ PAIR_NOTE = (
 # Several controls (owner, 2026-10-05): each condition is normalised to its own control, so
 # in the normalised values only two conditions normalised to the same control are compared.
 APART = "different references: not compared"
+# A pair of conditions with no biological repeat in common: d described (†), no test.
+DIFFERENT_REPEATS = "imaged in different repeats"
 APART_MARK = "≠"
 # Why a pair imaged in shared repeats has no cell-level test: too few observations of a
 # condition for a d, or no spread at all.
@@ -304,7 +306,7 @@ def _pair(
         status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else _untested(a, b)
     else:
         d, p = cohen_d(a["value"].to_numpy(), b["value"].to_numpy()), np.nan
-        status = "imaged in different repeats"
+        status = DIFFERENT_REPEATS
     return {
         "feature": feature,
         "first": first,
@@ -542,6 +544,7 @@ __all__ = [
     "ALPHA",
     "APART",
     "APART_MARK",
+    "DIFFERENT_REPEATS",
     "D_CAP",
     "N_PERMUTATIONS",
     "PAIRED_NOTE",
