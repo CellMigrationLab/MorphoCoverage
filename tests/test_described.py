@@ -11,11 +11,13 @@ target suggestions are used only once the user confirms them (``v27``).
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import json
 import pickle
 import tomllib
 from pathlib import Path
+from types import MappingProxyType
 
 import numpy as np
 import pandas as pd
@@ -34,6 +36,7 @@ from morphocoverage.described import (
     UNCONFIRMED,
     UNPAIRED,
     DescriptionRefused,
+    ExperimentBlock,
     parse_coverage,
     read_coverage,
     read_experiment,
@@ -588,6 +591,39 @@ def test_a_described_setup_pickles_with_its_description_unchanged_and_read_only(
     assert dict(suggestions.suggested) == dict(experiment.target_suggestions.suggested)
     with pytest.raises(TypeError):
         suggestions.suggested["new"] = "T"  # type: ignore[index]
+
+
+@dataclasses.dataclass(frozen=True)
+class _LaterBlock(ExperimentBlock):
+    """A block with a field added later, defaulted (#652: it was reset after pickling)."""
+
+    note: str = "default"
+
+
+def _plain(value):
+    """``value`` with every mapping a plain dict, and whether each level was read only."""
+    if isinstance(value, MappingProxyType):
+        return {k: _plain(v) for k, v in value.items()}
+    assert not isinstance(value, dict), "a mapping of the block is writable"
+    return value
+
+
+def test_every_field_of_the_block_survives_pickling_even_a_later_defaulted_one() -> None:
+    """``_frozen_block`` builds the block from ``dataclasses.fields`` (#652): every field
+    compares equal after the round trip, each mapping still read only, and a field with a
+    default holds the value it was given, not its default."""
+    block = _experiment("v10")[2].block
+    later = _LaterBlock(
+        **{f.name: getattr(block, f.name) for f in dataclasses.fields(block)}, note="given"
+    )
+    names = [f.name for f in dataclasses.fields(_LaterBlock)]
+    assert "note" in names and len(names) == len(dataclasses.fields(ExperimentBlock)) + 1
+    for original in (block, later):
+        again = pickle.loads(pickle.dumps(original))
+        assert type(again) is type(original) and again == original
+        for name in (f.name for f in dataclasses.fields(original)):
+            assert _plain(getattr(again, name)) == _plain(getattr(original, name)), name
+    assert pickle.loads(pickle.dumps(later)).note == "given"
 
 
 def test_a_described_report_in_worker_processes_is_the_serial_report() -> None:

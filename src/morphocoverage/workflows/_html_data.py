@@ -157,9 +157,16 @@ def files_card(files: dict[str, list[Any]], attach: Sequence[str | Path] = ()) -
 def json_island(data: Any) -> str:
     """``data`` as JSON to sit inside a ``<script type="application/json">``: ``<``, ``>``
     and ``&`` written as JSON escapes, so no name (a feature called ``x<!--<script>``) can
-    end or confuse the script element."""
-    text = json.dumps(data, separators=(",", ":"), default=str)
+    end or confuse the script element; an unknown count (``pd.NA``) is ``null``."""
+    text = json.dumps(data, separators=(",", ":"), default=_plain)
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def _plain(value: Any) -> Any:
+    """A value JSON has no type for: ``pd.NA`` (a count not known, such as the fields acquired
+    without observations of a FOV table rebuilt from the observations) as ``null``, never the
+    text ``<NA>``; any other as its text."""
+    return None if value is pd.NA else str(value)
 
 
 def download(path: str, label: str) -> str:

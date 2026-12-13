@@ -23,6 +23,7 @@ from typing import Any
 import pandas as pd
 
 from .._acquisition import ACQUISITION, acquisition_identity
+from .._acquisition_scope import ACQUIRED_FIELDS, OBSERVED_FIELDS, with_scope
 from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
@@ -90,10 +91,6 @@ def _sub_experiments(family: dict[Any, int], compared: dict[Any, list[Any]], con
 # The fields acquired empty, when the FOV table was rebuilt from the observations (T5):
 # ``settings["fovs_from_observations"]``, set by ``with_unknown_empty``.
 UNKNOWN_EMPTY = ", empty fields unknown (the FOV table was rebuilt from the observations)"
-# ``settings["acquisition_scope"]``: what the FOV table counts (review bq B2, L44). Every
-# acquired field (a FOV table given), or the fields with observations only (rebuilt from the
-# observations), so the fields acquired empty are unknown, ``pd.NA``, never 0.
-ACQUIRED_FIELDS, OBSERVED_FIELDS = "acquired fields", "fields with observations"
 # An embedding-only report's observation table (owner, 2026-10-06).
 NO_FEATURES = "No explainable features: the other feature tables alone are read."
 
@@ -111,7 +108,8 @@ class DatasetOverview:
     - ``layout``: one row per condition and repeat with its fields, empty
       fields (a nullable ``Int64`` column, ``<NA>`` when unknown), objects and,
       when the column exists, technical repeats (empty when neither the condition
-      nor the repeat column exists).
+      nor the repeat column exists), then ``fovs_from_observations`` and
+      ``acquisition_scope`` on every row, as in ``settings``, so its CSV says what it counts.
     - ``features``: the feature column names, in order.
     - ``settings``: the observation unit and whether it was declared, the
       condition, repeat and technical-repeat columns, the analysis groups,
@@ -539,6 +537,7 @@ def dataset_overview(
     table = field_counts(data)
     keys = [col for col in (condition_col, repeat_col) if col is not None]
     layout = _layout(table, keys, technical_col, dict(control or {}).get(condition_col))
+    layout = with_scope(layout, False, "empty_fields")  # what its fields are (#688)
     counts = _overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
     settings: dict[str, Any] = {
         ACQUISITION: acquisition_identity(data),
@@ -560,17 +559,17 @@ def dataset_overview(
     }
     warnings = tuple(data_check.warnings) if data_check is not None else ()
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN)
-    return DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
+    found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
+    return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
 
 
 def with_unknown_empty(overview: DatasetOverview) -> DatasetOverview:
     """``overview`` of a FOV table rebuilt from the observations (Spec ADR 0007 T5; review bq
     B2): its fields are those with observations (``acquisition_scope`` ``OBSERVED_FIELDS``),
     so the fields acquired empty are unknown: ``pd.NA`` in ``counts["empty_fields"]`` and in
-    the layout's nullable ``empty_fields``, never 0, and ``fovs_from_observations`` set."""
-    layout = overview.layout.copy()
-    if "empty_fields" in layout.columns:
-        layout["empty_fields"] = pd.array([pd.NA] * len(layout), dtype="Int64")
+    the layout's nullable ``empty_fields``, never 0, and ``fovs_from_observations`` set, in
+    ``settings`` and in the layout's provenance columns (``with_scope``)."""
+    layout = with_scope(overview.layout, True, "empty_fields")
     settings = {
         **overview.settings,
         "fovs_from_observations": True,

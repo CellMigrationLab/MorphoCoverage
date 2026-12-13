@@ -57,6 +57,19 @@
 
 ### Fixed
 
+- **Unknown counts of empty fields stay unknown, and their tables say why.** The overview's
+  fields by condition and repeat (`results["overview"].layout`) and the next-field table
+  (`results["sufficiency"].next_fov`) gain two columns at their end, `fovs_from_observations`
+  and `acquisition_scope` (`acquired fields`, or `fields with observations` when the FOV table
+  was rebuilt from the observations), so their CSV says what a blank count means. Question 2's
+  "not informative" line now takes the fields it was judged at from that scope (every field,
+  when rebuilt) and never reads the unknown count as 0. `dataset_overview` called
+  without a FOV table now gives that count as unknown (`<NA>`), as the report does, instead
+  of 0. The page's data write an unknown count as `null`, never
+  the text `<NA>`. Every other output is unchanged.
+- **A pickled experiment block keeps every field.** `ExperimentBlock` is rebuilt after
+  pickling (a described `Setup` sent to worker processes) from its dataclass fields, so a
+  field added later with a default is no longer reset to it.
 - **A direct analysis pairs a lean table through its own field column.** With a custom
   `fov_col` (or `group_cols`), a direct call that pairs the biological repeats
   (`normalize_to_control`, `normalize_to_own`, `feature_discovery`, `feature_ranking`,

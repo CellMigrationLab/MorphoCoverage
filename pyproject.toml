@@ -76,6 +76,7 @@ extend-select = ["E501"]
 # the command line is the wrapper ("ui"). Generated from the source tree on 6 December 2026.
 "morphocoverage" = "orchestration"
 "morphocoverage._acquisition" = "pure"
+"morphocoverage._acquisition_scope" = "pure"
 "morphocoverage._areas" = "pure"
 "morphocoverage._benchmark_data" = "pure"
 "morphocoverage._binary_scale" = "pure"
