@@ -283,6 +283,7 @@ src/morphocoverage/
     _stage_coordinates.py  # private: the one contract for stage coordinates: two distinct real numeric columns, no booleans, complex, text or coercion, finite (stage_names, stage_matrix, check_xy)
     _rare_label.py         # private: the one contract of a rare-state label column: booleans or 0/1, missing means unknown (check_rare_labels, known_flags)
     _acquisition.py        # private: the identity of the acquisition a result was computed on (digest of the typed FOV universe), checked when results are assembled into one report (issue 277): every result records it, and one that records none, or another acquisition's, is refused (Q-MC-a)
+    _acquisition_scope.py  # private: what a FOV table's fields are (acquired, or with observations when rebuilt); adds fovs_from_observations and acquisition_scope to the tables that count fields without observations, that count unknown (pd.NA, never 0) when rebuilt (#688)
     _checks.py             # private: integer and number checks that accept numpy types
     calibration.py         # shuffle check of the next-FOV new-phenotype prediction
     sufficiency.py         # did we sample enough; would one more FOV show something new
