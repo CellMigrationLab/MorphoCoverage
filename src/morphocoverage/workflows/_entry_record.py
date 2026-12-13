@@ -313,34 +313,65 @@ def regular_file(path: Path) -> os.stat_result:
     return status
 
 
+# On POSIX a file is opened without waiting: a named pipe swapped in for the file between the
+# ``stat`` and the ``open`` is then opened at once, and refused, instead of waiting for a
+# writer. Windows has no such flag (and no named pipe in a folder): it opens as before.
+_NO_WAIT = getattr(os, "O_NONBLOCK", 0)
+
+
+def open_regular(path: Path) -> IO[bytes]:
+    """``path`` opened for reading, the open descriptor checked a regular file (``OSError``
+    otherwise) before a byte is read; everything after reads that descriptor, never the path
+    again. On POSIX it is opened with ``O_NONBLOCK`` (``_NO_WAIT``), so a path replaced by a
+    named pipe after its ``stat`` is refused, never left waiting; the descriptor is made
+    blocking again once it is known to be a regular file."""
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) | _NO_WAIT)
+    try:
+        _regular(os.fstat(descriptor), path)
+        if _NO_WAIT:
+            os.set_blocking(descriptor, True)
+        return os.fdopen(descriptor, "rb")
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
 @contextmanager
 def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     """The bytes of ``path``, read once: their SHA-256 and a handle on those very bytes (in
     memory, or a temporary file past ``SPOOL_BYTES``, removed on exit), so that what is
     parsed is what is hashed (Spec ADR 0007 T9; review bn B1).
 
-    What is guaranteed: the digest is the digest of the bytes parsed, always. What is
-    detected, best effort (review bq B3): a change while the file is read. The file's state
-    (device, inode, size, modification and change times, ``_stamp``) is taken from the path
-    before it is opened, from the open descriptor before and after its bytes are read, and
-    from the path again after; any difference, or a byte count other than its size, is
-    ``ChangedWhileRead``, and so is a file removed while it was read. On POSIX the change time
-    catches a same-length edit whose modification time was restored (not on Windows, where
-    ``st_ctime`` is the creation time), and the inode a file replaced (even when replaced
-    back). On NFS, SMB or an old overlayfs, ``stat`` and ``fstat`` may differ or be cached,
-    so a change can be missed there, or a file seen as changed and read again. A change that
-    leaves every stamp equal (a write within one tick of the file system's clock, on a file
-    system that keeps coarse times) cannot be seen by any stamp: inputs must be complete
-    before they are read. A path that is not a regular
-    file is ``OSError`` before it is opened; one not there when it is opened is
-    ``FileNotFoundError`` (not there, not changed)."""
+    What is guaranteed: the digest is the digest of the bytes parsed, always, and only a
+    regular file is read: the path is checked before it is opened, and the open descriptor
+    (``open_regular``: on POSIX opened without waiting, so a named pipe swapped in meanwhile is
+    refused, not waited on) before a byte is read. A path that is not a regular file is
+    ``OSError``; one not there when it is opened is ``FileNotFoundError`` (not there, not
+    changed).
+
+    What is detected, best effort only (review bq B3): a change while the file is read. The
+    file's state (device, inode, size, modification and change times, ``_stamp``) is taken from
+    the path before it is opened, from the open descriptor before and after its bytes are
+    read, and from the path again after; any difference, or a byte count other than its size,
+    is ``ChangedWhileRead``, and so is a file removed while it was read. On POSIX the change
+    time catches a same-length edit whose modification time was restored (not on Windows,
+    where ``st_ctime`` is the creation time), and the inode a file replaced while it was read,
+    as long as the replacement is still in place when a stamp is taken. Not every transient
+    change is seen: a file replaced and put back between two stamps (the same pathname and
+    descriptor identity when each stamp is taken), or a change that leaves every stamp equal
+    (a write within one tick of a file system that keeps coarse times) cannot be seen by any
+    stamp. On NFS, SMB or an old overlayfs, ``stat`` and ``fstat`` may differ or be cached, so
+    a change can be missed there, or a file seen as changed and read again.
+
+    Each file is one snapshot: there is no atomic snapshot of several files, so the files of
+    one input are each read as they were when it was read. The inputs must be complete and
+    must not change while the entry runs."""
     before = regular_file(path)
     digest = hashlib.sha256()
     size = 0
     with tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES) as spool:
-        with open(path, "rb") as source:
+        with open_regular(path) as source:
             opened = os.fstat(source.fileno())
-            _regular(opened, path)
             for block in iter(lambda: source.read(1 << 20), b""):
                 digest.update(block)
                 spool.write(block)

@@ -65,6 +65,24 @@
 
 ### Fixed
 
+- **A named pipe put in place of an input file after it is checked is refused, not waited
+  on.** On POSIX the entry opens every file it reads (a feature table, its FOV table, a feature
+  output's files) with `O_NONBLOCK` and checks the open descriptor a regular file before a byte
+  is read, then reads that descriptor only; a named pipe swapped in between the check and the
+  open is refused at once (`is not a regular file`, under the input's usual refusal code)
+  instead of waiting for a writer. Windows opens as before.
+- **An unreadable or malformed producer record is no longer read as no record.** A feature
+  output's own `morphobricks_entry.json` is optional and information only: absent, the run
+  record's `source` is `{"feature_output_identity": null}` as before; valid, its identity as
+  before; there but unreadable, not JSON or without an `identity`, `source` also gives
+  `feature_output_record_invalid` with the reason (not refused). Records of absent and valid
+  producer records are unchanged.
+- **What the snapshot detects is stated as best effort.** The `snapshot` docstring and the
+  data-format page now say there is no atomic snapshot of several files, that not every
+  transient change is seen (a file replaced and put back between two checks), and that inputs
+  must be complete and unchanged while the entry runs. The tests that hold on POSIX only (a
+  restored modification time seen by the change time, a file replaced or removed while open)
+  are skipped elsewhere, with the reason.
 - **Unknown counts of empty fields stay unknown, and their tables say why.** The overview's
   fields by condition and repeat (`results["overview"].layout`) and the next-field table
   (`results["sufficiency"].next_fov`) gain two columns at their end, `fovs_from_observations`

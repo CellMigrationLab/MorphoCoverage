@@ -210,18 +210,34 @@ export, the guided session, its notebook and `guide`, and a live folder's object
   `zstandard`): its bytes on disk are hashed, its text within is read.
 
 What a file read by the entry (a feature table, its FOV table, a feature output's files)
-guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed. A change while
-it is read is detected on a best-effort basis, from the file's device, inode, size,
-modification and change times, taken before it is opened, on the open file before and after
-its bytes are read, and after: a file edited (even to the same length, its modification time
-put back), replaced or removed while it is read is refused. A feature output's
-`run_manifest.json`, its own `morphobricks_entry.json` and each set's `coverage.json` must
-still be the bytes read when it was opened once every table is read, or it is refused
-(`coverage_export_malformed`). A change that leaves every one of those stamps equal cannot be
-seen: give the entry files that are complete, not files still being written. The change time
-catches a modification time put back on Linux and macOS only (on Windows it is the creation
-time), and a network or layered file system (NFS, SMB, an old overlayfs) may report the path
-and the open file differently or cache them, so the check is best effort there.
+guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed, and only a
+regular file is read. The path is checked before it is opened and the open file before a byte
+is read; on Linux and macOS the file is opened without waiting, so a named pipe put in its
+place meanwhile is refused at once instead of waiting for a writer.
+
+A change while a file is read is detected on a best-effort basis only, from the file's device,
+inode, size, modification and change times, taken before it is opened, on the open file
+before and after its bytes are read, and after: a file edited (even to the same length, its
+modification time put back), replaced or removed while it is read is refused. A feature
+output's `run_manifest.json`, its own `morphobricks_entry.json` and each set's
+`coverage.json` must still be the bytes read when it was opened once every table is read, or
+it is refused (`coverage_export_malformed`). This is not a guarantee:
+
+- the files are read one after another, not as one atomic snapshot of the whole input;
+- not every transient change is seen: a file replaced and put back between two of those
+  checks, or a change that leaves every one of those stamps equal, cannot be seen;
+- the change time catches a modification time put back on Linux and macOS only (on Windows it
+  is the creation time), and a network or layered file system (NFS, SMB, an old overlayfs) may
+  report the path and the open file differently or cache them.
+
+So give the entry inputs that are complete and that nothing changes while it runs, not files
+still being written.
+
+A feature output's own `morphobricks_entry.json` is optional and is information only: the
+run record's `source` gives its `feature_output_identity`, or `null` when the feature output
+has none. One that is there but cannot be read, is not JSON or has no `identity` is not
+refused: its identity is `null` and `source` also gives `feature_output_record_invalid`, the
+reason, so a missing record and a broken one are told apart.
 
 ## Checking your tables
 
