@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from ._acquisition_scope import OBSERVED_FIELDS
+from ._coded_refusal import CodedRefusal
 from ._wording import percent
 from .evaluator import iter_analysis_groups
 from .schema import ValidatedInput, fov_positions
@@ -68,14 +69,42 @@ def known_count(value: Any) -> int | None:
     return None if value is None or pd.isna(value) else int(value)
 
 
+# Why the fields judged of a ``next_fov`` row cannot be said (``FieldsJudgedRefused.code``).
+SCOPE_MISSING = "fields_judged_scope_missing"
+EMPTY_UNKNOWN = "fields_judged_empty_count_unknown"
+FIELDS_JUDGED_CODES = (SCOPE_MISSING, EMPTY_UNKNOWN)
+
+
+class FieldsJudgedRefused(CodedRefusal):
+    """The fields a ``next_fov`` row was judged at cannot be told; ``code`` names the reason
+    (one of ``FIELDS_JUDGED_CODES``) and the message says what to fix."""
+
+
 def fields_judged(row: Any) -> int:
     """The fields with observations a ``next_fov`` row was judged at. Its ``acquisition_scope``
     says what ``fovs_imaged`` counts: only the fields with observations (``OBSERVED_FIELDS``,
     a FOV table rebuilt from the observations), so all of them; or every acquired field, so
-    those without observations, a known count there, are taken off."""
+    those without observations, a known count there, are taken off. Refused
+    (``FieldsJudgedRefused``) when the row has no ``acquisition_scope``, or on acquired fields
+    when the empty count is unknown: it is never read as 0."""
+    if "acquisition_scope" not in row.index:
+        raise FieldsJudgedRefused(
+            SCOPE_MISSING,
+            "the next-field row has no acquisition_scope, so what fovs_imaged counts is not "
+            "known and the fields judged are not guessed; build the table with the report "
+            "(sufficiency with a FOV table, or from the observations), which records it",
+        )
     if row["acquisition_scope"] == OBSERVED_FIELDS:
         return int(row["fovs_imaged"])
-    return int(row["fovs_imaged"]) - int(row["fovs_without_observations"])
+    empty = known_count(row.get("fovs_without_observations"))
+    if empty is None:
+        raise FieldsJudgedRefused(
+            EMPTY_UNKNOWN,
+            "the next-field row is on acquired fields but its fovs_without_observations is "
+            "absent or unknown (<NA>), so the fields with observations are not known and 0 is "
+            "not assumed; give the FOV table of every acquired field",
+        )
+    return int(row["fovs_imaged"]) - empty
 
 
 def uninformative_sentence(silent: pd.DataFrame, groups: int) -> str | None:
@@ -107,6 +136,11 @@ def _among(k: int, n: int) -> str:
 
 
 __all__ = [
+    "EMPTY_UNKNOWN",
+    "FIELDS_JUDGED_CODES",
+    "SCOPE_MISSING",
+    "FieldsJudgedRefused",
+    "fields_judged",
     "is_uninformative",
     "mark_uninformative",
     "split_uninformative",

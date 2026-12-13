@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ._checks import is_integer
+from ._coded_refusal import CodedRefusal
 
 # Why a coverage.json or its experiment block is refused, by code (``DescriptionRefused.code``).
 COVERAGE_VERSION_UNKNOWN = "coverage_version_unknown"
@@ -64,13 +65,9 @@ SUGGESTION_KEYS = ("target", "treatment_key")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
-class DescriptionRefused(ValueError):
+class DescriptionRefused(CodedRefusal):
     """The experiment description of an export cannot be read or does not fit the tables;
     ``code`` names the reason and the message says what to fix."""
-
-    def __init__(self, code: str, message: str) -> None:
-        self.code = code
-        super().__init__(message)
 
 
 def _malformed(where: str, what: str, source: str) -> DescriptionRefused:

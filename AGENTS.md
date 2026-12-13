@@ -265,6 +265,7 @@ src/morphocoverage/
     _caveats.py            # private: the two kinds of caveat (cautions about these data, standing assumptions) and how a section states them
     _repeat_alias.py       # private: `refuse_repeat_alias`, the refusal of the former column name `repeat`, naming `biological_repeat`
     _single_levels.py      # private: a missing `condition` or `biological_repeat` column read as one level, `single` (decision 82): the check asks, `report` and `html_report` read it
+    _coded_refusal.py      # private: `CodedRefusal`, the base of the refusals with a `code` (`PairingRefused`, `DescriptionRefused`, `FieldsJudgedRefused`)
     _condition_ids.py      # private: conditions named by their `condition_id` (`checked_condition_ids`), a folder label refused with its ID, a name matching no condition refused (#628); `PairingRefused`
     settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration] (off by default); every section is the entry's
     _brick_settings.py     # private, vendored byte for byte from MorphoBricks-Spec tools/brick_settings.py (ADR 0011), pinned by `_brick_settings.PIN`; never edited
@@ -289,7 +290,7 @@ src/morphocoverage/
     sufficiency.py         # did we sample enough; would one more FOV show something new
     _next_fov.py           # private: its question 2 per group: the chance of something new, the observations counted as new, the answers
     sufficiency_text.py    # the sentences of the sufficiency report (its answer columns)
-    sufficiency_null.py    # question 2's guard: no chance of a new state where the definition of new is not informative at the group's size (audit A2)
+    sufficiency_null.py    # question 2's guard: no chance of a new state where the definition of new is not informative at the group's size (audit A2); `fields_judged` refuses a row without `acquisition_scope` or with an unknown empty count on acquired fields (`FieldsJudgedRefused`, `fields_judged_scope_missing`, `fields_judged_empty_count_unknown`)
     sufficiency_short.py   # its short summary: the rules in one table across groups, each caveat once
     sufficiency_full.py    # its full summary: every number, group by group, each caveat once
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops

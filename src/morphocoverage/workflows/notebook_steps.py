@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .._acquisition_scope import with_scope
 from ..retrospective.overview import field_counts
 from ..schema import ValidatedInput
 from ._guided_tables import TEXT_IDENTITY, read_table
@@ -125,7 +126,8 @@ def positive_control(
 def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     """Return the fields, empty fields, objects and objects per field of each analysis group
     (one row ``"all fields"`` without groups), fields without objects counted; on a FOV table
-    rebuilt from the observations the empty fields are unknown, ``<NA>``, never 0.
+    rebuilt from the observations the empty fields are unknown, ``<NA>``, never 0. The last
+    columns, ``fovs_from_observations`` and ``acquisition_scope``, say which FOV table it is.
 
     Each field's objects are counted once, as the report's overview counts them
     (``retrospective.overview.field_counts``), so ``objects`` is a whole number. A missing group
@@ -140,9 +142,8 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
         objects_per_field=("objects", "mean"),
     )
     table["empty_fields"] = table["empty_fields"].astype(int)
-    if validated.fovs_from_observations:  # review bq B2: unknown, not none
-        table["empty_fields"] = pd.array([pd.NA] * len(table), dtype="Int64")
-    return table
+    # review bq B2: unknown, not none; the provenance beside it, as the report's tables say it
+    return with_scope(table, validated.fovs_from_observations, "empty_fields")
 
 
 def save_results(folder: Path, report: Report, plan: Plan, bench: Benchmark) -> list[Path]:
