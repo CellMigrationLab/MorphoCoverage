@@ -6,6 +6,10 @@ Guaranteed: the digest is the digest of the bytes parsed. Detected, best effort:
 while a file is read, by the file's stamps (device, inode, size, modification and change
 times) from the path before, the open descriptor before and after reading, and the path after.
 
+Some expectations hold on POSIX only and are skipped elsewhere (``POSIX_ONLY``): a restored
+modification time is seen by the change time, which on Windows is the creation time, and a file
+can be replaced or removed while it is open; on Windows an open file can be neither.
+
 Regressions: before, the stamp had no change time and no state was taken on the descriptor
 after reading, so a same-length edit whose modification time was restored went unseen; the
 manifest and the producer's record were read with ``read_text`` (no snapshot) and never
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -27,6 +32,11 @@ from morphocoverage.workflows import _entry_export, _entry_record, entry
 from morphocoverage.workflows._entry_record import ChangedWhileRead, snapshot
 
 DATA = b"condition,x\nctrl,1.0\nctrl,2.0\n" * 50
+POSIX_ONLY = pytest.mark.skipif(
+    os.name != "posix",
+    reason="POSIX only: on Windows st_ctime is the creation time (a restored modification time "
+    "is not seen), and a file open for reading can be neither replaced nor removed",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -43,7 +53,7 @@ def _settled(path: Path, data: bytes = DATA) -> Path:
 
 def _during_read(monkeypatch, target: Path, change) -> None:
     """``change()`` runs once ``snapshot`` has opened ``target`` and read its first block."""
-    real = open
+    real = _entry_record.open_regular
 
     class Reading:
         def __init__(self, handle):
@@ -69,7 +79,7 @@ def _during_read(monkeypatch, target: Path, change) -> None:
         handle = real(path, *args, **kwargs)
         return Reading(handle) if Path(path) == target else handle
 
-    monkeypatch.setattr(_entry_record, "open", opening, raising=False)
+    monkeypatch.setattr(_entry_record, "open_regular", opening)
 
 
 def _read(path: Path) -> str:
@@ -86,7 +96,7 @@ def _same_length_edit(path: Path, restore_mtime: bool) -> None:
         os.utime(path, ns=(status.st_atime_ns, status.st_mtime_ns))
 
 
-@pytest.mark.parametrize("restore_mtime", [False, True])
+@pytest.mark.parametrize("restore_mtime", [False, pytest.param(True, marks=POSIX_ONLY)])
 def test_a_same_length_edit_while_read_is_seen(tmp_path, monkeypatch, restore_mtime) -> None:
     path = _settled(tmp_path / "t.csv")
     before = os.stat(path)
@@ -100,6 +110,7 @@ def test_a_same_length_edit_while_read_is_seen(tmp_path, monkeypatch, restore_mt
         assert after.st_ctime_ns != before.st_ctime_ns
 
 
+@POSIX_ONLY
 def test_a_file_replaced_and_replaced_back_while_read_is_seen(tmp_path, monkeypatch) -> None:
     path = _settled(tmp_path / "t.csv")
 
@@ -116,23 +127,24 @@ def test_a_file_replaced_and_replaced_back_while_read_is_seen(tmp_path, monkeypa
         _read(path)
 
 
-def test_a_file_removed_while_read_is_changed_and_one_removed_before_is_not_there(
-    tmp_path, monkeypatch
-) -> None:
+@POSIX_ONLY
+def test_a_file_removed_while_read_is_changed(tmp_path, monkeypatch) -> None:
     path = _settled(tmp_path / "t.csv")
     _during_read(monkeypatch, path, path.unlink)
     with pytest.raises(ChangedWhileRead, match="removed while it was read"):
         _read(path)
-    monkeypatch.undo()
-    _settled(path)
-    real = open
+
+
+def test_a_file_removed_before_it_is_opened_is_not_there(tmp_path, monkeypatch) -> None:
+    path = _settled(tmp_path / "t.csv")
+    real = _entry_record.open_regular
 
     def removed_first(name, *args, **kwargs):  # between the stat and the open
         if Path(name) == path:
             path.unlink()
         return real(name, *args, **kwargs)
 
-    monkeypatch.setattr(_entry_record, "open", removed_first, raising=False)
+    monkeypatch.setattr(_entry_record, "open_regular", removed_first)
     with pytest.raises(FileNotFoundError) as caught:
         _read(path)
     assert not isinstance(caught.value, ChangedWhileRead)
@@ -146,6 +158,44 @@ def test_not_a_regular_file_is_refused_before_it_is_opened(tmp_path) -> None:
         _read(pipe)
     with pytest.raises(OSError, match="not a regular file"):
         _read(tmp_path)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes are POSIX")
+def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
+    tmp_path, monkeypatch
+) -> None:
+    """Guards against the stat/open race: the path is a regular file when it is checked, then
+    a named pipe when it is opened. Opened without ``O_NONBLOCK`` it would wait for a writer
+    forever; it is opened at once and its descriptor refused before a byte is read."""
+    path = _settled(tmp_path / "t.csv")
+    checked = _entry_record.regular_file
+
+    def checked_then_swapped(name):
+        status = checked(name)
+        path.unlink()
+        os.mkfifo(path)
+        return status
+
+    monkeypatch.setattr(_entry_record, "regular_file", checked_then_swapped)
+    caught: list[OSError] = []
+
+    def read() -> None:
+        try:
+            _read(path)
+        except OSError as error:  # handed to the test thread
+            caught.append(error)
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    reader.join(timeout=10)
+    if reader.is_alive():  # it waits for a writer: release it, then fail
+        with open(path, "wb"):
+            pass
+        reader.join(timeout=10)
+        pytest.fail("snapshot waited on a named pipe swapped in after the stat")
+    assert len(caught) == 1 and isinstance(caught[0], OSError)
+    assert "is not a regular file" in str(caught[0])
+    assert not isinstance(caught[0], ChangedWhileRead)
 
 
 def test_an_unchanged_file_reads_with_its_digest(tmp_path) -> None:
@@ -220,3 +270,36 @@ def test_coverage_json_is_read_once_and_a_change_after_the_settings_is_refused(
         entry.prepare(opened, values)
     assert caught.value.code == described.EXPORT_MALFORMED
     assert "coverage.json changed while the feature output was read" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        (None, {"feature_output_identity": None}),
+        ('{"identity": "abc"}', {"feature_output_identity": "abc"}),
+        ("{not json", "it is not valid JSON"),
+        ('{"identity": 7}', "it has no identity"),
+        ('["identity"]', "it has no identity"),
+        ("folder", "it cannot be read"),
+    ],
+    ids=["absent", "valid", "malformed", "identity not text", "not an object", "unreadable"],
+)
+def test_the_producer_record_is_absent_valid_or_invalid_with_its_reason(
+    tmp_path, written, expected
+) -> None:
+    """Guards against an unreadable or malformed producer record folded into "no record": it
+    is information only (never refused), and the run record's ``source`` tells the three
+    states apart; absent and valid read as before (the identity, None when absent)."""
+    source = feature_output(tmp_path)
+    record = source / "morphobricks_entry.json"
+    if written == "folder":
+        record.mkdir()
+    elif written is not None:
+        record.write_text(written)
+    found = _prepare(source).source
+    if isinstance(expected, dict):
+        assert found == expected
+    else:
+        assert set(found) == {"feature_output_identity", "feature_output_record_invalid"}
+        assert found["feature_output_identity"] is None
+        assert found["feature_output_record_invalid"].startswith(expected)

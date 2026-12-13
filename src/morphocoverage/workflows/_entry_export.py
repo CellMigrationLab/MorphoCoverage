@@ -33,7 +33,11 @@ The structure checks, each a ``DescriptionRefused`` with its code, before anythi
   column: ``EXPORT_MALFORMED``.
 
 The digests of every file read are the input's identity in the run record; the feature output's
-own ``morphobricks_entry.json`` identity, when it has one, is information.
+own ``morphobricks_entry.json`` identity, when it has one, is information (``source``). That
+record is optional and has three states (``ProducerRecord``): absent (``source`` gives its
+identity as None), valid (its identity) and invalid, unreadable or malformed (its identity None
+and the reason in ``feature_output_record_invalid``). An invalid one is recorded, not refused:
+it is information only, outside the identity, and the Spec requires no producer record.
 
 One generation (review bq B3): ``run_manifest.json`` and ``morphobricks_entry.json`` are read
 from one snapshot each when the output is opened (``FeatureOutput.generation``), each set's
@@ -41,8 +45,10 @@ from one snapshot each when the output is opened (``FeatureOutput.generation``),
 once every table is read ``same_generation`` refuses (``EXPORT_MALFORMED``) an output whose
 manifest, producer record or ``coverage.json`` are no longer those bytes. What is guaranteed is
 that every digest is the digest of the bytes parsed; a change is detected on a best-effort
-basis (``_entry_record.snapshot``). A file not there when it is opened is ``EXPORT_MISSING``;
-one changed or removed once opened, ``EXPORT_MALFORMED``.
+basis (``_entry_record.snapshot``): the files are read one by one, not as one atomic snapshot,
+and not every transient change can be seen, so the feature output must be complete and must not
+change while the entry runs. A file not there when it is opened is ``EXPORT_MISSING``; one
+changed or removed once opened, ``EXPORT_MALFORMED``.
 """
 
 from __future__ import annotations
@@ -70,9 +76,22 @@ _Parsed = TypeVar("_Parsed")
 
 
 @dataclass(frozen=True)
+class ProducerRecord:
+    """The feature output's own ``morphobricks_entry.json``, optional and information only
+    (Spec ADR 0007 A9), in one of three states: absent (``identity``, ``problem`` and
+    ``sha256`` None), invalid (``problem`` the reason: it cannot be read, is not JSON, or has
+    no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
+    (``identity`` and ``sha256``)."""
+
+    identity: str | None = None
+    problem: str | None = None
+    sha256: str | None = None
+
+
+@dataclass(frozen=True)
 class FeatureOutput:
     """A feature output: its ``path``, the object ``sets`` with a ``coverage.json``, its own
-    entry ``identity`` (None when it wrote no record, or one that cannot be read) and the
+    entry ``identity`` (None when it wrote no record, or an invalid one: ``producer``) and the
     SHA-256 its ``run_manifest.json`` records for each file (``digests``, by the path relative
     to ``path``; a file without one is absent). ``generation`` is the SHA-256 of the bytes of
     ``run_manifest.json`` and of ``morphobricks_entry.json`` (None when absent or unreadable)
@@ -85,7 +104,19 @@ class FeatureOutput:
     identity: str | None
     digests: Mapping[str, str]
     generation: tuple[str, str | None] = ("", None)
+    producer: ProducerRecord = ProducerRecord()
     exported: dict[str, ExportedSet] = field(default_factory=dict, compare=False, repr=False)
+
+    @property
+    def source(self) -> dict[str, str | None]:
+        """The run record's ``source`` (information only, Spec ADR 0007 A9): the producer
+        record's ``identity``, None when there is none; when one is there but invalid,
+        ``feature_output_record_invalid`` gives the reason, so an absent record (the identity
+        None alone) is told from a broken one."""
+        found: dict[str, str | None] = {"feature_output_identity": self.identity}
+        if self.producer.problem is not None:
+            found["feature_output_record_invalid"] = self.producer.problem
+        return found
 
 
 @dataclass(frozen=True)
@@ -123,16 +154,24 @@ def _snapshot_text(path: Path) -> tuple[str, str]:
         return handle.read().decode("utf-8"), digest
 
 
-def _entry_identity(path: Path) -> tuple[str | None, str | None]:
-    """The ``identity`` of the feature output's own record (information only) and the SHA-256
-    of the bytes it was read from (None, None when there is none or it cannot be read)."""
+def _producer_record(path: Path) -> ProducerRecord:
+    """The feature output's own record (``ProducerRecord``), read from one ``snapshot``. It is
+    information only, so an unreadable or malformed one is not refused: it is told from an
+    absent one, and its reason recorded (``source.feature_output_record_invalid``)."""
     try:
         text, digest = _snapshot_text(path / ENTRY_FILENAME)
+    except FileNotFoundError:  # fallback: an optional record; absent is stated as absent
+        return ProducerRecord()
+    except (OSError, ValueError) as error:  # fallback: information only; invalid, with why
+        return ProducerRecord(problem=f"it cannot be read ({error})")
+    try:
         record = json.loads(text)
-    except (OSError, ValueError):  # fallback: information only; None records that it is unknown
-        return None, None
+    except ValueError as error:  # fallback: information only; invalid, with why
+        return ProducerRecord(problem=f"it is not valid JSON ({error})", sha256=digest)
     identity = record.get("identity") if isinstance(record, dict) else None
-    return (identity if isinstance(identity, str) else None), digest
+    if not isinstance(identity, str):
+        return ProducerRecord(problem="it has no identity (text)", sha256=digest)
+    return ProducerRecord(identity=identity, sha256=digest)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:
@@ -157,8 +196,8 @@ def open_feature_output(path: Path) -> FeatureOutput:
             "[table] included",
         )
     digests, manifest = _manifest_digests(path)
-    identity, record = _entry_identity(path)
-    return FeatureOutput(path, sets, identity, digests, (manifest, record))
+    record = _producer_record(path)
+    return FeatureOutput(path, sets, record.identity, digests, (manifest, record.sha256), record)
 
 
 def _manifest_digests(path: Path) -> tuple[dict[str, str], str]:
@@ -198,7 +237,7 @@ def same_generation(exported: ExportedSet) -> None:
     manifest or producer record rewritten meanwhile is another generation of the output."""
     output = exported.output
     manifest = _manifest_digests(output.path)[1]
-    record = _entry_identity(output.path)[1]
+    record = _producer_record(output.path).sha256
     coverage = _snapshot_digest(exported.folder / COVERAGE_FILE)
     changed = [
         name

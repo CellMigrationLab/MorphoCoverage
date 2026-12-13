@@ -311,7 +311,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "tables": dict(tables.digests),
         "plane_histograms": {},
     }
-    source = {"feature_output_identity": exported.output.identity}
+    source = exported.output.source
     return Prepared(values, answers, scan, setup, run_folder, source)
 
 

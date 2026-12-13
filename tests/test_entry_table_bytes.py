@@ -91,7 +91,7 @@ def test_a_file_swapped_after_its_bytes_are_read_keeps_the_digest_of_what_was_pa
 def _change_once_opened(monkeypatch, target: Path, how: str) -> None:
     """``snapshot`` opens ``target``, then, before its bytes are read, ``target`` is edited
     (another valid table of another size) or removed."""
-    opened = open
+    opened = _entry_record.open_regular
 
     def opening(path, *args, **kwargs):
         handle = opened(path, *args, **kwargs)
@@ -102,7 +102,7 @@ def _change_once_opened(monkeypatch, target: Path, how: str) -> None:
                 target.unlink()
         return handle
 
-    monkeypatch.setattr(_entry_record, "open", opening, raising=False)
+    monkeypatch.setattr(_entry_record, "open_regular", opening)
 
 
 @pytest.mark.parametrize("how", ["edited", "removed"])
@@ -125,7 +125,7 @@ def test_a_table_that_cannot_be_read_when_hashed_is_unreadable(tmp_path, monkeyp
     def refused(*args, **kwargs):
         raise PermissionError(13, "Permission denied")
 
-    monkeypatch.setattr(_entry_record, "open", refused, raising=False)
+    monkeypatch.setattr(_entry_record, "open_regular", refused)
     error = _refused(described.TABLE_UNREADABLE, check_table, table, TABLE_SETTINGS)
     assert "Permission denied" in str(error)
     _cli_refuses(capsys, table, TABLE_SETTINGS, described.TABLE_UNREADABLE)
