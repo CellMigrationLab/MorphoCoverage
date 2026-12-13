@@ -102,7 +102,7 @@ SHAPE_COLUMNS = [
     "control_observations",
 ]
 # The columns of ``DistributionContrast.tests``, in order.
-_TEST_COLUMNS = (
+_DISTRIBUTION_TEST_COLUMNS = (
     *("feature", "condition", "control_condition", "statistic", "repeats", "values"),
     *("mean", "low", "high", "lower", "higher", "p", "q", "experiment"),
 )
@@ -416,7 +416,7 @@ def distribution_contrast(
                         "control_observations": len(controls),
                     }
                 )
-    tests = pd.DataFrame(rows).reindex(columns=list(_TEST_COLUMNS))
+    tests = pd.DataFrame(rows).reindex(columns=list(_DISTRIBUTION_TEST_COLUMNS))
     if len(tests):
         tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
         tests["q"] = corrected(tests["p"], tests["experiment"])

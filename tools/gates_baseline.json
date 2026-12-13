@@ -832,14 +832,6 @@
    "size": 51,
    "what": "clone ~ src/morphocoverage/retrospective/replay.py::_runs"
   },
-  "G5 src/morphocoverage/sampling_unit/contrast.py::condition_contrast clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {
-   "file": "src/morphocoverage/sampling_unit/contrast.py",
-   "function": "condition_contrast",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 59,
-   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
-  },
   "G5 src/morphocoverage/sampling_unit/contrast_cells.py::_balance clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test": {
    "file": "src/morphocoverage/sampling_unit/contrast_cells.py",
    "function": "_balance",
@@ -847,14 +839,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 76,
    "what": "clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test"
-  },
-  "G5 src/morphocoverage/sampling_unit/discovery.py::<module> clone ~ src/morphocoverage/sampling_unit/ranking.py::<module>": {
-   "file": "src/morphocoverage/sampling_unit/discovery.py",
-   "function": "<module>",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 56,
-   "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::<module>"
   },
   "G5 src/morphocoverage/sampling_unit/discovery.py::FeatureDiscovery.short_parts clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts": {
    "file": "src/morphocoverage/sampling_unit/discovery.py",
@@ -877,7 +861,7 @@
    "function": "feature_discovery",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 246,
+   "size": 120,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
   },
   "G5 src/morphocoverage/sampling_unit/distribution.py::distribution_contrast clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {
