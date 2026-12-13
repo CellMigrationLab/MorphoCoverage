@@ -83,6 +83,7 @@ extend-select = ["E501"]
 "morphocoverage._brick_settings" = "pure"
 "morphocoverage._caveats" = "pure"
 "morphocoverage._checks" = "pure"
+"morphocoverage._coded_refusal" = "pure"
 "morphocoverage._condition_ids" = "pure"
 "morphocoverage._connected" = "pure"
 "morphocoverage._control" = "pure"

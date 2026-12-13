@@ -23,6 +23,7 @@ from typing import Any
 
 import pandas as pd
 
+from ._coded_refusal import CodedRefusal
 from .metadata import CONDITION_COLUMN, CONDITION_ID_COLUMN, empty_values
 
 # Why conditions cannot be named by their IDs, by code (``PairingRefused.code``).
@@ -37,13 +38,9 @@ FOLDER_CONTROL = "condition_named_by_folder_label"
 NOT_FOUND = "condition_not_found"
 
 
-class PairingRefused(ValueError):
+class PairingRefused(CodedRefusal):
     """The biological repeats cannot be paired across conditions; ``code`` names the reason
     (one of ``CODES``) and the message says what to fix."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
 
 
 def _listed(values: Sequence[Any]) -> str:

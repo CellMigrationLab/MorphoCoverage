@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from ._acquisition_scope import OBSERVED_FIELDS
+from ._coded_refusal import CodedRefusal
 from ._wording import percent
 from .evaluator import iter_analysis_groups
 from .schema import ValidatedInput, fov_positions
@@ -68,19 +69,15 @@ def known_count(value: Any) -> int | None:
     return None if value is None or pd.isna(value) else int(value)
 
 
-# Why the fields judged of a ``next_fov`` row cannot be said, by code (``FieldsJudgedRefused.code``).
+# Why the fields judged of a ``next_fov`` row cannot be said (``FieldsJudgedRefused.code``).
 SCOPE_MISSING = "fields_judged_scope_missing"
 EMPTY_UNKNOWN = "fields_judged_empty_count_unknown"
-CODES = (SCOPE_MISSING, EMPTY_UNKNOWN)
+FIELDS_JUDGED_CODES = (SCOPE_MISSING, EMPTY_UNKNOWN)
 
 
-class FieldsJudgedRefused(ValueError):
+class FieldsJudgedRefused(CodedRefusal):
     """The fields a ``next_fov`` row was judged at cannot be told; ``code`` names the reason
-    (one of ``CODES``) and the message says what to fix."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(f"{code}: {message}")
-        self.code = code
+    (one of ``FIELDS_JUDGED_CODES``) and the message says what to fix."""
 
 
 def fields_judged(row: Any) -> int:
@@ -139,10 +136,10 @@ def _among(k: int, n: int) -> str:
 
 
 __all__ = [
-    "CODES",
     "EMPTY_UNKNOWN",
-    "FieldsJudgedRefused",
+    "FIELDS_JUDGED_CODES",
     "SCOPE_MISSING",
+    "FieldsJudgedRefused",
     "fields_judged",
     "is_uninformative",
     "mark_uninformative",

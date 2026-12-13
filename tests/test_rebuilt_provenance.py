@@ -27,8 +27,8 @@ from morphocoverage.retrospective.overview import (
 )
 from morphocoverage.strategies.support_novelty import SupportNoveltyEstimator
 from morphocoverage.sufficiency_null import (
-    CODES,
     EMPTY_UNKNOWN,
+    FIELDS_JUDGED_CODES,
     SCOPE_MISSING,
     FieldsJudgedRefused,
     fields_judged,
@@ -270,7 +270,7 @@ def test_fields_judged_refuses_with_a_code_never_a_bare_error() -> None:
     for code, bad in cases.items():
         with pytest.raises(FieldsJudgedRefused) as refused:
             fields_judged(bad)
-        assert refused.value.code == code.split()[0] and refused.value.code in CODES
+        assert refused.value.code == code.split()[0] and refused.value.code in FIELDS_JUDGED_CODES
         assert not isinstance(refused.value, (KeyError, TypeError))
 
 
