@@ -12,15 +12,23 @@ table, and an embedding-only report dropped the flag.
 
 from __future__ import annotations
 
+import io
+import json
 import warnings
 
 import pandas as pd
 import pytest
 from _helpers_table import FEATURES, TABLE_SETTINGS, fiber_table
 
-from morphocoverage.retrospective.overview import ACQUIRED_FIELDS, OBSERVED_FIELDS
+from morphocoverage.retrospective.overview import (
+    ACQUIRED_FIELDS,
+    OBSERVED_FIELDS,
+    dataset_overview,
+)
 from morphocoverage.strategies.support_novelty import SupportNoveltyEstimator
+from morphocoverage.sufficiency_null import known_count, uninformative_sentence
 from morphocoverage.workflows import document, report
+from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.notebook_steps import acquisition_overview
 from morphocoverage.workflows.setup import Setup
@@ -159,3 +167,78 @@ def test_the_notebook_acquisition_overview_says_unknown_on_a_rebuilt_table(tmp_p
     assert validated.fovs_from_observations
     table = acquisition_overview(validated)
     assert table["empty_fields"].isna().all()
+
+
+# --- #688: the counts' provenance in the tables, and their serialisation ----------------------
+
+
+@pytest.mark.parametrize("rebuilt", [True, False])
+def test_the_tables_holding_the_counts_carry_their_provenance(reports, rebuilt) -> None:
+    """The overview's layout and the next-field table say, on every row, whether the FOV table
+    was rebuilt and what its fields are, as the overview's settings say it."""
+    scope = OBSERVED_FIELDS if rebuilt else ACQUIRED_FIELDS
+    found = reports[rebuilt].results
+    for table in (found["overview"].layout, found["sufficiency"].next_fov):
+        assert len(table)
+        assert table["fovs_from_observations"].tolist() == [rebuilt] * len(table)
+        assert table["acquisition_scope"].tolist() == [scope] * len(table)
+
+
+@pytest.mark.parametrize("rebuilt", [True, False])
+def test_the_unknown_counts_are_blank_in_csv_beside_their_scope(reports, rebuilt) -> None:
+    """A table's CSV: an unknown count is a blank cell, read back as missing, never 0; its
+    ``acquisition_scope`` cell says why. A given FOV table's counts are whole numbers."""
+    found = reports[rebuilt].results
+    tables = {
+        "empty_fields": found["overview"].layout,
+        "fovs_without_observations": found["sufficiency"].next_fov,
+    }
+    for column, table in tables.items():
+        text = table.to_csv(index=False)
+        assert "<NA>" not in text
+        again = pd.read_csv(io.StringIO(text))
+        assert bool(again[column].isna().all()) is rebuilt
+        assert bool(again[column].notna().all()) is not rebuilt
+        assert set(again["acquisition_scope"]) == {OBSERVED_FIELDS if rebuilt else ACQUIRED_FIELDS}
+        assert set(again["fovs_from_observations"]) == {rebuilt}
+
+
+def test_the_pages_json_writes_an_unknown_count_as_null() -> None:
+    """The page's data (``json_island``): ``pd.NA`` is ``null``, never the text ``<NA>``."""
+    assert json.loads(json_island({"empty": [pd.NA, 2]})) == {"empty": [None, 2]}
+
+
+def _silent(scope: str, empty) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "fovs_imaged": [12],
+            "fovs_without_observations": pd.array([empty], dtype="Int64"),
+            "acquisition_scope": [scope],
+            "null_rate": [0.4],
+        }
+    )
+
+
+def test_the_fields_judged_are_said_from_the_scope_never_from_an_unknown_count() -> None:
+    """``uninformative_sentence`` (#688): fields with observations only, the count imaged is
+    the count judged; acquired fields, the known empty ones are taken off; an unknown count
+    on acquired fields is refused, never read as 0."""
+    observed = uninformative_sentence(_silent(OBSERVED_FIELDS, pd.NA), 1)
+    acquired = uninformative_sentence(_silent(ACQUIRED_FIELDS, 2), 1)
+    assert observed is not None and "with 12 fields" in observed
+    assert acquired is not None and "with 10 fields" in acquired
+    with pytest.raises(TypeError):
+        uninformative_sentence(_silent(ACQUIRED_FIELDS, pd.NA), 1)
+    assert known_count(pd.NA) is None and known_count(None) is None and known_count(0) == 0
+
+
+def test_the_library_overview_of_a_rebuilt_table_says_unknown(tmp_path) -> None:
+    """``dataset_overview`` without a FOV table rebuilds one: its empty fields are unknown
+    and its provenance is said, as the report's."""
+    loaded = _tables(tmp_path, rebuilt=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        found = dataset_overview(loaded.objects, None, feature_cols=list(FEATURES))
+    assert found.counts["empty_fields"] is pd.NA
+    assert found.settings["acquisition_scope"] == OBSERVED_FIELDS
+    assert found.layout["acquisition_scope"].eq(OBSERVED_FIELDS).all()

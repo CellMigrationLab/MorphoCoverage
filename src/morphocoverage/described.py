@@ -64,7 +64,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -118,19 +118,12 @@ class ExperimentBlock:
     repeat_groups: Mapping[str, Mapping[str, str]]
     suggestions: Mapping[str, tuple[str | None, str | None]]
 
-    def __reduce__(self) -> tuple[Any, tuple[dict[str, Any]]]:
+    def __reduce__(self) -> tuple[Any, tuple[dict[str, Any], type]]:
         """Pickled as plain dicts, since a ``mappingproxy`` cannot be, and frozen again on
-        load, so a described Setup reaches worker processes unchanged (``n_jobs``, #650)."""
-        fields = {
-            "description_sha256": self.description_sha256,
-            "description_schema_version": self.description_schema_version,
-            "section_digests": dict(self.section_digests),
-            "conditions": dict(self.conditions),
-            "references": dict(self.references),
-            "repeat_groups": {rid: dict(m) for rid, m in self.repeat_groups.items()},
-            "suggestions": dict(self.suggestions),
-        }
-        return (_frozen_block, (fields,))
+        load, so a described Setup reaches worker processes unchanged (``n_jobs``, #650).
+        Every dataclass field is carried by name (#652), so none is reset to a default."""
+        plain = {f.name: _thawed(getattr(self, f.name)) for f in fields(self)}
+        return (_frozen_block, (plain, type(self)))
 
     def check_fovs(self, fovs: pd.DataFrame, source: str = COVERAGE_FILE) -> None:
         """Refuse (``DISAGREES``) a FOV table that disagrees with the block (module, 4)."""
@@ -185,18 +178,24 @@ class CoverageRecord:
     experiment: ExperimentBlock | None
 
 
-def _frozen_block(fields: dict[str, Any]) -> ExperimentBlock:
-    """The block with read-only mappings."""
-    groups = {rid: MappingProxyType(dict(m)) for rid, m in fields["repeat_groups"].items()}
-    return ExperimentBlock(
-        description_sha256=fields["description_sha256"],
-        description_schema_version=fields["description_schema_version"],
-        section_digests=MappingProxyType(fields["section_digests"]),
-        conditions=MappingProxyType(fields["conditions"]),
-        references=MappingProxyType(fields["references"]),
-        repeat_groups=MappingProxyType(groups),
-        suggestions=MappingProxyType(fields["suggestions"]),
-    )
+def _thawed(value: Any) -> Any:
+    """A mapping as a plain dict, at every level; any other value as it is."""
+    if isinstance(value, Mapping):
+        return {k: _thawed(v) for k, v in value.items()}
+    return value
+
+
+def _frozen(value: Any) -> Any:
+    """A dict as a read-only mapping, at every level; any other value as it is."""
+    if isinstance(value, dict):
+        return MappingProxyType({k: _frozen(v) for k, v in value.items()})
+    return value
+
+
+def _frozen_block(plain: dict[str, Any], kind: type = ExperimentBlock) -> ExperimentBlock:
+    """The block of ``plain`` (each field by name, ``dataclasses.fields`` of ``kind``) with
+    read-only mappings."""
+    return kind(**{f.name: _frozen(plain[f.name]) for f in fields(kind)})
 
 
 def parse_coverage(record: Any, source: str = COVERAGE_FILE) -> CoverageRecord:

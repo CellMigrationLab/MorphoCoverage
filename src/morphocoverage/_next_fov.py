@@ -17,6 +17,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from ._acquisition_scope import with_scope
 from ._wording import rows_of
 from .bounds import extra_trials_for_bound, interval, upper_bound
 from .calibration import calibrate_next_fov_novelty
@@ -136,6 +137,8 @@ def _next_fov_tables(
     table = pd.DataFrame(rows)
     for column in _COUNT_COLUMNS:
         table[column] = table[column].astype("Int64")  # counts, missing as <NA>
+    # What fovs_imaged counts; rebuilt, the fields without observations unknown (#688).
+    table = with_scope(table, data.fovs_from_observations, "fovs_without_observations")
     return table, new_observations
 
 

@@ -16,6 +16,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._acquisition_scope import with_scope
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -91,12 +92,12 @@ def overview(
 def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = False) -> Any:
     """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
     fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
-    ``fovs_without_observations``, never 0 (every rebuilt field holds an observation)."""
+    ``fovs_without_observations``, never 0 (every rebuilt field holds an observation), with
+    ``next_fov``'s provenance said (``with_scope``: ``acquisition_scope``, #688)."""
     frame = sufficiency.next_fov
     if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
         return sufficiency
-    frame = frame.copy()
-    frame["fovs_without_observations"] = pd.array([pd.NA] * len(frame), dtype="Int64")
+    frame = with_scope(frame, True, "fovs_without_observations")
     return replace(sufficiency, next_fov=frame)
 
 

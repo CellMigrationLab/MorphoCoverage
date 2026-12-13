@@ -180,6 +180,16 @@ notes to read the answers with. Missing
 columns never stop the report: without `condition` or `biological_repeat` every field is
 one group and the sections that need them say so.
 
+The tables that count fields without observations say what their fields are, on every
+row: the overview's fields by condition and repeat
+(`result.results["overview"].layout`, its `empty_fields`) and the next-field table
+(`result.results["sufficiency"].next_fov`, its `fovs_without_observations`) end with
+`fovs_from_observations` (`True` when the FOV table was rebuilt from the observations) and
+`acquisition_scope` (`acquired fields` with a FOV table given, `fields with observations`
+when rebuilt). Rebuilt, the fields acquired without observations are unknown: the count is
+`<NA>` in the table, a blank cell in its CSV and `null` in the page's data, never 0, and
+its `acquisition_scope` says why.
+
 Every workflow runs `check_tables` on the setup's columns and control before
 any analysis. `optimise`, `benchmark` and `plots` issue its warnings (copied
 rows, labels written two ways such as `B2` and `B02`, undeclared group-like

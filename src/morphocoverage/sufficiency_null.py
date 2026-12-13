@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._acquisition_scope import OBSERVED_FIELDS
 from ._wording import percent
 from .evaluator import iter_analysis_groups
 from .schema import ValidatedInput, fov_positions
@@ -60,11 +61,21 @@ def split_uninformative(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
     return frame[~mask], frame[mask]
 
 
-def known_count(value: Any) -> int:
-    """A count of a table's row as a number to say: 0 when absent or unknown (``<NA>``: the
-    fields without observations of a FOV table rebuilt from the observations, which the
-    overview says are unknown), so no sentence claims a count it does not know."""
-    return 0 if value is None or pd.isna(value) else int(value)
+def known_count(value: Any) -> int | None:
+    """A count of a table's row as a number to say, ``None`` when absent or unknown (``<NA>``:
+    the fields without observations of a FOV table rebuilt from the observations), never 0:
+    a sentence says the count only when it is known."""
+    return None if value is None or pd.isna(value) else int(value)
+
+
+def fields_judged(row: Any) -> int:
+    """The fields with observations a ``next_fov`` row was judged at. Its ``acquisition_scope``
+    says what ``fovs_imaged`` counts: only the fields with observations (``OBSERVED_FIELDS``,
+    a FOV table rebuilt from the observations), so all of them; or every acquired field, so
+    those without observations, a known count there, are taken off."""
+    if row["acquisition_scope"] == OBSERVED_FIELDS:
+        return int(row["fovs_imaged"])
+    return int(row["fovs_imaged"]) - int(row["fovs_without_observations"])
 
 
 def uninformative_sentence(silent: pd.DataFrame, groups: int) -> str | None:
@@ -73,12 +84,7 @@ def uninformative_sentence(silent: pd.DataFrame, groups: int) -> str | None:
     ``None`` when no group is in that case."""
     if silent.empty:
         return None
-    fields = sorted(
-        int(imaged) - known_count(empty)
-        for imaged, empty in zip(
-            silent["fovs_imaged"], silent["fovs_without_observations"], strict=True
-        )
-    )
+    fields = sorted(fields_judged(row) for _, row in silent.iterrows())
     rates = [float(r) for r in silent["null_rate"].dropna()]
     where = "" if groups == 1 else f" in {_among(len(silent), groups)}"
     rate = ""

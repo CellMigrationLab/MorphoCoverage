@@ -362,7 +362,8 @@ def _novelty_cautions(
                 "never counted, however many fields hold it"
             )
         )
-    empty = estimable[estimable["fovs_without_observations"].fillna(0).astype(int) > 0]
+    # Said only where known: unknown (<NA>, a rebuilt FOV table) is not none (#688).
+    empty = estimable[estimable["fovs_without_observations"].astype("Int64").gt(0).fillna(False)]
     if len(empty):
         cautions.append(
             f"in {among(len(empty), groups)} the field counts include fields without "

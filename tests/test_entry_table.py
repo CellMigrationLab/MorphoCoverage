@@ -258,6 +258,38 @@ def test_a_rebuilt_fov_table_keeps_its_provenance_through_report_and_page(
     assert ("Add a FOV table" in scan) is rebuilt
 
 
+def _strict_json(text: str) -> object:
+    """``text`` as JSON, refusing ``NaN`` and the like (``json.dumps``' non-standard words)."""
+
+    def refuse(word: str) -> None:
+        raise AssertionError(f"not JSON: {word}")
+
+    return json.loads(text, parse_constant=refuse)
+
+
+@pytest.mark.parametrize(("fixture", "rebuilt"), [("other", True), ("ran", False)])
+def test_the_answers_and_the_pages_data_serialise_without_an_unknown_count(
+    request, fixture, rebuilt
+) -> None:
+    """#688: ``morphocoverage_answers.json`` and every JSON block of the page read as standard
+    JSON, rebuilt FOV table or given; no unknown count is written as the text ``<NA>``. The
+    answers say the FOV table only when one was given (``fovs_checksum``, ``null`` rebuilt)
+    and the page carries the same answers, byte for byte."""
+    output = request.getfixturevalue(fixture)[1]
+    answers = (output / "morphocoverage_answers.json").read_text(encoding="utf-8")
+    assert "<NA>" not in answers
+    checksum = _strict_json(answers)["dataset"]["fovs_checksum"]
+    assert (checksum is None) is rebuilt
+    page = (output / "report.html").read_text(encoding="utf-8")
+    blocks = re.findall(r'<script type="application/json" id="([^"]+)">(.*?)</script>', page)
+    assert "files-data" in dict(blocks)
+    for name, block in blocks:  # the page writes "<" as \u003c: read, then looked at
+        assert "<NA>" not in json.dumps(_strict_json(block)), name
+    files = _strict_json(dict(blocks)["files-data"])
+    carried = base64.b64decode(files["morphocoverage_answers.json"][1]).decode("utf-8")
+    assert carried == answers
+
+
 def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) -> None:
     """``check_tables(..., fovs_from_observations=True)``, as the scan and the report call it
     on a rebuilt table: the warning of no FOV table, the rows said rebuilt; unchanged without."""
