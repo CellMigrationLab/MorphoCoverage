@@ -160,13 +160,13 @@ def _producer_record(path: Path) -> ProducerRecord:
     absent one, and its reason recorded (``source.feature_output_record_invalid``)."""
     try:
         text, digest = _snapshot_text(path / ENTRY_FILENAME)
-    except FileNotFoundError:
+    except FileNotFoundError:  # fallback: an optional record; absent is stated as absent
         return ProducerRecord()
-    except (OSError, ValueError) as error:  # unreadable: stated as invalid, with its reason
+    except (OSError, ValueError) as error:  # fallback: information only; invalid, with why
         return ProducerRecord(problem=f"it cannot be read ({error})")
     try:
         record = json.loads(text)
-    except ValueError as error:  # malformed: stated as invalid, with its reason
+    except ValueError as error:  # fallback: information only; invalid, with why
         return ProducerRecord(problem=f"it is not valid JSON ({error})", sha256=digest)
     identity = record.get("identity") if isinstance(record, dict) else None
     if not isinstance(identity, str):
