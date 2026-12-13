@@ -321,6 +321,11 @@ value. Reused basenames or position IDs across groups are not guessed: the
 observation table must then carry the relevant identity columns or use a
 globally unique FOV identifier.
 
+The pairing of the biological repeats by `repeat_group` reads the same join: every
+analysis that pairs them (the workflows, `check_tables` and each direct call) hands its
+`fov_col` and `group_cols` to `_repeat_groups.pair_by_repeat_group` as `field`, so a lean
+table is paired as the validator will read it, whatever the field column is called.
+
 
 ## Observation-unit compatibility
 

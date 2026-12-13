@@ -330,7 +330,9 @@ def representation_control(
     repeat_col = REPEAT_GROUP_COLUMN if REPEAT_COLUMN in pair_cols else None
     sides = (control.positive, control.reference)
     named = {CONDITION_COLUMN: [s.get(CONDITION_COLUMN, ()) for s in sides if s is not None]}
-    objects, fovs = pair_by_repeat_group(objects, fovs, repeat_col, control=named)[:2]
+    objects, fovs = pair_by_repeat_group(
+        objects, fovs, repeat_col, control=named, field=(fov_col, list(identity_cols))
+    )[:2]
     settings = {
         "control": control.parameters,
         "novelty": dict(novelty.parameters),

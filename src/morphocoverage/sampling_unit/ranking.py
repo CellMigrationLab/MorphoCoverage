@@ -50,11 +50,8 @@ import pandas as pd
 
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import assumption, caveat_lines
-from .._checks import is_number
-from .._control import check_comparisons, compared_name, control_name, versus
+from .._control import compared_name, control_name, versus
 from .._frozen import owned
-from .._repeat_alias import refuse_repeat_alias
-from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_rng
 from .._statistics_roles import ranking_name
 from .._style import check_detail, table, wrap
@@ -64,23 +61,19 @@ from ..metadata import (
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
-    column_names,
 )
 from ..schema import ValidatedInput
 from ..statistics import ALPHA, benjamini_hochberg
-from ._common import groups, validated
 from ._null_counts import UNRESOLVED, family_rows, for_correction
+from ._screen_opening import ScreenRequest, screen_opening
 from ._units import (
     FIELD,
     NOT_INDEPENDENT,
     UNKNOWN_WELLS_ADVICE,
-    check_arguments,
     contrasts_of,
     control_label,
-    describe_groups,
     opposite_signs,
     randomization_test,
-    resolve_columns,
     resolve_unit,
     side_units,
     sides,
@@ -357,26 +350,24 @@ def feature_ranking(
     when no unit exists, ``alpha`` is the Benjamini-Hochberg gate, ``comparisons`` replace
     the control by ``(condition, reference)`` pairs. See the module.
     """
-    refuse_repeat_alias(control=control, repeat_col=repeat_col)
-    objects, fovs, repeat_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+    request = ScreenRequest(
+        features,
+        control,
+        condition_col,
+        repeat_col,
+        technical_col,
+        n_permutations,
+        alpha,
+        random_state,
+        fov_col,
+        group_cols,
+        observation_unit,
+        comparisons,
+        fields_independent,
     )
-    features = list(dict.fromkeys(column_names(features, "features")))
-    if not features:
-        raise ValueError("features must name at least one column")
-    if comparisons is not None:
-        comparisons = check_comparisons(comparisons)
-    n_permutations, random_state = check_arguments(
-        control, condition_col, n_permutations, random_state, fields_independent, comparisons
-    )
-    if not is_number(alpha) or not 0 < alpha < 1:
-        raise ValueError("alpha must be between 0 and 1")
-    data = validated(objects, fovs, features, fov_col, group_cols, observation_unit)
-    repeat_col, technical_col = resolve_columns(
-        data, condition_col, repeat_col, technical_col, control
-    )
-    all_groups = groups(data)
-    described = describe_groups(all_groups, condition_col, repeat_col, control, comparisons)
+    screen = screen_opening(objects, fovs, request)
+    data, features, comparisons, n_permutations, random_state = screen[:5]
+    repeat_col, technical_col, all_groups, described = screen[5:]
     unit, unit_note = resolve_unit(data, described, condition_col, repeat_col, technical_col)
     settings: dict[str, Any] = {
         ACQUISITION: acquisition_identity(data),

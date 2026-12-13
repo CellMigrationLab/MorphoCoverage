@@ -45,12 +45,9 @@ import pandas as pd
 
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import assumption, caveat_lines
-from .._checks import is_number
-from .._control import check_comparisons, compared_name, control_name
+from .._control import compared_name, control_name
 from .._frozen import owned
 from .._parallel import check_n_jobs
-from .._repeat_alias import refuse_repeat_alias
-from .._repeat_groups import pair_by_repeat_group
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._wording import (
@@ -67,10 +64,8 @@ from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
-    column_names,
 )
 from ..schema import observation_words
-from ._common import groups, validated
 from ._discovery_gate import _gated
 from ._discovery_tests import (
     control_only_repeats,
@@ -82,11 +77,9 @@ from ._discovery_tests import (
 )
 from ._experiments import control_only, family_noun, left_out, not_compared
 from ._null_counts import family_rows
+from ._screen_opening import ScreenRequest, screen_opening
 from ._units import (
-    check_arguments,
     contrasts_of,
-    describe_groups,
-    resolve_columns,
 )
 from .contrast_cells import BALANCED_PERMUTATIONS
 from .contrast_repeats import MIN_REPEATS
@@ -537,26 +530,23 @@ def feature_discovery(
     features, with the same results for every value (``_parallel``); ``scales``, each
     feature's declared scale (``Setup.scales``), else the automatic rule; ``families``, each
     condition's declared experiment (``Setup.experiment``), else the sub-experiments."""
-    refuse_repeat_alias(control=control, repeat_col=repeat_col)
-    objects, fovs, repeat_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+    request = ScreenRequest(
+        features,
+        control,
+        condition_col,
+        repeat_col,
+        technical_col,
+        n_permutations,
+        alpha,
+        random_state,
+        fov_col,
+        group_cols,
+        observation_unit,
+        comparisons,
     )
-    features = list(dict.fromkeys(column_names(features, "features")))
-    if not features:
-        raise ValueError("features must name at least one column")
-    if comparisons is not None:
-        comparisons = check_comparisons(comparisons)
-    n_permutations, random_state = check_arguments(
-        control, condition_col, n_permutations, random_state, False, comparisons
-    )
-    if not is_number(alpha) or not 0 < alpha < 1:
-        raise ValueError("alpha must be between 0 and 1")
-    data = validated(objects, fovs, features, fov_col, group_cols, observation_unit)
-    repeat_col, technical_col = resolve_columns(
-        data, condition_col, repeat_col, technical_col, control
-    )
-    all_groups = groups(data)
-    described = describe_groups(all_groups, condition_col, repeat_col, control, comparisons)
+    screen = screen_opening(objects, fovs, request)
+    data, features, comparisons, n_permutations, random_state = screen[:5]
+    repeat_col, technical_col, all_groups, described = screen[5:]
     settings: dict[str, Any] = {
         ACQUISITION: acquisition_identity(data),
         "features": features,

@@ -16,7 +16,11 @@ import numpy as np
 
 
 def _describe_many(samples: np.ndarray, descriptors: Sequence[str]) -> dict[str, np.ndarray]:
-    """Descriptors for each row of a 2-D array of equally sized samples."""
+    """Descriptors for each row of a 2-D array of equally sized samples: the fast variant of
+    ``statistics.describe`` (registered in ``tools/gates_register.toml``), each row's values
+    those of ``describe`` on it, so samples of fewer than 2 values are NaN throughout."""
+    if samples.shape[1] < 2:
+        return {name: np.full(len(samples), np.nan) for name in descriptors}
     q1, median, q3 = np.percentile(samples, [25, 50, 75], axis=1)
     available = {
         "mean": samples.mean(axis=1),

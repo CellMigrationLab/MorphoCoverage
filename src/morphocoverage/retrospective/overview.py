@@ -430,6 +430,18 @@ def _within_field_values(data: Any) -> dict[str, tuple[int, int]]:
     return planes
 
 
+def field_counts(data: ValidatedInput) -> pd.DataFrame:
+    """The FOV table with each field's observations (``objects``, 0 for a field without any)
+    and whether it holds none (``empty_fields``): the one count of observations per field
+    (``fov_positions``) the overview and the notebook's acquisition table read."""
+    positions = fov_positions(data, data.fovs)
+    per_field = pd.Series(positions[positions >= 0]).value_counts()
+    table = data.fovs.copy()
+    table["objects"] = [int(per_field.get(i, 0)) for i in range(len(table))]
+    table["empty_fields"] = table["objects"] == 0
+    return table
+
+
 def _layout(
     table: pd.DataFrame, keys: list[str], technical_col: str | None, first: Any
 ) -> pd.DataFrame:
@@ -524,11 +536,7 @@ def dataset_overview(
     condition_col = condition_col if condition_col in data.fovs.columns else None
     repeat_col = repeat_col if repeat_col in data.fovs.columns else None
     technical_col = technical_col if technical_col in data.fovs.columns else None
-    positions = fov_positions(data, data.fovs)
-    per_field = pd.Series(positions[positions >= 0]).value_counts()
-    table = data.fovs.copy()
-    table["objects"] = [int(per_field.get(i, 0)) for i in range(len(table))]
-    table["empty_fields"] = table["objects"] == 0
+    table = field_counts(data)
     keys = [col for col in (condition_col, repeat_col) if col is not None]
     layout = _layout(table, keys, technical_col, dict(control or {}).get(condition_col))
     counts = _overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
@@ -582,4 +590,4 @@ def normalized_sentence(
     return f"every feature divided by the mean of the control {named} {observations} of {where}"
 
 
-__all__ = ["DatasetOverview", "dataset_overview", "normalized_sentence"]
+__all__ = ["DatasetOverview", "dataset_overview", "field_counts", "normalized_sentence"]

@@ -160,7 +160,9 @@ def unusual_objects(
     refuse_repeat_alias(reference=reference)
     # The sub-experiments are found from the repeat groups (#617); conditions by their IDs.
     repeat_col = REPEAT_GROUP_COLUMN if within_experiment else None
-    objects, fovs = pair_by_repeat_group(objects, fovs, repeat_col, control=reference)[:2]
+    objects, fovs = pair_by_repeat_group(
+        objects, fovs, repeat_col, control=reference, field=(fov_col, group_cols)
+    )[:2]
     if not 0 < quantile < 1:
         raise ValueError("quantile must be between 0 and 1")
     n_neighbors = as_count(n_neighbors, "n_neighbors", 1)
