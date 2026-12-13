@@ -358,8 +358,10 @@ def feature_ranking(
     the control by ``(condition, reference)`` pairs. See the module.
     """
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
+    # The field identity the validator reads: a lean table is paired as it will be read.
+    identity = (fov_col, group_cols)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=identity
     )
     features = list(dict.fromkeys(column_names(features, "features")))
     if not features:

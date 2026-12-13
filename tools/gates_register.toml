@@ -17,7 +17,9 @@ exclude = ["tests/spec_fixtures/**"]
 name = "describe"
 home = "morphocoverage.statistics"
 what = "the paper's descriptors of a sample: mean, median, SD (ddof 1) and IQR"
-edge_rules = "fewer than two values: SD undefined (NaN), never 0"
+edge_rules = "fewer than two values: every descriptor NaN (the SD undefined, never 0)"
+# G7: the vectorised descriptors of many equally sized resamples (the descriptor-spread rule).
+fast_variants = [{ name = "_describe_many", home = "morphocoverage.strategies._descriptor_resamples" }]
 
 [[math]]
 name = "cohen_d"

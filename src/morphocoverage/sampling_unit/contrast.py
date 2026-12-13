@@ -269,7 +269,12 @@ def condition_contrast(
     if declared is not None:
         named.append(table_conditions(declared))
     objects, fovs, repeat_col, pairing = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, {condition_col: named}
+        objects,
+        fovs,
+        repeat_col,
+        condition_col,
+        {condition_col: named},
+        field=(fov_col, group_cols),
     )
     if not isinstance(feature, str) or not feature:
         raise TypeError("feature must be one column name")

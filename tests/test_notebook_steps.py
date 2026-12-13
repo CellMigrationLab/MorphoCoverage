@@ -11,6 +11,7 @@ import pytest
 from matplotlib.figure import Figure
 
 from morphocoverage import validate_input_tables
+from morphocoverage.retrospective import dataset_overview
 from morphocoverage.workflows import notebook_figures
 from morphocoverage.workflows.notebook_steps import (
     acquisition_overview,
@@ -91,6 +92,28 @@ def test_the_overview_counts_fields_without_objects() -> None:
     assert overview["fields"].tolist() == [2, 2]
     assert overview["empty_fields"].tolist() == [1, 0]
     assert overview["objects"].tolist() == [2, 3]
+
+
+def test_the_overview_counts_as_the_report_counts() -> None:
+    """One count of objects per field (``field_counts``): the notebook's table and the
+    report's overview agree group by group, and the counts are whole numbers."""
+    objects, fovs = _tables()
+    keys = ["condition", "biological_repeat"]
+    validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x_area"], group_cols=keys)
+    notebook = acquisition_overview(validated).reset_index()
+    report = dataset_overview(objects, fovs, feature_cols=["x_area"], group_cols=keys).layout
+    columns = [*keys, "fields", "empty_fields", "objects"]
+    pd.testing.assert_frame_equal(notebook[columns], report[columns], check_dtype=False)
+    assert pd.api.types.is_integer_dtype(notebook["objects"])
+
+
+def test_no_field_is_dropped_for_a_missing_group_label() -> None:
+    """A missing group label never reaches the count: it is refused, with its column named,
+    rather than its fields left out of the table."""
+    objects, fovs = _tables()
+    fovs.loc[1, "condition"] = None
+    with pytest.raises(ValueError, match="condition"):
+        validate_input_tables(objects, fovs=fovs, feature_cols=["x_area"], group_cols=["condition"])
 
 
 def test_the_replay_is_the_first_group_in_acquisition_order() -> None:

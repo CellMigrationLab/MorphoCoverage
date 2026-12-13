@@ -539,7 +539,7 @@ def feature_discovery(
     condition's declared experiment (``Setup.experiment``), else the sub-experiments."""
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
     features = list(dict.fromkeys(column_names(features, "features")))
     if not features:

@@ -259,7 +259,7 @@ def _control_rows(
         raise ValueError(f"control must name the condition column {condition_col!r}")
     # Each repeat's control is the control of its repeat group, never of a folder label (#617).
     objects, fovs, paired_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
     data = validate_input_tables(
         objects,
@@ -358,7 +358,7 @@ def normalize_to_control(
     # The divisors are found on the tables paired by repeat group (#617); the copy returned
     # keeps the caller's rows, index and folder labels.
     paired, paired_fovs, paired_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
     means = control_means(
         paired,
@@ -411,7 +411,7 @@ def normalize_to_own(
     ``control_means`` (its errors and cautions); the row order and index are kept."""
     control = {condition_col: [*own, *own.values()]}
     paired, paired_fovs, paired_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
     data = _aligned(paired, paired_fovs, feature_cols, fov_col, group_cols, observation_unit)
     attached = data.objects

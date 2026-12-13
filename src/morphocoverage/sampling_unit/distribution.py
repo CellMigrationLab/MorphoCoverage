@@ -101,6 +101,11 @@ SHAPE_COLUMNS = [
     "observations",
     "control_observations",
 ]
+# The columns of ``DistributionContrast.tests``, in order.
+_TEST_COLUMNS = (
+    *("feature", "condition", "control_condition", "statistic", "repeats", "values"),
+    *("mean", "low", "high", "lower", "higher", "p", "q", "experiment"),
+)
 # The excess kurtosis above which a sample has a heavy tail rather than two groups.
 HEAVY_TAIL = 2.0
 SPLIT_COLUMNS = [
@@ -371,7 +376,9 @@ def distribution_contrast(
     follow ``feature_discovery`` (``comparisons``: each condition against its reference;
     ``random_state`` seeds the field-balanced draws; ``scales``: each feature's declared
     scale, else the automatic rule; ``families``: each condition's declared experiment)."""
-    paired = pair_by_repeat_group(objects, fovs, repeat_col, condition_col, control)
+    paired = pair_by_repeat_group(
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
+    )
     random_state = check_seed(random_state)
     if comparisons is not None:
         comparisons = check_comparisons(comparisons)
@@ -409,9 +416,7 @@ def distribution_contrast(
                         "control_observations": len(controls),
                     }
                 )
-    columns = ["feature", "condition", "control_condition", "statistic", "repeats", "values"]
-    columns += ["mean", "low", "high", "lower", "higher", "p", "q", "experiment"]
-    tests = pd.DataFrame(rows).reindex(columns=columns)
+    tests = pd.DataFrame(rows).reindex(columns=list(_TEST_COLUMNS))
     if len(tests):
         tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
         tests["q"] = corrected(tests["p"], tests["experiment"])

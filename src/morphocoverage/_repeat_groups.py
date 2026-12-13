@@ -237,6 +237,8 @@ def pair_by_repeat_group(
     repeat_col: str | None,
     condition_col: str = CONDITION_COLUMN,
     control: Mapping[str, Any] | None = None,
+    *,
+    field: tuple[str | None, Sequence[str] | None] = (None, None),
 ) -> tuple[pd.DataFrame, pd.DataFrame, str | None, Pairing]:
     """The tables an analysis pairing by ``repeat_col`` reads, the repeat column to use in
     them, and the pairing.
@@ -249,6 +251,9 @@ def pair_by_repeat_group(
     Another column is the caller's own declaration of the repeats, and ``None`` compares
     within the whole table: both are used as given, and only the conditions are named by
     their IDs. ``control`` names the control (by ``condition_id`` when the tables hold it).
+    ``field`` is the analysis's ``(fov_col, group_cols)``, as the validator is given them: a
+    lean table's condition and repeat are attached through them before the pairing, as
+    ``check_tables`` and the report attach them (``paired_tables``).
     """
     names = declared_conditions(control, condition_col)
     if repeat_col == REPEAT_COLUMN and any(
@@ -261,7 +266,7 @@ def pair_by_repeat_group(
             f"{REPEAT_GROUP_COLUMN!r}, to pair the repeats as confirmed",
         )
     if repeat_col in (REPEAT_GROUP_COLUMN, REPEAT_COLUMN):
-        paired = paired_tables(objects, fovs, condition_col=condition_col, names=names)
+        paired = paired_tables(objects, fovs, condition_col=condition_col, names=names, field=field)
         return paired[0], paired[1], REPEAT_COLUMN, paired[3]
     objects, fovs, pairing = named_by_id(objects, fovs, control, condition_col)
     return objects, fovs, repeat_col, pairing

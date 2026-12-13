@@ -442,7 +442,7 @@ def effect_preservation(
         comparisons = check_comparisons(comparisons)
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
-        objects, fovs, repeat_col, condition_col, control
+        objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
     if comparisons is None and (not isinstance(control, Mapping) or not control):
         raise ValueError("control must be a non-empty mapping of FOV-table column to value")

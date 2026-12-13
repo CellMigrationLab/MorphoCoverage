@@ -493,6 +493,10 @@
     "_observation_keys = 3",
     "feature_tables = 3"
    ],
+   "_TEST_COLUMNS": [
+    "sampling_unit.distribution = (*('feature', 'condition', 'control_condition', 'statistic', 'repeats', 'values'",
+    "sampling_unit.repeat_plan = ('mean', 'control_mean', 'log_ratio_se', 'difference_se')"
+   ],
    "_UNITS": [
     "strategies.incidence_coverage = {'incidence_coverage': 'fraction of incidence in observed states', 'chao2_comple",
     "strategies.scalar_precision = ('object', 'fov')",

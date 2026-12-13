@@ -227,7 +227,9 @@ def object_rule_check(
     arguments are those of ``validate_input_tables``.
     """
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
-    objects, fovs, repeat_col, _ = pair_by_repeat_group(objects, fovs, repeat_col, control=control)
+    objects, fovs, repeat_col, _ = pair_by_repeat_group(
+        objects, fovs, repeat_col, control=control, field=(fov_col, group_cols)
+    )
     targets = [float(t) for t in targets]
     if not targets or any(not 0 < t < 1 for t in targets):
         raise ValueError("targets must be fractions between 0 and 1, such as 0.05")

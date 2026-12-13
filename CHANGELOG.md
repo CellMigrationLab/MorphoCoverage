@@ -57,6 +57,28 @@
 
 ### Fixed
 
+- **A direct analysis pairs a lean table through its own field column.** With a custom
+  `fov_col` (or `group_cols`), a direct call that pairs the biological repeats
+  (`normalize_to_control`, `normalize_to_own`, `feature_discovery`, `feature_ranking`,
+  `condition_contrast`, `distribution_contrast`, `object_rule_check`, `unusual_objects`,
+  `effect_preservation` and `representation_control`) now attaches a lean observation table's
+  condition through that column before pairing, as `check_tables`, `run_folder` and `report()`
+  already did. Before, such a table was refused (`repeat_group_split`: "add the condition
+  column") although `check_tables` accepted it; it now gives the result of the same table with
+  the condition written in it. Tables that hold the condition, and calls with the default field
+  column, are unchanged.
+- **The descriptor-spread resamples describe one value as `describe` does.** The vectorised
+  descriptors of the object resamples now give NaN for every descriptor of a sample of fewer
+  than two values, as `statistics.describe` does (before: the value as mean and median, and an
+  IQR of 0); they are registered as `describe`'s fast variant and tested against it on random,
+  constant, missing, tied and single-value samples. No result changes: the descriptor-spread
+  rule never resamples fewer than two objects.
+- **The notebook's acquisition table counts fields as the report does.** `acquisition_overview`
+  now counts each field's objects by the count the report's overview reads, and lists a
+  missing group label as its own row instead of dropping it (a validated table cannot hold
+  one). Its values are unchanged; `objects` is now always a whole number (before, `12.0` when
+  some field held no object).
+
 - **Question 6 decides "one paired biological repeat" for each condition.** Before, influence
   was left unassessed only when the whole design had one paired repeat; a condition paired
   with its control in one repeat, beside conditions paired in three or more, was still judged.
