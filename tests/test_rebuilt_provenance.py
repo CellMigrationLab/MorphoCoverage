@@ -26,7 +26,15 @@ from morphocoverage.retrospective.overview import (
     dataset_overview,
 )
 from morphocoverage.strategies.support_novelty import SupportNoveltyEstimator
-from morphocoverage.sufficiency_null import known_count, uninformative_sentence
+from morphocoverage.sufficiency_null import (
+    CODES,
+    EMPTY_UNKNOWN,
+    SCOPE_MISSING,
+    FieldsJudgedRefused,
+    fields_judged,
+    known_count,
+    uninformative_sentence,
+)
 from morphocoverage.workflows import document, report
 from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
@@ -167,6 +175,22 @@ def test_the_notebook_acquisition_overview_says_unknown_on_a_rebuilt_table(tmp_p
     assert validated.fovs_from_observations
     table = acquisition_overview(validated)
     assert table["empty_fields"].isna().all()
+    assert table["fovs_from_observations"].all()
+    assert table["acquisition_scope"].eq(OBSERVED_FIELDS).all()
+
+
+def test_the_notebook_acquisition_overview_says_its_scope_on_a_given_table(tmp_path) -> None:
+    """With a FOV table the fields are every acquired field, and the counts stay known."""
+    from morphocoverage.schema import validate_input_tables
+
+    loaded = _tables(tmp_path, rebuilt=False)
+    validated = validate_input_tables(
+        loaded.objects, fovs=loaded.fovs, feature_cols=list(FEATURES), observation_unit="cell"
+    )
+    table = acquisition_overview(validated)
+    assert not table["fovs_from_observations"].any()
+    assert table["acquisition_scope"].eq(ACQUIRED_FIELDS).all()
+    assert table["empty_fields"].notna().all()
 
 
 # --- #688: the counts' provenance in the tables, and their serialisation ----------------------
@@ -227,9 +251,27 @@ def test_the_fields_judged_are_said_from_the_scope_never_from_an_unknown_count()
     acquired = uninformative_sentence(_silent(ACQUIRED_FIELDS, 2), 1)
     assert observed is not None and "with 12 fields" in observed
     assert acquired is not None and "with 10 fields" in acquired
-    with pytest.raises(TypeError):
+    with pytest.raises(FieldsJudgedRefused) as unknown:
         uninformative_sentence(_silent(ACQUIRED_FIELDS, pd.NA), 1)
+    assert unknown.value.code == EMPTY_UNKNOWN
     assert known_count(pd.NA) is None and known_count(None) is None and known_count(0) == 0
+
+
+def test_fields_judged_refuses_with_a_code_never_a_bare_error() -> None:
+    """A hand-built row (#719): no ``acquisition_scope``, or acquired fields with the empty
+    count absent or unknown, is refused with a named code, not ``KeyError``/``TypeError``."""
+    row = _silent(ACQUIRED_FIELDS, 2).iloc[0]
+    assert fields_judged(row) == 10
+    cases = {
+        SCOPE_MISSING: row.drop("acquisition_scope"),
+        EMPTY_UNKNOWN: _silent(ACQUIRED_FIELDS, pd.NA).iloc[0],
+    }
+    cases[f"{EMPTY_UNKNOWN} absent"] = row.drop("fovs_without_observations")
+    for code, bad in cases.items():
+        with pytest.raises(FieldsJudgedRefused) as refused:
+            fields_judged(bad)
+        assert refused.value.code == code.split()[0] and refused.value.code in CODES
+        assert not isinstance(refused.value, (KeyError, TypeError))
 
 
 def test_the_library_overview_of_a_rebuilt_table_says_unknown(tmp_path) -> None:

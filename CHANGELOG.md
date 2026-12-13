@@ -4,6 +4,14 @@
 
 ### Changed
 
+- **A direct `sufficiency()` call without a FOV table gives `<NA>`, not 0, for the empty-field
+  count.** In `next_fov`, `fovs_without_observations` is unknown (`<NA>`) when no FOV table is
+  given (as in `dataset_overview`), since the fields acquired without observations cannot be
+  known from the observations alone. The notebook's `acquisition_overview` now carries
+  `fovs_from_observations` and `acquisition_scope` beside its counts. A hand-built `next_fov`
+  row that has no `acquisition_scope`, or is on acquired fields with an unknown empty count,
+  is refused with `fields_judged_scope_missing` or `fields_judged_empty_count_unknown`
+  (`FieldsJudgedRefused`), no longer a bare `KeyError` or `TypeError`.
 - **An unpaired design gets the exploratory screen.** When the repeats pair by a valid
   `repeat_group` but no biological repeat holds both a condition and its control (for example
   different patients per condition), the report now runs the exploratory screen, as it does

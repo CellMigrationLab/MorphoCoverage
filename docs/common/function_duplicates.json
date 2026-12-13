@@ -123,6 +123,10 @@
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
     "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
    ],
+   "CODES": [
+    "_repeat_groups = (ABSENT, EMPTY, SPLIT, MERGED, DISAGREES, NO_SOURCE, INVALID, INCOMPLETE, FOLDER",
+    "sufficiency_null = (SCOPE_MISSING, EMPTY_UNKNOWN)"
+   ],
    "COMMON": [
     "_brick_settings = 'common'",
     "settings = brick.COMMON"
