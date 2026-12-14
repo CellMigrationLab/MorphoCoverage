@@ -18,17 +18,22 @@ import warnings
 
 import pandas as pd
 import pytest
+from _helpers_sufficiency import PERMUTED, POPULATION, _novel_acquisition
 from _helpers_table import FEATURES, TABLE_SETTINGS, fiber_table
 
+from morphocoverage import validate_input_tables
 from morphocoverage.retrospective.overview import (
     ACQUIRED_FIELDS,
     OBSERVED_FIELDS,
     dataset_overview,
 )
 from morphocoverage.strategies.support_novelty import SupportNoveltyEstimator
+from morphocoverage.sufficiency import sufficiency_report
 from morphocoverage.sufficiency_null import (
+    COUNT_INVALID,
     EMPTY_UNKNOWN,
     FIELDS_JUDGED_CODES,
+    SCOPE_INVALID,
     SCOPE_MISSING,
     FieldsJudgedRefused,
     fields_judged,
@@ -274,6 +279,58 @@ def test_fields_judged_refuses_with_a_code_never_a_bare_error() -> None:
         assert not isinstance(refused.value, (KeyError, TypeError))
 
 
+@pytest.mark.parametrize(
+    ("changes", "code", "said"),
+    [
+        ({"acquisition_scope": None}, SCOPE_MISSING, "no acquisition_scope"),
+        ({"acquisition_scope": pd.NA}, SCOPE_MISSING, "no acquisition_scope"),
+        ({"acquisition_scope": "acquired"}, SCOPE_INVALID, "'acquired', neither"),
+        ({"fovs_from_observations": True}, SCOPE_INVALID, "contradicts"),
+        ({"fovs_without_observations": 13}, COUNT_INVALID, "13 fields without observations"),
+        ({"fovs_without_observations": 2.9}, COUNT_INVALID, "not a whole number"),
+        ({"fovs_without_observations": -1}, COUNT_INVALID, "not a whole number"),
+        ({"fovs_without_observations": "2"}, COUNT_INVALID, "not a whole number"),
+        ({"fovs_imaged": pd.NA}, COUNT_INVALID, "no fovs_imaged"),
+        ({"fovs_imaged": True}, COUNT_INVALID, "not a whole number"),
+    ],
+    ids=[
+        "scope None",
+        "scope NA",
+        "scope unknown",
+        "scope contradicts flag",
+        "empty above imaged",
+        "fractional",
+        "negative",
+        "text",
+        "imaged unknown",
+        "imaged bool",
+    ],
+)
+def test_fields_judged_refuses_an_invalid_scope_or_count(changes, code, said) -> None:
+    """Guards against a hand-built row whose scope is neither of the two, or whose counts are
+    not whole numbers of fields, read as acquired fields with its counts truncated (``'typo'``
+    with 2 empty of 12 gave 10; 2.9 empty gave 10; 13 empty gave -1; a missing scope or count
+    raised a bare ``TypeError``)."""
+    row = _silent(ACQUIRED_FIELDS, 2).iloc[0].copy()
+    row["fovs_from_observations"] = False
+    for column, value in changes.items():
+        row[column] = value
+    with pytest.raises(FieldsJudgedRefused) as refused:
+        fields_judged(row)
+    assert refused.value.code == code and code in FIELDS_JUDGED_CODES
+    assert said in str(refused.value)
+
+
+def test_fields_judged_reads_an_integral_count_from_a_csv() -> None:
+    """A count read back from a CSV as a float (2.0) is the same whole number."""
+    row = _silent(ACQUIRED_FIELDS, 2).iloc[0].copy()
+    row["fovs_without_observations"], row["fovs_imaged"] = 2.0, 12.0
+    assert fields_judged(row) == 10
+    observed = _silent(OBSERVED_FIELDS, pd.NA).iloc[0].copy()
+    observed["fovs_from_observations"] = True
+    assert fields_judged(observed) == 12
+
+
 def test_the_library_overview_of_a_rebuilt_table_says_unknown(tmp_path) -> None:
     """``dataset_overview`` without a FOV table rebuilds one: its empty fields are unknown
     and its provenance is said, as the report's."""
@@ -284,3 +341,87 @@ def test_the_library_overview_of_a_rebuilt_table_says_unknown(tmp_path) -> None:
     assert found.counts["empty_fields"] is pd.NA
     assert found.settings["acquisition_scope"] == OBSERVED_FIELDS
     assert found.layout["acquisition_scope"].eq(OBSERVED_FIELDS).all()
+
+
+def _two_labelled(column: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Two fields of 2 observations each, labelled ``A`` and ``B`` in ``column``."""
+    objects = pd.DataFrame({"image_file": ["f1", "f1", "f2", "f2"], "x": [1.0, 2.0, 3.0, 4.0]})
+    return objects, pd.DataFrame({"image_file": ["f1", "f2"], column: ["A", "B"]})
+
+
+@pytest.mark.parametrize(
+    "column", ["objects", "empty_fields", "fovs_from_observations", "acquisition_scope"]
+)
+def test_a_group_named_as_an_overview_column_is_refused_never_overwritten(column) -> None:
+    """Guards against the count or provenance columns overwriting a declared group of the
+    same name: two groups ``A`` and ``B`` read as one group labelled with a count, a flag or a
+    scope. Refused, with the name and the remedy."""
+    objects, fovs = _two_labelled(column)
+    validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x"], group_cols=[column])
+    with pytest.raises(ValueError, match=rf"\['{column}'\] has the name of a column"):
+        acquisition_overview(validated)
+    with pytest.raises(ValueError, match="rename it in the tables and in condition_col$"):
+        dataset_overview(objects, fovs, feature_cols=["x"], condition_col=column)
+
+
+@pytest.mark.parametrize("column", ["fovs_from_observations", "acquisition_scope"])
+def test_a_group_named_as_a_next_field_column_is_refused_never_overwritten(column) -> None:
+    """Guards against ``next_fov``'s provenance overwriting a declared group of that name
+    (both groups then labelled ``acquired fields``)."""
+    objects, fovs = _novel_acquisition()
+    fovs[column] = ["A" if i % 2 else "B" for i in range(len(fovs))]
+    with pytest.raises(ValueError, match=rf"\['{column}'\] has the name of a column the next"):
+        sufficiency_report(
+            objects,
+            fovs,
+            feature_cols=["a", "b"],
+            strategies=[],
+            objective=POPULATION,
+            orders=PERMUTED,
+            novelty=SupportNoveltyEstimator(0.5, 1, None, 2, 3),
+            group_cols=[column],
+        )
+
+
+def test_groups_named_otherwise_keep_their_labels_beside_the_provenance() -> None:
+    """The check refuses only those names: another group keeps both labels and its scope."""
+    objects, fovs = _two_labelled("site")
+    validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x"], group_cols=["site"])
+    table = acquisition_overview(validated)
+    assert list(table.index) == ["A", "B"] and list(table["objects"]) == [2, 2]
+    assert set(table["acquisition_scope"]) == {ACQUIRED_FIELDS}
+
+
+@pytest.mark.parametrize("column", ["fields", "objects_per_field"])
+def test_the_notebook_overview_refuses_a_group_named_as_its_counts(column) -> None:
+    """Guards against the notebook's own count columns overwriting a group of that name."""
+    objects, fovs = _two_labelled(column)
+    validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x"], group_cols=[column])
+    with pytest.raises(ValueError, match=rf"\['{column}'\].*acquisition overview.*group_cols$"):
+        acquisition_overview(validated)
+
+
+@pytest.mark.parametrize(
+    ("argument", "column"),
+    [("condition_col", "fields"), ("repeat_col", "objects"), ("technical_col", "fields")],
+)
+def test_the_overview_layout_refuses_a_key_named_as_its_columns(argument, column) -> None:
+    """Guards against a condition, repeat or technical column named as a column of the layout
+    (``fields``, ``objects``): refused, naming the argument that declared it. (A column named
+    ``technical_repeats`` is already refused by the validator as a near-miss spelling.)"""
+    objects, fovs = _two_labelled(column)
+    with pytest.raises(ValueError, match=rf"overview's layout.*in {argument}$"):
+        dataset_overview(objects, fovs, feature_cols=["x"], **{argument: column})
+
+
+def test_unused_categories_are_no_acquired_group() -> None:
+    """A categorical group column with a category no field holds gives no row of 0 fields
+    (``observed=True``; pandas 2.x grouped unused categories by default)."""
+    objects, fovs = _two_labelled("condition")
+    fovs["condition"] = pd.Categorical(fovs["condition"], categories=["A", "B", "C"])
+    validated = validate_input_tables(
+        objects, fovs=fovs, feature_cols=["x"], group_cols=["condition"]
+    )
+    assert list(acquisition_overview(validated).index) == ["A", "B"]
+    layout = dataset_overview(objects, fovs, feature_cols=["x"]).layout
+    assert list(layout["condition"].astype(str)) == ["A", "B"]

@@ -12,7 +12,7 @@ Shared-private: ``ScreenRequest`` and ``screen_opening`` are used by ``discovery
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 
 import pandas as pd
@@ -67,7 +67,9 @@ def screen_opening(
     """Check ``request``, pair the repeats by ``repeat_group`` (with the screen's own
     ``fov_col`` and ``group_cols``), validate the tables and describe the analysis groups.
     Every refusal is raised in the order the screens always raised them."""
-    r = request
+    # The grouping declaration read once (it may be a generator), and the same tuple paired
+    # and validated.
+    r = replace(request, group_cols=column_names(request.group_cols, "group_cols"))
     refuse_repeat_alias(control=r.control, repeat_col=r.repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
         objects, fovs, r.repeat_col, r.condition_col, r.control, field=(r.fov_col, r.group_cols)

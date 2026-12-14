@@ -357,3 +357,20 @@ def test_conditions_each_paired_in_a_different_single_repeat_are_named_714():
     assert influence_note(settings) == (
         "influence not assessed for drug and drugB: one paired biological repeat"
     )
+
+
+def test_a_lone_comparison_is_named_even_when_its_group_is_set_aside_otherwise():
+    # drugB, paired in r1 only, holds negative values: its group is set aside for its sign
+    # before the one-repeat bookkeeping, and ctrl of r1 is held by drug too, so no group
+    # named drugB; the comparison itself still has one paired repeat and is named.
+    objects, fovs = _with_lone(*_noisy({"r1": 5, "r2": 5, "r3": 4}))
+    lone = objects["condition"] == "drugB"
+    objects.loc[lone, "x"] = -objects.loc[lone, "x"]
+    result = _on_result(objects, fovs)
+    settings = result.settings
+    assert settings["one_repeat_conditions"] == ["drugB"]
+    assert [e["reason"] for e in settings["skipped_summaries"]] == [
+        "has negative values, so a relative change is undefined"
+    ]
+    _, headline = inspect_status(result)
+    assert "influence not assessed for drugB: one paired biological repeat" in headline

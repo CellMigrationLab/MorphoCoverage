@@ -71,7 +71,7 @@ from ._condition_ids import (
     refuse_not_labels,
     refuse_unmatched,
 )
-from ._control import VS
+from ._control import VS, control_mask
 from ._field_identity import with_field_identity
 from ._repeat_checks import (
     _BY_GROUP,
@@ -229,6 +229,42 @@ def refuse_screen_column(*tables: pd.DataFrame | None) -> None:
             "repeats that cannot be paired keeps the repeat folders under: rename that column, "
             f"or pair the repeats ({REPEAT_GROUP_COLUMN!r})",
         )
+
+
+def pairs_nothing(fovs: pd.DataFrame, control: Mapping[str, Any] | None) -> bool:
+    """Whether the paired working table ``fovs`` (its repeats by their confirmed repeat
+    groups) is an unpaired design for ``control``: some repeat holds another condition, and
+    none of those holds the control too (Spec ``W_REFERENCE_UNPAIRED``). Read from the
+    metadata alone, before anything is computed: the data check warns of it, and the report,
+    which then runs the exploratory screen, refuses the screen's column first
+    (``refuse_screen_column``)."""
+    if not control or REPEAT_COLUMN not in fovs.columns:
+        return False
+    if any(column not in fovs.columns for column in control):
+        return False
+    is_control = control_mask(fovs, control)
+    with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
+    others = set(fovs.loc[~is_control, REPEAT_COLUMN])
+    return bool(others) and not others & with_control
+
+
+def pairs_nothing_declared(fovs: pd.DataFrame, control: Any, own: dict[Any, Any] | None) -> bool:
+    """Whether the declared design pairs nothing: some condition has its own control (``own``,
+    else ``control``) among the conditions of ``fovs``, and none shares a biological repeat
+    with it. Read over every condition, never over the conditions one figure shows; ``False``
+    without a declared control or without the condition and repeat columns."""
+    if CONDITION_COLUMN not in fovs.columns or REPEAT_COLUMN not in fovs.columns:
+        return False
+    own = own or {}
+    repeats = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(set)
+    pairs = [
+        (condition, own.get(condition, control))
+        for condition in repeats.index
+        if own.get(condition, control) is not None
+        and own.get(condition, control) != condition
+        and own.get(condition, control) in repeats.index
+    ]
+    return bool(pairs) and not any(repeats[c] & repeats[r] for c, r in pairs)
 
 
 def pair_by_repeat_group(
@@ -517,6 +553,8 @@ __all__ = [
     "paired_or_named",
     "paired_tables",
     "pairing_note",
+    "pairs_nothing",
+    "pairs_nothing_declared",
     "refuse_folder_names",
     "refuse_not_labels",
     "refuse_screen_column",

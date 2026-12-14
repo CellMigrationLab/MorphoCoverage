@@ -18,6 +18,7 @@ checked again; ``coverage.json`` was read twice (settings, then the run).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
@@ -199,8 +200,6 @@ def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
 
 
 def test_an_unchanged_file_reads_with_its_digest(tmp_path) -> None:
-    import hashlib
-
     path = _settled(tmp_path / "t.csv")
     assert _read(path) == hashlib.sha256(DATA).hexdigest()
 
@@ -303,3 +302,90 @@ def test_the_producer_record_is_absent_valid_or_invalid_with_its_reason(
         assert set(found) == {"feature_output_identity", "feature_output_record_invalid"}
         assert found["feature_output_identity"] is None
         assert found["feature_output_record_invalid"].startswith(expected)
+
+
+NOT_UTF8 = b'{"identity": "\xff\xfe"}'
+
+
+def test_a_producer_record_not_in_utf8_keeps_the_digest_of_its_bytes(tmp_path) -> None:
+    """Guards against the digest of a readable record lost when its bytes are not UTF-8: the
+    record is invalid (information only, never refused) and still carries the SHA-256 of the
+    bytes the snapshot read, so a rewrite of it is seen."""
+    source = feature_output(tmp_path)
+    (source / "morphobricks_entry.json").write_bytes(NOT_UTF8)
+    record = _entry_export.open_feature_output(source).producer
+    assert record.identity is None and record.problem.startswith("it is not valid JSON")
+    assert record.sha256 == hashlib.sha256(NOT_UTF8).hexdigest()
+    assert _prepare(source).source["feature_output_record_invalid"] == record.problem
+
+
+def _write(record: Path, state: str | bytes | None) -> None:
+    """``record`` made absent (None), a folder (unreadable) or holding ``state``'s bytes."""
+    if record.is_dir():
+        record.rmdir()
+    elif record.exists():
+        record.unlink()
+    if state == "folder":
+        record.mkdir()
+    elif state is not None:
+        record.write_bytes(state if isinstance(state, bytes) else state.encode())
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (None, "folder"),
+        ("folder", None),
+        ("{not json", "{not json either"),
+        (NOT_UTF8, NOT_UTF8 + b" "),
+    ],
+    ids=["absent to unreadable", "unreadable to absent", "malformed rewritten", "not utf-8"],
+)
+def test_a_producer_record_changing_state_while_read_is_refused(
+    tmp_path, monkeypatch, before, after
+) -> None:
+    """Guards against a producer record that appears, disappears or is rewritten while the
+    tables are read passing the generation check because both reads gave no digest
+    (``None == None``): the check compares what was observed (the digest, absent or
+    unreadable), so any of these is another generation of the output."""
+    source = feature_output(tmp_path)
+    record = source / "morphobricks_entry.json"
+    _write(record, before)
+    _prepare(source)  # a stable record, whatever its state, is accepted
+    _while_tables_are_read(monkeypatch, lambda: _write(record, after))
+    with pytest.raises(described.DescriptionRefused) as caught:
+        _prepare(source)
+    assert caught.value.code == described.EXPORT_MALFORMED
+    assert "morphobricks_entry.json changed while the feature output was read" in str(caught.value)
+
+
+@POSIX_ONLY
+@pytest.mark.parametrize("when", ["opened", "checked again"])
+def test_a_producer_record_changed_while_snapshot_reads_it_is_refused(
+    tmp_path, monkeypatch, when
+) -> None:
+    """Guards against ``ChangedWhileRead`` on the producer record (an ``OSError``) taken for
+    an unreadable record: at the first read, or at the generation check after a record
+    appeared, it is refused as a change of generation, never accepted as "invalid"."""
+    source = feature_output(tmp_path)
+    record = source / "morphobricks_entry.json"
+
+    def edit() -> None:
+        record.write_text('{"identity": "edited while read"}')
+
+    if when == "opened":
+        _settled(record, b'{"identity": "abc"}')
+        _during_read(monkeypatch, record, edit)
+        with pytest.raises(described.DescriptionRefused) as caught:
+            _entry_export.open_feature_output(source)
+    else:  # absent when opened; written, then edited while the final check reads it
+
+        def appear() -> None:
+            _settled(record, b'{"identity": "abc"}')
+            _during_read(monkeypatch, record, edit)
+
+        _while_tables_are_read(monkeypatch, appear)
+        with pytest.raises(described.DescriptionRefused) as caught:
+            _prepare(source)
+    assert caught.value.code == described.EXPORT_MALFORMED
+    assert "morphobricks_entry.json changed while the feature output was read" in str(caught.value)

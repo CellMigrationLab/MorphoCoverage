@@ -183,6 +183,13 @@ def _lone(table: pd.DataFrame) -> list[Any]:
     return [label for label, n in repeats.items() if n == 1]
 
 
+def _every_lone(named: list[Any], lone: list[Any]) -> list[Any]:
+    """Every comparison with one paired repeat: those ``named`` by their groups, then the rest
+    of ``lone`` in table order (a comparison whose group was set aside for another reason,
+    or whose groups another comparison holds too, as a shared or chained control)."""
+    return [*named, *(label for label in lone if label not in named)]
+
+
 def _one_repeat(
     group: dict[str, Any], group_data: ValidatedInput, table: pd.DataFrame, setup: Any
 ) -> list[Any]:
@@ -352,8 +359,8 @@ def with_result_influence(
         "skipped_small": small,
         "skipped_unpaired": unpaired,
         "skipped_one_repeat": one_repeat,
-        # Named in question 6 when other comparisons were judged (#714).
-        "one_repeat_conditions": [] if single else [str(label) for label in named],
+        # Named in question 6 when other comparisons were judged: every one with n = 1 (#714).
+        "one_repeat_conditions": [] if single else [str(c) for c in _every_lone(named, lone)],
     }
     return replace(inspection, fovs=frame, settings=settings)
 

@@ -10,6 +10,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
+from .._repeat_groups import pairs_nothing_declared
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
@@ -160,6 +161,9 @@ def _add_pairwise(
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     own = setup.own_references
     references = own if setup.normalize is not None else None
+    # Whether the declared design pairs nothing, read once from every condition: a part of
+    # a split figure may show no condition beside its own control (dp B1).
+    unpaired = pairs_nothing_declared(fovs, control, own)
     for feature, parts in figures.items():
         for figure in parts:
             summaries = getattr(figure, "cluster_summaries", None)
@@ -177,7 +181,7 @@ def _add_pairwise(
                 scale=setup.scale_of(feature),
                 **setup.common,
             )
-            table = paired_only(table, control, own)
+            table = paired_only(table, control, own, unpaired)
             figure.pairwise = table.reset_index(drop=True)
             figure.pairwise_verdicts = verdicts(ranking, feature, conditions)
             add_pairwise(
@@ -189,15 +193,21 @@ def _add_pairwise(
             )
 
 
-def paired_only(table: pd.DataFrame, control: Any, own: dict[Any, Any] | None) -> pd.DataFrame:
+def paired_only(
+    table: pd.DataFrame, control: Any, own: dict[Any, Any] | None, unpaired: bool = False
+) -> pd.DataFrame:
     """The pairs ``table`` without its pairs imaged in different repeats when nothing is
     paired: no condition shares a biological repeat with its control (``own``: each
     condition's own control, else ``control``), the design question 9 reads "nothing
     compared". A d between conditions of different repeats holds the difference between the
     repeats, so it is no comparison and is not shown (owner, 2026-12-12); the figure then
-    has no panels B and C, and no pairs CSV is written, when no pair is left. Unchanged when
-    some condition shares a repeat with its control: there such a pair keeps its d, marked
-    †."""
+    has no panels B and C, and no pairs CSV is written, when no pair is left. ``unpaired``:
+    the whole declared design pairs nothing (``pairs_nothing_declared``), so a part of a
+    split figure that shows no condition beside its own control drops them too. Unchanged
+    when some condition shares a repeat with its control: there such a pair keeps its d,
+    marked †."""
+    if unpaired:
+        return table[table["status"] != DIFFERENT_REPEATS]
     own = own or {}
     shared = [
         int(pair.shared_repeats)

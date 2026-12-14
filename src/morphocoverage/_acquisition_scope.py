@@ -7,9 +7,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import pandas as pd
 
 ACQUIRED_FIELDS, OBSERVED_FIELDS = "acquired fields", "fields with observations"
+PROVENANCE_COLUMNS = ("fovs_from_observations", "acquisition_scope")
 
 
 def acquisition_scope(fovs_from_observations: bool) -> str:
@@ -30,9 +33,31 @@ def with_scope(frame: pd.DataFrame, fovs_from_observations: bool, empty: str) ->
     return frame
 
 
+def refuse_result_names(
+    groups: Iterable[str], written: Iterable[str], table: str, argument: str = "group_cols"
+) -> None:
+    """Refuse (``ValueError``) group columns (named by ``argument``) named as a column
+    ``table`` writes beside them:
+    ``written`` (its counts) or the provenance every table counting fields carries
+    (``PROVENANCE_COLUMNS``). The result would overwrite the declared labels, so distinct
+    groups would read as one. The name is said with the remedy; no metadata name is reserved
+    anywhere else."""
+    names = {*written, *PROVENANCE_COLUMNS}
+    clash = [str(c) for c in dict.fromkeys(groups) if c in names]
+    if clash:
+        raise ValueError(
+            f"the group column{'s' if len(clash) > 1 else ''} {clash} "
+            f"{'have' if len(clash) > 1 else 'has'} the name of a column the {table} writes "
+            "beside its groups, which would overwrite their labels; rename "
+            f"{'them' if len(clash) > 1 else 'it'} in the tables and in {argument}"
+        )
+
+
 __all__ = [
     "ACQUIRED_FIELDS",
     "OBSERVED_FIELDS",
+    "PROVENANCE_COLUMNS",
     "acquisition_scope",
+    "refuse_result_names",
     "with_scope",
 ]

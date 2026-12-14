@@ -76,7 +76,7 @@ from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._style import check_detail, group_label
 from .._wording import column_word, where
-from ..metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN
+from ..metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, canonical_fields, fov_values, observation_words
 from ..statistics import (
     describe,
@@ -226,6 +226,7 @@ def object_rule_check(
     ``docs/developer/preliminary_findings.md`` entry 9 on idr0139's wells of 4 fields). Other
     arguments are those of ``validate_input_tables``.
     """
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
         objects, fovs, repeat_col, control=control, field=(fov_col, group_cols)

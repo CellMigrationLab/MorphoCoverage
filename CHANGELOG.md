@@ -74,6 +74,59 @@
 
 ### Fixed
 
+- **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
+  failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
+  rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
+  observations" with `fovs_without_observations` unknown (`<NA>`), as the report does. The
+  rebuilt table takes `acquisition_order_col` and `stage_cols` from the observations when
+  each field holds one value of them (a value that varies within a field is refused); its
+  row order is never an acquisition order, so the recorded order still needs
+  `acquisition_order_col`.
+- **A grouping declaration of any ordered form groups as a list.** The analyses that pair the
+  repeats (`feature_discovery`, `feature_ranking`, `condition_contrast`,
+  `distribution_contrast`, `object_rule_check`, `unusual_objects`, `effect_preservation`,
+  `normalize_to_control`, `normalize_to_own`) read `group_cols` once: a generator was read
+  empty after the pairing (groups pooled, or a refusal), and a `pd.Index` or numpy array
+  raised an ambiguous truth value.
+- **A group column named as a result column is refused, never overwritten.** A group column
+  named `objects`, `empty_fields`, `fovs_from_observations` or `acquisition_scope` (or as
+  another column the overview's layout, the notebook's `acquisition_overview` or `next_fov`
+  writes) lost its labels to the counts or the provenance, so two groups read as one. It is
+  refused with its name and the remedy (rename it, in the tables and in the argument that
+  declared it). The overview and the notebook's acquisition table also list only the
+  groups acquired: a categorical group column's unused categories give no row of 0 fields
+  (`observed=True`; pandas 2.x grouped them by default).
+- **`fields_judged` refuses an invalid scope or count by code.** A null `acquisition_scope`
+  is `fields_judged_scope_missing`; a scope that is neither "acquired fields" nor "fields with
+  observations", or contradicts `fovs_from_observations`, is the new
+  `fields_judged_scope_invalid`; a count that is not a whole number of at least 0, or more
+  empty fields than fields, is the new `fields_judged_count_invalid`. Before, an unknown scope
+  was read as acquired fields and a fractional count truncated.
+- **Coded refusals can be pickled.** `PairingRefused`, `DescriptionRefused` and
+  `FieldsJudgedRefused` reach a parent process as themselves, with their code, not as a
+  `TypeError`.
+- **An unpaired design holding `repeat_folder` is refused by the check, the report and
+  `plots()` alike.** With a valid `repeat_group` that pairs nothing (`W_REFERENCE_UNPAIRED`),
+  the check accepted the column and the report failed in the exploratory screen with a bare
+  `ValueError` after computing the paired contrast. The check, the report and `plots()` now
+  refuse it with `repeat_folder_column_held` before anything is computed, with one control
+  or with several own controls (each condition read against its own control, as the
+  figures read it; the check reads several controls as their pool, as the entry declares
+  them).
+- **No part of a split figure keeps a d between different repeats when the design pairs
+  nothing.** With several controls, a part showing no condition beside its own control kept
+  the d of conditions imaged in different repeats. The declared design is now read over
+  every condition.
+- **Question 6 names every comparison with one paired repeat.** A comparison whose group was
+  set aside for another reason (negative values), or whose groups are also held by another
+  comparison, was left out of "influence not assessed for ...".
+- **The producer record's generation tells absent, unreadable and read apart.** A
+  `morphobricks_entry.json` that appeared, disappeared, became unreadable or changed while
+  read passed the generation check (both reads gave no digest); a record that is not UTF-8
+  lost the digest of its bytes. Each such change is now refused with `coverage_export_malformed`
+  as another generation of the output; a stable invalid record is still accepted with its
+  reason.
+
 - **A named pipe put in place of an input file after it is checked is refused, not waited
   on.** On POSIX the entry opens every file it reads (a feature table, its FOV table, a feature
   output's files) with `O_NONBLOCK` and checks the open descriptor a regular file before a byte

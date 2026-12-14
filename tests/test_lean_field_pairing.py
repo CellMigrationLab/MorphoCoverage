@@ -123,3 +123,94 @@ def test_lean_table_is_paired_as_the_full_one(route: str) -> None:
         pd.testing.assert_frame_equal(from_lean, from_full[from_lean.columns])
     else:
         assert repr(from_lean) == repr(from_full)
+
+
+GROUPS_DECLARED = ["condition", "biological_repeat"]
+DECLARATIONS: dict[str, Callable[[], Any]] = {
+    "generator": lambda: iter(GROUPS_DECLARED),
+    "pd.Index": lambda: pd.Index(GROUPS_DECLARED),
+    "numpy array": lambda: np.asarray(GROUPS_DECLARED),
+    "tuple": lambda: tuple(GROUPS_DECLARED),
+}
+GROUPED: dict[str, Callable[[pd.DataFrame, pd.DataFrame, Any], Any]] = {
+    "normalize_to_control": lambda o, f, g: normalize_to_control(
+        o, f, feature_cols=["x"], control=CONTROL, fov_col="well", group_cols=g
+    ),
+    "normalize_to_own": lambda o, f, g: normalize_to_own(
+        o,
+        f,
+        feature_cols=["x"],
+        own={"ctrl": "ctrl", "drug": "ctrl"},
+        fov_col="well",
+        group_cols=g,
+    ),
+    "feature_ranking": lambda o, f, g: feature_ranking(
+        o, f, features=["x"], control=CONTROL, n_permutations=50, fov_col="well", group_cols=g
+    ),
+    "feature_discovery": lambda o, f, g: feature_discovery(
+        o, f, features=["x"], control=CONTROL, n_permutations=50, fov_col="well", group_cols=g
+    ),
+    "condition_contrast": lambda o, f, g: condition_contrast(
+        o,
+        f,
+        feature="x",
+        control=CONTROL,
+        n_permutations=50,
+        n_draws=10,
+        fov_col="well",
+        group_cols=g,
+    ),
+    "distribution_contrast": lambda o, f, g: distribution_contrast(
+        o, f, features=["x"], control=CONTROL, fov_col="well", group_cols=g
+    ),
+    "object_rule_check": lambda o, f, g: object_rule_check(
+        o, f, feature="x", control=CONTROL, n_draws=50, fov_col="well", group_cols=g
+    ),
+    "unusual_objects": lambda o, f, g: unusual_objects(
+        o, f, feature_cols=["x"], reference=CONTROL, fov_col="well", group_cols=g
+    ),
+    "effect_preservation": lambda o, f, g: effect_preservation(
+        o,
+        f,
+        feature="x",
+        control=CONTROL,
+        n_draws=10,
+        random_state=0,
+        fov_col="well",
+        group_cols=g,
+    ),
+}
+
+
+@pytest.mark.parametrize("declaration", sorted(DECLARATIONS))
+@pytest.mark.parametrize("route", sorted(GROUPED))
+def test_group_cols_in_any_ordered_form_pair_and_group_as_a_list(route: str, declaration) -> None:
+    """Guards against the pairing consuming the grouping declaration before the validator
+    reads it: a generator was read empty (every group pooled, or a refusal), and a
+    ``pd.Index`` or numpy array raised an ambiguous truth value, where the validator accepts
+    any ordered iterable of names. Each gives the result of the same names as a list."""
+    lean, fovs = _tables()
+    as_list = GROUPED[route](lean, fovs, list(GROUPS_DECLARED))
+    found = GROUPED[route](lean, fovs, DECLARATIONS[declaration]())
+    if isinstance(as_list, pd.DataFrame):
+        pd.testing.assert_frame_equal(found, as_list)
+    else:
+        assert repr(found) == repr(as_list)
+
+
+def test_normalize_to_own_reads_a_generator_of_group_columns_once() -> None:
+    """Guards against ``normalize_to_own`` passing a generator on unread: a group column
+    neither table holds is refused alike from a list and from a generator (read empty, it
+    was accepted)."""
+    lean, fovs = _tables()
+    declared = ["condition", "biological_repeat", "plate"]
+    for form in (list(declared), iter(declared)):
+        with pytest.raises(ValueError, match=r"missing required columns: \['plate'\]"):
+            normalize_to_own(
+                lean,
+                fovs,
+                feature_cols=["x"],
+                own={"ctrl": "ctrl", "drug": "ctrl"},
+                fov_col="well",
+                group_cols=form,
+            )

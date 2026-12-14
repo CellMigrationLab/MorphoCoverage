@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .._acquisition_scope import with_scope
+from .._acquisition_scope import refuse_result_names, with_scope
 from ..retrospective.overview import field_counts
 from ..schema import ValidatedInput
 from ._guided_tables import TEXT_IDENTITY, read_table
@@ -123,6 +123,9 @@ def positive_control(
     )
 
 
+OVERVIEW_COLUMNS = ("fields", "empty_fields", "objects", "objects_per_field")
+
+
 def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     """Return the fields, empty fields, objects and objects per field of each analysis group
     (one row ``"all fields"`` without groups), fields without objects counted; on a FOV table
@@ -132,10 +135,13 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     Each field's objects are counted once, as the report's overview counts them
     (``retrospective.overview.field_counts``), so ``objects`` is a whole number. A missing group
     label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
-    here: a ``ValidatedInput`` refuses missing key values when it is built."""
+    here: a ``ValidatedInput`` refuses missing key values when it is built. A group column
+    named as one of the table's columns is refused, never overwritten
+    (``refuse_result_names``)."""
+    refuse_result_names(validated.group_cols, OVERVIEW_COLUMNS, "acquisition overview")
     acquisition = field_counts(validated)
     by = list(validated.group_cols) or (lambda frame: "all fields")
-    table = acquisition.groupby(by, dropna=False).agg(
+    table = acquisition.groupby(by, dropna=False, observed=True).agg(  # acquired groups only
         fields=("objects", "size"),
         empty_fields=("empty_fields", "sum"),
         objects=("objects", "sum"),
