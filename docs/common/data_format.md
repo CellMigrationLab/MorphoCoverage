@@ -74,10 +74,10 @@ morphobricks-preprocessing reads a missing folder level). The data check
 guided session) first asks, as a warning: name the column that holds the
 level (on a feature table, `[table.columns] condition = "<column>"` or
 `biological_repeat = "<column>"`; in Python, rename it), or accept one
-level. Otherwise `report` and `html_report` read every row as one condition,
+level. Otherwise `report` and `html_report` read all rows as one condition,
 or one biological repeat (its `repeat_group` too), `single`, and say so in
-the report's settings and the page's data card ("No condition column: every
-row is one condition, 'single'."). One condition leaves nothing to compare;
+the report's settings and the page's data card ("No condition column: all rows
+are read as one condition, named 'single'."). One condition leaves nothing to compare;
 one repeat leaves the paired t test across repeats without replicates, so it
 is skipped with its reason; everything else runs.
 

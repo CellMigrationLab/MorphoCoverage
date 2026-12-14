@@ -134,9 +134,12 @@ def refuse_declared(
 
 
 def assumed_line(level: str) -> str:
-    """``No condition column: every row is one condition, 'single'.``"""
+    """``No condition column: all rows are read as one condition, named 'single'.``"""
     word = LEVELS[level][0]
-    return f"No {word} column: every row is one {word}, {SINGLE_LEVEL!r}."
+    line = f"No {word} column: all rows are read as one {word}, named {SINGLE_LEVEL!r}"
+    if level == CONDITION_COLUMN:
+        return line + "."
+    return line + "; reproducibility across biological repeats cannot be assessed."
 
 
 def assumed_text(levels: tuple[str, ...]) -> str | None:
@@ -159,7 +162,7 @@ def ask_line(level: str) -> tuple[str, str, str]:
         (
             f"Name the column that holds the {words}: in the settings, [table.columns] "
             f'{level} = "<column>" (in Python, rename it {level!r}). Or accept one {word}: '
-            f"every row is then one {word}, {SINGLE_LEVEL!r}, and {then}."
+            f"all rows are then read as one {word}, named {SINGLE_LEVEL!r}, and {then}."
         ),
     )
 

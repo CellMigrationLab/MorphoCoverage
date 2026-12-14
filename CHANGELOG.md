@@ -4,6 +4,15 @@
 
 ### Changed
 
+- **A missing condition or repeat column is worded so no row reads as a replicate.** The
+  sentence in the report's settings, the page's data card and the data check now says "No
+  biological repeat column: all rows are read as one biological repeat, named 'single';
+  reproducibility across biological repeats cannot be assessed." and "No condition column: all
+  rows are read as one condition, named 'single'." (it said "every row is one ..."). The text
+  summary of an embedding-only report (`result.summary()`, the entry's `report_short.txt` and
+  `report_full.txt`) now carries this sentence too; it had no settings line. Labelled tables
+  are unchanged.
+
 - **A direct `sufficiency()` call without a FOV table gives `<NA>`, not 0, for the empty-field
   count.** In `next_fov`, `fovs_without_observations` is unknown (`<NA>`) when no FOV table is
   given (as in `dataset_overview`), since the fields acquired without observations cannot be
