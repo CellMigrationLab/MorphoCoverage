@@ -35,8 +35,11 @@ from morphocoverage.workflows.table_input import check_table, load_table
 FEATURES = ["area", "eccentricity", "intensity"]
 CONDITION_ASKED = "No condition column was found."
 REPEAT_ASKED = "No biological repeat column was found."
-NO_CONDITION = "No condition column: every row is one condition, 'single'."
-NO_REPEAT = "No biological repeat column: every row is one biological repeat, 'single'."
+NO_CONDITION = "No condition column: all rows are read as one condition, named 'single'."
+NO_REPEAT = (
+    "No biological repeat column: all rows are read as one biological repeat, named 'single'; "
+    "reproducibility across biological repeats cannot be assessed."
+)
 
 
 def _tables(
@@ -131,7 +134,7 @@ def test_the_check_asks_for_the_column_or_one_level(case) -> None:
 def test_a_table_with_both_columns_is_not_asked() -> None:
     found = check_tables(*_tables(), feature_cols=FEATURES, observation_unit="cell")
     assert not found.warnings
-    assert not [line for line in found.understood if "every row is one" in line]
+    assert not [line for line in found.understood if "all rows are read as one" in line]
 
 
 def test_the_column_named_in_the_settings_is_not_asked(tmp_path) -> None:
@@ -461,7 +464,7 @@ def test_a_repeat_group_without_biological_repeat_is_not_one_repeat() -> None:
     lean = (objects.drop(columns="biological_repeat"), fovs.drop(columns="biological_repeat"))
     found = check_tables(*lean, feature_cols=FEATURES, observation_unit="cell")
     assert REPEAT_ASKED not in [p.title for p in found.problems]
-    assert not [line for line in found.understood if "every row is one" in line]
+    assert not [line for line in found.understood if "all rows are read as one" in line]
     setup = Setup(
         readout="area",
         features=tuple(FEATURES),
