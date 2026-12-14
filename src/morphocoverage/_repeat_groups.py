@@ -248,6 +248,25 @@ def pairs_nothing(fovs: pd.DataFrame, control: Mapping[str, Any] | None) -> bool
     return bool(others) and not others & with_control
 
 
+def pairs_nothing_declared(fovs: pd.DataFrame, control: Any, own: dict[Any, Any] | None) -> bool:
+    """Whether the declared design pairs nothing: some condition has its own control (``own``,
+    else ``control``) among the conditions of ``fovs``, and none shares a biological repeat
+    with it. Read over every condition, never over the conditions one figure shows; ``False``
+    without a declared control or without the condition and repeat columns."""
+    if CONDITION_COLUMN not in fovs.columns or REPEAT_COLUMN not in fovs.columns:
+        return False
+    own = own or {}
+    repeats = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(set)
+    pairs = [
+        (condition, own.get(condition, control))
+        for condition in repeats.index
+        if own.get(condition, control) is not None
+        and own.get(condition, control) != condition
+        and own.get(condition, control) in repeats.index
+    ]
+    return bool(pairs) and not any(repeats[c] & repeats[r] for c, r in pairs)
+
+
 def pair_by_repeat_group(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -535,6 +554,7 @@ __all__ = [
     "paired_tables",
     "pairing_note",
     "pairs_nothing",
+    "pairs_nothing_declared",
     "refuse_folder_names",
     "refuse_not_labels",
     "refuse_screen_column",

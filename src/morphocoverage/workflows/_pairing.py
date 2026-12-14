@@ -51,6 +51,7 @@ from .._repeat_groups import (
     paired_or_named,
     pairing_note,
     pairs_nothing,
+    pairs_nothing_declared,
     refuse_screen_column,
     refuse_unmatched,
     with_folders,
@@ -161,16 +162,17 @@ def paired_inputs(
 
 def _screens_unpaired(setup: Setup, fovs: pd.DataFrame) -> bool:
     """Whether the report will screen the paired tables as an unpaired design: it compares
-    conditions against one declared control (not embedding-only) and no repeat holds a
-    condition beside that control (``pairs_nothing``)."""
+    conditions (not embedding-only) and no repeat holds a condition beside its control: the
+    one declared (``pairs_nothing``), or with several controls each condition's own
+    (``pairs_nothing_declared``, as the figures read it)."""
+    if not setup.compares or setup.embedding_only:
+        return False
     control = setup.single_control
-    return (
-        setup.compares
-        and not setup.embedding_only
-        and control is not None
-        and CONDITION_COLUMN in control
-        and pairs_nothing(fovs, control)
-    )
+    if control is not None:
+        return CONDITION_COLUMN in control and pairs_nothing(fovs, control)
+    own = setup.own_references
+    first = (setup.figure_control or {}).get(CONDITION_COLUMN)
+    return own is not None and pairs_nothing_declared(fovs, first, own)
 
 
 def said_alone(

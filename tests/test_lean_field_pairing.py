@@ -196,3 +196,21 @@ def test_group_cols_in_any_ordered_form_pair_and_group_as_a_list(route: str, dec
         pd.testing.assert_frame_equal(found, as_list)
     else:
         assert repr(found) == repr(as_list)
+
+
+def test_normalize_to_own_reads_a_generator_of_group_columns_once() -> None:
+    """Guards against ``normalize_to_own`` passing a generator on unread: a group column
+    neither table holds is refused alike from a list and from a generator (read empty, it
+    was accepted)."""
+    lean, fovs = _tables()
+    declared = ["condition", "biological_repeat", "plate"]
+    for form in (list(declared), iter(declared)):
+        with pytest.raises(ValueError, match=r"missing required columns: \['plate'\]"):
+            normalize_to_own(
+                lean,
+                fovs,
+                feature_cols=["x"],
+                own={"ctrl": "ctrl", "drug": "ctrl"},
+                fov_col="well",
+                group_cols=form,
+            )

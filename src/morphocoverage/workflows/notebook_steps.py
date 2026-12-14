@@ -141,7 +141,7 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     refuse_result_names(validated.group_cols, OVERVIEW_COLUMNS, "acquisition overview")
     acquisition = field_counts(validated)
     by = list(validated.group_cols) or (lambda frame: "all fields")
-    table = acquisition.groupby(by, dropna=False).agg(
+    table = acquisition.groupby(by, dropna=False, observed=True).agg(  # acquired groups only
         fields=("objects", "size"),
         empty_fields=("empty_fields", "sum"),
         objects=("objects", "sum"),

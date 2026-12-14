@@ -428,13 +428,15 @@ def _within_field_values(data: Any) -> dict[str, tuple[int, int]]:
     return planes
 
 
-def field_counts(data: ValidatedInput, keys: Sequence[str] = ()) -> pd.DataFrame:
-    """The FOV table with each field's observations (``objects``, 0 for a field without any)
-    and whether it holds none (``empty_fields``): the one count of observations per field
-    (``fov_positions``) the overview and the notebook's acquisition table read. A group, field
-    key or ``keys`` column so named is refused (``refuse_result_names``), never overwritten."""
-    names = [*data.group_cols, *data.fov_key, *keys]
-    refuse_result_names(names, ("objects", "empty_fields"), "field count")
+_KEY_ARGUMENTS = ("condition_col", "repeat_col", "technical_col")
+_LAYOUT = ("fields", "objects", "empty_fields", "technical_repeats")
+
+
+def field_counts(data: ValidatedInput) -> pd.DataFrame:
+    """The FOV table with each field's observations (``objects``, 0 if none) and whether it
+    holds none (``empty_fields``), for the overview and notebook; such group names refused."""
+    names = [*data.group_cols, *data.fov_key]
+    refuse_result_names(names, ("objects", "empty_fields"), "field count", "group_cols or fov_col")
     positions = fov_positions(data, data.fovs)
     per_field = pd.Series(positions[positions >= 0]).value_counts()
     table = data.fovs.copy()
@@ -457,7 +459,8 @@ def _layout(
         aggregations["technical_repeats"] = (technical_col, "nunique")
     if not keys:
         return pd.DataFrame(columns=list(aggregations))
-    layout = table.groupby(keys, sort=False, dropna=False).agg(**aggregations).reset_index()
+    grouped = table.groupby(keys, sort=False, dropna=False, observed=True)  # acquired only
+    layout = grouped.agg(**aggregations).reset_index()
     layout["empty_fields"] = layout["empty_fields"].astype(int)
     # The control first, then sorted labels: the row order of the tables is not data.
     ranks = [
@@ -538,9 +541,9 @@ def dataset_overview(
     repeat_col = repeat_col if repeat_col in data.fovs.columns else None
     technical_col = technical_col if technical_col in data.fovs.columns else None
     keys = [col for col in (condition_col, repeat_col) if col is not None]
-    named = [*keys, *([technical_col] if technical_col is not None else [])]
-    refuse_result_names(named, ("fields", "technical_repeats"), "overview's layout")
-    table = field_counts(data, named)
+    for argument, column in zip(_KEY_ARGUMENTS, (condition_col, repeat_col, technical_col)):
+        refuse_result_names([column] if column else [], _LAYOUT, "overview's layout", argument)
+    table = field_counts(data)
     layout = _layout(table, keys, technical_col, dict(control or {}).get(condition_col))
     layout = with_scope(layout, False, "empty_fields")  # what its fields are (#688)
     counts = _overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))

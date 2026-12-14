@@ -78,7 +78,9 @@
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
   observations" with `fovs_without_observations` unknown (`<NA>`), as the report does. The
-  rebuilt rows give no recorded order: the recorded order still needs
+  rebuilt table takes `acquisition_order_col` and `stage_cols` from the observations when
+  each field holds one value of them (a value that varies within a field is refused); its
+  row order is never an acquisition order, so the recorded order still needs
   `acquisition_order_col`.
 - **A grouping declaration of any ordered form groups as a list.** The analyses that pair the
   repeats (`feature_discovery`, `feature_ranking`, `condition_contrast`,
@@ -90,7 +92,10 @@
   named `objects`, `empty_fields`, `fovs_from_observations` or `acquisition_scope` (or as
   another column the overview's layout, the notebook's `acquisition_overview` or `next_fov`
   writes) lost its labels to the counts or the provenance, so two groups read as one. It is
-  refused with its name and the remedy (rename it).
+  refused with its name and the remedy (rename it, in the tables and in the argument that
+  declared it). The overview and the notebook's acquisition table also list only the
+  groups acquired: a categorical group column's unused categories give no row of 0 fields
+  (`observed=True`; pandas 2.x grouped them by default).
 - **`fields_judged` refuses an invalid scope or count by code.** A null `acquisition_scope`
   is `fields_judged_scope_missing`; a scope that is neither "acquired fields" nor "fields with
   observations", or contradicts `fovs_from_observations`, is the new
@@ -100,11 +105,14 @@
 - **Coded refusals can be pickled.** `PairingRefused`, `DescriptionRefused` and
   `FieldsJudgedRefused` reach a parent process as themselves, with their code, not as a
   `TypeError`.
-- **An unpaired design holding `repeat_folder` is refused by the check and the report
-  alike.** With a valid `repeat_group` that pairs nothing (`W_REFERENCE_UNPAIRED`), the check
-  accepted the column and the report failed in the exploratory screen with a bare
-  `ValueError` after computing the paired contrast. Both now refuse it with
-  `repeat_folder_column_held` before anything is computed.
+- **An unpaired design holding `repeat_folder` is refused by the check, the report and
+  `plots()` alike.** With a valid `repeat_group` that pairs nothing (`W_REFERENCE_UNPAIRED`),
+  the check accepted the column and the report failed in the exploratory screen with a bare
+  `ValueError` after computing the paired contrast. The check, the report and `plots()` now
+  refuse it with `repeat_folder_column_held` before anything is computed, with one control
+  or with several own controls (each condition read against its own control, as the
+  figures read it; the check reads several controls as their pool, as the entry declares
+  them).
 - **No part of a split figure keeps a d between different repeats when the design pairs
   nothing.** With several controls, a part showing no condition beside its own control kept
   the d of conditions imaged in different repeats. The declared design is now read over

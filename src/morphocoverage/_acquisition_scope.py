@@ -33,8 +33,11 @@ def with_scope(frame: pd.DataFrame, fovs_from_observations: bool, empty: str) ->
     return frame
 
 
-def refuse_result_names(groups: Iterable[str], written: Iterable[str], table: str) -> None:
-    """Refuse (``ValueError``) group columns named as a column ``table`` writes beside them:
+def refuse_result_names(
+    groups: Iterable[str], written: Iterable[str], table: str, argument: str = "group_cols"
+) -> None:
+    """Refuse (``ValueError``) group columns (named by ``argument``) named as a column
+    ``table`` writes beside them:
     ``written`` (its counts) or the provenance every table counting fields carries
     (``PROVENANCE_COLUMNS``). The result would overwrite the declared labels, so distinct
     groups would read as one. The name is said with the remedy; no metadata name is reserved
@@ -46,7 +49,7 @@ def refuse_result_names(groups: Iterable[str], written: Iterable[str], table: st
             f"the group column{'s' if len(clash) > 1 else ''} {clash} "
             f"{'have' if len(clash) > 1 else 'has'} the name of a column the {table} writes "
             "beside its groups, which would overwrite their labels; rename "
-            f"{'them' if len(clash) > 1 else 'it'} in the tables (and in group_cols)"
+            f"{'them' if len(clash) > 1 else 'it'} in the tables and in {argument}"
         )
 
 

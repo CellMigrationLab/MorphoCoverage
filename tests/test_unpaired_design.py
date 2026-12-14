@@ -400,3 +400,38 @@ def test_a_partly_paired_design_of_several_controls_keeps_its_cross_repeat_d():
     pairs = parts[0].pairwise.set_index(["first", "second"])
     assert DIFFERENT_REPEATS in set(pairs["status"])
     assert pairs.loc[("c2", "t3"), "status"] == "ok"
+
+
+def test_several_controls_that_pair_nothing_refuse_the_screens_column_up_front(monkeypatch):
+    """Guards against a design of several own controls that pairs nothing, holding
+    ``repeat_folder``, refused only inside the exploratory screen after the conditions were
+    compared: the report refuses it before computing, and the check (on the controls'
+    pool, as the entry checks them) refuses it alike."""
+    objects, fovs = _several_controls()
+    held = {"repeat_folder": "x"}
+    check = check_tables(
+        objects.assign(**held),
+        fovs.assign(**held),
+        feature_cols=["f1"],
+        observation_unit="image",
+        control={"condition": ("c1", "c2")},
+    )
+    assert not check.ok and [e for e in check.errors if f"({rg.SCREEN_COLUMN})" in e.title]
+
+    def compared(*args, **kwargs):
+        raise AssertionError("the conditions were compared before the refusal")
+
+    monkeypatch.setattr(_report_steps, "conditions", compared)
+    with pytest.raises(rg.PairingRefused) as refused, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        report(objects.assign(**held), fovs.assign(**held), SEVERAL)
+    assert refused.value.code == rg.SCREEN_COLUMN
+    with pytest.raises(rg.PairingRefused) as refused, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        plots(objects.assign(**held), fovs.assign(**held), SEVERAL)
+    assert refused.value.code == rg.SCREEN_COLUMN
+    paired_objects, paired_fovs = _several_controls(paired_t3=True)  # pairs t3 and c2
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        found = plots(paired_objects.assign(**held), paired_fovs.assign(**held), SEVERAL)
+    assert found["f1"]

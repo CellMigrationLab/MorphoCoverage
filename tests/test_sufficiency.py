@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from types import SimpleNamespace
 
 import numpy as np
@@ -229,6 +230,54 @@ def test_without_a_fov_table_the_fields_without_observations_are_unknown(setting
             objective=POPULATION,
             orders=[AcquisitionOrder.recorded()],
         )
+
+
+def test_without_a_fov_table_the_recorded_order_is_read_from_the_observations():
+    """Guards against the rebuilt FOV table dropping the declared order column the
+    observations hold (``fovs is missing required columns: ['order']``): each field's one
+    order value is carried; an order that varies within a field is refused."""
+    objects, fovs = _novel_acquisition()
+    order = {f: i for i, f in enumerate(fovs["image_file"][::-1])}
+    objects["order"] = objects["image_file"].map(order)
+    settings = {
+        "feature_cols": ["a", "b"],
+        "strategies": [FixedFOVStrategy(3)],
+        "objective": POPULATION,
+        "orders": [AcquisitionOrder.recorded()],
+        "acquisition_order_col": "order",
+    }
+    with pytest.warns(UserWarning, match="no FOV table was given"):
+        rebuilt = sufficiency_report(objects, None, **settings)
+    given = sufficiency_report(
+        objects,
+        fovs[fovs["image_file"].isin(objects["image_file"])].assign(
+            order=lambda t: t["image_file"].map(order)
+        ),
+        **settings,
+    )
+    pd.testing.assert_frame_equal(rebuilt.stops, given.stops)
+    objects.loc[0, "order"] = 99
+    with (
+        pytest.raises(ValueError, match=r"\['order'\] vary within a field"),
+        warnings.catch_warnings(),
+    ):
+        warnings.simplefilter("ignore")
+        sufficiency_report(objects, None, **settings)
+
+
+@pytest.mark.parametrize("novelty_cols", [None, ["a"]])
+@pytest.mark.parametrize("rebuilt", [True, False])
+def test_both_validated_inputs_carry_whether_the_fov_table_was_rebuilt(rebuilt, novelty_cols):
+    """Guards against the rebuilt flag lost on either input: the rules' and novelty's."""
+    objects, fovs = _novel_acquisition()
+    columns = {"feature_cols": ["a", "b"], "fov_col": None, "group_cols": None}
+    columns["observation_unit"] = None
+    seen = fovs[fovs["image_file"].isin(objects["image_file"])]
+    data, novelty_data, _ = sufficiency_module._validated(
+        objects, seen, columns, novelty_cols, rebuilt
+    )
+    assert data.fovs_from_observations is rebuilt
+    assert novelty_data.fovs_from_observations is rebuilt
 
 
 def test_next_fov_chance_counts_fovs_with_enough_new_cells():

@@ -10,8 +10,9 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
+from .._repeat_groups import pairs_nothing_declared
 from ..embedding import MIN_FEATURES, embed
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
@@ -190,25 +191,6 @@ def _add_pairwise(
                 several=own is not None,
                 verdicts=figure.pairwise_verdicts,
             )
-
-
-def pairs_nothing_declared(fovs: pd.DataFrame, control: Any, own: dict[Any, Any] | None) -> bool:
-    """Whether the declared design pairs nothing: some condition has its own control (``own``,
-    else ``control``) among the conditions of ``fovs``, and none shares a biological repeat
-    with it. Read over every condition, never over the conditions one figure shows; ``False``
-    without a declared control or without the condition and repeat columns."""
-    if CONDITION_COLUMN not in fovs.columns or REPEAT_COLUMN not in fovs.columns:
-        return False
-    own = own or {}
-    repeats = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(set)
-    pairs = [
-        (condition, own.get(condition, control))
-        for condition in repeats.index
-        if own.get(condition, control) is not None
-        and own.get(condition, control) != condition
-        and own.get(condition, control) in repeats.index
-    ]
-    return bool(pairs) and not any(repeats[c] & repeats[r] for c, r in pairs)
 
 
 def paired_only(

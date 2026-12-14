@@ -360,7 +360,7 @@ def test_a_group_named_as_an_overview_column_is_refused_never_overwritten(column
     validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x"], group_cols=[column])
     with pytest.raises(ValueError, match=rf"\['{column}'\] has the name of a column"):
         acquisition_overview(validated)
-    with pytest.raises(ValueError, match="rename it"):
+    with pytest.raises(ValueError, match="rename it in the tables and in condition_col$"):
         dataset_overview(objects, fovs, feature_cols=["x"], condition_col=column)
 
 
@@ -390,3 +390,38 @@ def test_groups_named_otherwise_keep_their_labels_beside_the_provenance() -> Non
     table = acquisition_overview(validated)
     assert list(table.index) == ["A", "B"] and list(table["objects"]) == [2, 2]
     assert set(table["acquisition_scope"]) == {ACQUIRED_FIELDS}
+
+
+@pytest.mark.parametrize("column", ["fields", "objects_per_field"])
+def test_the_notebook_overview_refuses_a_group_named_as_its_counts(column) -> None:
+    """Guards against the notebook's own count columns overwriting a group of that name."""
+    objects, fovs = _two_labelled(column)
+    validated = validate_input_tables(objects, fovs=fovs, feature_cols=["x"], group_cols=[column])
+    with pytest.raises(ValueError, match=rf"\['{column}'\].*acquisition overview.*group_cols$"):
+        acquisition_overview(validated)
+
+
+@pytest.mark.parametrize(
+    ("argument", "column"),
+    [("condition_col", "fields"), ("repeat_col", "objects"), ("technical_col", "fields")],
+)
+def test_the_overview_layout_refuses_a_key_named_as_its_columns(argument, column) -> None:
+    """Guards against a condition, repeat or technical column named as a column of the layout
+    (``fields``, ``objects``): refused, naming the argument that declared it. (A column named
+    ``technical_repeats`` is already refused by the validator as a near-miss spelling.)"""
+    objects, fovs = _two_labelled(column)
+    with pytest.raises(ValueError, match=rf"overview's layout.*in {argument}$"):
+        dataset_overview(objects, fovs, feature_cols=["x"], **{argument: column})
+
+
+def test_unused_categories_are_no_acquired_group() -> None:
+    """A categorical group column with a category no field holds gives no row of 0 fields
+    (``observed=True``; pandas 2.x grouped unused categories by default)."""
+    objects, fovs = _two_labelled("condition")
+    fovs["condition"] = pd.Categorical(fovs["condition"], categories=["A", "B", "C"])
+    validated = validate_input_tables(
+        objects, fovs=fovs, feature_cols=["x"], group_cols=["condition"]
+    )
+    assert list(acquisition_overview(validated).index) == ["A", "B"]
+    layout = dataset_overview(objects, fovs, feature_cols=["x"]).layout
+    assert list(layout["condition"].astype(str)) == ["A", "B"]
