@@ -26,6 +26,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_embedding import KEY, _cells
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity
 from _helpers_table import TABLE_SETTINGS, fiber_table
@@ -48,6 +49,7 @@ from morphocoverage.workflows import entry, optimise, report, scan_design
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
+from morphocoverage.workflows.setup import Setup
 from morphocoverage.workflows.table_input import check_table
 
 IDS = {"CTRL": "ctrl", "DrugA": "drug_a"}
@@ -561,6 +563,40 @@ def test_the_screens_column_is_refused_by_the_check_and_before_the_report_comput
     assert _report(objects.assign(**held), fovs.assign(**held), _setup()) is not None
 
 
+def _embedding_only_unpaired(**held):
+    """An embedding-only report (no readout) with a control, on tables whose repeats cannot be
+    paired, each table holding the columns ``held``."""
+    objects, fovs, table = _cells()
+    objects = objects.drop(columns="repeat_group")  # in neither table: cannot be paired
+    setup = Setup(control={"condition": "ctrl"}, observation_unit="cell")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return report(
+            objects.assign(**held),
+            fovs.assign(**held),
+            setup,
+            feature_tables={"DINO": table[KEY + ["e0", "e1", "e2"]]},
+        )
+
+
+def test_an_embedding_only_report_never_reads_the_screens_column_so_runs():
+    """cu F3: an embedding-only report runs no exploratory screen, so a user's
+    ``repeat_folder`` column collides with nothing. It was refused by the ordinary report's
+    rule; it now runs as it does without the column, and says why the control was not
+    compared. The ordinary report on unpaired tables still refuses it."""
+    held = _embedding_only_unpaired(**{UNPAIRED_COLUMN: "x"})
+    without = _embedding_only_unpaired()
+    assert held.not_assessed == without.not_assessed
+    assert held.not_assessed["conditions"].startswith("not compared (repeat_group_absent)")
+    assert sorted(held.results) == sorted(without.results)
+    assert held.settings == without.settings
+    # The ordinary report on unpaired tables screens the conditions, so still refuses it.
+    objects, fovs = _unpaired()
+    with pytest.raises(rg.PairingRefused) as refused:
+        _report(objects.assign(**{UNPAIRED_COLUMN: "x"}), fovs.assign(**{UNPAIRED_COLUMN: "x"}))
+    assert refused.value.code == rg.SCREEN_COLUMN
+
+
 @pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
 def test_the_table_entry_refuses_the_screens_column_on_check_and_run_alike(tmp_path, check):
     """cd B4 on the table entry: ``check`` said the table was fine, ``run`` failed in the
@@ -569,6 +605,53 @@ def test_the_table_entry_refuses_the_screens_column_on_check_and_run_alike(tmp_p
     for name in ("features.csv", "fovs.csv"):
         frame = pd.read_csv(tmp_path / "t" / name)
         frame = frame.drop(columns="repeat_group").assign(**{UNPAIRED_COLUMN: "x"})
+        frame.to_csv(tmp_path / "t" / name, index=False)
+    if check:
+        settings = {
+            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
+            "table": TABLE_SETTINGS["table"],
+        }
+        found = check_table(table, settings)
+        assert not found.ok and [p for p in found.errors if f"({rg.SCREEN_COLUMN})" in p.title]
+        return
+    with pytest.raises(described.DescriptionRefused) as refused:
+        entry.run_folder(table, settings=TABLE_SETTINGS)
+    assert refused.value.code == described.TABLES_REFUSED and rg.SCREEN_COLUMN in str(refused.value)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["t"]  # nothing staged or written
+
+
+# --- cu F4: the screen's column in one table alone, refused alike by check and run -------------
+
+ONE_TABLE = ["observations", "fovs"]
+
+
+@pytest.mark.parametrize("alone", ONE_TABLE)
+def test_the_screens_column_in_one_table_alone_is_refused_by_check_and_report_alike(alone):
+    """cu F4: the check and the report refuse ``repeat_folder`` held by the observation
+    table alone, or by the FOV table alone, as they refuse it held by both."""
+    objects, fovs = _unpaired()
+    held = {UNPAIRED_COLUMN: "x"}
+    if alone == "observations":
+        objects = objects.assign(**held)
+    else:
+        fovs = fovs.assign(**held)
+    check = _checked(objects, fovs, control=CONTROL)
+    assert not check.ok and [e for e in check.errors if f"({rg.SCREEN_COLUMN})" in e.title]
+    with pytest.raises(rg.PairingRefused) as refused:
+        _report(objects, fovs)
+    assert refused.value.code == rg.SCREEN_COLUMN
+
+
+@pytest.mark.parametrize("alone", ["features.csv", "fovs.csv"])
+@pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
+def test_the_table_entry_refuses_the_screens_column_in_one_table_alone(tmp_path, check, alone):
+    """cu F4 on the table entry: ``repeat_folder`` in the observation table alone, or the FOV
+    table alone, is refused by ``check`` and ``run`` alike, by code, before computing."""
+    table = fiber_table(tmp_path / "t")
+    for name in ("features.csv", "fovs.csv"):
+        frame = pd.read_csv(tmp_path / "t" / name).drop(columns="repeat_group")
+        if name == alone:
+            frame = frame.assign(**{UNPAIRED_COLUMN: "x"})
         frame.to_csv(tmp_path / "t" / name, index=False)
     if check:
         settings = {

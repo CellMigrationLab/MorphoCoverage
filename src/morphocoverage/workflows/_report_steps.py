@@ -10,7 +10,7 @@ that module.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -101,13 +101,21 @@ def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = F
     return replace(sufficiency, next_fov=frame)
 
 
-def rebuilt_embedding_report(report: Any, fovs_from_observations: bool = False) -> Any:
+def rebuilt_embedding_report(
+    report: Any, single: Mapping[str, str] | None = None, fovs_from_observations: bool = False
+) -> Any:
     """An embedding-only ``report``, and on a FOV table rebuilt from the observations its
     overview's acquired-empty count unknown (``with_unknown_empty``), the note every answer is
     read with (``REBUILT_LIMIT``) and ``settings["fovs_from_observations"]``, as the report
     with features has them (review bq B2: the public report API keeps the provenance);
-    ``settings["fovs_from_observations"]`` is there either way, ``False`` with a FOV table."""
-    settings = {**report.settings, "fovs_from_observations": bool(fovs_from_observations)}
+    ``settings["fovs_from_observations"]`` is there either way, ``False`` with a FOV table.
+    ``single``: the levels read as ``single`` (``_single_levels.single_levels``), recorded in
+    the settings as the report with features records them (review ci, F1)."""
+    settings = {
+        **(single or {}),
+        **report.settings,
+        "fovs_from_observations": bool(fovs_from_observations),
+    }
     if not fovs_from_observations:
         return replace(report, settings=settings)
     results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}

@@ -143,7 +143,9 @@ def paired_inputs(
     tables = _rebuilt(feature_tables, names, others)
     if refused is None or not needs_pairing(setup):
         return Paired(objects, fovs, tables, setup, pairing, None, setup, refused)
-    if setup.compares:  # the screen will read them: its column, refused before it computes
+    # The screen will read them: its column, refused before it computes. An embedding-only
+    # report runs no screen (its whole-table test reads the tables as given; cu F3).
+    if setup.compares and not setup.embedding_only:
         refuse_screen_column(objects, fovs)
     # The control the report will not pair is still one of the conditions (by B5).
     refuse_unmatched(
