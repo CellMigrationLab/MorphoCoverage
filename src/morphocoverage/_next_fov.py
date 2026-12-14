@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
-from ._acquisition_scope import with_scope
+from ._acquisition_scope import refuse_result_names, with_scope
 from ._wording import rows_of
 from .bounds import extra_trials_for_bound, interval, upper_bound
 from .calibration import calibrate_next_fov_novelty
@@ -111,7 +111,7 @@ def _next_fov_tables(
     for group, group_data in iter_analysis_groups(data):
         evidence = novelty.estimate(group_data, objective=_POPULATION)
         chance, upper = evidence.quantities[FOV_QUANTITY], evidence.quantities[UPPER_QUANTITY]
-        row = _group_row(group, group_data, novelty, evidence)
+        row = _group_row(group_data, novelty, evidence)  # the group's labels added last
         if chance.availability is not Availability.AVAILABLE:
             row.update(
                 dict.fromkeys(("fovs_with_new", "chance_new", "chance_new_at_most"), None),
@@ -121,12 +121,12 @@ def _next_fov_tables(
                 extra_fovs_to_rule_out_target=None,
                 reason=chance.reason,
             )
-            rows.append(row)
+            rows.append(_grouped(group, row))
             continue
         new_fovs = int(evidence.diagnostics["novel_fovs"])
         _add_chances(row, new_fovs, (chance, upper), len(group_data.fovs), novelty, target)
         row.update(_seen_in_few(novelty, group_data, few_fovs))
-        rows.append(row)
+        rows.append(_grouped(group, row))
         # Only the objects of new states, so scattered outliers stay out when
         # several similar new objects are required.
         counted = novelty.novel_observation_flags(group_data, new_states_only=True)
@@ -142,8 +142,14 @@ def _next_fov_tables(
     return table, new_observations
 
 
+def _grouped(group: Mapping[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    """A group's row, its labels first: a group column named as a column the row or its
+    provenance writes is refused (``refuse_result_names``), never overwritten."""
+    refuse_result_names(group, row, "next-field table")
+    return {**group, **row}
+
+
 def _group_row(
-    group: Mapping[str, Any],
     group_data: ValidatedInput,
     novelty: SupportNoveltyEstimator,
     evidence: Evidence,
@@ -159,7 +165,6 @@ def _group_row(
         with_observations = len(np.unique(positions[positions >= 0]))
     with_observations = int(with_observations)
     return {
-        **group,
         "fovs_imaged": k,
         "fovs_without_observations": k - with_observations,
         "confidence": novelty.confidence,

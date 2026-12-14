@@ -36,11 +36,12 @@ def with_field_identity(
     none, or when they cannot be attached without a guess (no field identifier, a field the
     FOV table does not list, an identifier reused across groups): the validator refuses those
     tables with the reason, and the pairing reads what the table itself holds."""
-    wanted = [*MORPHOBRICKS_GROUP_COLUMNS, *(group_cols or ())]
+    declared = () if group_cols is None else tuple(group_cols)
+    wanted = [*MORPHOBRICKS_GROUP_COLUMNS, *declared]
     lacking = [c for c in dict.fromkeys(wanted) if c in fovs.columns and c not in table.columns]
     if not lacking:
         return table
-    explicit = [*(group_cols or ()), *([fov_col] if fov_col is not None else [])]
+    explicit = [*declared, *([fov_col] if fov_col is not None else [])]
     try:
         lean, held = drop_empty_optional_columns(table, fovs, explicit)
         resolved = resolve_fov_col(lean, held, fov_col)

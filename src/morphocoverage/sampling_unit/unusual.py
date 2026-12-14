@@ -80,7 +80,7 @@ from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._style import check_detail
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, observation_words
 from ..transforms import Standardize
 from ._common import groups, matching_groups, validated
@@ -157,6 +157,7 @@ def unusual_objects(
     report gives none, as unusual observations read the explainable features only (owner,
     2026-10-06).
     """
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     refuse_repeat_alias(reference=reference)
     # The sub-experiments are found from the repeat groups (#617); conditions by their IDs.
     repeat_col = REPEAT_GROUP_COLUMN if within_experiment else None

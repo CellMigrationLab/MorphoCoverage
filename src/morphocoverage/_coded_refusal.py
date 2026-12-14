@@ -15,5 +15,11 @@ class CodedRefusal(ValueError):
         super().__init__(message)
         self.code = code
 
+    def __reduce__(self) -> tuple:
+        """Pickle with the code and the message, so a worker process can raise it to its
+        parent as the same refusal (``BaseException`` alone would rebuild it from the message
+        only, which this constructor cannot take)."""
+        return (type(self), (self.code, str(self)))
+
 
 __all__ = ["CodedRefusal"]

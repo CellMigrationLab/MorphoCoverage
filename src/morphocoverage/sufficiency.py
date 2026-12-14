@@ -201,7 +201,7 @@ def _check_report_inputs(
 
 def sufficiency_report(
     objects: pd.DataFrame,
-    fovs: pd.DataFrame,
+    fovs: pd.DataFrame | None,
     *,
     feature_cols: Sequence[str],
     strategies: Iterable[SamplingStrategy],
@@ -223,12 +223,15 @@ def sufficiency_report(
     """Did we sample enough, and would one more FOV show something new? Per analysis group.
 
     ``fovs`` must list every acquired FOV, including FOVs without
-    observations. ``strategies`` are the criteria for "enough". ``orders``
-    are the replay orders, for example ``[AcquisitionOrder.recorded()] +
-    [AcquisitionOrder.permuted(s) for s in range(20)]``; the recorded order
-    needs ``acquisition_order_col``, and without that column only permuted
-    orders are allowed, since the table's row order is not an acquisition
-    record.
+    observations. Without it (``None``) the FOV table is rebuilt from the observations, with
+    the validator's warning: the fields acquired without observations are then unknown,
+    ``<NA>`` in ``next_fov``'s ``fovs_without_observations`` beside its ``acquisition_scope``
+    (``"fields with observations"``), never 0, and the rebuilt table's row order is only a
+    tie-breaking base for permuted orders, never an acquisition order. ``strategies`` are the
+    criteria for "enough". ``orders`` are the replay orders, for example
+    ``[AcquisitionOrder.recorded()] + [AcquisitionOrder.permuted(s) for s in range(20)]``;
+    the recorded order needs ``acquisition_order_col``, and without that column only
+    permuted orders are allowed, since the table's row order is not an acquisition record.
 
     ``few_fovs`` (with ``novelty``) also reports how many FOVs hold a state
     that other FOVs show too, but fewer than ``few_fovs`` of them (FOVs
@@ -264,14 +267,15 @@ def sufficiency_report(
     novelty_rules = _novelty_rules(novelty, novelty_target)
     _check_distinct([*strategies, *novelty_rules], added=bool(novelty_rules))
     declared_order = acquisition_order_col
-    fovs, acquisition_order_col = _with_order_base(fovs, acquisition_order_col, orders)
     columns = {
         "feature_cols": list(feature_cols),
         "fov_col": fov_col,
         "group_cols": None if group_cols is None else list(group_cols),
         "observation_unit": observation_unit,
     }
-    data, novelty_data, novelty_columns = _validated(objects, fovs, columns, novelty_cols)
+    fovs, rebuilt = _acquired_fovs(objects, fovs, columns)
+    fovs, acquisition_order_col = _with_order_base(fovs, acquisition_order_col, orders)
+    data, novelty_data, novelty_columns = _validated(objects, fovs, columns, novelty_cols, rebuilt)
     resolved_groups = list(data.group_cols)
     if novelty_cols is None:
         strategies += novelty_rules
@@ -308,15 +312,29 @@ def sufficiency_report(
     )
 
 
+def _acquired_fovs(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, columns: dict[str, Any]
+) -> tuple[pd.DataFrame, bool]:
+    """The FOV table the report reads, and whether it was rebuilt from the observations: the
+    one given, else the validator's rebuild (with its warning), before anything reads it."""
+    if fovs is not None:
+        return fovs, False
+    return validate_input_tables(objects, fovs=None, **columns).fovs, True
+
+
 def _validated(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     columns: dict[str, Any],
     novelty_cols: Sequence[str] | None,
+    rebuilt: bool = False,
 ) -> tuple[ValidatedInput, ValidatedInput, dict[str, Any]]:
     """The tables validated for the rules and for novelty, and novelty's column arguments;
-    ``ValueError`` for a FOV table without rows."""
+    ``ValueError`` for a FOV table without rows. ``rebuilt``: ``fovs`` was rebuilt from the
+    observations (``_acquired_fovs``), which both inputs carry."""
     data = validate_input_tables(objects, fovs=fovs, **columns)
+    if rebuilt:
+        data = data.with_tables(fovs_from_observations=True)
     if data.fovs.empty:
         raise ValueError("the FOV table has no rows: the report needs at least one acquired FOV")
     # Novelty reads only its own columns; the rules read all of feature_cols.
@@ -328,6 +346,8 @@ def _validated(
         if novelty_cols is None
         else validate_input_tables(objects, fovs=fovs, **novelty_columns)
     )
+    if rebuilt:
+        novelty_data = novelty_data.with_tables(fovs_from_observations=True)
     return data, novelty_data, novelty_columns
 
 

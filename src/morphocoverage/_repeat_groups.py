@@ -71,7 +71,7 @@ from ._condition_ids import (
     refuse_not_labels,
     refuse_unmatched,
 )
-from ._control import VS
+from ._control import VS, control_mask
 from ._field_identity import with_field_identity
 from ._repeat_checks import (
     _BY_GROUP,
@@ -229,6 +229,23 @@ def refuse_screen_column(*tables: pd.DataFrame | None) -> None:
             "repeats that cannot be paired keeps the repeat folders under: rename that column, "
             f"or pair the repeats ({REPEAT_GROUP_COLUMN!r})",
         )
+
+
+def pairs_nothing(fovs: pd.DataFrame, control: Mapping[str, Any] | None) -> bool:
+    """Whether the paired working table ``fovs`` (its repeats by their confirmed repeat
+    groups) is an unpaired design for ``control``: some repeat holds another condition, and
+    none of those holds the control too (Spec ``W_REFERENCE_UNPAIRED``). Read from the
+    metadata alone, before anything is computed: the data check warns of it, and the report,
+    which then runs the exploratory screen, refuses the screen's column first
+    (``refuse_screen_column``)."""
+    if not control or REPEAT_COLUMN not in fovs.columns:
+        return False
+    if any(column not in fovs.columns for column in control):
+        return False
+    is_control = control_mask(fovs, control)
+    with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
+    others = set(fovs.loc[~is_control, REPEAT_COLUMN])
+    return bool(others) and not others & with_control
 
 
 def pair_by_repeat_group(
@@ -517,6 +534,7 @@ __all__ = [
     "paired_or_named",
     "paired_tables",
     "pairing_note",
+    "pairs_nothing",
     "refuse_folder_names",
     "refuse_not_labels",
     "refuse_screen_column",

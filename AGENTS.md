@@ -290,7 +290,7 @@ src/morphocoverage/
     sufficiency.py         # did we sample enough; would one more FOV show something new
     _next_fov.py           # private: its question 2 per group: the chance of something new, the observations counted as new, the answers
     sufficiency_text.py    # the sentences of the sufficiency report (its answer columns)
-    sufficiency_null.py    # question 2's guard: no chance of a new state where the definition of new is not informative at the group's size (audit A2); `fields_judged` refuses a row without `acquisition_scope` or with an unknown empty count on acquired fields (`FieldsJudgedRefused`, `fields_judged_scope_missing`, `fields_judged_empty_count_unknown`)
+    sufficiency_null.py    # question 2's guard: no chance of a new state where the definition of new is not informative at the group's size (audit A2); `fields_judged` refuses a row without `acquisition_scope` or with an unknown empty count on acquired fields (`FieldsJudgedRefused`, `fields_judged_scope_missing`, `fields_judged_empty_count_unknown`, `fields_judged_scope_invalid`, `fields_judged_count_invalid`)
     sufficiency_short.py   # its short summary: the rules in one table across groups, each caveat once
     sufficiency_full.py    # its full summary: every number, group by group, each caveat once
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops

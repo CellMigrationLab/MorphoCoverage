@@ -50,6 +50,7 @@ from .._repeat_groups import (
     held_conditions,
     paired_or_named,
     pairing_note,
+    pairs_nothing,
     refuse_screen_column,
     refuse_unmatched,
     with_folders,
@@ -141,6 +142,10 @@ def paired_inputs(
         objects, fovs, strict and needs_pairing(setup), **read
     )
     tables = _rebuilt(feature_tables, names, others)
+    if refused is None and _screens_unpaired(setup, fovs):
+        # Paired, but an unpaired design: the report runs the exploratory screen on it
+        # (``_unpaired_screen``), so its column is refused here too, as the check refuses it.
+        refuse_screen_column(objects, fovs)
     if refused is None or not needs_pairing(setup):
         return Paired(objects, fovs, tables, setup, pairing, None, setup, refused)
     # The screen will read them: its column, refused before it computes. An embedding-only
@@ -152,6 +157,20 @@ def paired_inputs(
         reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
     )
     return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
+
+
+def _screens_unpaired(setup: Setup, fovs: pd.DataFrame) -> bool:
+    """Whether the report will screen the paired tables as an unpaired design: it compares
+    conditions against one declared control (not embedding-only) and no repeat holds a
+    condition beside that control (``pairs_nothing``)."""
+    control = setup.single_control
+    return (
+        setup.compares
+        and not setup.embedding_only
+        and control is not None
+        and CONDITION_COLUMN in control
+        and pairs_nothing(fovs, control)
+    )
 
 
 def said_alone(
@@ -338,12 +357,7 @@ def compared_inputs(
 
 def _unpaired(table: pd.DataFrame) -> pd.DataFrame:
     """``table`` with its folder label in ``UNPAIRED_COLUMN`` and without ``repeat_group``."""
-    if UNPAIRED_COLUMN in table.columns:
-        raise ValueError(
-            f"The tables hold a column '{UNPAIRED_COLUMN}', the name the exploratory screen "
-            "of repeats that cannot be paired keeps the repeat folders under: rename that "
-            f"column, or pair the repeats ('{REPEAT_GROUP_COLUMN}')."
-        )
+    refuse_screen_column(table)  # the coded refusal, never a column overwritten
     table = table.drop(columns=[c for c in (REPEAT_GROUP_COLUMN,) if c in table.columns])
     return table.rename(columns={REPEAT_COLUMN: UNPAIRED_COLUMN})
 

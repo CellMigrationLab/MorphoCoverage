@@ -187,6 +187,50 @@ def _novelty_report(strategies=(), **kwargs):
     )
 
 
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {},
+        {"strategies": [FixedFOVStrategy(3)]},
+        {"strategies": [FixedFOVStrategy(3)], "novelty_cols": ["a"]},
+        {"calibration": CalibrationSettings((6,), 5, 0)},
+    ],
+    ids=["novelty only", "with a rule", "novelty columns", "calibration"],
+)
+def test_without_a_fov_table_the_fields_without_observations_are_unknown(settings):
+    """Guards against a direct call without a FOV table failing on ``None`` before the
+    validator rebuilt the table (``AttributeError``), as the CHANGELOG says it is supported:
+    rebuilt, ``next_fov`` counts the fields with observations, its empty count ``<NA>``
+    beside its scope, never 0, and the rebuilt rows give no recorded order."""
+    objects, _ = _novel_acquisition()
+    with pytest.warns(UserWarning, match="no FOV table was given"):
+        report = sufficiency_report(
+            objects,
+            None,
+            feature_cols=["a", "b"],
+            objective=POPULATION,
+            orders=PERMUTED,
+            novelty=NOVELTY,
+            **{"strategies": [], **settings},
+        )
+    row = report.next_fov.iloc[0]
+    assert row["fovs_imaged"] == 12  # the 13th, empty, field is not in the observations
+    assert pd.isna(row["fovs_without_observations"])
+    assert row["acquisition_scope"] == "fields with observations"
+    assert bool(row["fovs_from_observations"]) is True
+    if settings.get("strategies"):
+        assert len(report.final) and len(report.stops)
+    with pytest.raises(ValueError, match="the recorded order needs acquisition_order_col"):
+        sufficiency_report(
+            objects,
+            None,
+            feature_cols=["a", "b"],
+            strategies=[FixedFOVStrategy(3)],
+            objective=POPULATION,
+            orders=[AcquisitionOrder.recorded()],
+        )
+
+
 def test_next_fov_chance_counts_fovs_with_enough_new_cells():
     report = _novelty_report()
     row = report.next_fov.iloc[0]

@@ -247,6 +247,7 @@ def _control_rows(
 ) -> tuple[list[dict[str, Any]], tuple[str, list] | None]:
     """The rows of ``control_means``, and the first repeat that cannot be normalised (its
     label, and the refused means: none when it has no control objects), or ``None``."""
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     refuse_repeat_alias(
         objects=objects,
         fovs=fovs,
@@ -347,6 +348,7 @@ def normalize_to_control(
     are not multiples of the control, and ``attrs["normalization_note"]``
     keeps the sentence. A ``repeat`` column is refused (see ``control_means``).
     """
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     refuse_repeat_alias(
         objects=objects,
         fovs=fovs,
@@ -409,6 +411,7 @@ def normalize_to_own(
     with several declared controls (owner, 2026-10-05). A condition ``own`` does not name,
     or held in a repeat without its control, is NaN there. Each control's means are
     ``control_means`` (its errors and cautions); the row order and index are kept."""
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     control = {condition_col: [*own, *own.values()]}
     paired, paired_fovs, paired_col, _ = pair_by_repeat_group(
         objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)

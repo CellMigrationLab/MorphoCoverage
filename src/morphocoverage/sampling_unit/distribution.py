@@ -63,6 +63,7 @@ from ..metadata import (
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
+    column_names,
 )
 from ..schema import observation_words
 from ..statistics import (
@@ -376,13 +377,13 @@ def distribution_contrast(
     follow ``feature_discovery`` (``comparisons``: each condition against its reference;
     ``random_state`` seeds the field-balanced draws; ``scales``: each feature's declared
     scale, else the automatic rule; ``families``: each condition's declared experiment)."""
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     paired = pair_by_repeat_group(
         objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
-    random_state = check_seed(random_state)
+    random_state, features = check_seed(random_state), list(dict.fromkeys(features))
     if comparisons is not None:
         comparisons = check_comparisons(comparisons)
-    features = list(dict.fromkeys(features))
     if not is_number(alpha) or not 0 < alpha < 1:
         raise ValueError("alpha must be between 0 and 1")
     data = validated(*paired[:2], features, fov_col, group_cols, observation_unit)

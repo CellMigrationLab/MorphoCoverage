@@ -73,6 +73,7 @@ from ..metadata import (
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
+    column_names,
 )
 from ..sampling_unit._common import groups, validated
 from ..sampling_unit._units import (
@@ -427,6 +428,7 @@ def effect_preservation(
     by ``(condition, reference)`` pairs, each a row label ``condition vs reference``. See
     the module for the design; nothing here feeds ``optimise``.
     """
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     feature = _from_setup(setup, "feature", feature, "readout")
     if comparisons is None and control is None:
         comparisons = getattr(setup, "comparisons", None)

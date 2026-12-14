@@ -49,6 +49,7 @@ from ._repeat_groups import (
     declared_conditions,
     named_by_id,
     paired_or_named,
+    pairs_nothing,
     refuse_not_labels,
     refuse_screen_column,
 )
@@ -298,7 +299,8 @@ def _check_pairing(
         c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
         return
     refused = paired[4]
-    if refused is not None and CONDITION_COLUMN in control:
+    unpaired = refused is None and pairs_nothing(paired[1], control)
+    if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)
             refuse_screen_column(objects, fovs)
         except PairingRefused as held:  # fallback: the refusal is a problem of the check

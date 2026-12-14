@@ -87,6 +87,16 @@ class ProducerRecord:
     problem: str | None = None
     sha256: str | None = None
 
+    @property
+    def observed(self) -> str:
+        """What a generation check compares (``same_generation``): the digest of the bytes
+        read, else ``"absent"`` or ``"unreadable"``, so a record that appears, disappears or
+        becomes unreadable between two reads is a change, never ``None`` equal to ``None``.
+        Two unreadable reads compare equal: nothing more about them can be known."""
+        if self.sha256 is not None:
+            return self.sha256
+        return "unreadable" if self.problem is not None else "absent"
+
 
 @dataclass(frozen=True)
 class FeatureOutput:
@@ -103,7 +113,7 @@ class FeatureOutput:
     sets: tuple[str, ...]
     identity: str | None
     digests: Mapping[str, str]
-    generation: tuple[str, str | None] = ("", None)
+    generation: tuple[str, str] = ("", "absent")
     producer: ProducerRecord = ProducerRecord()
     exported: dict[str, ExportedSet] = field(default_factory=dict, compare=False, repr=False)
 
@@ -157,15 +167,22 @@ def _snapshot_text(path: Path) -> tuple[str, str]:
 def _producer_record(path: Path) -> ProducerRecord:
     """The feature output's own record (``ProducerRecord``), read from one ``snapshot``. It is
     information only, so an unreadable or malformed one is not refused: it is told from an
-    absent one, and its reason recorded (``source.feature_output_record_invalid``)."""
+    absent one, and its reason recorded (``source.feature_output_record_invalid``), with the
+    digest of its bytes whenever they were read (text that is not UTF-8 too). A record that
+    changed while it was read is no invalid record: it is refused as another generation of
+    the output (``EXPORT_MALFORMED``), as ``same_generation`` refuses one."""
+    record_path = path / ENTRY_FILENAME
     try:
-        text, digest = _snapshot_text(path / ENTRY_FILENAME)
+        with snapshot(record_path) as (digest, handle):
+            data = handle.read()
     except FileNotFoundError:  # fallback: an optional record; absent is stated as absent
         return ProducerRecord()
-    except (OSError, ValueError) as error:  # fallback: information only; invalid, with why
+    except ChangedWhileRead as error:
+        raise _changed(path, [ENTRY_FILENAME]) from error
+    except OSError as error:  # fallback: information only; invalid, with why
         return ProducerRecord(problem=f"it cannot be read ({error})")
     try:
-        record = json.loads(text)
+        record = json.loads(data.decode("utf-8"))
     except ValueError as error:  # fallback: information only; invalid, with why
         return ProducerRecord(problem=f"it is not valid JSON ({error})", sha256=digest)
     identity = record.get("identity") if isinstance(record, dict) else None
@@ -197,7 +214,7 @@ def open_feature_output(path: Path) -> FeatureOutput:
         )
     digests, manifest = _manifest_digests(path)
     record = _producer_record(path)
-    return FeatureOutput(path, sets, record.identity, digests, (manifest, record.sha256), record)
+    return FeatureOutput(path, sets, record.identity, digests, (manifest, record.observed), record)
 
 
 def _manifest_digests(path: Path) -> tuple[dict[str, str], str]:
@@ -237,7 +254,7 @@ def same_generation(exported: ExportedSet) -> None:
     manifest or producer record rewritten meanwhile is another generation of the output."""
     output = exported.output
     manifest = _manifest_digests(output.path)[1]
-    record = _producer_record(output.path).sha256
+    record = _producer_record(output.path).observed
     coverage = _snapshot_digest(exported.folder / COVERAGE_FILE)
     changed = [
         name
@@ -249,11 +266,17 @@ def same_generation(exported: ExportedSet) -> None:
         if now != then
     ]
     if changed:
-        raise _refused(
-            EXPORT_MALFORMED,
-            f"{output.path}: {', '.join(changed)} changed while the feature output was read; "
-            "read it once MorphoFeature has finished writing it",
-        )
+        raise _changed(output.path, changed)
+
+
+def _changed(path: Path, names: list[str]) -> DescriptionRefused:
+    """``EXPORT_MALFORMED``: the files ``names`` of the feature output at ``path`` changed
+    while it was read (another generation of the output)."""
+    return _refused(
+        EXPORT_MALFORMED,
+        f"{path}: {', '.join(names)} changed while the feature output was read; "
+        "read it once MorphoFeature has finished writing it",
+    )
 
 
 def _snapshot_digest(path: Path) -> str | None:

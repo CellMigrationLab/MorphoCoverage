@@ -96,6 +96,7 @@ from ..metadata import (
     REPEAT_GROUP_COLUMN,
     TARGET_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
+    column_names,
 )
 from ..schema import ValidatedInput
 from ..statistics import log_scale
@@ -261,6 +262,7 @@ def condition_contrast(
     paired test across repeats. ``families``, each condition's declared experiment
     (``Setup.experiment``), sets the correction families.
     """
+    group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     declared = None if contrasts is None else check_contrast_table(contrasts)
     comparisons = comparisons if declared is None else own_pairs(declared)
     refuse_repeat_alias(control=control, repeat_col=repeat_col)
