@@ -183,7 +183,7 @@ def report(
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
-        return replace(rebuilt_embedding_report(alone, **rebuilt), source=source)
+        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
     # One observation per field: the field questions run on the rows as fields, new judged
     # across fields; only the ideas within a field are said not to apply (2026-10-06, plan v2).
     per_field = not one_per_field(objects, fovs, setup)

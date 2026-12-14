@@ -58,10 +58,17 @@ def with_single_levels(
     missing = missing_levels(objects, fovs)
     if not missing:
         return objects, fovs
-    written = dict.fromkeys(missing, SINGLE_LEVEL)
-    if REPEAT_COLUMN in missing:  # no repeat_group either (missing_levels)
-        written[REPEAT_GROUP_COLUMN] = SINGLE_LEVEL  # its repeat group: the one repeat
+    written = dict.fromkeys(written_columns(missing), SINGLE_LEVEL)
     return _first(objects, written), None if fovs is None else _first(fovs, written)
+
+
+def written_columns(missing: tuple[str, ...]) -> tuple[str, ...]:
+    """The columns ``with_single_levels`` writes for the ``missing`` levels: each level's, and
+    with the biological repeat its ``repeat_group`` (the one repeat; ``missing_levels``: the
+    tables have no ``repeat_group`` either)."""
+    if REPEAT_COLUMN in missing:
+        return (*missing, REPEAT_GROUP_COLUMN)
+    return missing
 
 
 def _first(table: pd.DataFrame, written: dict[str, str]) -> pd.DataFrame:
@@ -95,13 +102,15 @@ def refuse_declared(
     declared: tuple[Any, Any],
     group_cols: Any = None,
 ) -> None:
-    """Raise ``ValueError`` when a declaration names a ``missing`` level's column, with the
+    """Raise ``ValueError`` when a declaration names a column written for a ``missing`` level
+    (``written_columns``: the level's, and the missing repeat's ``repeat_group``), with the
     words the analyses give a column the tables lack: the control ("control names columns
     absent from the FOV table"), the positive control's selector ("control column ... is not
     in the FOV table") and ``pair_cols`` ("pair_cols missing from the FOV table"), and
     ``group_cols`` ("objects is missing required columns")."""
     if not missing:
         return
+    missing = written_columns(missing)
     held = set(objects.columns) | (set() if fovs is None else set(fovs.columns))
     control, positive = declared
     if isinstance(control, Mapping):
@@ -164,4 +173,5 @@ __all__ = [
     "refuse_declared",
     "single_levels",
     "with_single_levels",
+    "written_columns",
 ]

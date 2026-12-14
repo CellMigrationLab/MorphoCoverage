@@ -10,8 +10,10 @@ library ``report`` and ``html_report``, the entry's ``run`` and the guided sessi
 
 from __future__ import annotations
 
+import html
 import json
 import re
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -21,6 +23,7 @@ from _helpers_guided import Script
 
 from morphocoverage import _brick_settings as brick
 from morphocoverage import check_tables
+from morphocoverage._single_levels import missing_levels, with_single_levels
 from morphocoverage.workflows import entry, guide
 from morphocoverage.workflows._setup_parts import PositiveControl, default_novelty
 from morphocoverage.workflows.cli import main
@@ -233,6 +236,34 @@ def test_a_real_single_label_is_a_label_and_reads_as_the_missing_level(reported)
 # --- The entry's check and run, and the guided session ----------------------------------------
 
 
+def _embedding_only(objects, fovs, folder):
+    """``report`` and ``html_report`` of an embedding-only Setup (no readout): the features
+    given as another feature table, as a DINO embedding is."""
+    identity = [c for c in objects.columns if c not in FEATURES]
+    table = objects[[c for c in identity if c != "repeat_group"] + FEATURES]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(
+            objects[identity], fovs, Setup(observation_unit="cell"), feature_tables={"DINO": table}
+        )
+        page = html_report(result, objects[identity], fovs, folder, feature_tables={"DINO": table})
+    return result, page.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("case", list(LEAN))
+def test_an_embedding_only_report_says_the_level_it_read_as_single(tmp_path, case) -> None:
+    """Review ci, F1: the embedding-only report read the missing level as ``single`` and
+    dropped what it assumed; it records it as the report with features does, in its settings
+    and on its page. A table that holds both levels records nothing."""
+    tables = _tables(conditions=("ctrl", "drug"))
+    result, page = _embedding_only(*_without(tables, *LEAN[case]), tmp_path / "lean")
+    said = " ".join(SAID[case][1])
+    assert result.settings["single_levels"] == said
+    assert html.escape(said) in page
+    labelled = _embedding_only(*tables, tmp_path / "labelled")[0]
+    assert "single_levels" not in labelled.settings
+
+
 @pytest.mark.parametrize("case", list(LEAN))
 def test_the_entry_checks_and_runs_a_lean_table(tmp_path, capsys, case) -> None:
     objects, fovs = _without(_tables(), *LEAN[case])
@@ -281,6 +312,20 @@ def test_a_control_naming_a_missing_column_is_refused_as_before(named) -> None:
         report(objects, fovs, setup)
 
 
+def test_a_control_naming_the_missing_repeat_group_is_refused() -> None:
+    """A control naming ``repeat_group``, which the tables lack with their repeat, is refused
+    as one naming the repeat (review ci, B1): the ``single`` written is never matched."""
+    objects, fovs = _without(_tables(conditions=("ctrl", "drug")), "biological_repeat")
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": "ctrl", "repeat_group": "single"},
+    )
+    with pytest.raises(ValueError, match=r"control names columns absent from the FOV table"):
+        report(objects, fovs, setup)
+
+
 # The words main (d2d40be) gives a declaration naming a column the tables lack.
 REFUSED = {
     "positive selector": (
@@ -297,6 +342,23 @@ REFUSED = {
         ("condition", "biological_repeat"),
         {"group_cols": ("condition", "biological_repeat")},
         "objects is missing required columns: ['condition', 'biological_repeat']",
+    ),
+    # The repeat's group is written with the missing repeat: a declaration naming it is refused
+    # as one naming the repeat (review ci, B1), never matched against the ``single`` written.
+    "positive selector, repeat group": (
+        ("biological_repeat",),
+        {"positive": {"condition": "drug", "repeat_group": "single"}},
+        "control column 'repeat_group' is not in the FOV table",
+    ),
+    "positive pair_cols, repeat group": (
+        ("biological_repeat",),
+        {"positive": {"condition": "drug"}, "pair_cols": ("repeat_group",)},
+        "pair_cols missing from the FOV table: ['repeat_group']",
+    ),
+    "group_cols, repeat group": (
+        ("biological_repeat",),
+        {"group_cols": ("condition", "repeat_group")},
+        "objects is missing required columns: ['repeat_group']",
     ),
 }
 
@@ -321,6 +383,26 @@ def test_a_declaration_naming_a_missing_level_is_refused_as_on_main(case) -> Non
         setup["group_cols"] = declared["group_cols"]
     with pytest.raises(ValueError, match=re.escape(words)):
         report(objects, fovs, Setup(**setup))
+
+
+def test_a_real_repeat_group_column_holding_single_is_a_label() -> None:
+    """A ``repeat_group`` column the tables hold, with its biological repeat, is a label like
+    any other, ``single`` included: a positive control naming it runs (review ci, B1)."""
+    objects, fovs = _tables(conditions=("ctrl", "drug"), repeats=("single",))
+    positive = PositiveControl(
+        {"condition": "drug", "repeat_group": "single"}, fovs_seen=5, pair_cols=("repeat_group",)
+    )
+    setup = Setup(
+        readout="area",
+        features=tuple(FEATURES),
+        observation_unit="cell",
+        control={"condition": "ctrl"},
+        novelty=default_novelty(FEATURES),
+        positive=positive,
+    )
+    result = report(objects, fovs, setup)
+    assert "controls" in result.results
+    assert "single_levels" not in result.settings
 
 
 @pytest.mark.parametrize(
@@ -469,3 +551,54 @@ def test_a_fov_level_table_reads_its_own_unit(tmp_path) -> None:
     question = text.split("9. Do the conditions differ")[1].split("Assumptions")[0]
     assert "cell" not in question
     html_report(result, *lean, tmp_path)
+
+
+# --- ci F5: the lean table reads as its explicit twin; nothing else is written ----------------
+
+
+def _read(result) -> str:
+    """The overview as the report says it, its data check aside (the lean table's warning)."""
+    text = _flat(result.results["overview"].summary())
+    return re.sub(r"\S* ?Data checks: (no warning|\d+ warnings? \(.*?\))\.", "", text)
+
+
+@pytest.mark.parametrize("case", list(LEAN))
+def test_a_lean_table_reads_as_the_table_that_labels_the_level_single(case) -> None:
+    """Review ci, F5: every result of the lean table equals that of the same table with the
+    level written as a column holding ``single`` (same seeds), and only the lean report says
+    what it assumed: the settings differ by ``single_levels`` alone."""
+    lean = _without(_tables(conditions=("ctrl", "drug")), *LEAN[case])
+    explicit = with_single_levels(*lean)
+    assert all(not missing_levels(t, None) for t in explicit)  # the twin holds every level
+    setup = Setup(readout="area", features=tuple(FEATURES), observation_unit="cell")
+    found, twin = report(*lean, setup), report(*explicit, setup)
+    assert sorted(found.results) == sorted(twin.results)
+    for key, value in found.results.items():
+        if key == "overview":
+            assert _read(found) == _read(twin)
+        elif hasattr(value, "summary"):
+            assert value.summary() == twin.results[key].summary(), key
+        else:
+            assert (value is None) == (twin.results[key] is None), key
+    assert found.not_assessed == twin.not_assessed
+    assert "single_levels" not in twin.settings
+    assert {k: v for k, v in found.settings.items() if k != "single_levels"} == twin.settings
+
+
+def test_a_level_held_by_one_table_or_incompletely_is_not_written_single() -> None:
+    """Review ci, F5: a level one table holds is not missing (nothing written, nothing asked),
+    and a level column with empty values is refused as before, its gaps never read as
+    ``single``."""
+    objects, fovs = _tables(conditions=("ctrl", "drug"))
+    one = (objects.drop(columns="condition"), fovs)
+    assert missing_levels(*one) == ()
+    assert with_single_levels(*one)[0] is one[0]
+    gaps = [t.astype({"condition": object}) for t in (objects, fovs)]
+    for t in gaps:
+        t.loc[0, "condition"] = np.nan
+    assert missing_levels(*gaps) == ()
+    found = check_tables(*gaps, feature_cols=FEATURES, observation_unit="cell")
+    assert not found.ok and CONDITION_ASKED not in [p.title for p in found.problems]
+    setup = Setup(readout="area", features=tuple(FEATURES), observation_unit="cell")
+    with pytest.raises(ValueError, match="contains missing group values"):
+        report(*gaps, setup)
