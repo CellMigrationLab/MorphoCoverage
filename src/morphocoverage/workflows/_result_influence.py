@@ -33,6 +33,9 @@ biological repeat only is not judged, even when other conditions have three repe
 its groups are named in ``skipped_one_repeat`` and the condition in ``one_repeat_conditions``,
 so question 6 names it. A control group is judged against the comparisons of its repeat that
 have two paired repeats or more, and named only when it is in none.
+Influence is checked only when at least one group was weighed, a field left out and the result
+recomputed; with every group too small, or with a mean of 0, it is not, and the report says
+so with the reason (owner decision 13, 15 December 2026, #725).
 Without biological repeats kept apart there is no test across repeats to sway, and the
 report keeps the field-weighted check (``influence_on_result``).
 """
@@ -48,7 +51,7 @@ import pandas as pd
 
 from .._control import comparison_label
 from .._style import group_label
-from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP, one_repeat_group
+from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP, ZERO_MEAN, one_repeat_group
 from .._wording import change, p_value, percent
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
@@ -69,7 +72,6 @@ from ..statistics import paired_t, repeat_values
 
 THRESHOLD = 0.10
 _NEGATIVE = "has negative values, so a relative change is undefined"
-_ZERO = "is 0 here, so a relative change is undefined"
 _MISSING = "has no value on one side of this repeat's comparison, so there is no result to sway"
 
 
@@ -209,8 +211,10 @@ def _found(
     small: list[dict[str, Any]],
     spread: float | None = INFLUENCE_SPREAD,
     log: bool | None = None,
-) -> list[dict[str, Any]] | None:
-    """The influence rows of one analysis group's fields (see the module); a mean of 0 has
+) -> tuple[list[dict[str, Any]], bool] | None:
+    """``(rows, weighed)``: the influence rows of one analysis group's fields (see the module)
+    and whether any field was left out and weighed (a leave-one-field-out assessment took
+    place: not a group of a mean of 0 or too few fields, #725); a mean of 0 has
     no relative change and goes in ``skipped``, as ``inspect_fovs`` records it, and a group
     too small to judge in ``small``; ``log`` the readout's scale in the test. ``None`` when
     no comparison of its repeat with both means holds the group (``_unjudged`` says why):
@@ -225,11 +229,11 @@ def _found(
     size = "observations" if columns[0] == "mean" else "control_observations"
     mean, total = float(rows[columns[0]].iloc[0]), float(rows[size].iloc[0])
     if not mean > 0:
-        skipped.append({**_where(group), "summary": f"mean of {readout}", "reason": _ZERO})
-        return []
+        skipped.append({**_where(group), "summary": f"mean of {readout}", "reason": ZERO_MEAN})
+        return [], False
     if spread is not None and np.count_nonzero(counts) < INFLUENCE_MIN_FIELDS:
         small.append({**_where(group), "reason": SMALL_GROUP})
-        return []
+        return [], False
     positions = [p for p in np.flatnonzero(counts) if total - counts[p] >= 1]
     withouts = [(mean * total - sums[p]) / (total - counts[p]) for p in positions]
     changes = [(without - mean) / mean for without in withouts]
@@ -270,7 +274,7 @@ def _found(
                 ),
             }
         )
-    return found
+    return found, bool(positions)
 
 
 def _unjudged(
@@ -288,6 +292,15 @@ def _unjudged(
         return "skipped_unpaired", {**_where(group), "reason": UNPAIRED_GROUP}
     summary = f"mean of {setup.readout}"
     return "skipped_summaries", {**_where(group), "summary": summary, "reason": _MISSING}
+
+
+def _checked(inspection: InspectionResult, weighed: bool) -> list[str]:
+    """The inspection's ``checked`` reasons, with influence when some group was weighed: at
+    least one field left out and the result recomputed. Groups set aside, too small or with a
+    mean of 0, are not (#473, #725)."""
+    checked = {*inspection.settings.get("checked", []), *(["influence"] if weighed else [])}
+    order = ("new state", "influence", "count", "neighbours")
+    return [reason for reason in order if reason in checked]
 
 
 def with_result_influence(
@@ -336,19 +349,16 @@ def with_result_influence(
             named += [label for label in held if label not in named]
             continue
         log = contrast.settings.get("log_scale")
-        found = _found(group, group_data, paired, setup, threshold, skipped, small, spread, log)
-        if found is None:
+        weighing = _found(group, group_data, paired, setup, threshold, skipped, small, spread, log)
+        if weighing is None:
             key, entry = _unjudged(group, group_data, full, setup)
             (unpaired if key == "skipped_unpaired" else skipped).append(entry)
             continue
-        judged = True
+        found, weighed = weighing
+        judged = judged or weighed
         rows += field_rows(group, group_data, found, trace)
     frame = pd.concat([inspection.fovs, pd.DataFrame(rows)], ignore_index=True)
-    # Influence is checked only when some group was judged against its comparison (#473).
-    assessed = {"influence"} if judged else set()
-    checked = list(inspection.settings.get("checked", []))
-    order = ("new state", "influence", "count", "neighbours")
-    checked = [reason for reason in order if reason in {*checked, *assessed}]
+    checked = _checked(inspection, judged)
     settings = {
         **inspection.settings,
         "checked": checked,

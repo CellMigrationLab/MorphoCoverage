@@ -35,9 +35,9 @@ CONTROL = {"condition": "ctrl"}
 LEAVE_OUT = "add the control to those repeats or leave them out"
 
 
-def _tables(variant: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """2 conditions x 3 patients x 3 cores, one image a core; ``variant``: ``paired`` (each
-    patient holds both conditions), ``unpaired`` (each condition its own patients) or
+def _tables(variant: str, cores: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """2 conditions x 3 patients x ``cores`` cores, one image a core; ``variant``: ``paired``
+    (each patient holds both conditions), ``unpaired`` (each condition its own patients) or
     ``no_group`` (unpaired, without ``repeat_group``)."""
     rng = np.random.default_rng(0)
     rows = []
@@ -45,7 +45,7 @@ def _tables(variant: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         for p in range(3):
             patient = f"patient_{p + 1}" if variant == "paired" else f"{condition}_patient_{p + 1}"
             level = rng.normal(5 + shift, 0.3)
-            for c in range(3):
+            for c in range(cores):
                 rows.append(
                     {
                         "condition": condition,
@@ -200,11 +200,30 @@ def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
     assert unpaired == reports["no_group"].document.headlines["inspect"]
 
 
-def test_question_6_still_checks_influence_when_the_repeats_are_paired(reports):
-    inspection = reports["paired"].results["inspection"]
+def test_question_6_still_checks_influence_when_the_repeats_are_paired():
+    # 4 cores (fields) a group, the least a group needs to be weighed: influence is checked.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        paired = report(*_tables("paired", cores=4), SETUP)
+    inspection = paired.results["inspection"]
     assert "influence" in inspection.settings["checked"]
     assert inspection.settings["skipped_unpaired"] == []
-    assert INFLUENCE_UNPAIRED not in reports["paired"].document.headlines["inspect"]
+    assert inspection.settings["skipped_small"] == []
+    assert INFLUENCE_UNPAIRED not in paired.document.headlines["inspect"]
+
+
+def test_question_6_says_influence_was_not_checked_when_paired_groups_have_3_cores(reports):
+    # Paired, but 3 cores (fields) a group: no group can be weighed, so influence is not
+    # checked and the report says so (owner decision 13, 15 December 2026, #725).
+    result = reports["paired"]
+    inspection = result.results["inspection"]
+    assert "influence" not in inspection.settings["checked"]
+    assert inspection.settings["skipped_unpaired"] == []
+    assert len(inspection.settings["skipped_small"]) == 6
+    headline = result.document.headlines["inspect"]
+    assert "influence not checked: no group could be tested by leaving one field out" in headline
+    assert INFLUENCE_UNPAIRED not in headline
+    assert "(influence" not in inspection.summary()
 
 
 def _pairs(objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:

@@ -4,6 +4,20 @@
 
 ### Changed
 
+- **Question 6 no longer calls influence checked when no group could be weighed (#725).**
+  "Checked" now means at least one group was weighed: at least one field was left out and the
+  result recomputed. When every group has fewer than 4 fields, or a mean of 0, nothing was
+  weighed: "influence" is left out of the inspection's `checked` setting, and the report says
+  so. With 3 fields in every group the short and full texts read "No field stands out under the
+  declared thresholds (count checked). Influence on the result was not checked: no group could
+  be tested by leaving one field out (fewer than 4 fields in 6 groups)." (they read "(influence,
+  count checked)"), and the answer at a glance reads "no field stands out; influence not checked:
+  no group could be tested by leaving one field out (fewer than 4 fields in 6 groups)" (it read
+  "no field stands out; influence not judged in 6 groups (fewer than 4 fields)"). The fields
+  listed, every statistic, p-value and table are unchanged. With one group weighed, influence
+  stays checked and the other groups are named as before. Owner decision 13 of 15 December 2026.
+  Reproducibility needs biological repeats; the field, never the cell, is the unit left out.
+
 - **A missing condition or repeat column is worded so no row reads as a replicate.** The
   sentence in the report's settings, the page's data card and the data check now says "No
   biological repeat column: all rows are read as one biological repeat, named 'single';

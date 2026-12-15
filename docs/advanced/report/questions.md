@@ -195,6 +195,14 @@ the control's fields are still judged against the conditions with more repeats. 
 control, it is the field-weighted mean of its group, by the
 same rule.
 
+"Influence checked" means at least one group was weighed: a field left out and the result
+recomputed (owner decision 13, 15 December 2026). When every group has fewer than 4 fields, or a
+mean of 0, no field could be tested, and the report says that influence on the result was not
+checked, with the reason ("no group could be tested by leaving one field out (fewer than 4 fields
+in 6 groups)"), never that it was. With one group weighed, influence is checked and the groups
+set aside are named. A pilot with 3 fields a group therefore reads "not checked": the field is
+the sampling unit, and a group needs 4 of them before leaving one out says anything.
+
 The new states are exploratory, said once in the section, and judged against the definition
 of new's own null rate (`strategies.novelty_null`): the share of a homogeneous population's
 fields it calls new at the group's size, the same fields and observation counts with

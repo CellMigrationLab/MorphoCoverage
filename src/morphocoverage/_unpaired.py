@@ -43,6 +43,10 @@ ONE_REPEAT_GROUP = (
     "result across repeats to sway"
 )
 INFLUENCE_ONE_REPEAT = "influence not assessed: one paired biological repeat"
+# "Checked" means at least one group was weighed, a field left out and the result recomputed
+# (owner decision 13 of 15 December 2026, #725). A group too small or with a mean of 0 is not.
+ZERO_MEAN = "is 0 here, so a relative change is undefined"
+INFLUENCE_NOT_WEIGHED = "no group could be tested by leaving one field out"
 
 
 def one_repeat_group(conditions: Sequence[Any]) -> str:
@@ -54,11 +58,28 @@ def one_repeat_group(conditions: Sequence[Any]) -> str:
     )
 
 
+def influence_unweighed(settings: Mapping[str, Any]) -> str:
+    """The reason, in words, why no group could be weighed for influence on the result (``""``
+    when one was, or when the groups were not judged for another reason, which
+    ``influence_note`` names): ``no group could be tested by leaving one field out (fewer than
+    4 fields in 6 groups)``. The group is the sampling unit's analysis group; cells are never
+    the units tested, so the reason names fields."""
+    if settings.get("influence_on") != "result" or "influence" in settings.get("checked", []):
+        return ""
+    small = settings.get("skipped_small", [])
+    zero = [e for e in settings.get("skipped_summaries", []) if e.get("reason") == ZERO_MEAN]
+    parts = [f"{small[0]['reason']} in {count(len(small), 'group')}"] if small else []
+    parts += [f"a mean of 0 in {count(len(zero), 'group')}"] if zero else []
+    return f"{INFLUENCE_NOT_WEIGHED} ({'; '.join(parts)})" if parts else ""
+
+
 def influence_note(settings: Mapping[str, Any]) -> str:
     """Why question 6 did not assess influence on the result, from the inspection's
     ``settings``: for the comparisons with one paired repeat, named, when the design has
     more than one paired repeat (``one_repeat_conditions``); one paired repeat in the whole
-    design, or none; empty when influence was checked or the groups were never compared."""
+    design, or none; empty when influence was checked or the groups were never compared. With
+    every group too small or with a mean of 0, none weighed: ``influence not checked``, and
+    why (#725)."""
     lone = settings.get("one_repeat_conditions")
     if lone:
         return f"influence not assessed for {listing(lone)}: one paired biological repeat"
@@ -66,7 +87,9 @@ def influence_note(settings: Mapping[str, Any]) -> str:
         return ""
     if settings.get("skipped_one_repeat"):
         return INFLUENCE_ONE_REPEAT
-    return INFLUENCE_UNPAIRED if settings.get("skipped_unpaired") else ""
+    if settings.get("skipped_unpaired"):
+        return INFLUENCE_UNPAIRED
+    return f"influence not checked: {why}" if (why := influence_unweighed(settings)) else ""
 
 
 def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
