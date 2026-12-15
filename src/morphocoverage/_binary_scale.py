@@ -24,6 +24,11 @@ from fractions import Fraction
 
 import numpy as np
 
+# Relative size below which a mean, a spread or a variance is rounding noise
+# of a zero one: a constant such as 0.1 leaves an SD of about 1e-17, not 0.
+# Here, below ``statistics`` and ``_repeat_statistics``, which both read it.
+RELATIVE_TOLERANCE = 1e-12
+
 
 def binary_exponent(values: np.ndarray) -> int:
     """The power of two ``k`` that brings the largest finite absolute value into [0.5, 1):
@@ -128,6 +133,7 @@ def stable_mean(values: np.ndarray) -> float:
 
 
 __all__ = [
+    "RELATIVE_TOLERANCE",
     "binary_exponent",
     "exact_mean",
     "scaled_by_power_of_two",

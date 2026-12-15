@@ -399,6 +399,51 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **The simulations are one design.** They have one well per condition and
   repeat and normal cell noise.
 
+## When each condition comes from different biological repeats
+
+In a tissue microarray each condition comes from different patients. A patient is a biological
+repeat and its cores are its fields of view, so no repeat holds both a condition and its
+control, and the paired t-test has nothing to pair. The answer for this **unpaired design** is
+Welch's t-test on the biological-repeat means (MorphoBricks-Spec ADR 0017, accepted by the owner
+on 15 December 2026). It is available from Python, and **the report does not run it yet**: on
+such data the report still gives the exploratory screen and the values per repeat.
+
+```python
+from morphocoverage.sampling_unit import unpaired_contrast
+
+result = unpaired_contrast(
+    objects, fovs, features=["area"], control={"condition": "healthy"}, observation_unit="cell"
+)
+result.tests  # one row per feature and comparison
+result.means  # the mean of each biological repeat, descriptive
+```
+
+Use it only when the repeats of the conditions are different individuals. It is your
+declaration: nothing chooses it from the tables.
+
+- **What is compared.** One mean per biological repeat (the column `repeat_group`), over its
+  observations, as in the paired test and on the same scale (the logs when every value of the
+  feature is positive, else the values). `n_condition` and `n_control` count the biological
+  repeats on each side. More cells or more fields of one patient never add to n.
+- **What it gives.** The fold change (or the difference of the means) with its 95% interval,
+  Welch's t, its degrees of freedom, p, and q corrected over the features and the conditions
+  that share a control. No Cohen's d.
+- **What it costs.** The differences between patients stay in the comparison, so it needs
+  larger effects, or more repeats, than a paired test.
+
+| `code` | When | What to do |
+| --- | --- | --- |
+| `few_repeats_per_arm` | fewer than 3 biological repeats on a side | not assessed: the repeat means are a description; add biological repeats, not fields |
+| `no_variance` | the repeat means are all equal on both sides | not assessed; never "not significant" |
+| `unpaired_repeat_in_both_arms` | a repeat holds the condition and its control | refused, the repeat named: use the paired design, or correct `repeat_group` |
+| `needs_paired_design` | two conditions each normalised to its own control | not assessed: it needs the control of the same repeat |
+| `unpaired_without_repeat_group` | the tables have no `repeat_group` | the whole test is refused: folder names are not read as biological repeats |
+
+A p above 0.05 is not evidence that the conditions are the same; read the interval. A repeat
+whose fields hold no cell has no mean and is not counted.
+
+SIMULATION
+
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,

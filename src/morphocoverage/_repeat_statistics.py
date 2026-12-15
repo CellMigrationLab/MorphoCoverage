@@ -2,6 +2,8 @@
 (private; re-exported by ``statistics``, where every shared statistic is looked up).
 
 - ``paired_t``: the paired t-test on one value per biological repeat;
+- ``welch_t``: Welch's t-test between the repeat means of two sides held in different
+  biological repeats (the declared unpaired design, MorphoBricks-Spec ADR 0017);
 - ``log_scale`` and ``repeat_values``: the values that test compares, the one place the
   rule is written: the log ratios of the repeat means to the control's (a fold change) when
   every observation of the feature is positive, else their differences, chosen once per
@@ -14,10 +16,12 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import scaled_by_power_of_two
+from ._binary_scale import RELATIVE_TOLERANCE, binary_exponent, scaled_by_power_of_two
 from ._checks import is_share
 
 
@@ -33,6 +37,61 @@ def paired_t(differences: np.ndarray) -> float:
     if np.isfinite(differences).all():
         (differences,) = scaled_by_power_of_two(differences)
     return float(stats.ttest_1samp(differences, 0.0).pvalue)
+
+
+def _constant(means: np.ndarray) -> bool:
+    """Whether one side's repeat means are all equal, up to rounding (``RELATIVE_TOLERANCE``):
+    the same observations summed in another order give means a few last digits apart."""
+    (means,) = scaled_by_power_of_two(means)
+    return bool(np.ptp(means) <= RELATIVE_TOLERANCE * np.abs(means).mean())
+
+
+def welch_t(
+    means: np.ndarray, controls: np.ndarray, log: bool, level: float = 0.95
+) -> dict[str, float]:
+    """Welch's two-sided t-test between two sides' repeat means, one value per biological
+    repeat and side, the repeats of the sides different (ADR 0017, UD3 and UD5).
+
+    On the logs of the means when ``log`` (the feature's scale, ``log_scale``), else on the
+    means. ``effect`` is the fold change ``exp(mean(log means) - mean(log controls))``, else
+    the difference of the means; ``ci_low`` and ``ci_high`` its Welch ``level`` interval
+    (back-transformed for a fold change); then ``t``, ``df`` (Welch-Satterthwaite) and ``p``.
+    When neither side varies there is nothing to test with: the effect alone, the rest NaN;
+    with one side constant, the other is tested against its value.
+    Differences are computed on the means times one power of two (exact), so they do not
+    overflow. Fewer than 2 values on a side, a value that is not finite, or one that is not
+    positive with ``log``, raise ``ValueError``."""
+    sides = [np.asarray(side, dtype=float) for side in (means, controls)]
+    if min(len(side) for side in sides) < 2:
+        raise ValueError("Welch's test needs at least 2 biological repeats on each side")
+    if not all(np.isfinite(side).all() for side in sides):
+        raise ValueError("the repeat means must be finite")
+    if log and any((side <= 0).any() for side in sides):
+        raise ValueError("the log scale needs positive repeat means")
+    if not is_share(level):
+        raise ValueError(f"level must be a number in (0, 1), not {level!r}")
+    constant = all(_constant(side) for side in sides)
+    exponent = 0 if log else binary_exponent(np.concatenate(sides))
+    first, second = (np.log(side) if log else np.ldexp(side, exponent) for side in sides)
+
+    def shown(value: float) -> float:
+        return float(np.exp(value) if log else np.ldexp(value, -exponent))
+
+    found = {"effect": shown(first.mean() - second.mean())}
+    if constant:
+        return found | dict.fromkeys(("ci_low", "ci_high", "t", "df", "p"), float("nan"))
+    with warnings.catch_warnings():
+        # fallback: scipy warns when one side is constant; that case is tested, as documented
+        warnings.simplefilter("ignore", RuntimeWarning)
+        test = stats.ttest_ind(first, second, equal_var=False)
+    interval = test.confidence_interval(level)
+    return found | {
+        "ci_low": shown(interval.low),
+        "ci_high": shown(interval.high),
+        "t": float(test.statistic),
+        "df": float(test.df),
+        "p": float(test.pvalue),
+    }
 
 
 # The scales a feature can be declared on (``Setup.scales``; plan v2, owner, 2026-10-06).
@@ -157,4 +216,5 @@ __all__ = [
     "repeat_effect",
     "repeat_values",
     "sarle",
+    "welch_t",
 ]

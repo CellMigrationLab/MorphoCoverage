@@ -93,6 +93,14 @@ home = "morphocoverage._repeat_statistics"
 what = "the two-sided paired t-test over biological repeats"
 edge_rules = "a missing value or no variation: NaN"
 
+# Spec ADR 0017 (accepted 15 December 2026), UD3 to UD5: the declared unpaired design. The minimum of
+# 3 biological repeats a side is MIN_REPEATS, the paired test's (sampling_unit.contrast_repeats).
+[[math]]
+name = "welch_t"
+home = "morphocoverage._repeat_statistics"
+what = "Welch's two-sided t-test between two sides' biological-repeat means (log means for a fold change), with its 95% interval and Welch-Satterthwaite degrees of freedom"
+edge_rules = "neither side varies (RELATIVE_TOLERANCE): the effect alone, no interval and no p; one side constant: tested; fewer than 2 repeats a side, a value not finite, or not positive on the log scale: refused"
+
 [[math]]
 name = "repeat_effect"
 home = "morphocoverage._repeat_statistics"

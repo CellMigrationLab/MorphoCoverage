@@ -240,6 +240,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit.contrast_repeats" = "pure"
 "morphocoverage.sampling_unit.contrast_sampling" = "pure"
 "morphocoverage.sampling_unit.contrast_text" = "pure"
+"morphocoverage.sampling_unit.contrast_unpaired" = "pure"
 "morphocoverage.sampling_unit.discovery" = "pure"
 "morphocoverage.sampling_unit.distribution" = "pure"
 "morphocoverage.sampling_unit.legend_text" = "pure"

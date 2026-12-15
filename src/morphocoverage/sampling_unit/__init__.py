@@ -22,6 +22,9 @@ report, before its questions (``docs/advanced/report/questions.md``):
   randomization test that shuffles condition labels over whole technical
   repeats (or a nested well column of ``group_cols``), over whole fields only
   when they are declared independent (``fields_independent``) (REPORT, R7);
+- ``unpaired_contrast``: each condition against its control when they come from different
+  biological repeats, by Welch's t-test on the repeat means (MorphoBricks-Spec ADR 0017);
+  called directly, the report does not run it yet;
 - ``feature_ranking``: the same tests for every declared feature, gated by
   Benjamini-Hochberg q-values and ranked by |d| as fiberfeatures scores a
   feature set, to choose which features the report plots (REPORT, R7).
@@ -44,6 +47,7 @@ from ._discovery_tests import paired_test_note
 from ._units import smallest_p
 from .clustering import FOVClustering, UnusualObjects, fov_clustering, unusual_objects
 from .contrast import ConditionContrast, condition_contrast
+from .contrast_unpaired import UnpairedContrast, unpaired_contrast
 from .discovery import N_PERMUTATIONS, FeatureDiscovery, feature_discovery
 from .object_rules import (
     DESCRIPTORS,
@@ -73,6 +77,7 @@ __all__ = [
     "FeatureRanking",
     "ObjectRuleCheck",
     "Populations",
+    "UnpairedContrast",
     "UnusualObjects",
     "condition_contrast",
     "descriptor_spread_check",
@@ -84,5 +89,6 @@ __all__ = [
     "object_rule_check",
     "paired_test_note",
     "smallest_p",
+    "unpaired_contrast",
     "unusual_objects",
 ]
