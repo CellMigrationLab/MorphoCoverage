@@ -48,6 +48,7 @@ import pandas as pd
 from .._checks import is_share
 from .._integrity_tables import integrity_by_table
 from .._single_levels import single_levels
+from .._unpaired_declared import INFLUENCE_KEY, INFLUENCE_UNDER_UNPAIRED
 from ..feature_tables import any_explainable
 from ..retrospective import (
     MicroscopistReport,
@@ -286,11 +287,12 @@ def _inspection(
     # test compares, on the values it compares, _result_influence); without one, on the
     # field-weighted mean.
     on_result = influence_on_result(results.get("contrast"))
+    unpaired = results.get("unpaired") is not None  # no result within a repeat (Spec ADR 0017)
     inspection = inspect_fovs(
         novel,
         fovs,
         feature_cols=[setup.readout],
-        summaries=[] if on_result else [Summary(setup.readout, "mean")],
+        summaries=[] if on_result or unpaired else [Summary(setup.readout, "mean")],
         novelty=combined if judged else None,
         novelty_cols=novelty_cols if judged else None,
         stage_cols=setup.stage_cols,
@@ -299,6 +301,9 @@ def _inspection(
     )
     if on_result:
         inspection = with_result_influence(inspection, objects, fovs, results["contrast"], setup)
+    if unpaired:
+        said = {**inspection.settings, INFLUENCE_KEY: INFLUENCE_UNDER_UNPAIRED}
+        inspection = replace(inspection, settings=said)
     if not per_field:  # one per field: a field the acquisition names is not listed again
         inspection = listed_once(inspection, results["acquisition"], setup)
     return inspection

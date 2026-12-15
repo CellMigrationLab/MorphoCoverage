@@ -10,12 +10,13 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``{"from_export": <source>}``: ``object_sets``, ``feature_columns`` or ``observation_units``
   of the feature output), ``required`` (``"always"``, ``"never"`` or ``{"when": {"setting":
   <key>, "nonempty": true}}`` or ``{"when": {"setting": <key>, "in": [...]}}``) and
-  ``affects_values``. The two key sets are equal (``declaration``); no ``default`` is declared,
-  since none of the Spec's closed list applies to MorphoCoverage.
+  ``affects_values``. The two key sets are equal (``declaration``). A ``default`` is one of the
+  Spec's closed list (ADR 0007), with its ``spec`` citation: ``common.design`` alone (ADR 0017).
 - **The values and their sources** (``resolve``): ``given`` (read with ADR 0011's
   ``set_values``, nothing added), ``record`` (an earlier output's, each value checked as a
   given one, ``recorded_problems``), ``fixed`` (the one allowed
-  value from the feature output) or ``execution_default`` (``n_jobs``, an execution setting,
+  value from the feature output), ``spec_default`` (a declared ``default``) or
+  ``execution_default`` (``n_jobs``, an execution setting,
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
   ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like ``[common]``'s (owner
@@ -51,9 +52,10 @@ from ._entry_errors import (
 DECLARATION_FILE = "entry_settings.json"
 PLACEHOLDER = "<CHOOSE:"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
+SPEC_DEFAULT = "spec_default"
 EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
 TYPES = ("string", "integer", "number", "boolean", "table", "list[string]", "list[integer]")
-_FIELDS = {"type", "allowed", "required", "affects_values"}
+_FIELDS = {"type", "allowed", "required", "affects_values", "default", "spec"}
 _FIX = "Give one of the allowed values."
 Allowed = Callable[[str], tuple | None]
 
@@ -66,7 +68,8 @@ class DeclarationError(ValueError):
 class Declared:
     """One declared setting: ``key`` (``<section>.<key>``), its ``type``, static ``allowed``
     values or ``from_export`` source, ``required``, ``affects_values``, and ``defaults.toml``'s
-    ``help`` and default."""
+    ``help`` and default, applied when not given (``spec_default``) when ``DECLARATION_FILE``
+    declares it too."""
 
     key: str
     type: str
@@ -77,6 +80,7 @@ class Declared:
     help: str
     has_default: bool
     default: Any
+    spec_default: bool = False
 
 
 def _declared(key: str, entry: Mapping[str, Any], default: brick.Entry) -> Declared:
@@ -89,6 +93,8 @@ def _declared(key: str, entry: Mapping[str, Any], default: brick.Entry) -> Decla
         f"type {entry.get('type')!r}" * (entry.get("type") not in TYPES),
         f"source {source!r}" * (isinstance(allowed, Mapping) and source not in EXPORT_SOURCES),
         "affects_values" * (not isinstance(entry.get("affects_values"), bool)),
+        "default without its spec" * ("default" in entry and not entry.get("spec")),
+        "two defaults" * ("default" in entry and entry["default"] != default.default),
     ]
     if any(problems):
         raise DeclarationError(f"{key}: {'; '.join(p for p in problems if p)}")
@@ -102,6 +108,7 @@ def _declared(key: str, entry: Mapping[str, Any], default: brick.Entry) -> Decla
         help=default.help,
         has_default=default.has_default,
         default=default.default,
+        spec_default="default" in entry,
     )
 
 
@@ -247,13 +254,16 @@ def required(declared: Declared, values: Mapping[str, object]) -> bool:
 def _filled(
     declared: Declared, recorded: Mapping[str, object] | None, allowed: tuple | None
 ) -> tuple[object, str] | None:
-    """A value nobody gave: an earlier output's, the one allowed, an execution default."""
+    """A value nobody gave: an earlier output's, the one allowed, an execution default, the
+    Spec's."""
     if recorded is not None and declared.key in recorded:
         return recorded[declared.key], RECORD
     if declared.required != "never" and allowed is not None and len(allowed) == 1:
         return allowed[0], FIXED
     if not declared.affects_values and declared.has_default:
         return declared.default, EXECUTION_DEFAULT
+    if declared.spec_default:
+        return declared.default, SPEC_DEFAULT
     return None
 
 

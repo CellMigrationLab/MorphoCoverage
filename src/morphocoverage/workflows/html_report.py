@@ -53,6 +53,7 @@ from ..glossary import GLOSSARY, PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
+from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
 from ._feature_space import attached, space
@@ -100,6 +101,7 @@ from ._html_sections import (
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._results import PLAN_TITLE
 from ._source import verify_source
+from ._unpaired_answer import unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -331,6 +333,10 @@ def _conditions_card(
     summary = significant_summary(result, _TERMS.annotate) or readout_summary(
         result, _TERMS.annotate
     )
+    unpaired = result.results.get("unpaired")
+    if unpaired is not None:  # its own block, first (Spec ADR 0017)
+        short = short.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
+        summary = unpaired_html(unpaired, folder) + summary
     whole = result.results.get("whole_table")
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)

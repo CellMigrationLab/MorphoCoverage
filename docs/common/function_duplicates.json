@@ -124,6 +124,10 @@
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
     "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
    ],
+   "COLUMNS": [
+    "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
+    "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',"
+   ],
    "COMMON": [
     "_brick_settings = 'common'",
     "settings = brick.COMMON"
@@ -142,6 +146,7 @@
     "data.crick_idr.positive_control = (('1A', 'B6', ('M23', 'I23')), ('2A', 'K16', ('N23', 'J23')), ('2B', 'P13', ('C1"
    ],
    "DESIGNS": [
+    "_unpaired_declared = (PAIRED, UNPAIRED_DESIGN)",
     "data.simulations.beyond_the_mean = {'equal': (3, 20, 3, 20), 'control one field of 60': (1, 60, 3, 20), 'control on",
     "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa"
    ],
@@ -405,6 +410,10 @@
     "data.scenarios.scenario_axes = {'a': 0.8, 'a1': 0.8, 'cB': 0.2}",
     "data.simulations.decisions.embedding = ('dense', 'sparse', 'aligned', 'covariance')",
     "data.simulations.unusual_calibration = (0.0, 0.5)"
+   ],
+   "SHORT_ROWS": [
+    "retrospective.report_resolved = 8",
+    "sampling_unit.unpaired_text = 10"
    ],
    "SIZES": [
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",

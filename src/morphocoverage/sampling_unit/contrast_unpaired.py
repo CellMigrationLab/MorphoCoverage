@@ -41,7 +41,6 @@ import numpy as np
 import pandas as pd
 
 from .._acquisition import ACQUISITION, acquisition_identity
-from .._condition_ids import PairingRefused
 from .._control import (
     ACROSS,
     CONTRAST_COLUMNS,
@@ -54,6 +53,13 @@ from .._control import (
 from .._frozen import owned
 from .._identity import identity_key
 from .._repeat_groups import pair_by_repeat_group
+from .._unpaired_declared import (
+    NEEDS_PAIRED_DESIGN,
+    REPEAT_IN_BOTH_ARMS,
+    UNPAIRED_DESIGN,
+    WITHOUT_REPEAT_GROUP,
+    without_repeat_group,
+)
 from .._wording import count, listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
@@ -63,9 +69,6 @@ from .contrast_repeats import MIN_REPEATS
 
 FEW_REPEATS_PER_ARM = "few_repeats_per_arm"
 NO_VARIANCE = "no_variance"
-REPEAT_IN_BOTH_ARMS = "unpaired_repeat_in_both_arms"
-WITHOUT_REPEAT_GROUP = "unpaired_without_repeat_group"
-NEEDS_PAIRED_DESIGN = "needs_paired_design"
 
 TEST_COLUMNS = [
     "feature",
@@ -282,24 +285,13 @@ def unpaired_contrast(
         tests.loc[block.index, "q"] = benjamini_hochberg(block["p"].to_numpy(float))
     settings = {
         ACQUISITION: acquisition_identity(data),
-        "design": "unpaired",
+        "design": UNPAIRED_DESIGN,
         "features": features,
         "scales": dict(scales or {}),
         "declared_experiments": bool(families),
         "folders": dict(pairing.folders),
     }
     return UnpairedContrast(tests, means, settings)
-
-
-def without_repeat_group() -> PairingRefused:
-    """The refusal of an unpaired test on tables without ``repeat_group``."""
-    return PairingRefused(
-        WITHOUT_REPEAT_GROUP,
-        f"the unpaired design compares biological repeats, and the tables have no "
-        f"{REPEAT_GROUP_COLUMN!r} column to count them by; folder names are not read as "
-        f"biological repeats. Add {REPEAT_GROUP_COLUMN!r} to the FOV table: one value per "
-        "biological repeat (a patient, an animal, an independent experiment)",
-    )
 
 
 __all__ = [
@@ -312,5 +304,4 @@ __all__ = [
     "WITHOUT_REPEAT_GROUP",
     "UnpairedContrast",
     "unpaired_contrast",
-    "without_repeat_group",
 ]

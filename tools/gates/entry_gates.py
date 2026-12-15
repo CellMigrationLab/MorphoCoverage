@@ -69,7 +69,7 @@ def default_findings(declarations: Mapping[str, Mapping[str, Mapping]]) -> list[
             row = rows.get(name)
             if row is None:
                 problems.append(f"{name} is not in the Spec's closed list of defaults")
-            elif row.get("scope") == "notebook_only":
+            elif row.get("scope") == "notebook_only" and Path(file).parent.name not in row.get("packages", ()):
                 problems.append(f"{name} has a default only in the notebook card ({row['source']})")
             else:
                 if field.get("type") != row["type"]:

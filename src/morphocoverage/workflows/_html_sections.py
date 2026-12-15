@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from .._style import Status, rule_label
+from .._unpaired_declared import not_paired
 from .._wording import count, listing, p_value, rate, shortened
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
@@ -240,7 +241,7 @@ def _control_lines(setup: Any, several: str, unpaired: str | None = None) -> lis
     elif control is not None and unpaired is not None:
         lines.append(
             f"Negative control: {control}; every condition is compared with it over the whole "
-            f"table: the biological repeats could not be paired with it ({unpaired})."
+            f"table: {not_paired(unpaired)}."
         )
     elif control is not None:
         lines.append(

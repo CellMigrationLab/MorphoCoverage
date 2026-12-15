@@ -44,6 +44,7 @@ import pandas as pd
 
 from .._acquisition import ACQUISITION, recorded, result_identity
 from .._repeat_groups import (
+    ABSENT,
     Pairing,
     PairingRefused,
     declared_conditions,
@@ -62,6 +63,14 @@ from .._statistics_roles import (
     REPRODUCIBILITY_ROLE,
     screen_role,
     unpaired_note,
+)
+from .._unpaired import UNPAIRED
+from .._unpaired_declared import (
+    NEEDS_PAIRED_DESIGN,
+    NOT_UNDER_UNPAIRED,
+    UNPAIRED_DESIGN,
+    declared_unpaired,
+    without_repeat_group,
 )
 from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY
 from ..metadata import (
@@ -143,6 +152,8 @@ def paired_inputs(
         objects, fovs, strict and needs_pairing(setup), **read
     )
     tables = _rebuilt(feature_tables, names, others)
+    if setup.design == UNPAIRED_DESIGN:
+        refused = declared_refusal(setup, refused, strict)
     if refused is None and _screens_unpaired(setup, fovs):
         # Paired, but an unpaired design: the report runs the exploratory screen on it
         # (``_unpaired_screen``), so its column is refused here too, as the check refuses it.
@@ -158,6 +169,24 @@ def paired_inputs(
         reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
     )
     return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
+
+
+def declared_refusal(
+    setup: Setup, refused: PairingRefused | None, strict: bool
+) -> PairingRefused | None:
+    """Why a declared unpaired design pairs nothing (Spec ADR 0017), from why its repeats
+    could not be paired (``refused``): the design itself when its ``repeat_group`` is valid,
+    the missing column, or the problem found in it. A planning workflow (``strict``) runs when
+    it needs no control of the same repeat, and refuses a normalisation to one."""
+    if refused is not None and refused.code == ABSENT:
+        return without_repeat_group()
+    if refused is not None or not needs_pairing(setup):
+        return refused
+    if not strict:
+        return PairingRefused(NEEDS_PAIRED_DESIGN, NOT_UNDER_UNPAIRED)
+    if setup.normalize is not None:
+        raise PairingRefused(NEEDS_PAIRED_DESIGN, f"normalize: {NOT_UNDER_UNPAIRED}")
+    return None
 
 
 def _screens_unpaired(setup: Setup, fovs: pd.DataFrame) -> bool:
@@ -259,6 +288,19 @@ def refusal_reasons(refused: PairingRefused, screened: bool = False) -> dict[str
     if not screened:
         return dict.fromkeys(PAIRED_SECTIONS, reason)
     return {**dict.fromkeys(UNPAIRED_SECTIONS, reason), "conditions": screen_reason(refused)}
+
+
+def declared_reasons(given: Setup) -> dict[str, str]:
+    """What each section that reads the control of the same repeat says under a declared
+    unpaired design (Spec ADR 0017, UD7); question 9 has its own test, and question 6 says the
+    influence is not assessed."""
+    reads = "comparing unusual observations and fields with the control"
+    reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
+    if given.normalize is not None:
+        reasons["unit"] = f"normalising to the control, and {reads}"
+    if given.positive is not None:
+        reasons["controls"] = "the positive control"
+    return {key: f"{what}: {NOT_UNDER_UNPAIRED}" for key, what in reasons.items()}
 
 
 def screen_reason(refused: PairingRefused) -> str:
@@ -396,10 +438,33 @@ def pairing_said(
         if paired.unconfirmed is not None:  # nothing compared, the folders still read (77.1)
             settings["folder_repeats"] = folder_repeats_note(paired.unconfirmed)
         return declared
-    settings["folder_repeats"] = folder_repeats_note(paired.refused)
+    if paired.given.design == UNPAIRED_DESIGN:  # recorded as declared (Spec ADR 0017, UD5, UD9)
+        settings["design"] = UNPAIRED_DESIGN
+        settings["design_evidence"] = design_evidence(paired)
+    if paired.refused.code != NEEDS_PAIRED_DESIGN:  # else the repeats are the repeat groups
+        settings["folder_repeats"] = folder_repeats_note(paired.refused)
     settings["repeats_unpaired"] = paired.refused.code
-    reasons.update(refusal_reasons(paired.refused, screened))
+    if declared_unpaired(paired.refused.code):
+        reasons.update(declared_reasons(paired.given))
+    else:
+        reasons.update(refusal_reasons(paired.refused, screened))
     return paired.given
+
+
+def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Paired:
+    """``paired_inputs`` for the figures: under a declared unpaired design the control is kept,
+    to be drawn first (the pairs under a figure are then left out, ``figures.paired_only``);
+    the values stay raw, as no repeat holds a control to divide by."""
+    paired = paired_inputs(objects, fovs, setup)
+    if paired.refused is None or paired.refused.code != NEEDS_PAIRED_DESIGN:
+        return paired
+    return paired._replace(setup=replace(paired.given, normalize=None, positive=None))
+
+
+def design_evidence(paired: Paired) -> str:
+    """What the tables show of a declared unpaired design: the Spec's warning code when no
+    biological repeat holds a condition and its control, as the design says, else empty."""
+    return UNPAIRED if _screens_unpaired(paired.given, paired.fovs) else ""
 
 
 def with_folder_labels(results: MutableMapping[str, Any], pairing: Pairing) -> None:
@@ -486,6 +551,7 @@ __all__ = [
     "PAIRED_SECTIONS",
     "Paired",
     "compared_inputs",
+    "figure_inputs",
     "folder_repeats_note",
     "needs_pairing",
     "paired_inputs",

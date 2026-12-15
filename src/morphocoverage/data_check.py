@@ -38,6 +38,7 @@ from ._data_rules import (
     _check_spellings,
     _names,
     _resolve_fov_col,
+    check_unpaired_design,
 )
 from ._feature_rules import _check_features
 from ._repeat_alias import refuse_repeat_alias
@@ -56,10 +57,12 @@ from ._repeat_groups import (
 from ._single_levels import ask_line, assumed_line, missing_levels
 from ._statistics_roles import EXPLORATORY_SCREEN
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
+from ._unpaired_declared import PAIRED, UNPAIRED_DESIGN
 from ._wording import count
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
+    REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
     drop_empty_optional_columns,
 )
@@ -153,6 +156,7 @@ def check_tables(
     observation_unit: str | None = None,
     control: Mapping[str, Any] | None = None,
     fovs_from_observations: bool = False,
+    design: str = PAIRED,
 ) -> DataCheck:
     """Check the observation and FOV tables and report every problem (see the module).
 
@@ -162,7 +166,8 @@ def check_tables(
     says that ``fovs`` was rebuilt from the observations, no acquisition's FOV table
     (``schema.fov_table_from_observations``): it is checked as given, and the check warns
     as without one ("No FOV table was given.") and says the fields acquired empty are
-    unknown. Never raises for bad
+    unknown. ``design`` is the declared design (``Setup.design``): under ``"unpaired"`` the
+    biological repeats are not paired with the control, and the check says so. Never raises for bad
     data: the problems are in the result. Beyond the validator's rules (and
     its warnings) it warns about what is often a mistake: no FOV table, no
     declared unit, exact copies of rows, a ``label_id`` twice in one field,
@@ -232,7 +237,7 @@ def check_tables(
     if control is not None and not c.has_errors():
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
-        _check_pairing(c, given, control, (fov_col, arguments.group_cols))
+        _check_pairing(c, given, control, (fov_col, arguments.group_cols), design)
     return _found(c)
 
 
@@ -277,6 +282,7 @@ def _check_pairing(
     given: tuple[pd.DataFrame, pd.DataFrame | None],
     control: Mapping[str, Any],
     columns: tuple[Any, Any],
+    design: str = PAIRED,
 ) -> None:
     """Record why the repeats cannot be paired, as the report pairs them
     (``_repeat_groups.paired_or_named``, #617): a control is read in the control of each
@@ -299,6 +305,10 @@ def _check_pairing(
         c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
         return
     refused = paired[4]
+    if design == UNPAIRED_DESIGN and REPEAT_COLUMN in paired[1].columns:
+        code = None if refused is None else refused.code
+        if check_unpaired_design(c, paired[1], control, code):
+            return
     unpaired = refused is None and pairs_nothing(paired[1], control)
     if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)

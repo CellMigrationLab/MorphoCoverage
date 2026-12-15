@@ -137,6 +137,7 @@ def check_workflow_inputs(
         feature_cols=columns,
         control=setup.reference_control,
         fovs_from_observations=fovs_from_observations,
+        design=setup.design,
         **setup.common,
     )
     _check_declared_conditions(fovs, setup)

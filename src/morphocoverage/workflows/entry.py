@@ -109,7 +109,7 @@ from ._entry_settings import (
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
 from .guided import Answers, save_answers, table_checksum
-from .scan import Declared, DesignScan, scan_declared, scan_design
+from .scan import Declared, DesignScan, scan_declared
 from .setup import Setup
 from .table_input import LoadedTable, check_table, load_table
 
@@ -133,6 +133,7 @@ ANSWER_SETTINGS = (
     "scales",
     "experiment",
     "targets",
+    "design",
 )
 # The answers' fields that are not settings: the dataset they were given for and the file's own.
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
@@ -295,15 +296,15 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     tables = read_tables(exported)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
-    scan = scan_design(
-        tables.objects,
-        tables.fovs,
+    told = Declared(
         # The control the analysis reads, when the settings give it (else the description's).
         control=answers.control,
         observation_unit=answers.observation_unit,
         feature_tables=tagged(tables.tables) or None,
         description=description,
+        design=answers.design,
     )
+    scan = scan_declared(tables.objects, tables.fovs, told)
     setup = _setup(values, answers, scan, exported.folder)
     run_folder = {
         "path": str(exported.output.path),
@@ -346,6 +347,7 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
         control=answers.control,
         observation_unit=answers.observation_unit,
         group_cols=loaded.group_cols,
+        design=answers.design,
     )
     # A rebuilt FOV table is no acquisition's (T5): the scan is given none, as the library is,
     # so it says so and reads condition_id from the observations (no control guessed, #631).

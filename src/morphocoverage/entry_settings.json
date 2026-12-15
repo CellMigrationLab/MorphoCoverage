@@ -105,6 +105,17 @@
     "required": "never",
     "affects_values": true
   },
+  "common.design": {
+    "type": "string",
+    "allowed": [
+      "paired",
+      "unpaired"
+    ],
+    "required": "never",
+    "affects_values": true,
+    "default": "paired",
+    "spec": "ADR 0017 UD2; ADR 0007 closed list of Spec defaults (design)"
+  },
   "common.targets": {
     "type": "table",
     "required": "never",

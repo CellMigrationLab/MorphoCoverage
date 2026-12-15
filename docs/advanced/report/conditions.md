@@ -285,7 +285,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   already).
 - **Balancing** assumes the observations of a repeat are exchangeable, so any
   subset of them represents it.
-- **An unpaired design: the exploratory screen only.** When no biological repeat holds both
+- **An unpaired design that is not declared: the exploratory screen only.** (Declared with
+  `design = "unpaired"`, it has [its own test](#when-each-condition-comes-from-different-biological-repeats).) When no biological repeat holds both
   a condition and its control, as when each condition comes from different patients (each
   patient a biological repeat, its cores the fields), the design is an **unpaired design**
   (`W_REFERENCE_UNPAIRED`). MorphoCoverage tests a condition across repeats only against the
@@ -405,21 +406,23 @@ In a tissue microarray each condition comes from different patients. A patient i
 repeat and its cores are its fields of view, so no repeat holds both a condition and its
 control, and the paired t-test has nothing to pair. The answer for this **unpaired design** is
 Welch's t-test on the biological-repeat means (MorphoBricks-Spec ADR 0017, accepted by the owner
-on 15 December 2026). It is available from Python, and **the report does not run it yet**: on
-such data the report still gives the exploratory screen and the values per repeat.
-
-```python
-from morphocoverage.sampling_unit import unpaired_contrast
-
-result = unpaired_contrast(
-    objects, fovs, features=["area"], control={"condition": "healthy"}, observation_unit="cell"
-)
-result.tests  # one row per feature and comparison
-result.means  # the mean of each biological repeat, descriptive
-```
+on 15 December 2026). Declare it before you look at the results: `design = "unpaired"` under
+`[common]` in the settings file, or `Setup(design="unpaired")` in Python.
 
 Use it only when the repeats of the conditions are different individuals. It is your
-declaration: nothing chooses it from the tables.
+declaration: nothing chooses it from the tables. Left out, the design is `"paired"`, and the
+data check says so when the tables pair nothing. Declare one design and keep it: running both
+and keeping the smaller p gives more false positives than 5%.
+
+```python
+setup = Setup("area", features=["area"], control={"condition": "healthy"},
+              observation_unit="cell", design="unpaired")
+result = report(objects, fovs, setup)
+result.results["unpaired"].tests  # one row per feature and comparison
+result.results["unpaired"].means  # the mean of each biological repeat, descriptive
+```
+
+(`morphocoverage.sampling_unit.unpaired_contrast` runs the test alone.)
 
 - **What is compared.** One mean per biological repeat (the column `repeat_group`), over its
   observations, as in the paired test and on the same scale (the logs when every value of the
@@ -443,6 +446,22 @@ A p above 0.05 is not evidence that the conditions are the same; read the interv
 whose fields hold no cell has no mean and is not counted.
 
 SIMULATION
+
+**In the report.** Question 9 opens with this test: the biological repeats on each side, the
+change with its 95% interval, t, its degrees of freedom, p and q. The page saves it as
+`figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
+and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
+In `feature_discovery.csv` a feature is `reproducible` when the screen and this test both give
+q ≤ 0.05; else `evidence_note` says `unpaired test not significant`, or `unpaired test not
+assessed:` with the code.
+
+These answers read the control of the same biological repeat, which this design does not have.
+The report gives each as "not assessed under the unpaired design (needs_paired_design)":
+normalisation to the control, unusual observations, the positive control, the enrichment of
+question 10 and the influence of question 6. `optimise` refuses a design that needs them.
+
+Not done yet: panel A of the figures does not draw the interval of this test, and the planning
+of the next experiment does not give its power.
 
 ## Within each repeat
 

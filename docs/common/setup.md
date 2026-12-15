@@ -34,6 +34,12 @@ setup = Setup(
 )
 ```
 
+`design` (default `"paired"`) says where the biological repeats of a condition come from. Leave it
+when each repeat holds the condition and its control. Declare `design="unpaired"` when each
+condition comes from different individuals, as in a tissue microarray: the report then compares
+the biological-repeat means by Welch's t-test ([when each condition comes from different
+biological repeats](../advanced/report/conditions.md#when-each-condition-comes-from-different-biological-repeats)).
+
 Every field left at `None` switches off the analyses that need it. The report
 then says "Not assessed" and names what would be needed. `observation_unit`
 names what a row is, and the report's words follow it: "every patch a point",

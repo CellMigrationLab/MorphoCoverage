@@ -15,6 +15,7 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
+from .._unpaired_declared import not_paired
 from .._wording import p_value, percent, unpaired_code
 from ..schema import observation_words
 from ._experiments import family_words
@@ -163,11 +164,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
     ``screen`` is the sentence on the exploratory screen that ends it."""
     if contrast.settings.get("repeat_col") is None:
         code = unpaired_code(contrast.settings)
-        why = (
-            "the table holds no biological repeats to pair"
-            if code is None
-            else f"the biological repeats could not be paired with the control ({code})"
-        )
+        why = "the table holds no biological repeats to pair" if code is None else not_paired(code)
         head = (
             f"Reading, condition by condition, against {control}, over the whole table: the "
             f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "

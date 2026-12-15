@@ -28,6 +28,7 @@ from typing import Any
 import pandas as pd
 
 from .._repeat_alias import refuse_repeat_alias
+from .._unpaired_declared import PAIRED
 from .._wording import count, rate
 from ..described import ControlSource, confirmed_targets
 from ..metadata import (
@@ -69,6 +70,7 @@ from ._setup_checks import (
     check_declared_types,
     check_normalize,
     check_tolerances_and_control,
+    check_unpaired,
     normalise_sequences,
 )
 from ._setup_parts import (
@@ -212,6 +214,10 @@ class Setup:
     - ``calibration``: ``CalibrationSettings`` to check the report's next-field prediction by
       shuffling (``sufficiency_report(..., calibration=...)``); it needs ``novelty``. ``None``
       (the default): not checked.
+    - ``design``: ``"paired"`` (the default), each condition tested against the control of the
+      same biological repeat, or ``"unpaired"``, each condition from other biological repeats
+      than its control (different patients), tested by Welch's t-test on the biological-repeat
+      means (MorphoBricks-Spec ADR 0017). Declared, never inferred from the tables.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
@@ -255,6 +261,7 @@ class Setup:
     targets: Mapping[Any, str] | None = None
     sampling_objective: SamplingObjective | str | None = None
     calibration: CalibrationSettings | None = None
+    design: str = PAIRED
 
     def __post_init__(self) -> None:
         normalise_sequences(self)
@@ -269,6 +276,7 @@ class Setup:
         )
         check_declared_types(self)
         check_tolerances_and_control(self)
+        check_unpaired(self)
         check_controls(self)
         single = one_control(self)
         if single is not None:  # one control in the new forms is one control

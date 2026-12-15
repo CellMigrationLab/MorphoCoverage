@@ -48,6 +48,7 @@ from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
+from ..sampling_unit.unpaired_text import unpaired_legend
 from ..statistics import ALPHA
 from ._exploratory import exploratory_html
 from ._families import _CELL_VERSIONS
@@ -95,9 +96,11 @@ def figure_legends(
         # Counted on the tables the contrast read (paired, or the screen's): bx B5.
         objects, fovs, common = report_inputs(objects, fovs, result.setup, result.settings)
         shown = feature_counts(objects, fovs, features, contrast, common)
-    legends = {}
+    legends, unpaired = {}, result.results.get("unpaired")
     for feature, rows in frame.groupby("feature", sort=False):
         text = figure_legend(contrast, rows, result.setup.unit_words, shown.get(feature))
+        if text and unpaired is not None:
+            text += unpaired_legend(unpaired, feature)
         if text:
             legends[feature] = text
     return legends

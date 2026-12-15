@@ -11,6 +11,7 @@ from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
 from .._repeat_groups import pairs_nothing_declared
+from .._unpaired_declared import UNPAIRED_DESIGN
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
@@ -18,7 +19,7 @@ from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
-from ._pairing import paired_inputs
+from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
 from ._shared import check_workflow_inputs
 from .setup import Setup
@@ -58,7 +59,7 @@ def plots(
     taken twice given a counter (``_file_name``). Returns the figures by feature.
     """
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
-    objects, fovs, _, setup = paired_inputs(objects, fovs, setup)[:4]
+    objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
     if features is None:
         chosen = [setup.readout]
@@ -182,6 +183,8 @@ def _add_pairwise(
                 **setup.common,
             )
             table = paired_only(table, control, own, unpaired)
+            if setup.design == UNPAIRED_DESIGN:
+                table = table.iloc[:0]  # no pair of conditions is compared within a repeat
             figure.pairwise = table.reset_index(drop=True)
             figure.pairwise_verdicts = verdicts(ranking, feature, conditions)
             add_pairwise(
@@ -275,7 +278,7 @@ def embedding_plots(
     saved as ``pca.png`` and ``umap.png``. Returns the figures by name.
     """
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
-    objects, fovs, _, setup = paired_inputs(objects, fovs, setup)[:4]
+    objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
     if len(setup.columns) < MIN_FEATURES:
         raise ValueError(

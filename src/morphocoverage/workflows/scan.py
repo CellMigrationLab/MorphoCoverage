@@ -43,6 +43,7 @@ from .._integrity_tables import integrity_by_table
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._style import Status, check_detail
+from .._unpaired_declared import PAIRED
 from ..data_check import DataCheck, check_tables
 from ..described import DescribedExperiment
 from ..integrity import IntegrityResult
@@ -395,7 +396,8 @@ def _quiet(function: Callable[..., T], *args: Any, **kwargs: Any) -> T:
 
 class Declared(NamedTuple):
     """What a scan is told (``scan_design``'s keywords), with ``group_cols``: other columns whose
-    each value is analysed apart (a channel), beside the condition and repeat columns found."""
+    each value is analysed apart (a channel), beside the condition and repeat columns found,
+    and the declared ``design`` (``Setup.design``)."""
 
     feature_cols: Sequence[str] | None = None
     control: Mapping[str, Any] | None = None
@@ -404,6 +406,7 @@ class Declared(NamedTuple):
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None
     description: DescribedExperiment | None = None
     group_cols: Sequence[str] | None = None
+    design: str = PAIRED
 
 
 def scan_design(
@@ -476,6 +479,7 @@ def scan_declared(
         observation_unit=observation_unit,
         control=checked_control,
         fovs_from_observations=not known.given,  # no acquisition's FOV table (T5)
+        design=declared.design,
     )
     integrity = None
     if data_check.ok and checked:

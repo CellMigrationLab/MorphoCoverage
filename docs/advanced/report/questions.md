@@ -318,7 +318,9 @@ labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), a
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
 different repeats (panel B and the pairs table leave them out); the screen's whole-table d is
 in the answer, labelled exploratory. Read alone, without the screen, the paired contrast
-answers ➖ "nothing compared", naming the design.
+answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"` and question 9
+opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
+different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 
 ### Did I image enough?
 

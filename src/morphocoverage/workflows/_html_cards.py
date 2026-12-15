@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
+from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit._experiments import not_compared
@@ -337,9 +338,11 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         f"with {have}, no feature can be called reproducible (the test across repeats "
         f"needs {MIN_REPEATS})"
         if code is None
-        else "the biological repeats could not be paired with the control "
-        f"({code}), so no feature can be called reproducible (the paired t-test on the "
-        f"repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
+        else "the design is declared unpaired, and its test across biological repeats is in "
+        "“Unpaired design, declared”"
+        if declared_unpaired(code)
+        else f"{not_paired(code)}, so no feature can be called reproducible (the paired "
+        f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
     return (
         f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "

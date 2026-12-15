@@ -50,6 +50,7 @@ from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
+from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import (
     change,
     column_word,
@@ -321,10 +322,17 @@ class FeatureDiscovery:
             "(|d|); change: the condition's mean over the control's, the fold change the "
             "paired t-test compares (the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
-            "candidate is "
-            "reproducible across repeats when the paired t-test on the "
-            f"repeat means also gives q ≤ {alpha:g}:"
+            + self._reproducible_when(alpha)
         )
+
+    def _reproducible_when(self, alpha: float) -> str:
+        """What makes a candidate reproducible: the paired t-test, or the unpaired one."""
+        test = "across repeats when the paired t-test on the repeat means"
+        test = "when the unpaired test" if self._declared_unpaired() else test
+        return f"candidate is reproducible {test} also gives q ≤ {alpha:g}:"
+
+    def _declared_unpaired(self) -> bool:
+        return declared_unpaired(unpaired_code(self.settings))
 
     def _declared(self) -> str:
         """``; declared in the Setup: velocity, the difference``: the scales the Setup
@@ -421,6 +429,8 @@ class FeatureDiscovery:
         lines = [table(rows, columns, indent=indent, align=align)]
         if len(ranked) > max_rows:
             lines.append(" " * indent + f"and {len(ranked) - max_rows} more ranked features")
+        if self._declared_unpaired():
+            return lines  # the unpaired test says which (``unpaired_text``)
         confirmed = self.confirmed()
         lines.append(
             " " * indent
@@ -454,13 +464,14 @@ class FeatureDiscovery:
         return lines
 
     def _cautions(self) -> list[str]:
-        cautions = [assumption(screen_caution(*observation_words(self.settings), MIN_REPEATS))]
-        note = paired_test_note(self.tests)
         code = unpaired_code(self.settings)
-        if code is not None:  # the exploratory screen of unpaired tables (owner decision 68)
+        words = (*observation_words(self.settings), MIN_REPEATS)
+        cautions = [assumption(screen_caution(*words, unpaired=declared_unpaired(code)))]
+        note = "" if declared_unpaired(code) else paired_test_note(self.tests)
+        if code is not None and not declared_unpaired(code):  # owner decision 68
             note = (
-                "No paired test: the biological repeats could not be paired with the control "
-                f"({code}), so the test across repeats, the test of reproducibility, was skipped."
+                f"No paired test: {not_paired(code)}, so the test across repeats, the test of "
+                "reproducibility, was skipped."
             )
         if note:
             cautions.append(note)

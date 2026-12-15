@@ -21,6 +21,9 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ._control import OWN
+from .statistics import ALPHA
+
 # The permanent role label of the multilevel tests (never removed by a benchmark).
 EXPLORATORY_SCREEN = "exploratory"
 # The label of a screen candidate that the paired t-test on the repeat means also passes.
@@ -38,6 +41,12 @@ EVIDENCE_NOTE = (
     "is not reproducible (the t test not assessed, with a reason code, or not significant) "
     "or that a reproducible one rests on near-identical repeats."
 )
+# The same under a declared unpaired design (Spec ADR 0017, UD8).
+UNPAIRED_EVIDENCE_NOTE = (
+    f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: {REPRODUCIBLE} "
+    f"(the screen and the unpaired test both pass), {EXPLORATORY_SCREEN} (the screen only) or "
+    f"{NOT_A_CANDIDATE}; its column evidence_note says why a candidate is not reproducible."
+)
 # The column beside it: why a label is not stronger, short and machine-readable.
 EVIDENCE_NOTE_COLUMN = "evidence_note"
 NOT_ASSESSED = "t test not assessed"
@@ -46,6 +55,8 @@ NOT_ASSESSED = "t test not assessed"
 FEW_REPEATS_CODE = "few_repeats"
 NO_VARIANCE_CODE = "no_variance"
 NOT_SIGNIFICANT_NOTE = "t test not significant"
+UNPAIRED_NOT_ASSESSED = "unpaired test not assessed"
+UNPAIRED_NOT_SIGNIFICANT = "unpaired test not significant"
 NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # The benchmark note: separate from the role label, and removed once the benchmark validates.
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
@@ -100,15 +111,19 @@ def ranking_name(units: str) -> str:
     return f"Ranking within repeats ({units} as the unit, {EXPLORATORY_SCREEN})"
 
 
-def screen_caution(unit: str, units: str, min_repeats: int) -> str:
+def screen_caution(unit: str, units: str, min_repeats: int, *, unpaired: bool = False) -> str:
     """The discovery's assumption: the two roles, treating observations as replicates and the
-    CSV's label, said
-    once in the report (``unit``, ``units``: the words for one and several observations)."""
+    CSV's label, said once in the report (``unit``, ``units``: the words for one and several
+    observations; ``unpaired``: the design is declared unpaired, so its test is Welch's)."""
+    test, note, needed = "The paired t-test on the repeat means", EVIDENCE_NOTE, "repeats"
+    if unpaired:
+        test, note = "Welch's t-test on the biological-repeat means", UNPAIRED_EVIDENCE_NOTE
+        needed = "repeats on each side"
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
         "treats every observation as independent and so finds differences that may "
-        f"not repeat. {treating_as_replicates(units)} The paired t-test on the repeat means "
-        f"({min_repeats} or more repeats) {REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"
+        f"not repeat. {treating_as_replicates(units)} {test} "
+        f"({min_repeats} or more {needed}) {REPRODUCIBILITY_ROLE}. {note}"
     )
 
 
@@ -154,6 +169,31 @@ def unpaired_note(tests: pd.DataFrame, code: str) -> pd.DataFrame:
     return tests.assign(**{EVIDENCE_NOTE_COLUMN: note.where(~skipped, f"{NOT_ASSESSED}: {code}")})
 
 
+def unpaired_evidence(
+    tests: pd.DataFrame, unpaired: pd.DataFrame, refused: str | None = None
+) -> pd.DataFrame:
+    """``tests`` of the exploratory screen under a declared unpaired design (Spec ADR 0017,
+    UD8), its evidence read from the screen and ``unpaired``, the tests of the biological-repeat
+    means (``contrast_unpaired``): reproducible when both give q <= 0.05; a screen candidate
+    alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
+    ``unpaired test not significant``)."""
+    main = unpaired[unpaired["kind"] == OWN] if len(unpaired) else unpaired
+    keys = ["feature", "condition"]
+    found = {tuple(k): (q, c) for *k, q, c in main[[*keys, "q", "code"]].itertuples(index=False)}
+    read = [found.get(key, (float("nan"), refused)) for key in zip(*(tests[k] for k in keys))]
+    q = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
+    level = evidence_level(tests["passes"], q <= ALPHA)
+    note = pd.Series(
+        [
+            UNPAIRED_NOT_SIGNIFICANT if pd.notna(v) else f"{UNPAIRED_NOT_ASSESSED}: {code}"
+            for v, code in read
+        ],
+        index=tests.index,
+        dtype=object,
+    ).where(level == EXPLORATORY_SCREEN, "")
+    return tests.assign(**{EVIDENCE_COLUMN: level, EVIDENCE_NOTE_COLUMN: note})
+
+
 __all__ = [
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
@@ -178,5 +218,6 @@ __all__ = [
     "screen_role",
     "treating_as_replicates",
     "treating_as_replicates_meaning",
+    "unpaired_evidence",
     "unpaired_note",
 ]

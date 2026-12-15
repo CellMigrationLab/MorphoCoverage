@@ -27,6 +27,7 @@ import pandas as pd
 from .._caveats import caveat_lines
 from .._style import check_detail, group_columns, group_label, table, width, wrap
 from .._unpaired import influence_unweighed
+from .._unpaired_declared import INFLUENCE_KEY
 from .._wording import count, listing
 from .._wording import fields as fields_text
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
@@ -131,7 +132,10 @@ def _empty(result: Any) -> str:
     and why (#725)."""
     checked = result.settings.get("checked")
     why = influence_unweighed(result.settings)
+    declared = result.settings.get(INFLUENCE_KEY)  # the unpaired design (Spec ADR 0017)
     unchecked = f" Influence on the result was not checked: {why}." if why else ""
+    if declared:
+        unchecked = f" {declared[0].upper()}{declared[1:]}."
     if checked is not None and not checked:
         # Nothing was judged: saying that no field stands out would read as a clean bill.
         return (
