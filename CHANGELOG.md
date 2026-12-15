@@ -15,7 +15,9 @@
   no group could be tested by leaving one field out (fewer than 4 fields in 6 groups)" (it read
   "no field stands out; influence not judged in 6 groups (fewer than 4 fields)"). The fields
   listed, every statistic, p-value and table are unchanged. With one group weighed, influence
-  stays checked and the other groups are named as before. Owner decision 13 of 15 December 2026.
+  stays checked and the other groups are named as before. When groups are also set aside for
+  another reason (no control in their repeat, one paired repeat, negative values), the reasons are
+  all said in one list, in the answer at a glance and in the short and full text. Owner decision 13 of 15 December 2026.
   Reproducibility needs biological repeats; the field, never the cell, is the unit left out.
 
 - **A missing condition or repeat column is worded so no row reads as a replicate.** The

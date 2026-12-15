@@ -168,6 +168,78 @@ def test_with_four_fields_a_group_influence_is_checked():
     assert list(result.fovs["reason"].unique()) == ["influence"]  # weighed: the planted field
 
 
+def _without_control(objects, fovs, repeat="r3"):
+    """``objects`` and ``fovs`` without the control of ``repeat``: its drug group has no result
+    to sway (unpaired), while the other repeats hold both."""
+    return tuple(
+        t[~((t["condition"] == "ctrl") & (t["biological_repeat"] == repeat))]
+        for t in (objects, fovs)
+    )
+
+
+def _mix_small_with_unpaired():
+    return _without_control(*_noisy({"r1": 3, "r2": 3, "r3": 5}))
+
+
+def _mix_small_with_one_repeat():
+    return _with_lone(*_noisy({"r1": 3, "r2": 3, "r3": 3}))
+
+
+def _mix_small_with_negative_values():
+    objects, fovs = _noisy({"r1": 3, "r2": 3, "r3": 3})
+    negative = (objects["condition"] == "ctrl") & (objects["biological_repeat"] == "r3")
+    return objects.assign(x=objects["x"].where(~negative, objects["x"] - 100.0)), fovs
+
+
+def _mix_zero_with_unpaired():
+    objects, fovs = _without_control(*_noisy({"r1": 5, "r2": 5, "r3": 5}))
+    zero = objects["biological_repeat"].isin(["r1", "r2"])
+    return objects.assign(x=objects["x"].where(~zero, 0.0)), fovs
+
+
+MIXES = {
+    "small and unpaired": (
+        _mix_small_with_unpaired,
+        ["fewer than 4 fields in 4 groups", "no condition and its control together in the same"],
+    ),
+    "small and one paired repeat": (
+        _mix_small_with_one_repeat,
+        ["fewer than 4 fields in 6 groups", "one paired biological repeat for drugB"],
+    ),
+    "small and negative values": (
+        _mix_small_with_negative_values,
+        ["fewer than 4 fields in 5 groups", "negative values in 1 group"],
+    ),
+    "zero and unpaired": (
+        _mix_zero_with_unpaired,
+        ["a mean of 0 in 4 groups", "no condition and its control together in the same"],
+    ),
+}
+
+
+@pytest.mark.parametrize("mix", MIXES)
+def test_mixed_reasons_are_all_said_and_the_headline_short_and_full_text_agree(mix):
+    # Some groups compared but none weighed, the others set aside for another reason: the
+    # headline never names only one reason (#725): all three say not checked, with every reason.
+    build, reasons = MIXES[mix]
+    result = _on_result(*build())
+    assert "influence" not in result.settings["checked"]
+    headline = inspect_status(result)[1]
+    assert headline.startswith("no field stands out; influence not checked: no group could be")
+    for text in (
+        headline,
+        *(" ".join(result.summary(detail=d).split()) for d in ("short", "full")),
+    ):
+        assert not _says_checked(text)
+        for reason in reasons:
+            assert reason in text
+    why = headline.split("influence not checked: ", 1)[1]
+    for text in (result.summary(), result.summary(detail="full")):
+        flat = " ".join(text.split())
+        assert f"Influence on the result was not checked: {why}." in flat  # the same reasons
+    assert "influence not assessed" not in headline
+
+
 def test_the_field_weighted_summary_follows_the_same_rule():
     objects, fovs = _noisy({"r1": 5, "r2": 5, "r3": 3})
     common = {"feature_cols": ["x"], "summaries": [Summary("x", "mean")], "count_ratio": None}

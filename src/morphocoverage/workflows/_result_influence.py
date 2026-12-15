@@ -51,7 +51,14 @@ import pandas as pd
 
 from .._control import comparison_label
 from .._style import group_label
-from .._unpaired import ONE_REPEAT_GROUP, UNPAIRED_GROUP, ZERO_MEAN, one_repeat_group
+from .._unpaired import (
+    MISSING_MEAN,
+    NEGATIVE_VALUES,
+    ONE_REPEAT_GROUP,
+    UNPAIRED_GROUP,
+    ZERO_MEAN,
+    one_repeat_group,
+)
 from .._wording import change, p_value, percent
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
@@ -71,8 +78,6 @@ from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
 
 THRESHOLD = 0.10
-_NEGATIVE = "has negative values, so a relative change is undefined"
-_MISSING = "has no value on one side of this repeat's comparison, so there is no result to sway"
 
 
 def influence_on_result(contrast: Any) -> bool:
@@ -291,7 +296,7 @@ def _unjudged(
     if rows.empty:
         return "skipped_unpaired", {**_where(group), "reason": UNPAIRED_GROUP}
     summary = f"mean of {setup.readout}"
-    return "skipped_summaries", {**_where(group), "summary": summary, "reason": _MISSING}
+    return "skipped_summaries", {**_where(group), "summary": summary, "reason": MISSING_MEAN}
 
 
 def _checked(inspection: InspectionResult, weighed: bool) -> list[str]:
@@ -339,7 +344,7 @@ def with_result_influence(
         values = group_data.feature_values(setup.readout)
         if np.nanmin(values, initial=0.0) < 0:
             skipped.append(
-                {**_where(group), "summary": f"mean of {setup.readout}", "reason": _NEGATIVE}
+                {**_where(group), "summary": f"mean of {setup.readout}", "reason": NEGATIVE_VALUES}
             )
             continue
         held = _one_repeat(group, group_data, table, setup) if lone else []
