@@ -130,6 +130,16 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "The design",
+        "Unpaired design, declared",
+        'You declared design = "unpaired": each condition comes from different biological '
+        "repeats than its control. Each biological repeat counts once, by its mean, and "
+        "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
+        "repeats on each side. The differences between individuals stay in the comparison, so it "
+        "needs larger effects or more biological repeats than a paired test.",
+        "Do the conditions differ?",
+    ),
+    Term(
+        "The design",
         "Well (technical repeat)",
         "A well, dish or coverslip within a biological repeat (the data's technical_repeat "
         "column); never a biological repeat. With one well per condition in each repeat, no "

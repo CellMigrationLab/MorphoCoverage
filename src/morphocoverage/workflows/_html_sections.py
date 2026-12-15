@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 
 from .._style import Status, rule_label
-from .._unpaired_declared import not_paired
+from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, p_value, rate, shortened
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
@@ -239,9 +239,11 @@ def _control_lines(setup: Any, several: str, unpaired: str | None = None) -> lis
     if several:  # several controls, each with its conditions (owner, 2026-10-05)
         lines.append(f"{several}.")
     elif control is not None and unpaired is not None:
+        why = f"the biological repeats could not be paired with it ({unpaired})"
+        why = not_paired(unpaired) if declared_unpaired(unpaired) else why
         lines.append(
             f"Negative control: {control}; every condition is compared with it over the whole "
-            f"table: {not_paired(unpaired)}."
+            f"table: {why}."
         )
     elif control is not None:
         lines.append(

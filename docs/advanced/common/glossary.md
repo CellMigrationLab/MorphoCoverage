@@ -26,9 +26,13 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?.
 
-**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing; the values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference. Declared with `design = "unpaired"`, the biological-repeat means are compared by Welch's t-test.
+**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing; the values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
 
 *Where:* Do the conditions differ?, Which fields should I look at?, the data check.
+
+**Unpaired design, declared.** You declared design = "unpaired": each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test.
+
+*Where:* Do the conditions differ?.
 
 **Well (technical repeat).** A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. With one well per condition in each repeat, no within-repeat technical replication, the cells of a well are not independent replicates: the repeats are. 'single' in the data when there is one.
 

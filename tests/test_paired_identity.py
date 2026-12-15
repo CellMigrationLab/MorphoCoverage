@@ -37,7 +37,7 @@ from _helpers_table import TABLE_SETTINGS, fiber_table
 
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import check_tables, described
-from morphocoverage.workflows import Setup, entry, optimise, report
+from morphocoverage.workflows import Setup, entry, optimise, report, scan_design
 from morphocoverage.workflows._html_maps import embeddings
 from morphocoverage.workflows.table_input import check_table
 
@@ -272,7 +272,7 @@ def test_the_entry_refuses_what_the_effective_setup_cannot_read():
     that cannot be paired are screened, not refused (decision 68); a declaration to correct
     is raised as the report raises it."""
     objects, fovs = _design()
-    scan = entry.scan_design(objects, fovs.drop(columns="repeat_group"), feature_cols=FEATURES)
+    scan = scan_design(objects, fovs.drop(columns="repeat_group"), feature_cols=FEATURES)
     entry.refuse_unreadable(scan, _setup(control=CONTROL), "tables")  # screened, not refused
     entry.refuse_unreadable(scan, _setup(), "tables")  # no control: nothing to pair (T10)
     with pytest.raises(rg.PairingRefused) as refused:

@@ -455,11 +455,10 @@ def scan_declared(
     refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
     described = described_tables(objects, fovs, description)  # False when undescribed
     objects = objects.copy()
-    control_declared = control is not None
+    control_declared, features_declared = control is not None, feature_cols is not None
     controls, checked_control, control_value = declared_controls(control)
     known = fields(objects, fovs, fov_col, declared.group_cols)
     fovs = known.fovs
-    features_declared = feature_cols is not None
     taken = {*known.key, *known.groups}
     features = list(feature_cols) if features_declared else _feature_candidates(objects, taken)
     attached = rules.with_tables(objects, fovs, feature_tables, known.column, known.added)

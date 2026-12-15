@@ -21,6 +21,8 @@ from morphocoverage.sampling_unit import unpaired_contrast
 from morphocoverage.workflows import Setup, optimise, report
 from morphocoverage.workflows import _entry_settings as settings
 from morphocoverage.workflows._entry_errors import EntryError
+from morphocoverage.workflows._html_sections import _control_lines
+from morphocoverage.workflows.figures import plots
 from morphocoverage.workflows.html_report import html_report
 from morphocoverage.workflows.setup import PositiveControl, default_novelty
 
@@ -30,8 +32,8 @@ PATIENTS = {"healthy": (4, 0.0), "tumour": (4, 0.6), "rare": (2, 0.6)}
 CODE = words.NEEDS_PAIRED_DESIGN
 
 
-def _tables(conditions=PATIENTS, shared=False, seed=0):
-    """A tissue microarray: patients of one condition each, 3 cores of 8 cells, the area
+def _tables(conditions=PATIENTS, shared=False, seed=0, fields=3):
+    """A tissue microarray: patients of one condition each, ``fields`` cores of 8 cells, the area
     changed (``conditions``: the patients and the log change), the length not; ``shared``, the
     first tumour patient also gives healthy cores."""
     rng = np.random.default_rng(seed)
@@ -42,7 +44,7 @@ def _tables(conditions=PATIENTS, shared=False, seed=0):
             if shared and patient == "tumour_0":
                 patient = "healthy_0"
             level = effect + rng.normal(0, 0.05)
-            for core in range(3):
+            for core in range(fields):
                 key = (condition, patient, patient, f"{condition}_{i}_{core}")
                 cores.append(key)
                 areas = 100 * np.exp(level + rng.normal(0, 0.15, 8))
@@ -51,6 +53,15 @@ def _tables(conditions=PATIENTS, shared=False, seed=0):
         pd.DataFrame(rows, columns=[*KEYS, "area", "length"]),
         pd.DataFrame(cores, columns=KEYS),
     )
+
+
+def _paired_tables():
+    """Three biological repeats that each hold both conditions."""
+    tables = _tables({"healthy": (3, 0.0), "tumour": (3, 0.5)})
+    for table in tables:
+        table["repeat_group"] = table["repeat_group"].str[-1]
+        table["biological_repeat"] = table["repeat_group"]
+    return tables
 
 
 def _setup(**fields):
@@ -246,11 +257,41 @@ def test_the_unpaired_warning_is_the_declared_designs_evidence_not_a_caution(tab
 
 def test_a_paired_experiment_declared_unpaired_is_never_tested_as_paired():
     """Every repeat holds both conditions: the rows are refused, no paired p appears."""
-    objects, fovs = _tables({"healthy": (3, 0.0), "tumour": (3, 0.5)})
-    for table in (objects, fovs):
-        table["repeat_group"] = table["repeat_group"].str[-1]
-        table["biological_repeat"] = table["repeat_group"]
+    objects, fovs = _paired_tables()
     result = _report((objects, fovs), design="unpaired")
     assert set(result.results["unpaired"].tests["code"]) == {"unpaired_repeat_in_both_arms"}
     assert result.discovery.tests["p_paired"].isna().all()
     assert _report((objects, fovs)).discovery.tests["p_paired"].notna().all()
+
+
+def test_no_figure_compares_two_conditions_within_a_repeat_under_the_unpaired_design():
+    """The paired comparisons under a figure (d within each repeat, a paired p) are left out even
+    when repeats hold both conditions, which the declaration says is not so."""
+    shared = _paired_tables()
+    for design, pairs in (("paired", 1), ("unpaired", 0)):
+        setup = _setup(design=design, features=("area",))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            figures = plots(*shared, setup)
+        assert [len(figure.pairwise) for figure in figures["area"]] == [pairs], design
+
+
+def test_influence_is_not_assessed_even_when_every_group_could_be_weighed():
+    """With 5 fields a group a field's influence can be weighed, and is in a paired run; under
+    the unpaired design it is not."""
+    tables = _tables({"healthy": (3, 0.0), "tumour": (3, 0.5)}, fields=5)
+    weighed = _report(tables).results["inspection"].settings
+    assert "influence" in weighed["checked"] and words.INFLUENCE_KEY not in weighed
+    result = _report(tables, design="unpaired")
+    settings = result.results["inspection"].settings
+    assert "influence" not in settings["checked"]
+    assert settings[words.INFLUENCE_KEY] == words.INFLUENCE_UNDER_UNPAIRED
+    assert "Influence not assessed under the unpaired design" in _text(
+        result.document.sections["inspect"]
+    )
+
+
+def test_an_undeclared_unpaired_page_keeps_its_words(tables):
+    """The page of a paired run whose data pair nothing is the one it was."""
+    (line,) = _control_lines(_setup(), "", "W_REFERENCE_UNPAIRED")
+    assert line.endswith("could not be paired with it (W_REFERENCE_UNPAIRED).")
