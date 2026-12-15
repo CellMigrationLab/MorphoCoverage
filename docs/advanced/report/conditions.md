@@ -442,7 +442,29 @@ declaration: nothing chooses it from the tables.
 A p above 0.05 is not evidence that the conditions are the same; read the interval. A repeat
 whose fields hold no cell has no mean and is not counted.
 
-SIMULATION
+**How often it is wrong, and what it can find.** Simulated experiments with 3 fields of 20 cells
+per biological repeat, 10,000 per setting (`data/simulations/unpaired_welch.py`, every number in
+`data/simulations/results/unpaired_welch.csv`). "Same spread": the repeats vary as much in both
+conditions. "Unequal spread": they vary 4 to 5 times more in one. With no real difference, p ≤ 0.05
+should come up in 5% of experiments:
+
+| Biological repeats a side | Welch, same spread | Welch, unequal spread | counting fields as repeats | counting cells as repeats |
+| --- | --- | --- | --- | --- |
+| 3 | 3.4 to 4.0% | 5.1 to 6.0% | 16 to 35% | 39 to 85% |
+| 4 | 3.8 to 4.3% | 5.7 to 6.1% | 15 to 33% | 38 to 85% |
+| 5 | 4.1 to 4.8% | 5.6 to 5.8% | 15 to 32% | 38 to 84% |
+| 6 | 4.3 to 4.9% | 5.2 to 5.3% | 16 to 30% | 39 to 83% |
+
+(The fields and cells columns: same spread, where the repeats differ.)
+
+- **Unequal numbers of repeats** (3 against 6 or 8) give 4.5 to 6.8%. The highest is 3 repeats of
+  the more variable condition against 8 of the other. Balance the two sides when you can.
+- **The 95% interval holds the true change** in 94.0 to 96.8% of experiments with 3 repeats a side
+  (94.0 to 94.4% with unequal spread), and in 93.2 to 95.5% with unequal numbers of repeats.
+- **What it can find.** For a change twice the spread between repeats, it gives p ≤ 0.05 in 35% of
+  experiments with 3 repeats a side, 58% with 4, 75% with 5, 85% with 6 and 95% with 8. With 3 or
+  4 a side, missing a real change is common. Testing several features or conditions lowers this
+  further, as q is at least p.
 
 ## Within each repeat
 
