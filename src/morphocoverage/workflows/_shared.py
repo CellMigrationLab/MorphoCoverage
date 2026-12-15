@@ -34,7 +34,7 @@ from .._repeat_alias import refuse_repeat_alias
 from .._wording import count
 from ..benchmark import AcquisitionOrder
 from ..data_check import DataCheck, Problem
-from ..data_check import check_tables as _check_tables
+from ..data_check import check_designed_tables as _check_tables
 from ..metadata import (
     CONDITION_COLUMN,
     REPEAT_COLUMN,
@@ -134,10 +134,10 @@ def check_workflow_inputs(
     check = _check_tables(
         objects,
         fovs,
+        setup.design,
         feature_cols=columns,
         control=setup.reference_control,
         fovs_from_observations=fovs_from_observations,
-        design=setup.design,
         **setup.common,
     )
     _check_declared_conditions(fovs, setup)

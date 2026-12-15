@@ -15,8 +15,8 @@ import pytest
 
 from morphocoverage import _unpaired_declared as words
 from morphocoverage import check_tables
-from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._style import Status
+from morphocoverage.data_check import check_designed_tables
 from morphocoverage.sampling_unit import unpaired_contrast
 from morphocoverage.workflows import Setup, optimise, report
 from morphocoverage.workflows import _entry_settings as settings
@@ -144,7 +144,7 @@ def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):
     assert unpaired.document.statuses["conditions"] is Status.OK
     assert "1 of 2 comparisons at q ≤ 0.05 (area for tumour)" in short
     assert "2 biological repeats of rare and 4 of healthy" in short  # both counts named
-    assert (unpaired.settings["design"], unpaired.setup.design) == ("unpaired", "unpaired")
+    assert (unpaired.settings.get("design"), unpaired.setup.design) == ("unpaired", "unpaired")
 
 
 def test_the_evidence_is_reproducible_when_the_screen_and_the_unpaired_test_agree(unpaired):
@@ -204,7 +204,9 @@ def test_a_repeat_in_both_arms_is_named_and_the_screen_still_runs():
     assert result.discovery.tests["p_paired"].isna().all()  # never the paired test instead
     assert result.settings["design_evidence"] == ""
     common = {"feature_cols": ["area"], "control": CONTROL, "observation_unit": "cell"}
-    (warning,) = check_tables(*shared, **common, design="unpaired").warnings
+    found = check_designed_tables(*shared, "unpaired", **common).warnings
+    assert len(found) == 1
+    warning = found[0]
     assert "unpaired_repeat_in_both_arms" in warning.title and "healthy_0" in warning.where
 
 
@@ -217,7 +219,9 @@ def test_without_repeat_group_the_test_is_refused_and_the_screen_runs(tables):
     assert "(unpaired_without_repeat_group)" in _text(result.summary())
     assert result.discovery.tests["p_cells"].notna().all()
     common = {"feature_cols": ["area"], "control": CONTROL, "observation_unit": "cell"}
-    (warning,) = check_tables(*bare, **common, design="unpaired").warnings
+    found = check_designed_tables(*bare, "unpaired", **common).warnings
+    assert len(found) == 1
+    warning = found[0]
     assert "unpaired_without_repeat_group" in warning.title
 
 
@@ -237,7 +241,7 @@ def test_what_reads_the_control_of_the_same_repeat_is_not_assessed(tables):
         assert f"ot assessed under the unpaired design ({CODE})" in sections[key], key
     assert "ormalising to the control" in sections["unit"]
     assert "influence" not in result.results["inspection"].settings["checked"]
-    with pytest.raises(PairingRefused, match="normalize"):
+    with pytest.raises(ValueError, match=f"{CODE}.*normalize|normalize.*{CODE}"):
         optimise(
             *tables,
             _setup(design="unpaired", normalize="control_mean"),
@@ -249,7 +253,7 @@ def test_what_reads_the_control_of_the_same_repeat_is_not_assessed(tables):
 def test_the_unpaired_warning_is_the_declared_designs_evidence_not_a_caution(tables, unpaired):
     assert unpaired.settings["design_evidence"] == "W_REFERENCE_UNPAIRED"
     common = {"feature_cols": ["area"], "control": CONTROL, "observation_unit": "cell"}
-    check = check_tables(*tables, **common, design="unpaired")
+    check = check_designed_tables(*tables, "unpaired", **common)
     assert not check.warnings
     assert any("W_REFERENCE_UNPAIRED" in line for line in check.understood)
     assert "W_REFERENCE_UNPAIRED" not in unpaired.summary(detail="full")

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NamedTuple
 
 import pandas as pd
 
@@ -156,7 +156,6 @@ def check_tables(
     observation_unit: str | None = None,
     control: Mapping[str, Any] | None = None,
     fovs_from_observations: bool = False,
-    design: str = PAIRED,
 ) -> DataCheck:
     """Check the observation and FOV tables and report every problem (see the module).
 
@@ -166,8 +165,7 @@ def check_tables(
     says that ``fovs`` was rebuilt from the observations, no acquisition's FOV table
     (``schema.fov_table_from_observations``): it is checked as given, and the check warns
     as without one ("No FOV table was given.") and says the fields acquired empty are
-    unknown. ``design`` is the declared design (``Setup.design``): under ``"unpaired"`` the
-    biological repeats are not paired with the control, and the check says so. Never raises for bad
+    unknown. Never raises for bad
     data: the problems are in the result. Beyond the validator's rules (and
     its warnings) it warns about what is often a mistake: no FOV table, no
     declared unit, exact copies of rows, a ``label_id`` twice in one field,
@@ -187,6 +185,37 @@ def check_tables(
     nothing is paired here, although in the library the contrasts, the discovery and the
     ranking pair repeats without one.
     """
+    asked = _Asked(
+        feature_cols, fov_col, group_cols, observation_unit, control, fovs_from_observations
+    )
+    return _checked(objects, fovs, asked, PAIRED)
+
+
+def check_designed_tables(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, design: str, **arguments: Any
+) -> DataCheck:
+    """``check_tables`` with its ``arguments`` under the declared ``design`` (``Setup.design``,
+    Spec ADR 0017): ``"unpaired"``, the biological repeats are not paired with the control, and
+    the check says so."""
+    return _checked(objects, fovs, _Asked(**arguments), design)
+
+
+class _Asked(NamedTuple):
+    """The keyword arguments of ``check_tables``."""
+
+    feature_cols: Sequence[str]
+    fov_col: str | None = None
+    group_cols: Sequence[str] | None = None
+    observation_unit: str | None = None
+    control: Mapping[str, Any] | None = None
+    fovs_from_observations: bool = False
+
+
+def _checked(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, asked: _Asked, design: str
+) -> DataCheck:
+    """Every check of ``check_tables``, the repeats read as the ``design`` says."""
+    feature_cols, fov_col, group_cols, observation_unit, control, rebuilt = asked
     c = Collector()
     if _not_tables(c, objects, fovs):
         return _found(c)
@@ -209,7 +238,7 @@ def check_tables(
     _understand_empty_columns(c, objects, fovs, explicit)
     objects, fovs = drop_empty_optional_columns(objects, fovs, explicit)
     _check_spellings(c, objects, fovs, explicit)
-    _understand_sizes(c, objects, fovs, arguments, fovs_from_observations)
+    _understand_sizes(c, objects, fovs, arguments, rebuilt)
     # A missing condition or repeat column: asked, and what the report then assumes (82).
     missing = missing_levels(objects, fovs)
     for level in missing:
@@ -399,4 +428,4 @@ def validate_input_tables(
         raise type(exc)(f"{exc}\n\n{report}") from exc
 
 
-__all__ = ["DataCheck", "Problem", "check_tables", "validate_input_tables"]
+__all__ = ["DataCheck", "Problem", "check_designed_tables", "check_tables", "validate_input_tables"]

@@ -44,7 +44,7 @@ from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._style import Status, check_detail
 from .._unpaired_declared import PAIRED
-from ..data_check import DataCheck, check_tables
+from ..data_check import DataCheck, check_designed_tables
 from ..described import DescribedExperiment
 from ..integrity import IntegrityResult
 from ..metadata import (
@@ -469,16 +469,16 @@ def scan_declared(
     # Without explainable features, the other tables' columns (owner, 2026-10-06).
     checked = features or [c for cols in others.values() for c in cols]
     data_check = _quiet(
-        check_tables,
+        check_designed_tables,
         objects,
         fovs,
+        declared.design,
         feature_cols=checked,
         fov_col=known.column,
         group_cols=known.checked,
         observation_unit=observation_unit,
         control=checked_control,
         fovs_from_observations=not known.given,  # no acquisition's FOV table (T5)
-        design=declared.design,
     )
     integrity = None
     if data_check.ok and checked:
