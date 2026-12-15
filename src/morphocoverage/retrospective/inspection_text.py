@@ -26,6 +26,7 @@ import pandas as pd
 
 from .._caveats import caveat_lines
 from .._style import check_detail, group_columns, group_label, table, width, wrap
+from .._unpaired import influence_unweighed
 from .._wording import count, listing
 from .._wording import fields as fields_text
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
@@ -125,16 +126,20 @@ def _skipped(result: Any, *, full: bool) -> list[str]:
 
 
 def _empty(result: Any) -> str:
-    """The answer when no field is listed: nothing judged, or nothing stands out."""
+    """The answer when no field is listed: nothing judged, or nothing stands out. When no
+    group could be weighed for influence on the result, it says influence was not checked,
+    and why (#725)."""
     checked = result.settings.get("checked")
+    why = influence_unweighed(result.settings)
+    unchecked = f" Influence on the result was not checked: {why}." if why else ""
     if checked is not None and not checked:
         # Nothing was judged: saying that no field stands out would read as a clean bill.
         return (
             "No field was checked: no reason was turned on (summaries, novelty, "
-            "count_ratio or stage_cols), or none could be judged in any group."
+            "count_ratio or stage_cols), or none could be judged in any group." + unchecked
         )
     which = f" ({', '.join(checked)} checked)" if checked else ""
-    return f"No field stands out under the declared thresholds{which}."
+    return f"No field stands out under the declared thresholds{which}.{unchecked}"
 
 
 def reason_counts(result: Any) -> list[tuple[str, int]]:

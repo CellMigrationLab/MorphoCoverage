@@ -43,6 +43,10 @@ ONE_REPEAT_GROUP = (
     "result across repeats to sway"
 )
 INFLUENCE_ONE_REPEAT = "influence not assessed: one paired biological repeat"
+# "Checked" means at least one group was weighed, a field left out and the result recomputed
+# (owner decision 13 of 15 December 2026, #725). A group too small or with a mean of 0 is not.
+ZERO_MEAN = "is 0 here, so a relative change is undefined"
+INFLUENCE_NOT_WEIGHED = "no group could be tested by leaving one field out"
 
 
 def one_repeat_group(conditions: Sequence[Any]) -> str:
@@ -54,11 +58,59 @@ def one_repeat_group(conditions: Sequence[Any]) -> str:
     )
 
 
+NEGATIVE_VALUES = "has negative values, so a relative change is undefined"
+MISSING_MEAN = "has no value on one side of this repeat's comparison, so there is no result to sway"
+
+
+def _reasons(settings: Mapping[str, Any]) -> list[str]:
+    """Every reason a group was set aside from the influence check, once each with its number of
+    groups, in the order: too small, mean of 0, negative values, mean missing on one side, no
+    condition with its control, one paired repeat (the conditions, when named)."""
+    summaries = settings.get("skipped_summaries", [])
+    small = settings.get("skipped_small", [])
+    by = {r: [e for e in summaries if e.get("reason") == r] for r in (ZERO_MEAN, NEGATIVE_VALUES)}
+    other = [e for e in summaries if e.get("reason") == MISSING_MEAN]
+    unpaired = settings.get("skipped_unpaired", [])
+    one = settings.get("skipped_one_repeat", [])
+    lone = settings.get("one_repeat_conditions") or []
+    found = [
+        (f"{small[0]['reason']}" if small else "", small),
+        ("a mean of 0", by[ZERO_MEAN]),
+        ("negative values", by[NEGATIVE_VALUES]),
+        ("no value on one side of the comparison", other),
+        ("no condition and its control together in the same repeat", unpaired),
+        ("one paired biological repeat only", [] if lone else one),
+    ]
+    words = [f"{what} in {count(len(groups), 'group')}" for what, groups in found if groups]
+    if lone:
+        words.append(f"one paired biological repeat for {listing(lone)}")
+    return words
+
+
+def influence_unweighed(settings: Mapping[str, Any]) -> str:
+    """Why no group could be weighed for influence on the result, when some group was compared
+    but set aside as too small or with a mean of 0 (``""`` when one was weighed, or when no
+    group was compared: ``influence_note`` words those): ``no group could be tested by leaving
+    one field out (fewer than 4 fields in 4 groups; no condition and its control together in
+    the same repeat in 1 group)``. Every reason is said, none is dropped. Cells are never the
+    units tested, so the reasons name fields and groups (#725)."""
+    if settings.get("influence_on") != "result" or "influence" in settings.get("checked", []):
+        return ""
+    compared = settings.get("skipped_small") or any(
+        e.get("reason") == ZERO_MEAN for e in settings.get("skipped_summaries", [])
+    )
+    return f"{INFLUENCE_NOT_WEIGHED} ({'; '.join(_reasons(settings))})" if compared else ""
+
+
 def influence_note(settings: Mapping[str, Any]) -> str:
     """Why question 6 did not assess influence on the result, from the inspection's
-    ``settings``: for the comparisons with one paired repeat, named, when the design has
-    more than one paired repeat (``one_repeat_conditions``); one paired repeat in the whole
-    design, or none; empty when influence was checked or the groups were never compared."""
+    ``settings``. With some group compared but every one set aside, too small or with a mean
+    of 0: ``influence not checked`` with every reason (#725). Otherwise, for the comparisons
+    with one paired repeat, named, when the design has more than one paired repeat
+    (``one_repeat_conditions``); one paired repeat in the whole design, or none; empty when
+    influence was checked or the groups were never compared."""
+    if why := influence_unweighed(settings):
+        return f"influence not checked: {why}"
     lone = settings.get("one_repeat_conditions")
     if lone:
         return f"influence not assessed for {listing(lone)}: one paired biological repeat"
