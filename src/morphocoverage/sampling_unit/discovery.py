@@ -48,13 +48,7 @@ from .._caveats import assumption, caveat_lines
 from .._control import compared_name, control_name
 from .._frozen import owned
 from .._parallel import check_n_jobs
-from .._statistics_roles import (
-    DIFFERS,
-    EVIDENCE_COLUMN,
-    EVIDENCE_NOTE_COLUMN,
-    Q_UNPAIRED,
-    screen_caution,
-)
+from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, Q_UNPAIRED, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
@@ -333,10 +327,10 @@ class FeatureDiscovery:
 
     def _reproducible_when(self, alpha: float) -> str:
         """What makes a candidate reproducible: the paired t-test, or the unpaired one."""
-        test = "across repeats when the paired t-test on the repeat means"
-        if self._declared_unpaired():  # two groups of individuals (owner, 16 Dec 2026)
-            return f"candidate {DIFFERS} when the unpaired test also gives q ≤ {alpha:g}:"
-        return f"candidate is reproducible {test} also gives q ≤ {alpha:g}:"
+        test = "is reproducible across repeats when the paired t-test on the repeat means"
+        unpaired = "differs between these biological repeats when the unpaired test"  # owner
+        test = unpaired if self._declared_unpaired() else test
+        return f"candidate {test} also gives q ≤ {alpha:g}:"
 
     def _compared_by(self) -> str:
         """What the change is: the paired t-test's, or over every observation of the table."""
@@ -353,8 +347,7 @@ class FeatureDiscovery:
         return declared_scales(self.settings.get("scales"))
 
     def _of(self, n: int) -> str:
-        """``4 features``, or ``4 (3 features and the rare share)``: never "4 of 3 features
-        and the rare share" (audit 10, C20)."""
+        """``4 features``, or ``4 (3 features and the rare share)`` (audit 10, C20)."""
         counted = self._counted(n)
         return counted if counted == count(n, "feature") else f"{n} ({counted})"
 
