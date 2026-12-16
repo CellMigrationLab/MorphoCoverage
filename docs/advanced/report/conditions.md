@@ -407,7 +407,7 @@ repeat and its cores are its fields of view, so no repeat holds both a condition
 control, and the paired t-test has nothing to pair. The answer for this **unpaired design** is
 Welch's t-test on the biological-repeat means (MorphoBricks-Spec ADR 0017, accepted by the owner
 on 15 December 2026). Declare it before you look at the results: `design = "unpaired"` under
-`[common]` in the settings file, or `Setup(design="unpaired")` in Python.
+`[entry]` in the settings file, or `Setup(design="unpaired")` in Python.
 
 Use it only when the repeats of the conditions are different individuals. It is your
 declaration: nothing chooses it from the tables. Left out, the design is `"paired"`, and the
@@ -758,7 +758,7 @@ repeat (the screen's normalised version divides by the control's mean over the w
 and no balanced test is made, since both need the pairing. `check` gives the same
 reason as a warning. To get the paired test, add `repeat_group` to the FOV table, or declare
 in the entry's settings that the folder labels are the repeats (`repeat_group = "<the
-biological repeat's column>"` in `[table.columns]`).
+biological repeat's column>"` in `[entry.columns]`).
 
 The plan powers the test that assesses whether the difference is reproducible across
 biological repeats: the paired t-test on each repeat's log ratio of

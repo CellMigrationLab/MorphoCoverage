@@ -32,7 +32,7 @@ from ._style import SINGLE_LEVEL
 from .metadata import CONDITION_COLUMN, CONDITION_ID_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN
 
 # The levels written as ``single`` when absent, each with its words and the setting that names
-# its column in the entry's settings (``[table.columns]``).
+# its column in the entry's settings (``[entry.columns]``).
 LEVELS = {
     CONDITION_COLUMN: ("condition", "conditions"),
     REPEAT_COLUMN: ("biological repeat", "biological repeats"),
@@ -160,7 +160,7 @@ def ask_line(level: str) -> tuple[str, str, str]:
         f"No {word} column was found.",
         f"neither table has a {level!r} column.",
         (
-            f"Name the column that holds the {words}: in the settings, [table.columns] "
+            f"Name the column that holds the {words}: in the settings, [entry.columns] "
             f'{level} = "<column>" (in Python, rename it {level!r}). Or accept one {word}: '
             f"all rows are then read as one {word}, named {SINGLE_LEVEL!r}, and {then}."
         ),

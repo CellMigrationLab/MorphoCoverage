@@ -51,9 +51,9 @@ NOVELTY = SupportNoveltyEstimator(1.0, 1, None, 3, 3)
 
 
 def _tables(tmp_path, rebuilt: bool):
-    settings = {**TABLE_SETTINGS, "table": dict(TABLE_SETTINGS["table"])}
+    settings = {"entry": dict(TABLE_SETTINGS["entry"])}
     if rebuilt:
-        del settings["table"]["fovs"]
+        del settings["entry"]["fovs"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         loaded = load_table(fiber_table(tmp_path), settings)

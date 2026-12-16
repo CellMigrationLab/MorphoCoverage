@@ -1,8 +1,8 @@
 """The settings of the entry on a feature output (MorphoBricks-Spec ADR 0007 RE5, RE6, R2).
 
-ADR 0007's choices are ADR 0011's settings: one settings file (TOML, ``[common]`` and the other
-sections of ``defaults.toml``) is what a person passes to ``morphocoverage run`` and gets back in
-the output (``settings_used.toml``). Written here with MorphoCoverage's own code, as
+ADR 0007's choices are ADR 0011's settings: one settings file (TOML, ``[entry]`` and the other
+sections of ``defaults.toml``; ADR 0013) is what a person passes to ``morphocoverage run`` and
+gets back in the output (``settings_used.toml``). Written here with MorphoCoverage's own code, as
 preprocessing's ``entry_settings`` does for the bricks that pin it:
 
 - **The declaration**: ``defaults.toml`` (``default``, ``unit``, ``help``) plus the static
@@ -11,7 +11,7 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   of the feature output), ``required`` (``"always"``, ``"never"`` or ``{"when": {"setting":
   <key>, "nonempty": true}}`` or ``{"when": {"setting": <key>, "in": [...]}}``) and
   ``affects_values``. The two key sets are equal (``declaration``). A ``default`` is one of the
-  Spec's closed list (ADR 0007), with its ``spec`` citation: ``common.design`` alone (ADR 0017).
+  Spec's closed list (ADR 0007), with its ``spec`` citation: ``entry.design`` alone (ADR 0017).
 - **The values and their sources** (``resolve``): ``given`` (read with ADR 0011's
   ``set_values``, nothing added), ``record`` (an earlier output's, each value checked as a
   given one, ``recorded_problems``), ``fixed`` (the one allowed
@@ -19,8 +19,10 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``execution_default`` (``n_jobs``, an execution setting,
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
-  ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like ``[common]``'s (owner
-  decision of 2 December 2026, B7 Q4): off unless given, then used (``Setup``'s
+  A key in its place before ADR 0013 (``[common]``, ``[table]``) is refused, a problem for each
+  with its new place (``moved_settings``); an earlier output's recorded keys are read under
+  their new names. ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like
+  ``[entry]``'s (owner decision of 2 December 2026, B7 Q4): off unless given, then used (``Setup``'s
   ``sampling_objective``, ``rare`` and ``calibration``), recorded and part of the identity.
 - **The file to fill** (``template``): ``morphocoverage settings -o FILE --feature-output OUTPUT``:
   every value given or defaulted, a ``"<CHOOSE: ...>"`` placeholder with the allowed values for
@@ -41,6 +43,7 @@ from types import MappingProxyType
 from typing import Any
 
 from .. import _brick_settings as brick
+from ..moved_settings import ENTRY, moved_problems, problems_of, written
 from ..settings import DEFAULTS_FILE
 from ._entry_errors import (
     InvalidSetting,
@@ -150,9 +153,9 @@ class EntrySettings:
             found[key] = entry
         return found
 
-    def common(self, name: str, default: Any = None) -> Any:
-        """The value of ``common.<name>``, or ``default`` when it has none."""
-        return self.values.get(f"{brick.COMMON}.{name}", default)
+    def entry(self, name: str, default: Any = None) -> Any:
+        """The value of ``entry.<name>``, or ``default`` when it has none."""
+        return self.values.get(f"{ENTRY}.{name}", default)
 
     def as_settings(self) -> dict[str, dict[str, object]]:
         """The values as ADR 0011 settings, ``{section: {key: value}}``."""
@@ -165,15 +168,30 @@ class EntrySettings:
 
 def given_values(source: str | os.PathLike | Mapping | None) -> tuple[dict, list[InvalidSetting]]:
     """The values a settings file or mapping sets (``<section>.<key>`` -> value), read with
-    ADR 0011's ``set_values`` (no default added), and the structure problem, if any."""
+    ADR 0011's ``set_values`` (no default added), and the structure problem, if any: each key
+    in its place before ADR 0013 is one, naming its new place (``moved_settings``)."""
     if source is None:
         return {}, []
+    moved = problems_of(source)
+    if moved:
+        return {}, [InvalidSetting(*problem) for problem in moved]
     package = files("morphocoverage").joinpath(DEFAULTS_FILE).read_text(encoding="utf-8")
     try:
         found = brick.set_values(source, brick.read_defaults(tomllib.loads(package)))
     except brick.SettingsError as error:  # fallback: one ENTRY_SETTING_INVALID item
         return {}, [InvalidSetting("settings", str(error), "Correct the settings file.")]
     return {f"{s}.{k}": v for s, entries in found.items() for k, v in entries.items()}, []
+
+
+def moved_on_the_command_line(
+    settings: str | os.PathLike | None, changes: Mapping[str, Any]
+) -> list[InvalidSetting]:
+    """Each key of a settings file and of the ``--set`` changes in its place before ADR 0013,
+    with its new place: the file's line to write (not its folder's: a folder takes no
+    ``--set``), and the ``--set`` to write."""
+    found = moved_problems(written(settings)[0])
+    found += moved_problems(changes, command_line=True)
+    return [InvalidSetting(*problem) for problem in found]
 
 
 def given_checked(
@@ -386,7 +404,7 @@ def template(allowed_of: Allowed, absent: Mapping[str, str] = MappingProxyType({
         sections.setdefault(section, {})[name] = value
     text = brick.dumps(sections)
     if later:
-        heading = "# Required with some values above: add each that applies under [common]:"
+        heading = "# Required with some values above: add each that applies under [entry]:"
         text += f"\n{heading}\n" + "\n".join(later) + "\n"
     if optional:
         heading = "# Optional, off unless given: add a line under its section to set it:"

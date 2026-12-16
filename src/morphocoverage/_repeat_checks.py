@@ -79,7 +79,7 @@ def _checked_groups(
             "MorphoBricks export writes it from the experiment description; in a table of your "
             f"own, set it to {REPEAT_COLUMN!r} only where the folder labels are the repeats; "
             "the entry on a feature table declares that with the line "
-            f"{REPEAT_GROUP_COLUMN} = '<the {REPEAT_COLUMN} column>' in [table.columns])",
+            f"{REPEAT_GROUP_COLUMN} = '<the {REPEAT_COLUMN} column>' in [entry.columns])",
         )
     # Not one label (a list, a tuple): refused before anything is grouped by it (bx B4).
     refuse_not_labels(_by_name(objects, fovs), REPEAT_GROUP_COLUMN, INVALID)

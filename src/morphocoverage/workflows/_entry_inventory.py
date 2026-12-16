@@ -69,35 +69,35 @@ _NOT_OFFERED = "not offered by the guided session's answers; a later entry setti
 
 SETUP_FIELDS = MappingProxyType(
     {
-        "readout": _setting("common.readout"),
-        "features": _setting("common.features"),
+        "readout": _setting("entry.readout"),
+        "features": _setting("entry.features"),
         "control": _setting(
-            "common.control",
-            why="common.control, else the experiment description's references (the export)",
+            "entry.control",
+            why="entry.control, else the experiment description's references (the export)",
         ),
         "normalize": _fixed(None, "the guided report keeps the values as given"),
         "positive": _setting(
-            "common.positive", why="common.positive, with the guided preset of fields to see"
+            "entry.positive", why="entry.positive, with the guided preset of fields to see"
         ),
         "tolerances": Inventoried(
             FROM_SETTINGS,
-            ("common.aim",),
+            ("entry.aim",),
             "the aim: none for the whole distribution, else Setup's 5% and 2.5%",
         ),
         "fingerprint": Inventoried(
             FROM_SETTINGS,
-            ("common.aim", "common.fingerprint_tolerance", "common.features"),
-            "the aim's fingerprint criteria within common.fingerprint_tolerance",
+            ("entry.aim", "entry.fingerprint_tolerance", "entry.features"),
+            "the aim's fingerprint criteria within entry.fingerprint_tolerance",
         ),
         "rare": Inventoried(
             SETTING,
-            (*_RARE, "common.rare_label"),
-            "[rare] as a whole RareTarget, else the guided preset of common.rare_label",
+            (*_RARE, "entry.rare_label"),
+            "[rare] as a whole RareTarget, else the guided preset of entry.rare_label",
         ),
-        "rare_label": _setting("common.rare_label"),
+        "rare_label": _setting("entry.rare_label"),
         "novelty": Inventoried(
             FROM_SETTINGS,
-            ("common.aim", "common.features", "common.positive"),
+            ("entry.aim", "entry.features", "entry.positive"),
             "default_novelty(features) with a fingerprint aim or a positive control",
         ),
         "novelty_target": _fixed(0.05, "Setup's default chance of something new to rule out"),
@@ -111,18 +111,18 @@ SETUP_FIELDS = MappingProxyType(
             FROM_EXPORT,
             (),
             "the FOV key's condition and repeat columns, as the scan finds them, with a feature "
-            "table's table.group_cols beside them",
+            "table's entry.group_cols beside them",
         ),
         "observation_unit": _setting(
-            "common.observation_unit", why="common.observation_unit, one of the export's units"
+            "entry.observation_unit", why="entry.observation_unit, one of the export's units"
         ),
         "rules": _fixed(None, "Setup's default stopping rules (the mean-precision rule)"),
         "random_state": _fixed(0, "Setup's default seed of every random procedure"),
-        "n_jobs": _setting("common.n_jobs", why="common.n_jobs, an execution setting"),
+        "n_jobs": _setting("entry.n_jobs", why="entry.n_jobs, an execution setting"),
         "minimum_detection": _fixed(0.9, "Setup's provisional preset, printed in the declaration"),
         "fields_independent": _fixed(False, _NOT_OFFERED),
-        "master_control": _setting("common.master_control"),
-        "control_parents": _setting("common.control_parents"),
+        "master_control": _setting("entry.master_control"),
+        "control_parents": _setting("entry.control_parents"),
         "contrasts": _fixed(None, "the contrast table is made from the controls"),
         "feature_tables": Inventoried(
             FROM_EXPORT, (), "the export's non-explainable tables (coverage.json's tags)"
@@ -131,28 +131,28 @@ SETUP_FIELDS = MappingProxyType(
         "explainable_tables": Inventoried(
             FROM_EXPORT, (), "the export's explainable tables (coverage.json's tags)"
         ),
-        "scales": _setting("common.scales"),
-        "experiment": _setting("common.experiment"),
-        "design": _setting("common.design"),
+        "scales": _setting("entry.scales"),
+        "experiment": _setting("entry.experiment"),
+        "design": _setting("entry.design"),
         "described": Inventoried(
             FROM_EXPORT, (), "the experiment description of coverage.json's experiment block"
         ),
-        "targets": _setting("common.targets"),
+        "targets": _setting("entry.targets"),
         "sampling_objective": _setting("objective.objective"),
         "calibration": _setting(*_CALIBRATION),
     }
 )
 
-# The settings that are no Setup field: the object set chooses the export's tables; [table] how
-# a feature table is read (Spec ADR 0007 T2-T6), its digests the input's identity.
+# The settings that are no Setup field: the object set chooses the export's tables; the table's
+# keys how a feature table is read (Spec ADR 0007 T2-T6), its digests the input's identity.
 OTHER_SETTINGS = MappingProxyType(
     {
-        "common.object_set": "the exported object set read",
-        "table.format": "a feature table's format (else its extension)",
-        "table.fovs": "a feature table's FOV table (else rebuilt from the observations)",
-        "table.columns": "a feature table's columns under other names, renamed",
-        "table.group_cols": "a feature table's columns analysed apart (Setup.group_cols)",
-        "table.select": "a feature table's rows of one value",
+        "entry.object_set": "the exported object set read",
+        "entry.format": "a feature table's format (else its extension)",
+        "entry.fovs": "a feature table's FOV table (else rebuilt from the observations)",
+        "entry.columns": "a feature table's columns under other names, renamed",
+        "entry.group_cols": "a feature table's columns analysed apart (Setup.group_cols)",
+        "entry.select": "a feature table's rows of one value",
     }
 )
 

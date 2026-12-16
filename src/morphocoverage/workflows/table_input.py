@@ -2,13 +2,14 @@
 amendment of 5 December 2026, T2-T8).
 
 ``check_table(path, settings)`` and ``load_table(path, settings)`` read one file of observations
-(and, with ``table.fovs`` or ``fovs=``, its FOV table) by the rules MorphoCoverage's data format
+(and, with ``entry.fovs`` or ``fovs=``, its FOV table) by the rules MorphoCoverage's data format
 already sets (``docs/common/data_format.md``); neither adds a rule of its own. Both:
 
-1. read the settings' ``[common]`` and ``[table]`` values (``ENTRY_SETTING_INVALID`` for a value
-   of the wrong type, ``common.object_set`` included: a table is one object set, T3);
+1. read the settings' ``[entry]`` values (``ENTRY_SETTING_INVALID`` for a value of the wrong
+   type or a key in its place before Spec ADR 0013, ``entry.object_set`` included: a table is
+   one object set, T3);
 2. read the file(s) (T2): CSV (``.csv``), TSV (``.tsv``, ``.tab``) or Parquet (``.parquet``), by
-   the extension or ``table.format`` (then the format of both files), the delimiter never
+   the extension or ``entry.format`` (then the format of both files), the delimiter never
    sniffed; the identity columns of a CSV or TSV as text (#659), only an empty cell missing
    there (``IDENTITY_MISSING``: a label ``NA`` is kept), the other columns with pandas'
    default missing tokens (``NUMERIC_MISSING``). Each file's bytes are read once, hashed and
@@ -16,19 +17,19 @@ already sets (``docs/common/data_format.md``); neither adds a rule of its own. B
    that cannot be imported), an unknown extension (``.xlsx`` included), a file that cannot be
    read or parsed, one that changed while it was read, a column name given twice in a file or
    a FOV table that is not there, ``coverage_table_unreadable``;
-3. rename the columns ``[table.columns]`` maps (T4), ``{data-format name = "column"}``, in both
+3. rename the columns ``[entry.columns]`` maps (T4), ``{data-format name = "column"}``, in both
    tables (``repeat_group`` mapped to the biological repeat's own column declares that the
    folder labels are the repeat groups, and writes the column from it: owner decision 68); a
    mapped column in neither is ``coverage_table_unreadable``, and a name a table then
    holds twice (mapped onto a column it has) ``ENTRY_SETTING_INVALID``, before any column is
    read by its name (review bn B2). A column that looks like
    a key and is not mapped stays the validator's near miss, whose fix offers the mapping line;
-4. keep the rows ``table.select`` names (T6), ``{column = value}``, the values compared as text;
+4. keep the rows ``entry.select`` names (T6), ``{column = value}``, the values compared as text;
    the selected column, now of one value, is then removed unless it is a data-format column
    (an identity column or ``z``/``c``/``t``). No row with the value is ``ENTRY_SETTING_INVALID``
-   with the values found. ``table.group_cols`` are analysed apart beside the condition and
+   with the values found. ``entry.group_cols`` are analysed apart beside the condition and
    repeat columns (the library's ``group_cols``);
-5. drop each named feature column (``common.features`` and ``common.readout``) that holds no
+5. drop each named feature column (``entry.features`` and ``entry.readout``) that holds no
    value in any row, and list it (T7); a column with some values keeps every value, missing
    ones included (no imputation).
 
@@ -74,7 +75,7 @@ SEPARATORS = {"csv": ",", "tsv": "\t"}
 SPREADSHEETS = (".xlsx", ".xlsm", ".xls", ".ods")
 PYARROW_INSTALL = "pip install pyarrow"
 # A table is one object set (T3): the setting that chooses one is refused with a table.
-TABLE_ABSENT = {"common.object_set": "a feature table is one object set; it chooses none"}
+TABLE_ABSENT = {"entry.object_set": "a feature table is one object set; it chooses none"}
 OBSERVATIONS, FOVS = "observations", "fovs"
 
 
@@ -124,7 +125,7 @@ def _invalid(key: str, reason: str, fix: str) -> Exception:
 
 
 def table_format(path: Path, given: object) -> str:
-    """The format of ``path``: ``table.format`` when given, else its extension (T2)."""
+    """The format of ``path``: ``entry.format`` when given, else its extension (T2)."""
     if isinstance(given, str):
         return given
     suffix = path.suffix.lower()
@@ -135,7 +136,7 @@ def table_format(path: Path, given: object) -> str:
     )
     raise unreadable(
         f"{path}: {suffix or 'no extension'} is not a feature table's format; MorphoCoverage "
-        f"reads {', '.join(FORMATS)} (or the format named with table.format: csv, tsv or "
+        f"reads {', '.join(FORMATS)} (or the format named with entry.format: csv, tsv or "
         f"parquet), never another by guess.{advice}"
     )
 
@@ -182,12 +183,12 @@ def _parsed(handle: IO[bytes], fmt: str, text: Sequence[str], where: str) -> pd.
 
 
 def _mapping(given: Mapping[str, object]) -> dict[str, str]:
-    """``[table.columns]`` as data-format name -> column; each value one column, mapped once."""
-    columns = dict(given.get("table.columns") or {})
+    """``[entry.columns]`` as data-format name -> column; each value one column, mapped once."""
+    columns = dict(given.get("entry.columns") or {})
     wrong = sorted(k for k, v in columns.items() if not isinstance(v, str) or not v)
     if wrong:
         reason = f"{wrong[0]!r} is not mapped to a column name"
-        raise _invalid("table.columns", reason, 'Write each line as name = "column".')
+        raise _invalid("entry.columns", reason, 'Write each line as name = "column".')
     sources = [s for name, s in columns.items() if (name, s) != _declared_groups(columns)]
     twice = sorted({s for s in sources if sources.count(s) > 1})
     if twice:
@@ -196,12 +197,12 @@ def _mapping(given: Mapping[str, object]) -> dict[str, str]:
             "Map each column to one name (only the biological repeat's column may also be "
             f"declared as {REPEAT_GROUP_COLUMN})."
         )
-        raise _invalid("table.columns", reason, fix)
+        raise _invalid("entry.columns", reason, fix)
     return columns
 
 
 def _declared_groups(columns: Mapping[str, object]) -> tuple[str, object] | None:
-    """``("repeat_group", column)`` when ``[table.columns]`` maps ``repeat_group`` to the very
+    """``("repeat_group", column)`` when ``[entry.columns]`` maps ``repeat_group`` to the very
     column that is ``biological_repeat`` (mapped to it too, or under that name in the file):
     the user's explicit declaration that the folder labels are the repeat groups (owner
     decision 68 of 8 December 2026). Never inferred: without that line the repeat groups stay
@@ -213,12 +214,12 @@ def _declared_groups(columns: Mapping[str, object]) -> tuple[str, object] | None
 
 
 def _selection(given: Mapping[str, object]) -> dict[str, str]:
-    """``table.select`` as column -> value, each value text or a whole number."""
-    selected = dict(given.get("table.select") or {})
+    """``entry.select`` as column -> value, each value text or a whole number."""
+    selected = dict(given.get("entry.select") or {})
     for column, value in selected.items():
         if isinstance(value, bool) or not isinstance(value, str | int):
             reason = f"{column} = {value!r} is not one value (text or a whole number)"
-            raise _invalid("table.select", reason, 'Write {column = "value"}.')
+            raise _invalid("entry.select", reason, 'Write {column = "value"}.')
     return selected
 
 
@@ -240,7 +241,7 @@ def _renamed(
     missing = [f"{name} = {source!r}" for name, source in columns.items() if source not in present]
     if missing:
         raise unreadable(
-            f"{path}: [table.columns] maps a column that is not there: {', '.join(missing)}. "
+            f"{path}: [entry.columns] maps a column that is not there: {', '.join(missing)}. "
             f"Its columns are {sorted(map(str, present))}"
         )
     declared = _declared_groups(columns)  # the folder labels declared as the repeat groups
@@ -259,7 +260,7 @@ def _renamed(
                 "two columns of one name are never chosen between"
             )
             fix = f"Map another name, or remove or rename the {what}'s own {twice[0]!r} column."
-            raise _invalid("table.columns", reason, fix)
+            raise _invalid("entry.columns", reason, fix)
     return renamed
 
 
@@ -267,7 +268,7 @@ def _with_declared_groups(
     table: pd.DataFrame | None, role: str, source: object
 ) -> pd.DataFrame | None:
     """``table`` with ``repeat_group`` written from its ``biological_repeat`` column, as
-    ``[table.columns]`` declares (``_declared_groups``); a table that has a ``repeat_group``
+    ``[entry.columns]`` declares (``_declared_groups``); a table that has a ``repeat_group``
     column of its own is refused, never written over."""
     if table is None or REPEAT_COLUMN not in table.columns:
         return table
@@ -279,7 +280,7 @@ def _with_declared_groups(
             "columns of one name are never chosen between"
         )
         fix = f"Remove the line, or remove the {what}'s own {REPEAT_GROUP_COLUMN!r} column."
-        raise _invalid("table.columns", reason, fix)
+        raise _invalid("entry.columns", reason, fix)
     return table.assign(**{REPEAT_GROUP_COLUMN: table[REPEAT_COLUMN]})
 
 
@@ -297,11 +298,11 @@ def _selected(
     for column, value in selected.items():
         objects = tables[OBSERVATIONS]
         if column not in objects.columns:
-            raise unreadable(f"{path}: table.select names {column!r}, not a column of the table")
+            raise unreadable(f"{path}: entry.select names {column!r}, not a column of the table")
         if not _rows_of(objects, column, value).any():
             found = sorted({str(v) for v in objects[column].dropna()})[:10]
             reason = f"no row has {column} = {value!r}; its values are {found}"
-            raise _invalid("table.select", reason, "Give one of the values found.")
+            raise _invalid("entry.select", reason, "Give one of the values found.")
         for role, table in tables.items():
             if table is not None and column in table.columns:
                 table = table.loc[_rows_of(table, column, value)]
@@ -310,17 +311,17 @@ def _selected(
 
 
 def _fovs_path(path: Path, given: object, fovs: str | os.PathLike | None) -> Path | None:
-    """The FOV table's path: ``fovs=`` or ``table.fovs`` (from the table's folder), not both."""
+    """The FOV table's path: ``fovs=`` or ``entry.fovs`` (from the table's folder), not both."""
     named = None if given is None else path.parent / str(given)
     if fovs is not None and named is not None and Path(fovs).resolve() != named.resolve():
-        reason = f"fovs={str(fovs)!r} and table.fovs = {given!r} name two FOV tables"
-        raise _invalid("table.fovs", reason, "Name the FOV table once.")
+        reason = f"fovs={str(fovs)!r} and entry.fovs = {given!r} name two FOV tables"
+        raise _invalid("entry.fovs", reason, "Name the FOV table once.")
     return Path(fovs) if fovs is not None else named
 
 
 def _features(given: Mapping[str, object]) -> tuple[str, ...]:
-    """The named feature columns: ``common.features``, then ``common.readout``."""
-    named = [*(given.get("common.features") or ()), given.get("common.readout")]
+    """The named feature columns: ``entry.features``, then ``entry.readout``."""
+    named = [*(given.get("entry.features") or ()), given.get("entry.readout")]
     return tuple(dict.fromkeys(str(c) for c in named if c is not None))
 
 
@@ -329,17 +330,17 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
     path = Path(path)
     given = given_checked(settings, TABLE_ABSENT)
     columns, selected = _mapping(given), _selection(given)
-    text = _text_columns(columns, selected, list(given.get("table.group_cols") or ()))
-    table_format(path, given.get("table.format"))  # the table's own format first
+    text = _text_columns(columns, selected, list(given.get("entry.group_cols") or ()))
+    table_format(path, given.get("entry.format"))  # the table's own format first
     files = {OBSERVATIONS: path}
-    fovs_path = _fovs_path(path, given.get("table.fovs"), fovs)
+    fovs_path = _fovs_path(path, given.get("entry.fovs"), fovs)
     if fovs_path is not None:
         files[FOVS] = fovs_path
     tables: dict[str, pd.DataFrame | None] = {FOVS: None}
     digests: dict[str, str] = {}
     for role, file in files.items():
         what = "FOV table" if role == FOVS else "observation table"
-        fmt = table_format(file, given.get("table.format"))
+        fmt = table_format(file, given.get("entry.format"))
         tables[role], digests[role] = _read_file(file, fmt, text, what)
     tables = _selected(_renamed(tables, columns, path), selected, path)
     objects, named = tables[OBSERVATIONS], _features(given)
@@ -356,8 +357,8 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
 
 
 def _group_cols(read: _Read) -> tuple[str, ...]:
-    """``table.group_cols``: the columns analysed apart beside the condition and repeats."""
-    return tuple(read.given.get("table.group_cols") or ())
+    """``entry.group_cols``: the columns analysed apart beside the condition and repeats."""
+    return tuple(read.given.get("entry.group_cols") or ())
 
 
 def _check(read: _Read) -> DataCheck:
@@ -368,8 +369,8 @@ def _check(read: _Read) -> DataCheck:
         read.fovs,
         feature_cols=list(read.features),
         group_cols=_check_groups(read),
-        observation_unit=read.given.get("common.observation_unit"),
-        control=read.given.get("common.control"),
+        observation_unit=read.given.get("entry.observation_unit"),
+        control=read.given.get("entry.control"),
     )
 
 
@@ -383,8 +384,8 @@ def check_table(
     fix, never raising for bad data.
 
     ``settings`` is a settings file (TOML, or JSON by suffix) or an ADR 0011 mapping; its
-    ``[table]`` section says how to read the table and ``[common]`` names the features, the
-    observation unit and the control. ``fovs`` is the FOV table (as ``table.fovs``). Raises
+    ``[entry]`` section says how to read the table and names the features, the observation unit
+    and the control. ``fovs`` is the FOV table (as ``entry.fovs``). Raises
     ``coverage_table_unreadable`` (``DescriptionRefused``) for a file that cannot be read and
     ``ENTRY_SETTING_INVALID`` for a setting of the wrong type.
     """
@@ -401,13 +402,13 @@ def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
             read.objects,
             feature_cols=list(read.features),
             group_cols=_check_groups(read),
-            observation_unit=read.given.get("common.observation_unit"),
+            observation_unit=read.given.get("entry.observation_unit"),
         )
     return fov_table_from_observations(read.objects, validated.fov_key)
 
 
 def _check_groups(read: _Read) -> list[str] | None:
-    """The group columns given to the validator: the found ones and ``table.group_cols``, or
+    """The group columns given to the validator: the found ones and ``entry.group_cols``, or
     None (the validator's own) without them."""
     extra = _group_cols(read)
     if not extra:

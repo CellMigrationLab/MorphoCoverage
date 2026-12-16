@@ -106,16 +106,16 @@ def test_the_record_holds_the_inputs_digests_and_the_settings_with_their_sources
     assert record["source"] == {"feature_output_identity": None}
     settings = record["settings"]
     assert {k: v["source"] for k, v in settings.items()} == {
-        "common.aim": "given",
-        "common.features": "given",
-        "common.readout": "given",
-        "common.design": "spec_default",
-        "common.object_set": "fixed",
-        "common.observation_unit": "fixed",
-        "common.n_jobs": "execution_default",
+        "entry.aim": "given",
+        "entry.features": "given",
+        "entry.readout": "given",
+        "entry.design": "spec_default",
+        "entry.object_set": "fixed",
+        "entry.observation_unit": "fixed",
+        "entry.n_jobs": "execution_default",
     }
-    assert settings["common.observation_unit"]["value"] == "object"
-    assert settings["common.n_jobs"]["affects_values"] is False
+    assert settings["entry.observation_unit"]["value"] == "object"
+    assert settings["entry.n_jobs"]["affects_values"] is False
     assert record["execution"]["n_jobs"] == 1
 
 
@@ -140,8 +140,8 @@ def test_the_python_entry_has_every_bricks_name() -> None:
 def test_a_call_without_settings_names_every_missing_setting_at_once(tmp_path) -> None:
     source = feature_output(tmp_path)
     error = _refused("ENTRY_SETTING_MISSING", source)
-    assert error.subjects == ("common.aim", "common.features")
-    assert "common.features (Cells__area | x)" in str(error)
+    assert error.subjects == ("entry.aim", "entry.features")
+    assert "entry.features (Cells__area | x)" in str(error)
     assert not (tmp_path / f"{source.name}__morphocoverage").exists()
 
 
@@ -171,7 +171,7 @@ def test_settings_from_an_earlier_output_are_recorded_as_such(computed, tmp_path
     source, result = computed
     checked = entry.run_folder(source, tmp_path / "new", settings=result.output, check=True)
     sources = {k: v["source"] for k, v in checked.record["settings"].items()}
-    assert sources["common.aim"] == "record" and sources["common.readout"] == "record"
+    assert sources["entry.aim"] == "record" and sources["entry.readout"] == "record"
     assert checked.record["identity"] == result.record["identity"]
     assert not (tmp_path / "new").exists()
 
@@ -186,10 +186,8 @@ def test_the_declaration_is_complete_and_declares_one_spec_default() -> None:
         (Path(morphocoverage.__file__).parent / "entry_settings.json").read_text(encoding="utf-8")
     )
     # The one Spec default of ADR 0007's closed list (ADR 0017 UD2), its source cited.
-    assert {k: v["default"] for k, v in raw.items() if "default" in v} == {
-        "common.design": "paired"
-    }
-    assert "ADR 0017" in raw["common.design"]["spec"]
+    assert {k: v["default"] for k, v in raw.items() if "default" in v} == {"entry.design": "paired"}
+    assert "ADR 0017" in raw["entry.design"]["spec"]
     keys = {f"{s}.{k}" for s, entries in declared().items() for k in entries}
     assert set(declaration()) == keys == set(raw)
 
@@ -197,11 +195,13 @@ def test_the_declaration_is_complete_and_declares_one_spec_default() -> None:
 def test_every_answer_field_is_a_setting_or_a_fact_of_the_tables() -> None:
     from morphocoverage.settings import declared
 
-    common = declared()["common"]
+    common = declared()["entry"]
     fields = {f.name for f in dataclasses.fields(Answers)}
     assert fields == set(entry.ANSWER_SETTINGS) | set(entry.ANSWER_FACTS)
     assert not set(entry.ANSWER_SETTINGS) & set(entry.ANSWER_FACTS)
-    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "n_jobs"}
+    table = {"format", "fovs", "columns", "group_cols", "select"}  # how a feature table is read
+    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "n_jobs", *table}
+    assert declared()["common"] == {}  # no shared key (Spec ADR 0013): MorphoCoverage takes none
     assert [k for k in entry.ANSWER_SETTINGS if common[k].has_default] == ["design"]
     assert common["design"].default == Setup(readout="x").design == "paired"
     assert common["n_jobs"].default == Setup(readout="x").n_jobs
@@ -257,10 +257,10 @@ def test_a_fixed_field_is_setups_default_in_every_entry_run(computed) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    sorted(f.name for f in dataclasses.fields(Setup) if f"common.{f.name}" not in declaration()),
+    sorted(f.name for f in dataclasses.fields(Setup) if f"entry.{f.name}" not in declaration()),
 )
 def test_a_setup_field_that_is_no_common_setting_is_refused_never_ignored(computed, name) -> None:
-    settings = {"common": {**SETTINGS["common"], name: 1}}
+    settings = {"entry": {**SETTINGS["entry"], name: 1}}
     error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
     assert name in str(error)
 
@@ -287,14 +287,14 @@ def test_a_second_identical_call_reuses_and_writes_nothing(computed) -> None:
 def test_one_changed_setting_is_another_identity_named(computed, tmp_path) -> None:
     source = computed[0]
     target = _copy(computed, tmp_path)
-    changed = {"common": {**SETTINGS["common"], "features": ["x", "Cells__area"]}}
+    changed = {"entry": {**SETTINGS["entry"], "features": ["x", "Cells__area"]}}
     error = _refused("ENTRY_OUTPUT_EXISTS", source, target, settings=changed)
-    assert "settings.common.features" in error.subjects
+    assert "settings.entry.features" in error.subjects
 
 
 def test_an_execution_setting_is_not_identity(computed) -> None:
     source = computed[0]
-    faster = {"common": {**SETTINGS["common"], "n_jobs": 2}}
+    faster = {"entry": {**SETTINGS["entry"], "n_jobs": 2}}
     assert entry.run_folder(source, settings=faster, check=True).reused
 
 
@@ -386,24 +386,24 @@ def test_the_output_is_never_inside_the_feature_output_nor_a_file(computed, tmp_
     ("common", "subject"),
     [
         ({"nope": 1}, "settings"),
-        ({"features": ["area"]}, "common.features"),
-        ({"aim": "most"}, "common.aim"),
+        ({"features": ["area"]}, "entry.features"),
+        ({"aim": "most"}, "entry.aim"),
         ({"readout": "Cells__area"}, "settings"),  # not one of the features: Answers refuses
-        ({"n_jobs": "two"}, "common.n_jobs"),
-        ({"observation_unit": "cell"}, "common.observation_unit"),  # the export records object
-        ({"rare_label": "<CHOOSE: a column>"}, "common.rare_label"),
+        ({"n_jobs": "two"}, "entry.n_jobs"),
+        ({"observation_unit": "cell"}, "entry.observation_unit"),  # the export records object
+        ({"rare_label": "<CHOOSE: a column>"}, "entry.rare_label"),
     ],
 )
 def test_every_problem_of_a_given_setting_is_refused(computed, common, subject) -> None:
-    settings = {"common": {**SETTINGS["common"], **common}}
+    settings = {"entry": {**SETTINGS["entry"], **common}}
     error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
     assert subject in error.subjects
 
 
-# --- [objective], [rare] and [calibration]: settings like [common]'s (owner, 2 December 2026) ---
+# --- [objective], [rare] and [calibration]: settings like [entry]'s (owner, 2 December 2026) ---
 
 CONFIGURED = {
-    "common": {**SETTINGS["common"], "aim": "both", "fingerprint_tolerance": 0.2},
+    "entry": {**SETTINGS["entry"], "aim": "both", "fingerprint_tolerance": 0.2},
     "objective": {"objective": "balanced"},
     "rare": {
         "detection_probability": 0.9,
@@ -652,8 +652,8 @@ def test_several_object_sets_make_the_set_a_required_setting(tmp_path) -> None:
     shutil.copytree(source / "coverage" / SET, source / "coverage" / "Nuclei")
     write_manifest(source)
     error = _refused("ENTRY_SETTING_MISSING", source, settings=SETTINGS)
-    assert "common.object_set (Cells | Nuclei)" in str(error)
-    chosen = {"common": {**SETTINGS["common"], "object_set": "Nuclei"}}
+    assert "entry.object_set (Cells | Nuclei)" in str(error)
+    chosen = {"entry": {**SETTINGS["entry"], "object_set": "Nuclei"}}
     checked = entry.run_folder(source, settings=chosen, check=True)
     assert checked.record["run_folder"]["object_set"] == "Nuclei"
 

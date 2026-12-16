@@ -28,6 +28,8 @@ from _helpers_table import (
     EMPTY_FEATURE,
     FEATURES,
     OTHER_COLUMNS,
+    TABLE_READ,
+    TABLE_RUN,
     TABLE_SETTINGS,
     fiber_table,
     fiber_tables,
@@ -52,7 +54,7 @@ from morphocoverage.workflows.scan import Declared, scan_declared, scan_design
 from morphocoverage.workflows.table_input import check_table, load_table
 
 REFUSALS = (EntryError, described.DescriptionRefused)
-COMMON = TABLE_SETTINGS["common"]
+COMMON = TABLE_RUN
 DROPPED_NOTE = f"Feature columns that hold no value in any row were dropped: {EMPTY_FEATURE}."
 
 
@@ -162,13 +164,13 @@ def test_the_record_holds_each_files_digest_and_the_table_settings(ran) -> None:
     assert record["source"]["path"] == str(table.resolve())
     assert record["source"]["input_kind"] == "feature_table"
     settings = record["settings"]
-    assert settings["table.select"] == {
+    assert settings["entry.select"] == {
         "value": {"channel": "collagen"},
         "source": "given",
         "affects_values": True,
     }
-    assert settings["table.fovs"]["value"] == "fovs.csv"
-    assert "common.object_set" not in settings
+    assert settings["entry.fovs"]["value"] == "fovs.csv"
+    assert "entry.object_set" not in settings
 
 
 def test_a_moved_table_is_reused_and_a_changed_byte_is_another_identity(ran, tmp_path) -> None:
@@ -193,7 +195,7 @@ def test_a_moved_table_is_reused_and_a_changed_byte_is_another_identity(ran, tmp
     assert sorted(p.name for p in output.iterdir()) == before  # refused before any write
 
 
-# --- T13 b: a table from another tool, mapped with [table.columns] -----------------------------
+# --- T13 b: a table from another tool, mapped with [entry.columns] -----------------------------
 
 
 @pytest.fixture(scope="module")
@@ -202,7 +204,7 @@ def other(tmp_path_factory):
     root = tmp_path_factory.mktemp("other")
     table = other_tool_table(root)
     common = {k: v for k, v in COMMON.items() if k != "control"}
-    settings = {"common": {**common, "features": FEATURES}, "table": {"columns": OTHER_COLUMNS}}
+    settings = {"entry": {**common, "features": FEATURES, "columns": OTHER_COLUMNS}}
     patch = pytest.MonkeyPatch()
     patch.setattr(entry, "brick_identity", certain_identity)
     try:
@@ -216,7 +218,7 @@ def other(tmp_path_factory):
 def test_a_table_of_another_tool_runs_through_its_mapping(other) -> None:
     _, output = other
     record = _record(output)
-    assert record["settings"]["table.columns"]["value"] == OTHER_COLUMNS
+    assert record["settings"]["entry.columns"]["value"] == OTHER_COLUMNS
     assert set(record["run_folder"]["tables"]) == {"observations"}
     text = (output / "report_short.txt").read_text(encoding="utf-8")
     assert "2 conditions (control, drugA), 3 biological repeats" in text
@@ -344,7 +346,7 @@ def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
     each as said (no report is computed: the card is built from the prepared notes)."""
     page = importlib.import_module("morphocoverage.workflows.html_report")
     table = fiber_table(tmp_path)
-    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    settings = {"entry": {**TABLE_RUN, "select": {"channel": "collagen"}}}
     source = entry.open_input(table)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         prepared = entry.prepare(source, entry.resolve_settings(source, settings))
@@ -356,10 +358,10 @@ def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
 def test_an_unmapped_near_miss_is_refused_with_the_mapping_line(tmp_path) -> None:
     table = other_tool_table(tmp_path)
     columns = {k: v for k, v in OTHER_COLUMNS.items() if k != "biological_repeat"}
-    settings = {"common": {**COMMON, "features": FEATURES}, "table": {"columns": columns}}
+    settings = {"entry": {**COMMON, "features": FEATURES, "columns": columns}}
     found = check_table(table, settings)
     assert not found.ok
-    assert '[table.columns] biological_repeat = "Biological Replicate"' in found.summary()
+    assert '[entry.columns] biological_repeat = "Biological Replicate"' in found.summary()
     error = _refused(described.TABLES_REFUSED, load_table, table, settings)
     assert "Biological Replicate" in str(error)
 
@@ -385,21 +387,21 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
     elif kind == "unparseable":
         table.write_bytes(b"condition,x\n\xff\xfe\x00 not text\n")
     elif kind == "mapped":
-        settings["table"]["columns"] = {"condition": "Treatment"}
+        settings["entry"]["columns"] = {"condition": "Treatment"}
     elif kind == "selected":
-        settings["table"]["select"] = {"stain": "collagen"}
+        settings["entry"]["select"] = {"stain": "collagen"}
     elif kind == "fovs":
-        settings["table"]["fovs"] = "acquired.csv"
+        settings["entry"]["fovs"] = "acquired.csv"
     elif kind == "tables":  # the channel column neither selected nor grouped
-        del settings["table"]["select"]
+        del settings["entry"]["select"]
     elif kind == "collision":  # mapped onto a column the table has, then selected (bn B2)
         features = pd.read_csv(table)
         features["Treatment"] = features["condition"]
         features.to_csv(table, index=False)
-        settings["table"]["columns"] = {"condition": "Treatment"}
-        settings["table"]["select"] = {"channel": "collagen", "condition": "control"}
+        settings["entry"]["columns"] = {"condition": "Treatment"}
+        settings["entry"]["select"] = {"channel": "collagen", "condition": "control"}
     elif kind == "feature_collision":  # a named feature mapped onto another feature
-        settings["table"]["columns"] = {"nematic_order": "linearity_mean"}
+        settings["entry"]["columns"] = {"nematic_order": "linearity_mean"}
     elif kind == "header":  # a column name twice, which pandas would rename "x.1"
         lines = table.read_text(encoding="utf-8").split("\n", 1)
         table.write_text(lines[0].replace("linearity_mean", "nematic_order") + "\n" + lines[1])
@@ -414,7 +416,7 @@ def _broken(tmp_path: Path, kind: str) -> tuple[Path, dict]:
         ("mapped", described.TABLE_UNREADABLE, "condition = 'Treatment'"),
         ("selected", described.TABLE_UNREADABLE, "'stain'"),
         ("fovs", described.TABLE_UNREADABLE, "acquired.csv"),
-        ("tables", described.TABLES_REFUSED, "table.select = {channel"),
+        ("tables", described.TABLES_REFUSED, "entry.select = {channel"),
         ("collision", "ENTRY_SETTING_INVALID", "condition = 'Treatment'"),
         ("feature_collision", "ENTRY_SETTING_INVALID", "nematic_order = 'linearity_mean'"),
         ("header", described.TABLE_UNREADABLE, "names a column twice: ['nematic_order']"),
@@ -472,7 +474,7 @@ def test_csv_tsv_tab_and_parquet_load_the_same_tables(tmp_path) -> None:
         else:
             features.to_csv(folder / f"features{suffix}", sep="\t", index=False)
             fovs.to_csv(folder / fovs_name, sep="\t", index=False)
-        settings = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"], "fovs": fovs_name}}
+        settings = {"entry": {**TABLE_SETTINGS["entry"], "fovs": fovs_name}}
         written[suffix] = load_table(folder / f"features{suffix}", settings)
     reference = load_table(table, TABLE_SETTINGS)
     for loaded in written.values():
@@ -484,9 +486,9 @@ def test_the_format_is_named_never_sniffed(tmp_path) -> None:
     table = fiber_table(tmp_path)
     text = table.rename(table.with_suffix(".txt"))
     _refused(described.TABLE_UNREADABLE, check_table, text, TABLE_SETTINGS)
-    named = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"], "format": "csv"}}
+    named = {"entry": {**TABLE_SETTINGS["entry"], "format": "csv"}}
     assert check_table(text, named).ok
-    tsv = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"], "format": "tsv"}}
+    tsv = {"entry": {**TABLE_SETTINGS["entry"], "format": "tsv"}}
     error = _refused(described.TABLE_UNREADABLE, check_table, text, tsv)
     assert "'channel'" in str(error)  # a CSV read as TSV is one column: refused, not guessed
 
@@ -507,17 +509,17 @@ def test_an_object_set_with_a_table_and_a_table_section_with_an_export_are_inval
     tmp_path,
 ) -> None:
     table = fiber_table(tmp_path / "t")
-    settings = {**TABLE_SETTINGS, "common": {**COMMON, "object_set": "Cells"}}
+    settings = {"entry": {**TABLE_SETTINGS["entry"], "object_set": "Cells"}}
     for run in (check_table, load_table):
         error = _refused("ENTRY_SETTING_INVALID", run, table, settings)
-        assert error.subjects == ("common.object_set",)
+        assert error.subjects == ("entry.object_set",)
     _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=settings, check=True)
     source = feature_output(tmp_path)
-    with_table = {**OUTPUT_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    with_table = {"entry": {**OUTPUT_SETTINGS["entry"], "select": {"channel": "collagen"}}}
     error = _refused(
         "ENTRY_SETTING_INVALID", entry.run_folder, source, settings=with_table, check=True
     )
-    assert error.subjects == ("table.select",)
+    assert error.subjects == ("entry.select",)
 
 
 # --- T4: columns mapped before validation ----------------------------------------------------
@@ -526,14 +528,14 @@ def test_an_object_set_with_a_table_and_a_table_section_with_an_export_are_inval
 def test_mapped_columns_are_renamed_and_recorded(tmp_path) -> None:
     table = other_tool_table(tmp_path)
     common = {**COMMON, "features": FEATURES, "control": {"condition": "control"}}
-    settings = {"common": common, "table": {"columns": OTHER_COLUMNS}}
+    settings = {"entry": {**common, "columns": OTHER_COLUMNS}}
     loaded = load_table(table, settings)
     assert dict(loaded.mapped) == OTHER_COLUMNS
     assert set(OTHER_COLUMNS) <= set(loaded.objects.columns)
     assert not set(OTHER_COLUMNS.values()) & set(loaded.objects.columns)
     twice = {**OTHER_COLUMNS, "fov_id": "ImageNumber"}
     error = _refused(
-        "ENTRY_SETTING_INVALID", load_table, table, {**settings, "table": {"columns": twice}}
+        "ENTRY_SETTING_INVALID", load_table, table, {"entry": {**common, "columns": twice}}
     )
     assert "more than one name" in str(error)
 
@@ -544,7 +546,7 @@ def test_mapped_columns_are_renamed_and_recorded(tmp_path) -> None:
 def test_the_fov_table_counts_empty_fields_and_without_it_they_vanish(tmp_path) -> None:
     table = fiber_table(tmp_path)
     given = load_table(table, TABLE_SETTINGS)
-    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    settings = {"entry": {**TABLE_RUN, "select": {"channel": "collagen"}}}
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         rebuilt = load_table(table, settings)
     assert not given.fovs_from_observations and rebuilt.fovs_from_observations
@@ -552,19 +554,19 @@ def test_the_fov_table_counts_empty_fields_and_without_it_they_vanish(tmp_path) 
     assert any("No FOV table was given" in p.title for p in rebuilt.check.warnings)
     same = load_table(
         table,
-        settings | {"table": {"select": {"channel": "collagen"}}},
+        {"entry": {**settings["entry"], "select": {"channel": "collagen"}}},
         fovs=(table.parent / "fovs.csv"),
     )
     assert len(same.fovs) == 24
-    both = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"], "fovs": "other.csv"}}
+    both = {"entry": {**TABLE_SETTINGS["entry"], "fovs": "other.csv"}}
     _refused("ENTRY_SETTING_INVALID", load_table, table, both, fovs=table.parent / "fovs.csv")
 
 
 def test_a_rebuilt_fov_table_is_scanned_as_no_fov_table(tmp_path) -> None:
-    """Without table.fovs the scan is the library's on no FOV table: it says to add one, and a
+    """Without entry.fovs the scan is the library's on no FOV table: it says to add one, and a
     table carrying condition_id gets no control guessed from its condition names (#631)."""
     table = fiber_table(tmp_path)
-    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    settings = {"entry": {**TABLE_RUN, "select": {"channel": "collagen"}}}
     source = entry.open_input(table)
     values = entry.resolve_settings(source, settings)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
@@ -592,7 +594,7 @@ def test_select_keeps_the_rows_of_one_channel_and_records_it(tmp_path) -> None:
     assert len(loaded.objects) == rows and "channel" not in loaded.objects.columns
     assert set(loaded.objects["c"]) == {0}  # a data-format column, kept
     assert dict(loaded.selected) == {"channel": "collagen"}
-    wrong = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"], "select": {"channel": "x"}}}
+    wrong = {"entry": {**TABLE_SETTINGS["entry"], "select": {"channel": "x"}}}
     error = _refused("ENTRY_SETTING_INVALID", load_table, table, wrong)
     assert "'collagen', 'nuclei'" in str(error)
 
@@ -600,7 +602,7 @@ def test_select_keeps_the_rows_of_one_channel_and_records_it(tmp_path) -> None:
 def test_group_cols_analyse_each_channel_apart(tmp_path) -> None:
     features = fiber_tables()[0].drop(columns="c")  # a tool that names its channels only
     features.to_csv(tmp_path / "features.csv", index=False)
-    settings = {**TABLE_SETTINGS, "table": {"group_cols": ["channel"]}}
+    settings = {"entry": {**TABLE_RUN, "group_cols": ["channel"]}}
     loaded = load_table(tmp_path / "features.csv", settings)
     assert loaded.group_cols == ("channel",)
     assert set(loaded.fovs["channel"]) == set(CHANNELS)
@@ -623,9 +625,9 @@ def test_an_empty_feature_is_dropped_and_listed_and_missing_values_are_kept(tmp_
 
 def test_an_empty_readout_is_an_invalid_setting(tmp_path) -> None:
     table = fiber_table(tmp_path)
-    settings = {**TABLE_SETTINGS, "common": {**COMMON, "readout": EMPTY_FEATURE}}
+    settings = {"entry": {**TABLE_SETTINGS["entry"], "readout": EMPTY_FEATURE}}
     error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=settings)
-    assert error.subjects == ("common.readout",)
+    assert error.subjects == ("entry.readout",)
 
 
 # --- T8: two public functions ----------------------------------------------------------------
@@ -659,11 +661,11 @@ def _check_json(check: DataCheck) -> dict:
     }
 
 
-# The settings check_table reads (#674): the [table] section and the [common] keys it names;
+# The settings check_table reads (#674): the keys that say how to read the table and the ones
+# it names;
 # neither aim nor readout nor observation_unit.
 CHECK_SETTINGS = {
-    "common": {"features": COMMON["features"], "control": COMMON["control"]},
-    "table": TABLE_SETTINGS["table"],
+    "entry": {"features": COMMON["features"], "control": COMMON["control"], **TABLE_READ},
 }
 
 
@@ -681,7 +683,7 @@ def test_check_on_the_command_line_prints_check_table_and_writes_nothing(tmp_pat
 
 
 @pytest.mark.parametrize(
-    ("settings", "ok"), [(CHECK_SETTINGS, True), ({"table": TABLE_SETTINGS["table"]}, False)]
+    ("settings", "ok"), [(CHECK_SETTINGS, True), ({"entry": TABLE_READ}, False)]
 )
 def test_the_entrys_check_of_a_table_is_check_table_without_the_run_settings(
     tmp_path, settings, ok
@@ -701,7 +703,9 @@ def test_a_table_that_fails_its_check_is_shown_by_both_routes(tmp_path, capsys) 
     """A failing check is returned, never raised, by the Python route; the command line prints
     the same check, then refuses as run would (coverage_tables_refused, exit 1)."""
     table = fiber_table(tmp_path / "t")
-    settings = {**CHECK_SETTINGS, "table": {"fovs": "fovs.csv"}}  # the channel not selected
+    settings = {  # the channel not selected
+        "entry": {"features": COMMON["features"], "control": COMMON["control"], "fovs": "fovs.csv"}
+    }
     expected = check_table(table, settings)
     assert not expected.ok
     assert entry.run_folder(table, settings=settings, check=True).check == expected
@@ -727,7 +731,7 @@ def test_the_check_of_a_table_takes_an_earlier_outputs_settings(ran) -> None:
 def test_a_table_outputs_settings_replayed_on_a_feature_output_are_refused_by_check_and_run(
     ran, tmp_path
 ) -> None:
-    """The earlier output read a table: its [table] keys are named, never dropped."""
+    """The earlier output read a table: its table's keys are named, never dropped."""
     _, output = ran
     source = feature_output(tmp_path)
     for check in (True, False):
@@ -735,8 +739,8 @@ def test_a_table_outputs_settings_replayed_on_a_feature_output_are_refused_by_ch
             "ENTRY_SETTING_INVALID", entry.run_folder, source, settings=output, check=check
         )
         # its features and unit are not this export's either: refused as given ones would be
-        assert {"table.fovs", "table.select"} <= set(error.subjects)
-        assert "delete table.fovs, table.select there" in str(error)
+        assert {"entry.fovs", "entry.select"} <= set(error.subjects)
+        assert "delete entry.fovs, entry.select there" in str(error)
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
 
 
@@ -749,27 +753,27 @@ def test_a_feature_outputs_settings_replayed_on_a_table_are_refused_by_check_and
     tmp_path, monkeypatch
 ) -> None:
     table = fiber_table(tmp_path / "t")
-    recorded = {f"common.{k}": v for k, v in {**COMMON, "object_set": "Cells", "n_jobs": 1}.items()}
+    recorded = {f"entry.{k}": v for k, v in {**COMMON, "object_set": "Cells", "n_jobs": 1}.items()}
     _replayed(monkeypatch, recorded)
     for check in (True, False):
         error = _refused(
             "ENTRY_SETTING_INVALID", entry.run_folder, table, settings=tmp_path, check=check
         )
-        assert error.subjects == ("common.object_set",)
-        assert "delete common.object_set there" in str(error)
+        assert error.subjects == ("entry.object_set",)
+        assert "delete entry.object_set there" in str(error)
     _nothing_written(table.parent, {"features.csv", "fovs.csv"})
 
 
 @pytest.mark.parametrize(
     ("key", "value"),
-    [("common.features", "nematic_order"), ("common.aim", "anything"), ("common.unknown", 1)],
+    [("entry.features", "nematic_order"), ("entry.aim", "anything"), ("entry.unknown", 1)],
 )
 def test_recorded_settings_are_checked_as_given_ones_by_check_and_run(
     tmp_path, monkeypatch, key, value
 ) -> None:
     table = fiber_table(tmp_path / "t")
-    recorded = {f"common.{k}": v for k, v in COMMON.items()}
-    recorded |= {f"table.{k}": v for k, v in TABLE_SETTINGS["table"].items()}
+    recorded = {f"entry.{k}": v for k, v in COMMON.items()}
+    recorded |= {f"entry.{k}": v for k, v in TABLE_READ.items()}
     _replayed(monkeypatch, {**recorded, key: value})
     for check in (True, False):
         error = _refused(
@@ -780,9 +784,9 @@ def test_recorded_settings_are_checked_as_given_ones_by_check_and_run(
 
 def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path) -> None:
     table = fiber_table(tmp_path / "t")
-    wrong = {**CHECK_SETTINGS, "common": {**CHECK_SETTINGS["common"], "features": "x"}}
+    wrong = {**CHECK_SETTINGS, "entry": {**CHECK_SETTINGS["entry"], "features": "x"}}
     error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=wrong, check=True)
-    assert error.subjects == ("common.features",)
+    assert error.subjects == ("entry.features",)
 
 
 # --- T8, RE1: check refuses what run would refuse (repeats that cannot be paired) -------------
@@ -817,8 +821,7 @@ def test_check_warns_of_repeats_that_cannot_be_paired_as_run_screens_them(tmp_pa
 
 
 def _without_control(settings: dict) -> dict:
-    common = {key: value for key, value in settings["common"].items() if key != "control"}
-    return {**settings, "common": common}
+    return {"entry": {key: value for key, value in settings["entry"].items() if key != "control"}}
 
 
 def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(tmp_path) -> None:
@@ -838,7 +841,7 @@ def test_a_table_with_condition_ids_and_no_repeat_group_runs_without_a_control(t
 
 
 def _declaring(settings: dict, columns: dict) -> dict:
-    return {**settings, "table": {**settings["table"], "columns": columns}}
+    return {"entry": {**settings["entry"], "columns": columns}}
 
 
 @pytest.mark.parametrize("renamed", [False, True], ids=["as named", "mapped too"])
@@ -863,7 +866,7 @@ def test_the_folder_labels_are_declared_as_the_repeat_groups_in_the_settings(
     found = check_table(table, _declaring(CHECK_SETTINGS, undeclared))
     (unpaired,) = [p for p in found.warnings if "paired" in p.title]
     assert "(repeat_group_absent)" in unpaired.title  # nothing is inferred
-    assert "[table.columns]" in unpaired.fix
+    assert "[entry.columns]" in unpaired.fix
     declared = check_table(table, _declaring(CHECK_SETTINGS, columns))
     assert declared.ok and not [p for p in declared.warnings if "paired" in p.title]
     loaded = load_table(table, _declaring(TABLE_SETTINGS, columns))
@@ -876,7 +879,7 @@ def test_a_declared_repeat_group_never_writes_over_the_tables_own(tmp_path) -> N
     table = fiber_table(tmp_path / "t")  # holds repeat_group
     settings = _declaring(TABLE_SETTINGS, {"repeat_group": "biological_repeat"})
     error = _refused("ENTRY_SETTING_INVALID", load_table, table, settings)
-    assert error.subjects == ("table.columns",) and "of its own" in str(error)
+    assert error.subjects == ("entry.columns",) and "of its own" in str(error)
     twice = _declaring(TABLE_SETTINGS, {"condition": "channel", "technical_repeat": "channel"})
     assert "mapped to more than one name" in str(
         _refused("ENTRY_SETTING_INVALID", load_table, table, twice)

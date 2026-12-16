@@ -10,11 +10,13 @@ Usage::
 ``run`` and ``check`` call ``workflows.entry.run_folder`` (``check`` computes and writes
 nothing). ``INPUT`` is a feature brick's output (MorphoFeature's run folder with its
 MorphoCoverage export) or a feature table (one CSV, TSV or Parquet file of observations, read
-with the settings' ``[table]``), never a preprocessing run folder. ``check`` on a feature table
-is ``check_table`` (Spec ADR 0007 T8): it needs the ``[table]`` settings and the ``[common]``
-ones the check reads, no other, and prints its ``DataCheck``. ``--settings`` is a settings
-file or an earlier output (its recorded settings); ``--set`` changes one value on the command
-line, after the file's. ``settings -o FILE`` writes every setting at its default (ADR 0011); with
+with the settings' ``[entry]``), never a preprocessing run folder. ``check`` on a feature table
+is ``check_table`` (Spec ADR 0007 T8): it needs the ``[entry]`` settings that say how to read the
+table and the ones the check reads, no other, and prints its ``DataCheck``. ``--settings`` is a
+settings file or an earlier output (its recorded settings); ``--set`` changes one value on the
+command line, after the file's; one naming a key's place before Spec ADR 0013 (``common.aim``,
+``table.fovs``) is refused with the ``--set`` to write (``moved_settings``). ``settings -o
+FILE`` writes every setting at its default (ADR 0011); with
 ``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a ``"<CHOOSE: ...>"``
 placeholder for each required setting. ``--run-folder``, the name of the one contract in every
 brick, is accepted as its other name (owner decision of 2 December 2026, B7 Q5); giving both is
@@ -46,7 +48,7 @@ from .._condition_ids import PairingRefused
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
 from ._entry_record import EntryResult, canonical_json
-from .entry import run_folder, write_settings
+from .entry import moved_on_the_command_line, run_folder, write_settings
 
 PROGRAM = "morphocoverage"
 REFUSALS = (EntryError, DescriptionRefused, PairingRefused, FileExistsError)
@@ -129,12 +131,17 @@ def _read(path: Path) -> dict[str, Any]:
 
 
 def _settings(arguments: argparse.Namespace) -> Any:
-    """What the entry is given: the file or earlier output, with the ``--set`` changes."""
+    """What the entry is given: the file or earlier output, with the ``--set`` changes; a key in
+    its place before Spec ADR 0013, in the file or a ``--set``, refused with every other one."""
     if not arguments.set:
         return arguments.settings
+    changes = _changes(arguments.set)
+    moved = moved_on_the_command_line(arguments.settings, changes)
+    if moved:
+        raise entry_setting_invalid(moved)
     if arguments.settings is not None and Path(arguments.settings).is_dir():
         reason = "--set changes a settings file, not an earlier output"
-        fix = "Give that output's settings_used.toml with --settings, then --set."
+        fix = "Write a settings file (settings -o FILE); give it with --settings, then --set."
         raise entry_setting_invalid([InvalidSetting("--set", reason, fix)])
     base: dict[str, Any] = {}
     if arguments.settings is not None:
@@ -143,7 +150,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
         except (OSError, ValueError, TypeError) as error:
             reason, fix = str(error), "Correct the settings file."
             raise entry_setting_invalid([InvalidSetting("settings", reason, fix)]) from error
-    for section, values in _changes(arguments.set).items():
+    for section, values in changes.items():
         current = base.get(section) if isinstance(base.get(section), dict) else {}
         base[section] = {**current, **values}
     return base

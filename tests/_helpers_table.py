@@ -28,16 +28,16 @@ FEATURES = ["nematic_order", "linearity_mean", "entropy_mean"]
 EMPTY_FEATURE = "coherency_mean"
 FIELDS = 4
 CELLS = 6
-TABLE_SETTINGS = {
-    "common": {
-        "aim": "population",
-        "features": [*FEATURES, EMPTY_FEATURE],
-        "readout": "nematic_order",
-        "observation_unit": "cell",
-        "control": {"condition": "ctrl"},
-    },
-    "table": {"fovs": "fovs.csv", "select": {"channel": "collagen"}},
+# The run's keys and the keys that say how to read the table, all in [entry] (Spec ADR 0013).
+TABLE_RUN = {
+    "aim": "population",
+    "features": [*FEATURES, EMPTY_FEATURE],
+    "readout": "nematic_order",
+    "observation_unit": "cell",
+    "control": {"condition": "ctrl"},
 }
+TABLE_READ = {"fovs": "fovs.csv", "select": {"channel": "collagen"}}
+TABLE_SETTINGS = {"entry": {**TABLE_RUN, **TABLE_READ}}
 OTHER_COLUMNS = {
     "condition": "Treatment",
     "biological_repeat": "Biological Replicate",
