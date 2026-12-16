@@ -230,7 +230,7 @@ why = "for the guided route only: the entry's resolved settings file (ADR 0011),
 
 [[refusals]]
 code = "ENTRY_SETTING_MISSING"
-rule = "a required setting (common.aim, common.features) not given"
+rule = "a required setting (entry.aim, entry.features) not given"
 applies_to = ["python", "cli"]
 tests = ["tests/test_route_equivalence.py::test_the_command_line_refuses_as_the_python_route"]
 
