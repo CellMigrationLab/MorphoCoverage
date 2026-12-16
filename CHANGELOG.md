@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- **A test for conditions imaged in different biological repeats (MorphoBricks-Spec ADR 0017),
+  from Python only.** In a tissue microarray each condition comes from different patients, so no
+  biological repeat holds both a condition and its control and the paired t-test has nothing to
+  pair. `morphocoverage.sampling_unit.unpaired_contrast` compares each condition with its control
+  by Welch's t-test on the biological-repeat means: the number of biological repeats on each side,
+  the fold change (or difference) with its 95% interval, t, degrees of freedom, p and q. It needs
+  3 biological repeats on each side and the `repeat_group` column; a comparison it cannot test is
+  listed with its reason, never left out. More cells or fields of one patient never count as more
+  repeats. **The report does not run it yet** and no report, table or figure changes: the `design`
+  setting comes with the report's part. False-positive rate and power by simulation:
+  `data/simulations/unpaired_welch.py`, read in `docs/advanced/report/conditions.md`.
+
 ### Changed
 
 - **Question 6 no longer calls influence checked when no group could be weighed (#725).**

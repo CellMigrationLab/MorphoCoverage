@@ -16,7 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import scaled_by_power_of_two, stable_mean
+from ._binary_scale import RELATIVE_TOLERANCE, scaled_by_power_of_two, stable_mean
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -28,12 +28,10 @@ from ._repeat_statistics import (
     paired_t,
     repeat_effect,
     repeat_values,
+    welch_t,
 )
 from ._robust_sd import MAD_TO_SD, MAD_TO_SD_ROUNDED, robust_sd
 
-# Relative size below which a mean, a spread or a variance is rounding noise
-# of a zero one: a constant such as 0.1 leaves an SD of about 1e-17, not 0.
-RELATIVE_TOLERANCE = 1e-12
 # The significance level and false discovery rate of the tests the report reads.
 ALPHA = 0.05
 
@@ -597,4 +595,5 @@ __all__ = [
     "spread_is_zero",
     "spread_is_zero_at",
     "srs_relative_rmse",
+    "welch_t",
 ]

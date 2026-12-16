@@ -105,6 +105,7 @@
   "names": {
    "ALPHA": [
     "data.simulations.test_choice = 0.05",
+    "data.simulations.unpaired_welch = 0.05",
     "statistics = 0.05"
    ],
    "ARCHIVE_MD5": [
@@ -179,6 +180,7 @@
     "data.lab.cct8_filopodia_screen.convert = ['experiment', 'condition', 'biological_repeat', 'technical_repeat', 'position_i"
    ],
    "FIELD_SD": [
+    "data.simulations.unpaired_welch = 0.2",
     "data.simulations.unusual_calibration = 0.3",
     "data.simulations.whole_table = 0.5"
    ],
@@ -226,6 +228,7 @@
    ],
    "LEVEL": [
     "data.simulations.test_choice = 10.0",
+    "data.simulations.unpaired_welch = 10.0",
     "sampling_unit.contrast_sampling = 0.95"
    ],
    "MARKERS": [
@@ -323,6 +326,10 @@
     "data.simulations.unusual_calibration = 400",
     "data.simulations.whole_table = 400"
    ],
+   "N_SIMS": [
+    "data.simulations.test_choice = 1000",
+    "data.simulations.unpaired_welch = 10000"
+   ],
    "OK": [
     "_style = '✅'",
     "retrospective.effect_preservation = 'ok'"
@@ -372,6 +379,7 @@
     "data.lab.catalog = HERE / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
+    "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
    ],
    "SCALES": [
@@ -415,6 +423,10 @@
    "SUMMARIES": [
     "plots = {'median': np.median, 'mean': np.mean}",
     "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
+   ],
+   "TEST_COLUMNS": [
+    "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
+    "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
@@ -493,6 +505,10 @@
     "workflows._guided_ask = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows.html_report = {'words': 'cells', 'one': 'cell'}"
+   ],
+   "_UNTESTED": [
+    "retrospective.report_status_conditions = {'only one technical repeat': 'one well on a side', 'too few technical repeats':",
+    "sampling_unit.contrast_unpaired = dict.fromkeys(('effect', 'ci_low', 'ci_high', 't', 'df', 'p'), np.nan)"
    ],
    "_WORDS": [
     "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",

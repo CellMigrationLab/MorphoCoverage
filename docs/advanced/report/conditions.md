@@ -399,6 +399,73 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **The simulations are one design.** They have one well per condition and
   repeat and normal cell noise.
 
+## When each condition comes from different biological repeats
+
+In a tissue microarray each condition comes from different patients. A patient is a biological
+repeat and its cores are its fields of view, so no repeat holds both a condition and its
+control, and the paired t-test has nothing to pair. The answer for this **unpaired design** is
+Welch's t-test on the biological-repeat means (MorphoBricks-Spec ADR 0017, accepted by the owner
+on 15 December 2026). It is available from Python, and **the report does not run it yet**: on
+such data the report still gives the exploratory screen and the values per repeat.
+
+```python
+from morphocoverage.sampling_unit import unpaired_contrast
+
+result = unpaired_contrast(
+    objects, fovs, features=["area"], control={"condition": "healthy"}, observation_unit="cell"
+)
+result.tests  # one row per feature and comparison
+result.means  # the mean of each biological repeat, descriptive
+```
+
+Use it only when the repeats of the conditions are different individuals. It is your
+declaration: nothing chooses it from the tables.
+
+- **What is compared.** One mean per biological repeat (the column `repeat_group`), over its
+  observations, as in the paired test and on the same scale (the logs when every value of the
+  feature is positive, else the values). `n_condition` and `n_control` count the biological
+  repeats on each side. More cells or more fields of one patient never add to n.
+- **What it gives.** The fold change (or the difference of the means) with its 95% interval,
+  Welch's t, its degrees of freedom, p, and q corrected over the features and the conditions
+  that share a control. No Cohen's d.
+- **What it costs.** The differences between patients stay in the comparison, so it needs
+  larger effects, or more repeats, than a paired test.
+
+| `code` | When | What to do |
+| --- | --- | --- |
+| `few_repeats_per_arm` | fewer than 3 biological repeats on a side | not assessed: the repeat means are a description; add biological repeats, not fields |
+| `no_variance` | the repeat means are all equal on both sides | not assessed; never "not significant" |
+| `unpaired_repeat_in_both_arms` | a repeat holds the condition and its control | refused, the repeat named: use the paired design, or correct `repeat_group` |
+| `needs_paired_design` | two conditions each normalised to its own control | not assessed: it needs the control of the same repeat |
+| `unpaired_without_repeat_group` | the tables have no `repeat_group` | the whole test is refused: folder names are not read as biological repeats |
+
+A p above 0.05 is not evidence that the conditions are the same; read the interval. A repeat
+whose fields hold no cell has no mean and is not counted.
+
+**How often it is wrong, and what it can find.** Simulated experiments with 3 fields of 20 cells
+per biological repeat, 10,000 per setting (`data/simulations/unpaired_welch.py`, every number in
+`data/simulations/results/unpaired_welch.csv`). "Same spread": the repeats vary as much in both
+conditions. "Unequal spread": they vary 4 to 5 times more in one. With no real difference, p ≤ 0.05
+should come up in 5% of experiments:
+
+| Biological repeats a side | Welch, same spread | Welch, unequal spread | counting fields as repeats | counting cells as repeats |
+| --- | --- | --- | --- | --- |
+| 3 | 3.4 to 4.0% | 5.1 to 6.0% | 16 to 35% | 39 to 85% |
+| 4 | 3.8 to 4.3% | 5.7 to 6.1% | 15 to 33% | 38 to 85% |
+| 5 | 4.1 to 4.8% | 5.6 to 5.8% | 15 to 32% | 38 to 84% |
+| 6 | 4.3 to 4.9% | 5.2 to 5.3% | 16 to 30% | 39 to 83% |
+
+(The fields and cells columns: same spread, where the repeats differ.)
+
+- **Unequal numbers of repeats** (3 against 6 or 8) give 4.5 to 6.8%. The highest is 3 repeats of
+  the more variable condition against 8 of the other. Balance the two sides when you can.
+- **The 95% interval holds the true change** in 94.0 to 96.8% of experiments with 3 repeats a side
+  (94.0 to 94.4% with unequal spread), and in 93.2 to 95.5% with unequal numbers of repeats.
+- **What it can find.** For a change twice the spread between repeats, it gives p ≤ 0.05 in 35% of
+  experiments with 3 repeats a side, 58% with 4, 75% with 5, 85% with 6 and 95% with 8. With 3 or
+  4 a side, missing a real change is common. Testing several features or conditions lowers this
+  further, as q is at least p.
+
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,
