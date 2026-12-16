@@ -17,6 +17,7 @@ from ._statistics_roles import (
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
+    UNPAIRED_ROLE,
     treating_as_replicates_meaning,
 )
 
@@ -136,9 +137,9 @@ GLOSSARY: tuple[Term, ...] = (
         "repeats than its control. Each biological repeat counts once, by its mean, and "
         "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
         "repeats on each side. The differences between individuals stay in the comparison, so it "
-        "needs larger effects or more biological repeats than a paired test. A feature is then "
-        "reproducible when the exploratory cell-level screen and Welch's t-test both give "
-        "q ≤ 0.05.",
+        "needs larger effects or more biological repeats than a paired test. A feature then "
+        "differs between these biological repeats when the exploratory cell-level screen and "
+        "Welch's t-test both give q ≤ 0.05.",
         "Do the conditions differ?",
     ),
     Term(
@@ -402,6 +403,15 @@ GLOSSARY: tuple[Term, ...] = (
 )
 
 
+# A term a declared unpaired design names otherwise (owner, 16 Dec 2026): two groups of
+# individuals measured once differ between these biological repeats, never "reproducible".
+_UNPAIRED_NAMES = {
+    "Candidate and reproducible across repeats": (
+        "Candidate and differs between these biological repeats"
+    ),
+}
+
+
 def _under_unpaired(term: Term) -> Term | None:
     """``term`` as a page of a declared unpaired design defines it; None for the term the
     design replaces (a paired run whose data pair nothing)."""
@@ -410,15 +420,16 @@ def _under_unpaired(term: Term) -> Term | None:
     said = {
         "Candidate and reproducible across repeats": (
             "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
-            "condition. Reproducible across repeats, in this unpaired design: Welch's t-test on "
-            "the biological-repeat means also gives q ≤ 0.05, with n biological repeats on each "
-            "side (n is said beside it). The first finds candidates; the second says the mean "
-            "difference holds across these biological repeats. A larger q is not evidence of no "
-            "difference, and a comparison without a p reads 'not assessed', with the reason."
+            "condition. It differs between these biological repeats, in this unpaired design, "
+            "when Welch's t-test on the biological-repeat means also gives q ≤ 0.05, with n "
+            "biological repeats on each side (n is said beside it). The first finds candidates; "
+            "the second says the mean differs between these biological repeats. A larger q is "
+            "not evidence of no difference, and a comparison without a p reads 'not assessed', "
+            "with the reason."
         ),
         "Treating cells as replicates": term.meaning.replace(
-            "the paired t-test on the repeat means",
-            "Welch's t-test on the biological-repeat means",
+            f"the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}",
+            f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}",
         ).replace(EVIDENCE_NOTE, UNPAIRED_EVIDENCE_NOTE),
         "Paired t-test on the repeat means": (
             "Each biological repeat's condition mean paired with its own control mean. Not run "
@@ -428,7 +439,8 @@ def _under_unpaired(term: Term) -> Term | None:
     }
     if term.name not in said:
         return term
-    return replace(term, meaning=said[term.name], where="Do the conditions differ?")
+    name = _UNPAIRED_NAMES.get(term.name, term.name)
+    return replace(term, name=name, meaning=said[term.name], where="Do the conditions differ?")
 
 
 def glossary_terms(unpaired: bool = False) -> tuple[Term, ...]:
@@ -463,6 +475,11 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),
     "Candidate and reproducible across repeats": (
         "reproducible across repeats",
+        "candidate",
+        "candidates",
+    ),
+    "Candidate and differs between these biological repeats": (
+        "differs between these biological repeats",
         "candidate",
         "candidates",
     ),

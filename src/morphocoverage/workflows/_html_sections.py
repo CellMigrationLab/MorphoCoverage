@@ -26,7 +26,7 @@ from typing import Any
 
 import numpy as np
 
-from .._statistics_roles import Q_UNPAIRED
+from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, p_value, rate, shortened, unpaired_code
@@ -555,13 +555,14 @@ def _heatmap_key(one: str, unpaired: bool = False) -> str:
         if unpaired
         else "the paired t-test on the repeat means"
     )
+    said = DIFFERS if unpaired else "reproducible across repeats"
     return (
         '<p class="note hm-legend">Each square: Cohen\'s d of the condition against the '
         f"control on every {one}, as the {one}-level screen computes it "
         '(<span class="hm-key" style="background:#2a78d6"></span> lower · '
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
-        f"q ≤ 0.05, exploratory. ✓ also reproducible across repeats: {test}, "
+        f"q ≤ 0.05, exploratory. ✓ also {said}: {test}, "
         "q ≤ 0.05. Hover a square for its q-values.</p>"
     )
 

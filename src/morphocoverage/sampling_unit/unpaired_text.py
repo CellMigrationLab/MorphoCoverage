@@ -124,7 +124,7 @@ def unpaired_answer(result: UnpairedContrast) -> tuple[Status, str]:
     if not len(tested):
         codes = list(dict.fromkeys(main["code"])) if len(main) else [result.settings["refused"]]
         return Status.NOT_ASSESSED, (
-            f"{design_words(result)}; reproducibility across biological repeats not assessed "
+            f"{design_words(result)}; a difference between these biological repeats not assessed "
             f"({listing(codes)})"
         )
     found = significant_rows(result)
@@ -222,7 +222,7 @@ def reading(result: UnpairedContrast, q: str = "q") -> str | None:
         else ""
     )
     return (
-        f"A change with {q} ≤ 0.05 is reproducible across these biological repeats. One with a "
+        f"A change with {q} ≤ 0.05 differs between these biological repeats. One with a "
         f"larger {q} is not shown, and not shown to be absent: read its interval.{limit}"
     )
 

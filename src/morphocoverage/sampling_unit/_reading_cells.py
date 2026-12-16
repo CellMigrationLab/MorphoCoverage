@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import REPRODUCIBILITY_ROLE
+from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._style import low_to_high
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import p_value, percent, unpaired_code
@@ -169,7 +169,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             return (
                 f"Reading, condition by condition, against {control}, over the whole table: the "
                 "direction and Cohen's d, a description; the design is declared unpaired, so "
-                f"Welch's t-test on the biological-repeat means {REPRODUCIBILITY_ROLE}. The "
+                f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}. The "
                 f"{screen}"
             )
         head = (

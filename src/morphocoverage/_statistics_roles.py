@@ -44,8 +44,9 @@ EVIDENCE_NOTE = (
 # The same under a declared unpaired design (Spec ADR 0017, UD8).
 UNPAIRED_EVIDENCE_NOTE = (
     f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: {REPRODUCIBLE} "
-    f"(the screen and the unpaired test both pass), {EXPLORATORY_SCREEN} (the screen only) or "
-    f"{NOT_A_CANDIDATE}; its column evidence_note says why a candidate is not reproducible."
+    f"(the screen and the unpaired test both pass: the feature differs between these "
+    f"biological repeats), {EXPLORATORY_SCREEN} (the screen only) or {NOT_A_CANDIDATE}; its "
+    "column evidence_note says why a candidate does not reach it."
 )
 # The column beside it: why a label is not stronger, short and machine-readable.
 EVIDENCE_NOTE_COLUMN = "evidence_note"
@@ -90,6 +91,10 @@ def treating_as_replicates(units: str = "cells") -> str:
 
 
 REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
+# Under a declared unpaired design (owner, 16 Dec 2026): two groups of individuals, each measured
+# once, so a difference is said to differ between these biological repeats, never reproducible.
+DIFFERS = "differs between these biological repeats"
+UNPAIRED_ROLE = f"assesses whether the feature {DIFFERS}"
 
 
 def screen_role(unit: str) -> str:
@@ -120,14 +125,15 @@ def screen_caution(unit: str, units: str, min_repeats: int, *, unpaired: bool = 
     CSV's label, said once in the report (``unit``, ``units``: the words for one and several
     observations; ``unpaired``: the design is declared unpaired, so its test is Welch's)."""
     test, note, needed = "The paired t-test on the repeat means", EVIDENCE_NOTE, "repeats"
+    role = REPRODUCIBILITY_ROLE
     if unpaired:
         test, note = "Welch's t-test on the biological-repeat means", UNPAIRED_EVIDENCE_NOTE
-        needed = "repeats on each side"
+        needed, role = "repeats on each side", UNPAIRED_ROLE
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
         "treats every observation as independent and so finds differences that may "
         f"not repeat. {treating_as_replicates(units)} {test} "
-        f"({min_repeats} or more {needed}) {REPRODUCIBILITY_ROLE}. {note}"
+        f"({min_repeats} or more {needed}) {role}. {note}"
     )
 
 
@@ -205,6 +211,7 @@ def unpaired_evidence(
 
 
 __all__ = [
+    "DIFFERS",
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
     "EVIDENCE_NOTE",
@@ -221,6 +228,7 @@ __all__ = [
     "Q_UNPAIRED",
     "REPRODUCIBILITY_ROLE",
     "REPRODUCIBLE",
+    "UNPAIRED_ROLE",
     "WITHIN_REPEAT_HEAD",
     "WITHIN_REPEAT_ROLE",
     "evidence_level",

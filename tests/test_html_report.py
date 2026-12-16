@@ -22,7 +22,7 @@ from _helpers_workflows import _report, _scenario_report, make_scenarios
 from morphocoverage import FixedFOVStrategy
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
-from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, slug
+from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
@@ -166,7 +166,7 @@ def test_terms_link_to_the_glossary_once_per_section_and_never_in_tables():
     # The table keeps its plain header: a tooltip there would be clipped by its scrolling.
     assert "<th>paired t p</th>" in page
     # Every phrase names a glossary entry, and every anchor exists in the glossary.
-    names = {term.name for term in GLOSSARY}
+    names = {term.name for term in (*GLOSSARY, *glossary_terms(unpaired=True))}
     assert set(PHRASES) <= names
     assert len({slug(term) for term in GLOSSARY}) == len(GLOSSARY)
 

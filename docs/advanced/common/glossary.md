@@ -30,7 +30,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, Which fields should I look at?, the data check.
 
-**Unpaired design, declared.** You declared design = "unpaired": each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature is then reproducible when the exploratory cell-level screen and Welch's t-test both give q ≤ 0.05.
+**Unpaired design, declared.** You declared design = "unpaired": each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature then differs between these biological repeats when the exploratory cell-level screen and Welch's t-test both give q ≤ 0.05.
 
 *Where:* Do the conditions differ?.
 

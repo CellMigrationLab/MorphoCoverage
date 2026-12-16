@@ -48,7 +48,13 @@ from .._caveats import assumption, caveat_lines
 from .._control import compared_name, control_name
 from .._frozen import owned
 from .._parallel import check_n_jobs
-from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, Q_UNPAIRED, screen_caution
+from .._statistics_roles import (
+    DIFFERS,
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
+    Q_UNPAIRED,
+    screen_caution,
+)
 from .._style import check_detail, low_to_high, span, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
@@ -328,7 +334,8 @@ class FeatureDiscovery:
     def _reproducible_when(self, alpha: float) -> str:
         """What makes a candidate reproducible: the paired t-test, or the unpaired one."""
         test = "across repeats when the paired t-test on the repeat means"
-        test = "when the unpaired test" if self._declared_unpaired() else test
+        if self._declared_unpaired():  # two groups of individuals (owner, 16 Dec 2026)
+            return f"candidate {DIFFERS} when the unpaired test also gives q ≤ {alpha:g}:"
         return f"candidate is reproducible {test} also gives q ≤ {alpha:g}:"
 
     def _compared_by(self) -> str:

@@ -487,8 +487,11 @@ should come up in 5% of experiments:
 change with its 95% interval, t, its degrees of freedom, p and q. The page saves it as
 `figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
 and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
-In `feature_discovery.csv` a feature is `reproducible` when the screen and this test both give
-q ≤ 0.05 (`confirmed`, `q_unpaired` and the heatmap's ✓ say the same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
+A feature that the screen and this test both give q ≤ 0.05 *differs between these biological
+repeats*. The report does not call it reproducible: the two sides are different individuals, each
+measured once. In `feature_discovery.csv` its `evidence_level` keeps the value `reproducible`, so
+that files read the same under both designs (`confirmed`, `q_unpaired` and the heatmap's ✓ say the
+same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
 assessed:` with the code.
 
 These answers read the control of the same biological repeat, which this design does not have.
@@ -497,8 +500,9 @@ normalisation to the control, unusual observations, the positive control, the en
 question 10, the influence of question 6, and the spread and quantiles beyond the mean. The share of
 a labelled phenotype is compared by the cell-level screen only. `optimise` refuses a design that needs them.
 
-Not done yet: panel A of the figures does not draw the interval of this test, and the planning
-of the next experiment does not give its power.
+Not in this first version, to be added later: panel A of the figures does not draw the interval
+of this test, and the planning of the next experiment does not give its power. The report, the
+page, the legends and the CSV files give the interval.
 
 ## Within each repeat
 

@@ -233,8 +233,11 @@ def test_without_any_repeat_column_the_repeats_cannot_be_counted():
 def test_the_page_defines_reproducible_by_welchs_test(missing, tmp_path):
     tables, found = missing
     page = _page(found, tables, tmp_path)
-    assert "✓ also reproducible across repeats: Welch's t-test on the biological-repeat" in page
-    assert "Welch's t-test on the biological repeat means: reproducibility" in page
+    assert (
+        "✓ also differs between these biological repeats: Welch's t-test on the biological-repeat"
+        in page
+    )
+    assert "Welch's t-test on the biological repeat means: a difference" in page
     for paired in (
         "reproducible across repeats: the paired t-test",
         "Paired t-test on the biological repeat means: reproducibility",
@@ -243,7 +246,10 @@ def test_the_page_defines_reproducible_by_welchs_test(missing, tmp_path):
         "the paired t-test cannot run",
     ):
         assert paired not in page, paired
-    assert "a candidate is reproducible when the unpaired test also gives" in _full(found)
+    assert (
+        "a candidate differs between these biological repeats when the unpaired test also gives"
+        in (_full(found))
+    )
 
 
 def test_the_marks_and_the_columns_agree_with_the_evidence_level(missing, tmp_path):
@@ -275,6 +281,20 @@ def test_the_glossary_of_a_paired_page_is_unchanged():
     for term in glossary_terms(unpaired=True):
         if term.name in changed:
             assert "Welch" in term.meaning
+
+
+def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducible(missing):
+    """Owner, 16 Dec 2026: each individual measured once, so a difference found by Welch's
+    t-test differs between these biological repeats; it is never called reproducible (the
+    column value ``reproducible`` stays, so that the files read the same)."""
+    _, found = missing
+    names = {term.name for term in glossary_terms(unpaired=True)}
+    assert "Candidate and differs between these biological repeats" in names
+    assert not any("reproducible" in name.lower() for name in names)
+    text = _full(found)
+    assert "A change with q ≤ 0.05 differs between these biological repeats" in text
+    for claim in ("is reproducible across", "reproducible across these", "is reproducible when"):
+        assert claim not in text, claim
 
 
 # --- the correction family and q ---

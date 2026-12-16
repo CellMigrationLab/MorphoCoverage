@@ -38,6 +38,7 @@ from .._statistics_roles import (
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
+    UNPAIRED_ROLE,
     treating_as_replicates,
 )
 from .._style import low_to_high
@@ -392,10 +393,10 @@ def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
     """The test across biological repeats, named and explained: the paired t-test, or under a
     declared unpaired design Welch's (``unit``: the observations' plural word)."""
     if unpaired:
-        return "Welch's t-test on the biological repeat means: reproducibility", (
+        return "Welch's t-test on the biological repeat means: a difference", (
             f"The mean of the {unit} of each biological repeat counts once, and the means of the "
             "condition's biological repeats are compared with those of the control's, which are "
-            f"different ones: it {REPRODUCIBILITY_ROLE}. It needs {MIN_REPEATS} biological "
+            f"different ones: it {UNPAIRED_ROLE}. It needs {MIN_REPEATS} biological "
             "repeats on each side, and with so few only large, consistent changes reach "
             "adjusted p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
         )

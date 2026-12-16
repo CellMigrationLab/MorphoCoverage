@@ -14,7 +14,9 @@
   `repeat_group` column; a comparison it cannot test is listed with its reason, never left out.
   More cells or fields of one patient never count as more repeats, and one patient in several
   folders is refused until the folders are merged. A patient imaged without cells is named beside
-  n. It is the one test across biological repeats: the randomization over whole repeats and the
+  n. A difference it finds *differs between these biological repeats*; the report does not call
+  it reproducible (`evidence_level` keeps the value `reproducible` in `feature_discovery.csv`).
+  It is the one test across biological repeats: the randomization over whole repeats and the
   ranking made from it are left out under this design. What reads the control of the
   same repeat is "not assessed under the unpaired design". From Python alone:
   `morphocoverage.sampling_unit.unpaired_contrast`. False-positive rate and power by simulation:
@@ -22,6 +24,8 @@
   **The default is `"paired"` and paired results do not change.** The design is never read from
   the tables: the data check names the setting when the tables pair nothing. The settings
   record, the settings template and `guided_answers.json` now list the design.
+  Not in this first version, to be added later: panel A does not draw the test's interval, and
+  the planning text does not give its power.
 
 ### Changed
 
