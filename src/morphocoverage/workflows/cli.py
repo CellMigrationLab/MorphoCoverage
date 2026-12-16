@@ -141,7 +141,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
         raise entry_setting_invalid(moved)
     if arguments.settings is not None and Path(arguments.settings).is_dir():
         reason = "--set changes a settings file, not an earlier output"
-        fix = "Write the settings in a file (settings -o FILE), give it with --settings, then --set."
+        fix = "Write a settings file (settings -o FILE); give it with --settings, then --set."
         raise entry_setting_invalid([InvalidSetting("--set", reason, fix)])
     base: dict[str, Any] = {}
     if arguments.settings is not None:
