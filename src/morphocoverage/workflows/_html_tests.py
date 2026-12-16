@@ -37,9 +37,11 @@ from .._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
+    UNPAIRED_EVIDENCE_NOTE,
     treating_as_replicates,
 )
 from .._style import low_to_high
+from .._unpaired_declared import declared_unpaired
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines
@@ -386,10 +388,18 @@ def _versions(result: Any) -> str:
     return "Balanced: as many from each repeat; normalised: divided by each repeat's control mean."
 
 
-def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
-    """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
-    unit, one = result.setup.unit_words, result.setup.unit_word
-    paired = (
+def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
+    """The test across biological repeats, named and explained: the paired t-test, or under a
+    declared unpaired design Welch's (``unit``: the observations' plural word)."""
+    if unpaired:
+        return "Welch's t-test on the biological repeat means: reproducibility", (
+            f"The mean of the {unit} of each biological repeat counts once, and the means of the "
+            "condition's biological repeats are compared with those of the control's, which are "
+            f"different ones: it {REPRODUCIBILITY_ROLE}. It needs {MIN_REPEATS} biological "
+            "repeats on each side, and with so few only large, consistent changes reach "
+            "adjusted p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
+        )
+    return "Paired t-test on the biological repeat means: reproducibility", (
         f"In each biological repeat, the mean of the condition's {unit} is divided by the "
         "mean of the control of the same repeat; the repeats' ratios are tested against no "
         f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
@@ -398,15 +408,22 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
         "(1 experiment in 4 with 3 repeats)."
     )
+
+
+def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
+    """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
+    unit, one = result.setup.unit_words, result.setup.unit_word
+    unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
+    evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
     screen = (
         f"Cohen's d of every {one} against the control's, and a randomization test that "
         f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
         "independent, so when the repeats or wells differ its p is too small: it finds "
         "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{treating_as_replicates(unit)} {_versions(result)} {EVIDENCE_NOTE}"
+        f"{treating_as_replicates(unit)} {_versions(result)} {evidence}"
     )
     parts = [
-        ("Paired t-test on the biological repeat means: reproducibility", paired),
+        _across_explained(unit, unpaired),
         (f"{one.capitalize()}-level screen: {EXPLORATORY_SCREEN}", screen),
     ]
     if "Beyond the mean" in kinds:

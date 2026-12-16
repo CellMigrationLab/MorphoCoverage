@@ -66,7 +66,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._unpaired_declared import DESIGN_LINE, PAIRED
+from .._unpaired_declared import PAIRED, design_line
 from .._wording import count, duration, listing, percent
 from ..described import DescribedExperiment, targets_line
 from ..metadata import CONDITION_COLUMN
@@ -303,7 +303,7 @@ class Answers:
             named = listing(sorted({str(e) for e in self.experiment.values()}), 4)
             lines.append(f"Experiments, each corrected on its own: {named}.")
         lines += [targets_line(self.targets)] if self.targets else []
-        lines += [DESIGN_LINE] if self.design != PAIRED else []
+        lines += [design_line(self.control is not None)] if self.design != PAIRED else []
         return lines + q.scale_lines(self.scales or {})
 
 

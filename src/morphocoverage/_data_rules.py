@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._condition_ids import PairingRefused
 from ._control import control_mask, control_name, control_text
 from ._copy_rules import check_copies
 from ._data_problems import (  # noqa: F401  (re-exported)
@@ -31,13 +32,13 @@ from ._data_problems import (  # noqa: F401  (re-exported)
     _names,
     _value,
 )
-from ._repeat_checks import ABSENT
 from ._unpaired import unpaired_check
 from ._unpaired_declared import (
     DECLARE_UNPAIRED,
+    near_identical,
     shared_repeats,
+    uncounted,
     understood_design,
-    without_repeat_group,
 )
 from ._wording import count
 from .metadata import (
@@ -475,32 +476,38 @@ def _check_control(
 
 
 def check_unpaired_design(
-    c: Collector, fovs: pd.DataFrame, control: Mapping[str, Any], refused: str | None
-) -> bool:
+    c: Collector, fovs: pd.DataFrame, control: Mapping[str, Any], refused: PairingRefused | None
+) -> None:
     """The check of the repeats under a declared unpaired design (Spec ADR 0017, UD6 and
     UD9), in place of the pairing's: the design understood, with the biological repeats that
-    hold both a condition and the one control named; ``repeat_group`` missing (``refused``, why
-    the repeats could not be paired) as the reason the test is not run. ``False``: another
-    problem of the repeat groups, for the pairing's own check to say."""
-    if refused == ABSENT:
-        why = without_repeat_group()
-        c.understood.append(understood_design(False))
+    hold both a condition and a control named, and those whose names are nearly identical; or
+    why the repeats cannot be counted (``refused``, why they could not be paired), so that the
+    test is not run."""
+    if refused is not None:
+        why = uncounted(refused)
+        c.understood.append(understood_design(False, refused=why.code))
         c.warning(
             f"The biological repeats cannot be counted ({why.code}): Welch's t-test is not run, "
             "only the exploratory screen.",
             f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.",
             f"{str(why)[0].upper()}{str(why)[1:]}.",
         )
-        return True
-    if refused is not None:
-        return False
+        return
     is_control = control_mask(fovs, control)
     both = set(fovs.loc[is_control, REPEAT_COLUMN]) & set(fovs.loc[~is_control, REPEAT_COLUMN])
     c.understood.append(understood_design(not both))
-    if both and not isinstance(control.get(CONDITION_COLUMN), (list, tuple, set)):
-        issue, fix = shared_repeats(sorted(map(str, both)))
+    if both:
+        several = isinstance(control.get(CONDITION_COLUMN), (list, tuple, set))
+        issue, fix = shared_repeats(sorted(map(str, both)), several)
         c.warning(issue, f"biological repeats: {_names(sorted(map(str, both)))}.", fix)
-    return True
+    spelled: dict[str, list[Any]] = {}
+    for repeat in fovs[REPEAT_COLUMN].drop_duplicates():
+        whole = isinstance(repeat, float) and repeat.is_integer()
+        text = "".join(str(int(repeat) if whole else repeat).split()).casefold()
+        spelled.setdefault(text, []).append(repeat)
+    if alike := [names for names in spelled.values() if len(names) > 1]:
+        issue, fix = near_identical([" and ".join(map(repr, names)) for names in alike])
+        c.warning(issue, f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.", fix)
 
 
 def _check_control_repeats(

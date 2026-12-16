@@ -40,6 +40,9 @@ FOLDER_PAIRING = "repeat_col_pairs_by_folder_label"
 # A table holding the column the exploratory screen keeps the repeat folders under (ChatGPT
 # review cd, B4): refused before anything is computed, by the check and the run alike.
 SCREEN_COLUMN = "repeat_folder_column_held"
+# What a merged repeat group breaks in a paired design; a declared unpaired design says what it
+# breaks there instead (``_unpaired_declared.uncounted``).
+ONE_FOLDER = ": a repeat group holds at most one folder per condition, "
 _BY_GROUP = (
     f"repeats are paired by their confirmed repeat group ({REPEAT_GROUP_COLUMN!r}), never by "
     f"the folder label in {REPEAT_COLUMN!r}"
@@ -156,7 +159,7 @@ def _refuse_merged(groups: dict[tuple[Any, Any], Any], keys: list[str]) -> None:
             raise PairingRefused(
                 MERGED,
                 f"the repeat group {group!r} holds {len(labels)} folders{_of(condition)} "
-                f"({_listed(labels)}): a repeat group holds at most one folder per condition, "
+                f"({_listed(labels)}){ONE_FOLDER}"
                 "so which of them pairs with the other conditions is ambiguous; give each "
                 "folder its own repeat group, or merge the folders",
             )
@@ -196,5 +199,6 @@ __all__ = [
     "INVALID",
     "MERGED",
     "NO_SOURCE",
+    "ONE_FOLDER",
     "SPLIT",
 ]

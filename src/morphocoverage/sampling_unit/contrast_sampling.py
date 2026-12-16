@@ -54,7 +54,7 @@ from typing import Any
 import numpy as np
 from scipy import optimize, stats
 
-from .._wording import folder_unit
+from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
 from ..statistics import cohen_d
 
 # The share of the bootstrap draws the interval covers.
@@ -69,13 +69,20 @@ MORE_WELLS = "more wells or biological repeats"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"
+# The same under a declared unpaired design.
+MORE_REPEATS = "more biological repeats"
 
 
 def units_said(text: str, contrast: object) -> str:
     """``text`` with what a difference needs said for the unit of ``contrast``: on an
-    unpaired table, more repeat folders (``MORE_FOLDERS``), never more wells."""
-    unit = (getattr(contrast, "settings", None) or {}).get("unit")
-    return text.replace(MORE_WELLS, MORE_FOLDERS) if folder_unit(unit) else text
+    unpaired table, more repeat folders (``MORE_FOLDERS``) or biological
+    repeats, never more wells."""
+    settings = getattr(contrast, "settings", None) or {}
+    if not folder_unit(settings.get("unit")):
+        return text
+    # Under the declared design n counts individuals: two folders of one are no more repeats.
+    declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
+    return text.replace(MORE_WELLS, MORE_REPEATS if declared else MORE_FOLDERS)
 
 
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,

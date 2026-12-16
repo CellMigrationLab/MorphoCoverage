@@ -50,7 +50,12 @@ from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
-from ._unpaired_answer import unpaired_in_report, with_unpaired, with_unpaired_evidence
+from ._unpaired_answer import (
+    unpaired_in_report,
+    with_one_test,
+    with_unpaired,
+    with_unpaired_evidence,
+)
 from ._unpaired_screen import unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
@@ -205,6 +210,7 @@ def comparisons(
         if results.get("enough_features") is not None:  # question 2 says it is the screen
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
+        with_one_test(results)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:

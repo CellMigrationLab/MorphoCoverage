@@ -7,8 +7,10 @@ Welch's t-test on the biological-repeat means. Here:
 
 - ``unpaired_in_report``: the test of every explainable feature, or, when the biological repeats
   cannot be counted, why it was not run;
-- ``with_unpaired_evidence``: ``feature_discovery.csv``'s ``evidence_level`` and
-  ``evidence_note`` read that test beside the screen;
+- ``with_unpaired_evidence``: ``feature_discovery.csv``'s ``evidence_level``, ``evidence_note``
+  and ``confirmed`` read that test beside the screen, and so does every mark made from them;
+- ``with_one_test``: the randomizations of the screen over whole biological repeats, wells or
+  fields are left out, as the design has one test across biological repeats (owner question 2);
 - ``with_unpaired``: question 9 of the document, the test first, then the screen;
 - ``unpaired_html``: the page's block, with the tests and the repeat means as CSV files.
 
@@ -23,27 +25,31 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 import pandas as pd
 
-from .._statistics_roles import unpaired_evidence
-from .._unpaired_declared import NEEDS_PAIRED_DESIGN, UNPAIRED_DESIGN
+from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
+from .._unpaired_declared import NEEDS_PAIRED_DESIGN, ONE_TEST, UNPAIRED_DESIGN, declared_unpaired
+from .._wording import UNPAIRED_KEY, unpaired_code
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
     UnpairedContrast,
     unpaired_contrast,
 )
+from ..sampling_unit.reading_text import NO_CONTROL
 from ..sampling_unit.unpaired_text import (
-    COLUMNS,
     head,
-    reading,
+    said_lines,
+    table_columns,
     table_rows,
     tested_rows,
     unpaired_answer,
     unpaired_parts,
-    untested_lines,
 )
+from ._distribution import fingerprint_features
 from ._html_data import data_buttons, write_csv
+from ._rare_share import share_column
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -51,6 +57,8 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 TESTS_CSV, MEANS_CSV = "tests_unpaired.csv", "repeat_means.csv"
+# The page's name for q (owner, 2026-10-02; ``_html_render.adjusted_p``).
+_PAGE_Q = "adjusted p"
 
 
 def unpaired_in_report(
@@ -80,18 +88,56 @@ def unpaired_in_report(
         families=given.families(fovs),
         **setup.common,
     )
-    tables = {"whole_tables": list(setup.feature_tables or {})}
-    return replace(found, settings={**found.settings, **tables})
+    also = {
+        "whole_tables": list(setup.feature_tables or {}),
+        "share": share_column(setup),
+        "beyond": bool(given.fingerprint and fingerprint_features(given)),
+    }
+    return replace(found, settings={**found.settings, **also})
 
 
 def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
-    """The discovery's ``evidence_level`` and ``evidence_note`` from the screen and the
-    unpaired test (in place); unchanged without either."""
+    """The discovery's ``evidence_level``, ``evidence_note`` and ``confirmed`` from the screen
+    and the unpaired test, and its ranking's marks from them (in place); unchanged without
+    either."""
     unpaired, discovery = results.get("unpaired"), results.get("discovery")
     if unpaired is None or discovery is None or not len(discovery.tests):
         return
     tests = unpaired_evidence(discovery.tests, unpaired.tests, unpaired.settings.get("refused"))
-    results["discovery"] = replace(discovery, tests=tests)
+    q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
+    ranking = discovery.ranking
+    ranked = zip(ranking["feature"], ranking["condition"], strict=True)
+    marks = {
+        "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),
+        Q_UNPAIRED: [q.get(key, float("nan")) for key in ranked],
+    }
+    results["discovery"] = replace(discovery, tests=tests, ranking=ranking.assign(**marks))
+
+
+def with_one_test(results: MutableMapping[str, Any]) -> None:
+    """Under the declared unpaired design, the randomizations over whole biological repeats,
+    wells or fields left out of the contrasts (no p, and why) and the ranking made from them
+    dropped (in place): the design has one test across biological repeats, Welch's, and where
+    that one is refused no other replaces it. The effect sizes stay, as a description."""
+    contrast, features = results.get("contrast"), results.get("enough_features")
+    if not declared_unpaired(unpaired_code(getattr(contrast, "settings", None))):
+        return
+    results.pop("ranking", None)
+    results["contrast"] = _without_p(contrast)
+    if features is not None:  # question 2's contrast of each feature
+        own = {feature: _without_p(c) for feature, c in features.contrasts.items()}
+        results["enough_features"] = replace(features, contrasts=own)
+
+
+def _without_p(contrast: Any) -> Any:
+    """``contrast`` without its randomization test, its status saying why (``ONE_TEST``)."""
+    table = contrast.table.copy()
+    tested = ~table["status"].astype(str).str.startswith(NO_CONTROL)
+    table.loc[tested, ["p_value", "p_bonferroni", "distinct_assignments", "p_floor"]] = np.nan
+    table["p_exact"] = False
+    table["status"] = table["status"].where(~tested, ONE_TEST)
+    settings = {**contrast.settings, UNPAIRED_KEY: NEEDS_PAIRED_DESIGN}
+    return replace(contrast, table=table, settings=settings)
 
 
 def with_unpaired(
@@ -130,21 +176,20 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
         return ""
     rows = table_rows(tested_rows(result))
     cells = [f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in row)}</tr>" for row in rows]
-    heads = "".join(f"<th>{html.escape(c)}</th>" for c in COLUMNS)
+    heads = "".join(f"<th>{html.escape(c)}</th>" for c in table_columns(_PAGE_Q))
     grid = (
         f'<table class="rows"><thead><tr>{heads}</tr></thead>'
         f"<tbody>{''.join(cells)}</tbody></table>"
         if rows
         else ""
     )
-    said = [line for line in (reading(result), *untested_lines(result)) if line]
     files = [
         (write_csv(result.tests, folder, TESTS_CSV), "Data (CSV)"),
         (write_csv(result.means, folder, MEANS_CSV), "Biological repeat means (CSV)"),
     ]
     return (
         f"<h3>Unpaired design, declared</h3><p>{html.escape(head(result))}</p>{grid}"
-        + "".join(f"<p>{html.escape(line)}</p>" for line in said)
+        + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result, _PAGE_Q))
         + (f'<p class="tools">{data_buttons(files)}</p>' if len(result.tests) else "")
     )
 
@@ -154,6 +199,7 @@ __all__ = [
     "TESTS_CSV",
     "unpaired_html",
     "unpaired_in_report",
+    "with_one_test",
     "with_unpaired",
     "with_unpaired_evidence",
 ]

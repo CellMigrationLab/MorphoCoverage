@@ -57,6 +57,10 @@ NO_VARIANCE_CODE = "no_variance"
 NOT_SIGNIFICANT_NOTE = "t test not significant"
 UNPAIRED_NOT_ASSESSED = "unpaired test not assessed"
 UNPAIRED_NOT_SIGNIFICANT = "unpaired test not significant"
+# A screened comparison the unpaired test has no row for (never an empty reason).
+NO_UNPAIRED_ROW = "not_compared"
+# The q of Welch's t-test beside each screened comparison, under a declared unpaired design.
+Q_UNPAIRED = "q_unpaired"
 NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # The benchmark note: separate from the role label, and removed once the benchmark validates.
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
@@ -176,11 +180,16 @@ def unpaired_evidence(
     UD8), its evidence read from the screen and ``unpaired``, the tests of the biological-repeat
     means (``contrast_unpaired``): reproducible when both give q <= 0.05; a screen candidate
     alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
-    ``unpaired test not significant``)."""
+    ``unpaired test not significant``). ``confirmed`` and ``q_unpaired`` agree with it. The
+    screen names a comparison by its condition, or with several controls by its label
+    (``tumour vs healthy``): both are read, the first with its control."""
     main = unpaired[unpaired["kind"] == OWN] if len(unpaired) else unpaired
-    keys = ["feature", "condition"]
-    found = {tuple(k): (q, c) for *k, q, c in main[[*keys, "q", "code"]].itertuples(index=False)}
-    read = [found.get(key, (float("nan"), refused)) for key in zip(*(tests[k] for k in keys))]
+    found = {}
+    for r in main.itertuples():
+        found[r.feature, r.comparison] = found[r.feature, r.condition] = (r.q, r.code)
+    absent = (float("nan"), refused or NO_UNPAIRED_ROW)
+    keys = zip(tests["feature"], tests["condition"], strict=True)
+    read = [found.get(key, absent) for key in keys]
     q = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
     level = evidence_level(tests["passes"], q <= ALPHA)
     note = pd.Series(
@@ -191,7 +200,8 @@ def unpaired_evidence(
         index=tests.index,
         dtype=object,
     ).where(level == EXPLORATORY_SCREEN, "")
-    return tests.assign(**{EVIDENCE_COLUMN: level, EVIDENCE_NOTE_COLUMN: note})
+    said = {EVIDENCE_COLUMN: level, EVIDENCE_NOTE_COLUMN: note}
+    return tests.assign(confirmed=level == REPRODUCIBLE, **{Q_UNPAIRED: q}, **said)
 
 
 __all__ = [
@@ -206,7 +216,9 @@ __all__ = [
     "NOT_A_CANDIDATE",
     "NOT_SIGNIFICANT_NOTE",
     "NOT_YET_BENCHMARKED",
+    "NO_UNPAIRED_ROW",
     "NO_VARIANCE_CODE",
+    "Q_UNPAIRED",
     "REPRODUCIBILITY_ROLE",
     "REPRODUCIBLE",
     "WITHIN_REPEAT_HEAD",

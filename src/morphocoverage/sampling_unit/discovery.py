@@ -48,9 +48,9 @@ from .._caveats import assumption, caveat_lines
 from .._control import compared_name, control_name
 from .._frozen import owned
 from .._parallel import check_n_jobs
-from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, screen_caution
+from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, Q_UNPAIRED, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
-from .._unpaired_declared import declared_unpaired, not_paired
+from .._unpaired_declared import declared_unpaired
 from .._wording import (
     change,
     column_word,
@@ -319,8 +319,8 @@ class FeatureDiscovery:
             f"{family_noun(self.settings)}: {family}{self._shuffles()}).{self._unpaired()} "
             "Ranked by the "
             "largest difference "
-            "(|d|); change: the condition's mean over the control's, the fold change the "
-            "paired t-test compares (the difference of the means for a feature with a value "
+            f"(|d|); change: the condition's mean over the control's, {self._compared_by()} "
+            "(the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
             + self._reproducible_when(alpha)
         )
@@ -330,6 +330,12 @@ class FeatureDiscovery:
         test = "across repeats when the paired t-test on the repeat means"
         test = "when the unpaired test" if self._declared_unpaired() else test
         return f"candidate is reproducible {test} also gives q ≤ {alpha:g}:"
+
+    def _compared_by(self) -> str:
+        """What the change is: the paired t-test's, or over every observation of the table."""
+        if self._declared_unpaired():
+            return f"over every {self._unit()}, so not the unpaired test's own change"
+        return "the fold change the paired t-test compares"
 
     def _declared_unpaired(self) -> bool:
         return declared_unpaired(unpaired_code(self.settings))
@@ -409,7 +415,7 @@ class FeatureDiscovery:
                 change(row["change"], row["paired_values"]),
                 *(_limited(row) if three else []),
                 _q(row["q_cells"]),
-                _q(row["q_paired"]),
+                _q(row.get(Q_UNPAIRED, row["q_paired"])),
                 str(row["direction"]).split()[-1] if whole else row["direction"],
             ]
             for rank, row in enumerate(ranked.head(max_rows).to_dict("records"), start=1)
@@ -467,13 +473,7 @@ class FeatureDiscovery:
         code = unpaired_code(self.settings)
         words = (*observation_words(self.settings), MIN_REPEATS)
         cautions = [assumption(screen_caution(*words, unpaired=declared_unpaired(code)))]
-        note = "" if declared_unpaired(code) else paired_test_note(self.tests)
-        if code is not None and not declared_unpaired(code):  # owner decision 68
-            note = (
-                f"No paired test: {not_paired(code)}, so the test across repeats, the test of "
-                "reproducibility, was skipped."
-            )
-        if note:
+        if note := paired_test_note(self.tests, code):
             cautions.append(note)
         mixed = self.tests[self.tests["passes"] & (self.tests["lower"] > 0)]
         mixed = mixed[mixed["higher"] > 0]

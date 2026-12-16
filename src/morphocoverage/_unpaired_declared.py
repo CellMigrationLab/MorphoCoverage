@@ -11,21 +11,30 @@ unpaired design gives what it cannot assess, and the words said of it everywhere
 from __future__ import annotations
 
 from ._condition_ids import PairingRefused
+from ._repeat_checks import ABSENT, MERGED, ONE_FOLDER
 from ._unpaired import UNPAIRED
-from ._wording import count
-from .metadata import REPEAT_GROUP_COLUMN
+from ._wording import NEEDS_PAIRED_DESIGN, count, listing
+from .metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN
 
 PAIRED, UNPAIRED_DESIGN = "paired", "unpaired"
 DESIGNS = (PAIRED, UNPAIRED_DESIGN)
-NEEDS_PAIRED_DESIGN = "needs_paired_design"
 REPEAT_IN_BOTH_ARMS = "unpaired_repeat_in_both_arms"
 WITHOUT_REPEAT_GROUP = "unpaired_without_repeat_group"
-_DECLARED_CODES = (NEEDS_PAIRED_DESIGN, WITHOUT_REPEAT_GROUP)
 
 DESIGN_LINE = (
     'Design: unpaired, declared (design = "unpaired"): each condition comes from different '
     "biological repeats than its control, so their biological-repeat means are compared by "
     "Welch's t-test."
+)
+# The same when no control is declared: nothing is compared, so no test is promised.
+DESIGN_WITHOUT_CONTROL = (
+    'Design: unpaired, declared (design = "unpaired"); no control is declared, so no condition '
+    "is compared and no test is run."
+)
+# The design's one test across biological repeats (Spec ADR 0017, owner question 2): the status
+# of the randomization over whole repeats, wells or fields, which is left out.
+ONE_TEST = (
+    "the unpaired design has one test across biological repeats, Welch's t-test on their means"
 )
 # What reads "the control of the same biological repeat" under the declared design (UD7).
 NOT_UNDER_UNPAIRED = (
@@ -58,9 +67,33 @@ def without_repeat_group() -> PairingRefused:
     )
 
 
+def uncounted(refused: PairingRefused) -> PairingRefused:
+    """Why the biological repeats cannot be counted under the declared design, from why they
+    could not be paired (``refused``), with what corrects it for this design: the missing
+    column, or one individual in several folders, which are merged and never given a repeat
+    group each (that would count one individual several times); else the problem as found."""
+    if refused.code == ABSENT:
+        return without_repeat_group()
+    if refused.code != MERGED:
+        return refused
+    held = str(refused).split(ONE_FOLDER)[0]
+    return PairingRefused(
+        MERGED,
+        f"{held}, so this biological repeat would be counted once per folder. The folders of "
+        "one individual (a patient, an animal, an independent experiment) are one biological "
+        f"repeat: merge them, by giving all their fields the same {REPEAT_COLUMN!r} value",
+    )
+
+
+def design_line(compares: bool) -> str:
+    """The declared design in one sentence; without a control, that nothing is compared."""
+    return DESIGN_LINE if compares else DESIGN_WITHOUT_CONTROL
+
+
 def declared_unpaired(code: str | None) -> bool:
-    """Whether ``code``, why a screen's repeats were not paired, is the declared design."""
-    return code in _DECLARED_CODES
+    """Whether ``code``, why a screen's repeats were not paired (``_wording.unpaired_code``),
+    is the declared design: the one code every result has under it."""
+    return code == NEEDS_PAIRED_DESIGN
 
 
 def not_paired(code: str) -> str:
@@ -81,23 +114,51 @@ def declared_plan(unit: str) -> str:
     )
 
 
-def understood_design(evidence: bool) -> str:
+def understood_design(evidence: bool, compares: bool = True, refused: str = "") -> str:
     """The data check's line on the declared design (``evidence``: no biological repeat holds
-    both a condition and its control, so the warning of a paired run is expected here)."""
+    both a condition and its control, so the warning of a paired run is expected here;
+    ``compares``: a control is declared; ``refused``: the code of why its test is not run)."""
+    if not compares:
+        return DESIGN_WITHOUT_CONTROL
+    if refused:
+        return f'Design: unpaired, declared (design = "unpaired"); its test is not run ({refused}).'
     seen = f" No biological repeat holds both ({UNPAIRED}), as declared." if evidence else ""
     return f"{DESIGN_LINE}{seen}"
 
 
-def shared_repeats(repeats: list[str]) -> tuple[str, str]:
-    """The data check's warning on the biological repeats in both arms, and its fix."""
+def shared_repeats(repeats: list[str], several: bool = False) -> tuple[str, str]:
+    """The data check's warning on the biological repeats in both arms, and its fix
+    (``several``: the controls are a list, so which condition has which control is not known
+    here)."""
     issue = (
         f"{count(len(repeats), 'biological repeat')} in both arms of the declared unpaired "
         f"design ({REPEAT_IN_BOTH_ARMS}): the conditions they share with the control are not "
         "tested across repeats."
     )
+    if several:
+        one = len(repeats) == 1
+        issue = (
+            f"{count(len(repeats), 'biological repeat')} {'holds' if one else 'hold'} both a "
+            f"condition and one of the controls ({REPEAT_IN_BOTH_ARMS}): a condition that shares "
+            "a biological repeat with its own control is not tested across repeats."
+        )
     fix = (
         f'Declare design = "{PAIRED}" if the biological repeats are paired, or correct '
         f"{REPEAT_GROUP_COLUMN}."
+    )
+    return issue, fix
+
+
+def near_identical(names: list[str]) -> tuple[str, str]:
+    """The data check's warning on biological repeats whose names differ only by capitals,
+    spaces or type (``P1``, ``p1``), and its fix."""
+    issue = (
+        "Biological repeats with nearly identical names: they are counted as different "
+        "individuals, and one individual counted twice breaks the test."
+    )
+    fix = (
+        f"Check {listing(names, 4)}: give one individual one {REPEAT_GROUP_COLUMN} name "
+        "everywhere; leave them if they are different individuals."
     )
     return issue, fix
 
@@ -106,10 +167,12 @@ __all__ = [
     "DECLARE_UNPAIRED",
     "DESIGNS",
     "DESIGN_LINE",
+    "DESIGN_WITHOUT_CONTROL",
     "INFLUENCE_KEY",
     "INFLUENCE_UNDER_UNPAIRED",
     "NEEDS_PAIRED_DESIGN",
     "NOT_UNDER_UNPAIRED",
+    "ONE_TEST",
     "PAIRED",
     "REPEAT_IN_BOTH_ARMS",
     "UNPAIRED_DESIGN",
@@ -117,8 +180,11 @@ __all__ = [
     "check_design",
     "declared_plan",
     "declared_unpaired",
+    "design_line",
+    "near_identical",
     "not_paired",
     "shared_repeats",
+    "uncounted",
     "understood_design",
     "without_repeat_group",
 ]

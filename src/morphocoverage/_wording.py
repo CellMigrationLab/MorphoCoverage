@@ -219,11 +219,18 @@ def shortened(name: object, most: int = 30) -> str:
 # The key of a comparing result's settings that holds why its repeats were not paired (the
 # refusal's code): the result is the exploratory screen of unpaired tables (owner decision 68).
 UNPAIRED_KEY = "repeats_unpaired"
+# The code of a result under the declared unpaired design (Spec ADR 0017, UD6): no control of
+# the same biological repeat to read, whatever else may refuse the design's own test.
+NEEDS_PAIRED_DESIGN = "needs_paired_design"
 
 
 def unpaired_code(settings: Mapping[str, Any] | None) -> str | None:
-    """The code of the pairing refused under a screen's result (``UNPAIRED_KEY``), else ``None``."""
+    """The code of the pairing refused under a screen's result (``UNPAIRED_KEY``), else
+    ``None``; ``NEEDS_PAIRED_DESIGN`` whenever the design is declared unpaired, so that no place
+    says the repeats should be paired because their groups could not be read."""
     code = (settings or {}).get(UNPAIRED_KEY)
+    if isinstance(code, str) and (settings or {}).get("design") == "unpaired":
+        return NEEDS_PAIRED_DESIGN
     return code if isinstance(code, str) else None
 
 
@@ -232,23 +239,31 @@ def unpaired_code(settings: Mapping[str, Any] | None) -> str | None:
 # name is never printed: the unit it names is the repeat folder.
 UNPAIRED_COLUMN = "repeat_folder"
 FOLDER_WORDS = ("repeat folder", "repeat folders")
+# The same under a declared unpaired design whose ``repeat_group`` is valid: each is a confirmed
+# biological repeat, and is called one.
+UNPAIRED_REPEAT_COLUMN = "unpaired_biological_repeat"
+_ABOVE_FIELD = {
+    UNPAIRED_COLUMN: FOLDER_WORDS,
+    UNPAIRED_REPEAT_COLUMN: ("biological repeat", "biological repeats"),
+}
 
 
 def folder_unit(unit: object) -> bool:
     """Whether the unit a comparison shuffles and resamples (``settings["unit"]``, a
-    ``permutation_unit``) is the repeat folder of an unpaired table."""
-    return isinstance(unit, str) and unit == UNPAIRED_COLUMN
+    ``permutation_unit``) is the repeat folder of an unpaired table, or its confirmed biological
+    repeat under a declared unpaired design."""
+    return isinstance(unit, str) and unit in _ABOVE_FIELD
 
 
 def technical_words(unit: object) -> tuple[str, str]:
     """The unit above the field, one and several: the technical repeat, or the repeat folder
-    of an unpaired table (never called a technical repeat: it is a whole repeat's folder)."""
-    return FOLDER_WORDS if folder_unit(unit) else ("technical repeat", "technical repeats")
+    or biological repeat of an unpaired table (never called a technical repeat)."""
+    return _ABOVE_FIELD.get(str(unit), ("technical repeat", "technical repeats"))
 
 
 def well_words(unit: object) -> tuple[str, str]:
-    """The same unit in lab words: the well, or the repeat folder of an unpaired table."""
-    return FOLDER_WORDS if folder_unit(unit) else ("well", "wells")
+    """The same unit in lab words: the well, or the unit of an unpaired table."""
+    return technical_words(unit) if folder_unit(unit) else ("well", "wells")
 
 
 def technical_named(unit: object, plural: bool = True) -> str:
@@ -261,21 +276,23 @@ def technical_drawn(units: Sequence[object]) -> str:
     """The units whole-field draws take, named: ``technical repeats (well_id)`` with their
     columns, the repeat folders of an unpaired table."""
     if all(folder_unit(unit) for unit in units):
-        return FOLDER_WORDS[1]
+        return listing([technical_words(unit)[1] for unit in units])
     return f"technical repeats ({listing([str(u) for u in units])})"
 
 
 def between_words(units: Sequence[object]) -> str:
-    """The variation between those units: ``well-to-well``, or ``folder-to-folder``."""
+    """The variation between those units: ``well-to-well``, or ``folder-to-folder``
+    (``repeat-to-repeat`` for confirmed biological repeats)."""
+    if all(unit == UNPAIRED_REPEAT_COLUMN for unit in units):
+        return "repeat-to-repeat"
     return "folder-to-folder" if all(folder_unit(u) for u in units) else "well-to-well"
 
 
-def folder_status(status: str) -> str:
+def folder_status(status: str, unit: object = UNPAIRED_COLUMN) -> str:
     """A status of the randomization test, its unit said as the repeat folder (unpaired
-    tables: the folder is the unit, never a technical repeat)."""
-    return status.replace("technical repeats", FOLDER_WORDS[1]).replace(
-        "technical repeat", FOLDER_WORDS[0]
-    )
+    tables: the folder is the unit, never a technical repeat) or as ``unit`` is called."""
+    one, several = technical_words(unit)
+    return status.replace("technical repeats", several).replace("technical repeat", one)
 
 
 def column_word(column: object) -> str:
@@ -299,8 +316,10 @@ def rows_of(frame: pd.DataFrame, group: Mapping[str, Any]) -> pd.DataFrame:
 
 __all__ = [
     "FOLDER_WORDS",
+    "NEEDS_PAIRED_DESIGN",
     "UNPAIRED_COLUMN",
     "UNPAIRED_KEY",
+    "UNPAIRED_REPEAT_COLUMN",
     "WITHIN_FAMILY",
     "between_words",
     "change",

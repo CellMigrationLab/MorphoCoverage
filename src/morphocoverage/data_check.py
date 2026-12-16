@@ -57,7 +57,7 @@ from ._repeat_groups import (
 from ._single_levels import ask_line, assumed_line, missing_levels
 from ._statistics_roles import EXPLORATORY_SCREEN
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
-from ._unpaired_declared import PAIRED, UNPAIRED_DESIGN
+from ._unpaired_declared import PAIRED, UNPAIRED_DESIGN, understood_design, without_repeat_group
 from ._wording import count
 from .metadata import (
     CONDITION_COLUMN,
@@ -267,6 +267,8 @@ def _checked(
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
         _check_pairing(c, given, control, (fov_col, arguments.group_cols), design)
+    elif control is None and design == UNPAIRED_DESIGN:  # nothing compared: no test promised
+        c.understood.append(understood_design(False, compares=False))
     return _found(c)
 
 
@@ -334,11 +336,8 @@ def _check_pairing(
         c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
         return
     refused = paired[4]
-    if design == UNPAIRED_DESIGN and REPEAT_COLUMN in paired[1].columns:
-        code = None if refused is None else refused.code
-        if check_unpaired_design(c, paired[1], control, code):
-            return
-    unpaired = refused is None and pairs_nothing(paired[1], control)
+    declared = design == UNPAIRED_DESIGN
+    unpaired = declared or (refused is None and pairs_nothing(paired[1], control))
     if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)
             refuse_screen_column(objects, fovs)
@@ -346,6 +345,11 @@ def _check_pairing(
             said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
             c.error(said, where, f"{_sentence(held)}.")
             return
+    if declared:
+        if refused is None and REPEAT_COLUMN not in paired[1].columns:
+            refused = without_repeat_group()
+        check_unpaired_design(c, paired[1], control, refused)
+        return
     if refused is not None:  # the run screens the conditions without the paired test (68)
         said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")

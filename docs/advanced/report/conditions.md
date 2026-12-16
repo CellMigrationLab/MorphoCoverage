@@ -414,6 +414,11 @@ declaration: nothing chooses it from the tables. Left out, the design is `"paire
 data check says so when the tables pair nothing. Declare one design and keep it: running both
 and keeping the smaller p gives more false positives than 5%.
 
+The opposite mistake is not seen: under the paired design, an identifier used again for a different
+experiment or individual (`rep1` in every condition, but not the same experiment) looks like a
+pair. No check can tell, so give each biological repeat its own `repeat_group`. Under the unpaired
+design the data check warns when two names are nearly the same (`P1` and `p1`, a space, 1 and "1").
+
 ```python
 setup = Setup("area", features=["area"], control={"condition": "healthy"},
               observation_unit="cell", design="unpaired")
@@ -429,21 +434,27 @@ result.results["unpaired"].means  # the mean of each biological repeat, descript
   feature is positive, else the values). `n_condition` and `n_control` count the biological
   repeats on each side. More cells or more fields of one patient never add to n.
 - **What it gives.** The fold change (or the difference of the means) with its 95% interval,
-  Welch's t, its degrees of freedom, p, and q corrected over the features and the conditions
-  that share a control. No Cohen's d.
+  Welch's t, its degrees of freedom, p, and q. q is p corrected for testing several comparisons
+  at once (Benjamini-Hochberg), over every feature and all the conditions that share a control or
+  a biological repeat; the report names the comparisons corrected together. No Cohen's d.
+- **One test.** It is the only test across biological repeats. The randomization over whole
+  repeats, wells or fields is left out under this design, also when Welch's test is refused: no
+  other p takes its place.
 - **What it costs.** The differences between patients stay in the comparison, so it needs
   larger effects, or more repeats, than a paired test.
 
 | `code` | When | What to do |
 | --- | --- | --- |
 | `few_repeats_per_arm` | fewer than 3 biological repeats on a side | not assessed: the repeat means are a description; add biological repeats, not fields |
-| `no_variance` | the repeat means are all equal on both sides | not assessed; never "not significant" |
+| `no_variance` | the repeat means are all equal on both sides | not assessed, never "not significant"; the change is given as a description |
 | `unpaired_repeat_in_both_arms` | a repeat holds the condition and its control | refused, the repeat named: use the paired design, or correct `repeat_group` |
 | `needs_paired_design` | two conditions each normalised to its own control | not assessed: it needs the control of the same repeat |
+| `repeat_group_merged` | one individual is in several folders | the whole test is refused: merge the folders of one individual (one `biological_repeat` value for its fields). A repeat group for each folder would count one individual several times |
 | `unpaired_without_repeat_group` | the tables have no `repeat_group` | the whole test is refused: folder names are not read as biological repeats |
 
 A p above 0.05 is not evidence that the conditions are the same; read the interval. A repeat
-whose fields hold no cell has no mean and is not counted.
+whose fields hold no cell has no mean and is not counted; the report names it beside n, because a
+patient without cells may itself be a result.
 
 **How often it is wrong, and what it can find.** Simulated experiments with 3 fields of 20 cells
 per biological repeat, 10,000 per setting (`data/simulations/unpaired_welch.py`, every number in
@@ -463,7 +474,10 @@ should come up in 5% of experiments:
 - **Unequal numbers of repeats** (3 against 6 or 8) give 4.5 to 6.8%. The highest is 3 repeats of
   the more variable condition against 8 of the other. Balance the two sides when you can.
 - **The 95% interval holds the true change** in 94.0 to 96.8% of experiments with 3 repeats a side
-  (94.0 to 94.4% with unequal spread), and in 93.2 to 95.5% with unequal numbers of repeats.
+  (94.0 to 94.4% with unequal spread), and in 93.2 to 95.5% with unequal numbers of repeats. These
+  come from the skewed (log-normal) values only.
+- **Not tried.** Repeats that are themselves far from normal, such as a few patients very
+  different from the others, were not simulated for the test on the logs.
 - **What it can find.** For a change twice the spread between repeats, it gives p ≤ 0.05 in 35% of
   experiments with 3 repeats a side, 58% with 4, 75% with 5, 85% with 6 and 95% with 8. With 3 or
   4 a side, missing a real change is common. Testing several features or conditions lowers this
@@ -474,13 +488,14 @@ change with its 95% interval, t, its degrees of freedom, p and q. The page saves
 `figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
 and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
 In `feature_discovery.csv` a feature is `reproducible` when the screen and this test both give
-q ≤ 0.05; else `evidence_note` says `unpaired test not significant`, or `unpaired test not
+q ≤ 0.05 (`confirmed`, `q_unpaired` and the heatmap's ✓ say the same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
 assessed:` with the code.
 
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":
 normalisation to the control, unusual observations, the positive control, the enrichment of
-question 10 and the influence of question 6. `optimise` refuses a design that needs them.
+question 10, the influence of question 6, and the spread and quantiles beyond the mean. The share of
+a labelled phenotype is compared by the cell-level screen only. `optimise` refuses a design that needs them.
 
 Not done yet: panel A of the figures does not draw the interval of this test, and the planning
 of the next experiment does not give its power.

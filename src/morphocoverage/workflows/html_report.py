@@ -47,9 +47,10 @@ import pandas as pd
 
 from .._single_levels import with_single_levels
 from .._style import Status
+from .._unpaired_declared import declared_unpaired
 from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES
-from ..glossary import GLOSSARY, PHRASES, slug
+from ..glossary import PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
@@ -135,7 +136,7 @@ def _glossary_drawer(page: str) -> str:
         )
     ]
     section = None
-    for term in (t for t in GLOSSARY if _on_page(t, text)):
+    for term in (t for t in _TERMS.glossary if _on_page(t, text)):
         if term.section != section:
             if section is not None:
                 parts.append("</dl>")
@@ -448,7 +449,7 @@ def _use_words(result: Report) -> tuple[str, str]:
     _WORDS.clear()
     _WORDS.update(chip_words(result))
     _UNITS.update(words=units, one=one)
-    _TERMS.use(units, one)
+    _TERMS.use(units, one, declared_unpaired(unpaired_code(result.settings)))
     return units, one
 
 

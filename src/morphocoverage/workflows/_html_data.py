@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 
 from .._repeat_groups import with_folders
+from .._statistics_roles import Q_UNPAIRED
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._html_plotly import _observations
@@ -284,6 +285,7 @@ def heatmap_data(discovery: Any, folder: Path) -> list[tuple[str, str]]:
     order = {f: i for i, f in enumerate(discovery.ranking["feature"])}
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
+    named += [Q_UNPAIRED] if Q_UNPAIRED in tests else []  # a declared unpaired design
     frame = tests.reindex(columns=named)
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")
     frame = frame.drop(columns="_rank").rename(

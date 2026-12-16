@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from .._caveats import assumption, caveat_lines
 from .._control import control_name
 from .._style import rule_label, wrap
-from .._unpaired_declared import DESIGN_LINE, PAIRED
+from .._unpaired_declared import PAIRED, design_line
 from .._wording import count, listing, percent, plural, rate
 from ..described import targets_line
 from ..evidence import Component
@@ -68,7 +68,7 @@ def declaration(
         lines.append(f"{controls}.")
     lines += _described(setup)
     if setup.design != PAIRED:  # the default is not said (Spec ADR 0017, UD2)
-        lines.append(DESIGN_LINE)
+        lines.append(design_line(setup.compares))
     if setup.experiment is not None:  # declared correction families (audit 10, 2026-10-06)
         name = setup.experiment
         how = f"by the column {name!r}" if isinstance(name, str) else "condition by condition"

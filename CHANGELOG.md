@@ -12,7 +12,10 @@
   means: the number of biological repeats on each side, the fold change (or difference) with its
   95% interval, t, degrees of freedom, p and q. It needs 3 biological repeats on each side and the
   `repeat_group` column; a comparison it cannot test is listed with its reason, never left out.
-  More cells or fields of one patient never count as more repeats. What reads the control of the
+  More cells or fields of one patient never count as more repeats, and one patient in several
+  folders is refused until the folders are merged. A patient imaged without cells is named beside
+  n. It is the one test across biological repeats: the randomization over whole repeats and the
+  ranking made from it are left out under this design. What reads the control of the
   same repeat is "not assessed under the unpaired design". From Python alone:
   `morphocoverage.sampling_unit.unpaired_contrast`. False-positive rate and power by simulation:
   `data/simulations/unpaired_welch.py`, read in `docs/advanced/report/conditions.md`.

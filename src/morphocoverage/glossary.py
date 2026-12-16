@@ -10,12 +10,13 @@ named without a link.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
+    UNPAIRED_EVIDENCE_NOTE,
     treating_as_replicates_meaning,
 )
 
@@ -135,7 +136,9 @@ GLOSSARY: tuple[Term, ...] = (
         "repeats than its control. Each biological repeat counts once, by its mean, and "
         "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
         "repeats on each side. The differences between individuals stay in the comparison, so it "
-        "needs larger effects or more biological repeats than a paired test.",
+        "needs larger effects or more biological repeats than a paired test. A feature is then "
+        "reproducible when the exploratory cell-level screen and Welch's t-test both give "
+        "q ≤ 0.05.",
         "Do the conditions differ?",
     ),
     Term(
@@ -397,6 +400,43 @@ GLOSSARY: tuple[Term, ...] = (
         "Why count fields, and not only cells?, What limits the sampling?",
     ),
 )
+
+
+def _under_unpaired(term: Term) -> Term | None:
+    """``term`` as a page of a declared unpaired design defines it; None for the term the
+    design replaces (a paired run whose data pair nothing)."""
+    if term.name == "Unpaired design":
+        return None
+    said = {
+        "Candidate and reproducible across repeats": (
+            "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+            "condition. Reproducible across repeats, in this unpaired design: Welch's t-test on "
+            "the biological-repeat means also gives q ≤ 0.05, with n biological repeats on each "
+            "side (n is said beside it). The first finds candidates; the second says the mean "
+            "difference holds across these biological repeats. A larger q is not evidence of no "
+            "difference, and a comparison without a p reads 'not assessed', with the reason."
+        ),
+        "Treating cells as replicates": term.meaning.replace(
+            "the paired t-test on the repeat means",
+            "Welch's t-test on the biological-repeat means",
+        ).replace(EVIDENCE_NOTE, UNPAIRED_EVIDENCE_NOTE),
+        "Paired t-test on the repeat means": (
+            "Each biological repeat's condition mean paired with its own control mean. Not run "
+            "here: the design is declared unpaired, so Welch's t-test compares the "
+            "biological-repeat means of the two sides instead."
+        ),
+    }
+    if term.name not in said:
+        return term
+    return replace(term, meaning=said[term.name], where="Do the conditions differ?")
+
+
+def glossary_terms(unpaired: bool = False) -> tuple[Term, ...]:
+    """The glossary a page reads: with ``unpaired`` (a declared unpaired design), the terms
+    defined by the paired t-test defined by Welch's."""
+    if not unpaired:
+        return GLOSSARY
+    return tuple(said for term in GLOSSARY if (said := _under_unpaired(term)) is not None)
 
 
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term
