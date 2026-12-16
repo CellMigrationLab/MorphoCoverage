@@ -10,6 +10,9 @@ unpaired design gives what it cannot assess, and the words said of it everywhere
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from ._condition_ids import PairingRefused
 from ._repeat_checks import ABSENT, MERGED, ONE_FOLDER
 from ._unpaired import UNPAIRED
@@ -83,6 +86,16 @@ def uncounted(refused: PairingRefused) -> PairingRefused:
         "one individual (a patient, an animal, an independent experiment) are one biological "
         f"repeat: merge them, by giving all their fields the same {REPEAT_COLUMN!r} value",
     )
+
+
+@contextmanager
+def counted_repeats(design: str = UNPAIRED_DESIGN) -> Iterator[None]:
+    """Read the repeat groups under ``design``: what refuses them is said for that design
+    (``uncounted``), so no refusal advises counting one individual several times."""
+    try:
+        yield
+    except PairingRefused as refused:
+        raise (uncounted(refused) if design == UNPAIRED_DESIGN else refused) from None
 
 
 def design_line(compares: bool) -> str:
@@ -178,6 +191,7 @@ __all__ = [
     "UNPAIRED_DESIGN",
     "WITHOUT_REPEAT_GROUP",
     "check_design",
+    "counted_repeats",
     "declared_plan",
     "declared_unpaired",
     "design_line",

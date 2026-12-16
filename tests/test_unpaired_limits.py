@@ -15,11 +15,12 @@ import pandas as pd
 import pytest
 
 from morphocoverage import _unpaired_declared as words
+from morphocoverage._condition_ids import PairingRefused
 from morphocoverage.data_check import check_designed_tables
 from morphocoverage.glossary import GLOSSARY, glossary_terms
 from morphocoverage.sampling_unit import unpaired_contrast
 from morphocoverage.sampling_unit.unpaired_text import family_line, untested_lines
-from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows import Setup, optimise, report
 from morphocoverage.workflows.html_report import html_report
 
 CONTROL = {"condition": "healthy"}
@@ -143,6 +144,22 @@ def test_the_folders_of_one_individual_are_merged_never_given_a_repeat_group_eac
     assert "repeat_group_merged" in warning.title and "merge them" in warning.fix
     for said in (_full(found), warning.fix):
         assert "its own repeat group" not in said
+
+
+def test_the_test_alone_and_optimise_give_the_same_advice(folders):
+    tables, _ = folders
+    common = {"control": CONTROL, "observation_unit": "cell"}
+    setup = Setup("area", design="unpaired", **common)
+    with pytest.raises(PairingRefused, match="merge them") as alone:
+        unpaired_contrast(*tables, features=["area"], **common)
+    with pytest.raises(PairingRefused, match="merge them") as planned:
+        optimise(*tables, setup, fov_counts=[1], reservoir_fraction=0.5)
+    for refused in (alone.value, planned.value):
+        assert refused.code == "repeat_group_merged"
+        assert "its own repeat group" not in str(refused)
+    paired = Setup("area", **common)  # the paired design keeps its own advice
+    with pytest.raises(PairingRefused, match="give each folder its own repeat group"):
+        optimise(*tables, paired, fov_counts=[1], reservoir_fraction=0.5)
 
 
 def test_the_advice_given_for_several_folders_counts_each_individual_once():

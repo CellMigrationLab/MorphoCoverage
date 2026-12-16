@@ -69,6 +69,7 @@ from .._unpaired_declared import (
     NEEDS_PAIRED_DESIGN,
     NOT_UNDER_UNPAIRED,
     UNPAIRED_DESIGN,
+    counted_repeats,
     uncounted,
     without_repeat_group,
 )
@@ -148,9 +149,10 @@ def paired_inputs(
     # A declaration to correct, or an ID that is not a label (a list): tables no analysis can
     # read, refused by name; unpaired, the conditions are still named by their IDs, as the
     # overview names them (``paired_or_named``).
-    objects, fovs, others, pairing, refused = paired_or_named(
-        objects, fovs, strict and needs_pairing(setup), **read
-    )
+    with counted_repeats(setup.design):
+        objects, fovs, others, pairing, refused = paired_or_named(
+            objects, fovs, strict and needs_pairing(setup), **read
+        )
     tables = _rebuilt(feature_tables, names, others)
     if setup.design == UNPAIRED_DESIGN:
         # No repeat column, or the one level it is then read as (decision 82): none to count.

@@ -58,6 +58,7 @@ from .._unpaired_declared import (
     REPEAT_IN_BOTH_ARMS,
     UNPAIRED_DESIGN,
     WITHOUT_REPEAT_GROUP,
+    counted_repeats,
     without_repeat_group,
 )
 from .._wording import count, listing
@@ -264,9 +265,10 @@ def unpaired_contrast(
     if not any(REPEAT_GROUP_COLUMN in table.columns for table in (objects, fovs)):
         raise without_repeat_group()
     field = (common.get("fov_col"), common.get("group_cols"))
-    objects, fovs, _, pairing = pair_by_repeat_group(
-        objects, fovs, REPEAT_GROUP_COLUMN, CONDITION_COLUMN, names, field=field
-    )
+    with counted_repeats():
+        objects, fovs, _, pairing = pair_by_repeat_group(
+            objects, fovs, REPEAT_GROUP_COLUMN, CONDITION_COLUMN, names, field=field
+        )
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
     held = sorted(data.fovs[CONDITION_COLUMN].unique(), key=identity_key)
     entries = _designed(_comparisons(control, contrasts, held), data.fovs, families)
