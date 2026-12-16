@@ -90,6 +90,19 @@ def test_welch_is_its_closed_form(n, m, log):
         assert got["effect"] == pytest.approx(stats.gmean(a) / stats.gmean(b))
 
 
+@pytest.mark.parametrize("log", [True, False], ids=["fold change", "difference"])
+def test_welch_is_scipys_unequal_variance_test_with_unequal_repeats(log):
+    """Welch's df and p, never Student's pooled ones: 3 repeats against 7 of a wider spread."""
+    rng = np.random.default_rng(7)
+    a, b = rng.lognormal(0.3, 0.1, 3), rng.lognormal(0.0, 0.8, 7)
+    got = welch_t(a, b, log)
+    first, second = (np.log(a), np.log(b)) if log else (a, b)
+    welch = stats.ttest_ind(first, second, equal_var=False)
+    student = stats.ttest_ind(first, second, equal_var=True)
+    assert (got["df"], got["p"]) == pytest.approx((welch.df, welch.pvalue), rel=1e-10)
+    assert got["df"] != pytest.approx(student.df) and got["p"] != pytest.approx(student.pvalue)
+
+
 def test_welch_gives_the_published_result_of_students_sleep_data():
     """R's ``t.test(extra ~ group, data = sleep)``, printed in its documentation."""
     first = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0]

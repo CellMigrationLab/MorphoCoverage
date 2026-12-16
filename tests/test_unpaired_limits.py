@@ -13,9 +13,11 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 from morphocoverage import _unpaired_declared as words
 from morphocoverage._condition_ids import PairingRefused
+from morphocoverage._control import OWN
 from morphocoverage.data_check import check_designed_tables
 from morphocoverage.glossary import GLOSSARY, glossary_terms
 from morphocoverage.sampling_unit import unpaired_contrast
@@ -315,6 +317,31 @@ def test_conditions_sharing_a_control_are_said_to_be_corrected_together():
     said = family_line(unpaired_contrast(*tables, **common))
     assert "4 comparisons (2 features; rare vs healthy and tumour vs healthy)" in said
     assert "apart" not in said
+
+
+def _main_tested(result):
+    tests = result.tests
+    return tests[(tests["kind"] == OWN) & tests["p"].notna()]
+
+
+def test_q_is_benjamini_hochberg_over_every_p_of_the_shared_control_family():
+    """One family for the conditions that share a control (owner, 16 Dec 2026): q is
+    Benjamini-Hochberg over all its p at once, never per comparison."""
+    tables = _tables(_own({"healthy": 0.0, "tumour": 0.6, "rare": 0.3}))
+    common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
+    tested = _main_tested(unpaired_contrast(*tables, **common))
+    assert len(tested) == 4 and tested["family"].nunique() == 1
+    expected = stats.false_discovery_control(tested["p"].to_numpy(float), method="bh")
+    assert tested["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
+
+
+def test_two_disjoint_controls_are_two_families_each_corrected_on_its_own(several):
+    tested = _main_tested(several.results["unpaired"])
+    assert tested["family"].nunique() == 2
+    for _, family in tested.groupby("family"):
+        assert len(family) == 2  # its two features
+        expected = stats.false_discovery_control(family["p"].to_numpy(float), method="bh")
+        assert family["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
 
 
 def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
