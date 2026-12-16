@@ -267,9 +267,14 @@ def _checked(
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
         _check_pairing(c, given, control, (fov_col, arguments.group_cols), design)
-    elif control is None and design == UNPAIRED_DESIGN:  # nothing compared: no test promised
-        c.understood.append(understood_design(False, compares=False))
+    _understand_uncompared(c, control, design)
     return _found(c)
+
+
+def _understand_uncompared(c: Collector, control: Mapping[str, Any] | None, design: str) -> None:
+    """Say of a declared unpaired design without a control that it compares nothing."""
+    if control is None and design == UNPAIRED_DESIGN:
+        c.understood.append(understood_design(False, compares=False))
 
 
 def _named_by_id(
