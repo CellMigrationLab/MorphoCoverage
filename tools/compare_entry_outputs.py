@@ -29,7 +29,9 @@ Cases (inputs, settings): ``feature_output`` (MorphoFeature export v03, ``tests/
 ``feature_output_na`` (the same export with the field ``img0`` named ``NA`` in every file, its
 manifest rewritten: owner decision 33), ``table_fovs`` (the fiber table with its FOV table,
 ``tests/_helpers_table``) and ``table_rebuilt`` (the same table without it). A case a commit
-cannot run (no feature-table entry) is recorded as its refusal.
+cannot run (no feature-table entry) is recorded as its refusal. The fixtures' settings are in
+``[entry]`` (Spec ADR 0013); a commit before that move is given the same values in ``[common]``
+and ``[table]`` (``_layout``), so both sides read one ``settings.json``.
 """
 
 from __future__ import annotations
@@ -75,7 +77,7 @@ def fixtures(out: Path) -> None:
     """Write every case's input and settings under ``out`` with ``fixtures.json``."""
     sys.path.insert(0, str(ROOT / "tests"))
     from _helpers_entry import SETTINGS, feature_output, write_manifest
-    from _helpers_table import TABLE_SETTINGS, fiber_table
+    from _helpers_table import TABLE_RUN, TABLE_SETTINGS, fiber_table
 
     out.mkdir(parents=True)
     settings: dict[str, Any] = {"feature_output": SETTINGS, "feature_output_na": SETTINGS}
@@ -89,10 +91,30 @@ def fixtures(out: Path) -> None:
     settings["table_fovs"] = TABLE_SETTINGS
     rebuilt = fiber_table(out / "table_rebuilt")
     (rebuilt.parent / "fovs.csv").unlink()
-    settings["table_rebuilt"] = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    settings["table_rebuilt"] = {"entry": {**TABLE_RUN, "select": {"channel": "collagen"}}}
     (out / "settings.json").write_text(json.dumps(settings, indent=1, sort_keys=True), "utf-8")
     found = {"files": manifest(out)}
     (out / "fixtures.json").write_text(json.dumps(found, indent=1, sort_keys=True), "utf-8")
+
+
+TABLE_KEYS = ("format", "fovs", "columns", "group_cols", "select")
+
+
+def _layout(settings: dict[str, Any]) -> dict[str, Any]:
+    """A case's settings (``[entry]``, Spec ADR 0013) as the imported package reads them: a
+    package before the move (no ``morphocoverage.moved_settings``) reads the table's keys in
+    ``[table]`` and the others in ``[common]``, the same values."""
+    try:
+        import morphocoverage.moved_settings  # noqa: F401
+    except ImportError:  # fallback: a commit before ADR 0013, the old sections
+        given = settings.get("entry", {})
+        old = {
+            "common": {k: v for k, v in given.items() if k not in TABLE_KEYS},
+            "table": {k: v for k, v in given.items() if k in TABLE_KEYS},
+        }
+        rest = {k: v for k, v in settings.items() if k != "entry"}
+        return {**rest, **{k: v for k, v in old.items() if v}}
+    return settings
 
 
 def _input(folder: Path, case: str) -> Path:
@@ -149,7 +171,7 @@ def run(source: Path, out: Path, worktree: Path, commit: str) -> None:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                run_folder(_input(out / "inputs", case), output, settings=settings[case])
+                run_folder(_input(out / "inputs", case), output, settings=_layout(settings[case]))
             results[case] = {"files": manifest(output)}
         except Exception as error:  # noqa: BLE001 - fallback: a refusal is the case result, by its code
             code = getattr(error, "code", None) or type(error).__name__
