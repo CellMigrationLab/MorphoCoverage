@@ -4,12 +4,12 @@ T10): a feature output or a feature table, decided by what the path is.
 A folder holding ``coverage/<object set>/coverage.json`` is a **feature output** (read by
 ``_entry_export``, unchanged); a file is a **feature table** (read by ``table_input``). No file's
 content is read to decide, and anything else is ``coverage_input_missing``, naming both kinds.
-Each input refuses the settings of the other (``ENTRY_SETTING_INVALID``): ``[table]`` with a
-feature output, whose tables are read as exported; ``common.object_set`` with a table, which is
+Each input refuses the settings of the other (``ENTRY_SETTING_INVALID``): the table's keys with a
+feature output, whose tables are read as exported; ``entry.object_set`` with a table, which is
 one object set.
 
 A feature table's part of the run record (T9): its identity is the SHA-256 of each file read
-(``run_folder.tables``, by role), with the ``[table]`` settings among the recorded settings;
+(``run_folder.tables``, by role), with the table's settings among the recorded settings;
 ``plane_histograms`` is empty, and ``input_kind`` is ``"feature_table"``. A table has no
 producer manifest, so no digest is verified against one; its path and files are information
 (``source``). The report says what the table could not give (T5, T7): fields without
@@ -23,25 +23,25 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
+from ..moved_settings import ENTRY, TABLE_KEYS
 from ._entry_export import COVERAGE_DIR, FeatureOutput, exported_sets, open_feature_output
-from ._entry_settings import declaration
 from .table_input import TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
-TABLE_SECTION = "table"
 # The settings of a feature table, refused with a feature output (T1).
 OUTPUT_ABSENT = MappingProxyType(
     {
-        key: "a feature table's setting; a feature output's tables are read as exported"
-        for key in declaration()
-        if key.split(".", 1)[0] == TABLE_SECTION
+        f"{ENTRY}.{key}": (
+            "a feature table's setting; a feature output's tables are read as exported"
+        )
+        for key in TABLE_KEYS
     }
 )
 TABLE_ABSENT_SETTINGS = MappingProxyType(TABLE_ABSENT)
 REBUILT_NOTE = (
-    "The FOV table was rebuilt from the observations (no table.fovs was given): fields without "
+    "The FOV table was rebuilt from the observations (no entry.fovs was given): fields without "
     "observations cannot be counted, so the effort is undercounted and every sampling answer "
-    "is optimistic. Name the acquisition's FOV table with table.fovs."
+    "is optimistic. Name the acquisition's FOV table with entry.fovs."
 )
 
 

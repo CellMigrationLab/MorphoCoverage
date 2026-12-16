@@ -1,5 +1,5 @@
 {
-  "common.object_set": {
+  "entry.object_set": {
     "type": "string",
     "allowed": {
       "from_export": "object_sets"
@@ -7,7 +7,7 @@
     "required": "always",
     "affects_values": true
   },
-  "common.aim": {
+  "entry.aim": {
     "type": "string",
     "allowed": [
       "population",
@@ -19,7 +19,7 @@
     "required": "always",
     "affects_values": true
   },
-  "common.features": {
+  "entry.features": {
     "type": "list[string]",
     "allowed": {
       "from_export": "feature_columns"
@@ -27,20 +27,20 @@
     "required": "always",
     "affects_values": true
   },
-  "common.readout": {
+  "entry.readout": {
     "type": "string",
     "allowed": {
       "from_export": "feature_columns"
     },
     "required": {
       "when": {
-        "setting": "common.features",
+        "setting": "entry.features",
         "nonempty": true
       }
     },
     "affects_values": true
   },
-  "common.observation_unit": {
+  "entry.observation_unit": {
     "type": "string",
     "allowed": {
       "from_export": "observation_units"
@@ -48,31 +48,31 @@
     "required": "always",
     "affects_values": true
   },
-  "common.control": {
+  "entry.control": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.control_parents": {
+  "entry.control_parents": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.master_control": {
+  "entry.master_control": {
     "type": "string",
     "required": "never",
     "affects_values": true
   },
-  "common.positive": {
+  "entry.positive": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.fingerprint_tolerance": {
+  "entry.fingerprint_tolerance": {
     "type": "number",
     "required": {
       "when": {
-        "setting": "common.aim",
+        "setting": "entry.aim",
         "in": [
           "fingerprint",
           "both",
@@ -82,11 +82,11 @@
     },
     "affects_values": true
   },
-  "common.rare_label": {
+  "entry.rare_label": {
     "type": "string",
     "required": {
       "when": {
-        "setting": "common.aim",
+        "setting": "entry.aim",
         "in": [
           "label",
           "fingerprint_label"
@@ -95,17 +95,17 @@
     },
     "affects_values": true
   },
-  "common.scales": {
+  "entry.scales": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.experiment": {
+  "entry.experiment": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.design": {
+  "entry.design": {
     "type": "string",
     "allowed": [
       "paired",
@@ -116,12 +116,12 @@
     "default": "paired",
     "spec": "ADR 0017 UD2; ADR 0007 closed list of Spec defaults (design)"
   },
-  "common.targets": {
+  "entry.targets": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "common.n_jobs": {
+  "entry.n_jobs": {
     "type": "integer",
     "required": "never",
     "affects_values": false
@@ -181,7 +181,7 @@
     "required": "never",
     "affects_values": true
   },
-  "table.format": {
+  "entry.format": {
     "type": "string",
     "allowed": [
       "csv",
@@ -191,22 +191,22 @@
     "required": "never",
     "affects_values": true
   },
-  "table.fovs": {
+  "entry.fovs": {
     "type": "string",
     "required": "never",
     "affects_values": true
   },
-  "table.columns": {
+  "entry.columns": {
     "type": "table",
     "required": "never",
     "affects_values": true
   },
-  "table.group_cols": {
+  "entry.group_cols": {
     "type": "list[string]",
     "required": "never",
     "affects_values": true
   },
-  "table.select": {
+  "entry.select": {
     "type": "table",
     "required": "never",
     "affects_values": true

@@ -1,79 +1,84 @@
 # MorphoCoverage's settings (MorphoBricks-Spec ADR 0011): one table per setting, with its help,
 # its unit and, unless it is off by default, its default. Read by morphocoverage.settings.
 #
-# [common]: the run of `morphocoverage run <feature_output>` (ADR 0007): the object set, the
-# guided session's answers (workflows.guided.Answers) and the worker processes.
+# [common]: the keys several bricks' entries share (Spec ADR 0013: channel_ids, device,
+# keep_border_objects). MorphoCoverage takes none of them, so it is empty.
+# [entry]: how `morphocoverage run INPUT` runs (Spec ADR 0007, ADR 0013 as amended on 16 December
+# 2026): the object set, the guided session's answers (workflows.guided.Answers), the design, the
+# worker processes and, for a feature table (T2-T6), how to read it: its format, its FOV table,
+# columns under other names, columns analysed apart or selected (format, fovs, columns,
+# group_cols, select: off by default, and refused with a feature output, whose tables are read
+# as exported). Until 0.3 these keys were in [common] and [table] (morphocoverage.moved_settings).
 # [objective] and [rare]: ObjectiveConfig and its RareTarget (sufficiency_report, live sessions;
 # in the entry, Setup.sampling_objective and Setup.rare).
 # [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...); in the entry,
-# Setup.calibration). Each is off by default: the entry uses what [common] declares.
-# [table]: how `morphocoverage run <feature table>` reads a feature table (Spec ADR 0007 T2-T6):
-# its format, its FOV table, columns under other names, columns analysed apart or selected. Off
-# by default, and refused with a feature output, whose tables are read as exported.
+# Setup.calibration). Each is off by default: the entry uses what [entry] declares.
 settings_version = 1
 
-[common.object_set]
+[common]
+
+[entry.object_set]
 unit = ""
 help = "The object set of the feature output whose objects are the observations."
 
-[common.aim]
+[entry.aim]
 unit = ""
 help = "What to compare: population, fingerprint, both, label or fingerprint_label."
 
-[common.features]
+[entry.features]
 unit = ""
 help = "The explainable features to assess, by column name; empty with other feature tables only."
 
-[common.readout]
+[entry.readout]
 unit = ""
 help = "The readout, one of the features; left out when no feature is given."
 
-[common.observation_unit]
+[entry.observation_unit]
 unit = ""
 help = "What one row of the observation table is (cell, nucleus, patch, object, ...)."
 
-[common.control]
+[entry.control]
 unit = ""
 help = "The control, {condition = ...}; left out, the experiment description's references."
 
-[common.control_parents]
+[entry.control_parents]
 unit = ""
 help = "With several controls: each control's parent control (Setup.control_parents)."
 
-[common.master_control]
+[entry.master_control]
 unit = ""
 help = "With several controls: the master control (Setup.master_control)."
 
-[common.positive]
+[entry.positive]
 unit = ""
 help = "A positive control, {condition = ...}: a condition known to change the phenotype."
 
-[common.fingerprint_tolerance]
+[entry.fingerprint_tolerance]
 unit = "1"
 help = "The share the covariance of the standardised features must stay within."
 
-[common.rare_label]
+[entry.rare_label]
 unit = ""
 help = "A true/false column marking a phenotype: its share is the rare target."
 
-[common.scales]
+[entry.scales]
 unit = ""
 help = "Each feature's test scale, ratio or difference (Setup.scales)."
 
-[common.experiment]
+[entry.experiment]
 unit = ""
 help = "Each condition's experiment, when sets are corrected apart (Setup.experiment)."
 
-[common.design]
+[entry.design]
 default = "paired"
 unit = ""
 help = "paired: each condition and its control share biological repeats; unpaired: different ones."
 
-[common.targets]
+[entry.targets]
 unit = ""
 help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."
 
-[common.n_jobs]
+[entry.n_jobs]
 default = 1
 unit = "1"
 help = "Worker processes for the report (-1: every CPU); the results do not depend on it."
@@ -114,22 +119,22 @@ help = "The random subsets per count and group (CalibrationSettings)."
 unit = "1"
 help = "The seed of the subsets (CalibrationSettings)."
 
-[table.format]
+[entry.format]
 unit = ""
 help = "The feature table's format, csv, tsv or parquet; left out, its extension says it."
 
-[table.fovs]
+[entry.fovs]
 unit = ""
 help = "The FOV table of every acquired field (a path, from the table's folder); else rebuilt."
 
-[table.columns]
+[entry.columns]
 unit = ""
 help = "Columns under other names, {data-format name = \"column\"}, renamed before the check."
 
-[table.group_cols]
+[entry.group_cols]
 unit = ""
 help = "Columns whose each value is analysed apart (a channel), beside condition and repeats."
 
-[table.select]
+[entry.select]
 unit = ""
 help = "The rows to keep, {column = value}: the rows of one value (one channel, one plane)."

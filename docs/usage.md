@@ -53,20 +53,18 @@ and the control with yours:
 
 <!-- usage: settings -->
 ```toml
-[common]
+[entry]
 aim = "population"
 features = ["area", "circularity", "mean_intensity"]
 readout = "area"
 observation_unit = "cell"
 control = {condition = "control"}
-
-[table]
 fovs = "fovs.csv"
 ```
 
 `aim = "population"` asks whether the fields preserve the mean of the readout. The output of a MorphoBricks
 pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the same way, without a
-`[table]` section ([Run on a feature output](advanced/workflow.md#run-on-a-feature-output)).
+`fovs` line ([Run on a feature output](advanced/workflow.md#run-on-a-feature-output)).
 
 ## Your first analysis
 
@@ -95,9 +93,9 @@ on Google Colab.
 
 ## Change the settings
 
-One settings file (TOML) drives every route. `[common]` holds the declaration: `aim`, `features`,
-`readout`, `observation_unit`, the controls; `[table]` says how to read a feature table (its FOV table,
-`select` to keep the rows of one channel, `[table.columns]` to map other column names). `[objective]`,
+One settings file (TOML) drives every route. `[entry]` holds the declaration: `aim`, `features`,
+`readout`, `observation_unit`, the controls, and how to read a feature table (`fovs`, its FOV table,
+`select` to keep the rows of one channel, `[entry.columns]` to map other column names). `[objective]`,
 `[rare]` and `[calibration]` are off unless given. From Python, `morphocoverage.settings` has
 `load_settings`, `update_settings` and `save_settings`; `morphocoverage settings -o settings.toml` writes a
 file to fill.
@@ -131,11 +129,13 @@ and q values only check the distribution of the data. Every answer is explained 
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
 - **`coverage_table_unreadable`**: the file cannot be read: an unknown extension (save an Excel sheet as
-  CSV), Parquet without `pyarrow` (`pip install pyarrow`), or a column named in `[table.columns]` or
-  `table.select` that is not there (a missing feature column is reported by the data check).
+  CSV), Parquet without `pyarrow` (`pip install pyarrow`), or a column named in `[entry.columns]` or
+  `select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
-- **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`common.aim`,
-  `common.features`) is not given, or a setting is outside its choices; the message names it.
+- **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`entry.aim`,
+  `entry.features`) is not given, or a setting is outside its choices; the message names it. A file
+  written for 0.3 or earlier, with `[common]` and `[table]`, is refused with the line to write for
+  each key: move them all under `[entry]`, unchanged.
 - **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
   folder.
 - **The paired test across repeats is skipped** (`repeat_group_absent`): the table has no valid

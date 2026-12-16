@@ -106,7 +106,7 @@ def test_a_row_with_one_field_more_was_read_shifted_before() -> None:
 def _table_entry(tmp_path, text: str) -> pd.DataFrame:
     path = tmp_path / "features.csv"
     path.write_text(text, encoding="utf-8")
-    settings = {"common": {"features": ["x"], "observation_unit": "cell"}}
+    settings = {"entry": {"features": ["x"], "observation_unit": "cell"}}
     with warnings.catch_warnings():  # the FOV table rebuilt from the observations
         warnings.simplefilter("ignore", UserWarning)
         return load_table(path, settings).objects
@@ -181,8 +181,7 @@ def _declared_table_entry(tmp_path, text: str) -> pd.DataFrame:
     path = tmp_path / "features.csv"
     path.write_text(text, encoding="utf-8")
     settings = {
-        "common": {"features": ["x"], "observation_unit": "cell"},
-        "table": {"group_cols": ["well"]},
+        "entry": {"features": ["x"], "observation_unit": "cell", "group_cols": ["well"]},
     }
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)

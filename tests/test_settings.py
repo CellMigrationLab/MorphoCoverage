@@ -76,7 +76,8 @@ def test_load_modify_save_load_gives_the_same_parameters(tmp_path) -> None:
 def test_the_defaults_give_the_default_objective_and_no_calibration() -> None:
     settings = mcs.load_settings()
     # The one Spec default of the declaration (ADR 0017 UD2), and an execution setting.
-    assert settings["common"] == {"design": "paired", "n_jobs": 1}
+    assert settings["entry"] == {"design": "paired", "n_jobs": 1}
+    assert settings["common"] == {}  # no shared key (Spec ADR 0013): MorphoCoverage takes none
     assert mcs.objective_config(settings) == ObjectiveConfig()
     assert mcs.calibration_settings(settings) is None
 
@@ -84,7 +85,7 @@ def test_the_defaults_give_the_default_objective_and_no_calibration() -> None:
 @pytest.mark.parametrize(
     ("changes", "named"),
     [
-        ({"common": {"nope": 1}}, "common.nope"),
+        ({"entry": {"nope": 1}}, "entry.nope"),
         ({"elsewhere": {"x": 1}}, "elsewhere"),
         ({"objective": {"objective": "most"}}, "objective"),
         ({"objective": {"objective": "rare_discovery"}}, "objective"),  # needs [rare]
@@ -102,14 +103,14 @@ def test_a_refusal_names_the_setting(changes, named) -> None:
 
 def test_another_settings_version_is_refused(tmp_path) -> None:
     path = tmp_path / "settings.json"
-    path.write_text(json.dumps({"settings_version": 2, "common": {}}))
+    path.write_text(json.dumps({"settings_version": 2, "entry": {}}))
     with pytest.raises(mcs.SettingsError, match="settings_version"):
         mcs.load_settings(path)
 
 
 def test_a_none_is_refused_in_toml(tmp_path) -> None:
     settings = mcs.load_settings()
-    settings["common"]["readout"] = None
+    settings["entry"]["readout"] = None
     with pytest.raises(mcs.SettingsError, match="null"):
         mcs.save_settings(settings, tmp_path / "s.toml")
     assert not (tmp_path / "s.toml").exists()

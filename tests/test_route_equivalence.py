@@ -20,7 +20,7 @@ import zipfile
 
 import pytest
 from _helpers_entry import certain_identity, feature_output
-from _helpers_table import TABLE_SETTINGS, fiber_table
+from _helpers_table import TABLE_READ, TABLE_RUN, TABLE_SETTINGS, fiber_table
 from equivalence import (
     Refusal,
     Volatile,
@@ -35,14 +35,14 @@ from morphocoverage.workflows import entry
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.table_input import check_table
 
-SETTINGS = {"common": {"aim": "population", "features": ["x"], "readout": "x"}}
-SET = ['common.aim="population"', 'common.features=["x"]', 'common.readout="x"']
+SETTINGS = {"entry": {"aim": "population", "features": ["x"], "readout": "x"}}
+SET = ['entry.aim="population"', 'entry.features=["x"]', 'entry.readout="x"']
 # The register's [[refusals]] code = the --set changes that reach it, and the same settings.
 REFUSED = {
     "ENTRY_SETTING_MISSING": ([], {}),
     "ENTRY_SETTING_INVALID": (
-        [*SET[1:], 'common.aim="everything"'],
-        {"common": {**SETTINGS["common"], "aim": "everything"}},
+        [*SET[1:], 'entry.aim="everything"'],
+        {"entry": {**SETTINGS["entry"], "aim": "everything"}},
     ),
 }
 
@@ -154,8 +154,8 @@ def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, 
         table = table.with_name("nothing.csv")
     elif change == "xlsx":
         table = table.rename(table.with_suffix(".xlsx"))
-    section = {k: v for k, v in TABLE_SETTINGS["table"].items() if k not in table_change}
-    settings = {**TABLE_SETTINGS, "table": section}
+    section = {k: v for k, v in TABLE_READ.items() if k not in table_change}
+    settings = {"entry": {**TABLE_RUN, **section}}
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     assert_same_refusal(
         {
@@ -172,11 +172,11 @@ def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, 
 @pytest.mark.parametrize("select", [True, False])
 def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> None:
     """``morphocoverage check <table>`` prints the ``DataCheck`` that ``run_folder(check=True)``
-    returns, which is ``check_table``'s, with the [table] settings and the common keys the check
+    returns, which is ``check_table``'s, with the table's settings and the keys the check
     reads only (T8, #674); a table that fails it (the channel not selected) included."""
     table = fiber_table(tmp_path / "table")
-    section = TABLE_SETTINGS["table"] if select else {"fovs": "fovs.csv"}
-    settings = {"common": {"features": TABLE_SETTINGS["common"]["features"]}, "table": section}
+    section = TABLE_READ if select else {"fovs": "fovs.csv"}
+    settings = {"entry": {"features": TABLE_RUN["features"], **section}}
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     python = entry.run_folder(table, settings=settings, check=True).check
     assert python == check_table(table, settings) and python.ok is select

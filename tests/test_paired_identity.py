@@ -33,7 +33,7 @@ import pytest
 from _helpers_embedding import KEY, _cells
 from _helpers_entry import SET, certain_identity, feature_output, write_manifest
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
-from _helpers_table import TABLE_SETTINGS, fiber_table
+from _helpers_table import TABLE_READ, TABLE_RUN, fiber_table
 
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import check_tables, described
@@ -259,10 +259,10 @@ def test_a_feature_output_whose_repeats_cannot_be_paired_is_read_with_its_contro
     run screens the conditions against it (owner decision 68, which amends 59;
     ``test_unpaired_screen``)."""
     source = _undescribed_output(tmp_path)
-    common = {**OUTPUT_SETTINGS["common"], "control": {"condition": "CTRL"}}
-    entry.run_folder(source, settings={"common": common}, check=True)  # accepted, as by run
+    common = {**OUTPUT_SETTINGS["entry"], "control": {"condition": "CTRL"}}
+    entry.run_folder(source, settings={"entry": common}, check=True)  # accepted, as by run
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]  # nothing written
-    output = entry.run_folder(source, settings={"common": common}).output
+    output = entry.run_folder(source, settings={"entry": common}).output
     text = (output / "report_full.txt").read_text(encoding="utf-8")
     assert "Exploratory screen only (repeat_group_absent)" in text and "against CTRL" in text
 
@@ -400,8 +400,8 @@ def test_a_table_without_a_control_and_with_unreadable_condition_ids_is_refused_
         else:
             frame = frame.drop(columns="condition_id")  # the FOV table's are read
         frame.to_csv(tmp_path / "t" / name, index=False)
-    common = {k: v for k, v in TABLE_SETTINGS["common"].items() if k != "control"}
-    settings = {"common": common, "table": TABLE_SETTINGS["table"]}
+    common = {k: v for k, v in TABLE_RUN.items() if k != "control"}
+    settings = {"entry": {**common, **TABLE_READ}}
     found = check_table(table, settings)
     assert _codes(found) == [f"The condition IDs cannot be read ({code})."]
     assert entry.run_folder(table, settings=settings, check=True).check == found

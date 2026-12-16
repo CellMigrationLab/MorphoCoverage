@@ -22,20 +22,23 @@ The steps; every refusal comes before anything is computed or written:
 2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else
    ``ENTRY_SETTING_MISSING``, with the allowed values from the export (its object sets, its
    feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;
-   ``common.n_jobs``, an execution setting, keeps its default when not given. ``[table]`` is
-   refused with a feature output, ``common.object_set`` with a feature table.
+   ``entry.n_jobs``, an execution setting, keeps its default when not given. A feature table's
+   keys (``entry.format``, ``fovs``, ``columns``, ``group_cols``, ``select``) are refused with a
+   feature output, ``entry.object_set`` with a feature table. A key in its place before Spec ADR
+   0013 (``[common]``, ``[table]``) is refused with its new place; an earlier output's recorded
+   keys are read under their new names (``moved_settings``).
 3. The set's structure: its ``coverage.json`` and tables (``DescriptionRefused`` with its
    codes), the experiment description against the FOV table (``read_experiment``), the data
    check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
    ``ENTRY_SETTING_INVALID`` item). The guided session's answers (``workflows.guided.Answers``)
-   are the settings of ``[common]``: the saved answers are its recorded settings.
+   are the settings of ``[entry]``: the saved answers are its recorded settings.
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
-   ``sampling_objective``, ``rare`` (in place of the guided preset of ``common.rare_label``) and
+   ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
    ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
    made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
    setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
    (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
-   ``common.control`` (T10).
+   ``entry.control`` (T10).
 4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
    ``<table stem>__morphocoverage``,
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
@@ -67,6 +70,7 @@ from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
+from ..moved_settings import ENTRY, renamed
 from ..objectives import RareTarget
 from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
 from ._entry_errors import InvalidSetting, entry_setting_invalid
@@ -102,6 +106,7 @@ from ._entry_report import write_report
 from ._entry_settings import (
     EntrySettings,
     given_values,
+    moved_on_the_command_line,
     recorded_problems,
     resolve,
     template,
@@ -118,7 +123,7 @@ DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
-# The answers' fields the settings of [common] give (the others are facts of the tables).
+# The answers' fields the settings of [entry] give (the others are facts of the tables).
 ANSWER_SETTINGS = (
     "control",
     "aim",
@@ -160,7 +165,7 @@ def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict |
         return settings, None
     path = Path(settings)
     if path.is_dir():
-        return None, recorded_settings(check_entry_record(path / ENTRY_FILENAME))
+        return None, renamed(recorded_settings(check_entry_record(path / ENTRY_FILENAME)))
     return path, None
 
 
@@ -189,7 +194,7 @@ def resolve_settings(
     given, problems = given_values(source)
     if isinstance(output, FeatureTable):  # nothing to choose from: any value of its type
         return resolve(given, problems, lambda _: None, recorded, TABLE_ABSENT_SETTINGS)
-    key = f"{brick.COMMON}.object_set"
+    key = f"{ENTRY}.object_set"
     chosen = given.get(key, (recorded or {}).get(key))
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
@@ -216,8 +221,8 @@ def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet)
 def _given_answers(
     values: EntrySettings, dataset: dict[str, Any], dropped: tuple[str, ...] = ()
 ) -> Answers:
-    """The answers of ``[common]`` for ``dataset``, without the ``dropped`` feature columns."""
-    given = {name: values.common(name) for name in ANSWER_SETTINGS}
+    """The answers of ``[entry]`` for ``dataset``, without the ``dropped`` feature columns."""
+    given = {name: values.entry(name) for name in ANSWER_SETTINGS}
     given["features"] = [f for f in given["features"] or [] if f not in dropped]
     try:
         return Answers(loaded_correctly=True, dataset=dataset, **given)
@@ -260,7 +265,7 @@ def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: ob
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
     try:
-        setup = answers.setup(scan, n_jobs=values.common("n_jobs", 1), **fields)
+        setup = answers.setup(scan, n_jobs=values.entry("n_jobs", 1), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
     refuse_unreadable(scan, setup, folder)
@@ -292,7 +297,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     if isinstance(output, FeatureTable):
         return prepare_table(output, values)
     configured(values)
-    exported = read_set(output, values.common("object_set"))
+    exported = read_set(output, values.entry("object_set"))
     tables = read_tables(exported)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
@@ -329,18 +334,18 @@ def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
 
 
 def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
-    """Step 3 on a feature table: ``load_table``'s tables, its control ``common.control``
+    """Step 3 on a feature table: ``load_table``'s tables, its control ``entry.control``
     alone (T10), the ``Setup`` the answers make on them."""
     configured(values)
     loaded = load_table(table.path, values.as_settings())
-    readout = values.common("readout")
+    readout = values.entry("readout")
     if readout in loaded.dropped:
         reason = f"the column {readout!r} holds no value in any row"
         fix = "Choose a readout among the feature columns with values."
-        raise entry_setting_invalid([InvalidSetting("common.readout", reason, fix)])
+        raise entry_setting_invalid([InvalidSetting(f"{ENTRY}.readout", reason, fix)])
     answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
     # The scan is told what the analysis uses (review bn FILE): the declared control (none
-    # when common.control is not given, so a control named like one is only suggested) and
+    # when entry.control is not given, so a control named like one is only suggested) and
     # the feature columns kept, never other columns read as candidates.
     told = Declared(
         feature_cols=list(answers.features),
@@ -382,17 +387,17 @@ def run_folder(
 
     ``feature_output``, the only required path, is a feature brick's output (MorphoFeature's run
     folder with its MorphoCoverage export) or a feature table (one file of observations, CSV,
-    TSV or Parquet, read with the settings' ``[table]``; ``load_table``). ``output`` is where the
+    TSV or Parquet, read with the settings' ``[entry]``; ``load_table``). ``output`` is where the
     output goes, by default ``<parent>/<feature output name>__morphocoverage`` (a table's
     ``<table stem>__morphocoverage``). ``check=True`` makes every check and refusal and computes
     and writes nothing; on a feature table it is ``check_table``'s data check (T8), not a full
     preflight (a passing data check does not mean ``run`` will accept the other settings, the
-    readout or an existing output), which needs the
-    ``[table]`` settings and the ``[common]`` ones the check reads (the features, the readout,
-    the observation unit, the control) and no other, and returns its ``DataCheck`` in the
+    readout or an existing output), which needs the ``[entry]`` settings that say how to read
+    the table and the ones the check reads (the features, the readout, the observation unit,
+    the control) and no other, and returns its ``DataCheck`` in the
     result's ``check``, every problem with its fix, never raising for bad data (the output's
     place is checked too; no record is planned). ``settings`` is a settings file (TOML, or
-    JSON by suffix), an ADR 0011 mapping (``{"common": {...}}``) or an earlier entry output,
+    JSON by suffix), an ADR 0011 mapping (``{"entry": {...}}``) or an earlier entry output,
     whose recorded settings are taken again.
 
     Returns the ``EntryResult``: the output, whether it was reused, and its record. Raises
@@ -505,6 +510,7 @@ __all__ = [
     "check_table",
     "configured",
     "load_table",
+    "moved_on_the_command_line",
     "prepare",
     "resolve_settings",
     "run_folder",

@@ -10,7 +10,7 @@ and ``biological_repeat`` but no valid ``repeat_group``, the entry refused the t
 - only the paired test across biological repeats is skipped, and the report says why, with the
   code, wherever it speaks of that test;
 - ``check`` warns instead of refusing, by the routine the report pairs with (Spec T13), and the
-  entry runs both input forms, an undescribed feature output with ``common.control`` included;
+  entry runs both input forms, an undescribed feature output with ``entry.control`` included;
 - the folder names read as the repeat identity are said (decision 77.1);
 - a ``repeat_group`` that is not a label still raises (77.3), a repeat group without a control
   is still a warning (77.2), conditions that cannot be named are still refused, and the
@@ -29,7 +29,7 @@ import pytest
 from _helpers_embedding import KEY, _cells
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity
-from _helpers_table import TABLE_SETTINGS, fiber_table
+from _helpers_table import TABLE_READ, TABLE_RUN, TABLE_SETTINGS, fiber_table
 from test_paired_identity import (
     CONTROL,
     FEATURES,
@@ -350,8 +350,7 @@ def test_a_table_whose_repeats_cannot_be_paired_is_checked_and_run_alike(tmp_pat
         frame.drop(columns="repeat_group").to_csv(tmp_path / "t" / name, index=False)
     if check:
         settings = {
-            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
-            "table": TABLE_SETTINGS["table"],
+            "entry": {**{k: TABLE_RUN[k] for k in ("features", "control")}, **TABLE_READ},
         }
         found = check_table(table, settings)
         assert found.ok and [p for p in found.warnings if f"({rg.ABSENT})" in p.title]
@@ -362,15 +361,15 @@ def test_a_table_whose_repeats_cannot_be_paired_is_checked_and_run_alike(tmp_pat
     assert "screen (exploratory) q" in text and (output / "report.html").is_file()
 
 
-# --- 3. an undescribed feature output with common.control runs again ----------------------------
+# --- 3. an undescribed feature output with entry.control runs again ----------------------------
 
 
 @pytest.mark.parametrize("check", [True, False], ids=["check", "run"])
 def test_an_undescribed_feature_output_with_a_control_runs_the_screen(tmp_path, check):
     """On c6da78e both refused (``coverage_tables_refused``, ``repeat_group_absent``)."""
     source = _undescribed_output(tmp_path)
-    common = {**OUTPUT_SETTINGS["common"], "control": {"condition": "CTRL"}}
-    result = entry.run_folder(source, settings={"common": common}, check=check)
+    common = {**OUTPUT_SETTINGS["entry"], "control": {"condition": "CTRL"}}
+    result = entry.run_folder(source, settings={"entry": common}, check=check)
     if check:  # accepted, as the run accepts it (Spec T13); nothing written
         assert not result.reused
         assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
@@ -608,8 +607,7 @@ def test_the_table_entry_refuses_the_screens_column_on_check_and_run_alike(tmp_p
         frame.to_csv(tmp_path / "t" / name, index=False)
     if check:
         settings = {
-            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
-            "table": TABLE_SETTINGS["table"],
+            "entry": {**{k: TABLE_RUN[k] for k in ("features", "control")}, **TABLE_READ},
         }
         found = check_table(table, settings)
         assert not found.ok and [p for p in found.errors if f"({rg.SCREEN_COLUMN})" in p.title]
@@ -655,8 +653,7 @@ def test_the_table_entry_refuses_the_screens_column_in_one_table_alone(tmp_path,
         frame.to_csv(tmp_path / "t" / name, index=False)
     if check:
         settings = {
-            "common": {k: TABLE_SETTINGS["common"][k] for k in ("features", "control")},
-            "table": TABLE_SETTINGS["table"],
+            "entry": {**{k: TABLE_RUN[k] for k in ("features", "control")}, **TABLE_READ},
         }
         found = check_table(table, settings)
         assert not found.ok and [p for p in found.errors if f"({rg.SCREEN_COLUMN})" in p.title]

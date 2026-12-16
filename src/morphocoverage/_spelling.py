@@ -41,14 +41,14 @@ __all__ = ["edits", "typing_error_of"]
 def table_settings_line(column: str, meant: str, *, coordinate: bool) -> str:
     """The settings line of a feature table given to the entry (Spec ADR 0007 T4, T6) that says
     what the near-miss ``column`` of ``meant`` is: a plane, channel or time ``coordinate``
-    analysed apart or selected, else a key mapped with ``[table.columns]``."""
+    analysed apart or selected, else a key mapped with ``[entry.columns]``."""
     if coordinate:
         return (
             "For a feature table given to morphocoverage, say what it is in the settings: "
-            f"table.group_cols = [{json.dumps(column)}] (each value apart) or table.select = "
+            f"entry.group_cols = [{json.dumps(column)}] (each value apart) or entry.select = "
             f'{{{toml_key(column)} = "<value>"}} (the rows of one value).'
         )
     return (
         "For a feature table given to morphocoverage, map it in the settings: "
-        f"[table.columns] {meant} = {json.dumps(column)}."
+        f"[entry.columns] {meant} = {json.dumps(column)}."
     )

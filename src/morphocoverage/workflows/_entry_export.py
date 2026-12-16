@@ -210,7 +210,7 @@ def open_feature_output(path: Path) -> FeatureOutput:
             f"{COVERAGE_FILE}. Give the output of a feature brick (MorphoFeature's run folder "
             "with its MorphoCoverage export), not a preprocessing run folder. A feature table "
             "needs no --feature-output: morphocoverage settings -o FILE writes every setting, "
-            "[table] included",
+            "a feature table's included",
         )
     digests, manifest = _manifest_digests(path)
     record = _producer_record(path)

@@ -97,7 +97,7 @@ def test_the_design_is_one_of_two_values_and_paired_unless_declared():
     with pytest.raises(ValueError, match='"paired" or "unpaired"'):
         Setup("area", design="independent")
     with pytest.raises(EntryError) as refused:
-        settings.given_checked({"common": {"design": "auto"}})
+        settings.given_checked({"entry": {"design": "auto"}})
     assert refused.value.code == "ENTRY_SETTING_INVALID"
     assert "paired | unpaired" in str(refused.value)
 
@@ -107,8 +107,8 @@ def test_the_settings_record_names_the_design_given_or_the_specs_default():
     common |= {"readout": "area", "observation_unit": "cell"}
     for extra, expected in (({}, ("paired", "spec_default")), (
         {"design": "unpaired"}, ("unpaired", "given"))):  # fmt: skip
-        given = {f"common.{k}": v for k, v in {**common, **extra}.items()}
-        record = settings.resolve(given, [], lambda _: None).record()["common.design"]
+        given = {f"entry.{k}": v for k, v in {**common, **extra}.items()}
+        record = settings.resolve(given, [], lambda _: None).record()["entry.design"]
         assert (record["value"], record["source"]) == expected and record["affects_values"]
 
 

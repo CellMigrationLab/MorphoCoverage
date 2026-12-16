@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity, feature_output
-from _helpers_table import TABLE_SETTINGS, fiber_table
+from _helpers_table import TABLE_RUN, TABLE_SETTINGS, fiber_table
 
 from morphocoverage import _brick_settings as brick
 from morphocoverage import described
@@ -189,7 +189,7 @@ def test_identity_text_such_as_na_is_kept_and_numeric_tokens_are_missing(tmp_pat
         "ctrl,r2,NaN,6,1.0",
     ]
     table.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    settings = {"common": {"features": ["x"], "observation_unit": "cell"}}
+    settings = {"entry": {"features": ["x"], "observation_unit": "cell"}}
     with pytest.warns(UserWarning, match="FOV table"):
         loaded = load_table(table, settings)
     objects = loaded.objects
@@ -214,7 +214,7 @@ def test_the_numeric_missing_tokens_are_pandas_defaults() -> None:
 def test_an_empty_identity_cell_is_still_missing(tmp_path) -> None:
     table = tmp_path / "t.csv"
     table.write_text("condition,position_id,x\nctrl,,1\nctrl,p2,2\n", encoding="utf-8")
-    found = check_table(table, {"common": {"features": ["x"], "observation_unit": "cell"}})
+    found = check_table(table, {"entry": {"features": ["x"], "observation_unit": "cell"}})
     assert not found.ok and any("position_id" in p.where for p in found.errors)
 
 
@@ -225,7 +225,7 @@ def test_a_parquet_header_twice_is_unreadable(tmp_path) -> None:
     path = tmp_path / "t.parquet"
     table = pa.table([pa.array([1.0, 2.0]), pa.array([3.0, 4.0])], names=["x", "x"])
     pq.write_table(table, path)
-    error = _refused(described.TABLE_UNREADABLE, check_table, path, {"common": {"features": ["x"]}})
+    error = _refused(described.TABLE_UNREADABLE, check_table, path, {"entry": {"features": ["x"]}})
     assert "names a column twice: ['x']" in str(error)
 
 
@@ -238,7 +238,7 @@ def test_parquet_whose_pyarrow_cannot_be_imported_is_unreadable(tmp_path, monkey
     monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)  # installed, not importable
     error = _refused(described.TABLE_UNREADABLE, load_table, table, TABLE_SETTINGS)
     assert "pyarrow cannot be imported" in str(error)
-    settings = {**TABLE_SETTINGS, "table": {"select": {"channel": "collagen"}}}
+    settings = {"entry": {**TABLE_RUN, "select": {"channel": "collagen"}}}
     _cli_refuses(capsys, table, settings, described.TABLE_UNREADABLE)
 
 
@@ -250,7 +250,7 @@ def test_a_mapped_collision_in_the_fov_table_is_refused(tmp_path) -> None:
     fovs = pd.read_csv(tmp_path / "fovs.csv")
     fovs["Treatment"] = fovs["condition"]
     fovs.to_csv(tmp_path / "fovs.csv", index=False)
-    settings = {**TABLE_SETTINGS, "table": {**TABLE_SETTINGS["table"]}}
-    settings["table"]["columns"] = {"condition": "Treatment"}
+    settings = {"entry": {**TABLE_SETTINGS["entry"]}}
+    settings["entry"]["columns"] = {"condition": "Treatment"}
     error = _refused("ENTRY_SETTING_INVALID", check_table, table, settings)
     assert "FOV table" in str(error) and "'condition'" in str(error)

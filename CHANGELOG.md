@@ -2,12 +2,32 @@
 
 ## Unreleased
 
+### Breaking
+
+- **The entry's settings moved to `[entry]`: `[common]` keeps no key and `[table]` is gone**
+  (MorphoBricks-Spec ADR 0013 and its amendment of 16 December 2026). Every key of the run is in
+  `[entry]`, under the same name: `object_set`, the guided session's answers (`aim`, `features`,
+  `readout`, `observation_unit`, the controls, `design`, ...) and `n_jobs` (were in `[common]`),
+  and a feature table's `format`, `fovs`, `columns`, `group_cols` and `select` (were in
+  `[table]`). `[common]` is for the keys several bricks share (`channel_ids`, `device`,
+  `keep_border_objects`), none of which MorphoCoverage takes. `[objective]`, `[rare]` and
+  `[calibration]` stay. **How to update a file:** move every line of `[common]` and `[table]`
+  under `[entry]` unchanged (`[table.columns]` becomes `[entry.columns]`), or write a new file
+  with `morphocoverage settings -o FILE --feature-output OUTPUT`. An old file, mapping or `--set
+  common.aim=...` is refused (`ENTRY_SETTING_INVALID`), one line per key with its new place and
+  the line to write; `load_settings`, `update_settings` and `save_settings` raise `SettingsError`
+  with the same lines, and `save_settings` writes nothing. An earlier output given as the
+  settings still works, its recorded keys read under the new names (its `settings_used.toml`
+  given as a file says to give the folder). The recorded settings change names, so an output of
+  0.3 is not reused: give a new output folder. Results do not change.
+  `src/morphocoverage/moved_settings.py`; tests `tests/test_moved_settings.py`.
+
 ### Added
 
 - **The unpaired design: a test for conditions imaged in different biological repeats
   (MorphoBricks-Spec ADR 0017).** In a tissue microarray each condition comes from different
   patients, so no biological repeat holds both a condition and its control and the paired t-test
-  has nothing to pair. Declare `design = "unpaired"` under `[common]`, or
+  has nothing to pair. Declare `design = "unpaired"` under `[entry]`, or
   `Setup(design="unpaired")`, and question 9 opens with Welch's t-test on the biological-repeat
   means: the number of biological repeats on each side, the fold change (or difference) with its
   95% interval, t, degrees of freedom, p and q. It needs 3 biological repeats on each side and the

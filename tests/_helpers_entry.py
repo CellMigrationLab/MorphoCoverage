@@ -29,7 +29,7 @@ from morphocoverage.workflows import _entry_identity
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
 
 SET = "Cells"
-SETTINGS = {"common": {"aim": "population", "features": ["x"], "readout": "x"}}
+SETTINGS = {"entry": {"aim": "population", "features": ["x"], "readout": "x"}}
 
 
 def feature_output(root: Path, name: str = "v03", table_format: str = "csv") -> Path:

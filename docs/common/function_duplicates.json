@@ -163,6 +163,10 @@
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
+   "ENTRY_FILENAME": [
+    "moved_settings = 'morphobricks_entry.json'",
+    "workflows._entry_record = 'morphobricks_entry.json'"
+   ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"

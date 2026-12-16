@@ -1,7 +1,7 @@
 """A table without a condition or biological-repeat column (owner decision 82; issue #481).
 
 The missing level is read as morphobricks-preprocessing reads a missing folder level: one
-member, ``single``. The data check asks first (name the column with ``[table.columns]``, or
+member, ``single``. The data check asks first (name the column with ``[entry.columns]``, or
 accept one level), as a warning; the report then reads the level as ``single`` and says so in
 its settings and on the page; one condition leaves nothing to compare, one repeat no t test.
 The same rule on every route: ``check_tables``, ``check_table`` and the entry's ``check``, the
@@ -126,7 +126,7 @@ def test_the_check_asks_for_the_column_or_one_level(case) -> None:
     assert [p.title for p in found.warnings] == asked
     for problem in found.warnings:
         level = "condition" if problem.title == CONDITION_ASKED else "biological_repeat"
-        assert f'[table.columns] {level} = "<column>"' in problem.fix
+        assert f'[entry.columns] {level} = "<column>"' in problem.fix
         assert "Or accept one" in problem.fix and "'single'" in problem.fix
     assert [line for line in found.understood if line in assumed] == assumed
 
@@ -138,21 +138,21 @@ def test_a_table_with_both_columns_is_not_asked() -> None:
 
 
 def test_the_column_named_in_the_settings_is_not_asked(tmp_path) -> None:
-    """``[table.columns] condition = "Treatment"``: the column is the conditions, nothing is
+    """``[entry.columns] condition = "Treatment"``: the column is the conditions, nothing is
     asked; without the line the same table is asked about."""
     objects, fovs = (t.drop(columns="repeat_group") for t in _tables(conditions=("ctrl", "drug")))
     renamed = {"condition": "Treatment", "biological_repeat": "Day"}
     objects.rename(columns=renamed).to_csv(tmp_path / "cells.csv", index=False)
     fovs.rename(columns=renamed).to_csv(tmp_path / "fovs.csv", index=False)
     common = {"features": FEATURES, "readout": "area", "observation_unit": "cell"}
-    plain = {"common": common, "table": {"fovs": "fovs.csv"}}
+    plain = {"entry": {**common, "fovs": "fovs.csv"}}
     asked = check_table(tmp_path / "cells.csv", plain)
     titles = [p.title for p in asked.warnings]
     assert [t for t in titles if t in (CONDITION_ASKED, REPEAT_ASKED)] == [
         CONDITION_ASKED,
         REPEAT_ASKED,
     ]
-    mapped = {**plain, "table": {**plain["table"], "columns": renamed}}
+    mapped = {"entry": {**plain["entry"], "columns": renamed}}
     named = check_table(tmp_path / "cells.csv", mapped)
     assert not [p for p in named.warnings if p.title in (CONDITION_ASKED, REPEAT_ASKED)]
     loaded = load_table(tmp_path / "cells.csv", mapped)
@@ -273,7 +273,7 @@ def test_the_entry_checks_and_runs_a_lean_table(tmp_path, capsys, case) -> None:
     objects.to_csv(tmp_path / "cells.csv", index=False)
     fovs.to_csv(tmp_path / "fovs.csv", index=False)
     common = {"aim": "population", "features": FEATURES, "readout": "area"}
-    settings = {"common": {**common, "observation_unit": "cell"}, "table": {"fovs": "fovs.csv"}}
+    settings = {"entry": {**common, "observation_unit": "cell", "fovs": "fovs.csv"}}
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     assert main(["check", str(tmp_path / "cells.csv"), "--settings", str(path)]) == 0
     checked = json.loads(capsys.readouterr().out)["check"]

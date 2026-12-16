@@ -10,7 +10,7 @@ from _helpers_entry import certain_identity, feature_output
 from morphocoverage.workflows import entry
 from morphocoverage.workflows.cli import main
 
-SET = ['common.aim="population"', 'common.features=["x"]', 'common.readout="x"']
+SET = ['entry.aim="population"', 'entry.features=["x"]', 'entry.readout="x"']
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +35,7 @@ def test_a_refusal_is_one_json_object_on_stderr_and_exit_1(tmp_path, capsys) -> 
     assert main(["run", str(source)]) == 1
     refusal = json.loads(capsys.readouterr().err)
     assert refusal["code"] == "ENTRY_SETTING_MISSING"
-    assert refusal["subjects"] == ["common.aim", "common.features"]
+    assert refusal["subjects"] == ["entry.aim", "entry.features"]
     assert set(refusal) == {"code", "message", "fix", "subjects"}
     # Neither a feature output nor a file (Spec ADR 0007 T1, amendment of 5 December 2026).
     assert main(["run", str(tmp_path / "nothing"), *_sets(*SET)]) == 1
@@ -45,10 +45,10 @@ def test_a_refusal_is_one_json_object_on_stderr_and_exit_1(tmp_path, capsys) -> 
 def test_set_changes_a_settings_file_and_a_malformed_value_is_refused(tmp_path, capsys) -> None:
     source = feature_output(tmp_path)
     path = tmp_path / "s.toml"
-    path.write_text('[common]\naim = "both"\nfeatures = ["x"]\nreadout = "x"\n', encoding="utf-8")
+    path.write_text('[entry]\naim = "both"\nfeatures = ["x"]\nreadout = "x"\n', encoding="utf-8")
     assert main(["check", str(source), "--settings", str(path), *_sets(SET[0])]) == 0
     capsys.readouterr()
-    assert main(["check", str(source), *_sets("common.aim=population")]) == 1
+    assert main(["check", str(source), *_sets("entry.aim=population")]) == 1
     refusal = json.loads(capsys.readouterr().err)
     assert refusal["code"] == "ENTRY_SETTING_INVALID" and "TOML" in refusal["message"]
 

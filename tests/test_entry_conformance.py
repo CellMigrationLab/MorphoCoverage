@@ -89,17 +89,17 @@ def _theirs():
 def _cases(module) -> list:
     """The same arguments to every constructor of ``module``."""
     missing = [
-        module.MissingSetting("common.aim", ("population", "both"), "What to compare."),
-        module.MissingSetting("common.features", (), "The features."),
+        module.MissingSetting("entry.aim", ("population", "both"), "What to compare."),
+        module.MissingSetting("entry.features", (), "The features."),
     ]
     invalid = [
-        module.InvalidSetting("common.aim", "'most' is not one of population", "Give one."),
+        module.InvalidSetting("entry.aim", "'most' is not one of population", "Give one."),
         module.InvalidSetting("settings", "unknown key", "Correct the settings file."),
     ]
     return [
         module.entry_setting_missing("morphocoverage", missing),
         module.entry_setting_invalid(invalid),
-        module.entry_setting_invalid([module.recorded_fact("common.x", "coverage.json")]),
+        module.entry_setting_invalid([module.recorded_fact("entry.x", "coverage.json")]),
         module.entry_output_place("/a/out", "the feature output", "/a"),
         module.entry_output_place("/a/out", "another entry output", "/a"),
         module.entry_output_exists("/a/out", "morphocoverage", ["settings.common.aim"]),
