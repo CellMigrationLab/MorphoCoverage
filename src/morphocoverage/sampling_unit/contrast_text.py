@@ -34,8 +34,8 @@ from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
 from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
+from .._unpaired_declared import ONE_TEST
 from .._wording import (
-    FOLDER_WORDS,
     between_words,
     column_word,
     count,
@@ -103,7 +103,7 @@ def _head(contrast: Any, short: bool) -> str:
     # With comparisons each condition is against its own control, named in its rows.
     against = f"the control ({control_name(control)})" if control else "its own control"
     if short:
-        above = "repeat folders" if folder_unit(shared) else "technical repeats (tech.)"
+        above = technical_words(shared)[1] + ("" if folder_unit(shared) else " (tech.)")
         units = f"{words}, fields and {above}" if shared else f"{words} and fields"
         return (
             f"{settings['feature']}, each condition against {against}{within}; the "
@@ -154,7 +154,7 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
     by_field = not _one_per_field(contrast)
     technical = "tech. repeats" if full else "tech."
     if folder_unit(shared):
-        technical = "repeat folders" if full else "folders"
+        technical = technical_words(shared)[1].removeprefix("" if full else "repeat ")
     columns = ["contrast", "fields", words, *([technical] if shared else [])]
     columns += [f"d on {words}", *(["d on field means"] if by_field else [])]
     columns += [f"d on {technical} means"] if with_technical else []
@@ -198,7 +198,8 @@ ONE_UNIT = "only one technical repeat"
 def design_limited(status: str) -> bool:
     """Whether a contrast is untested because of the design (one or few technical repeats or
     fields a side), not because something is missing."""
-    return status.startswith((ONE_UNIT, "fewer than 2 fields", "too few technical repeats"))
+    why = (ONE_UNIT, "fewer than 2 fields", "too few technical repeats", ONE_TEST)
+    return status.startswith(why)
 
 
 def _untested(contrast: Any) -> list[str]:
@@ -226,8 +227,12 @@ def _untested(contrast: Any) -> list[str]:
         which = among(len(rows), n, "contrast")
         named = "" if len(rows) == n else f" ({listing(names, 3)})"
         text = f"no well-level test within a repeat in {which}{named}: {status}"
-        if folder_unit(contrast.settings.get("unit")):
-            text = f"no test over whole repeat folders in {which}{named}: {folder_status(status)}"
+        unit = contrast.settings.get("unit")
+        if folder_unit(unit):
+            over = f"whole {technical_words(unit)[1]}"
+            text = f"no test over {over} in {which}{named}: {folder_status(status, unit)}"
+        if status == ONE_TEST:  # the declared unpaired design: no second test beside Welch's
+            text = f"no randomization test of the conditions: {status}"
         if design_limited(status):
             if not across_tested(contrast):
                 lines.append(assumption(f"{text[0].upper()}{text[1:]}."))
@@ -492,7 +497,7 @@ def _draw_cells(
     cells.append("–" if taken is None or pd.isna(taken) else f"about {number(taken)}")
     if resampled:
         unit = None if whole is None else whole["resampled"]
-        named = FOLDER_WORDS[1] if folder_unit(unit) else unit
+        named = technical_words(unit)[1] if folder_unit(unit) else unit
         cells.append(named if isinstance(unit, str) else "fields only")
     return cells
 

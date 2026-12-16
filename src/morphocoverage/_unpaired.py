@@ -109,6 +109,8 @@ def influence_note(settings: Mapping[str, Any]) -> str:
     with one paired repeat, named, when the design has more than one paired repeat
     (``one_repeat_conditions``); one paired repeat in the whole design, or none; empty when
     influence was checked or the groups were never compared."""
+    if declared := settings.get("influence_unpaired"):  # the declared design (Spec ADR 0017)
+        return str(declared)
     if why := influence_unweighed(settings):
         return f"influence not checked: {why}"
     lone = settings.get("one_repeat_conditions")

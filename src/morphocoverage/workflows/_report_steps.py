@@ -50,6 +50,12 @@ from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._shared import conditions
+from ._unpaired_answer import (
+    unpaired_in_report,
+    with_one_test,
+    with_unpaired,
+    with_unpaired_evidence,
+)
 from ._unpaired_screen import unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
@@ -196,10 +202,15 @@ def comparisons(
             read[0], read[1], compared, read[2], results.get("discovery")
         )
         results["distribution"] = distribution_by_feature(*read)
+    unpaired = unpaired_in_report(paired, objects, fovs, setup)
+    if unpaired is not None:  # the declared unpaired design (Spec ADR 0017)
+        results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
         if results.get("enough_features") is not None:  # question 2 says it is the screen
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
+        with_unpaired_evidence(results)
+        with_one_test(results)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
@@ -228,7 +239,8 @@ def report_document(
     document = assemble(results, setup, per_field)
     if fovs_from_observations:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
-    document = with_gap_caution(with_reasons(document, reasons), gaps)
+    document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
+    document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     unlabelled = unlabelled_note(objects, setup)
     if unlabelled:

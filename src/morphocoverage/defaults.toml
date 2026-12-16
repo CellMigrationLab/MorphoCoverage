@@ -64,6 +64,11 @@ help = "Each feature's test scale, ratio or difference (Setup.scales)."
 unit = ""
 help = "Each condition's experiment, when sets are corrected apart (Setup.experiment)."
 
+[common.design]
+default = "paired"
+unit = ""
+help = "paired: each condition and its control share biological repeats; unpaired: different ones."
+
 [common.targets]
 unit = ""
 help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."

@@ -75,7 +75,8 @@ def test_load_modify_save_load_gives_the_same_parameters(tmp_path) -> None:
 
 def test_the_defaults_give_the_default_objective_and_no_calibration() -> None:
     settings = mcs.load_settings()
-    assert settings["common"] == {"n_jobs": 1}
+    # The one Spec default of the declaration (ADR 0017 UD2), and an execution setting.
+    assert settings["common"] == {"design": "paired", "n_jobs": 1}
     assert mcs.objective_config(settings) == ObjectiveConfig()
     assert mcs.calibration_settings(settings) is None
 

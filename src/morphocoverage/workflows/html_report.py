@@ -47,12 +47,14 @@ import pandas as pd
 
 from .._single_levels import with_single_levels
 from .._style import Status
+from .._unpaired_declared import declared_unpaired
 from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES
-from ..glossary import GLOSSARY, PHRASES, slug
+from ..glossary import PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
+from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
 from ._feature_space import attached, space
@@ -100,6 +102,7 @@ from ._html_sections import (
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._results import PLAN_TITLE
 from ._source import verify_source
+from ._unpaired_answer import unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -133,7 +136,7 @@ def _glossary_drawer(page: str) -> str:
         )
     ]
     section = None
-    for term in (t for t in GLOSSARY if _on_page(t, text)):
+    for term in (t for t in _TERMS.glossary if _on_page(t, text)):
         if term.section != section:
             if section is not None:
                 parts.append("</dl>")
@@ -331,6 +334,10 @@ def _conditions_card(
     summary = significant_summary(result, _TERMS.annotate) or readout_summary(
         result, _TERMS.annotate
     )
+    unpaired = result.results.get("unpaired")
+    if unpaired is not None:  # its own block, first (Spec ADR 0017)
+        short = short.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
+        summary = unpaired_html(unpaired, folder) + summary
     whole = result.results.get("whole_table")
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)
@@ -442,7 +449,7 @@ def _use_words(result: Report) -> tuple[str, str]:
     _WORDS.clear()
     _WORDS.update(chip_words(result))
     _UNITS.update(words=units, one=one)
-    _TERMS.use(units, one)
+    _TERMS.use(units, one, declared_unpaired(unpaired_code(result.settings)))
     return units, one
 
 

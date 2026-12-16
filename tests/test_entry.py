@@ -109,6 +109,7 @@ def test_the_record_holds_the_inputs_digests_and_the_settings_with_their_sources
         "common.aim": "given",
         "common.features": "given",
         "common.readout": "given",
+        "common.design": "spec_default",
         "common.object_set": "fixed",
         "common.observation_unit": "fixed",
         "common.n_jobs": "execution_default",
@@ -178,13 +179,17 @@ def test_settings_from_an_earlier_output_are_recorded_as_such(computed, tmp_path
 # --- E5: no hidden default ---------------------------------------------------------------
 
 
-def test_the_declaration_is_complete_and_declares_no_default() -> None:
+def test_the_declaration_is_complete_and_declares_one_spec_default() -> None:
     from morphocoverage.settings import declared
 
     raw = json.loads(
         (Path(morphocoverage.__file__).parent / "entry_settings.json").read_text(encoding="utf-8")
     )
-    assert not [k for k, v in raw.items() if "default" in v]
+    # The one Spec default of ADR 0007's closed list (ADR 0017 UD2), its source cited.
+    assert {k: v["default"] for k, v in raw.items() if "default" in v} == {
+        "common.design": "paired"
+    }
+    assert "ADR 0017" in raw["common.design"]["spec"]
     keys = {f"{s}.{k}" for s, entries in declared().items() for k in entries}
     assert set(declaration()) == keys == set(raw)
 
@@ -197,7 +202,8 @@ def test_every_answer_field_is_a_setting_or_a_fact_of_the_tables() -> None:
     assert fields == set(entry.ANSWER_SETTINGS) | set(entry.ANSWER_FACTS)
     assert not set(entry.ANSWER_SETTINGS) & set(entry.ANSWER_FACTS)
     assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "n_jobs"}
-    assert not [k for k in entry.ANSWER_SETTINGS if common[k].has_default]
+    assert [k for k in entry.ANSWER_SETTINGS if common[k].has_default] == ["design"]
+    assert common["design"].default == Setup(readout="x").design == "paired"
     assert common["n_jobs"].default == Setup(readout="x").n_jobs
 
 

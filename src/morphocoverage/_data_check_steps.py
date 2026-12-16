@@ -265,9 +265,9 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
         if issubclass(warning.category, MissingFovTableWarning):
             continue  # said above in this report's words ("No FOV table was given.")
         if not issubclass(warning.category, UserWarning):
-            # stacklevel 4: past this helper, _check_as_validator and check_tables, so the
-            # warning names the same caller as when check_tables warned it itself.
-            warnings.warn(warning.message, warning.category, stacklevel=4)
+            # stacklevel 5: past this helper, _check_as_validator, _checked and check_tables, so
+            # the warning names the same caller as when check_tables warned it itself.
+            warnings.warn(warning.message, warning.category, stacklevel=5)
             continue
         message = str(warning.message)
         if issubclass(warning.category, InvalidRowsWarning):

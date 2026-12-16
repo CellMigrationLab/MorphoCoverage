@@ -63,6 +63,7 @@ _EXTRA_RESULTS = (
     "label_control",
     "populations",
     "separation",
+    "unpaired",
     "whole_table",
 )
 

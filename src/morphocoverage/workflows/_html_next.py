@@ -26,6 +26,7 @@ import pandas as pd
 
 from .._identity import IdentityKey, identity_key
 from .._unpaired import UNPAIRED, unpaired_plan
+from .._unpaired_declared import declared_plan, declared_unpaired
 from .._wording import count, listing, percent_fine, unpaired_code
 from ..data_check import validate_input_tables
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
@@ -137,6 +138,8 @@ def _repeats_line(discovery: Any) -> str:
     code = unpaired_code(getattr(discovery, "settings", None))
     if code == UNPAIRED:  # an unpaired design: no repeat group to declare (owner, 2026-12-12)
         return unpaired_plan(unit)
+    if declared_unpaired(code):
+        return declared_plan(unit)
     if code is not None:
         # The repeats are there, unpaired (owner decision 68): never "with 1 biological repeat".
         return (

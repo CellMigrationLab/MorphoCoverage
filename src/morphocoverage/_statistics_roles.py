@@ -21,6 +21,9 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ._control import OWN
+from .statistics import ALPHA
+
 # The permanent role label of the multilevel tests (never removed by a benchmark).
 EXPLORATORY_SCREEN = "exploratory"
 # The label of a screen candidate that the paired t-test on the repeat means also passes.
@@ -38,6 +41,13 @@ EVIDENCE_NOTE = (
     "is not reproducible (the t test not assessed, with a reason code, or not significant) "
     "or that a reproducible one rests on near-identical repeats."
 )
+# The same under a declared unpaired design (Spec ADR 0017, UD8).
+UNPAIRED_EVIDENCE_NOTE = (
+    f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: {REPRODUCIBLE} "
+    f"(the screen and the unpaired test both pass: the feature differs between these "
+    f"biological repeats), {EXPLORATORY_SCREEN} (the screen only) or {NOT_A_CANDIDATE}; its "
+    "column evidence_note says why a candidate does not reach it."
+)
 # The column beside it: why a label is not stronger, short and machine-readable.
 EVIDENCE_NOTE_COLUMN = "evidence_note"
 NOT_ASSESSED = "t test not assessed"
@@ -46,6 +56,12 @@ NOT_ASSESSED = "t test not assessed"
 FEW_REPEATS_CODE = "few_repeats"
 NO_VARIANCE_CODE = "no_variance"
 NOT_SIGNIFICANT_NOTE = "t test not significant"
+UNPAIRED_NOT_ASSESSED = "unpaired test not assessed"
+UNPAIRED_NOT_SIGNIFICANT = "unpaired test not significant"
+# A screened comparison the unpaired test has no row for (never an empty reason).
+NO_UNPAIRED_ROW = "not_compared"
+# The q of Welch's t-test beside each screened comparison, under a declared unpaired design.
+Q_UNPAIRED = "q_unpaired"
 NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # The benchmark note: separate from the role label, and removed once the benchmark validates.
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
@@ -75,6 +91,10 @@ def treating_as_replicates(units: str = "cells") -> str:
 
 
 REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
+# Under a declared unpaired design (owner, 16 Dec 2026): two groups of individuals, each measured
+# once, so a difference is said to differ between these biological repeats, never reproducible.
+DIFFERS = "differs between these biological repeats"
+UNPAIRED_ROLE = f"assesses whether the feature {DIFFERS}"
 
 
 def screen_role(unit: str) -> str:
@@ -100,15 +120,20 @@ def ranking_name(units: str) -> str:
     return f"Ranking within repeats ({units} as the unit, {EXPLORATORY_SCREEN})"
 
 
-def screen_caution(unit: str, units: str, min_repeats: int) -> str:
+def screen_caution(unit: str, units: str, min_repeats: int, *, unpaired: bool = False) -> str:
     """The discovery's assumption: the two roles, treating observations as replicates and the
-    CSV's label, said
-    once in the report (``unit``, ``units``: the words for one and several observations)."""
+    CSV's label, said once in the report (``unit``, ``units``: the words for one and several
+    observations; ``unpaired``: the design is declared unpaired, so its test is Welch's)."""
+    test, note, needed = "The paired t-test on the repeat means", EVIDENCE_NOTE, "repeats"
+    role = REPRODUCIBILITY_ROLE
+    if unpaired:
+        test, note = "Welch's t-test on the biological-repeat means", UNPAIRED_EVIDENCE_NOTE
+        needed, role = "repeats on each side", UNPAIRED_ROLE
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
         "treats every observation as independent and so finds differences that may "
-        f"not repeat. {treating_as_replicates(units)} The paired t-test on the repeat means "
-        f"({min_repeats} or more repeats) {REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"
+        f"not repeat. {treating_as_replicates(units)} {test} "
+        f"({min_repeats} or more {needed}) {role}. {note}"
     )
 
 
@@ -154,7 +179,39 @@ def unpaired_note(tests: pd.DataFrame, code: str) -> pd.DataFrame:
     return tests.assign(**{EVIDENCE_NOTE_COLUMN: note.where(~skipped, f"{NOT_ASSESSED}: {code}")})
 
 
+def unpaired_evidence(
+    tests: pd.DataFrame, unpaired: pd.DataFrame, refused: str | None = None
+) -> pd.DataFrame:
+    """``tests`` of the exploratory screen under a declared unpaired design (Spec ADR 0017,
+    UD8), its evidence read from the screen and ``unpaired``, the tests of the biological-repeat
+    means (``contrast_unpaired``): reproducible when both give q <= 0.05; a screen candidate
+    alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
+    ``unpaired test not significant``). ``confirmed`` and ``q_unpaired`` agree with it. The
+    screen names a comparison by its condition, or with several controls by its label
+    (``tumour vs healthy``): both are read, the first with its control."""
+    main = unpaired[unpaired["kind"] == OWN] if len(unpaired) else unpaired
+    found = {}
+    for r in main.itertuples():
+        found[r.feature, r.comparison] = found[r.feature, r.condition] = (r.q, r.code)
+    absent = (float("nan"), refused or NO_UNPAIRED_ROW)
+    keys = zip(tests["feature"], tests["condition"], strict=True)
+    read = [found.get(key, absent) for key in keys]
+    q = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
+    level = evidence_level(tests["passes"], q <= ALPHA)
+    note = pd.Series(
+        [
+            UNPAIRED_NOT_SIGNIFICANT if pd.notna(v) else f"{UNPAIRED_NOT_ASSESSED}: {code}"
+            for v, code in read
+        ],
+        index=tests.index,
+        dtype=object,
+    ).where(level == EXPLORATORY_SCREEN, "")
+    said = {EVIDENCE_COLUMN: level, EVIDENCE_NOTE_COLUMN: note}
+    return tests.assign(confirmed=level == REPRODUCIBLE, **{Q_UNPAIRED: q}, **said)
+
+
 __all__ = [
+    "DIFFERS",
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
     "EVIDENCE_NOTE",
@@ -166,9 +223,12 @@ __all__ = [
     "NOT_A_CANDIDATE",
     "NOT_SIGNIFICANT_NOTE",
     "NOT_YET_BENCHMARKED",
+    "NO_UNPAIRED_ROW",
     "NO_VARIANCE_CODE",
+    "Q_UNPAIRED",
     "REPRODUCIBILITY_ROLE",
     "REPRODUCIBLE",
+    "UNPAIRED_ROLE",
     "WITHIN_REPEAT_HEAD",
     "WITHIN_REPEAT_ROLE",
     "evidence_level",
@@ -178,5 +238,6 @@ __all__ = [
     "screen_role",
     "treating_as_replicates",
     "treating_as_replicates_meaning",
+    "unpaired_evidence",
     "unpaired_note",
 ]

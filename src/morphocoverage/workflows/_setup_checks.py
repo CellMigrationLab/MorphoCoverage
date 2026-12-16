@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from .._unpaired_declared import PAIRED, check_design
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
 from ..objectives import RareTarget
@@ -73,6 +74,27 @@ def check_tolerances_and_control(setup: Setup) -> None:
         raise TypeError("control must map FOV-table columns to values")
 
 
+def check_unpaired(setup: Setup) -> None:
+    """Refuse an unknown ``design``, and under the unpaired one a control that is not one
+    condition (several conditions pooled, or other columns): the test compares two
+    conditions."""
+    check_design(setup.design)
+    control = setup.control
+    if setup.design == PAIRED or control is None:
+        return
+    if setup.readout is None:
+        raise ValueError(
+            'design="unpaired" tests explainable features, one at a time; a whole feature table '
+            "has no unpaired test: declare a readout, or leave design out"
+        )
+    named = control.get(MORPHOBRICKS_GROUP_COLUMNS[0])
+    if len(control) > 1 or isinstance(named, (list, tuple, set)):
+        raise ValueError(
+            'design="unpaired" compares each condition with one control condition, such as '
+            f"control={{'condition': 'healthy'}}, not {dict(control)!r}"
+        )
+
+
 def check_normalize(setup: Setup) -> None:
     """Refuse an unknown normalisation, and one without a control naming the condition."""
     if setup.normalize is None:
@@ -109,5 +131,6 @@ __all__ = [
     "check_declared_types",
     "check_normalize",
     "check_tolerances_and_control",
+    "check_unpaired",
     "normalise_sequences",
 ]

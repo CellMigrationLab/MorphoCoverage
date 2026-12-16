@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
+from .._unpaired_declared import declared_unpaired
 from .._wording import (
     change,
     count,
@@ -341,8 +342,12 @@ def _whole_legend(
         absent = (
             "no test across repeats (the biological repeats could not be paired with the "
             f"control, {code}: the paired test was skipped)"
+            if not declared_unpaired(code)
+            else "no paired test (the design is declared unpaired)"
         )
         then = "Give the repeat groups, or repeat"
+    if declared_unpaired(code):  # the unpaired test follows (``unpaired_text.unpaired_legend``)
+        return f"{opening}{_lead(absent, by_condition)}. {drawn}{described}"
     return (
         f"{opening}{_lead(absent, by_condition)}. {drawn}{described} {then} the experiment "
         f"before testing; the {one}-level screen is exploratory."

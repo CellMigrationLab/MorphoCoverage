@@ -16,6 +16,7 @@ import pandas as pd
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._seeds import group_rng
+from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import listing
 from ..statistics import (
     cohen_d,
@@ -140,10 +141,18 @@ def near_identical(tests: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     return flags, medians
 
 
-def paired_test_note(tests: pd.DataFrame) -> str | None:
+def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None:
     """Why no test of ``feature_discovery``'s ``tests`` has a paired p, as the report says it
     (its caution), or None when one has. The reason comes from the repeats held, never from the
-    p being missing (issue 90)."""
+    p being missing (issue 90). ``code``: why the repeats were not paired (owner decision 68);
+    None under a declared unpaired design, which has its own test."""
+    if declared_unpaired(code):
+        return None
+    if code is not None:
+        return (
+            f"No paired test: {not_paired(code)}, so the test across repeats, the test of "
+            "reproducibility, was skipped."
+        )
     if not len(tests) or tests["p_paired"].notna().any():
         return None
     if bool((tests["repeats"] < MIN_REPEATS).all()):

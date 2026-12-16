@@ -13,7 +13,7 @@ import html
 import re
 
 from .._style import MARKER_LINE, MARKERS, Status, indent_width, without_provenance
-from ..glossary import GLOSSARY, PHRASES, Term, slug
+from ..glossary import PHRASES, Term, glossary_terms, slug
 
 STATUS_WORDS = {
     Status.OK: ("ok", "Answered"),
@@ -47,13 +47,15 @@ class Terms:
     def __init__(self, units: str = "cells", one: str = "cell") -> None:
         self.use(units, one)
 
-    def use(self, units: str, one: str) -> None:
+    def use(self, units: str, one: str, unpaired: bool = False) -> None:
         """Link the phrases as the page writes them for its observations (``in_units``:
-        "patch-level test" as well as "cell-level test")."""
+        "patch-level test" as well as "cell-level test"); ``unpaired``: the page's design is
+        declared unpaired, so "reproducible" is defined by Welch's t-test."""
         self.units, self.one = units, one
-        by_name = {term.name: term for term in GLOSSARY}
+        self.glossary = glossary_terms(unpaired)
+        by_name = {term.name: term for term in self.glossary}
         self.lookup: dict[str, Term] = {}
-        for name, phrases in PHRASES.items():
+        for name, phrases in ((n, p) for n, p in PHRASES.items() if n in by_name):
             for phrase in phrases:
                 for written in {phrase, in_units(phrase, units, one)}:
                     self.lookup[html.escape(written).lower()] = by_name[name]

@@ -26,8 +26,10 @@ from typing import Any
 
 import numpy as np
 
+from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
-from .._wording import count, listing, p_value, rate, shortened
+from .._unpaired_declared import declared_unpaired, not_paired
+from .._wording import count, listing, p_value, rate, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
 from ..retrospective.report_resolved import _needing, _table, _unassessed, between_wells
@@ -238,9 +240,11 @@ def _control_lines(setup: Any, several: str, unpaired: str | None = None) -> lis
     if several:  # several controls, each with its conditions (owner, 2026-10-05)
         lines.append(f"{several}.")
     elif control is not None and unpaired is not None:
+        why = f"the biological repeats could not be paired with it ({unpaired})"
+        why = not_paired(unpaired) if declared_unpaired(unpaired) else why
         lines.append(
             f"Negative control: {control}; every condition is compared with it over the whole "
-            f"table: the biological repeats could not be paired with it ({unpaired})."
+            f"table: {why}."
         )
     elif control is not None:
         lines.append(
@@ -479,7 +483,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
             parts.append(_square(row, feature, condition, (left + j * _CELL_W, y), one))
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
-    return f'{_heatmap_key(one)}<div class="heatmap-scroll">{"".join(parts)}</div>'
+    unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
+    return f'{_heatmap_key(one, unpaired)}<div class="heatmap-scroll">{"".join(parts)}</div>'
 
 
 # A heatmap square's width and height.
@@ -531,8 +536,9 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.q_cells):
         tip += f"; {one}-level q {p_value(row.q_cells)}"
-    if row is not None and np.isfinite(row.q_paired):
-        tip += f"; repeat means q {p_value(row.q_paired)}"
+    q_repeats = getattr(row, Q_UNPAIRED, getattr(row, "q_paired", np.nan))
+    if np.isfinite(q_repeats):
+        tip += f"; repeat means q {p_value(q_repeats)}"
     return (
         f'<g><title>{html.escape(tip)}</title><rect x="{x + 1}" y="{y + 1}" '
         f'width="{_CELL_W - 2}" height="{_CELL_H - 2}" rx="3" fill="{fill}"/>'
@@ -541,16 +547,23 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     )
 
 
-def _heatmap_key(one: str) -> str:
-    """The key first: which test each value and mark comes from (owner, 2026-10-02)."""
+def _heatmap_key(one: str, unpaired: bool = False) -> str:
+    """The key first: which test each value and mark comes from (owner, 2026-10-02);
+    ``unpaired``: the design is declared unpaired, so ✓ reads Welch's t-test."""
+    test = (
+        "Welch's t-test on the biological-repeat means (unpaired design)"
+        if unpaired
+        else "the paired t-test on the repeat means"
+    )
+    said = DIFFERS if unpaired else "reproducible across repeats"
     return (
         '<p class="note hm-legend">Each square: Cohen\'s d of the condition against the '
         f"control on every {one}, as the {one}-level screen computes it "
         '(<span class="hm-key" style="background:#2a78d6"></span> lower · '
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
-        "q ≤ 0.05, exploratory. ✓ also reproducible across repeats: the paired t-test on "
-        "the repeat means, q ≤ 0.05. Hover a square for its q-values.</p>"
+        f"q ≤ 0.05, exploratory. ✓ also {said}: {test}, "
+        "q ≤ 0.05. Hover a square for its q-values.</p>"
     )
 
 

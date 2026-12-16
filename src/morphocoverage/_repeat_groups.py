@@ -88,7 +88,7 @@ from ._repeat_checks import (
     _checked_groups,
 )
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, screen_role
-from ._wording import UNPAIRED_COLUMN
+from ._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
@@ -217,15 +217,21 @@ def paired_or_named(
 
 
 def refuse_screen_column(*tables: pd.DataFrame | None) -> None:
-    """Refuse tables holding ``UNPAIRED_COLUMN`` (``SCREEN_COLUMN``) when the exploratory
+    """Refuse tables holding ``UNPAIRED_COLUMN``, or ``UNPAIRED_REPEAT_COLUMN``, its name
+    under a declared unpaired design (``SCREEN_COLUMN``), when the exploratory
     screen of repeats that cannot be paired will read them: the screen keeps the repeat
     folders under that name, and a column of the user's is never overwritten. Called by the
     pairing the report makes (``_pairing.paired_inputs``, so the entry's preflight too) and by
     the data check, before anything is computed (ChatGPT review cd, B4)."""
-    if any(t is not None and UNPAIRED_COLUMN in t.columns for t in tables):
+    held = [
+        name
+        for name in (UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN)
+        if any(t is not None and name in t.columns for t in tables)
+    ]
+    if held:
         raise PairingRefused(
             SCREEN_COLUMN,
-            f"the tables hold a column {UNPAIRED_COLUMN!r}, the name the exploratory screen of "
+            f"the tables hold a column {held[0]!r}, the name the exploratory screen of "
             "repeats that cannot be paired keeps the repeat folders under: rename that column, "
             f"or pair the repeats ({REPEAT_GROUP_COLUMN!r})",
         )

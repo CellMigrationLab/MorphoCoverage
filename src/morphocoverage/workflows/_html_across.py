@@ -20,6 +20,7 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
+from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, contrasts_words, p_value, unpaired_code
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 from ..sampling_unit.discovery import declared_scales
@@ -227,8 +228,11 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
         # The exploratory screen of an unpaired table (owner decision 68): no repeat was
         # paired, so there is no row to give, never "higher in 1 of 1" or "needs 3 repeats".
         said = (
-            "No test across repeats: the biological repeats could not be paired with the "
-            f"control ({code}), so the paired t-test on the repeat means, which "
+            "No paired test: the design is declared unpaired. The test across biological "
+            "repeats, Welch's t-test on their means, is in “Unpaired design, declared”."
+            if declared_unpaired(code)
+            else f"No test across repeats: {not_paired(code)}, so the paired "
+            "t-test on the repeat means, which "
             f"{REPRODUCIBILITY_ROLE}, was skipped. The conditions were compared over the "
             "whole table: see the screen's tab."
         )

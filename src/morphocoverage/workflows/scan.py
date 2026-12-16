@@ -43,7 +43,8 @@ from .._integrity_tables import integrity_by_table
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._style import Status, check_detail
-from ..data_check import DataCheck, check_tables
+from .._unpaired_declared import PAIRED
+from ..data_check import DataCheck, check_designed_tables
 from ..described import DescribedExperiment
 from ..integrity import IntegrityResult
 from ..metadata import (
@@ -395,7 +396,8 @@ def _quiet(function: Callable[..., T], *args: Any, **kwargs: Any) -> T:
 
 class Declared(NamedTuple):
     """What a scan is told (``scan_design``'s keywords), with ``group_cols``: other columns whose
-    each value is analysed apart (a channel), beside the condition and repeat columns found."""
+    each value is analysed apart (a channel), beside the condition and repeat columns found,
+    and the declared ``design`` (``Setup.design``)."""
 
     feature_cols: Sequence[str] | None = None
     control: Mapping[str, Any] | None = None
@@ -404,6 +406,7 @@ class Declared(NamedTuple):
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None
     description: DescribedExperiment | None = None
     group_cols: Sequence[str] | None = None
+    design: str = PAIRED
 
 
 def scan_design(
@@ -452,11 +455,10 @@ def scan_declared(
     refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
     described = described_tables(objects, fovs, description)  # False when undescribed
     objects = objects.copy()
-    control_declared = control is not None
+    control_declared, features_declared = control is not None, feature_cols is not None
     controls, checked_control, control_value = declared_controls(control)
     known = fields(objects, fovs, fov_col, declared.group_cols)
     fovs = known.fovs
-    features_declared = feature_cols is not None
     taken = {*known.key, *known.groups}
     features = list(feature_cols) if features_declared else _feature_candidates(objects, taken)
     attached = rules.with_tables(objects, fovs, feature_tables, known.column, known.added)
@@ -467,9 +469,10 @@ def scan_declared(
     # Without explainable features, the other tables' columns (owner, 2026-10-06).
     checked = features or [c for cols in others.values() for c in cols]
     data_check = _quiet(
-        check_tables,
+        check_designed_tables,
         objects,
         fovs,
+        declared.design,
         feature_cols=checked,
         fov_col=known.column,
         group_cols=known.checked,

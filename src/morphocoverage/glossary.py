@@ -10,12 +10,14 @@ named without a link.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ._statistics_roles import (
     EVIDENCE_NOTE,
     EXPLORATORY_SCREEN,
     REPRODUCIBILITY_ROLE,
+    UNPAIRED_EVIDENCE_NOTE,
+    UNPAIRED_ROLE,
     treating_as_replicates_meaning,
 )
 
@@ -127,6 +129,18 @@ GLOSSARY: tuple[Term, ...] = (
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
         "Do the conditions differ?, Which fields should I look at?, the data check",
+    ),
+    Term(
+        "The design",
+        "Unpaired design, declared",
+        'You declared design = "unpaired": each condition comes from different biological '
+        "repeats than its control. Each biological repeat counts once, by its mean, and "
+        "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
+        "repeats on each side. The differences between individuals stay in the comparison, so it "
+        "needs larger effects or more biological repeats than a paired test. A feature then "
+        "differs between these biological repeats when the exploratory cell-level screen and "
+        "Welch's t-test both give q ≤ 0.05.",
+        "Do the conditions differ?",
     ),
     Term(
         "The design",
@@ -389,6 +403,54 @@ GLOSSARY: tuple[Term, ...] = (
 )
 
 
+# A term a declared unpaired design names otherwise (owner, 16 Dec 2026): two groups of
+# individuals measured once differ between these biological repeats, never "reproducible".
+_UNPAIRED_NAMES = {
+    "Candidate and reproducible across repeats": (
+        "Candidate and differs between these biological repeats"
+    ),
+}
+
+
+def _under_unpaired(term: Term) -> Term | None:
+    """``term`` as a page of a declared unpaired design defines it; None for the term the
+    design replaces (a paired run whose data pair nothing)."""
+    if term.name == "Unpaired design":
+        return None
+    said = {
+        "Candidate and reproducible across repeats": (
+            "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+            "condition. It differs between these biological repeats, in this unpaired design, "
+            "when Welch's t-test on the biological-repeat means also gives q ≤ 0.05, with n "
+            "biological repeats on each side (n is said beside it). The first finds candidates; "
+            "the second says the mean differs between these biological repeats. A larger q is "
+            "not evidence of no difference, and a comparison without a p reads 'not assessed', "
+            "with the reason."
+        ),
+        "Treating cells as replicates": term.meaning.replace(
+            f"the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}",
+            f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}",
+        ).replace(EVIDENCE_NOTE, UNPAIRED_EVIDENCE_NOTE),
+        "Paired t-test on the repeat means": (
+            "Each biological repeat's condition mean paired with its own control mean. Not run "
+            "here: the design is declared unpaired, so Welch's t-test compares the "
+            "biological-repeat means of the two sides instead."
+        ),
+    }
+    if term.name not in said:
+        return term
+    name = _UNPAIRED_NAMES.get(term.name, term.name)
+    return replace(term, name=name, meaning=said[term.name], where="Do the conditions differ?")
+
+
+def glossary_terms(unpaired: bool = False) -> tuple[Term, ...]:
+    """The glossary a page reads: with ``unpaired`` (a declared unpaired design), the terms
+    defined by the paired t-test defined by Welch's."""
+    if not unpaired:
+        return GLOSSARY
+    return tuple(said for term in GLOSSARY if (said := _under_unpaired(term)) is not None)
+
+
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term
 # not listed here is in the glossary only. Matched whole, ignoring case.
 PHRASES: dict[str, tuple[str, ...]] = {
@@ -413,6 +475,11 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),
     "Candidate and reproducible across repeats": (
         "reproducible across repeats",
+        "candidate",
+        "candidates",
+    ),
+    "Candidate and differs between these biological repeats": (
+        "differs between these biological repeats",
         "candidate",
         "candidates",
     ),

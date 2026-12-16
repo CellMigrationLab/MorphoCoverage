@@ -35,7 +35,8 @@ import pandas as pd
 from .._caveats import pool_assumptions
 from .._parallel import check_n_jobs, map_units
 from .._style import Status, indented, table, wrap
-from .._wording import count, listing
+from .._unpaired_declared import declared_unpaired
+from .._wording import count, listing, unpaired_code
 from ..retrospective.report_resolved import (
     _needing,
     _table,
@@ -398,6 +399,15 @@ def features_status(
     return status, units_said(text, next(iter(features.contrasts.values()), None))
 
 
+def _first(contrast: Any) -> str:
+    """The features listed first: those reproducible across repeats, or under a declared
+    unpaired design those that differ between these biological repeats (owner, 16 Dec 2026)."""
+    settings = getattr(contrast, "settings", None)
+    if declared_unpaired(unpaired_code(settings)):
+        return "those that differ between these biological repeats"
+    return "reproducible across repeats"
+
+
 def with_features(
     document: MicroscopistReport,
     features: FeatureEnough | None,
@@ -417,7 +427,7 @@ def with_features(
     own = f"; the rule of the last column: the {rule}" if rule else ""
     intro = wrap(
         "Each feature alike, " + count(len(features.table), "feature") + ", ordered as in "
-        f"“Do the conditions differ?” (reproducible across repeats first){own}:",
+        f"“Do the conditions differ?” ({_first(contrast)} first){own}:",
         2,
         hang=4,
     )

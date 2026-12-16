@@ -133,6 +133,7 @@ SETUP_FIELDS = MappingProxyType(
         ),
         "scales": _setting("common.scales"),
         "experiment": _setting("common.experiment"),
+        "design": _setting("common.design"),
         "described": Inventoried(
             FROM_EXPORT, (), "the experiment description of coverage.json's experiment block"
         ),

@@ -66,6 +66,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._unpaired_declared import PAIRED, design_line
 from .._wording import count, duration, listing, percent
 from ..described import DescribedExperiment, targets_line
 from ..metadata import CONDITION_COLUMN
@@ -129,6 +130,7 @@ class Answers:
     separate experiments, or one screen (``ask_experiment``; audit 10, owner, 2026-10-06).
     ``targets``: the grouping confirmed from the description's suggestions (#631); with a
     description (``dataset["description"]``) and no ``control``, its references are the controls.
+    ``design``: ``Setup.design``, declared by the caller; never asked nor guessed.
     """
 
     loaded_correctly: bool
@@ -148,6 +150,7 @@ class Answers:
     scales: dict[str, str] | None = None
     experiment: dict[str, Any] | None = None
     targets: dict[str, str] | None = None
+    design: str = PAIRED
 
     def __post_init__(self) -> None:
         if self.control_parents:
@@ -215,6 +218,7 @@ class Answers:
             "control_parents": self.control_parents,
             "master_control": self.master_control,
             "observation_unit": self.observation_unit,
+            "design": self.design,
         }
         if goal == "fingerprint":
             values["fingerprint"] = self.fingerprint(scan.settings.get("feature_tables"))
@@ -229,8 +233,7 @@ class Answers:
             values["rare"], values["rare_label"] = self.rare_target(scan), self.rare_label
         values["scales"] = self.scales or None
         values["experiment"] = self.experiment or None
-        if self.targets:  # confirmed by the user (#631)
-            values["targets"] = dict(self.targets)
+        values["targets"] = dict(self.targets) if self.targets else None  # confirmed (#631)
         values.update(fields)
         with warnings.catch_warnings():
             # fallback: a control the user chose to leave out is an answer, not a guess to warn
@@ -299,8 +302,8 @@ class Answers:
         if self.experiment:
             named = listing(sorted({str(e) for e in self.experiment.values()}), 4)
             lines.append(f"Experiments, each corrected on its own: {named}.")
-        if self.targets:
-            lines.append(targets_line(self.targets))
+        lines += [targets_line(self.targets)] if self.targets else []
+        lines += [design_line(self.control is not None)] if self.design != PAIRED else []
         return lines + q.scale_lines(self.scales or {})
 
 

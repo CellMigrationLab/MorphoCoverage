@@ -63,7 +63,17 @@ from .._statistics_roles import (
     screen_role,
     unpaired_note,
 )
-from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY
+from .._style import SINGLE_LEVEL
+from .._unpaired import UNPAIRED
+from .._unpaired_declared import (
+    NEEDS_PAIRED_DESIGN,
+    NOT_UNDER_UNPAIRED,
+    UNPAIRED_DESIGN,
+    counted_repeats,
+    uncounted,
+    without_repeat_group,
+)
+from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY, UNPAIRED_REPEAT_COLUMN
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -139,10 +149,17 @@ def paired_inputs(
     # A declaration to correct, or an ID that is not a label (a list): tables no analysis can
     # read, refused by name; unpaired, the conditions are still named by their IDs, as the
     # overview names them (``paired_or_named``).
-    objects, fovs, others, pairing, refused = paired_or_named(
-        objects, fovs, strict and needs_pairing(setup), **read
-    )
+    with counted_repeats(setup.design):
+        objects, fovs, others, pairing, refused = paired_or_named(
+            objects, fovs, strict and needs_pairing(setup), **read
+        )
     tables = _rebuilt(feature_tables, names, others)
+    if setup.design == UNPAIRED_DESIGN:
+        # No repeat column, or the one level it is then read as (decision 82): none to count.
+        held = set(fovs.get(REPEAT_COLUMN, ())) - {SINGLE_LEVEL}
+        if refused is None and not held and not strict and needs_pairing(setup):
+            refused = without_repeat_group()
+        refused = declared_refusal(setup, refused, strict)
     if refused is None and _screens_unpaired(setup, fovs):
         # Paired, but an unpaired design: the report runs the exploratory screen on it
         # (``_unpaired_screen``), so its column is refused here too, as the check refuses it.
@@ -158,6 +175,25 @@ def paired_inputs(
         reference_conditions(setup), held_conditions(objects, fovs, {}, CONDITION_COLUMN)
     )
     return Paired(objects, fovs, tables, unpaired_setup(setup), pairing, refused, setup)
+
+
+def declared_refusal(
+    setup: Setup, refused: PairingRefused | None, strict: bool
+) -> PairingRefused | None:
+    """Why a declared unpaired design pairs nothing (Spec ADR 0017), from why its repeats
+    could not be paired (``refused``): the design itself when its ``repeat_group`` is valid,
+    the missing column, or the problem found in it (``uncounted``). A planning workflow
+    (``strict``) runs when it needs no control of the same repeat, and refuses a normalisation
+    to one."""
+    if refused is not None:
+        return uncounted(refused)
+    if not needs_pairing(setup):
+        return None
+    if not strict:
+        return PairingRefused(NEEDS_PAIRED_DESIGN, NOT_UNDER_UNPAIRED)
+    if setup.normalize is not None:
+        raise PairingRefused(NEEDS_PAIRED_DESIGN, f"normalize: {NOT_UNDER_UNPAIRED}")
+    return None
 
 
 def _screens_unpaired(setup: Setup, fovs: pd.DataFrame) -> bool:
@@ -261,6 +297,19 @@ def refusal_reasons(refused: PairingRefused, screened: bool = False) -> dict[str
     return {**dict.fromkeys(UNPAIRED_SECTIONS, reason), "conditions": screen_reason(refused)}
 
 
+def declared_reasons(given: Setup) -> dict[str, str]:
+    """What each section that reads the control of the same repeat says under a declared
+    unpaired design (Spec ADR 0017, UD7); question 9 has its own test, and question 6 says the
+    influence is not assessed."""
+    reads = "comparing unusual observations and fields with the control"
+    reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
+    if given.normalize is not None:
+        reasons["unit"] = f"normalising to the control, and {reads}"
+    if given.positive is not None:
+        reasons["controls"] = "the positive control"
+    return {key: f"{what}: {NOT_UNDER_UNPAIRED}" for key, what in reasons.items()}
+
+
 def screen_reason(refused: PairingRefused) -> str:
     """What the conditions' section says when the repeats could not be paired (owner decision
     68): the screen that ran and its role, the test that was skipped and its role, the code
@@ -295,6 +344,7 @@ def screen_inputs(
     given = paired.given
     if paired.refused is None or not given.compares:
         return None
+    column = _screen_column(paired)
     restored = replace(
         setup,
         control=given.control,
@@ -303,9 +353,18 @@ def screen_inputs(
         control_parents=given.control_parents,
         experiment=given.experiment,
         scales=given.scales,
-        group_cols=_screen_groups(setup, fovs),
+        group_cols=_screen_groups(setup, fovs, column),
     )
-    return _unpaired(objects), _unpaired(fovs), restored, paired.refused.code
+    declared = given.design == UNPAIRED_DESIGN
+    code = NEEDS_PAIRED_DESIGN if declared else paired.refused.code
+    return _unpaired(objects, column), _unpaired(fovs, column), restored, code
+
+
+def _screen_column(paired: Paired) -> str:
+    """The column the screen keeps the repeats under: the repeat folders', or, under a declared
+    unpaired design whose repeat groups are valid, the confirmed biological repeats'."""
+    confirmed = paired.refused is not None and paired.refused.code == NEEDS_PAIRED_DESIGN
+    return UNPAIRED_REPEAT_COLUMN if confirmed else UNPAIRED_COLUMN
 
 
 def screen_recorded(
@@ -331,11 +390,12 @@ def _noted(tests: Any) -> bool:
     return isinstance(tests, pd.DataFrame) and EVIDENCE_NOTE_COLUMN in tests
 
 
-def folder_repeats_note(refused: PairingRefused) -> str:
+def folder_repeats_note(refused: PairingRefused, declared: bool = False) -> str:
     """What the report says of the repeat identity it read without the pairing (owner
-    decision 77.1)."""
+    decision 77.1; ``declared``: the design is declared unpaired, so nothing was to pair)."""
+    could = "counted" if declared else "paired"
     return (
-        f"The biological repeats could not be paired ({refused.code}): what the report reads "
+        f"The biological repeats could not be {could} ({refused.code}): what the report reads "
         "per repeat without a control (the analysis groups, the separation of the conditions "
         "within each repeat, and the centring per repeat where a view is centred) used the "
         f"folder names in '{REPEAT_COLUMN}' as the repeat identity, so two conditions' "
@@ -357,20 +417,21 @@ def compared_inputs(
     return screen[0], screen[1], screen[2].common
 
 
-def _unpaired(table: pd.DataFrame) -> pd.DataFrame:
-    """``table`` with its folder label in ``UNPAIRED_COLUMN`` and without ``repeat_group``."""
+def _unpaired(table: pd.DataFrame, column: str) -> pd.DataFrame:
+    """``table`` with its folder label in ``column`` and without ``repeat_group``."""
     refuse_screen_column(table)  # the coded refusal, never a column overwritten
     table = table.drop(columns=[c for c in (REPEAT_GROUP_COLUMN,) if c in table.columns])
-    return table.rename(columns={REPEAT_COLUMN: UNPAIRED_COLUMN})
+    return table.rename(columns={REPEAT_COLUMN: column})
 
 
-def _screen_groups(setup: Setup, fovs: pd.DataFrame) -> tuple[str, ...]:
+def _screen_groups(setup: Setup, fovs: pd.DataFrame, column: str) -> tuple[str, ...]:
     """The analysis groups of the screen: the Setup's (by default the MorphoBricks columns
-    the FOV table holds), the folder label under its screen name, the repeat group left out."""
+    the FOV table holds), the folder label under its screen name (``column``), the repeat
+    group left out."""
     groups = setup.group_cols
     if groups is None:
         groups = tuple(c for c in MORPHOBRICKS_GROUP_COLUMNS if c in fovs.columns)
-    renamed = (UNPAIRED_COLUMN if c == REPEAT_COLUMN else c for c in groups)
+    renamed = (column if c == REPEAT_COLUMN else c for c in groups)
     return tuple(dict.fromkeys(c for c in renamed if c != REPEAT_GROUP_COLUMN))
 
 
@@ -396,10 +457,38 @@ def pairing_said(
         if paired.unconfirmed is not None:  # nothing compared, the folders still read (77.1)
             settings["folder_repeats"] = folder_repeats_note(paired.unconfirmed)
         return declared
-    settings["folder_repeats"] = folder_repeats_note(paired.refused)
+    if paired.given.design == UNPAIRED_DESIGN:  # recorded as declared (Spec ADR 0017, UD5, UD9)
+        settings["design"] = UNPAIRED_DESIGN
+        settings["design_evidence"] = design_evidence(paired)
+    # Else the repeats are the repeat groups, or no column holds any folder name.
+    if paired.refused.code != NEEDS_PAIRED_DESIGN and REPEAT_COLUMN in paired.fovs.columns:
+        unpaired = paired.given.design == UNPAIRED_DESIGN
+        settings["folder_repeats"] = folder_repeats_note(paired.refused, unpaired)
     settings["repeats_unpaired"] = paired.refused.code
-    reasons.update(refusal_reasons(paired.refused, screened))
+    if paired.given.design == UNPAIRED_DESIGN:  # whatever refused the design's own test
+        reasons.update(declared_reasons(paired.given))
+    else:
+        reasons.update(refusal_reasons(paired.refused, screened))
     return paired.given
+
+
+def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Paired:
+    """``paired_inputs`` for the figures: under a declared unpaired design the control is kept,
+    to be drawn first (the pairs under a figure are then left out, ``figures.paired_only``);
+    the values stay raw, as no repeat holds a control to divide by."""
+    paired = paired_inputs(objects, fovs, setup)
+    if paired.refused is None or paired.refused.code != NEEDS_PAIRED_DESIGN:
+        return paired
+    return paired._replace(setup=replace(paired.given, normalize=None, positive=None))
+
+
+def design_evidence(paired: Paired) -> str:
+    """What the tables show of a declared unpaired design: the Spec's warning code when no
+    biological repeat holds a condition and its control, as the design says, else empty; read
+    only when the repeat groups are valid, never from folder names."""
+    if paired.refused is None or paired.refused.code != NEEDS_PAIRED_DESIGN:
+        return ""
+    return UNPAIRED if _screens_unpaired(paired.given, paired.fovs) else ""
 
 
 def with_folder_labels(results: MutableMapping[str, Any], pairing: Pairing) -> None:
@@ -486,6 +575,7 @@ __all__ = [
     "PAIRED_SECTIONS",
     "Paired",
     "compared_inputs",
+    "figure_inputs",
     "folder_repeats_note",
     "needs_pairing",
     "paired_inputs",

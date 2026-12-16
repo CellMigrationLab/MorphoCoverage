@@ -10,6 +10,7 @@ import pandas as pd
 
 from .._style import Status, span
 from .._unpaired import NOTHING_COMPARED, UNPAIRED, UNPAIRED_WHY
+from .._unpaired_declared import declared_unpaired
 from .._wording import (
     FOLDER_WORDS,
     column_word,
@@ -225,6 +226,8 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         if across
         else _one_repeat_headline(discovery, what, passing, words)
         if held == 1 and unpaired_code(discovery.settings) is None
+        else f"{passing} of {what} candidates in the exploratory {one}-level screen"
+        if declared_unpaired(unpaired_code(discovery.settings))  # its test is said before
         else f"{passing} of {what} candidates in the exploratory {one}-level "
         f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
     )
@@ -295,7 +298,11 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         # No repeat holds a condition and its control: nothing was compared, no difference
         # sought (audit 10, F12): ➖, never "no consistent difference".
         return Status.NOT_ASSESSED, NOTHING_COMPARED
-    if contrast is not None and len(contrast.table):
+    if contrast is not None and declared_unpaired(unpaired_code(contrast.settings)):
+        # One test across repeats is declared, Welch's (Spec ADR 0017, question 2): the
+        # randomization of the screen is no second answer at a glance.
+        limited = True
+    elif contrast is not None and len(contrast.table):
         status, parts, limited, trend = _contrast_parts(contrast, discovery)
     elif contrast is not None:
         status = Status.NOT_ASSESSED

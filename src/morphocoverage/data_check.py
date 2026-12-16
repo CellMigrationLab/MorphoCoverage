@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NamedTuple
 
 import pandas as pd
 
@@ -38,6 +38,7 @@ from ._data_rules import (
     _check_spellings,
     _names,
     _resolve_fov_col,
+    check_unpaired_design,
 )
 from ._feature_rules import _check_features
 from ._repeat_alias import refuse_repeat_alias
@@ -56,10 +57,12 @@ from ._repeat_groups import (
 from ._single_levels import ask_line, assumed_line, missing_levels
 from ._statistics_roles import EXPLORATORY_SCREEN
 from ._style import CAUTION, PROBLEM, Status, check_detail, headline, wrap
+from ._unpaired_declared import PAIRED, UNPAIRED_DESIGN, understood_design, without_repeat_group
 from ._wording import count
 from .metadata import (
     CONDITION_COLUMN,
     CONDITION_ID_COLUMN,
+    REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
     drop_empty_optional_columns,
 )
@@ -182,6 +185,37 @@ def check_tables(
     nothing is paired here, although in the library the contrasts, the discovery and the
     ranking pair repeats without one.
     """
+    asked = _Asked(
+        feature_cols, fov_col, group_cols, observation_unit, control, fovs_from_observations
+    )
+    return _checked(objects, fovs, asked, PAIRED)
+
+
+def check_designed_tables(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, design: str, **arguments: Any
+) -> DataCheck:
+    """``check_tables`` with its ``arguments`` under the declared ``design`` (``Setup.design``,
+    Spec ADR 0017): ``"unpaired"``, the biological repeats are not paired with the control, and
+    the check says so."""
+    return _checked(objects, fovs, _Asked(**arguments), design)
+
+
+class _Asked(NamedTuple):
+    """The keyword arguments of ``check_tables``."""
+
+    feature_cols: Sequence[str]
+    fov_col: str | None = None
+    group_cols: Sequence[str] | None = None
+    observation_unit: str | None = None
+    control: Mapping[str, Any] | None = None
+    fovs_from_observations: bool = False
+
+
+def _checked(
+    objects: pd.DataFrame, fovs: pd.DataFrame | None, asked: _Asked, design: str
+) -> DataCheck:
+    """Every check of ``check_tables``, the repeats read as the ``design`` says."""
+    feature_cols, fov_col, group_cols, observation_unit, control, rebuilt = asked
     c = Collector()
     if _not_tables(c, objects, fovs):
         return _found(c)
@@ -204,7 +238,7 @@ def check_tables(
     _understand_empty_columns(c, objects, fovs, explicit)
     objects, fovs = drop_empty_optional_columns(objects, fovs, explicit)
     _check_spellings(c, objects, fovs, explicit)
-    _understand_sizes(c, objects, fovs, arguments, fovs_from_observations)
+    _understand_sizes(c, objects, fovs, arguments, rebuilt)
     # A missing condition or repeat column: asked, and what the report then assumes (82).
     missing = missing_levels(objects, fovs)
     for level in missing:
@@ -232,8 +266,15 @@ def check_tables(
     if control is not None and not c.has_errors():
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
-        _check_pairing(c, given, control, (fov_col, arguments.group_cols))
+        _check_pairing(c, given, control, (fov_col, arguments.group_cols), design)
+    _understand_uncompared(c, control, design)
     return _found(c)
+
+
+def _understand_uncompared(c: Collector, control: Mapping[str, Any] | None, design: str) -> None:
+    """Say of a declared unpaired design without a control that it compares nothing."""
+    if control is None and design == UNPAIRED_DESIGN:
+        c.understood.append(understood_design(False, compares=False))
 
 
 def _named_by_id(
@@ -277,6 +318,7 @@ def _check_pairing(
     given: tuple[pd.DataFrame, pd.DataFrame | None],
     control: Mapping[str, Any],
     columns: tuple[Any, Any],
+    design: str = PAIRED,
 ) -> None:
     """Record why the repeats cannot be paired, as the report pairs them
     (``_repeat_groups.paired_or_named``, #617): a control is read in the control of each
@@ -299,7 +341,8 @@ def _check_pairing(
         c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
         return
     refused = paired[4]
-    unpaired = refused is None and pairs_nothing(paired[1], control)
+    declared = design == UNPAIRED_DESIGN
+    unpaired = declared or (refused is None and pairs_nothing(paired[1], control))
     if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)
             refuse_screen_column(objects, fovs)
@@ -307,6 +350,11 @@ def _check_pairing(
             said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
             c.error(said, where, f"{_sentence(held)}.")
             return
+    if declared:
+        if refused is None and REPEAT_COLUMN not in paired[1].columns:
+            refused = without_repeat_group()
+        check_unpaired_design(c, paired[1], control, refused)
+        return
     if refused is not None:  # the run screens the conditions without the paired test (68)
         said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
@@ -389,4 +437,4 @@ def validate_input_tables(
         raise type(exc)(f"{exc}\n\n{report}") from exc
 
 
-__all__ = ["DataCheck", "Problem", "check_tables", "validate_input_tables"]
+__all__ = ["DataCheck", "Problem", "check_designed_tables", "check_tables", "validate_input_tables"]
