@@ -1,0 +1,85 @@
+# Parameter-search scores
+
+A parameter search tries several settings of a segmentation or feature extraction on the same
+fields and keeps the best. "Best" needs one number per trial: how well the trial's features
+separate the conditions. `morphocoverage.sampling_unit.score_parameter_trial` gives it.
+
+```python
+from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
+
+found = score_parameter_trial(
+    objects, fovs, features=columns, method="neighbour", control="ctrl",
+    weights=None, options=TrialScoreOptions(aggregate="worst"),
+)
+found.score, found.status, found.reason, found.limitation, found.batch_flag
+found.pairs     # one row per pair of conditions: shared repeats, score, status, batch
+found.repeats   # per pair and biological repeat (neighbour and energy)
+```
+
+The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are ported here
+unchanged, except that the neighbour score weighs fields equally.
+
+## The three scores
+
+Every score is read **within a biological repeat**, so a batch between repeats never passes for
+a separation; a pair's score is the median over the repeats it shares, and the trial's the worst
+pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
+
+| `method` | What it reads | Weights |
+|---|---|---|
+| `neighbour` (A, default) | The features robustly standardised over the compared observations; per repeat, the share of each observation's `k` nearest neighbours (none from its own field or well) with its condition, against chance, as `separation` reads it. Shares and chances are averaged per field, then over fields; the lift `(share - chance) / (1 - chance)` is 0 at chance and 1 when perfect. | applied after standardisation |
+| `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
+| `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
+
+## Which score when (to be benchmarked)
+
+The three have not been benchmarked against each other yet, so `neighbour` is the default only
+for now. What is known from their construction:
+
+- `neighbour` reads any difference in the distribution, not only a shift of the centre, and is
+  bounded (0 at chance, 1 when perfect), so trials compare on one scale; it saturates at 1 when
+  the conditions are far apart.
+- `energy` reads the field means: it sees a shift of whole fields, not a change within them,
+  and is unbounded, so it keeps ranking trials that `neighbour` scores alike at 1.
+- `whole_table` rewards a shift that repeats the same way in every repeat, the question the
+  report asks; it says nothing with one repeat, and ignores feature weights.
+
+The benchmark (planned) will say which one to use when.
+
+## Pairs
+
+- With `control`: each condition against it.
+- Without a control, or when a condition shares no biological repeat with the control (an
+  unpaired design): every pair of conditions that share at least one repeat (`design` is
+  `all_pairs`). Pairs sharing none are listed with status `not_paired` and not scored.
+- `pairs=[(condition, reference), ...]` names them; a named pair sharing no repeat is not
+  assessed.
+
+Repeats are paired by `repeat_group`, as every paired analysis pairs them.
+
+## Statuses, never a silent 0
+
+`score` is NaN unless `status` is `scored`; `reason` says why.
+
+- `scored`: every paired pair was scored. With one shared repeat the value is kept and
+  `limitation` says it reads the separation within that repeat only, not its reproducibility:
+  cells are not pseudo-replicates, the repeat is the replicate.
+- `not_assessed`: no pair shares a biological repeat, no feature varies, or a pair could not be
+  scored (too few fields or neighbours, or `whole_table` with one repeat).
+- `not_comparable`: a feature column is absent, or a compared field holds no observation with
+  every feature. The trials of a search must score the same fields, so a trial that loses a
+  field is not ranked among the others. Observations missing a value in a field that keeps
+  others are left out and counted (`settings["left_out"]`).
+
+## Batch
+
+When the FOV table has a batch column (`TrialScoreOptions.batch_col`, `batch` by default), a pair
+whose two conditions hold no batch in common within a shared repeat is named in `pairs["batch"]`
+and `batch_flag` is true. The score is not changed: the batch is reported, not penalised.
+
+## Settings
+
+`TrialScoreOptions`: `aggregate`, `k` and `max_points` (as `separation`), `random_state`, the
+validator's `fov_col`, `group_cols` and `observation_unit`, and `batch_col`. The rows are put in
+a canonical order (field, then values) before any draw, so the row order of the tables never
+changes a score.

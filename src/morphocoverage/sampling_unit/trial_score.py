@@ -1,0 +1,379 @@
+"""How well one trial of a parameter search separates the conditions: one number to compare
+the trials by (owner, 2026-12-19; ported from fiberfeatures' optimizer study, draft PR #363).
+
+A parameter search (a segmentation or feature-extraction setting tried on the same fields)
+needs a score per trial. ``score_parameter_trial`` reads one trial's observation table and
+gives one of three scores (``_trial_methods``), all within a biological repeat, so a batch
+between repeats never reads as a separation:
+
+- ``neighbour`` (A, the default until the three are benchmarked): the field-weighted lift of
+  the share of nearest neighbours that share an observation's condition over chance;
+- ``energy`` (B): the energy distance between the two conditions' field means;
+- ``whole_table`` (C): the whole-table test's mean projection of the repeats' shifts.
+
+**Pairs.** Each condition against ``control``; without one, or when a condition shares no
+biological repeat with it (an unpaired design), every pair of conditions that share at least
+one repeat (``design``: ``all_pairs``); pairs sharing none are listed as ``not_paired`` and
+not scored. ``pairs`` names the pairs explicitly. A pair's score is the median over its
+shared repeats; the trial's is the worst pair's (``aggregate="worst"``) or their mean.
+
+**Repeats.** Cells are not pseudo-replicates: the repeat is the replicate and the field is
+the sampling unit (fields weigh equally in A and B). One shared repeat is scored, with the
+limitation stated (``SINGLE_REPEAT``); C needs two and is then not assessed.
+
+**Statuses**, never a silent 0: ``scored``; ``not_comparable`` when a feature column is
+absent or a compared field holds no observation with every feature, since trials must score
+the same fields; ``not_assessed`` when no feature varies, no pair shares a repeat, or a pair
+cannot be scored (its reason). ``score`` is NaN unless scored.
+
+**Batch.** With a batch column in the FOV table (``TrialScoreOptions.batch_col``), a pair
+whose two conditions hold no batch in common within a shared repeat is flagged
+(``batch_flag``): reported, not penalised (owner, 2026-12-19).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from itertools import combinations
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .._frozen import owned
+from .._repeat_groups import paired_tables
+from .._wording import listing
+from ..data_check import validate_input_tables
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from ..schema import canonical_fields, fov_positions
+from ..separation import MAX_POINTS, K
+from ._trial_methods import Trial, energy_values, neighbour_values, varies, whole_table_values
+
+METHODS = ("neighbour", "energy", "whole_table")
+AGGREGATES = ("worst", "mean")
+SCORED, NOT_ASSESSED, NOT_COMPARABLE, NOT_PAIRED = (
+    "scored",
+    "not_assessed",
+    "not_comparable",
+    "not_paired",
+)
+SINGLE_REPEAT = "single biological repeat: within-repeat separation only, not its reproducibility"
+_PAIR_COLUMNS = [
+    "condition",
+    "reference",
+    "shared",
+    "repeats",
+    "score",
+    "status",
+    "reason",
+    "batch",
+]
+
+
+@dataclass(frozen=True)
+class TrialScoreOptions:
+    """``aggregate`` over pairs (``worst`` or ``mean``); A's ``k`` and ``max_points``; the
+    seed; the validator's ``fov_col``, ``group_cols`` and ``observation_unit``; the FOV-table
+    column naming each field's batch (``batch_col``)."""
+
+    aggregate: str = "worst"
+    k: int = K
+    max_points: int = MAX_POINTS
+    random_state: int = 0
+    fov_col: str | None = None
+    group_cols: Sequence[str] | None = None
+    observation_unit: str | None = None
+    batch_col: str = "batch"
+
+
+@owned("pairs", "repeats", "settings")
+@dataclass(frozen=True)
+class TrialScore:
+    """``score`` (NaN unless ``status`` is ``scored``), why not (``reason``), what a scored
+    value cannot say (``limitation``), whether a pair is confounded with a batch
+    (``batch_flag``); ``pairs``: one row per pair (shared repeats, score, status, reason,
+    batch); ``repeats``: per pair and repeat, A's or B's value; ``settings``."""
+
+    score: float
+    status: str
+    reason: str
+    limitation: str
+    batch_flag: bool
+    pairs: pd.DataFrame
+    repeats: pd.DataFrame
+    settings: dict[str, Any]
+
+
+def _shared(frame: pd.DataFrame, a: Any, b: Any) -> tuple[Any, ...]:
+    """The repeats holding both ``a`` and ``b``, in order of appearance."""
+    held = frame.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].unique()
+    other = set(held.get(b, ()))
+    return tuple(r for r in held.get(a, ()) if r in other)
+
+
+def _plan(
+    frame: pd.DataFrame, control: Any, pairs: Sequence[tuple[Any, Any]] | None
+) -> tuple[pd.DataFrame, str]:
+    """The pairs (condition, reference, shared repeats) and the design."""
+    conditions = list(pd.unique(frame[CONDITION_COLUMN]))
+    named = [c for p in (pairs or ()) for c in p] + ([] if control is None else [control])
+    unknown = [c for c in named if c not in conditions]
+    if unknown:
+        raise ValueError(f"conditions not in the trial: {listing(unknown)}")
+    if pairs is not None:
+        wanted, design = [tuple(p) for p in pairs], "pairs"
+    else:
+        wanted = [(c, control) for c in conditions if c != control]
+        design = "control"
+        if control is None or any(not _shared(frame, a, b) for a, b in wanted):
+            wanted, design = list(combinations(conditions, 2)), "all_pairs"
+    rows = [{"condition": a, "reference": b, "shared": _shared(frame, a, b)} for a, b in wanted]
+    return pd.DataFrame(rows, columns=["condition", "reference", "shared"]), design
+
+
+def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str) -> list[str]:
+    """Per pair, the shared repeats where its two conditions hold no batch in common."""
+    if batch_col not in data.fovs:
+        # fallback: no batch column, nothing to flag (stated in settings["batch_col"]).
+        return [""] * len(plan)
+    frame = data.objects.assign(_batch=data.fovs[batch_col].to_numpy()[positions])
+    held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set)
+    found = []
+    for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
+        apart = [r for r in shared if not held.get((a, r), set()) & held.get((b, r), set())]
+        found.append(listing(apart) if apart else "")
+    return found
+
+
+def _trial(
+    data: Any, matrix: np.ndarray, rows: np.ndarray, weights: np.ndarray, options: Any
+) -> Trial:
+    """The observations ``rows`` in a canonical order (field key, then values), so the row
+    order of the tables never changes a score."""
+    positions = fov_positions(data, data.fovs)[rows]
+    rank = np.empty(len(data.fovs), dtype=int)
+    rank[canonical_fields(data)] = np.arange(len(data.fovs))
+    values = matrix[rows]
+    order = np.lexsort((*values.T[::-1], rank[positions]))
+    kept = [
+        c for c in (CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN) if c in data.objects
+    ]
+    meta = data.objects[kept].iloc[rows[order]].reset_index(drop=True)
+    settings = (options.k, options.max_points, options.random_state)
+    return Trial(values[order], rank[positions][order], meta, weights, settings)
+
+
+def _pair_rows(plan: pd.DataFrame, values: list[dict[str, Any]], design: str) -> pd.DataFrame:
+    """Each pair's score: the median of its repeats' values, with its status and reason."""
+    by_pair = pd.DataFrame(values, columns=["condition", "reference", "repeat", "value"])
+    rows = []
+    for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
+        found = by_pair[(by_pair["condition"] == a) & (by_pair["reference"] == b)]["value"]
+        finite = found[np.isfinite(found.astype(float))]
+        score, status, reason = np.nan, SCORED, ""
+        if not shared:
+            status = NOT_PAIRED if design == "all_pairs" else NOT_ASSESSED
+            reason = "the two conditions share no biological repeat"
+        elif not len(finite):
+            status, reason = (
+                NOT_ASSESSED,
+                "no repeat could be scored (too few fields or neighbours)",
+            )
+        else:
+            score = float(finite.median())
+        rows.append(
+            {
+                "condition": a,
+                "reference": b,
+                "shared": shared,
+                "repeats": len(finite),
+                "score": score,
+                "status": status,
+                "reason": reason,
+            }
+        )
+    return pd.DataFrame(rows, columns=_PAIR_COLUMNS[:-1])
+
+
+def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]:
+    """The trial's score, status, reason and limitation from its pairs."""
+    paired = pairs[pairs["status"] != NOT_PAIRED]
+    if not len(paired):
+        return np.nan, NOT_ASSESSED, "no pair of conditions shares a biological repeat", ""
+    failed = paired[paired["status"] != SCORED]
+    if len(failed):
+        names = [
+            f"{a} vs {b}" for a, b in failed[["condition", "reference"]].itertuples(index=False)
+        ]
+        return (
+            np.nan,
+            NOT_ASSESSED,
+            f"not assessed: {listing(names)} ({failed['reason'].iloc[0]})",
+            "",
+        )
+    scores = paired["score"].astype(float)
+    score = float(scores.min() if aggregate == "worst" else scores.mean())
+    single = (paired["repeats"] == 1).any()
+    return score, SCORED, "", SINGLE_REPEAT if single else ""
+
+
+def _unscored(status: str, reason: str, settings: dict[str, Any]) -> TrialScore:
+    empty = pd.DataFrame(columns=_PAIR_COLUMNS)
+    repeats = pd.DataFrame(columns=["condition", "reference", "repeat", "value"])
+    return TrialScore(np.nan, status, reason, "", False, empty, repeats, settings)
+
+
+def _check(method: str, options: TrialScoreOptions, features: list[str]) -> None:
+    if method not in METHODS:
+        raise ValueError(f"method must be one of {listing(METHODS)}, not {method!r}")
+    if options.aggregate not in AGGREGATES:
+        raise ValueError(f"aggregate must be one of {listing(AGGREGATES)}")
+    if not features:
+        raise ValueError("features must name at least one column")
+
+
+def _incomplete(data: Any, complete: np.ndarray, compared: np.ndarray) -> list[Any]:
+    """The compared fields with no observation holding every feature."""
+    positions = fov_positions(data, data.fovs)
+    seen = pd.Series(complete[compared]).groupby(positions[compared]).any()
+    return [data.fovs[data.fov_col].iloc[p] for p in seen.index[~seen.to_numpy()]]
+
+
+def score_parameter_trial(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    *,
+    features: Sequence[str],
+    method: str = "neighbour",
+    control: Any = None,
+    pairs: Sequence[tuple[Any, Any]] | None = None,
+    weights: Mapping[str, float] | None = None,
+    options: TrialScoreOptions | None = None,
+) -> TrialScore:
+    """One parameter-search trial's score (see the module): ``features`` read, ``method``
+    (``neighbour``, ``energy`` or ``whole_table``), pairs from ``control`` or ``pairs``,
+    fixed feature ``weights`` (A and B, after standardisation; default 1)."""
+    options = options or TrialScoreOptions()
+    features = list(dict.fromkeys(features))
+    _check(method, options, features)
+    settings: dict[str, Any] = {
+        "method": method,
+        "aggregate": options.aggregate,
+        "features": len(features),
+        "k": options.k,
+        "max_points": options.max_points,
+        "random_state": options.random_state,
+        "weights": "not applied (whole-table scaling)"
+        if method == "whole_table"
+        else bool(weights),
+        "batch_col": options.batch_col,
+    }
+    absent = [f for f in features if f not in objects.columns]
+    if absent:
+        return _unscored(NOT_COMPARABLE, f"feature columns absent: {listing(absent)}", settings)
+    names = [c for p in (pairs or ()) for c in p] + ([] if control is None else [control])
+    field = (options.fov_col, options.group_cols)
+    objects, fovs, *_ = paired_tables(objects, fovs, names=names, field=field)
+    common = {
+        "fov_col": options.fov_col,
+        "group_cols": options.group_cols,
+        "observation_unit": options.observation_unit,
+    }
+    data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
+    if CONDITION_COLUMN not in data.objects or REPEAT_COLUMN not in data.objects:
+        raise ValueError("the trial score needs the condition and biological_repeat columns")
+    return _scored(
+        data,
+        (objects, fovs),
+        (features, weights, method),
+        (control, pairs),
+        options,
+        common,
+        settings,
+    )
+
+
+def _scored(
+    data: Any,
+    tables: tuple[pd.DataFrame, pd.DataFrame],
+    read: tuple[list[str], Mapping[str, float] | None, str],
+    design_in: tuple[Any, Sequence[tuple[Any, Any]] | None],
+    options: TrialScoreOptions,
+    common: dict[str, Any],
+    settings: dict[str, Any],
+) -> TrialScore:
+    """The validated trial scored (``score_parameter_trial``)."""
+    features, weights, method = read
+    plan, design = _plan(data.objects, *design_in)
+    settings = {**settings, "design": design, "observation_unit": data.observation_unit}
+    to_score = plan[plan["shared"].map(len) > 0]
+    compared = (
+        data.objects[CONDITION_COLUMN]
+        .isin(set(to_score[["condition", "reference"]].stack()))
+        .to_numpy()
+    )
+    matrix = data.feature_matrix()
+    complete = ~np.isnan(matrix).any(axis=1)
+    missing = _incomplete(data, complete, compared)
+    if missing:
+        reason = f"{len(missing)} compared fields hold no complete observation: {listing(missing)}"
+        return _unscored(NOT_COMPARABLE, reason, settings)
+    rows = np.flatnonzero(compared & complete)
+    w = np.array(
+        [1.0 if weights is None else float(weights.get(f, 1.0)) for f in data.feature_cols]
+    )
+    trial = _trial(data, matrix, rows, w, options)
+    settings["left_out"] = int((compared & ~complete).sum())
+    if len(to_score) and not varies(trial.values):
+        return _unscored(NOT_ASSESSED, "no feature varies over the compared observations", settings)
+    values: list[dict[str, Any]] = []
+    if method == "neighbour" and len(to_score):
+        values = neighbour_values(trial, to_score)
+    elif method == "energy" and len(to_score):
+        values = energy_values(trial, to_score)
+    pairs = _pair_rows(plan, values, design)
+    if method == "whole_table":
+        pairs = _whole_table_pairs(
+            pairs,
+            whole_table_values(
+                tables, features, to_score, {**common, "random_state": options.random_state}
+            ),
+        )
+    pairs["batch"] = _batch(data, fov_positions(data, data.fovs), plan, options.batch_col)
+    score, status, reason, limitation = _verdict(pairs, options.aggregate)
+    repeats = pd.DataFrame(values, columns=["condition", "reference", "repeat", "value"])
+    flagged = bool((pairs["batch"] != "").any())
+    return TrialScore(score, status, reason, limitation, flagged, pairs, repeats, settings)
+
+
+def _whole_table_pairs(
+    pairs: pd.DataFrame, found: dict[tuple[Any, Any], tuple[float, str]]
+) -> pd.DataFrame:
+    """The pairs scored by C: its mean projection, or not assessed with the test's status."""
+    pairs = pairs.copy()
+    for i, row in pairs.iterrows():
+        if not row["shared"]:
+            continue
+        value, status = found.get((row["condition"], row["reference"]), (np.nan, "not run"))
+        pairs.loc[i, "repeats"] = len(row["shared"])
+        if np.isfinite(value):
+            pairs.loc[i, ["score", "status", "reason"]] = [value, SCORED, ""]
+        else:
+            reason = f"whole-table score needs two shared repeats ({status})"
+            pairs.loc[i, ["score", "status", "reason"]] = [np.nan, NOT_ASSESSED, reason]
+    return pairs
+
+
+__all__ = [
+    "AGGREGATES",
+    "METHODS",
+    "NOT_ASSESSED",
+    "NOT_COMPARABLE",
+    "NOT_PAIRED",
+    "SCORED",
+    "SINGLE_REPEAT",
+    "TrialScore",
+    "TrialScoreOptions",
+    "score_parameter_trial",
+]

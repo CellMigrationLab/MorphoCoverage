@@ -24,6 +24,23 @@
 
 ### Added
 
+- **Parameter-search scores: one number per trial of a parameter search.**
+  `morphocoverage.sampling_unit.score_parameter_trial(objects, fovs, features=..., method=...,
+  control=..., pairs=..., weights=..., options=TrialScoreOptions(...))` scores how well one
+  trial (a segmentation or feature-extraction setting run on the same fields) separates the
+  conditions within the biological repeats, so an optimiser can compare trials. Three scores,
+  ported from fiberfeatures' optimizer study (draft PR #363): `neighbour` (A, the default for
+  now: the field-weighted nearest-neighbour lift over chance), `energy` (B: the energy distance
+  between field means) and `whole_table` (C: the whole-table test's mean projection); which
+  one to use is still to be benchmarked. Without a control, or when the design is unpaired, every
+  pair of conditions sharing a biological repeat is scored and the others are listed as
+  `not_paired`. One shared repeat is scored with its limitation stated; none, a missing feature,
+  a field without a complete observation or no varying feature give a stated status
+  (`not_assessed`, `not_comparable`), never a 0. A batch column is reported (`batch_flag`), not
+  penalised. Not in the top-level `__all__`.
+  `src/morphocoverage/sampling_unit/trial_score.py`, `_trial_methods.py`;
+  `docs/advanced/optimise/parameter_search_scores.md`; tests `tests/test_trial_score.py`.
+
 - **The unpaired design: a test for conditions imaged in different biological repeats
   (MorphoBricks-Spec ADR 0017).** In a tissue microarray each condition comes from different
   patients, so no biological repeat holds both a condition and its control and the paired t-test
