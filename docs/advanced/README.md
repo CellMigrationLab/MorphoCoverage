@@ -84,7 +84,9 @@ guide is the first run:
    - [Optimise](optimise/optimise.md): the workflow, its questions, the held-back outcomes
      and `effect_preservation`;
    - [Sampling objectives](optimise/sampling_objectives.md);
-   - [Benchmarking](optimise/benchmarking.md): rules scored at matched risk.
+   - [Benchmarking](optimise/benchmarking.md): rules scored at matched risk;
+   - [Parameter-search scores](optimise/parameter_search_scores.md): one score per trial of a
+     segmentation or feature-extraction parameter search, `score_parameter_trial`.
 5. LIVE, in `live/`:
    - [The live session](live/live_session.md): `live_session`, `LiveFolder`, `LiveTables`;
    - [Stopping rules](live/stopping_rules.md): reading a stop, and its calibration;

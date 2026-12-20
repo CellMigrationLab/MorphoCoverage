@@ -103,6 +103,10 @@
  ],
  "constants": {
   "names": {
+   "AGGREGATES": [
+    "sampling_unit.trial_score = ('worst', 'mean')",
+    "strategies.fov_bootstrap = ('max', 'rms')"
+   ],
    "ALPHA": [
     "data.simulations.test_choice = 0.05",
     "data.simulations.unpaired_welch = 0.05",
@@ -270,11 +274,13 @@
     "data.simulations.decisions.p3_embedding = (*(Method(n, _with_invariance(f), role=r, question='mean', simplicity=s) for n, ",
     "data.simulations.decisions.p4_sequential = tuple((Method(name, _process(function), role=role, simplicity=simplicity, primar",
     "data.simulations.decisions.p5_multiple_testing = (Method('bh_all', bh_all, role='ours', simplicity=1, primary='fdp'), Method('bh_",
-    "normalize = (CONTROL_MEAN,)"
+    "normalize = (CONTROL_MEAN,)",
+    "sampling_unit.trial_score = ('neighbour', 'energy', 'whole_table')"
    ],
    "MIN_FIELDS": [
     "order_check = 4",
     "retrospective._value_checks = 3",
+    "sampling_unit._trial_methods = 2",
     "sampling_unit.contrast_sampling = 5",
     "workflows._fingerprint_space = 4"
    ],
@@ -418,6 +424,10 @@
    "SHORT_ROWS": [
     "retrospective.report_resolved = 8",
     "sampling_unit.unpaired_text = 10"
+   ],
+   "SINGLE_REPEAT": [
+    "retrospective.effort_text = 'single repeat'",
+    "sampling_unit.trial_score = 'single biological repeat: within-repeat separation only, not its reproducibilit"
    ],
    "SIZES": [
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",

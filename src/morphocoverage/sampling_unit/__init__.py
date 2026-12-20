@@ -33,6 +33,10 @@ report, before its questions (``docs/advanced/report/questions.md``):
   parameter search with it (its coverage screen) and reads it with
   ``smallest_p`` (the gate's floor), ``paired_test_note`` (why no paired test
   ran) and ``EFFECT_CAP``, ``GATE_ALPHA`` and ``N_PERMUTATIONS``.
+- ``score_parameter_trial``: one number per trial of a parameter search, how
+  well the trial separates the conditions within the biological repeats
+  (neighbour, energy-distance or whole-table score; ``TrialScoreOptions``,
+  ``TrialScore``; ``docs/advanced/optimise/parameter_search_scores.md``).
 
 All are retrospective (they use every acquired FOV) and group-local: each
 analysis group is assessed on its own data, except that ``object_rule_check``
@@ -60,6 +64,7 @@ from .object_rules import (
 )
 from .populations import Populations, find_populations
 from .ranking import EFFECT_CAP, GATE_ALPHA, FeatureRanking, feature_ranking
+from .trial_score import TrialScore, TrialScoreOptions, score_parameter_trial
 from .variability import FOVVariability, fov_variability
 
 __all__ = [
@@ -77,6 +82,8 @@ __all__ = [
     "FeatureRanking",
     "ObjectRuleCheck",
     "Populations",
+    "TrialScore",
+    "TrialScoreOptions",
     "UnpairedContrast",
     "UnusualObjects",
     "condition_contrast",
@@ -88,6 +95,7 @@ __all__ = [
     "fov_variability",
     "object_rule_check",
     "paired_test_note",
+    "score_parameter_trial",
     "smallest_p",
     "unpaired_contrast",
     "unusual_objects",

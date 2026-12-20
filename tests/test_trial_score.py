@@ -1,0 +1,233 @@
+"""The parameter-search trial scores (``sampling_unit.trial_score``) on small synthetic
+tables with known answers."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from morphocoverage.sampling_unit import trial_score as ts
+from morphocoverage.sampling_unit.trial_score import (
+    SINGLE_REPEAT,
+    TrialScoreOptions,
+    score_parameter_trial,
+)
+
+FEATURES = ["f1", "f2", "f3"]
+METHODS = ["neighbour", "energy", "whole_table"]
+
+
+def _tables(shifts, repeats=("r1", "r2", "r3"), fields=4, cells=12, seed=0, batch=None):
+    """Conditions shifted by ``shifts[condition]`` in every feature; ``repeats`` per
+    condition (a dict) or shared; ``batch(condition, repeat)`` names a field's batch."""
+    rng = np.random.default_rng(seed)
+    objects, fovs = [], []
+    for condition, shift in shifts.items():
+        held = repeats[condition] if isinstance(repeats, dict) else repeats
+        for repeat in held:
+            offset = rng.normal(0, 0.3)  # a repeat's batch shift, shared by its conditions
+            for f in range(fields):
+                fov = f"{condition}-{repeat}-{f}"
+                row = {
+                    "fov_id": fov,
+                    "condition": condition,
+                    "biological_repeat": repeat,
+                    "repeat_group": repeat,
+                }
+                if batch is not None:
+                    row["batch"] = batch(condition, repeat)
+                fovs.append(row)
+                values = rng.normal(shift + offset, 1.0, size=(cells, len(FEATURES)))
+                frame = pd.DataFrame(values, columns=FEATURES)
+                frame.insert(0, "fov_id", fov)
+                objects.append(frame)
+    return pd.concat(objects, ignore_index=True), pd.DataFrame(fovs)
+
+
+def _score(objects, fovs, **kwargs):
+    kwargs.setdefault("features", FEATURES)
+    return score_parameter_trial(objects, fovs, **kwargs)
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_separated_conditions_score_higher_than_overlapping(method):
+    apart = _score(*_tables({"ctrl": 0.0, "drug": 2.0}), method=method, control="ctrl")
+    close = _score(*_tables({"ctrl": 0.0, "drug": 0.0}), method=method, control="ctrl")
+    assert apart.status == close.status == ts.SCORED
+    assert apart.score > close.score
+    assert apart.limitation == ""
+
+
+def test_neighbour_known_values():
+    # Far apart: every neighbour shares the condition (lift 1); identical: about chance (0).
+    apart = _score(*_tables({"ctrl": 0.0, "drug": 50.0}), control="ctrl")
+    same = _score(*_tables({"ctrl": 0.0, "drug": 0.0}), control="ctrl")
+    assert apart.score == pytest.approx(1.0)
+    assert abs(same.score) < 0.2
+    assert len(apart.repeats) == 3 and apart.settings["design"] == "control"
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_row_order_does_not_change_the_score(method):
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
+    first = _score(objects, fovs, method=method, control="ctrl")
+    shuffled = objects.sample(frac=1.0, random_state=3).reset_index(drop=True)
+    second = _score(shuffled, fovs.iloc[::-1].reset_index(drop=True), method=method, control="ctrl")
+    assert second.score == pytest.approx(first.score, rel=1e-9)
+
+
+def test_small_max_points_is_order_invariant():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
+    options = TrialScoreOptions(max_points=40)
+    first = _score(objects, fovs, control="ctrl", options=options)
+    shuffled = objects.sample(frac=1.0, random_state=5).reset_index(drop=True)
+    assert _score(shuffled, fovs, control="ctrl", options=options).score == first.score
+
+
+def test_all_pairs_without_control_lists_unpaired_pairs():
+    repeats = {"a": ("r1", "r2"), "b": ("r1", "r2"), "c": ("r3", "r4")}
+    found = _score(*_tables({"a": 0.0, "b": 3.0, "c": 6.0}, repeats=repeats))
+    assert found.settings["design"] == "all_pairs"
+    status = found.pairs.set_index(["condition", "reference"])["status"]
+    assert status[("a", "b")] == ts.SCORED
+    assert status[("a", "c")] == status[("b", "c")] == ts.NOT_PAIRED
+    assert found.status == ts.SCORED
+    assert found.score == found.pairs.loc[found.pairs["status"] == ts.SCORED, "score"].min()
+    assert found.limitation == "not scored, no shared biological repeat: a vs c and b vs c"
+
+
+def test_unpaired_control_falls_back_to_all_pairs():
+    repeats = {"ctrl": ("r1", "r2"), "a": ("r3", "r4"), "b": ("r3", "r4")}
+    found = _score(*_tables({"ctrl": 0.0, "a": 0.0, "b": 4.0}, repeats=repeats), control="ctrl")
+    assert found.settings["design"] == "all_pairs"
+    scored = found.pairs[found.pairs["status"] == ts.SCORED]
+    assert [tuple(p) for p in scored[["condition", "reference"]].to_numpy()] == [("a", "b")]
+
+
+def test_aggregate_worst_and_mean():
+    tables = _tables({"ctrl": 0.0, "near": 0.5, "far": 4.0})
+    worst = _score(*tables, control="ctrl")
+    mean = _score(*tables, control="ctrl", options=TrialScoreOptions(aggregate="mean"))
+    assert worst.score == worst.pairs["score"].min()
+    assert mean.score == pytest.approx(mean.pairs["score"].mean())
+    assert worst.score < mean.score
+
+
+@pytest.mark.parametrize("method", ["neighbour", "energy"])
+def test_single_repeat_is_scored_with_the_limitation(method):
+    found = _score(
+        *_tables({"ctrl": 0.0, "drug": 2.0}, repeats=("r1",)), method=method, control="ctrl"
+    )
+    assert found.status == ts.SCORED and np.isfinite(found.score)
+    assert found.limitation == SINGLE_REPEAT
+    assert found.pairs["repeats"].tolist() == [1]
+
+
+def test_whole_table_single_repeat_is_not_assessed():
+    found = _score(
+        *_tables({"ctrl": 0.0, "drug": 2.0}, repeats=("r1",)), method="whole_table", control="ctrl"
+    )
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert "two shared repeats" in found.reason
+
+
+def test_no_shared_repeat_is_not_assessed():
+    repeats = {"ctrl": ("r1", "r2"), "drug": ("r3", "r4")}
+    found = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, repeats=repeats), control="ctrl")
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert "shares a biological repeat" in found.reason
+    explicit = _score(
+        *_tables({"ctrl": 0.0, "drug": 2.0}, repeats=repeats), pairs=[("drug", "ctrl")]
+    )
+    assert explicit.status == ts.NOT_ASSESSED
+    assert explicit.pairs["status"].tolist() == [ts.NOT_ASSESSED]
+
+
+def test_batch_flag_reports_without_penalising():
+    def split(condition, repeat):
+        return f"{condition}-day" if repeat == "r1" else "day"
+
+    plain = _score(*_tables({"ctrl": 0.0, "drug": 2.0}), control="ctrl")
+    same = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, batch=lambda c, r: r), control="ctrl")
+    apart = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, batch=split), control="ctrl")
+    assert not plain.batch_flag and not same.batch_flag
+    assert plain.pairs["batch"].tolist() == [ts.BATCH_NOT_CHECKED]
+    assert same.pairs["batch"].tolist() == [ts.BATCH_NONE]
+    assert apart.batch_flag and apart.pairs["batch"].tolist() == ["split in r1"]
+    assert apart.score == plain.score == same.score
+
+
+def test_degenerate_inputs_have_a_stated_status():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0})
+    absent = _score(objects, fovs, features=[*FEATURES, "missing"], control="ctrl")
+    assert absent.status == ts.NOT_COMPARABLE and "missing" in absent.reason
+    holed = objects.copy()
+    holed.loc[holed["fov_id"] == "drug-r2-1", "f2"] = np.nan
+    lost = _score(holed, fovs, control="ctrl")
+    assert lost.status == ts.NOT_COMPARABLE and "drug-r2-1" in lost.reason
+    flat = objects.assign(f1=1.0, f2=2.0, f3=3.0)
+    constant = _score(flat, fovs, control="ctrl")
+    assert constant.status == ts.NOT_ASSESSED and np.isnan(constant.score)
+
+
+def test_weights_change_a_and_not_c():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
+    objects["f1"] += np.where(objects["fov_id"].str.startswith("drug"), 3.0, 0.0)
+    weights = {"f1": 0.0, "f2": 1.0, "f3": 1.0}
+    for method, changes in (("neighbour", True), ("whole_table", False)):
+        plain = _score(objects, fovs, method=method, control="ctrl")
+        weighted = _score(objects, fovs, method=method, control="ctrl", weights=weights)
+        assert (weighted.score != plain.score) is changes
+
+
+def test_bad_arguments_raise():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0})
+    with pytest.raises(ValueError, match="method"):
+        _score(objects, fovs, method="dino")
+    with pytest.raises(ValueError, match="aggregate"):
+        _score(objects, fovs, options=TrialScoreOptions(aggregate="median"))
+    with pytest.raises(ValueError, match="not in the trial"):
+        _score(objects, fovs, control="placebo")
+
+
+def test_neighbour_weighs_fields_equally():
+    # Unequal cells per field: the score is the mean over fields of each field's mean share
+    # and chance, not the mean over cells (cells are not pseudo-replicates).
+    from morphocoverage.embedding import robust_scale
+    from morphocoverage.separation import _scores, lift
+
+    rng = np.random.default_rng(1)
+    sizes = {"ctrl": [3, 40, 5, 30], "drug": [25, 4, 50, 6]}
+    objects, fovs = [], []
+    for condition, counts in sizes.items():
+        for f, n in enumerate(counts):
+            fov = f"{condition}-{f}"
+            fovs.append(
+                {
+                    "fov_id": fov,
+                    "condition": condition,
+                    "biological_repeat": "r1",
+                    "repeat_group": "r1",
+                }
+            )
+            mean = (0.8 if condition == "drug" else 0.0) + 0.6 * f
+            frame = pd.DataFrame(rng.normal(mean, 1.0, (n, len(FEATURES))), columns=FEATURES)
+            objects.append(frame.assign(fov_id=fov))
+    objects, fovs = pd.concat(objects, ignore_index=True), pd.DataFrame(fovs)
+    values = objects[FEATURES].to_numpy()
+    centre, scale = robust_scale(values)
+    labels = objects["fov_id"].str.split("-").str[0].to_numpy()
+    fields = objects["fov_id"].to_numpy()
+    shares, chance, _ = _scores((values - centre) / scale, labels, fields, 10)
+    by_field = pd.DataFrame({"s": shares, "c": chance}).groupby(fields).mean().mean()
+    expected = lift(by_field["s"], by_field["c"])
+    assert abs(expected - lift(shares.mean(), chance.mean())) > 0.02  # the test can tell them apart
+    found = _score(objects, fovs, control="ctrl")
+    assert found.score == pytest.approx(expected, rel=1e-9)
+
+
+def test_energy_needs_two_fields_a_side():
+    found = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=1), method="energy", control="ctrl")
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert "too few fields" in found.reason
+    two = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=2), method="energy", control="ctrl")
+    assert two.status == ts.SCORED
