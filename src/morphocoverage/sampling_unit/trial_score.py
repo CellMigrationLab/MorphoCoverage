@@ -28,7 +28,9 @@ cannot be scored (its reason). ``score`` is NaN unless scored.
 
 **Batch.** With a batch column in the FOV table (``TrialScoreOptions.batch_col``), a pair
 whose two conditions hold no batch in common within a shared repeat is flagged
-(``batch_flag``): reported, not penalised (owner, 2026-12-19).
+(``batch_flag``; ``pairs["batch"]`` ``split in r1``, else ``none``, or ``not checked``
+without the column): reported, not penalised (owner, 2026-12-19). Pairs not scored for want
+of a shared repeat are named in ``limitation``.
 """
 
 from __future__ import annotations
@@ -58,6 +60,8 @@ SCORED, NOT_ASSESSED, NOT_COMPARABLE, NOT_PAIRED = (
     "not_comparable",
     "not_paired",
 )
+# The batch column of a pair: no batch column given, or no shared repeat split by batch.
+BATCH_NOT_CHECKED, BATCH_NONE = "not checked", "none"
 SINGLE_REPEAT = "single biological repeat: within-repeat separation only, not its reproducibility"
 _PAIR_COLUMNS = [
     "condition",
@@ -133,16 +137,16 @@ def _plan(
 
 
 def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str) -> list[str]:
-    """Per pair, the shared repeats where its two conditions hold no batch in common."""
+    """Per pair, the shared repeats where its two conditions hold no batch in common
+    (``split in r1``), ``BATCH_NONE``, or ``BATCH_NOT_CHECKED`` without a batch column."""
     if batch_col not in data.fovs:
-        # fallback: no batch column, nothing to flag (stated in settings["batch_col"]).
-        return [""] * len(plan)
+        return [BATCH_NOT_CHECKED] * len(plan)
     frame = data.objects.assign(_batch=data.fovs[batch_col].to_numpy()[positions])
     held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set)
     found = []
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
         apart = [r for r in shared if not held.get((a, r), set()) & held.get((b, r), set())]
-        found.append(listing(apart) if apart else "")
+        found.append(f"split in {listing(apart)}" if apart else BATCH_NONE)
     return found
 
 
@@ -214,8 +218,14 @@ def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]
         )
     scores = paired["score"].astype(float)
     score = float(scores.min() if aggregate == "worst" else scores.mean())
-    single = (paired["repeats"] == 1).any()
-    return score, SCORED, "", SINGLE_REPEAT if single else ""
+    notes = [SINGLE_REPEAT] if (paired["repeats"] == 1).any() else []
+    unpaired = pairs[pairs["status"] == NOT_PAIRED]
+    if len(unpaired):
+        names = [
+            f"{a} vs {b}" for a, b in unpaired[["condition", "reference"]].itertuples(index=False)
+        ]
+        notes.append(f"not scored, no shared biological repeat: {listing(names)}")
+    return score, SCORED, "", "; ".join(notes)
 
 
 def _unscored(status: str, reason: str, settings: dict[str, Any]) -> TrialScore:
@@ -308,11 +318,11 @@ def _scored(
     plan, design = _plan(data.objects, *design_in)
     settings = {**settings, "design": design, "observation_unit": data.observation_unit}
     to_score = plan[plan["shared"].map(len) > 0]
-    compared = (
-        data.objects[CONDITION_COLUMN]
-        .isin(set(to_score[["condition", "reference"]].stack()))
-        .to_numpy()
-    )
+    scored_in = {
+        (c, r) for a, b, shared in to_score.itertuples(index=False) for r in shared for c in (a, b)
+    }
+    keys = zip(data.objects[CONDITION_COLUMN], data.objects[REPEAT_COLUMN], strict=True)
+    compared = np.array([key in scored_in for key in keys], dtype=bool)
     matrix = data.feature_matrix()
     complete = ~np.isnan(matrix).any(axis=1)
     missing = _incomplete(data, complete, compared)
@@ -343,7 +353,7 @@ def _scored(
     pairs["batch"] = _batch(data, fov_positions(data, data.fovs), plan, options.batch_col)
     score, status, reason, limitation = _verdict(pairs, options.aggregate)
     repeats = pd.DataFrame(values, columns=["condition", "reference", "repeat", "value"])
-    flagged = bool((pairs["batch"] != "").any())
+    flagged = bool(pairs["batch"].str.startswith("split").any())
     return TrialScore(score, status, reason, limitation, flagged, pairs, repeats, settings)
 
 
@@ -367,6 +377,8 @@ def _whole_table_pairs(
 
 __all__ = [
     "AGGREGATES",
+    "BATCH_NONE",
+    "BATCH_NOT_CHECKED",
     "METHODS",
     "NOT_ASSESSED",
     "NOT_COMPARABLE",

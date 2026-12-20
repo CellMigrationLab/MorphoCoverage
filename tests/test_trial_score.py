@@ -92,6 +92,7 @@ def test_all_pairs_without_control_lists_unpaired_pairs():
     assert status[("a", "c")] == status[("b", "c")] == ts.NOT_PAIRED
     assert found.status == ts.SCORED
     assert found.score == found.pairs.loc[found.pairs["status"] == ts.SCORED, "score"].min()
+    assert found.limitation == "not scored, no shared biological repeat: a vs c and b vs c"
 
 
 def test_unpaired_control_falls_back_to_all_pairs():
@@ -149,7 +150,9 @@ def test_batch_flag_reports_without_penalising():
     same = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, batch=lambda c, r: r), control="ctrl")
     apart = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, batch=split), control="ctrl")
     assert not plain.batch_flag and not same.batch_flag
-    assert apart.batch_flag and apart.pairs["batch"].tolist() == ["r1"]
+    assert plain.pairs["batch"].tolist() == [ts.BATCH_NOT_CHECKED]
+    assert same.pairs["batch"].tolist() == [ts.BATCH_NONE]
+    assert apart.batch_flag and apart.pairs["batch"].tolist() == ["split in r1"]
     assert apart.score == plain.score == same.score
 
 
@@ -184,3 +187,47 @@ def test_bad_arguments_raise():
         _score(objects, fovs, options=TrialScoreOptions(aggregate="median"))
     with pytest.raises(ValueError, match="not in the trial"):
         _score(objects, fovs, control="placebo")
+
+
+def test_neighbour_weighs_fields_equally():
+    # Unequal cells per field: the score is the mean over fields of each field's mean share
+    # and chance, not the mean over cells (cells are not pseudo-replicates).
+    from morphocoverage.embedding import robust_scale
+    from morphocoverage.separation import _scores, lift
+
+    rng = np.random.default_rng(1)
+    sizes = {"ctrl": [3, 40, 5, 30], "drug": [25, 4, 50, 6]}
+    objects, fovs = [], []
+    for condition, counts in sizes.items():
+        for f, n in enumerate(counts):
+            fov = f"{condition}-{f}"
+            fovs.append(
+                {
+                    "fov_id": fov,
+                    "condition": condition,
+                    "biological_repeat": "r1",
+                    "repeat_group": "r1",
+                }
+            )
+            mean = (0.8 if condition == "drug" else 0.0) + 0.6 * f
+            frame = pd.DataFrame(rng.normal(mean, 1.0, (n, len(FEATURES))), columns=FEATURES)
+            objects.append(frame.assign(fov_id=fov))
+    objects, fovs = pd.concat(objects, ignore_index=True), pd.DataFrame(fovs)
+    values = objects[FEATURES].to_numpy()
+    centre, scale = robust_scale(values)
+    labels = objects["fov_id"].str.split("-").str[0].to_numpy()
+    fields = objects["fov_id"].to_numpy()
+    shares, chance, _ = _scores((values - centre) / scale, labels, fields, 10)
+    by_field = pd.DataFrame({"s": shares, "c": chance}).groupby(fields).mean().mean()
+    expected = lift(by_field["s"], by_field["c"])
+    assert abs(expected - lift(shares.mean(), chance.mean())) > 0.02  # the test can tell them apart
+    found = _score(objects, fovs, control="ctrl")
+    assert found.score == pytest.approx(expected, rel=1e-9)
+
+
+def test_energy_needs_two_fields_a_side():
+    found = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=1), method="energy", control="ctrl")
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert "too few fields" in found.reason
+    two = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=2), method="energy", control="ctrl")
+    assert two.status == ts.SCORED

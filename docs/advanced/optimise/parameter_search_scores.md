@@ -17,7 +17,8 @@ found.repeats   # per pair and biological repeat (neighbour and energy)
 ```
 
 The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are ported here
-unchanged, except that the neighbour score weighs fields equally.
+with one change: the field is the sampling unit, so the neighbour score weighs fields equally
+and the energy score reads field means (cells are not pseudo-replicates).
 
 ## The three scores
 
@@ -51,7 +52,8 @@ The benchmark (planned) will say which one to use when.
 - With `control`: each condition against it.
 - Without a control, or when a condition shares no biological repeat with the control (an
   unpaired design): every pair of conditions that share at least one repeat (`design` is
-  `all_pairs`). Pairs sharing none are listed with status `not_paired` and not scored.
+  `all_pairs`). Pairs sharing none are listed with status `not_paired`, not scored, and named in
+  `limitation`.
 - `pairs=[(condition, reference), ...]` names them; a named pair sharing no repeat is not
   assessed.
 
@@ -75,7 +77,9 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
 When the FOV table has a batch column (`TrialScoreOptions.batch_col`, `batch` by default), a pair
 whose two conditions hold no batch in common within a shared repeat is named in `pairs["batch"]`
-and `batch_flag` is true. The score is not changed: the batch is reported, not penalised.
+(`split in r1`) and `batch_flag` is true; otherwise `pairs["batch"]` reads `none`, or `not checked`
+when the FOV table has no batch column. The score is not changed: the batch is reported, not
+penalised.
 
 ## Settings
 
