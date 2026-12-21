@@ -12,6 +12,8 @@ Welch's t-test on the biological-repeat means. Here:
 - ``with_one_test``: the randomizations of the screen over whole biological repeats, wells or
   fields are left out, as the design has one test across biological repeats (owner question 2);
 - ``with_unpaired``: question 9 of the document, the test first, then the screen;
+- ``with_split_folders_recorded``, ``with_split_folders``, ``split_folders_html``: one biological
+  repeat in several folders, said wherever the folders are counted (#737), under either design;
 - ``unpaired_html``: the page's block, with the tests and the repeat means as CSV files.
 
 Shared-private: used by ``_report_steps``, ``_document`` and ``html_report``.
@@ -23,14 +25,23 @@ import html
 from collections.abc import MutableMapping
 from dataclasses import replace
 from pathlib import Path
+from textwrap import dedent
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
 from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
-from .._unpaired_declared import NEEDS_PAIRED_DESIGN, ONE_TEST, UNPAIRED_DESIGN, declared_unpaired
-from .._wording import UNPAIRED_KEY, unpaired_code
+from .._style import wrap
+from .._unpaired_declared import (
+    NEEDS_PAIRED_DESIGN,
+    ONE_TEST,
+    SPLIT_FOLDERS,
+    UNPAIRED_DESIGN,
+    declared_unpaired,
+    folders_split,
+)
+from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
@@ -48,6 +59,7 @@ from ..sampling_unit.unpaired_text import (
     unpaired_parts,
 )
 from ._distribution import fingerprint_features
+from ._document import with_text
 from ._html_data import data_buttons, write_csv
 from ._rare_share import share_column
 
@@ -169,6 +181,33 @@ def with_unpaired(
     )
 
 
+def with_split_folders_recorded(results: MutableMapping[str, Any], paired: Any) -> None:
+    """The contrast's settings saying that one biological repeat is in several of the folders
+    it reads (``SPLIT_FOLDERS_KEY``, in place; #737); unchanged otherwise."""
+    contrast = results.get("contrast")
+    if contrast is not None and folders_split(paired.refused):
+        settings = {**contrast.settings, SPLIT_FOLDERS_KEY: True}
+        results["contrast"] = replace(contrast, settings=settings)
+
+
+def with_split_folders(document: MicroscopistReport, contrast: Any) -> MicroscopistReport:
+    """The document saying, under each answer that counts the repeat folders of ``contrast``,
+    that they are not independent (``SPLIT_FOLDERS``); unchanged when they may be."""
+    if not getattr(contrast, "settings", {}).get(SPLIT_FOLDERS_KEY):
+        return document
+    said = dedent(wrap(SPLIT_FOLDERS, 2, hang=2))  # with_text indents it
+    for key in ("enough", "conditions"):
+        if document.inputs.get(key, "not assessed") != "not assessed":
+            document = with_text(document, key, said, status=document.statuses[key])
+    return document
+
+
+def split_folders_html(contrast: Any) -> str:
+    """The same sentence on the page's card, or nothing."""
+    split = getattr(contrast, "settings", {}).get(SPLIT_FOLDERS_KEY)
+    return f"<p>{html.escape(SPLIT_FOLDERS)}</p>" if split else ""
+
+
 def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
     """The page's block on the unpaired test: what was compared, the table, what is not
     assessed, and the two CSV files (``""`` without a declared unpaired design)."""
@@ -197,9 +236,12 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
 __all__ = [
     "MEANS_CSV",
     "TESTS_CSV",
+    "split_folders_html",
     "unpaired_html",
     "unpaired_in_report",
     "with_one_test",
+    "with_split_folders",
+    "with_split_folders_recorded",
     "with_unpaired",
     "with_unpaired_evidence",
 ]

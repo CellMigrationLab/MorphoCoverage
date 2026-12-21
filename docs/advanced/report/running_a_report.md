@@ -252,6 +252,9 @@ saved with its button, so the page alone is the file to share. A file passed in
 the second as `<name>_2`. The guided session also zips the whole folder
 (`zip_results(folder)`: `<folder>.zip`, any other zip in it included) for
 archiving, without the figures an earlier session left in `figures/` (`since=`).
+`html_report` called again on the same folder lists on the page only the files it wrote; other
+files in `figures/` are kept, and `zip_results(folder)` alone includes them, so give a new folder
+to have only one report's files.
 
 ## Run time on real data
 
