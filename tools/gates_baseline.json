@@ -1,5 +1,23 @@
 {
  "entries": {
+  "G4 src/morphocoverage/_rank_correlation.py::spearman calls scipy.stats.rankdata": {
+   "file": "src/morphocoverage/_rank_correlation.py",
+   "function": "spearman",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "renamed_from": "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.rankdata",
+   "size": 2,
+   "what": "calls scipy.stats.rankdata"
+  },
+  "G4 src/morphocoverage/_rank_correlation.py::spearman calls scipy.stats.spearmanr": {
+   "file": "src/morphocoverage/_rank_correlation.py",
+   "function": "spearman",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "renamed_from": "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.spearmanr",
+   "size": 1,
+   "what": "calls scipy.stats.spearmanr"
+  },
   "G4 src/morphocoverage/benchmark.py::permuted_fovs calls permutation draw": {
    "file": "src/morphocoverage/benchmark.py",
    "function": "permuted_fovs",

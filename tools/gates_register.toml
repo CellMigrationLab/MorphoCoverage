@@ -168,7 +168,6 @@ extra = []
 "morphocoverage.statistics" = ["*"]
 "morphocoverage._robust_sd" = ["*"]
 "morphocoverage._repeat_statistics" = ["*"]
-"morphocoverage._rank_correlation" = ["*"]
 "morphocoverage.bounds" = ["*"]
 "morphocoverage.distances" = ["*"]
 
