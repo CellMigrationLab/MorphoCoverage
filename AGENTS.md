@@ -299,6 +299,7 @@ src/morphocoverage/
     sufficiency_full.py    # its full summary: every number, group by group, each caveat once
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops
     statistics.py          # shared statistics, written once: effect sizes, tolerances, whole-field sampling and bootstrap, variance components, design effect, JCB counts, detection counts, field-level JCB estimands
+    _rank_correlation.py   # private: Spearman's rho with its exact p-value for few fields (`spearman`), and the smallest p the values allow; the order check and the field-size check
     _repeat_statistics.py  # private, re-exported by statistics: the paired test across repeats, the values it compares (log ratios or differences), Sarle's bimodality and kurtosis
     _binary_scale.py       # private, re-exported by statistics: one common power of two for the d engines (exact; d and the relative rules unchanged, no overflow or underflow)
     _robust_sd.py          # private, re-exported by statistics: the robust SD under three named rules, detector (the SD only where the MAD is 0: acquisition, influence), geometry (the SD under a quarter-SD MAD, constant columns 0: the maps' robust_scale) and novelty (the SD where the MAD is at rounding level: RobustStandardize), and the constant-column test (owner, 2026-10-12)
