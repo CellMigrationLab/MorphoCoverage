@@ -255,3 +255,10 @@ def test_energy_needs_two_fields_a_side():
     assert "too few fields" in found.reason
     two = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=2), method="energy", control="ctrl")
     assert two.status == ts.SCORED
+
+
+@pytest.mark.parametrize("control", [None, "ctrl"])
+def test_one_condition_is_not_assessed(control):
+    found = _score(*_tables({"ctrl": 0.0}), control=control)
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert not found.batch_flag and found.pairs.empty

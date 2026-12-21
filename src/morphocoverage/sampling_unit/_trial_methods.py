@@ -29,7 +29,7 @@ from ..distances import energy_distance
 from ..embedding import _sample, robust_scale
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..separation import _blocks, _scores, lift
-from .whole_table import whole_table_tests
+from .whole_table import _table_rows, whole_table_tests
 
 # Fields a side the energy distance needs in a repeat (its within-side term needs a pair).
 MIN_FIELDS = 2
@@ -143,12 +143,31 @@ def whole_table_values(
     }
 
 
+def relabelled_whole_table_values(
+    trial: Trial, plan: pd.DataFrame
+) -> dict[tuple[Any, Any], tuple[float, str]]:
+    """Score C of a trial whose conditions were shuffled (``trial_reference``), by the same
+    engine as ``whole_table_values`` on the trial's own rows. The columns are centred first,
+    which changes no shift, so a large offset does not round one labelling unlike its mirror."""
+    values = trial.values - trial.values.mean(axis=0)
+    pairs = [(a, b) for a, b in plan[["condition", "reference"]].itertuples(index=False)]
+    rows = _table_rows("trial", values, trial.meta.assign(field=trial.fields), pairs, 1, 0)
+    return {
+        (row["condition"], row["control"]): (
+            float(row.get("mean_projection", np.nan)),
+            str(row["status"]),
+        )
+        for row in rows
+    }
+
+
 __all__ = [
     "MIN_FIELDS",
     "Trial",
     "energy_values",
     "neighbour_lift",
     "neighbour_values",
+    "relabelled_whole_table_values",
     "scaled",
     "varies",
     "whole_table_values",
