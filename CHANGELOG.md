@@ -185,6 +185,13 @@
 
 ### Fixed
 
+- **"Could I have sampled more efficiently?" states the recorded order's own gap** (#564). The
+  headline "another order needed fewer fields (up to n fields)" gave the gap between the slowest and
+  the fastest of all orders: with the recorded order at 6 fields, random ones at 4 and dispersed
+  ones at 10 it said 6 fields, not 2, and it gave a gap when the recorded order never got there. It
+  now gives the recorded order's fields beyond the fastest other one, and no number when it never
+  got there. The marker and the groups counted do not change.
+
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with

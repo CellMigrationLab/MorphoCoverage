@@ -81,7 +81,9 @@ def group_comparison(result: Any) -> list[dict[str, Any]]:
     enough in half or more of the runs), ``verdict`` (``"differ"``, ``"same"`` or
     ``"open"``), ``gap`` (the fields between the slowest and the fastest reached order) and
     ``recorded_slower`` (the recorded order needed more than one field more than another,
-    or never got there while another did)."""
+    or never got there while another did), and ``recorded_gap`` (the fields the recorded order
+    needed beyond the fastest other one; ``None`` when either never got there: there is then no
+    gap to state, whatever the gap between two other orders, #564)."""
     found = []
     for group, rows in _groups(result):
         medians = {
@@ -100,7 +102,8 @@ def group_comparison(result: Any) -> list[dict[str, Any]]:
         recorded = medians.get("recorded", 0.0)
         others = [v for k, v in medians.items() if k != "recorded" and v is not None]
         slower = "recorded" in medians and bool(others)
-        slower = slower and (recorded is None or recorded - min(others) > 1)
+        recorded_gap = recorded - min(others) if slower and recorded is not None else None
+        slower = slower and (recorded_gap is None or recorded_gap > 1)
         found.append(
             {
                 "group": group,
@@ -108,6 +111,7 @@ def group_comparison(result: Any) -> list[dict[str, Any]]:
                 "verdict": verdict,
                 "gap": gap,
                 "recorded_slower": slower,
+                "recorded_gap": recorded_gap,
             }
         )
     return found
