@@ -19,9 +19,12 @@ are not those of their manifest), copies the fixtures, runs ``run_folder`` on ea
 refusal is recorded by its code; ``SOURCE_DATE_EPOCH`` fixed, so the figures' PDF dates
 agree) and writes ``record.json``: the commit, its ``src`` tree, the module path, Python,
 every installed distribution's version, the fixtures' manifest SHA-256, the tool's own
-SHA-256 and the SHA-256 of every output file. ``diff`` compares the two output trees with the Spec's
-comparator (``tools/gates/equivalence.py``: tables cell for cell, records with the volatile
-keys masked, text byte for byte with the run roots and timestamps masked) and lists, per case,
+SHA-256 and the SHA-256 of every output file. ``diff`` refuses two runs of different
+environments (Python, platform, installed distributions), tool versions or fixtures, and output
+files that are no longer those their record holds (#689); it then compares the two output trees
+with the Spec's comparator (``tools/gates/equivalence.py``: tables cell for cell,
+records with the volatile keys masked, text byte for byte with the run roots and timestamps
+masked) and lists, per case,
 every file that differs with its first difference and its detail (a record's differing leaf
 paths, a text file's changed lines), and the SHA-256 of both records.
 
@@ -147,6 +150,7 @@ def _provenance(worktree: Path, commit: str) -> dict[str, Any]:
         "src_tree": _git(worktree, "rev-parse", "HEAD:src"),
         "module": str(module),
         "python": platform.python_version(),
+        "platform": platform.platform(),
         "dependencies": dict(sorted(versions.items())),
     }
 
@@ -186,6 +190,49 @@ def run(source: Path, out: Path, worktree: Path, commit: str) -> None:
     (out / "record.json").write_text(json.dumps(record, indent=1, sort_keys=True), "utf-8")
 
 
+# What two runs must share for a difference to be the package's own, in their provenance.
+ENVIRONMENT = ("python", "platform", "dependencies")
+
+
+def _comparable(folders: dict[str, Path], records: dict[str, dict[str, Any]]) -> None:
+    """Refuse (``SystemExit``) two runs whose differences would prove nothing (#689): made by
+    different versions of this tool, on other fixtures or in other environments (a record that
+    does not say its environment among them), or whose output files are no longer the ones
+    their record holds."""
+    base, head = records["base"], records["head"]
+    problems = []
+    if base.get("tool_sha256") != head.get("tool_sha256"):
+        problems.append("the two runs were made by different versions of this tool")
+    if base["fixtures_sha256"] != head["fixtures_sha256"]:
+        problems.append("the two runs read different fixtures")
+    for name in ENVIRONMENT:
+        first, second = (r["provenance"].get(name) for r in (base, head))
+        if first is None or second is None:
+            problems.append(f"a run does not record its {name}: run it again")
+        elif first != second:
+            problems.append(f"the two runs differ in {name}: {_difference(first, second)}")
+    for side, folder in folders.items():
+        for case, result in records[side]["cases"].items():
+            now = manifest(folder / "outputs" / case) if "files" in result else {}
+            recorded = result.get("files", {})
+            changed = sorted(n for n in {*now, *recorded} if now.get(n) != recorded.get(n))
+            if changed:
+                problems.append(
+                    f"the {side} run's outputs of {case} are not those its record.json holds: "
+                    + ", ".join(changed)
+                )
+    if problems:
+        raise SystemExit("\n".join(problems))
+
+
+def _difference(first: Any, second: Any) -> str:
+    """Two values in words: of two mappings, only the entries that differ."""
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return f"{first} and {second}"
+    names = sorted(n for n in {*first, *second} if first.get(n) != second.get(n))
+    return ", ".join(f"{n} {first.get(n)} and {second.get(n)}" for n in names)
+
+
 def diff(base: Path, head: Path) -> dict[str, Any]:
     """Every case's files compared (see the module)."""
     sys.path.insert(0, str(ROOT / "tools" / "gates"))
@@ -195,10 +242,7 @@ def diff(base: Path, head: Path) -> dict[str, Any]:
         side: json.loads((p / "record.json").read_text())
         for side, p in (("base", base), ("head", head))
     }
-    if records["base"].get("tool_sha256") != records["head"].get("tool_sha256"):
-        raise SystemExit("the two runs were made by different versions of this tool")
-    if records["base"]["fixtures_sha256"] != records["head"]["fixtures_sha256"]:
-        raise SystemExit("the two runs read different fixtures")
+    _comparable({"base": base, "head": head}, records)
     volatile = Volatile().with_roots(base.resolve(), head.resolve())
     cases: dict[str, Any] = {}
     for case in CASES:

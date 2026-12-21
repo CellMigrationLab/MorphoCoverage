@@ -1120,7 +1120,7 @@
    "function": "#Initialize Environment & Install Dependencies",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
+   "size": 1,
    "what": "calls pandas.set_option"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies def": {

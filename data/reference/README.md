@@ -190,6 +190,9 @@ distribution's version, the fixtures' digest and the SHA-256 of every output fil
 refusal code of a case) and one `comparison_<base>_<head>.json` per pair (the SHA-256 of both
 records; per case, every file and its first difference). The output trees are not committed:
 the records' digests identify them, and the tool writes them again.
+Since #689, `diff` compares only two runs of one environment, platform included, and checks
+every output file against its record first; the records above were made before a run recorded
+its platform, so repeating their comparison means running both commits again.
 
 [`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds the 0.2.0 statistics
 comparison run again on PR #680's combined head (`d696108`, `src` tree `f5acdfa`, merged with
