@@ -393,7 +393,9 @@ def _scored(
         reason = f"{len(missing)} compared fields hold no complete observation: {listing(missing)}"
         return _unscored(NOT_COMPARABLE, reason, settings)
     rows = np.flatnonzero(compared & complete)
-    w = np.array([float((weights or {}).get(f, 1.0)) for f in data.feature_cols])
+    w = np.array(
+        [1.0 if weights is None else float(weights.get(f, 1.0)) for f in data.feature_cols]
+    )
     trial = _trial(data, matrix, rows, w, options)
     settings["left_out"] = int((compared & ~complete).sum())
     if len(to_score) and not varies(trial.values):
