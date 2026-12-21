@@ -4,8 +4,8 @@
 
 A test for conditions imaged in different biological repeats, scores for parameter searches, and
 one entry shared with the other MorphoBricks packages. Settings files must be updated. When the
-biological repeats pair a condition with its control, every test, p-value and effect size of a report
-is that of 0.3.0.
+biological repeats pair a condition with its control, every test, p-value and effect size that
+compares conditions is that of 0.3.0.
 
 ### What to do when updating
 
