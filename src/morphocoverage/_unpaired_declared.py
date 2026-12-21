@@ -44,6 +44,16 @@ NOT_UNDER_UNPAIRED = (
     f"not assessed under the unpaired design ({NEEDS_PAIRED_DESIGN}): it reads the control of "
     "the same biological repeat, which an unpaired design does not have"
 )
+# One biological repeat in several folders (``MERGED``), wherever folders are counted (#737).
+SPLIT_FOLDERS = (
+    f"The repeat folders are not independent ({MERGED}): one biological repeat holds several "
+    "folders of a condition, so what counts, averages or resamples repeat folders here (Cohen's "
+    "d on the folder means, the intervals, the fields a side projected from them) counts it "
+    "once per folder. Read these as a description of the images, never as n."
+)
+SPLIT_FOLDERS_SHORT = (
+    "The repeat folders are not biological repeats: one biological repeat is in several of them."
+)
 INFLUENCE_UNDER_UNPAIRED = f"influence {NOT_UNDER_UNPAIRED}"
 INFLUENCE_KEY = "influence_unpaired"  # an inspection's setting: influence not assessed, why
 # Added to the check of a paired run whose data pair nothing (UD2).
@@ -68,6 +78,11 @@ def without_repeat_group() -> PairingRefused:
         f"biological repeats. Add {REPEAT_GROUP_COLUMN!r} to the FOV table: one value per "
         "biological repeat (a patient, an animal, an independent experiment)",
     )
+
+
+def folders_split(refused: PairingRefused | None) -> bool:
+    """Whether the repeats were refused because one is in several folders of a condition."""
+    return refused is not None and refused.code == MERGED
 
 
 def uncounted(refused: PairingRefused) -> PairingRefused:

@@ -68,7 +68,9 @@ target-version = "py311"
 line-length = 100
 # Byte-exact copies of MorphoBricks-Spec files (tools/vendor.py, the brick-template pin test):
 # changed in the Spec only, never reformatted here (the pin test hashes the copy).
-extend-exclude = ["tests/spec_fixtures", "tests/test_spec_pin.py", "tests/test_gates_pin.py", "tools/gates"]
+extend-exclude = ["tests/spec_fixtures", "tests/test_spec_pin.py", "tests/test_gates_pin.py", "tools/gates",
+    # The Spec's changelog tool, vendored byte for byte (tools/changelog.PIN).
+    "tools/changelog.py"]
 
 [tool.ruff.lint]
 # Default rules plus the line-length limit, which `ruff format` cannot enforce
@@ -396,3 +398,6 @@ extend-select = ["E501"]
 "morphocoverage.workflows.scan" = "orchestration"
 "morphocoverage.workflows.setup" = "orchestration"
 "morphocoverage.workflows.table_input" = "orchestration"
+
+[tool.morphobricks.changelog]
+heading = "## {version} - {date}"

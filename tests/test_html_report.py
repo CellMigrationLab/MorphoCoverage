@@ -116,6 +116,14 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     assert sorted(pca["obs"]) == list(objects.index) and len(pca["lid"]) == len(objects)
     assert pca["lid"][0] == objects.loc[pca["obs"][0], "label_id"] and "' · label_id '" in page
     assert set(pd.read_csv(figures / "heatmap_d.csv")["feature"]) <= set(setup.columns)
+    # Rendered again where an earlier report left its files, just now: the page carries this
+    # call's files only, the others stay on disk unread (#726), and no staging folder is left.
+    stale = figures / "area_pairs_of_an_earlier_report.csv"
+    stale.write_text("first,second\n")
+    again = html_report(result, objects, fovs, tmp_path).read_text()
+    carried = json.loads(re.search(r'id="files-data">(.*?)</script>', again).group(1))
+    assert set(carried) == set(files) and stale.name not in again and stale.exists()
+    assert {p.name for p in tmp_path.iterdir()} == {"figures", "report.html"}
     # Terms in the answers open their meaning, and link to their entry.
     assert 'class="term"' in page and 'id="g-mean-precision-rule"' in page
     with pytest.raises(TypeError, match="Report"):
@@ -331,7 +339,7 @@ def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_
     taken.write_text("attached")
     missing = tmp_path / "answers.json"
     attach = [first, second, first, taken, missing]
-    files, _ = page_files(tmp_path, {"report_short.txt": "text"}, attach, time.time())
+    files, _ = page_files(tmp_path, {"report_short.txt": "text"}, attach)
     carried = {name: base64.b64decode(entry[1]).decode() for name, entry in files.items()}
     assert carried == {
         "report_short.txt": "text",

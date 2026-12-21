@@ -264,7 +264,7 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     (figures / "a.png").write_bytes(b"\x89PNG small")
     (figures / "b.csv").write_text("x\n1\n")
     (figures / "c.pdf").write_bytes(b"%PDF" + b"0" * 5000)
-    files, images = page_files(tmp_path, {"report_short.txt": "text"}, [], 0, budget=1000)
+    files, images = page_files(tmp_path, {"report_short.txt": "text"}, [], budget=1000)
     assert files["figures/a.png"][1] == "img" and set(images) == {"figures/a.png"}
     assert base64.b64decode(files["figures/b.csv"][1]) == b"x\n1\n"
     assert files["figures/c.pdf"][1] == LINKED and files["figures/c.pdf"][2] == 5004
@@ -273,7 +273,7 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     assert "the 1 largest" in card and "open from the figures folder" in card
     markup = inline_images('<img src="figures/a.png" data-file="figures/a.png">', images)
     assert markup.startswith('<img src="data:image/png;base64,')
-    everything, _ = page_files(tmp_path, {}, [], 0)
+    everything, _ = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     assert "inside this page" in files_card(everything)
 

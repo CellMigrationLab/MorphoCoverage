@@ -18,11 +18,21 @@ from scipy import stats
 from morphocoverage import _unpaired_declared as words
 from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._control import OWN
+from morphocoverage._statistics_roles import (
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
+    OPPOSITE_NOTE,
+    REPRODUCIBLE,
+    TEST_ACROSS_COLUMN,
+    across_column,
+)
+from morphocoverage._unpaired_declared import SPLIT_FOLDERS, SPLIT_FOLDERS_SHORT
 from morphocoverage.data_check import check_designed_tables
 from morphocoverage.glossary import GLOSSARY, glossary_terms
 from morphocoverage.sampling_unit import unpaired_contrast
 from morphocoverage.sampling_unit.unpaired_text import family_line, untested_lines
 from morphocoverage.workflows import Setup, optimise, report
+from morphocoverage.workflows._html_tests import figure_legends
 from morphocoverage.workflows.html_report import html_report
 
 CONTROL = {"condition": "healthy"}
@@ -180,6 +190,64 @@ def test_a_refused_unpaired_test_is_never_said_to_be_a_paired_test_skipped(folde
     assert "was skipped" not in found.document.headlines["conditions"]
     assert "could not be paired" not in said
     assert "tested differ" not in found.document.headlines["conditions"]
+
+
+def test_folders_of_one_individual_are_never_presented_as_independent(folders, several, tmp_path):
+    """Two individuals a side, each in two folders: wherever the report counts or resamples the
+    folders, it says that they are not independent (#737); with valid repeats it says nothing."""
+    tables, found = folders
+    for detail in ("short", "full"):
+        texts = found.document.short if detail == "short" else found.document.sections
+        for key in ("enough", "conditions"):
+            assert SPLIT_FOLDERS in " ".join(texts[key].split()), (detail, key)
+    # The page: the two cards, and the legend that counts "4 repeat folders per condition".
+    page = _page(found, tables, tmp_path)
+    assert page.count(SPLIT_FOLDERS) >= 2
+    legend = figure_legends(found, *tables)["area"]
+    assert "4 repeat folders per condition" in legend and SPLIT_FOLDERS_SHORT in legend
+    assert SPLIT_FOLDERS not in _full(several)
+    assert all(SPLIT_FOLDERS_SHORT not in text for text in figure_legends(several).values())
+
+
+def test_the_screens_csvs_say_which_test_across_repeats_was_not_run(folders, missing, tmp_path):
+    """#727: read apart from the page, a False or an empty q is not taken for a negative test.
+    Refused: Welch's t-test and why; run: named; the paired design's files keep their columns."""
+    for name, (tables, found), said in (
+        ("refused", folders, "Welch's t-test not run: repeat_group_merged"),
+        ("run", missing, "Welch's t-test"),
+    ):
+        _page(found, tables, tmp_path / name)
+        for file in ("tests_cell_level.csv", "heatmap_d.csv"):
+            table = pd.read_csv(tmp_path / name / "figures" / file)
+            assert set(table[TEST_ACROSS_COLUMN]) == {said}, (name, file)
+    rows = pd.DataFrame({"feature": ["area"], "condition": ["tumour"]})
+    assert across_column(rows, None) == {}
+    said = {TEST_ACROSS_COLUMN: ["paired t-test not run: W_REFERENCE_UNPAIRED"]}
+    assert across_column(rows, "W_REFERENCE_UNPAIRED") == said
+
+
+def test_two_levels_that_point_opposite_ways_are_reported():
+    """One patient with most cells goes down, the eight others go up: the pooled cells and the
+    repeat means both pass, in opposite directions, and the report says so (#738). The label
+    and the marks are unchanged."""
+    rng = np.random.default_rng(0)
+    rows = []
+    for condition in ("healthy", "tumour"):
+        for i in range(9):
+            large = condition == "tumour" and i == 8
+            level = 0.0 if condition == "healthy" else (-0.3 if large else 0.4)
+            for _ in range(600 if large else 10):
+                name = f"{condition}_{i}"
+                area = 100 * np.exp(level + rng.normal(0, 0.1))
+                rows.append((condition, name, name, f"{name}_0", area, rng.normal(5, 0.5)))
+    keys = ["condition", "biological_repeat", "repeat_group", "position_id"]
+    objects = pd.DataFrame(rows, columns=[*keys, "area", "length"])
+    found = _report((objects, objects[keys].drop_duplicates(ignore_index=True)))
+    row = found.discovery.tests.set_index("feature").loc["area"]
+    effect = found.results["unpaired"].tests.set_index("feature").loc["area", "effect"]
+    assert row["d"] < 0 and effect > 1  # the pooled cells go down, the repeat means up
+    assert (row[EVIDENCE_COLUMN], row[EVIDENCE_NOTE_COLUMN]) == (REPRODUCIBLE, OPPOSITE_NOTE)
+    assert "both pass, but in opposite directions: area (tumour)" in _full(found)
 
 
 # --- one test across biological repeats (owner question 2) ---
