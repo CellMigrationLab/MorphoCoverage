@@ -198,6 +198,13 @@
 
 ### Fixed
 
+- **`score_parameter_trial` refuses a trial that lost a whole field (#746).** A field listed in the
+  FOV table with no row in the observation table (a failed image, every cell filtered out) was
+  silently dropped, and the trial could then score higher than with it. The trial is now
+  `not_comparable`, with a reason naming the fields, also when a condition lost all its fields
+  (which raised "conditions not in the trial"). Trials with every field present score as before.
+  `src/morphocoverage/sampling_unit/trial_score.py`; tests `tests/test_trial_score.py`.
+
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with

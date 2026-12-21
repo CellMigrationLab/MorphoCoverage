@@ -303,6 +303,11 @@ def test_trials_without_a_score_are_listed_and_take_no_part():
     assert found.best == "good"
     assert found.trials["status"].tolist() == [SCORED, "not_comparable"]
     assert found.maxima.tolist() == _reference({"g": good}, fovs, method="energy").maxima.tolist()
+    # A trial that lost a whole field may score higher on the others: it takes no part (#746).
+    lost = _trial(fovs, 9.0, seed=1)
+    lost = lost[lost["fov_id"] != "ctrl-r1-2"]
+    kept = _reference({"good": good, "lost": lost}, fovs, method="energy")
+    assert kept.best == "good" and "ctrl-r1-2" in kept.trials["reason"].iloc[1]
     none = _reference({"holed": holed}, fovs, method="energy")
     assert none.status == NOT_ASSESSED and none.best is None and np.isnan(none.p)
     assert "drug-r1-0" in none.reason and len(none.maxima) == 0

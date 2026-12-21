@@ -22,9 +22,10 @@ the sampling unit (fields weigh equally in A and B). One shared repeat is scored
 limitation stated (``SINGLE_REPEAT``); C needs two and is then not assessed.
 
 **Statuses**, never a silent 0: ``scored``; ``not_comparable`` when a feature column is
-absent or a compared field holds no observation with every feature, since trials must score
-the same fields; ``not_assessed`` when no feature varies, no pair shares a repeat, or a pair
-cannot be scored (its reason). ``score`` is NaN unless scored.
+absent, a field of the FOV table has no row in the observation table (#746), or a compared
+field holds no observation with every feature, since trials must score the same fields;
+``not_assessed`` when no feature varies, no pair shares a repeat, or a pair cannot be scored
+(its reason). ``score`` is NaN unless scored.
 
 **Batch.** With a batch column in the FOV table (``TrialScoreOptions.batch_col``), a pair
 whose two conditions hold no batch in common within a shared repeat is flagged
@@ -285,6 +286,12 @@ class Compared(NamedTuple):
     settings: dict[str, Any]
 
 
+def _without_rows(data: Any) -> list[Any]:
+    """The fields of the FOV table with no row in the observation table, compared or not."""
+    held = np.isin(np.arange(len(data.fovs)), fov_positions(data, data.fovs))
+    return list(data.fovs[data.fov_col][~held])
+
+
 def score_parameter_trial(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -344,6 +351,11 @@ def compared_trial(
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
     if CONDITION_COLUMN not in data.objects or REPEAT_COLUMN not in data.objects:
         raise ValueError("the trial score needs the condition and biological_repeat columns")
+    empty = _without_rows(data)
+    if empty:
+        # Before the pairs are planned: a condition may have lost every field.
+        reason = f"{len(empty)} fields of the FOV table have no observation: {listing(empty)}"
+        return _unscored(NOT_COMPARABLE, reason, settings)
     return _planned(data, (objects, fovs), scoring, common, settings)
 
 
