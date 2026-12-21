@@ -47,7 +47,7 @@ from typing import Any
 from .._condition_ids import PairingRefused
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
-from ._entry_record import EntryResult, canonical_json
+from ._entry_record import EntryResult
 from .entry import moved_on_the_command_line, run_folder, write_settings
 
 PROGRAM = "morphocoverage"
@@ -157,11 +157,13 @@ def _settings(arguments: argparse.Namespace) -> Any:
 
 
 def _refusal(error: Exception) -> str:
-    """The one JSON object written on stderr for a refusal."""
+    """The one JSON object written on stderr for a refusal (canonical: sorted keys, compact)."""
     if isinstance(error, EntryError):
-        return canonical_json(error.as_json())
-    code = getattr(error, "code", None)
-    return canonical_json({"code": code, "message": str(error), "fix": "", "subjects": []})
+        data = error.as_json()
+    else:
+        code = getattr(error, "code", None)
+        data = {"code": code, "message": str(error), "fix": "", "subjects": []}
+    return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
 def _checked(result: EntryResult, path: str) -> dict[str, Any]:

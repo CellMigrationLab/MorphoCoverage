@@ -13,10 +13,11 @@ already sets (``docs/common/data_format.md``); neither adds a rule of its own. B
    sniffed; the identity columns of a CSV or TSV as text (#659), only an empty cell missing
    there (``IDENTITY_MISSING``: a label ``NA`` is kept), the other columns with pandas'
    default missing tokens (``NUMERIC_MISSING``). Each file's bytes are read once, hashed and
-   parsed from that one snapshot (T9). Parquet needs ``pyarrow``; without it (or with one
-   that cannot be imported), an unknown extension (``.xlsx`` included), a file that cannot be
-   read or parsed, one that changed while it was read, a column name given twice in a file or
-   a FOV table that is not there, ``coverage_table_unreadable``;
+   parsed from that one snapshot (T9). Parquet is read with ``pyarrow``, a dependency (through
+   preprocessing); a ``pyarrow`` that cannot be imported, an unknown extension (``.xlsx``
+   included), a file that cannot be read or parsed, one that changed while it was read, a
+   column name given twice in a file or a FOV table that is not there,
+   ``coverage_table_unreadable``;
 3. rename the columns ``[entry.columns]`` maps (T4), ``{data-format name = "column"}``, in both
    tables (``repeat_group`` mapped to the biological repeat's own column declares that the
    folder labels are the repeat groups, and writes the column from it: owner decision 68); a
@@ -42,7 +43,6 @@ which fields without observations cannot be counted (T5).
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import warnings
 from collections.abc import Mapping, Sequence
@@ -62,10 +62,10 @@ from ..metadata import (
 )
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_errors import InvalidSetting, entry_setting_invalid
-from ._entry_record import ChangedWhileRead, snapshot
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._scan_parts import groups_with_values
+from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
 
 FORMATS = {".csv": "csv", ".tsv": "tsv", ".tab": "tsv", ".parquet": "parquet"}
@@ -148,11 +148,6 @@ def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> tuple[pd
     while read, or with a column name twice is ``coverage_table_unreadable``."""
     if not path.is_file():
         raise unreadable(f"{path}: the {what} is not there")
-    if fmt == "parquet" and importlib.util.find_spec("pyarrow") is None:
-        raise unreadable(
-            f"{path}: the {what} is Parquet, which needs pyarrow, not installed: "
-            f"{PYARROW_INSTALL} (or save the table as CSV)"
-        )
     try:
         with snapshot(path) as (digest, handle):
             return _parsed(handle, fmt, text, f"{path}: the {what}"), digest
@@ -160,7 +155,7 @@ def _read_file(path: Path, fmt: str, text: Sequence[str], what: str) -> tuple[pd
         raise unreadable(f"{error}; read it again once it is complete") from error
     except MalformedTable as error:  # the one reader's refusal names the table
         raise unreadable(str(error)) from error
-    except ImportError as error:  # pyarrow installed but not usable
+    except ImportError as error:  # pyarrow installed but broken (it is a dependency)
         raise unreadable(
             f"{path}: the {what} is Parquet, and pyarrow cannot be imported ({error}): "
             f"{PYARROW_INSTALL} (or save the table as CSV)"

@@ -35,6 +35,7 @@ from _helpers_table import (
     fiber_tables,
     other_tool_table,
 )
+from morphobricks_preprocessing import EntryError, file_sha256
 
 import morphocoverage
 from morphocoverage import _brick_settings as brick
@@ -42,10 +43,8 @@ from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
 from morphocoverage.data_check import DataCheck
 from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
-from morphocoverage.workflows import entry, table_input
-from morphocoverage.workflows._entry_errors import EntryError
+from morphocoverage.workflows import entry
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
-from morphocoverage.workflows._entry_record import file_sha256
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
@@ -436,18 +435,6 @@ def test_each_refusal_comes_before_anything_is_computed_or_written(
         assert main([command, str(table), "--settings", str(path)]) == 1
         assert json.loads(capsys.readouterr().err)["code"] == code
     _nothing_written(tmp_path, before)
-
-
-def test_parquet_without_pyarrow_is_refused_with_the_install_line(tmp_path, monkeypatch) -> None:
-    fiber_tables()[0].to_parquet(tmp_path / "features.parquet")
-    found = table_input.importlib.util.find_spec
-    monkeypatch.setattr(
-        table_input.importlib.util,
-        "find_spec",
-        lambda name, *args: None if name == "pyarrow" else found(name, *args),
-    )
-    error = _refused(described.TABLE_UNREADABLE, load_table, tmp_path / "features.parquet")
-    assert "pip install pyarrow" in str(error)
 
 
 # --- T2: the formats, never sniffed, identity columns as text ---------------------------------

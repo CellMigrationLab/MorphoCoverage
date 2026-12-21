@@ -42,12 +42,13 @@ The steps; every refusal comes before anything is computed or written:
 4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
    ``<table stem>__morphocoverage``,
    ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
-   nothing computed or written; another is never overwritten (``_entry_record``).
+   nothing computed or written; another is never overwritten (preprocessing's record code,
+   ``_entry_record``).
 5. The report of the guided session (``report``, its text and page, the scan and the saved
    answers), written by ``_entry_report.write_report``, the one writer ``guide`` writes with
    too (owner decision 101), into a staging folder beside the output, with
    ``settings_used.toml`` and, last, ``morphobricks_entry.json``; then one exclusive rename
-   publishes it (``_entry_publish``).
+   publishes it (preprocessing's ``publish``).
 
 ``check=True`` stops after step 4; on a feature table it is ``check_table`` (T8): steps 1
 and 3's reading of the table and its data check, the output's place, and no other setting
@@ -66,6 +67,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from morphobricks_preprocessing import (
+    ENTRY_FILENAME,
+    brick_identity,
+    build_record,
+    check_entry_record,
+    check_output_place,
+    publish,
+    staging_folder,
+    write_entry_record,
+)
+
 from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
@@ -82,7 +94,6 @@ from ._entry_export import (
     read_set,
     read_tables,
 )
-from ._entry_identity import brick_identity, thread_setting
 from ._entry_input import (
     OUTPUT_ABSENT,
     TABLE_ABSENT_SETTINGS,
@@ -91,16 +102,12 @@ from ._entry_input import (
     table_notes,
     table_parts,
 )
-from ._entry_publish import check_output_place, default_output, publish, staging_folder
 from ._entry_record import (
-    ENTRY_FILENAME,
     EntryResult,
-    build_record,
-    check_entry_record,
+    default_output,
     output_files,
     recorded_settings,
     reuse_or_refuse,
-    write_entry_record,
 )
 from ._entry_report import write_report
 from ._entry_settings import (
@@ -367,11 +374,12 @@ def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]
     """The run record of this call (``outputs`` empty before anything is computed)."""
     return build_record(
         brick=brick_identity(DISTRIBUTION, BRICK_ID),
-        feature_output=prepared.run_folder,
+        run_folder=prepared.run_folder,
         source=prepared.source,
+        resolver={},  # MorphoCoverage calls no resolver
         settings=prepared.values.record(),
         outputs=outputs,
-        execution={"n_jobs": prepared.setup.n_jobs, "threads": thread_setting()},
+        execution={"n_jobs": prepared.setup.n_jobs},
     )
 
 

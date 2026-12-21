@@ -36,7 +36,7 @@ from ..metadata import (
     column_names,
 )
 from . import _guided_ask as q
-from ._entry_record import snapshot
+from ._snapshot import snapshot
 from ._table_read import read_delimited
 
 QUESTION = (

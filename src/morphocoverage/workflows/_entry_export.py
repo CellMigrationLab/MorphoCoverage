@@ -60,11 +60,12 @@ from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
 
 import pandas as pd
+from morphobricks_preprocessing import ENTRY_FILENAME
 
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
-from ._entry_record import ENTRY_FILENAME, ChangedWhileRead, snapshot
 from ._guided_tables import TEXT_IDENTITY, Tables
+from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
 
 COVERAGE_DIR = "coverage"

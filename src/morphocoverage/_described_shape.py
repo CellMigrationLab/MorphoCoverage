@@ -42,7 +42,7 @@ EXPORT_MISSING = "coverage_export_missing"
 EXPORT_MALFORMED = "coverage_export_malformed"
 TABLES_REFUSED = "coverage_tables_refused"
 # The entry's input on a feature table (Spec ADR 0007 T11): a path that is neither a feature
-# output nor a file; a table that cannot be read (an unknown extension, Parquet without pyarrow,
+# output nor a file; a table that cannot be read (an unknown extension, a broken pyarrow,
 # a file that cannot be parsed, a column the settings name that is not there).
 INPUT_MISSING = "coverage_input_missing"
 TABLE_UNREADABLE = "coverage_table_unreadable"

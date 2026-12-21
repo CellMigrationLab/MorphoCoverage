@@ -25,17 +25,20 @@ from _helpers_entry import (
     write_manifest,
     write_record,
 )
+from morphobricks_preprocessing import (
+    ENTRY_FILENAME,
+    EntryError,
+    EntryIdentityWarning,
+    brick_identity,
+    check_entry_record,
+    publish,
+    staging_folder,
+)
 
 import morphocoverage
 from morphocoverage import described
 from morphocoverage.workflows import entry
-from morphocoverage.workflows._entry_errors import EntryError
-from morphocoverage.workflows._entry_publish import publish, staging_folder
-from morphocoverage.workflows._entry_record import (
-    ENTRY_FILENAME,
-    check_entry_record,
-    output_files,
-)
+from morphocoverage.workflows._entry_record import output_files
 from morphocoverage.workflows._entry_report import SCAN_FILE
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.guided import ANSWERS_FILE, Answers, load_answers
@@ -339,13 +342,18 @@ def test_an_output_that_is_not_as_recorded_is_incomplete(computed, tmp_path, cha
 
 
 def test_an_uncertain_identity_is_never_reused(computed, monkeypatch, tmp_path) -> None:
-    from morphocoverage.workflows._entry_identity import brick_identity
-
     monkeypatch.setattr(entry, "brick_identity", brick_identity)  # the source tree's
     error = _refused("ENTRY_IDENTITY_UNCERTAIN", computed[0], settings=SETTINGS, check=True)
     assert "Install a released morphocoverage" in str(error)
     first = entry.run_folder(computed[0], tmp_path / "first", settings=SETTINGS, check=True)
     assert first.record["brick"]["uncertain"]  # a first run computes, recorded uncertain
+
+
+def test_an_output_written_under_an_uncertain_identity_says_so(computed, monkeypatch, tmp_path):
+    """preprocessing's writer warns when it writes an output that will never be reused."""
+    monkeypatch.setattr(entry, "brick_identity", brick_identity)  # the source tree's
+    with pytest.warns(EntryIdentityWarning, match="will never be reused"):
+        entry.run_folder(computed[0], tmp_path / "uncertain", settings=SETTINGS)
 
 
 def test_another_entry_version_is_uncertain(computed, tmp_path) -> None:
@@ -371,7 +379,8 @@ def test_of_two_publications_one_wins_and_no_staging_is_left(tmp_path) -> None:
 
 def test_the_output_is_never_inside_the_feature_output_nor_a_file(computed, tmp_path) -> None:
     source = computed[0]
-    _refused("ENTRY_OUTPUT_PLACE", source, source / "inside", settings=SETTINGS)
+    error = _refused("ENTRY_OUTPUT_PLACE", source, source / "inside", settings=SETTINGS)
+    assert "is inside the run folder" in str(error)  # preprocessing's text: the feature output
     afile = tmp_path / "file"
     afile.write_text("", encoding="utf-8")
     _refused("ENTRY_OUTPUT_PLACE", source, afile, settings=SETTINGS)
