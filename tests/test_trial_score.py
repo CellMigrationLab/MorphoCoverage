@@ -255,3 +255,118 @@ def test_energy_needs_two_fields_a_side():
     assert "too few fields" in found.reason
     two = _score(*_tables({"ctrl": 0.0, "drug": 2.0}, fields=2), method="energy", control="ctrl")
     assert two.status == ts.SCORED
+
+
+@pytest.mark.parametrize("control", [None, "ctrl"])
+def test_one_condition_is_not_assessed(control):
+    found = _score(*_tables({"ctrl": 0.0}), control=control)
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score)
+    assert not found.batch_flag and found.pairs.empty
+
+
+@pytest.mark.parametrize("aggregate", ts.AGGREGATES)
+def test_a_repeat_left_out_of_the_median_is_named(aggregate):
+    """Energy needs two fields a side: a repeat with one was dropped without a word, and the
+    score moved to the median of the others."""
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
+    one = ~fovs["fov_id"].isin(["drug-r1-1", "drug-r1-2", "drug-r1-3"])
+    fovs = fovs[one]
+    objects = objects[objects["fov_id"].isin(fovs["fov_id"])]
+    options = TrialScoreOptions(aggregate=aggregate)
+    found = _score(objects, fovs, method="energy", control="ctrl", options=options)
+    values = found.repeats.set_index("repeat")["value"]
+    assert np.isnan(values["r1"])
+    assert found.status == ts.SCORED
+    assert found.score == pytest.approx(values[["r2", "r3"]].median())
+    assert found.limitation == f"drug vs ctrl: {ts.NOT_SCORED} r1"
+    assert found.pairs["reason"].item() == f"{ts.NOT_SCORED} r1"
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"k": 0},
+        {"k": -3},
+        {"k": 2.5},
+        {"k": True},
+        {"max_points": 1},
+        {"max_points": -5},
+        {"random_state": -1},
+        {"batch_col": ""},
+    ],
+    ids=str,
+)
+def test_an_option_that_cannot_be_used_is_refused(settings):
+    with pytest.raises((ValueError, TypeError), match=next(iter(settings))):
+        TrialScoreOptions(**settings)
+
+
+@pytest.mark.parametrize(
+    ("weights", "said"),
+    [
+        ({"F1": 3.0}, "not features: F1"),
+        ({"f1": -1.0}, "at least 0: f1"),
+        ({"f1": np.nan}, "at least 0: f1"),
+        ({"f1": np.inf}, "at least 0: f1"),
+        ({"f1": "2"}, "at least 0: f1"),
+        (dict.fromkeys(FEATURES, 0.0), "above 0"),
+    ],
+)
+def test_a_weight_that_cannot_be_used_is_refused(weights, said):
+    with pytest.raises(ValueError, match=said):
+        _score(*_tables({"ctrl": 0.0, "drug": 1.0}), control="ctrl", weights=weights)
+
+
+def test_a_weight_of_0_leaves_its_feature_out_and_the_others_at_1():
+    tables = _tables({"ctrl": 0.0, "drug": 1.0})
+    found = _score(*tables, control="ctrl", weights={"f1": 0.0})
+    assert found.status == ts.SCORED
+    assert found.score == _score(*tables, control="ctrl", features=["f2", "f3"]).score
+
+
+@pytest.mark.parametrize(
+    ("pairs", "said"),
+    [
+        ([], "at least one pair"),
+        ([("drug", "drug")], "two different conditions"),
+        ([("drug", "ctrl"), ("ctrl", "drug")], "more than once"),
+    ],
+)
+def test_pairs_that_compare_nothing_are_refused(pairs, said):
+    with pytest.raises(ValueError, match=said):
+        _score(*_tables({"ctrl": 0.0, "drug": 1.0}), pairs=pairs)
+
+
+def test_a_capped_score_without_a_control_ignores_the_row_order():
+    """The pair's name seeds the draw: (drug, ctrl) and (ctrl, drug) drew other observations."""
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 0.5}, cells=30)
+    options = TrialScoreOptions(max_points=40)
+    first = _score(objects, fovs, options=options)
+    second = _score(objects.iloc[::-1], fovs.iloc[::-1], options=options)
+    assert first.settings["design"] == "all_pairs"
+    assert second.score == first.score
+    key = ["condition", "reference", "repeat"]
+    pd.testing.assert_frame_equal(
+        second.repeats.sort_values(key, ignore_index=True),
+        first.repeats.sort_values(key, ignore_index=True),
+    )
+
+
+@pytest.mark.parametrize("missing", [np.nan, None, pd.NA, " "], ids=repr)
+def test_a_batch_never_recorded_is_not_assessed(missing):
+    """A column of ``None`` read as clean, and one of ``NaN`` as split in every repeat."""
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
+    found = _score(objects, fovs.assign(batch=missing), control="ctrl")
+    assert found.pairs["batch"].item() == f"{ts.BATCH_NOT_ASSESSED} in r1, r2 and r3"
+    assert not found.batch_flag
+
+
+def test_a_batch_recorded_in_part_says_which_repeats_it_covers():
+    def batch(condition, repeat):
+        if repeat == "r1":
+            return condition  # split
+        return None if (condition, repeat) == ("drug", "r2") else "b1"
+
+    found = _score(*_tables({"ctrl": 0.0, "drug": 1.0}, batch=batch), control="ctrl")
+    assert found.pairs["batch"].item() == f"split in r1; {ts.BATCH_NOT_ASSESSED} in r2"
+    assert found.batch_flag

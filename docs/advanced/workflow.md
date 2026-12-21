@@ -65,7 +65,7 @@ From Python, `morphocoverage.check_table("features.csv", "settings.toml")` retur
 
 ## Development
 
-Python 3.11+ is required. Runtime dependencies: `morphobricks-preprocessing` (pinned to a release tag; its entry machinery, loaded only by the entry: `run_folder` and the `morphocoverage` command; it brings normalization, pyarrow, tifffile, imagecodecs and NumPy 2), `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
+Python 3.11+ is required. Runtime dependencies: `morphobricks-preprocessing` (pinned to the commit of release v0.11.3; its entry machinery, loaded only by the entry: `run_folder` and the `morphocoverage` command; it brings normalization, pyarrow, tifffile, imagecodecs and NumPy 2), `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
 
 ```bash
 git clone https://github.com/CellMigrationLab/MorphoCoverage.git
@@ -76,6 +76,6 @@ ruff check src tests data
 ruff format --check src tests data
 ```
 
-Run the whole suite before every push: a pull request on GitHub runs only the minimal checks (AGENTS.md section 13).
+Run the whole suite before every push: a pull request on GitHub, and the merge into `main`, run only the minimal checks (AGENTS.md section 13).
 The whole suite also runs on GitHub weekly (Mondays 04:11 UTC) and on demand:
 Actions > tests > Run workflow, or `gh workflow run tests.yml --ref <branch>`.

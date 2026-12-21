@@ -56,7 +56,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -66,6 +65,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._parallel import check_n_jobs
 from .._unpaired_declared import PAIRED, design_line
 from .._wording import count, duration, listing, percent
 from ..described import DescribedExperiment, targets_line
@@ -568,7 +568,7 @@ def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: q.Say) -> Rep
     entry's writer (``write_report``, owner decision 101); say where."""
     fields = scan.fovs
     conditions = int(fields[CONDITION_COLUMN].nunique()) if CONDITION_COLUMN in fields else 1
-    cores = setup.n_jobs if setup.n_jobs > 0 else os.cpu_count() or 1
+    cores = check_n_jobs(setup.n_jobs)
     tables = [len(c) for c in (setup.feature_tables or {}).values()]
     estimate = rough_runtime(len(setup.columns), conditions, setup.n_jobs, tables)
     say(

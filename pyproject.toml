@@ -14,10 +14,11 @@ dependencies = [
     "matplotlib>=3.7",
     # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
     # the code identity, the output's place and its publication), imported from preprocessing,
-    # pinned to a release tag (owner decision D5 of 21 December 2026: reuse, do not copy). It
+    # pinned to a release (owner decision D5 of 21 December 2026: reuse, do not copy): v0.11.3 by
+    # its commit, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
-    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing.git@v0.11.3",
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@79c1ea6c15663d07726541279b5478e03bc91f16",
     # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
     "numpy>=2.0",
     "pandas>=2.0",
@@ -231,6 +232,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit._field_sums" = "pure"
 "morphocoverage.sampling_unit._group_text" = "pure"
 "morphocoverage.sampling_unit._groups" = "pure"
+"morphocoverage.sampling_unit._label_shuffles" = "pure"
 "morphocoverage.sampling_unit._null_counts" = "pure"
 "morphocoverage.sampling_unit._outliers" = "pure"
 "morphocoverage.sampling_unit._population_rule" = "pure"
@@ -265,6 +267,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit.repeat_plan" = "pure"
 "morphocoverage.sampling_unit.repeat_plan_text" = "pure"
 "morphocoverage.sampling_unit.repeats_text" = "pure"
+"morphocoverage.sampling_unit.trial_reference" = "pure"
 "morphocoverage.sampling_unit.trial_score" = "pure"
 "morphocoverage.sampling_unit.unpaired_text" = "pure"
 "morphocoverage.sampling_unit.unusual" = "pure"

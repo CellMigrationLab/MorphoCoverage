@@ -2,10 +2,12 @@
 fields; only the ideas within a field are not applicable (owner, 2026-10-06, plan v2)."""
 
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
 
+import morphocoverage.workflows._one_per_field as one_module
 from morphocoverage._style import CAUTION
 from morphocoverage.sampling_unit.variability import ONE_PER_FIELD
 from morphocoverage.workflows import Setup, default_novelty, report
@@ -14,6 +16,7 @@ from morphocoverage.workflows._one_per_field import (
     one_per_field,
     one_per_field_reasons,
 )
+from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 sys.path.insert(0, str(LAB))
@@ -89,3 +92,27 @@ def test_the_contrast_shows_one_d_when_fields_and_cells_coincide(cdm):
     full = result.summary(detail="full")
     within = full.split("Within each repeat (exploratory):")[1].split("\n  Planning")[0]
     assert "d on cells" in within and "d on fields" not in within
+
+
+def test_only_the_setups_own_repeated_warning_is_silenced(monkeypatch):
+    """Remaking the Setup for fields of one observation ignored every warning, whatever its
+    kind (#658): only the one the user already saw is left out."""
+    features = ("area", "perimeter")
+    setup = Setup(
+        readout="area",
+        features=features,
+        novelty=default_novelty(features),
+        observation_unit="cell",
+    )
+    made = one_module.replace
+
+    def make_and_warn(*args, **kwargs):
+        warnings.warn("judged on many features", NoveltyDimensionWarning, stacklevel=2)
+        warnings.warn("this will be removed", FutureWarning, stacklevel=2)
+        return made(*args, **kwargs)
+
+    monkeypatch.setattr(one_module, "replace", make_and_warn)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        one_module.field_setup(setup)
+    assert [str(w.message) for w in caught] == ["this will be removed"]

@@ -55,7 +55,7 @@ The benchmark (planned) will say which one to use when.
   `all_pairs`). Pairs sharing none are listed with status `not_paired`, not scored, and named in
   `limitation`.
 - `pairs=[(condition, reference), ...]` names them; a named pair sharing no repeat is not
-  assessed.
+  assessed. An empty list, a condition paired with itself and a pair named twice are refused.
 
 Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
@@ -76,17 +76,90 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
   left out of the FOV table given to all of them. Observations missing a value in a field that keeps
   others are left out and counted (`settings["left_out"]`).
 
+### Repeats that cannot be scored
+
+`energy` needs two fields a side in a repeat, and `neighbour` a possible neighbour outside an
+observation's own field or well. A shared repeat without them has no value (NaN in
+`found.repeats`) and the pair's median leaves it out, which can move the score a lot when the
+repeats differ. The trial stays `scored`, and `limitation` and the pair's `reason` name the
+repeats left out ("drug vs ctrl: too few fields or neighbours to score r1"). It is not
+`not_comparable`, because this depends on the fields imaged: trials of the same fields leave out
+the same repeats, except that a `neighbour` score capped by `max_points` can miss a field with very
+few observations. Compare `limitation` first: trials that name different repeats must not be
+compared.
+
 ## Batch
 
 When the FOV table has a batch column (`TrialScoreOptions.batch_col`, `batch` by default), a pair
 whose two conditions hold no batch in common within a shared repeat is named in `pairs["batch"]`
 (`split in r1`) and `batch_flag` is true; otherwise `pairs["batch"]` reads `none`, or `not checked`
-when the FOV table has no batch column. The score is not changed: the batch is reported, not
+when the FOV table has no batch column. A shared repeat where every field of a condition has an
+empty batch reads `not assessed in r1`, never `none`: a batch that was not recorded is not a
+clean one. The score is not changed: the batch is reported, not
 penalised.
+
+## The best trial against chance
+
+A search keeps its best trial, and the best of many scores is high even when the conditions do not
+differ (the winner's curse). `max_over_trials_reference` repeats the search's choice on shuffled
+conditions: for each shuffle, every scored trial is scored again under the same assignment and the
+best score is kept; the observed best is read against those. Its scoring arguments are
+`score_parameter_trial`'s, the same for every trial.
+
+```python
+from morphocoverage.sampling_unit import TrialScoreOptions, max_over_trials_reference
+
+found = max_over_trials_reference(
+    tables, fovs,             # tables: each trial's key and its observation table
+    n_shuffles=200, unit_col="well",
+    features=columns, method="neighbour", control="ctrl", weights=None,
+    options=TrialScoreOptions(random_state=0),
+)
+found.p, found.share, found.status, found.limitation
+found.best, found.observed    # the best trial's key and its score
+found.maxima                  # the best score over the trials, per shuffle
+found.trials                  # each trial's own score, status and reason
+```
+
+- **What is shuffled.** The conditions, among the compared units of each biological repeat, so every
+  repeat keeps its number of units of each condition. The unit is the technical repeat when the
+  tables name one, else the extra columns of `group_cols`, else the field; `unit_col` names another
+  column of the FOV table. A well moves whole, never split; `found.shuffled` says which unit moved.
+  When the wells of a repeat differ and are not named, shuffling fields finds differences that are
+  only the wells': the p is then too small. `limitation` says so whenever fields are shuffled, since
+  wells that were not named cannot be told from the tables.
+- **What the p is against.** With more than two compared conditions the p is against no difference
+  between any of them; a low p does not say that the worst pair, or every pair, differs. For one
+  pair, give `pairs=[(condition, control)]`. `limitation` repeats this when it applies.
+- **The p.** With at most `n_shuffles` distinct assignments every one is scored, and the share of
+  them whose best score is at least the observed one is exact (the observed assignment is among
+  them); otherwise it is `(extreme + 1) / (n_shuffles + 1)` over random ones. Scores tie within
+  `1e-12 * max(observed, 1)`. `found.exact` and `found.assignments` say which.
+- **Too few assignments.** Below `MIN_ASSIGNMENTS` (40, exported beside it) distinct assignments,
+  `p` is NaN and `status` is `unresolved`; `share` keeps the number. Three fields against three in
+  one repeat have 20 assignments: perfectly apart they give a `share` of 2/20, and no `p`.
+- **Enough assignments, no low p.** `MIN_ASSIGNMENTS` is necessary, not sufficient: when many
+  assignments score alike, `limitation` gives the smallest p they allow when it is above 0.05. One
+  well a side in each of 6 repeats has 64 assignments that all score the same, so `p` is 1.
+  With fewer than 19 random shuffles no p of 0.05 is possible either: `limitation` then says to
+  raise `n_shuffles`.
+- **A shuffle that leaves a trial without a score** (wells of unequal numbers of fields) counts as at
+  least the observed best, is NaN in `maxima` and is counted in `limitation`.
+- **Trials that are not `scored`** are listed and take no part; with none scored, `status` is
+  `not_assessed`.
+
+It is a reading of the search, not a test that the effect repeats: that is the biological repeats'
+to say (the paired test of [question 9](../report/conditions.md)). Its cost is the number of
+shuffles times the number of trials times one score.
 
 ## Settings
 
 `TrialScoreOptions`: `aggregate`, `k` and `max_points` (as `separation`), `random_state`, the
 validator's `fov_col`, `group_cols` and `observation_unit`, and `batch_col`. The rows are put in
 a canonical order (field, then values) before any draw, so the row order of the tables never
-changes a score.
+changes a score. Without a control the pairs are taken in the natural order of their condition
+names, as a pair's name seeds which observations a capped score (`max_points`) reads.
+
+`k` (at least 1), `max_points` (at least 2), `random_state` and `batch_col` are checked when the
+options are made. `weights` must name declared features, be finite and not negative, and leave one
+feature above 0; a feature it does not name keeps weight 1.

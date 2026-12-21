@@ -403,6 +403,8 @@ src/morphocoverage/
         distribution.py    # beyond the mean: spread and 10/50/90% quantiles per repeat on field-balanced subsamples, tested across repeats
         whole_table.py     # the whole-table test: a table's centre shifted the same way in every repeat (leave-one-repeat-out projections, paired t corrected), a field-level permutation beside it
         trial_score.py     # one score per parameter-search trial: neighbour (default), energy or whole-table, within repeats; all pairs without a control; stated statuses, batch flagged
+        trial_reference.py # the best trial of a search against chance: the best score over all trials under each within-repeat shuffle (whole wells), its p, NaN below MIN_ASSIGNMENTS
+        _label_shuffles.py # private: the within-repeat label shuffles, their count, enumeration and tie rule, shared by whole_table and trial_reference
         _trial_methods.py  # private: its three scores per pair and repeat (ported from fiberfeatures draft PR #363)
         populations.py     # question 10: groups of every cell pooled (HDBSCAN on a UMAP, kept when their neighbours on all features are inside)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
@@ -789,7 +791,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660), within the minutes its billing allows. `.github/workflows/tests.yml` runs on each pull request that changes more than documentation: lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, and a documentation-only one runs nothing there, every pull request description still pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py
@@ -802,7 +804,7 @@ Beside the gate, a change that must not change behaviour (a refactor, a clean-up
 
 **The Spec pin.** `tests/spec_fixtures` is MorphoBricks-Spec's test material at the commit its `PIN.toml` names, re-pinned only with the Spec's `tools/vendor.py` in a reviewed pull request (the Spec's `docs/vendoring.md`); `tests/test_spec_pin.py` checks the copy offline, the `spec-pin` job of `tests.yml` runs `vendor.py --check` against the Spec, and `.github/workflows/spec-freshness.yml` opens an issue each week when the pin is behind Spec main (it never blocks).
 
-When Actions run, `.github/workflows/tests.yml` checks a pull request for lint, formatting, the install, the import, the same guard tests, the baseline check (`--check-against HEAD^1`), the ADR 0014 gates and their registered route tests (`gates.py --test-report`), also when it changes only the generated index, and skips one that changes only documentation; the whole suite runs on demand from the Actions tab and weekly on Mondays at 04:11 UTC (owner 2026-10-05; guards owner 2026-10-12; weekly run owner 2026-11-12, to keep the private repository's Actions minutes down).
+When Actions run, `.github/workflows/tests.yml` checks a pull request for lint, formatting, the install, the import, the same guard tests, the baseline check (`--check-against HEAD^1`), the ADR 0014 gates and their registered route tests (`gates.py --test-report`), whatever it changes, and a push to `main` for the same but the comparisons with a base; the whole suite runs on demand from the Actions tab and weekly on Mondays at 04:11 UTC (owner 2026-10-05; guards owner 2026-10-12; weekly run owner 2026-11-12, when the repository was private and its Actions minutes billed).
 
 Never claim a command passed unless it actually ran successfully.
 

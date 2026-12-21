@@ -29,8 +29,12 @@ the CPUs: on idr0028 the frequency control took 6.8 minutes with BLAS threads
 in four workers and 1.8 minutes with one thread each, with identical tables.
 A thread count the caller has set in the environment is kept. The worker
 server reads these settings once, when the first pool of this process starts
-it; later changes to the environment do not reach it, and a server that other
-code started first keeps that code's settings.
+it: they are in this process's environment only while it starts, under a lock,
+so other threads and the programs they launch do not find them while the
+workers run (#662). Later changes to the environment do not reach the server,
+and a server that other code started first keeps that code's settings. Where
+there is no server ("spawn", Windows), each worker reads the environment as it
+starts, so the settings stay until the last open pool closes.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from __future__ import annotations
 import multiprocessing
 import multiprocessing.forkserver
 import os
+import threading
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
@@ -57,7 +62,13 @@ _THREAD_VARIABLES = (
     "MKL_NUM_THREADS",
     "VECLIB_MAXIMUM_THREADS",
     "BLIS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
 )
+# This process's environment holds the workers' settings for one holder at a time: the names
+# it set, and how many open pools need them.
+_ENVIRONMENT = threading.Lock()
+_SET: list[str] = []
+_HOLDERS = 0
 _BROKEN = (
     "a worker process stopped before returning a result. The usual cause is a "
     "strategy, estimator or criterion whose class is defined in a notebook cell "
@@ -66,14 +77,24 @@ _BROKEN = (
 )
 
 
+def available_cpus() -> int:
+    """The CPUs this process may run on: its affinity (a cluster job's allocation, ``taskset``,
+    a container's CPU set) where the system reports it, else every CPU of the machine. A CPU
+    quota that leaves the affinity whole is not seen."""
+    if hasattr(os, "sched_getaffinity"):  # Linux
+        return len(os.sched_getaffinity(0)) or 1
+    return os.cpu_count() or 1
+
+
 def check_n_jobs(n_jobs: int) -> int:
-    """The number of worker processes: a positive integer, or -1 for every CPU.
+    """The number of worker processes: a positive integer, or -1 for every CPU this process
+    may run on (``available_cpus``).
 
     Python and numpy integers are accepted alike; booleans are not.
     """
     if not is_integer(n_jobs) or (n_jobs < 1 and n_jobs != -1):
         raise ValueError("n_jobs must be a positive integer, or -1 for every CPU")
-    return (os.cpu_count() or 1) if n_jobs == -1 else int(n_jobs)
+    return available_cpus() if n_jobs == -1 else int(n_jobs)
 
 
 @contextmanager
@@ -86,18 +107,39 @@ def worker_pool(n_jobs: int) -> Iterator[Executor | None]:
     if workers <= 1:
         yield None
         return
-    unset = [name for name in _THREAD_VARIABLES if name not in os.environ]
-    # The worker server reads the environment when it starts, which is when
-    # work is first submitted, so the variables stay set while the pool is
-    # open. This process has already loaded its libraries and keeps its own
-    # thread count.
-    os.environ.update(dict.fromkeys(unset, "1"))
-    try:
-        with ProcessPoolExecutor(max_workers=workers, mp_context=_context()) as pool:
+    context = _context()
+    if context.get_start_method() == "forkserver":
+        with _one_thread_each():
+            multiprocessing.forkserver.ensure_running()
+        with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
             yield pool
+        return
+    with (
+        _one_thread_each(),
+        ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool,
+    ):
+        yield pool
+
+
+@contextmanager
+def _one_thread_each() -> Iterator[None]:
+    """This process's environment with one thread for each library the caller set no count
+    for, restored when the last holder leaves. This process has already loaded its libraries
+    and keeps its own thread count."""
+    global _HOLDERS
+    with _ENVIRONMENT:
+        if _HOLDERS == 0:
+            _SET[:] = [name for name in _THREAD_VARIABLES if name not in os.environ]
+            os.environ.update(dict.fromkeys(_SET, "1"))
+        _HOLDERS += 1
+    try:
+        yield
     finally:
-        for name in unset:
-            os.environ.pop(name, None)
+        with _ENVIRONMENT:
+            _HOLDERS -= 1
+            if _HOLDERS == 0:
+                for name in _SET:
+                    os.environ.pop(name, None)
 
 
 def _context() -> multiprocessing.context.BaseContext:

@@ -39,7 +39,9 @@ from typing import Any, NamedTuple, TypeVar
 
 import pandas as pd
 
+from .._input_traps import InvalidRowsWarning
 from .._integrity_tables import integrity_by_table
+from .._plane_rules import PlanesAsFieldsWarning
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._style import Status, check_detail
@@ -58,6 +60,7 @@ from ..metadata import (
     sorted_labels,
 )
 from ..sampling_unit.contrast_cells import IMBALANCE, sparse
+from ..schema import MissingFovTableWarning
 from ._described import described_design, described_setup
 from ._scan_fields import ADDED_FOV_COLUMN, Fields, fields
 from ._scan_names import control_guess, reagent_groups
@@ -387,10 +390,12 @@ def _constant(objects: pd.DataFrame, features: Sequence[str]) -> list[str]:
 
 
 def _quiet(function: Callable[..., T], *args: Any, **kwargs: Any) -> T:
-    """``function`` with its ``UserWarning`` s caught: the scan reports what they say."""
+    """``function`` without the validator's warnings, each a problem of the scan's data check;
+    any other warning, a library's among them, reaches the user (#658)."""
     with warnings.catch_warnings():
-        # fallback: the scan reports what the warnings say
-        warnings.simplefilter("ignore", UserWarning)
+        for known in (InvalidRowsWarning, MissingFovTableWarning, PlanesAsFieldsWarning):
+            # fallback: the scan's data check says it, with where and how to fix it
+            warnings.simplefilter("ignore", known)
         return function(*args, **kwargs)
 
 

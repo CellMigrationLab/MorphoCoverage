@@ -351,7 +351,26 @@ def test_the_code_lists_typed_literals_and_refuses_types_it_cannot_write():
     assert "# ('a', 1)," in code and "# ('a', '1')," in code
     assert fields_value(1.5) == 1.5 and fields_value(True) is True
     with pytest.raises(TypeError, match="cannot be written as code"):
-        fields_value(pd.Timestamp("2026-01-01"))
+        fields_value(object())
+
+
+def test_a_field_named_by_a_date_is_written_as_the_date_it_is():
+    """A repeat column read as dates (``parse_dates``) stopped the whole page with a
+    ``TypeError`` once a field was flagged (#338); the date is written as code that matches it."""
+    fovs = pd.DataFrame(
+        {
+            "biological_repeat": pd.to_datetime(["2026-01-01", "2026-01-01", "2026-02-01"]),
+            "image_file": ["f1", "f2", "f1"],
+        }
+    )
+    key = list(fovs.columns)
+    for repeat in (fovs["biological_repeat"][0], fovs["biological_repeat"].to_numpy()[0]):
+        code = _code(fields_next([(repeat, "f1")], key))
+        assert "# (pd.Timestamp('2026-01-01 00:00:00'), 'f1')," in code
+        namespace = {"objects": fovs, "fovs": fovs, "result": SimpleNamespace(setup=None)}
+        exec(code.replace("    # (", "    (").split("result = report(")[0], namespace)  # noqa: S102
+        assert list(namespace["keep"]) == [False, True, True]
+    assert "# ('f1',)," in _code(fields_next([("f1",)], ["image_file"]))
 
 
 def test_the_fields_to_remove_are_written_with_the_folder_labels_of_the_given_tables():

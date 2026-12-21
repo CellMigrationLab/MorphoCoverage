@@ -64,7 +64,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from math import comb, prod
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -79,11 +78,10 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN,
 from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import ALPHA
 from ._experiments import corrected, declared, experiments
+from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
+from ._null_counts import monte_carlo_p
 from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 
-# The distinct label assignments a shuffle needs for a p of 0.05: the distance is the same
-# with every label swapped, so the smallest p is about 2 over their number.
-MIN_ASSIGNMENTS = 40
 PERMUTATIONS = 999
 # A comparison whose sides hold one observation in every repeat: no within-group residual.
 ONE_EACH = "not tested: one observation a side and repeat"
@@ -149,13 +147,6 @@ def repeat_test(deltas: np.ndarray) -> tuple[int, float, float, float]:
     return same, float(s.mean()), t, float(stats.t.sf(t, n - 1))
 
 
-def assignments(side: np.ndarray, repeat: np.ndarray) -> int:
-    """The distinct ways to label the units of each ``repeat`` with as many of each side."""
-    return prod(
-        comb(int((repeat == r).sum()), int(side[repeat == r].sum())) for r in np.unique(repeat)
-    )
-
-
 def shuffle_test(
     means: np.ndarray, side: np.ndarray, repeat: np.ndarray, permutations: int, rng: Any
 ) -> tuple[float, float]:
@@ -163,17 +154,14 @@ def shuffle_test(
     1 for the condition, 0 for the control) and its p with the labels permuted within each
     ``repeat``, every permutation at once (see the module); no p with fewer than
     ``MIN_ASSIGNMENTS`` distinct assignments."""
-    labels = np.tile(side.astype(float), (permutations + 1, 1))
-    for value in np.unique(repeat):
-        mine = np.flatnonzero(repeat == value)
-        labels[1:, mine] = rng.permuted(labels[1:, mine], axis=1)
+    labels = permuted_within(side.astype(float), repeat, permutations, rng)
     n_condition, n_control = side.sum(), len(side) - side.sum()
     weights = labels / n_condition - (1 - labels) / n_control
     distances = np.linalg.norm(weights @ means, axis=1)
     if assignments(side, repeat) < MIN_ASSIGNMENTS:
         return float(distances[0]), float("nan")
-    extreme = int((distances[1:] >= distances[0] - 1e-12 * max(distances[0], 1.0)).sum())
-    return float(distances[0]), (extreme + 1) / (permutations + 1)
+    extreme = count_at_least(distances[1:], distances[0])
+    return float(distances[0]), monte_carlo_p(extreme, permutations)
 
 
 def _mean_by(values: np.ndarray, keys: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

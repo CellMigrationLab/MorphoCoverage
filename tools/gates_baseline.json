@@ -258,6 +258,15 @@
    "size": 1,
    "what": "calls std with ddof"
   },
+  "G4 src/morphocoverage/sampling_unit/_label_shuffles.py::permuted_within calls permutation draw": {
+   "file": "src/morphocoverage/sampling_unit/_label_shuffles.py",
+   "function": "permuted_within",
+   "gate": "G4",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "renamed_from": "G4 src/morphocoverage/sampling_unit/whole_table.py::shuffle_test calls permutation draw",
+   "size": 1,
+   "what": "calls permutation draw"
+  },
   "G4 src/morphocoverage/sampling_unit/_outliers.py::_leave_one_field_out calls resampling draw": {
    "file": "src/morphocoverage/sampling_unit/_outliers.py",
    "function": "_leave_one_field_out",
@@ -489,14 +498,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 1,
    "what": "calls std with ddof"
-  },
-  "G4 src/morphocoverage/sampling_unit/whole_table.py::shuffle_test calls permutation draw": {
-   "file": "src/morphocoverage/sampling_unit/whole_table.py",
-   "function": "shuffle_test",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls permutation draw"
   },
   "G4 src/morphocoverage/strategies/_averaging_cv.py::_bootstrap_upper calls resampling draw": {
    "file": "src/morphocoverage/strategies/_averaging_cv.py",
@@ -1119,7 +1120,7 @@
    "function": "#Initialize Environment & Install Dependencies",
    "gate": "G9",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
+   "size": 1,
    "what": "calls pandas.set_option"
   },
   "G9 notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb::#Initialize Environment & Install Dependencies def": {

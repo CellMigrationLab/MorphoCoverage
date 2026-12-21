@@ -112,7 +112,7 @@ from ._shared import (
     sufficiency_rules,
 )
 from ._shared import orders as _orders
-from ._source import same_source, source_identity
+from ._source import labelled_by_position, same_source, source_identity
 from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
@@ -167,6 +167,10 @@ def report(
     the data check warns as without one, the overview says the fields acquired empty are
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
+
+    When row labels (the index) of ``objects`` repeat, the results aligned with its rows (the
+    populations, the unusual observations) are labelled by position, as
+    ``objects.reset_index(drop=True)`` is, and ``settings["rows_by_position"]`` says so.
     """
     given_tables, given = (objects, fovs), feature_tables is not None
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
@@ -182,11 +186,11 @@ def report(
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
+    single = single | labelled_by_position(given_tables[0])  # as attached did (#480)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
-    # One observation per field: the field questions run on the rows as fields, new judged
-    # across fields; only the ideas within a field are said not to apply (2026-10-06, plan v2).
+    # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)

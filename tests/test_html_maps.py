@@ -13,11 +13,12 @@ from _helpers_embedding import _cells
 from _helpers_feature_tables import KEY
 
 from morphocoverage.embedding import Embedding
-from morphocoverage.workflows import Setup, _html_figures, _html_maps, report
+from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
+from morphocoverage.workflows._html_next import _declare_code
 
 
 def test_an_embedding_only_combined_space_has_its_centred_map():
@@ -31,6 +32,98 @@ def test_an_embedding_only_combined_space_has_its_centred_map():
         warnings.simplefilter("ignore")
         maps = _maps(setup, tables, fovs, (), [])
     assert set(maps["centred"]) == {"Combined", "D1", "D2"}
+
+
+def _grouped_cells():
+    """Two conditions in three repeats, a quarter of every field's cells a group apart: the
+    report always finds groups. A second table holds the same cells."""
+    rng = np.random.default_rng(0)
+    fovs = pd.DataFrame(
+        [
+            {"condition": c, "biological_repeat": r, "repeat_group": r, "position_id": f"{c}{r}{f}"}
+            for r in ("r1", "r2", "r3")
+            for c in ("ctrl", "drug")
+            for f in range(4)
+        ]
+    )
+    objects = fovs.loc[fovs.index.repeat(25)].reset_index(drop=True)
+    objects["label_id"] = objects.groupby("position_id").cumcount() + 1
+    apart = (objects["label_id"] % 4 == 0).to_numpy()
+    for name, (one, other) in {"area": (20, 40), "speed": (5, 15), "aspect": (3, 9)}.items():
+        objects[name] = rng.normal(np.where(apart, other, one), 1)
+    table = objects[["condition", "biological_repeat", "position_id", "label_id"]].copy()
+    for j in range(4):
+        table[f"e{j}"] = rng.normal(np.where(apart, 5, 0), 1)
+    return objects, fovs, table
+
+
+@pytest.fixture(scope="module")
+def labelled_twice(tmp_path_factory):
+    """The report, its page and its maps' data on one table, its rows labelled once each and
+    as concatenated without ``ignore_index``."""
+    objects, fovs, table = _grouped_cells()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    runs = {}
+    for name, index in (("one label a row", range(600)), ("repeated", [*range(200)] * 3)):
+        given = objects.set_axis(index)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = report(given, fovs, setup, feature_tables={"DINO": table})
+            folder = tmp_path_factory.mktemp("page")
+            page = html_report(result, given, fovs, folder, feature_tables={"DINO": table})
+        data = re.search(r'id="embedding-data">(.*?)</script>', page.read_text("utf-8")).group(1)
+        runs[name] = (given, result, json.loads(data)["sets"])
+    return runs
+
+
+def test_a_table_with_repeated_row_labels_is_reported_as_without(labelled_twice):
+    """The report stopped ("cannot reindex on an axis with duplicate labels") as soon as it
+    found a group of cells."""
+    (_, own, _), (_, repeated, _) = labelled_twice.values()
+    assert own.results["populations"].populations.names
+    assert repeated.summary() == own.summary()
+    assert repeated.settings == {**own.settings, "rows_by_position": True}
+
+
+def test_repeated_row_labels_neither_multiply_nor_mix_the_points():
+    """A feature table's map drew each observation once for every row of its label, with the
+    other rows' feature values (#480)."""
+    objects, fovs, table = _grouped_cells()
+    declared = Setup(readout="area", features=("area", "speed"), observation_unit="cell")
+    drawn = []
+    for index in (range(600), [*range(200)] * 3):
+        merged, setup, _ = attached(objects.set_axis(index), fovs, declared, {"DINO": table})
+        tables, _ = _tables(setup, merged, fovs)
+        drawn.append(_maps(setup, tables, fovs, (), [])["raw"])
+    own, repeated = drawn
+    assert {"DINO", "Combined"} <= set(own) == set(repeated)
+    assert {len(found.points) for view in drawn for found in view.values()} == {600}
+    for name in own:
+        pd.testing.assert_frame_equal(repeated[name].points, own[name].points)
+
+
+def test_the_page_draws_repeated_row_labels_as_it_draws_others(labelled_twice):
+    (_, _, own), (_, _, repeated) = labelled_twice.values()
+    assert repeated == own  # every map, its points' groups and row numbers among it
+
+
+def test_the_pages_code_labels_the_groups_own_cells_with_repeated_row_labels(labelled_twice):
+    given, result, _ = labelled_twice["repeated"]
+    found = result.results["populations"].populations
+    name = found.names[-1]
+    row = pd.Series({"rule": ""})  # found by its clustering alone: labelled from the result
+    code = _declare_code(row, name, 0.25, name, given, by_position=True)
+    scope = {"result": result, "objects": given}
+    labelling = code[code.index("objects = ") : code.index("setup = ")]
+    exec(labelling, scope)  # noqa: S102 - the page's own code, as a reader runs it
+    expected = found.membership(name).reindex(range(600)).eq(1)
+    assert 0 < expected.sum() < 600
+    assert scope["objects"][name].tolist() == expected.tolist()
 
 
 def test_the_combined_map_says_each_tables_share_of_each_axis():
