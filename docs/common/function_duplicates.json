@@ -274,7 +274,7 @@
     "sampling_unit.trial_score = ('neighbour', 'energy', 'whole_table')"
    ],
    "MIN_FIELDS": [
-    "order_check = 4",
+    "order_check = 5",
     "retrospective._value_checks = 3",
     "sampling_unit._trial_methods = 2",
     "sampling_unit.contrast_sampling = 5",
