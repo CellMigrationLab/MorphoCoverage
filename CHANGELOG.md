@@ -191,6 +191,10 @@
   ones at 10 it said 6 fields, not 2, and it gave a gap when the recorded order never got there. It
   now gives the recorded order's fields beyond the fastest other one, and no number when it never
   got there. The marker and the groups counted do not change.
+- **The text of an embedding-only report says how the folders were paired** (#724). The pairing
+  sentence was on the page, but in `Report.summary()` only when a missing level was also read as
+  `single`, and `document()` left out every settings sentence of such a report. Both now say
+  each sentence the settings hold.
 
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
