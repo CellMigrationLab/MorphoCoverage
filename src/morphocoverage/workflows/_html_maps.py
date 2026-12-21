@@ -132,6 +132,35 @@ def _maps(
     return maps
 
 
+def _one_label_each(objects: pd.DataFrame) -> tuple[pd.DataFrame, pd.Index | None]:
+    """``objects`` with one index label a row, and the labels it had when some were repeated
+    (``None`` otherwise, the table unchanged). The maps find an observation by its label, and
+    tables concatenated without ``ignore_index`` repeat theirs: each point was then drawn once
+    for every row of its label, with the other rows' feature values (#480)."""
+    if objects.index.is_unique:
+        return objects, None
+    return objects.reset_index(drop=True), objects.index
+
+
+def _with_sources(
+    maps: dict[str, dict[str, Embedding]], sources: pd.Index | None
+) -> dict[str, dict[str, Embedding]]:
+    """The maps with every point's own index label again (``_one_label_each``), as the user's
+    table has it."""
+    if sources is None:
+        return maps
+
+    def named(embedding: Embedding) -> Embedding:
+        rows = embedding.points["observation"].to_numpy()
+        labels = sources[rows].to_numpy()
+        return replace(embedding, points=embedding.points.assign(observation=labels))
+
+    return {
+        values: {name: named(embedding) for name, embedding in view.items()}
+        for values, view in maps.items()
+    }
+
+
 def _carry_explained(maps: dict[str, dict[str, Embedding]], own: set[str]) -> None:
     """On each other table's map, the explainable features' standardised values of the
     first map of its values (the raw one's for the centred maps), in place."""
@@ -196,8 +225,9 @@ def embeddings(
     label = setup.rare_label if setup.rare_label in objects else None
     carry = [c for c in ("population", label) if c]
     control = setup.figure_control
+    objects, sources = _one_label_each(objects)
     tables, unnormalisable = _tables(setup, objects, fovs)
-    maps = _maps(setup, tables, fovs, top, carry)
+    maps = _with_sources(_maps(setup, tables, fovs, top, carry), sources)
     centring = _centring_note(result, setup, (objects, fovs), "centred" in maps)
     spaces = list(maps["raw"])
     several = len(spaces) > 1

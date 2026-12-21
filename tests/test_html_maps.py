@@ -33,6 +33,41 @@ def test_an_embedding_only_combined_space_has_its_centred_map():
     assert set(maps["centred"]) == {"Combined", "D1", "D2"}
 
 
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_a_repeated_index_neither_multiplies_nor_mixes_the_points(tmp_path):
+    """Tables concatenated without ``ignore_index`` repeat their row labels: a feature
+    table's map then drew each observation once for every row of its label, with the other rows'
+    feature values (#480). The points are those of the same table with one label a row, each
+    under its own label of the user's table."""
+    objects, fovs, table = _cells()
+    rng = np.random.default_rng(1)
+    objects = objects.assign(area=rng.normal(20, 2, len(objects)), speed=rng.normal(5, 1, 216))
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    drawn = {}
+    for name, index in (("one label a row", range(216)), ("repeated", [*range(72)] * 3)):
+        given = objects.set_axis(index)
+        result = report(given, fovs, setup, feature_tables={"DINO": table})
+        merged, *_ = attached(given, fovs, setup, {"DINO": table})
+        markup, _ = embeddings(result, merged, fovs, tmp_path)
+        data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
+        drawn[name] = data["sets"]
+    own, repeated = drawn["one label a row"], drawn["repeated"]
+    assert {"DINO", "Combined"} <= set(own["raw"])
+    for values, spaces in own.items():
+        for space, view in spaces.items():
+            for method, points in view.items():
+                again = repeated[values][space][method]
+                assert len(points["x"]) == 216 and again["x"] == points["x"]
+                labels = points.pop("obs")
+                assert again.pop("obs") == [label % 72 for label in labels]
+                assert again == points  # the features' values among them
+
+
 def test_the_combined_map_says_each_tables_share_of_each_axis():
     shares = {"explainable": [0.42, 0.9], "DINOv2": [0.58, 0.1]}
     assert share_lines(shares, (0.3, 0.2)) == [
