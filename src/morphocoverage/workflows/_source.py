@@ -30,6 +30,11 @@ def one_label_each(objects: pd.DataFrame) -> pd.DataFrame:
     return objects if objects.index.is_unique else objects.reset_index(drop=True)
 
 
+def labelled_by_position(objects: pd.DataFrame) -> dict[str, bool]:
+    """The setting that says ``one_label_each`` relabelled the rows of ``objects``, or none."""
+    return {} if objects.index.is_unique else {"rows_by_position": True}
+
+
 def _text_hash(text: str) -> np.uint64:
     return np.frombuffer(hashlib.sha256(text.encode()).digest()[:8], dtype=np.uint64)[0]
 
@@ -89,4 +94,10 @@ def verify_source(recorded: str | None, objects: pd.DataFrame, fovs: pd.DataFram
         )
 
 
-__all__ = ["one_label_each", "same_source", "source_identity", "verify_source"]
+__all__ = [
+    "labelled_by_position",
+    "one_label_each",
+    "same_source",
+    "source_identity",
+    "verify_source",
+]
