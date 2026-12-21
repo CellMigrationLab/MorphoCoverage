@@ -29,8 +29,14 @@ cannot be scored (its reason). ``score`` is NaN unless scored.
 **Batch.** With a batch column in the FOV table (``TrialScoreOptions.batch_col``), a pair
 whose two conditions hold no batch in common within a shared repeat is flagged
 (``batch_flag``; ``pairs["batch"]`` ``split in r1``, else ``none``, or ``not checked``
-without the column): reported, not penalised (owner, 2026-12-19). Pairs not scored for want
-of a shared repeat are named in ``limitation``.
+without the column): reported, not penalised (owner, 2026-12-19). A shared repeat where a
+condition has no batch recorded reads ``not assessed in r1``, never ``none``.
+
+**What was not scored** is named in ``limitation``: the pairs sharing no repeat, and a pair's
+shared repeats without a value (fewer than two fields a side for B, no possible neighbour for
+A), which its median leaves out. The repeats a design cannot score are the same for every trial
+of its fields, so they are stated and the trial stays ``scored``; trials that name different
+ones must not be compared.
 """
 
 from __future__ import annotations
@@ -43,7 +49,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._checks import as_count, check_column, check_seed, is_number
+from .._control import _blank
 from .._frozen import owned
+from .._identity import canonical_codes
 from .._repeat_groups import paired_tables
 from .._wording import listing
 from ..data_check import validate_input_tables
@@ -62,6 +71,10 @@ SCORED, NOT_ASSESSED, NOT_COMPARABLE, NOT_PAIRED = (
 )
 # The batch column of a pair: no batch column given, or no shared repeat split by batch.
 BATCH_NOT_CHECKED, BATCH_NONE = "not checked", "none"
+# Some shared repeat with a condition whose fields record no batch (its names follow).
+BATCH_NOT_ASSESSED = "not assessed"
+# A scored pair's reason when its median leaves shared repeats out (their names follow).
+NOT_SCORED = "too few fields or neighbours to score"
 SINGLE_REPEAT = "single biological repeat: within-repeat separation only, not its reproducibility"
 _PAIR_COLUMNS = [
     "condition",
@@ -90,6 +103,13 @@ class TrialScoreOptions:
     observation_unit: str | None = None
     batch_col: str = "batch"
 
+    def __post_init__(self) -> None:
+        as_count(self.k, "k")
+        # One observation has no neighbour: a sample holds at least one of each condition.
+        as_count(self.max_points, "max_points", minimum=2)
+        check_seed(self.random_state)
+        check_column(self.batch_col, "batch_col")
+
 
 @owned("pairs", "repeats", "settings")
 @dataclass(frozen=True)
@@ -116,6 +136,17 @@ def _shared(frame: pd.DataFrame, a: Any, b: Any) -> tuple[Any, ...]:
     return tuple(r for r in held.get(a, ()) if r in other)
 
 
+def _check_pairs(wanted: list[tuple[Any, ...]]) -> None:
+    """Refuse no pair, a pair that is not two different conditions and a pair named twice."""
+    if not wanted:
+        raise ValueError("pairs must name at least one pair of conditions, or be None")
+    bad = [p for p in wanted if len(p) != 2 or p[0] == p[1]]
+    if bad:
+        raise ValueError(f"each pair must be two different conditions, not {listing(bad)}")
+    if len({frozenset(p) for p in wanted}) < len(wanted):
+        raise ValueError("pairs names the same two conditions more than once")
+
+
 def _plan(
     frame: pd.DataFrame, control: Any, pairs: Sequence[tuple[Any, Any]] | None
 ) -> tuple[pd.DataFrame, str]:
@@ -127,26 +158,37 @@ def _plan(
         raise ValueError(f"conditions not in the trial: {listing(unknown)}")
     if pairs is not None:
         wanted, design = [tuple(p) for p in pairs], "pairs"
+        _check_pairs(wanted)
     else:
         wanted = [(c, control) for c in conditions if c != control]
         design = "control"
         if control is None or any(not _shared(frame, a, b) for a, b in wanted):
-            wanted, design = list(combinations(conditions, 2)), "all_pairs"
+            # Their natural order, not the rows': a pair's name seeds its draw of max_points.
+            codes, _ = canonical_codes(pd.Series(conditions, dtype=object))
+            ordered = [conditions[i] for i in np.argsort(codes)]
+            wanted, design = list(combinations(ordered, 2)), "all_pairs"
     rows = [{"condition": a, "reference": b, "shared": _shared(frame, a, b)} for a, b in wanted]
     return pd.DataFrame(rows, columns=["condition", "reference", "shared"]), design
 
 
 def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str) -> list[str]:
     """Per pair, the shared repeats where its two conditions hold no batch in common
-    (``split in r1``), ``BATCH_NONE``, or ``BATCH_NOT_CHECKED`` without a batch column."""
+    (``split in r1``) and those where one has no batch recorded (``not assessed in r2``), else
+    ``BATCH_NONE``; ``BATCH_NOT_CHECKED`` without a batch column."""
     if batch_col not in data.fovs:
         return [BATCH_NOT_CHECKED] * len(plan)
     frame = data.objects.assign(_batch=data.fovs[batch_col].to_numpy()[positions])
-    held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set)
+    absent = frame["_batch"].map(lambda v: _blank(v) or not str(v).strip())
+    frame = frame[~absent.to_numpy(dtype=bool)]
+    held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set).to_dict()
     found = []
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
-        apart = [r for r in shared if not held.get((a, r), set()) & held.get((b, r), set())]
-        found.append(f"split in {listing(apart)}" if apart else BATCH_NONE)
+        unknown = [r for r in shared if (a, r) not in held or (b, r) not in held]
+        apart = [r for r in shared if r not in unknown and not held[a, r] & held[b, r]]
+        notes = [f"split in {listing(apart)}"] if apart else []
+        if unknown:
+            notes.append(f"{BATCH_NOT_ASSESSED} in {listing(unknown)}")
+        found.append("; ".join(notes) or BATCH_NONE)
     return found
 
 
@@ -175,6 +217,7 @@ def _pair_rows(plan: pd.DataFrame, values: list[dict[str, Any]], design: str) ->
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
         found = by_pair[(by_pair["condition"] == a) & (by_pair["reference"] == b)]["value"]
         finite = found[np.isfinite(found.astype(float))]
+        lost = by_pair.loc[found.index.difference(finite.index), "repeat"]
         score, status, reason = np.nan, SCORED, ""
         if not shared:
             status = NOT_PAIRED if design == "all_pairs" else NOT_ASSESSED
@@ -186,6 +229,7 @@ def _pair_rows(plan: pd.DataFrame, values: list[dict[str, Any]], design: str) ->
             )
         else:
             score = float(finite.median())
+            reason = f"{NOT_SCORED} {listing(lost)}" if len(lost) else ""
         rows.append(
             {
                 "condition": a,
@@ -219,6 +263,9 @@ def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]
     scores = paired["score"].astype(float)
     score = float(scores.min() if aggregate == "worst" else scores.mean())
     notes = [SINGLE_REPEAT] if (paired["repeats"] == 1).any() else []
+    for a, b, reason in paired[["condition", "reference", "reason"]].itertuples(index=False):
+        if reason:
+            notes.append(f"{a} vs {b}: {reason}")
     unpaired = pairs[pairs["status"] == NOT_PAIRED]
     if len(unpaired):
         names = [
@@ -241,6 +288,21 @@ def _check(method: str, options: TrialScoreOptions, features: list[str]) -> None
         raise ValueError(f"aggregate must be one of {listing(AGGREGATES)}")
     if not features:
         raise ValueError("features must name at least one column")
+
+
+def _check_weights(weights: Mapping[str, float] | None, features: list[str]) -> None:
+    """Refuse a weight for no declared feature, one that is not a finite number of at least 0,
+    and weights that leave no feature."""
+    if weights is None:
+        return
+    unknown = [name for name in weights if name not in features]
+    if unknown:
+        raise ValueError(f"weights name columns that are not features: {listing(unknown)}")
+    bad = [f for f, w in weights.items() if not (is_number(w) and np.isfinite(w) and w >= 0)]
+    if bad:
+        raise ValueError(f"weights must be finite numbers of at least 0: {listing(bad)}")
+    if not any(weights.get(f, 1.0) > 0 for f in features):
+        raise ValueError("weights must leave at least one feature with a weight above 0")
 
 
 def _incomplete(data: Any, complete: np.ndarray, compared: np.ndarray) -> list[Any]:
@@ -267,6 +329,7 @@ def score_parameter_trial(
     options = options or TrialScoreOptions()
     features = list(dict.fromkeys(features))
     _check(method, options, features)
+    _check_weights(weights, features)
     settings: dict[str, Any] = {
         "method": method,
         "aggregate": options.aggregate,
@@ -330,9 +393,7 @@ def _scored(
         reason = f"{len(missing)} compared fields hold no complete observation: {listing(missing)}"
         return _unscored(NOT_COMPARABLE, reason, settings)
     rows = np.flatnonzero(compared & complete)
-    w = np.array(
-        [1.0 if weights is None else float(weights.get(f, 1.0)) for f in data.feature_cols]
-    )
+    w = np.array([float((weights or {}).get(f, 1.0)) for f in data.feature_cols])
     trial = _trial(data, matrix, rows, w, options)
     settings["left_out"] = int((compared & ~complete).sum())
     if len(to_score) and not varies(trial.values):
@@ -378,6 +439,7 @@ def _whole_table_pairs(
 __all__ = [
     "AGGREGATES",
     "BATCH_NONE",
+    "BATCH_NOT_ASSESSED",
     "BATCH_NOT_CHECKED",
     "METHODS",
     "NOT_ASSESSED",
