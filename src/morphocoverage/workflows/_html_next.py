@@ -261,7 +261,8 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
         return _block([(f"{validate} {why_not}", "")])
     study = _study(rule_words(row, units), units)
     phenotype = f"{name}: {what}" if described(row) else name
-    code = _declare_code(row, name, share, phenotype, objects)
+    by_position = bool(result.settings.get("rows_by_position"))
+    code = _declare_code(row, name, share, phenotype, objects, by_position)
     return _block([(validate, ""), (study, code.rstrip("\n"))])
 
 
@@ -297,9 +298,16 @@ def _study(rule: str, units: str) -> str:
 
 
 def _declare_code(
-    row: pd.Series, name: str, share: float, phenotype: str, objects: pd.DataFrame | None
+    row: pd.Series,
+    name: str,
+    share: float,
+    phenotype: str,
+    objects: pd.DataFrame | None,
+    by_position: bool = False,
 ) -> str:
-    """The code that labels the group's cells and declares it as the rare phenotype."""
+    """The code that labels the group's cells and declares it as the rare phenotype. The
+    clustering's labels are found by row label: the position, when those of the user's table
+    repeat (``by_position``; #480)."""
     # The share of cells the rule labels, which the code declares (the cluster's share
     # without a rule).
     if row["rule"] and objects is not None:
@@ -307,7 +315,8 @@ def _declare_code(
     labelled = (
         f"objects[{name!r}] = {row['rule_code']}\n"
         if row["rule"]
-        else 'found = result.results["populations"].populations\n'
+        else ("objects = objects.reset_index(drop=True)\n" if by_position else "")
+        + 'found = result.results["populations"].populations\n'
         f"objects[{name!r}] = found.membership({name!r}).reindex(objects.index).eq(1)\n"
     )
     return (
@@ -325,12 +334,21 @@ def _declare_code(
 
 def fields_value(value: Any) -> Any:
     """One identity value as the Python value its code line writes: text, a whole number, a real
-    number or a boolean (numpy scalars as the values they hold); anything else cannot be written
-    as a literal without changing its type, so it is refused."""
+    number or a boolean (numpy scalars as the values they hold), or a date (a repeat column read
+    as dates, #338); anything else cannot be written as code without changing its type, so it is
+    refused."""
+    if isinstance(value, np.datetime64):
+        value = pd.Timestamp(value)
     value = value.item() if hasattr(value, "item") else value
-    if isinstance(value, str | int | float | bool):
+    if isinstance(value, str | int | float | bool | pd.Timestamp):
         return value
     raise TypeError(f"a field identity of type {type(value).__name__} cannot be written as code")
+
+
+def _written(field: Sequence[Any]) -> str:
+    """A field's identity as the code writes it: a tuple, a date as ``pd.Timestamp(...)``."""
+    values = [f"pd.{v!r}" if isinstance(v, pd.Timestamp) else repr(v) for v in field]
+    return f"({', '.join(values)}{',' if len(values) == 1 else ''})"
 
 
 def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
@@ -343,7 +361,7 @@ def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
     if not fields or not key:
         return ""
     shown = list(dict.fromkeys(tuple(fields_value(v) for v in field) for field in fields))
-    listed = "".join(f"    # {f!r},\n" for f in shown)
+    listed = "".join(f"    # {_written(f)},\n" for f in shown)
     code = (
         _GUARD + "import pandas as pd\n"
         "from morphocoverage.workflows import report\n\n"

@@ -52,6 +52,7 @@ from ..schema import validate_input_tables
 from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
 from ..transforms import BlockWeights, Chain
+from ._source import one_label_each
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -226,12 +227,11 @@ def attached(
     """``objects`` with the feature tables' columns, the ``Setup`` naming them (the
     explainable ones in ``explainable_tables``, the others in ``feature_tables``), and what
     ``attach_feature_tables`` checked (``None`` without tables given). Without tables, the
-    columns a ``Setup`` names must already be in ``objects``."""
+    columns a ``Setup`` names must already be in ``objects``. Rows one label each (#480)."""
+    objects = one_label_each(objects)
     if feature_tables is None:
-        named = [
-            *table_columns(setup),
-            *(c for t in (setup.explainable_tables or {}).values() for c in t),
-        ]
+        others = (setup.explainable_tables or {}).values()
+        named = [*table_columns(setup), *(c for t in others for c in t)]
         absent = [c for c in named if c not in objects.columns]
         if absent:
             raise ValueError(
