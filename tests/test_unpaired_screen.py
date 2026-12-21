@@ -161,12 +161,17 @@ def _three_unpaired():
 
 @pytest.fixture(scope="module")
 def three(tmp_path_factory):
-    """The report of ``_three_unpaired``, its full text and its page's text."""
+    """The report of ``_three_unpaired``, its full text and its page's text; the screen's CSV
+    files name the paired test as not run (#727)."""
     objects, fovs = _three_unpaired()
     result = _report(objects, fovs)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        page = _page_text(html_report(result, objects, fovs, tmp_path_factory.mktemp("three")))
+        folder = tmp_path_factory.mktemp("three")
+        page = _page_text(html_report(result, objects, fovs, folder))
+    for file in ("tests_cell_level.csv", "heatmap_d.csv"):
+        said = pd.read_csv(folder / "figures" / file)["test_across_repeats"]
+        assert set(said) == {"paired t-test not run: repeat_group_absent"}, file
     return result, re.sub(r"\s+", " ", result.summary(detail="full")), page
 
 

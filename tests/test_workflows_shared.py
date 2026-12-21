@@ -17,6 +17,7 @@ from morphocoverage.retrospective import dataset_overview
 from morphocoverage.strategies import FixedFOVStrategy
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._shared import (
+    DataCheckWarning,
     check_workflow_inputs,
     conditions,
     order_seeds,
@@ -99,7 +100,7 @@ def test_p5_5_check_warnings_reach_the_workflows_and_the_overview():
     for table in (copied, fovs):
         table.loc[table["technical_repeat"] == "C03", "condition"] = "drug "
     setup = Setup(readout="area", control={"condition": "control"}, observation_unit="cell")
-    with pytest.warns(UserWarning, match="check_tables found"):
+    with pytest.warns(DataCheckWarning, match="check_tables found"):
         _, _, check = check_workflow_inputs(copied, fovs, setup)
     titles = _warning_titles(check)
     assert any("exact copy" in t for t in titles)

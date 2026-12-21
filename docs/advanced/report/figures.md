@@ -134,4 +134,6 @@ observation table), `label_id` when the table has one, population and standardis
 features) and `pca_loadings_<values>.csv` (with other feature tables
 `embedding_<values>_<table>.csv`, the combined space's table named `Combined`), and
 `separation.csv` (each space's share of neighbours sharing the condition, per biological
-repeat); for the heatmap `heatmap_d.csv`.
+repeat); for the heatmap `heatmap_d.csv`. When the repeats were not paired, `heatmap_d.csv` and
+`tests_cell_level.csv` end with `test_across_repeats`, which names the test across repeats and,
+when it was not run, why.

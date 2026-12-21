@@ -39,6 +39,7 @@ from .._statistics_roles import (
     REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
     UNPAIRED_ROLE,
+    across_column,
     treating_as_replicates,
 )
 from .._style import low_to_high
@@ -150,12 +151,13 @@ def _cells(result: Any, folder: Path) -> str:
     ]
     columns += [] if many else [_chance_column(contrast)]
     caption = _cells_caption(result, frame, chance, many)
-    files = [(write_csv(frame, folder, "tests_cell_level.csv"), "Data (CSV)")]
+    code = unpaired_code(getattr(result, "settings", None))
+    saved = frame.assign(**across_column(frame, code, result.results.get("unpaired")))
+    files = [(write_csv(saved, folder, "tests_cell_level.csv"), "Data (CSV)")]
     body = caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
     column = _chance_column(contrast)
-    unpaired = unpaired_code(getattr(result, "settings", None)) is not None
     return body + _other_versions(
-        by_condition, frame, readout, result.setup.unit_words, column, unpaired=unpaired
+        by_condition, frame, readout, result.setup.unit_words, column, unpaired=code is not None
     )
 
 

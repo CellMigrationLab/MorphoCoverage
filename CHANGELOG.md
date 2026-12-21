@@ -99,6 +99,37 @@
 
 ### Changed
 
+- **The report says when the cell-level screen and the test across repeats disagree in direction
+  (#738).** A feature can pass both with opposite signs, for example when one repeat holds most
+  of the cells. `feature_discovery.csv` then has `screen and repeat means in opposite directions` in
+  `evidence_note` (it was empty), and the report gives a caution naming the features. Both
+  designs. `evidence_level`, every p and q and every mark are unchanged.
+  `src/morphocoverage/_statistics_roles.py`; tests `tests/test_statistics_roles.py`,
+  `tests/test_unpaired_limits.py`.
+
+- **`tests_cell_level.csv` and `heatmap_d.csv` say when no paired test was run (#727).** When the
+  repeats were not paired (unpaired tables, or a declared unpaired design), both files gain a last
+  column, `test_across_repeats`: `paired t-test not run: <code>`, `Welch's t-test`, or `Welch's
+  t-test not run: <code>`. A `False` in `significant_across_repeats` is then not read as a
+  negative test. The files of a paired report are unchanged.
+  `src/morphocoverage/_statistics_roles.py` (`across_column`); tests
+  `tests/test_unpaired_limits.py`, `tests/test_unpaired_screen.py`.
+
+- **One individual in several folders: the folders are no longer presented as independent
+  (#737).** When a repeat group holds several folders of one condition (`repeat_group_merged`),
+  the test across repeats was already refused, but other parts still counted and resampled the
+  folders without saying so. "Did I image enough?", "Do the conditions differ?" and the figure
+  legends now say that the folders are not independent. No number changes.
+  `src/morphocoverage/workflows/_unpaired_answer.py`; tests `tests/test_unpaired_limits.py`.
+- **The page of a report written again into the same folder lists this report's files only
+  (#726).** `html_report` read the files to carry from `figures/` by their time, with a second of
+  allowance, so a file an earlier report had just written there (an old `<feature>_pairs.csv`) could
+  appear on the new page. The figures are now written in a staging folder and moved into
+  `figures/` once the page is made. A file an earlier report left there is not deleted, since it may
+  be yours, and `zip_results` without `since` still includes it: give a new folder to have only
+  this report's files. A page that fails leaves the earlier figures as they were.
+  `src/morphocoverage/workflows/html_report.py`; tests `tests/test_html_report.py`.
+
 - **Question 6 no longer calls influence checked when no group could be weighed (#725).**
   "Checked" now means at least one group was weighed: at least one field was left out and the
   result recomputed. When every group has fewer than 4 fields, or a mean of 0, nothing was
@@ -185,11 +216,25 @@
 
 ### Fixed
 
+- **`score_parameter_trial` refuses a trial that lost a whole field (#746).** A field listed in the
+  FOV table with no row in the observation table (a failed image, every cell filtered out) was
+  silently dropped, and the trial could then score higher than with it. The trial is now
+  `not_comparable`, with a reason naming the fields, also when a condition lost all its fields
+  (which raised "conditions not in the trial"). Trials with every field present score as before.
+  `src/morphocoverage/sampling_unit/trial_score.py`; tests `tests/test_trial_score.py`.
+- **"Could I have sampled more efficiently?" states the recorded order's own gap** (#564). The
+  headline "another order needed fewer fields (up to n fields)" gave the gap between the slowest and
+  the fastest of all orders: with the recorded order at 6 fields, random ones at 4 and dispersed
+  ones at 10 it said 6 fields, not 2, and it gave a gap when the recorded order never got there. It
+  now gives the recorded order's fields beyond the fastest other one, and no number when it never
+  got there. The marker and the groups counted do not change.
 - **The text of an embedding-only report says how the folders were paired** (#724). The pairing
   sentence was on the page, but in `Report.summary()` only when a missing level was also read as
   `single`, and `document()` left out every settings sentence of such a report. Both now say
   each sentence the settings hold.
 
+- **The page leaves out the data check's warning by its category** (`DataCheckWarning`, a
+  `UserWarning`), not by its first words (#658): rewording it cannot bring it back.
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with

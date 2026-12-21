@@ -65,6 +65,10 @@ from ._shared_parts import feature_results, unusual_clustering, unusual_result
 from .setup import Setup
 
 
+class DataCheckWarning(UserWarning):
+    """``check_tables`` found likely mistakes in the tables, listed in the message."""
+
+
 def order_seeds(random_state: int, n: int) -> list[int]:
     """``n`` order seeds of their own for ``random_state``: ``0 .. n-1`` for seed 0.
 
@@ -113,7 +117,7 @@ def check_workflow_inputs(
     ``check_tables`` on the setup's columns and control, whose warnings
     (copied rows, labels that print alike, repeats without a control, ...) a
     workflow would otherwise never mention. With ``warn`` they are also issued
-    as one ``UserWarning``; ``report`` prints them in its overview instead. Its
+    as one ``DataCheckWarning``; ``report`` prints them in its overview instead. Its
     errors are left to the analyses, which raise with the same report. With ``check=False``
     the tables are not checked (``None``): explainable tables hold declared features, so
     ``report`` checks the tables once they are attached. ``fovs_from_observations``: ``fovs``
@@ -150,7 +154,7 @@ def check_workflow_inputs(
             + "; ".join(problem.title for problem in likely_mistakes)
             + " Print morphocoverage.check_tables(objects, fovs, ...).summary(detail='full') for "
             "where and how to fix each.",
-            UserWarning,
+            DataCheckWarning,
             stacklevel=3,
         )
     return objects, fovs, check
@@ -502,6 +506,7 @@ def reservoir_sizes(replay: ReplayResult) -> tuple[int, int] | None:
 
 
 __all__ = [
+    "DataCheckWarning",
     "check_workflow_inputs",
     "conditions",
     "control_checks",
