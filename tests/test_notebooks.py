@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import ast
 import importlib
+import importlib.metadata
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -98,3 +100,58 @@ def test_the_workflows_example_pairs_the_positive_control_by_repeat_group_640():
         positive_control(
             fovs.drop(columns="repeat_group"), "YAP", negative="MOCK", novelty=object()
         )
+
+
+def _install_cell() -> str:
+    path = next(p for p in NOTEBOOKS if p.stem == "MorphoCoverage_Workflows_Example")
+    return next(s for s in _code_cells(path) if "PINNED_COMMIT =" in s)
+
+
+def _installed_commit(monkeypatch, direct_url: str | None):
+    """The notebook's own ``installed_commit`` on a ``direct_url.json`` of this text."""
+    tree = ast.parse(_install_cell())
+    names = ("REPOSITORY", "PINNED_COMMIT")
+    kept = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.Import)
+        or (isinstance(node, ast.FunctionDef) and node.name == "installed_commit")
+        or (isinstance(node, ast.Assign) and node.targets[0].id in names)
+    ]
+    scope: dict = {}
+    exec(compile(ast.Module(kept, []), "cell", "exec"), scope)  # noqa: S102 - the notebook's own function
+
+    class Installed:
+        def read_text(self, name):
+            assert name == "direct_url.json"
+            return direct_url
+
+    monkeypatch.setattr(importlib.metadata, "distribution", lambda name: Installed())
+    return scope["installed_commit"](), scope
+
+
+def test_colab_installs_one_full_commit_and_nothing_unpinned():
+    """Colab installed whatever the default branch held, so a saved notebook could run another
+    version than the one it was written for (#641)."""
+    cell = _install_cell()
+    assert re.search(r'^PINNED_COMMIT = "[0-9a-f]{40}"$', cell, re.MULTILINE)
+    assert not [line for line in cell.splitlines() if line.lstrip().startswith(("!", "%"))]
+    installs = [line for line in cell.splitlines() if "git+" in line]
+    assert installs and all("git+{REPOSITORY}@{PINNED_COMMIT}" in line for line in installs)
+
+
+def test_only_an_install_of_this_repository_at_a_commit_counts_as_pinned(monkeypatch):
+    def record(url="https://github.com/CellMigrationLab/MorphoCoverage", vcs="git"):
+        return json.dumps({"url": url, "vcs_info": {"vcs": vcs, "commit_id": "abc"}})
+
+    assert _installed_commit(monkeypatch, record())[0] == "abc"
+    assert _installed_commit(monkeypatch, record() + " ")[0] == "abc"
+    for other in (
+        None,  # from a package index: no direct_url.json
+        "not json",
+        "[]",
+        json.dumps({"url": "file:///content/MorphoCoverage", "dir_info": {}}),
+        record(url="https://github.com/someone/MorphoCoverage"),
+        record(vcs="hg"),
+    ):
+        assert _installed_commit(monkeypatch, other)[0] is None
