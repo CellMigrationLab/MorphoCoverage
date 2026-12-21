@@ -29,8 +29,8 @@ import pytest
 from _helpers_entry import SET, SETTINGS, certain_identity, feature_output
 
 from morphocoverage import described
-from morphocoverage.workflows import _entry_export, _entry_record, entry
-from morphocoverage.workflows._entry_record import ChangedWhileRead, snapshot
+from morphocoverage.workflows import _entry_export, _snapshot, entry
+from morphocoverage.workflows._snapshot import ChangedWhileRead, snapshot
 
 DATA = b"condition,x\nctrl,1.0\nctrl,2.0\n" * 50
 POSIX_ONLY = pytest.mark.skipif(
@@ -54,7 +54,7 @@ def _settled(path: Path, data: bytes = DATA) -> Path:
 
 def _during_read(monkeypatch, target: Path, change) -> None:
     """``change()`` runs once ``snapshot`` has opened ``target`` and read its first block."""
-    real = _entry_record.open_regular
+    real = _snapshot.open_regular
 
     class Reading:
         def __init__(self, handle):
@@ -80,7 +80,7 @@ def _during_read(monkeypatch, target: Path, change) -> None:
         handle = real(path, *args, **kwargs)
         return Reading(handle) if Path(path) == target else handle
 
-    monkeypatch.setattr(_entry_record, "open_regular", opening)
+    monkeypatch.setattr(_snapshot, "open_regular", opening)
 
 
 def _read(path: Path) -> str:
@@ -138,14 +138,14 @@ def test_a_file_removed_while_read_is_changed(tmp_path, monkeypatch) -> None:
 
 def test_a_file_removed_before_it_is_opened_is_not_there(tmp_path, monkeypatch) -> None:
     path = _settled(tmp_path / "t.csv")
-    real = _entry_record.open_regular
+    real = _snapshot.open_regular
 
     def removed_first(name, *args, **kwargs):  # between the stat and the open
         if Path(name) == path:
             path.unlink()
         return real(name, *args, **kwargs)
 
-    monkeypatch.setattr(_entry_record, "open_regular", removed_first)
+    monkeypatch.setattr(_snapshot, "open_regular", removed_first)
     with pytest.raises(FileNotFoundError) as caught:
         _read(path)
     assert not isinstance(caught.value, ChangedWhileRead)
@@ -169,7 +169,7 @@ def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
     a named pipe when it is opened. Opened without ``O_NONBLOCK`` it would wait for a writer
     forever; it is opened at once and its descriptor refused before a byte is read."""
     path = _settled(tmp_path / "t.csv")
-    checked = _entry_record.regular_file
+    checked = _snapshot.regular_file
 
     def checked_then_swapped(name):
         status = checked(name)
@@ -177,7 +177,7 @@ def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
         os.mkfifo(path)
         return status
 
-    monkeypatch.setattr(_entry_record, "regular_file", checked_then_swapped)
+    monkeypatch.setattr(_snapshot, "regular_file", checked_then_swapped)
     caught: list[OSError] = []
 
     def read() -> None:

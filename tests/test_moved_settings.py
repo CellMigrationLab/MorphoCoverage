@@ -17,13 +17,12 @@ from pathlib import Path
 import pytest
 from _helpers_entry import SETTINGS, certain_identity, feature_output
 from _helpers_table import TABLE_READ, TABLE_RUN, TABLE_SETTINGS, fiber_table
+from morphobricks_preprocessing import ENTRY_FILENAME, EntryError, build_record
 
 from morphocoverage import _brick_settings as brick
 from morphocoverage import moved_settings
 from morphocoverage import settings as mcs
 from morphocoverage.workflows import entry
-from morphocoverage.workflows._entry_errors import EntryError
-from morphocoverage.workflows._entry_record import ENTRY_FILENAME, identity_digest
 from morphocoverage.workflows._entry_settings import declaration, given_values
 from morphocoverage.workflows.cli import main
 
@@ -272,7 +271,8 @@ def _as_0_3(output: Path, target: Path) -> Path:
         old[key]: value for key, value in record["settings"].items() if key != "entry.design"
     }
     assert "common.aim" in record["settings"] and "table.fovs" in record["settings"]
-    record["identity"] = identity_digest(record)
+    fields = ("brick", "run_folder", "source", "resolver", "settings", "outputs", "execution")
+    record["identity"] = build_record(**{k: record[k] for k in fields})["identity"]
     path.write_text(json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8")
     (target / entry.SETTINGS_USED).write_text(brick.dumps(OLD_TABLE_SETTINGS), encoding="utf-8")
     return target

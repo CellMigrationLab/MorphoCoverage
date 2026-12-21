@@ -24,8 +24,8 @@ from pathlib import Path
 
 import pandas as pd
 from _helpers_morphofeature_exports import EXPORTS, added_feature
+from morphobricks_preprocessing import brick_identity
 
-from morphocoverage.workflows import _entry_identity
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
 
 SET = "Cells"
@@ -82,7 +82,7 @@ def write_record(export: Path, record: dict) -> None:
 
 def certain_identity(distribution: str, brick_id: str) -> dict[str, object]:
     """The code identity, made certain (see the module)."""
-    found = _entry_identity.brick_identity(distribution, brick_id)
+    found = brick_identity(distribution, brick_id)
     found["code"] = {
         "record_sha256": "0" * 64,
         "vcs_commit": None,

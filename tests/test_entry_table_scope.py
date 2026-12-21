@@ -27,9 +27,9 @@ from _helpers_table import (
     fiber_table,
     fiber_tables,
 )
+from morphobricks_preprocessing import EntryError
 
 from morphocoverage.workflows import entry
-from morphocoverage.workflows._entry_errors import EntryError
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.table_input import check_table, load_table
 
