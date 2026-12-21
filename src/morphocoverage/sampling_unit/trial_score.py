@@ -35,8 +35,9 @@ condition has no batch recorded reads ``not assessed in r1``, never ``none``.
 **What was not scored** is named in ``limitation``: the pairs sharing no repeat, and a pair's
 shared repeats without a value (fewer than two fields a side for B, no possible neighbour for
 A), which its median leaves out. The repeats a design cannot score are the same for every trial
-of its fields, so they are stated and the trial stays ``scored``; trials that name different
-ones must not be compared.
+of its fields, except that an A score capped by ``max_points`` can miss a field with very few
+observations; they are stated and the trial stays ``scored``. Compare ``limitation`` first:
+trials that name different repeats must not be compared.
 """
 
 from __future__ import annotations
@@ -50,13 +51,12 @@ import numpy as np
 import pandas as pd
 
 from .._checks import as_count, check_column, check_seed, is_number
-from .._control import _blank
 from .._frozen import owned
 from .._identity import canonical_codes
 from .._repeat_groups import paired_tables
 from .._wording import listing
 from ..data_check import validate_input_tables
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import canonical_fields, fov_positions
 from ..separation import MAX_POINTS, K
 from ._trial_methods import Trial, energy_values, neighbour_values, varies, whole_table_values
@@ -178,8 +178,7 @@ def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str)
     if batch_col not in data.fovs:
         return [BATCH_NOT_CHECKED] * len(plan)
     frame = data.objects.assign(_batch=data.fovs[batch_col].to_numpy()[positions])
-    absent = frame["_batch"].map(lambda v: _blank(v) or not str(v).strip())
-    frame = frame[~absent.to_numpy(dtype=bool)]
+    frame = frame[~empty_values(frame["_batch"]).to_numpy(dtype=bool)]
     held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set).to_dict()
     found = []
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):

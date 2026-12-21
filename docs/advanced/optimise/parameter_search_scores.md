@@ -80,9 +80,10 @@ observation's own field or well. A shared repeat without them has no value (NaN 
 `found.repeats`) and the pair's median leaves it out, which can move the score a lot when the
 repeats differ. The trial stays `scored`, and `limitation` and the pair's `reason` name the
 repeats left out ("drug vs ctrl: too few fields or neighbours to score r1"). It is not
-`not_comparable`, because this depends on the fields imaged: every trial of the same fields leaves
-out the same repeats, so they still compare with each other. Do not compare trials whose
-`limitation` names different repeats.
+`not_comparable`, because this depends on the fields imaged: trials of the same fields leave out
+the same repeats, except that a `neighbour` score capped by `max_points` can miss a field with very
+few observations. Compare `limitation` first: trials that name different repeats must not be
+compared.
 
 ## Batch
 

@@ -286,6 +286,13 @@ def test_a_weight_that_cannot_be_used_is_refused(weights, said):
         _score(*_tables({"ctrl": 0.0, "drug": 1.0}), control="ctrl", weights=weights)
 
 
+def test_a_weight_of_0_leaves_its_feature_out_and_the_others_at_1():
+    tables = _tables({"ctrl": 0.0, "drug": 1.0})
+    found = _score(*tables, control="ctrl", weights={"f1": 0.0})
+    assert found.status == ts.SCORED
+    assert found.score == _score(*tables, control="ctrl", features=["f2", "f3"]).score
+
+
 @pytest.mark.parametrize(
     ("pairs", "said"),
     [
