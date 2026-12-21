@@ -25,8 +25,12 @@ leave a side too few) counts as at least the observed best, so it never lowers t
 
 The reference asks whether these units differ more than relabelled ones would after the same
 search, not whether the difference repeats: the biological repeat is the unit of
-reproducibility. Shuffling fields when the wells of a repeat differ is anti-conservative; name
-the wells.
+reproducibility. With more than two compared conditions the p is against no difference between
+any of them; a low p does not say that the worst pair, or every pair, differs. For one pair, give
+``pairs=[(condition, control)]``. Shuffling fields when the wells of a repeat differ is
+anti-conservative; name the wells. ``limitation`` says so whenever fields are shuffled (undeclared
+wells cannot be told from the tables) or several conditions compared, and when the smallest p these
+assignments can give is above ``REACHABLE`` (many of them score alike).
 """
 
 from __future__ import annotations
@@ -52,7 +56,7 @@ from ._label_shuffles import (
     permuted_within,
 )
 from ._null_counts import monte_carlo_p
-from ._units import is_exact
+from ._units import FIELD, is_exact
 from .trial_score import (
     NOT_ASSESSED,
     SCORED,
@@ -68,6 +72,8 @@ from .whole_table import _units
 
 N_SHUFFLES = 200
 UNRESOLVED = "unresolved"
+# The smallest p the assignments must be able to give; above it ``limitation`` says so.
+REACHABLE = 0.05
 
 
 @owned("maxima", "trials", "settings")
@@ -175,14 +181,43 @@ def _wells_named_apart(found: Compared) -> Compared:
     return found._replace(trial=found.trial._replace(meta=meta))
 
 
-def _limitation(best: TrialScore, distinct: int, unscored: int) -> str:
-    """What the reference cannot say: the best trial's own limitation, too few assignments, the
+def _smallest_p(maxima: np.ndarray, observed: float, exact: bool) -> float:
+    """The smallest p an assignment could have among those scored (all of them, or the draws and
+    the observed one): the share at least as high as their best, those without a score included."""
+    pool = maxima if exact else np.append(maxima, observed)
+    top = float(np.nanmax(pool))
+    return count_at_least(np.where(np.isnan(pool), np.inf, pool), top) / len(pool)
+
+
+def _limitation(
+    best: TrialScore, shuffled: _Shuffled, distinct: int, smallest: float, unscored: int
+) -> str:
+    """What the reference cannot say: the best trial's own limitation, what the p is against with
+    several conditions, fields shuffled one by one, too few assignments or too many alike, the
     shuffles without a score."""
     notes = [best.limitation] if best.limitation else []
+    conditions = len(np.unique(shuffled.labels))
+    if conditions > 2:
+        notes.append(
+            f"{conditions} conditions compared: the p is against no difference between any of "
+            "them; a low p does not say that the worst pair, or every pair, differs. For one "
+            "pair, give pairs=[(condition, control)]"
+        )
+    if shuffled.name == FIELD:
+        # Always: wells that were not declared cannot be told from the tables.
+        notes.append(
+            f"fields shuffled one by one: if fields share a well, name it "
+            f"({TECHNICAL_REPEAT_COLUMN!r} or unit_col), or the p is too small"
+        )
     if distinct < MIN_ASSIGNMENTS:
         notes.append(
             f"{distinct} distinct assignments, fewer than {MIN_ASSIGNMENTS}: the shuffles cannot "
             "resolve a difference"
+        )
+    elif smallest > REACHABLE:
+        notes.append(
+            f"many assignments score alike: the smallest p they can give is {smallest:.2g}, so a "
+            "difference cannot reach a low p"
         )
     if unscored:
         notes.append(
@@ -222,6 +257,7 @@ def _reference(
     # A trial without a score makes the shuffle's maximum NaN: unknown, counted as extreme.
     maxima = np.array([every_score(labels).max() for labels in rows])
     unscored = np.isnan(maxima)
+    smallest = _smallest_p(maxima, observed, exact)
     extreme = count_at_least(np.where(unscored, np.inf, maxima), observed)
     share = extreme / distinct if exact else monte_carlo_p(extreme, n)
     resolved = distinct >= MIN_ASSIGNMENTS
@@ -232,7 +268,7 @@ def _reference(
         best=best,
         status=SCORED if resolved else UNRESOLVED,
         reason="" if resolved else f"fewer than {MIN_ASSIGNMENTS} distinct assignments",
-        limitation=_limitation(scores[best], distinct, int(unscored.sum())),
+        limitation=_limitation(scores[best], shuffled, distinct, smallest, int(unscored.sum())),
         exact=exact,
         assignments=distinct,
         shuffled=shuffled.name,
@@ -307,6 +343,7 @@ def max_over_trials_reference(
 __all__ = [
     "MIN_ASSIGNMENTS",
     "N_SHUFFLES",
+    "REACHABLE",
     "UNRESOLVED",
     "TrialReference",
     "max_over_trials_reference",

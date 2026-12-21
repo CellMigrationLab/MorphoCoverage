@@ -112,7 +112,11 @@ found.trials                  # each trial's own score, status and reason
   tables name one, else the extra columns of `group_cols`, else the field; `unit_col` names another
   column of the FOV table. A well moves whole, never split; `found.shuffled` says which unit moved.
   When the wells of a repeat differ and are not named, shuffling fields finds differences that are
-  only the wells'.
+  only the wells': the p is then too small. `limitation` says so whenever fields are shuffled, since
+  wells that were not named cannot be told from the tables.
+- **What the p is against.** With more than two compared conditions the p is against no difference
+  between any of them; a low p does not say that the worst pair, or every pair, differs. For one
+  pair, give `pairs=[(condition, control)]`. `limitation` repeats this when it applies.
 - **The p.** With at most `n_shuffles` distinct assignments every one is scored, and the share of
   them whose best score is at least the observed one is exact (the observed assignment is among
   them); otherwise it is `(extreme + 1) / (n_shuffles + 1)` over random ones. Scores tie within
@@ -120,6 +124,9 @@ found.trials                  # each trial's own score, status and reason
 - **Too few assignments.** Below `MIN_ASSIGNMENTS` (40, exported beside it) distinct assignments,
   `p` is NaN and `status` is `unresolved`; `share` keeps the number. Three fields against three in
   one repeat have 20 assignments: perfectly apart they give a `share` of 2/20, and no `p`.
+- **Enough assignments, no low p.** `MIN_ASSIGNMENTS` is necessary, not sufficient: when many
+  assignments score alike, `limitation` gives the smallest p they allow when it is above 0.05. One
+  well a side in each of 6 repeats has 64 assignments that all score the same, so `p` is 1.
 - **A shuffle that leaves a trial without a score** (wells of unequal numbers of fields) counts as at
   least the observed best, is NaN in `maxima` and is counted in `limitation`.
 - **Trials that are not `scored`** are listed and take no part; with none scored, `status` is

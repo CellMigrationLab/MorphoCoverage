@@ -420,7 +420,7 @@ def scored_trial(found: Compared) -> TrialScore:
     pairs["batch"] = _batch(data, fov_positions(data, data.fovs), found.plan, options.batch_col)
     score, status, reason, limitation = _verdict(pairs, options.aggregate)
     repeats = pd.DataFrame(values, columns=["condition", "reference", "repeat", "value"])
-    flagged = bool(pairs["batch"].str.startswith("split").any())
+    flagged = bool(pairs["batch"].astype(str).str.startswith("split").any())
     return TrialScore(score, status, reason, limitation, flagged, pairs, repeats, found.settings)
 
 

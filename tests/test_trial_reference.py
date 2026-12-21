@@ -117,7 +117,7 @@ def test_a_real_effect_is_outside_its_reference():
     trials = {k: _trial(fovs, shift, seed=k) for k, shift in enumerate((0.0, 4.0, 0.5))}
     found = _reference(trials, fovs, n=99, method="energy")
     assert found.best == 1 and found.p == 1 / 100
-    assert found.limitation == found.reason == ""
+    assert found.reason == "" and found.limitation.startswith("fields shuffled one by one")
 
 
 # --- the maximum over the trials -------------------------------------------------------------
@@ -387,3 +387,55 @@ def test_the_scores_and_the_whole_table_test_give_their_values_from_before():
     row = whole_table_tests(objects, fovs, tables={"x": FEATURES}, pairs=pairs).tests.iloc[0]
     assert row["distance"] == pytest.approx(1.9282136632785447, rel=1e-12)
     assert row["p_shuffle"] == 1 / 1000
+
+
+# --- what the reference cannot say -----------------------------------------------------------
+
+SEVERAL = "does not say that the worst pair, or every pair, differs"
+NAME_THE_WELLS = "if fields share a well, name it"
+OUT_OF_REACH = "the smallest p they can give"
+
+
+def test_ties_count_within_the_allowance_and_not_beyond_it():
+    # 1e-12, absolute up to 1 and relative above.
+    assert shuffles.count_at_least(np.array([1.0, 1 - 5e-13, 1 - 5e-12]), 1.0) == 2
+    assert shuffles.count_at_least(np.array([1e6 - 5e-7, 1e6 - 5e-6]), 1e6) == 1
+
+
+def test_more_than_two_conditions_say_what_the_p_is_against():
+    fovs = _fovs(4, repeats=("r1", "r2"), conditions=("ctrl", "drug", "null"))
+    trials = {"a": _trial(fovs, 50.0)}
+    several = _reference(trials, fovs, n=39, method="energy")
+    assert "3 conditions compared" in several.limitation and SEVERAL in several.limitation
+    # Only the compared conditions count: one named pair of the three is one question.
+    one = _reference(trials, fovs, n=39, method="energy", control=None, pairs=[("drug", "ctrl")])
+    assert SEVERAL not in one.limitation
+
+
+def test_shuffled_fields_always_say_to_name_their_wells():
+    # Said with and without a ``well`` column: undeclared wells cannot be told from the tables.
+    fovs = _fovs(6, repeats=("r1", "r2"), wells=lambda c, i: f"{c}{i // 2}")
+    trials = {"a": _trial(fovs, 1.0)}
+    for table in (fovs, fovs.drop(columns="well")):
+        apart = _reference(trials, table, n=39, method="energy")
+        assert apart.shuffled == "field" and NAME_THE_WELLS in apart.limitation
+    whole = _reference(trials, fovs, n=39, unit_col="well", method="energy")
+    repeats = fovs.rename(columns={"well": "technical_repeat"})
+    named = _reference(trials, repeats, n=39, method="energy")
+    assert (whole.shuffled, named.shuffled) == ("well", "technical_repeat")
+    assert whole.limitation == named.limitation == ""
+
+
+@pytest.mark.parametrize("n", [64, 40])  # enumerated, drawn
+def test_assignments_that_all_score_alike_say_no_low_p_is_possible(n):
+    # One well a side in 6 repeats: swapping a repeat's two wells leaves its score unchanged.
+    fovs = _fovs(3, repeats=[f"r{i}" for i in range(6)], wells=lambda c, i: c)
+    found = _reference({"a": _trial(fovs, 50.0)}, fovs, n=n, unit_col="well", method="energy")
+    assert found.exact == (n == 64) and found.assignments == 64 >= MIN_ASSIGNMENTS
+    assert found.p == 1.0 and f"{OUT_OF_REACH} is 1," in found.limitation
+
+
+def test_the_smallest_p_counts_the_shuffles_without_a_score():
+    maxima = np.array([3.0, 1.0, np.nan, 2.0])
+    assert tr._smallest_p(maxima, 1.0, exact=True) == 2 / 4
+    assert tr._smallest_p(maxima, 4.0, exact=False) == 2 / 5

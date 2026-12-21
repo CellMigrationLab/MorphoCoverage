@@ -67,6 +67,9 @@
   below `MIN_ASSIGNMENTS` (40) distinct assignments. `MIN_ASSIGNMENTS` and
   `TrialReference` are exported by `sampling_unit` too; none is in the top-level `__all__`. The
   shuffles are the whole-table test's, moved to one shared module; no existing result changes.
+  `limitation` says what the p does not: with more than two conditions, that a low p does not say
+  every pair differs; when fields are shuffled, that the p is too small if they share a well that
+  was not named; that the assignments cannot give a p of 0.05 because many score alike.
   `src/morphocoverage/sampling_unit/trial_reference.py`, `_label_shuffles.py`;
   `docs/advanced/optimise/parameter_search_scores.md`; tests `tests/test_trial_reference.py`.
 

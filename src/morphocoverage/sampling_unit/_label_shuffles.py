@@ -19,8 +19,10 @@ from typing import Any
 
 import numpy as np
 
-# The distinct label assignments a shuffle needs for a p of 0.05: a two-sided statistic is the
-# same with every label swapped, so the smallest p is about 2 over their number.
+# The distinct label assignments a shuffle needs before it gives a p. A two-sided statistic is the
+# same with every label swapped, so its smallest p is at least 2 over their number: 0.05 at 40.
+# Necessary, not sufficient: a statistic more assignments leave unchanged has a larger smallest p
+# (one well a side in each of 6 repeats: 64 assignments, one score, p = 1).
 MIN_ASSIGNMENTS = 40
 
 
