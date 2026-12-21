@@ -9,7 +9,8 @@ copied unchanged, beside a `provenance.json` that records:
   the same commit, the other four re-made byte-identical);
 - `fixture` and `fixture_blob`: the fixture and its git blob hash, which
   `tests/test_morphofeature_exports.py` checks against the vendored copy;
-- `spec_commit`: the Spec commit of `tests/spec_fixtures/PIN.toml` when the export was made;
+- `spec_commit`: the Spec commit of `tests/spec_fixtures/PIN.toml` when the export was made (a
+  later re-pin that leaves the fixture's bytes unchanged leaves the export valid);
 - the versions of the packages installed beside MorphoFeature.
 
 | Folder | Fixture | What it shows |

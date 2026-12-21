@@ -167,6 +167,10 @@ def report(
     the data check warns as without one, the overview says the fields acquired empty are
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
+
+    When row labels (the index) of ``objects`` repeat, the results aligned with its rows (the
+    populations, the unusual observations) are labelled by position, as
+    ``objects.reset_index(drop=True)`` is, and ``settings["rows_by_position"]`` says so.
     """
     given_tables, given = (objects, fovs), feature_tables is not None
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
@@ -178,13 +182,16 @@ def report(
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
     objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
     source = source_identity(*given_tables)
+    # Repeated row labels become positions there (#480).
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
+    single_labels = {} if given_tables[0].index.is_unique else {"rows_by_position": True}
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
-        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
+        alone = rebuilt_embedding_report(alone, single, **rebuilt)
+        return replace(alone, source=source, settings={**alone.settings, **single_labels})
     # One observation per field: the field questions run on the rows as fields, new judged
     # across fields; only the ideas within a field are said not to apply (2026-10-06, plan v2).
     per_field = not one_per_field(objects, fovs, setup)
@@ -222,6 +229,7 @@ def report(
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
         "fovs_from_observations": bool(fovs_from_observations),
+        **single_labels,
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
@@ -503,11 +511,12 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
             raise ValueError(f"document found the same analysis in two parts: {clash}")
         merged.update(part.results)
         reasons.update(part.not_assessed)
-        if "random_state" in part.settings:  # an embedding-only report replays nothing
-            writer = report_settings if isinstance(part, Report) else plan_settings
-            sentences.append(writer(part.settings))
+        if isinstance(part, Report):  # "" when nothing is to say (#724)
+            sentences.append(report_settings(part.settings))
+        elif "random_state" in part.settings:
+            sentences.append(plan_settings(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)
-    return with_settings(merged_document, sentences)
+    return with_settings(merged_document, [said for said in sentences if said])
 
 
 __all__ = [

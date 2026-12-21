@@ -261,7 +261,8 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
         return _block([(f"{validate} {why_not}", "")])
     study = _study(rule_words(row, units), units)
     phenotype = f"{name}: {what}" if described(row) else name
-    code = _declare_code(row, name, share, phenotype, objects)
+    by_position = bool(result.settings.get("rows_by_position"))
+    code = _declare_code(row, name, share, phenotype, objects, by_position)
     return _block([(validate, ""), (study, code.rstrip("\n"))])
 
 
@@ -297,9 +298,16 @@ def _study(rule: str, units: str) -> str:
 
 
 def _declare_code(
-    row: pd.Series, name: str, share: float, phenotype: str, objects: pd.DataFrame | None
+    row: pd.Series,
+    name: str,
+    share: float,
+    phenotype: str,
+    objects: pd.DataFrame | None,
+    by_position: bool = False,
 ) -> str:
-    """The code that labels the group's cells and declares it as the rare phenotype."""
+    """The code that labels the group's cells and declares it as the rare phenotype. The
+    clustering's labels are found by row label: the position, when those of the user's table
+    repeat (``by_position``; #480)."""
     # The share of cells the rule labels, which the code declares (the cluster's share
     # without a rule).
     if row["rule"] and objects is not None:
@@ -307,7 +315,8 @@ def _declare_code(
     labelled = (
         f"objects[{name!r}] = {row['rule_code']}\n"
         if row["rule"]
-        else 'found = result.results["populations"].populations\n'
+        else ("objects = objects.reset_index(drop=True)\n" if by_position else "")
+        + 'found = result.results["populations"].populations\n'
         f"objects[{name!r}] = found.membership({name!r}).reindex(objects.index).eq(1)\n"
     )
     return (
