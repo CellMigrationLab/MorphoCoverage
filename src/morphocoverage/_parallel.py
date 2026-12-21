@@ -63,7 +63,6 @@ _THREAD_VARIABLES = (
     "VECLIB_MAXIMUM_THREADS",
     "BLIS_NUM_THREADS",
     "NUMEXPR_NUM_THREADS",
-    "NUMBA_NUM_THREADS",
 )
 # This process's environment holds the workers' settings for one holder at a time: the names
 # it set, and how many open pools need them.

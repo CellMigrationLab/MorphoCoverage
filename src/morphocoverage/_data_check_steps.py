@@ -34,6 +34,7 @@ from ._input_traps import (
     _check_unimaged_technical_repeats,
     _check_well_names,
 )
+from ._plane_rules import PlanesAsFieldsWarning
 from ._style import SINGLE_LEVEL
 from ._wording import count
 from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
@@ -259,12 +260,12 @@ def _check_as_validator(
 
 
 def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessage]) -> None:
-    """The validator's warnings in this check's words; any warning that is not a
-    ``UserWarning`` is warned again, at the caller of ``check_tables``."""
+    """The validator's own warnings in this check's words; any other (a library's) is warned
+    again, at the caller of ``check_tables``."""
     for warning in caught:
         if issubclass(warning.category, MissingFovTableWarning):
             continue  # said above in this report's words ("No FOV table was given.")
-        if not issubclass(warning.category, UserWarning):
+        if not issubclass(warning.category, (InvalidRowsWarning, PlanesAsFieldsWarning)):
             # stacklevel 5: past this helper, _check_as_validator, _checked and check_tables, so
             # the warning names the same caller as when check_tables warned it itself.
             warnings.warn(warning.message, warning.category, stacklevel=5)
@@ -277,7 +278,6 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
                 "Keep only the valid rows, or rename the column if it means something else.",
             )
             continue
-        # The validator's other warnings: planes that may be counted as fields.
         c.warning(
             message[0].upper() + message[1:],
             "the within-field coordinates (z, c, t) and the field identifier.",
