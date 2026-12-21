@@ -55,7 +55,7 @@ The benchmark (planned) will say which one to use when.
   `all_pairs`). Pairs sharing none are listed with status `not_paired`, not scored, and named in
   `limitation`.
 - `pairs=[(condition, reference), ...]` names them; a named pair sharing no repeat is not
-  assessed.
+  assessed. An empty list, a condition paired with itself and a pair named twice are refused.
 
 Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
@@ -76,12 +76,26 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
   left out of the FOV table given to all of them. Observations missing a value in a field that keeps
   others are left out and counted (`settings["left_out"]`).
 
+### Repeats that cannot be scored
+
+`energy` needs two fields a side in a repeat, and `neighbour` a possible neighbour outside an
+observation's own field or well. A shared repeat without them has no value (NaN in
+`found.repeats`) and the pair's median leaves it out, which can move the score a lot when the
+repeats differ. The trial stays `scored`, and `limitation` and the pair's `reason` name the
+repeats left out ("drug vs ctrl: too few fields or neighbours to score r1"). It is not
+`not_comparable`, because this depends on the fields imaged: trials of the same fields leave out
+the same repeats, except that a `neighbour` score capped by `max_points` can miss a field with very
+few observations. Compare `limitation` first: trials that name different repeats must not be
+compared.
+
 ## Batch
 
 When the FOV table has a batch column (`TrialScoreOptions.batch_col`, `batch` by default), a pair
 whose two conditions hold no batch in common within a shared repeat is named in `pairs["batch"]`
 (`split in r1`) and `batch_flag` is true; otherwise `pairs["batch"]` reads `none`, or `not checked`
-when the FOV table has no batch column. The score is not changed: the batch is reported, not
+when the FOV table has no batch column. A shared repeat where every field of a condition has an
+empty batch reads `not assessed in r1`, never `none`: a batch that was not recorded is not a
+clean one. The score is not changed: the batch is reported, not
 penalised.
 
 ## The best trial against chance
@@ -141,4 +155,9 @@ shuffles times the number of trials times one score.
 `TrialScoreOptions`: `aggregate`, `k` and `max_points` (as `separation`), `random_state`, the
 validator's `fov_col`, `group_cols` and `observation_unit`, and `batch_col`. The rows are put in
 a canonical order (field, then values) before any draw, so the row order of the tables never
-changes a score.
+changes a score. Without a control the pairs are taken in the natural order of their condition
+names, as a pair's name seeds which observations a capped score (`max_points`) reads.
+
+`k` (at least 1), `max_points` (at least 2), `random_state` and `batch_col` are checked when the
+options are made. `weights` must name declared features, be finite and not negative, and leave one
+feature above 0; a feature it does not name keeps weight 1.
