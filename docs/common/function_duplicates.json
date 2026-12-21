@@ -412,6 +412,10 @@
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
    ],
+   "SETTING_INVALID": [
+    "_brick_settings = 'ENTRY_SETTING_INVALID'",
+    "workflows._entry_errors = 'ENTRY_SETTING_INVALID'"
+   ],
    "SHIFTS": [
     "data.scenarios.scenario_axes = {'a': 0.8, 'a1': 0.8, 'cB': 0.2}",
     "data.simulations.decisions.embedding = ('dense', 'sparse', 'aligned', 'covariance')",
