@@ -4,6 +4,39 @@
 
 ### Breaking
 
+- **MorphoCoverage now depends on morphobricks-preprocessing (v0.11.3) and uses its entry code**
+  (owner decision D5 of 21 December 2026, which reverses "MorphoCoverage pins no MorphoBricks
+  library" of 19 November 2026). `pip install morphocoverage` now also installs
+  `morphobricks-preprocessing` from its `v0.11.3` tag, which brings `morphobricks-normalization`,
+  `pyarrow`, `tifffile` and `imagecodecs`, and needs NumPy 2 (the floor moves from 1.24 to 2.0).
+  The run record (`morphobricks_entry.json`), its identity, reuse or refusal of an existing
+  output, the output's place and its exclusive publication are preprocessing's code, no longer a
+  copy; `import morphocoverage` still loads no MorphoBricks library (the entry loads it on first
+  use, about a second). What you may notice:
+  - **An earlier output is not reused**: the record's `brick` part now holds the thread setting
+    (`brick.threads`, recorded, not identity; it was `execution.threads`), `weights` and
+    `provider_manifest_sha256`, and the libraries no longer list `pip`, `setuptools` or `wheel`,
+    so the identity differs: give a new output folder (the code identity of a new version
+    differed anyway).
+  - **An output written under an uncertain code identity** (an editable install, a library
+    without `RECORD`) now warns `EntryIdentityWarning` when it is written, saying it will never be
+    reused, and the `ENTRY_IDENTITY_UNCERTAIN` refusal names the library to reinstall when a
+    library, not MorphoCoverage, is what is uncertain.
+  - **`ENTRY_OUTPUT_PLACE` for an output inside the feature output** now reads "is inside the run
+    folder" (preprocessing's text; the feature output is MorphoCoverage's run folder), was "the
+    feature output". The code and the refusal are unchanged.
+  - **Parquet is always readable**: `pyarrow` comes with preprocessing, so the refusal "Parquet,
+    which needs pyarrow, not installed" is gone (it can no longer happen); a `pyarrow` that is
+    installed but cannot be imported is still `coverage_table_unreadable`.
+  - Running the entry from a source tree that is not installed (no `pip install -e .`) now raises
+    `PackageNotFoundError` instead of writing an output with an uncertain identity.
+  The two setting refusals MorphoCoverage raises itself (`ENTRY_SETTING_MISSING`,
+  `ENTRY_SETTING_INVALID`) keep a small local copy of preprocessing's constructors until those are
+  public (roadmap GR1); their texts are unchanged and tested against preprocessing's. Results do
+  not change. `src/morphocoverage/workflows/_entry_record.py`, `_entry_errors.py`, `_snapshot.py`
+  (`_entry_identity.py`, `_entry_publish.py` removed); tests `tests/test_entry_conformance.py`,
+  `tests/test_entry.py`.
+
 - **The entry's settings moved to `[entry]`: `[common]` keeps no key and `[table]` is gone**
   (MorphoBricks-Spec ADR 0013 and its amendment of 16 December 2026). Every key of the run is in
   `[entry]`, under the same name: `object_set`, the guided session's answers (`aim`, `features`,
@@ -151,6 +184,11 @@
   screen now runs in this case (the first entry above).
 
 ### Fixed
+
+- **The text of an embedding-only report says how the folders were paired** (#724). The pairing
+  sentence was on the page, but in `Report.summary()` only when a missing level was also read as
+  `single`, and `document()` left out every settings sentence of such a report. Both now say
+  each sentence the settings hold.
 
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now

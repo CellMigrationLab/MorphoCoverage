@@ -28,9 +28,9 @@ from _helpers_entry import SET, feature_output, write_manifest
 
 from morphocoverage import described
 from morphocoverage.workflows import _entry_export
-from morphocoverage.workflows._entry_record import snapshot
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY, read_table, text_identity
 from morphocoverage.workflows._manifest import write_fov
+from morphocoverage.workflows._snapshot import snapshot
 from morphocoverage.workflows._table_read import MalformedTable, read_delimited
 from morphocoverage.workflows.live import LiveFolder, live_session
 from morphocoverage.workflows.setup import Setup

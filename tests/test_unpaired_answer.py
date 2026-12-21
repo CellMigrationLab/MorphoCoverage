@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from morphobricks_preprocessing import EntryError
 
 from morphocoverage import _unpaired_declared as words
 from morphocoverage import check_tables
@@ -20,7 +21,6 @@ from morphocoverage.data_check import check_designed_tables
 from morphocoverage.sampling_unit import unpaired_contrast
 from morphocoverage.workflows import Setup, optimise, report
 from morphocoverage.workflows import _entry_settings as settings
-from morphocoverage.workflows._entry_errors import EntryError
 from morphocoverage.workflows._html_sections import _control_lines
 from morphocoverage.workflows.figures import plots
 from morphocoverage.workflows.html_report import html_report

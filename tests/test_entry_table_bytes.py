@@ -17,11 +17,11 @@ import pytest
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity, feature_output
 from _helpers_table import TABLE_RUN, TABLE_SETTINGS, fiber_table
+from morphobricks_preprocessing import EntryError
 
 from morphocoverage import _brick_settings as brick
 from morphocoverage import described
-from morphocoverage.workflows import _entry_export, _entry_record, entry, table_input
-from morphocoverage.workflows._entry_errors import EntryError
+from morphocoverage.workflows import _entry_export, _snapshot, entry, table_input
 from morphocoverage.workflows._table_read import IDENTITY_MISSING, NUMERIC_MISSING
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.table_input import check_table, load_table
@@ -91,7 +91,7 @@ def test_a_file_swapped_after_its_bytes_are_read_keeps_the_digest_of_what_was_pa
 def _change_once_opened(monkeypatch, target: Path, how: str) -> None:
     """``snapshot`` opens ``target``, then, before its bytes are read, ``target`` is edited
     (another valid table of another size) or removed."""
-    opened = _entry_record.open_regular
+    opened = _snapshot.open_regular
 
     def opening(path, *args, **kwargs):
         handle = opened(path, *args, **kwargs)
@@ -102,7 +102,7 @@ def _change_once_opened(monkeypatch, target: Path, how: str) -> None:
                 target.unlink()
         return handle
 
-    monkeypatch.setattr(_entry_record, "open_regular", opening)
+    monkeypatch.setattr(_snapshot, "open_regular", opening)
 
 
 @pytest.mark.parametrize("how", ["edited", "removed"])
@@ -125,7 +125,7 @@ def test_a_table_that_cannot_be_read_when_hashed_is_unreadable(tmp_path, monkeyp
     def refused(*args, **kwargs):
         raise PermissionError(13, "Permission denied")
 
-    monkeypatch.setattr(_entry_record, "open_regular", refused)
+    monkeypatch.setattr(_snapshot, "open_regular", refused)
     error = _refused(described.TABLE_UNREADABLE, check_table, table, TABLE_SETTINGS)
     assert "Permission denied" in str(error)
     _cli_refuses(capsys, table, TABLE_SETTINGS, described.TABLE_UNREADABLE)
@@ -167,7 +167,7 @@ def test_an_export_changed_while_it_is_read_is_refused(tmp_path, monkeypatch, ho
 def test_a_snapshot_larger_than_memory_is_spooled_and_identical(tmp_path, monkeypatch) -> None:
     table = fiber_table(tmp_path)
     in_memory = load_table(table, TABLE_SETTINGS)
-    monkeypatch.setattr(_entry_record, "SPOOL_BYTES", 16)  # a temporary file past 16 bytes
+    monkeypatch.setattr(_snapshot, "SPOOL_BYTES", 16)  # a temporary file past 16 bytes
     spooled = load_table(table, TABLE_SETTINGS)
     assert spooled.digests == in_memory.digests
     pd.testing.assert_frame_equal(spooled.objects, in_memory.objects)

@@ -167,10 +167,6 @@
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
-   "ENTRY_FILENAME": [
-    "moved_settings = 'morphobricks_entry.json'",
-    "workflows._entry_record = 'morphobricks_entry.json'"
-   ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"
@@ -415,6 +411,10 @@
     "data.scenarios.make_scenarios = 20261006",
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
+   ],
+   "SETTING_INVALID": [
+    "_brick_settings = 'ENTRY_SETTING_INVALID'",
+    "workflows._entry_errors = 'ENTRY_SETTING_INVALID'"
    ],
    "SHIFTS": [
     "data.scenarios.scenario_axes = {'a': 0.8, 'a1': 0.8, 'cB': 0.2}",

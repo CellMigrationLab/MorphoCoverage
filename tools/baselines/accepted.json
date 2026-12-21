@@ -68,5 +68,33 @@
   "value": 194,
   "reason": "audit 12: the page's warning filter narrowed to the repeated data-check message (owner, 2026-10-12); 2 more lines, the module is at its 600-line limit so no helper fits",
   "date": "2026-10-12"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:output_mode",
+  "value": 1,
+  "reason": "the vendored settings module (Spec #146, never edited): its deliberate platform and parse fallbacks, not code of this brick",
+  "date": "2026-12-21"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:_umask",
+  "value": 1,
+  "reason": "the vendored settings module (Spec #146, never edited): its deliberate platform and parse fallbacks, not code of this brick",
+  "date": "2026-12-21"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:_set_item",
+  "value": 2,
+  "reason": "the vendored settings module (Spec #146, never edited): its deliberate platform and parse fallbacks, not code of this brick",
+  "date": "2026-12-21"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:parse_set",
+  "value": 1,
+  "reason": "the vendored settings module (Spec #146, never edited): its deliberate platform and parse fallbacks, not code of this brick",
+  "date": "2026-12-21"
  }
 ]

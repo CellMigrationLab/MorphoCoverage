@@ -12,7 +12,14 @@ license = {file = "LICENSE"}
 authors = [{name = "CellMigrationLab"}]
 dependencies = [
     "matplotlib>=3.7",
-    "numpy>=1.24",
+    # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
+    # the code identity, the output's place and its publication), imported from preprocessing,
+    # pinned to a release tag (owner decision D5 of 21 December 2026: reuse, do not copy). It
+    # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
+    # and NumPy 2.
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing.git@v0.11.3",
+    # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
+    "numpy>=2.0",
     "pandas>=2.0",
     "scikit-learn>=1.3",
     "scipy>=1.11",
@@ -307,10 +314,8 @@ extend-select = ["E501"]
 "morphocoverage.workflows._enough_targets" = "orchestration"
 "morphocoverage.workflows._entry_errors" = "orchestration"
 "morphocoverage.workflows._entry_export" = "orchestration"
-"morphocoverage.workflows._entry_identity" = "orchestration"
 "morphocoverage.workflows._entry_input" = "orchestration"
 "morphocoverage.workflows._entry_inventory" = "orchestration"
-"morphocoverage.workflows._entry_publish" = "orchestration"
 "morphocoverage.workflows._entry_record" = "orchestration"
 "morphocoverage.workflows._entry_report" = "orchestration"
 "morphocoverage.workflows._entry_settings" = "orchestration"
@@ -371,6 +376,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._setup_parts" = "orchestration"
 "morphocoverage.workflows._shared" = "orchestration"
 "morphocoverage.workflows._shared_parts" = "orchestration"
+"morphocoverage.workflows._snapshot" = "orchestration"
 "morphocoverage.workflows._source" = "orchestration"
 "morphocoverage.workflows._table_read" = "orchestration"
 "morphocoverage.workflows._unpaired_answer" = "orchestration"

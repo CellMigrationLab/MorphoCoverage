@@ -90,7 +90,6 @@ from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
-from ._entry_record import regular_file, snapshot
 from ._guided_tables import TEXT_IDENTITY, session_identity
 from ._live_order import _CheckedSession, _order_check, embedding_columns
 from ._live_text import live_summary
@@ -106,6 +105,7 @@ from ._manifest import (
     value_kind,
     write_fov,
 )
+from ._snapshot import regular_file, snapshot
 from ._table_read import read_delimited
 from .setup import Setup
 
