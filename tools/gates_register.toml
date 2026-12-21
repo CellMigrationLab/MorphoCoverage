@@ -114,6 +114,12 @@ what = "Sarle's bimodality coefficient, compared with BIMODAL"
 edge_rules = "too few values or no spread: NaN"
 
 [[math]]
+name = "spearman"
+home = "morphocoverage._rank_correlation"
+what = "Spearman's rho with its two-sided p-value: every pairing enumerated up to EXACT_MAX (8) pairs, scipy's t approximation above"
+edge_rules = "ties keep their mid-ranks; a constant side or a missing value: NaN; smallest_spearman_p is the smallest p the values allow"
+
+[[math]]
 name = "interval"
 home = "morphocoverage.bounds"
 what = "exact (Clopper-Pearson) binomial bounds"

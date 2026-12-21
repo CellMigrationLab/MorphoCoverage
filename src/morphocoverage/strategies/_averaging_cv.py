@@ -15,15 +15,14 @@ they are private to the package and may change with it.
 
 from __future__ import annotations
 
-import itertools
 import math
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
 import numpy as np
-from scipy import stats
 
+from .._rank_correlation import spearman
 from .._repeat_statistics import sarle
 from ..statistics import (
     ALPHA,
@@ -170,37 +169,6 @@ def required_fovs(cv_mean: float, n_fovs: int, target_cv: float) -> int:
     return math.ceil(round(n_fovs * (cv_mean / target_cv) ** 2, 9))
 
 
-# Up to this many FOVs the Spearman p-value is exact (every pairing enumerated,
-# 8! = 40,320); above it scipy's t approximation, which is close from about 9 on.
-_EXACT_SPEARMAN_MAX = 8
-
-
-@lru_cache(maxsize=_EXACT_SPEARMAN_MAX)
-def _pairings(n: int) -> np.ndarray:
-    """Every permutation of ``range(n)``, one per row."""
-    return np.array(list(itertools.permutations(range(n))))
-
-
-def _spearman(sizes: np.ndarray, means: np.ndarray) -> tuple[float, float]:
-    """Spearman's rho and its two-sided p-value; exact for few FOVs.
-
-    With few FOVs scipy's t approximation is far off: a perfect rank order of 4
-    FOVs gives p = 0, where the exact permutation p-value is 2/24 = 0.083, and
-    under independence it warned in 7-8% of 4-5 FOV acquisitions at 5%. The
-    exact p-value permutes the ranks of the means against those of the sizes
-    (ties keep their mid-ranks), so it holds for any tie pattern.
-    """
-    result = stats.spearmanr(sizes, means)
-    rho = float(result.statistic)
-    if len(sizes) > _EXACT_SPEARMAN_MAX:
-        return rho, float(result.pvalue)
-    x, y = stats.rankdata(sizes), stats.rankdata(means)
-    x, y = x - x.mean(), y - y.mean()
-    permuted = (y[_pairings(len(y))] @ x) / math.sqrt(float((x**2).sum() * (y**2).sum()))
-    # A small tolerance, so rounding cannot leave out pairings as extreme as the observed one.
-    return rho, float(np.mean(np.abs(permuted) >= abs(rho) - 1e-9))
-
-
 def _field_size_check(
     sums: np.ndarray, counts: np.ndarray, rows: str = "objects"
 ) -> dict[str, Any]:
@@ -208,7 +176,7 @@ def _field_size_check(
 
     Spearman correlation between the object count and the mean of the FOVs
     holding objects (from 4 such FOVs, when both vary), with an exact
-    permutation p-value up to 8 such FOVs (``_spearman``). When it is
+    permutation p-value up to 8 such FOVs (``_rank_correlation.spearman``). When it is
     significant at 5%, a warning: the ratio estimator's linearized variance can
     then be several times smaller than the spread of the mean over resampled
     whole FOVs (0.013 against 0.051 in the check of ``object_weighted_mean_se``).
@@ -223,7 +191,7 @@ def _field_size_check(
     sizes, means = counts[filled], sums[filled] / counts[filled]
     if len(sizes) < 4 or np.ptp(sizes) == 0 or np.ptp(means) == 0:
         return {}
-    rho, p_value = _spearman(sizes, means)
+    rho, p_value = spearman(sizes, means)
     found: dict[str, Any] = {"field_size_correlation": rho, "field_size_correlation_p": p_value}
     if p_value < ALPHA:
         found["field_size_warning"] = (

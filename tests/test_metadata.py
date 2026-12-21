@@ -149,3 +149,27 @@ def test_p5_7_undeclared_group_columns_are_warned_about():
     # A file name, one per field, is not a group.
     masks = fovs.assign(mask_name="m_" + fovs["image_file"])
     assert not any("looks like a group" in t for t in _warning_titles(_agree(cells, masks)[1]))
+
+
+def test_edit_distance_is_cached_without_changing_it():
+    # The distance is memoised (a parameter search checks the same names on every trial): the
+    # values stay those of the plain function, the cache is bounded and holds strings only.
+    from morphocoverage._spelling import edits, typing_error_of
+
+    plain = edits.__wrapped__
+    cases = [
+        ("conditon", "condition"),
+        ("condition", "condition"),
+        ("biological_repat", "x"),
+        ("ab", "ba"),
+        ("", "abc"),
+        ("techincal_repeat", "technical_repeat"),
+    ]
+    assert [edits(a, b) for a, b in cases] == [plain(a, b) for a, b in cases]
+    assert [edits(a, b) for a, b in cases] == [1, 0, 16, 1, 3, 1]
+    before = edits.cache_info().hits
+    edits("conditon", "condition")
+    assert edits.cache_info().hits == before + 1
+    assert edits.cache_info().maxsize is not None
+    assert typing_error_of("conditon", {"condition": "condition"}) == "condition"
+    assert typing_error_of("condition", {"condition": "condition"}) is None
