@@ -3,8 +3,9 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
+
+from .._parallel import available_cpus
 
 # A rough runtime of report() and html_report() together (owner, 2026-10-05: "acceptable,
 # say it up front"), from the stress runs of 2026-10-02 and 2026-10-05 on 4 cores (5 to 300
@@ -27,7 +28,7 @@ def rough_runtime(
     feature and condition on 4 cores (fewer cores slower), ``SECONDS_PER_CONDITION`` for
     each condition and ``SECONDS_FIXED``; and for each other feature table (``tables``: its
     number of columns) ``SECONDS_PER_TABLE`` and ``SECONDS_PER_TABLE_COLUMN`` a column."""
-    cores = (os.cpu_count() or 1) if n_jobs < 1 else n_jobs
+    cores = available_cpus() if n_jobs < 1 else n_jobs
     per_pair = SECONDS_PER_PAIR * 4 / max(1, min(cores, 4))
     conditions = max(1, n_conditions)
     others = sum(SECONDS_PER_TABLE + SECONDS_PER_TABLE_COLUMN * columns for columns in tables)

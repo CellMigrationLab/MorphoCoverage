@@ -3,7 +3,9 @@ correctly, which columns would say more, and the questions to ask (workflows.sca
 
 from __future__ import annotations
 
+import importlib
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +14,7 @@ import pytest
 from _helpers_embedding import _cells
 from _helpers_workflows import _sictrl_tables, _uneven_tables
 
+from morphocoverage._input_traps import InvalidRowsWarning
 from morphocoverage._style import Status
 from morphocoverage.workflows import DesignScan, Setup, scan_design
 from morphocoverage.workflows.scan import reagent_groups
@@ -19,6 +22,8 @@ from morphocoverage.workflows.scan import reagent_groups
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 sys.path.insert(0, str(LAB))
 import catalog
+
+scan_module = importlib.import_module("morphocoverage.workflows.scan")
 
 
 def _usual(n_repeats=3, per_field=10, fields=6, seed=0):
@@ -347,3 +352,21 @@ def test_scan_counts_planes_and_conditions_without_repeats():
     assert scan.design["planes"] == {"z": (2, 2)}
     assert scan.design["repeats"] == []
     assert scan.layout.to_csv() == "condition,observations\nsiCTRL,6\nA,6\n"
+
+
+def test_only_the_warnings_the_scan_repeats_are_silenced(monkeypatch):
+    """The scan ignored every ``UserWarning`` raised while it checked the tables, a library's
+    among them, and said nothing of it (#658): only the validator's, which its data check
+    lists, are left out."""
+    checked = scan_module.check_designed_tables
+
+    def check_and_warn(*args, **kwargs):
+        warnings.warn("a library is unhappy", UserWarning, stacklevel=2)
+        warnings.warn("2 observations have valid=False", InvalidRowsWarning, stacklevel=2)
+        return checked(*args, **kwargs)
+
+    monkeypatch.setattr(scan_module, "check_designed_tables", check_and_warn)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        scan_design(_usual())
+    assert [str(w.message) for w in caught] == ["a library is unhappy"]

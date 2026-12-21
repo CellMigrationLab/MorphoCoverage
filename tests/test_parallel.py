@@ -5,6 +5,10 @@ order, as the serial reference, apart from time measurements. Strategies are
 run apart across processes and put back in the order of one joint replay.
 """
 
+import multiprocessing
+import os
+import time
+
 import pandas as pd
 import pytest
 from contract_registry import (
@@ -16,8 +20,8 @@ from contract_registry import (
 )
 from scenarios import FEATURE_COLS, ORDER_COL, SCENARIOS
 
-from morphocoverage import FixedFOVStrategy, ScalarPrecisionStrategy, run_strategies
-from morphocoverage._parallel import check_n_jobs, map_units
+from morphocoverage import FixedFOVStrategy, ScalarPrecisionStrategy, _parallel, run_strategies
+from morphocoverage._parallel import check_n_jobs, map_units, worker_pool
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
 from morphocoverage.retrospective import OutcomeCriterion, replay_acquisitions
@@ -38,6 +42,56 @@ def test_map_units_keeps_input_order_and_checks_n_jobs():
     for bad in (0, -2, 1.5, True):
         with pytest.raises(ValueError, match="n_jobs"):
             check_n_jobs(bad)
+
+
+def test_every_cpu_means_those_this_process_may_run_on(monkeypatch):
+    """A cluster job given 2 of 64 CPUs runs 2 workers, not 64 (#662)."""
+    monkeypatch.setattr(os, "cpu_count", lambda: 64)
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {3, 5}, raising=False)
+    assert check_n_jobs(-1) == 2
+    monkeypatch.delattr(os, "sched_getaffinity")  # macOS, Windows
+    assert check_n_jobs(-1) == 64
+
+
+def _thread_settings(_):
+    time.sleep(0.05)
+    return {name: os.environ.get(name) for name in _parallel._THREAD_VARIABLES}
+
+
+@pytest.mark.skipif(
+    "forkserver" not in multiprocessing.get_all_start_methods(), reason="needs a worker server"
+)
+def test_the_callers_environment_is_its_own_while_the_workers_run(monkeypatch):
+    """The workers' one-thread settings were left in the caller's environment while the pool
+    was open, where other threads and the programs they launch read them (#662)."""
+    for name in _parallel._THREAD_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    before = dict(os.environ)
+    # A fresh server: one an earlier test started keeps the settings it was started with.
+    multiprocessing.forkserver._forkserver._stop()
+    with worker_pool(2) as pool:
+        waiting = [pool.submit(_thread_settings, i) for i in range(4)]
+        assert dict(os.environ) == before
+        for done in waiting:
+            assert set(done.result().values()) == {"1"}
+    assert dict(os.environ) == before
+
+
+def test_settings_held_twice_are_restored_by_the_last_holder(monkeypatch):
+    """Where every worker reads the environment (no server), a pool that closes first leaves
+    the settings the other still needs, and a count the caller set is never changed."""
+    for name in _parallel._THREAD_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OMP_NUM_THREADS", "3")
+    before = dict(os.environ)
+    first, second = _parallel._one_thread_each(), _parallel._one_thread_each()
+    first.__enter__()
+    second.__enter__()
+    first.__exit__(None, None, None)
+    assert os.environ["OPENBLAS_NUM_THREADS"] == "1"
+    assert os.environ["OMP_NUM_THREADS"] == "3"
+    second.__exit__(None, None, None)
+    assert dict(os.environ) == before
 
 
 def test_every_strategy_gives_identical_results_in_worker_processes():
