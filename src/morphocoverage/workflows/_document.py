@@ -512,7 +512,7 @@ def held_back_text(settings: Mapping[str, Any]) -> str:
 def report_settings(settings: Mapping[str, Any]) -> str:
     """The report's replay settings in one sentence, the levels read as one (``single_levels``,
     decision 82), and the folders paired under another name (``repeat_pairing``), each folder
-    label beside its repeat group (#617)."""
+    label beside its repeat group (#617); ``""`` when the settings hold none of these."""
     # The levels read as one (a missing condition or repeat column, decision 82), and the folders
     # paired under another name; unpaired, the folder names read as the repeats.
     said = [settings.get(k) for k in ("single_levels", "repeat_pairing", "folder_repeats")]
