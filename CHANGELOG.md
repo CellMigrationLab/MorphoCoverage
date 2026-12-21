@@ -182,6 +182,14 @@
   leave those repeats out; the advice stays when only some repeats miss their control.
   `NOTHING_COMPARED` keeps its first words. No unpaired test is added; the exploratory
   screen now runs in this case (the first entry above).
+- **The column-name spelling check is cached, so a parameter search no longer repeats it on every
+  trial.** `score_parameter_trial` checks every column of the table for a typing error of a
+  shared name (`conditon`), and the edit distance behind it (`_spelling.edits`) took about half of
+  a trial's CPU time on a table of a few dozen columns, and most of it on a wide one. The
+  distance of two names depends on the two names alone, so it is now memoised
+  (`functools.lru_cache`, 4096 name pairs, strings only: no table or value is kept). Results,
+  messages, warnings and suggestions do not change. `src/morphocoverage/_spelling.py`; test
+  `tests/test_metadata.py::test_edit_distance_is_cached_without_changing_it`.
 
 ### Fixed
 
