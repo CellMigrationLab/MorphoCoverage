@@ -70,6 +70,7 @@ from ..schema import observation_words
 from ._discovery_gate import _gated
 from ._discovery_tests import (
     control_only_repeats,
+    opposite_words,
     paired_test_note,
     resting,
     resting_words,
@@ -79,9 +80,7 @@ from ._discovery_tests import (
 from ._experiments import control_only, family_noun, left_out, not_compared
 from ._null_counts import family_rows
 from ._screen_opening import ScreenRequest, screen_opening
-from ._units import (
-    contrasts_of,
-)
+from ._units import contrasts_of
 from .contrast_cells import BALANCED_PERMUTATIONS
 from .contrast_repeats import MIN_REPEATS
 from .ranking import EFFECT_CAP, GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
@@ -483,7 +482,7 @@ class FeatureDiscovery:
                 f"Candidates, but lower in some repeats and higher in others: {names}; a shift "
                 "between repeats, not a consistent effect."
             )
-        return cautions + resting_words(self.resting())
+        return cautions + resting_words(self.resting()) + opposite_words(self.tests, words[0])
 
     def short_parts(
         self, indent: int = 0, max_rows: int = TOP_FEATURES, limit: int = 3

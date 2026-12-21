@@ -35,10 +35,12 @@ it is computed anew except the figures: the text is the report's.
 from __future__ import annotations
 
 import html
+import os
 import re
-import time
+import tempfile
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -101,8 +103,9 @@ from ._html_sections import (
 )
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._results import PLAN_TITLE
+from ._shared import DataCheckWarning
 from ._source import verify_source
-from ._unpaired_answer import unpaired_html
+from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -290,7 +293,7 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     extra = ""
     grid = heatmap(result.discovery, conditions, result.setup.unit_word)
     if grid:
-        files = heatmap_data(result.discovery, folder)
+        files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
@@ -346,7 +349,7 @@ def _conditions_card(
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + extras
+    body = (summary or _html(reading)) + split_folders_html(contrast) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
         body += "<h3>The tests behind the reading</h3>" + tests_section(result, rest, _html, folder)
@@ -361,6 +364,22 @@ def _conditions_card(
         body_extra=body,
         found=answer,
     )
+
+
+@contextmanager
+def _staged(folder: Path) -> Iterator[Path]:
+    """A new folder inside ``folder`` whose ``figures`` this run writes: the page carries
+    exactly those files, never one an earlier report left (#726). Moved into
+    ``folder/figures`` when the page is made, each replacing the file of its name; any other
+    file there is left as it is, and none is touched when the page fails."""
+    figures = folder / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".figures-", dir=folder) as held:
+        staged = Path(held)
+        (staged / "figures").mkdir()
+        yield staged
+        for path in (staged / "figures").iterdir():
+            os.replace(path, figures / path.name)
 
 
 def html_report(
@@ -394,31 +413,28 @@ def html_report(
     objects, fovs = with_single_levels(objects, fovs)
     folder = Path(folder)
     units, one = _use_words(result)
-    figures = folder / "figures"
-    figures.mkdir(parents=True, exist_ok=True)
-    # Allow for file systems that store modification times to the second.
-    started = time.time() - 1
-    doc = result.document
-    with warnings.catch_warnings():
-        warnings.filterwarnings(  # fallback: the data check is said once, in its own section
-            "ignore", message="check_tables found", category=UserWarning
-        )
-        legends = figure_legends(result, objects, fovs)
-        legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
-        feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
-        viz, static = ("", [])
-        if len(space(result.setup)[0]) >= MIN_FEATURES:
-            viz, static = embeddings(result, objects, fovs, figures)
-    # The titles name the report's own observations (tracks, patches).
-    titles = titles_for(units, one)
-    shown = shown_sections(doc, bool(viz))
-    nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
-    subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
-    built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
-    cards = [*_notes_card(notes), glance]
-    cards += [_key_card(result, built, key, shown) for key in shown]
-    cards += _closing_cards(result, objects, fovs)
-    files, images = page_files(folder, page_texts(result), [Path(p) for p in attach], started)
+    with _staged(folder) as staged:
+        figures = staged / "figures"
+        doc = result.document
+        with warnings.catch_warnings():
+            # fallback: the data check is said once, in its own section
+            warnings.simplefilter("ignore", DataCheckWarning)
+            legends = figure_legends(result, objects, fovs)
+            legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
+            feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
+            viz, static = ("", [])
+            if len(space(result.setup)[0]) >= MIN_FEATURES:
+                viz, static = embeddings(result, objects, fovs, figures)
+        # The titles name the report's own observations (tracks, patches).
+        titles = titles_for(units, one)
+        shown = shown_sections(doc, bool(viz))
+        nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
+        subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
+        built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
+        cards = [*_notes_card(notes), glance]
+        cards += [_key_card(result, built, key, shown) for key in shown]
+        cards += _closing_cards(result, objects, fovs)
+        files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(files_card(files, attach))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
     # carries is given its data, once (past the budget it stays a link, _html_data).
@@ -503,6 +519,7 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     body = enough_body(result, _TERMS.annotate) if key == "enough" else None
     reading = enough_reading(result) if key == "enough" and body is None else []
     if body is not None:  # the section's text is not printed: its exploratory line is
+        body += split_folders_html(result.results.get("contrast"))
         extra, answer = body + exploratory_html(result, key), None
     elif reading:
         # The reading answers in sentences, so the headline is not repeated above it.

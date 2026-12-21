@@ -29,7 +29,8 @@ from typing import Any
 import pandas as pd
 
 from .._repeat_groups import with_folders
-from .._statistics_roles import Q_UNPAIRED
+from .._statistics_roles import Q_UNPAIRED, across_column
+from .._wording import unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._html_plotly import _observations
@@ -65,12 +66,11 @@ def page_files(
     folder: Path,
     texts: dict[str, str],
     attach: Sequence[Path],
-    since: float,
     budget: int = EMBED_BUDGET,
 ) -> tuple[dict[str, list[Any]], dict[str, str]]:
     """Every file the page carries or links to, by the path it is saved under: the figures
-    this run wrote in ``folder/figures`` (modified at or after ``since``, so an older run's
-    are left out), the ``texts`` written here, and the ``attach`` files; each
+    this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
+    earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
     ``[type, base64, bytes]``. The texts and attachments are always carried, an attachment
     whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_card`` says
     so); the figures'
@@ -87,11 +87,7 @@ def page_files(
         data = path.read_bytes()
         files[_free_name(path, files)] = [mime, base64.b64encode(data).decode(), len(data)]
     used = sum(entry[2] for entry in files.values())
-    figures = [
-        path
-        for path in (folder / "figures").glob("*")
-        if path.suffix in _TYPES and path.stat().st_mtime >= since
-    ]
+    figures = [path for path in (folder / "figures").glob("*") if path.suffix in _TYPES]
     images: dict[str, str] = {}
     carried: dict[str, list[Any]] = {}
     for path in sorted(figures, key=lambda p: (p.stat().st_size, p.name)):
@@ -277,8 +273,10 @@ HEATMAP_COLUMNS = [
 ]
 
 
-def heatmap_data(discovery: Any, folder: Path) -> list[tuple[str, str]]:
-    """The heatmap's numbers, its rows in its order (best-ranked first)."""
+def heatmap_data(discovery: Any, folder: Path, unpaired: Any = None) -> list[tuple[str, str]]:
+    """The heatmap's numbers, its rows in its order (best-ranked first); when no repeat was
+    paired, whether a test across repeats was run beside them (``across_column``;
+    ``unpaired``: the declared unpaired design's test)."""
     tests = getattr(discovery, "tests", None)
     if tests is None or not len(tests):
         return []
@@ -286,7 +284,8 @@ def heatmap_data(discovery: Any, folder: Path) -> list[tuple[str, str]]:
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
     named += [Q_UNPAIRED] if Q_UNPAIRED in tests else []  # a declared unpaired design
-    frame = tests.reindex(columns=named)
+    code = unpaired_code(getattr(discovery, "settings", None))
+    frame = tests.reindex(columns=named).assign(**across_column(tests, code, unpaired))
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")
     frame = frame.drop(columns="_rank").rename(
         columns={"passes": "candidate", "confirmed": "significant_across_repeats"}

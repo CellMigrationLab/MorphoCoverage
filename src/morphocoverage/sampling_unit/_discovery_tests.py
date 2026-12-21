@@ -16,6 +16,7 @@ import pandas as pd
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._seeds import group_rng
+from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import listing
 from ..statistics import (
@@ -191,6 +192,22 @@ def resting_words(rows: pd.DataFrame) -> list[str]:
             "across the repeats is under a fifth of its median over the sub-experiment's "
             "features and conditions, so the small p comes from repeats that agree almost "
             f"exactly, which {MIN_REPEATS} repeats cannot show to be typical."
+        )
+    ]
+
+
+def opposite_words(tests: pd.DataFrame, unit: str) -> list[str]:
+    """The caution (⚠️) of the tests that pass at both levels in opposite directions (their
+    ``evidence_note``, #738); empty without. ``unit``: the word for one observation."""
+    rows = tests[tests[EVIDENCE_NOTE_COLUMN].astype(str).str.contains(OPPOSITE_NOTE, regex=False)]
+    if not len(rows):
+        return []
+    named = listing([f"{r.feature} ({r.condition})" for r in rows.itertuples()], 4)
+    return [
+        (
+            f"The {unit}-level screen and the test on the repeat means both pass, but in opposite "
+            f"directions: {named}. The test on the repeat means counts each biological repeat "
+            "once: read its direction, and look at the repeats that hold most observations."
         )
     ]
 
