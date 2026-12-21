@@ -121,6 +121,14 @@
   folders without saying so. "Did I image enough?", "Do the conditions differ?" and the figure
   legends now say that the folders are not independent. No number changes.
   `src/morphocoverage/workflows/_unpaired_answer.py`; tests `tests/test_unpaired_limits.py`.
+- **The page of a report written again into the same folder lists this report's files only
+  (#726).** `html_report` read the files to carry from `figures/` by their time, with a second of
+  allowance, so a file an earlier report had just written there (an old `<feature>_pairs.csv`) could
+  appear on the new page. The figures are now written in a staging folder and moved into
+  `figures/` once the page is made. A file an earlier report left there is not deleted, since it may
+  be yours, and `zip_results` without `since` still includes it: give a new folder to have only
+  this report's files. A page that fails leaves the earlier figures as they were.
+  `src/morphocoverage/workflows/html_report.py`; tests `tests/test_html_report.py`.
 
 - **Question 6 no longer calls influence checked when no group could be weighed (#725).**
   "Checked" now means at least one group was weighed: at least one field was left out and the
@@ -225,6 +233,8 @@
   `single`, and `document()` left out every settings sentence of such a report. Both now say
   each sentence the settings hold.
 
+- **The page leaves out the data check's warning by its category** (`DataCheckWarning`, a
+  `UserWarning`), not by its first words (#658): rewording it cannot bring it back.
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
