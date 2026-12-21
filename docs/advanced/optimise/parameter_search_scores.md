@@ -81,6 +81,51 @@ whose two conditions hold no batch in common within a shared repeat is named in 
 when the FOV table has no batch column. The score is not changed: the batch is reported, not
 penalised.
 
+## The best trial against chance
+
+A search keeps its best trial, and the best of many scores is high even when the conditions do not
+differ (the winner's curse). `max_over_trials_reference` repeats the search's choice on shuffled
+conditions: for each shuffle, every scored trial is scored again under the same assignment and the
+best score is kept; the observed best is read against those. Its scoring arguments are
+`score_parameter_trial`'s, the same for every trial.
+
+```python
+from morphocoverage.sampling_unit import TrialScoreOptions, max_over_trials_reference
+
+found = max_over_trials_reference(
+    tables, fovs,             # tables: each trial's key and its observation table
+    n_shuffles=200, unit_col="well",
+    features=columns, method="neighbour", control="ctrl", weights=None,
+    options=TrialScoreOptions(random_state=0),
+)
+found.p, found.share, found.status, found.limitation
+found.best, found.observed    # the best trial's key and its score
+found.maxima                  # the best score over the trials, per shuffle
+found.trials                  # each trial's own score, status and reason
+```
+
+- **What is shuffled.** The conditions, among the compared units of each biological repeat, so every
+  repeat keeps its number of units of each condition. The unit is the technical repeat when the
+  tables name one, else the extra columns of `group_cols`, else the field; `unit_col` names another
+  column of the FOV table. A well moves whole, never split; `found.shuffled` says which unit moved.
+  When the wells of a repeat differ and are not named, shuffling fields finds differences that are
+  only the wells'.
+- **The p.** With at most `n_shuffles` distinct assignments every one is scored, and the share of
+  them whose best score is at least the observed one is exact (the observed assignment is among
+  them); otherwise it is `(extreme + 1) / (n_shuffles + 1)` over random ones. Scores tie within
+  `1e-12 * max(observed, 1)`. `found.exact` and `found.assignments` say which.
+- **Too few assignments.** Below `MIN_ASSIGNMENTS` (40, exported beside it) distinct assignments,
+  `p` is NaN and `status` is `unresolved`; `share` keeps the number. Three fields against three in
+  one repeat have 20 assignments: perfectly apart they give a `share` of 2/20, and no `p`.
+- **A shuffle that leaves a trial without a score** (wells of unequal numbers of fields) counts as at
+  least the observed best, is NaN in `maxima` and is counted in `limitation`.
+- **Trials that are not `scored`** are listed and take no part; with none scored, `status` is
+  `not_assessed`.
+
+It is a reading of the search, not a test that the effect repeats: that is the biological repeats'
+to say (the paired test of [question 9](../report/conditions.md)). Its cost is the number of
+shuffles times the number of trials times one score.
+
 ## Settings
 
 `TrialScoreOptions`: `aggregate`, `k` and `max_points` (as `separation`), `random_state`, the

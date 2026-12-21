@@ -38,7 +38,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -50,7 +50,14 @@ from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..schema import canonical_fields, fov_positions
 from ..separation import MAX_POINTS, K
-from ._trial_methods import Trial, energy_values, neighbour_values, varies, whole_table_values
+from ._trial_methods import (
+    Trial,
+    energy_values,
+    neighbour_values,
+    relabelled_whole_table_values,
+    varies,
+    whole_table_values,
+)
 
 METHODS = ("neighbour", "energy", "whole_table")
 AGGREGATES = ("worst", "mean")
@@ -250,6 +257,34 @@ def _incomplete(data: Any, complete: np.ndarray, compared: np.ndarray) -> list[A
     return [data.fovs[data.fov_col].iloc[p] for p in seen.index[~seen.to_numpy()]]
 
 
+class Scoring(NamedTuple):
+    """How every trial of a search is scored: ``score_parameter_trial``'s arguments."""
+
+    features: Sequence[str]
+    method: str = "neighbour"
+    control: Any = None
+    pairs: Sequence[tuple[Any, Any]] | None = None
+    weights: Mapping[str, float] | None = None
+    options: TrialScoreOptions | None = None
+
+
+class Compared(NamedTuple):
+    """A validated trial that can be scored: its ``data`` and paired ``tables``, the ``trial``
+    read, the planned pairs (``plan``; ``to_score``, those sharing a repeat), the ``design``,
+    the compared (condition, repeat) ``cells`` and the validator's arguments (``common``)."""
+
+    data: Any
+    tables: tuple[pd.DataFrame, pd.DataFrame]
+    trial: Trial
+    plan: pd.DataFrame
+    to_score: pd.DataFrame
+    design: str
+    cells: set[tuple[Any, Any]]
+    scoring: Scoring
+    common: dict[str, Any]
+    settings: dict[str, Any]
+
+
 def score_parameter_trial(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -264,21 +299,37 @@ def score_parameter_trial(
     """One parameter-search trial's score (see the module): ``features`` read, ``method``
     (``neighbour``, ``energy`` or ``whole_table``), pairs from ``control`` or ``pairs``,
     fixed feature ``weights`` (A and B, after standardisation; default 1)."""
-    options = options or TrialScoreOptions()
-    features = list(dict.fromkeys(features))
-    _check(method, options, features)
-    settings: dict[str, Any] = {
-        "method": method,
+    scoring = Scoring(features, method, control, pairs, weights, options)
+    found = compared_trial(objects, fovs, scoring)
+    return found if isinstance(found, TrialScore) else scored_trial(found)
+
+
+def _settings(scoring: Scoring) -> dict[str, Any]:
+    """The settings a score records before its tables are read."""
+    options = scoring.options
+    return {
+        "method": scoring.method,
         "aggregate": options.aggregate,
-        "features": len(features),
+        "features": len(scoring.features),
         "k": options.k,
         "max_points": options.max_points,
         "random_state": options.random_state,
         "weights": "not applied (whole-table scaling)"
-        if method == "whole_table"
-        else bool(weights),
+        if scoring.method == "whole_table"
+        else bool(scoring.weights),
         "batch_col": options.batch_col,
     }
+
+
+def compared_trial(
+    objects: pd.DataFrame, fovs: pd.DataFrame, scoring: Scoring
+) -> TrialScore | Compared:
+    """The trial's tables checked and its comparisons planned, or why it has no score."""
+    options = scoring.options or TrialScoreOptions()
+    scoring = scoring._replace(features=list(dict.fromkeys(scoring.features)), options=options)
+    features, method, control, pairs = scoring[:4]
+    _check(method, options, features)
+    settings = _settings(scoring)
     absent = [f for f in features if f not in objects.columns]
     if absent:
         return _unscored(NOT_COMPARABLE, f"feature columns absent: {listing(absent)}", settings)
@@ -293,36 +344,26 @@ def score_parameter_trial(
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
     if CONDITION_COLUMN not in data.objects or REPEAT_COLUMN not in data.objects:
         raise ValueError("the trial score needs the condition and biological_repeat columns")
-    return _scored(
-        data,
-        (objects, fovs),
-        (features, weights, method),
-        (control, pairs),
-        options,
-        common,
-        settings,
-    )
+    return _planned(data, (objects, fovs), scoring, common, settings)
 
 
-def _scored(
+def _planned(
     data: Any,
     tables: tuple[pd.DataFrame, pd.DataFrame],
-    read: tuple[list[str], Mapping[str, float] | None, str],
-    design_in: tuple[Any, Sequence[tuple[Any, Any]] | None],
-    options: TrialScoreOptions,
+    scoring: Scoring,
     common: dict[str, Any],
     settings: dict[str, Any],
-) -> TrialScore:
-    """The validated trial scored (``score_parameter_trial``)."""
-    features, weights, method = read
-    plan, design = _plan(data.objects, *design_in)
+) -> TrialScore | Compared:
+    """The validated trial's comparisons and the observations they read (``compared_trial``)."""
+    weights = scoring.weights
+    plan, design = _plan(data.objects, scoring.control, scoring.pairs)
     settings = {**settings, "design": design, "observation_unit": data.observation_unit}
     to_score = plan[plan["shared"].map(len) > 0]
-    scored_in = {
+    cells = {
         (c, r) for a, b, shared in to_score.itertuples(index=False) for r in shared for c in (a, b)
     }
     keys = zip(data.objects[CONDITION_COLUMN], data.objects[REPEAT_COLUMN], strict=True)
-    compared = np.array([key in scored_in for key in keys], dtype=bool)
+    compared = np.array([key in cells for key in keys], dtype=bool)
     matrix = data.feature_matrix()
     complete = ~np.isnan(matrix).any(axis=1)
     missing = _incomplete(data, complete, compared)
@@ -333,28 +374,55 @@ def _scored(
     w = np.array(
         [1.0 if weights is None else float(weights.get(f, 1.0)) for f in data.feature_cols]
     )
-    trial = _trial(data, matrix, rows, w, options)
+    trial = _trial(data, matrix, rows, w, scoring.options)
     settings["left_out"] = int((compared & ~complete).sum())
     if len(to_score) and not varies(trial.values):
         return _unscored(NOT_ASSESSED, "no feature varies over the compared observations", settings)
+    return Compared(data, tables, trial, plan, to_score, design, cells, scoring, common, settings)
+
+
+def _pairs_scored(
+    found: Compared, trial: Trial, whole: dict[tuple[Any, Any], tuple[float, str]]
+) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
+    """Each planned pair's score on ``trial`` (as observed, or its conditions shuffled) and the
+    values per repeat; ``whole``, method C's values."""
     values: list[dict[str, Any]] = []
-    if method == "neighbour" and len(to_score):
-        values = neighbour_values(trial, to_score)
-    elif method == "energy" and len(to_score):
-        values = energy_values(trial, to_score)
-    pairs = _pair_rows(plan, values, design)
-    if method == "whole_table":
-        pairs = _whole_table_pairs(
-            pairs,
-            whole_table_values(
-                tables, features, to_score, {**common, "random_state": options.random_state}
-            ),
-        )
-    pairs["batch"] = _batch(data, fov_positions(data, data.fovs), plan, options.batch_col)
+    if found.scoring.method == "neighbour" and len(found.to_score):
+        values = neighbour_values(trial, found.to_score)
+    elif found.scoring.method == "energy" and len(found.to_score):
+        values = energy_values(trial, found.to_score)
+    pairs = _pair_rows(found.plan, values, found.design)
+    if found.scoring.method == "whole_table":
+        pairs = _whole_table_pairs(pairs, whole)
+    return pairs, values
+
+
+def scored_trial(found: Compared) -> TrialScore:
+    """The compared trial's score (``score_parameter_trial``)."""
+    data, options = found.data, found.scoring.options
+    whole = {}
+    if found.scoring.method == "whole_table":
+        common = {**found.common, "random_state": options.random_state}
+        whole = whole_table_values(found.tables, found.scoring.features, found.to_score, common)
+    pairs, values = _pairs_scored(found, found.trial, whole)
+    pairs["batch"] = _batch(data, fov_positions(data, data.fovs), found.plan, options.batch_col)
     score, status, reason, limitation = _verdict(pairs, options.aggregate)
     repeats = pd.DataFrame(values, columns=["condition", "reference", "repeat", "value"])
     flagged = bool(pairs["batch"].str.startswith("split").any())
-    return TrialScore(score, status, reason, limitation, flagged, pairs, repeats, settings)
+    return TrialScore(score, status, reason, limitation, flagged, pairs, repeats, found.settings)
+
+
+def relabelled_score(found: Compared, conditions: np.ndarray) -> float:
+    """The compared trial's score with each field given the condition ``conditions`` holds for
+    it (by ``Trial.fields``); NaN when it cannot be scored so. The conditions must have been
+    shuffled among the compared fields of each repeat (``trial_reference``)."""
+    trial = found.trial
+    meta = trial.meta.assign(**{CONDITION_COLUMN: conditions[trial.fields]})
+    trial = trial._replace(meta=meta)
+    whole = {}
+    if found.scoring.method == "whole_table":
+        whole = relabelled_whole_table_values(trial, found.to_score)
+    return _verdict(_pairs_scored(found, trial, whole)[0], found.scoring.options.aggregate)[0]
 
 
 def _whole_table_pairs(

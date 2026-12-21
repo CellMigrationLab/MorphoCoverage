@@ -348,9 +348,9 @@ def smallest_p(n_treated: int, n_control: int) -> float:
     return (2 if n_treated == n_control else 1) / total
 
 
-def is_exact(total: int, n_permutations: int) -> bool:
-    """Whether ``total`` assignments are enumerated: at most ``n_permutations`` or the budget."""
-    return total <= max(n_permutations, ENUMERATION_BUDGET)
+def is_exact(total: int, n_permutations: int, budget: int = ENUMERATION_BUDGET) -> bool:
+    """Whether ``total`` assignments are enumerated: at most ``n_permutations`` or ``budget``."""
+    return total <= max(n_permutations, budget)
 
 
 def _assignments(chosen: Iterator[tuple[int, ...]] | np.ndarray, n: int) -> Iterator[np.ndarray]:

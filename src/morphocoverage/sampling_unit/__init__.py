@@ -37,6 +37,10 @@ report, before its questions (``docs/advanced/report/questions.md``):
   well the trial separates the conditions within the biological repeats
   (neighbour, energy-distance or whole-table score; ``TrialScoreOptions``,
   ``TrialScore``; ``docs/advanced/optimise/parameter_search_scores.md``).
+- ``max_over_trials_reference``: the best trial of a search against the best
+  score of the same search with the conditions shuffled within the repeats
+  (``TrialReference``; no p below ``MIN_ASSIGNMENTS`` distinct assignments;
+  same page).
 
 All are retrospective (they use every acquired FOV) and group-local: each
 analysis group is assessed on its own data, except that ``object_rule_check``
@@ -48,6 +52,7 @@ The results on the committed data, in plain language, are in
 """
 
 from ._discovery_tests import paired_test_note
+from ._label_shuffles import MIN_ASSIGNMENTS
 from ._units import smallest_p
 from .clustering import FOVClustering, UnusualObjects, fov_clustering, unusual_objects
 from .contrast import ConditionContrast, condition_contrast
@@ -64,6 +69,7 @@ from .object_rules import (
 )
 from .populations import Populations, find_populations
 from .ranking import EFFECT_CAP, GATE_ALPHA, FeatureRanking, feature_ranking
+from .trial_reference import TrialReference, max_over_trials_reference
 from .trial_score import TrialScore, TrialScoreOptions, score_parameter_trial
 from .variability import FOVVariability, fov_variability
 
@@ -71,6 +77,7 @@ __all__ = [
     "DESCRIPTORS",
     "EFFECT_CAP",
     "GATE_ALPHA",
+    "MIN_ASSIGNMENTS",
     "N_PERMUTATIONS",
     "RANDOM_OBJECTS",
     "WHOLE_FOVS",
@@ -82,6 +89,7 @@ __all__ = [
     "FeatureRanking",
     "ObjectRuleCheck",
     "Populations",
+    "TrialReference",
     "TrialScore",
     "TrialScoreOptions",
     "UnpairedContrast",
@@ -93,6 +101,7 @@ __all__ = [
     "find_populations",
     "fov_clustering",
     "fov_variability",
+    "max_over_trials_reference",
     "object_rule_check",
     "paired_test_note",
     "score_parameter_trial",

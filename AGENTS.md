@@ -401,6 +401,8 @@ src/morphocoverage/
         distribution.py    # beyond the mean: spread and 10/50/90% quantiles per repeat on field-balanced subsamples, tested across repeats
         whole_table.py     # the whole-table test: a table's centre shifted the same way in every repeat (leave-one-repeat-out projections, paired t corrected), a field-level permutation beside it
         trial_score.py     # one score per parameter-search trial: neighbour (default), energy or whole-table, within repeats; all pairs without a control; stated statuses, batch flagged
+        trial_reference.py # the best trial of a search against chance: the best score over all trials under each within-repeat shuffle (whole wells), its p, NaN below MIN_ASSIGNMENTS
+        _label_shuffles.py # private: the within-repeat label shuffles, their count, enumeration and tie rule, shared by whole_table and trial_reference
         _trial_methods.py  # private: its three scores per pair and repeat (ported from fiberfeatures draft PR #363)
         populations.py     # question 10: groups of every cell pooled (HDBSCAN on a UMAP, kept when their neighbours on all features are inside)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
