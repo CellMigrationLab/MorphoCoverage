@@ -68,9 +68,12 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
   cells are not pseudo-replicates, the repeat is the replicate.
 - `not_assessed`: no pair shares a biological repeat, no feature varies, or a pair could not be
   scored (too few fields or neighbours, or `whole_table` with one repeat).
-- `not_comparable`: a feature column is absent, or a compared field holds no observation with
-  every feature. The trials of a search must score the same fields, so a trial that loses a
-  field is not ranked among the others. Observations missing a value in a field that keeps
+- `not_comparable`: a feature column is absent, a field of the FOV table has no row in the
+  observation table, or a compared field holds no observation with every feature; `reason` names
+  the fields. The trials of a search must score the same fields, so a trial that loses a
+  field is not ranked among the others: dropping it could raise the score. Every field listed
+  counts, compared or not; a field that is empty in every trial (no cell in the image) must be
+  left out of the FOV table given to all of them. Observations missing a value in a field that keeps
   others are left out and counted (`settings["left_out"]`).
 
 ### Repeats that cannot be scored

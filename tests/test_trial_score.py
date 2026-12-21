@@ -169,6 +169,30 @@ def test_degenerate_inputs_have_a_stated_status():
     assert constant.status == ts.NOT_ASSESSED and np.isnan(constant.score)
 
 
+@pytest.mark.parametrize("method", METHODS)
+def test_a_field_without_any_row_is_not_comparable(method):
+    # Dropped silently, the lost field changed the score, and could raise it (#746).
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0})
+    assert _score(objects, fovs, method=method, control="ctrl").status == ts.SCORED
+    gone = ["ctrl-r3-0", "drug-r2-1"]
+    lost = _score(objects[~objects["fov_id"].isin(gone)], fovs, method=method, control="ctrl")
+    assert lost.status == ts.NOT_COMPARABLE and np.isnan(lost.score)
+    assert lost.reason.startswith("2 fields") and all(name in lost.reason for name in gone)
+
+
+def test_a_condition_without_any_row_is_not_comparable():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0}, fields=2)
+    for kept in (objects[objects["fov_id"].str.startswith("drug")], objects.iloc[:0]):
+        lost = _score(kept, fovs, control="ctrl")
+        assert lost.status == ts.NOT_COMPARABLE and "ctrl-r1-0" in lost.reason
+
+
+def test_a_field_without_rows_counts_outside_the_compared_pairs():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0, "other": 1.0})
+    lost = _score(objects[objects["fov_id"] != "other-r1-0"], fovs, pairs=[("drug", "ctrl")])
+    assert lost.status == ts.NOT_COMPARABLE and "other-r1-0" in lost.reason
+
+
 def test_weights_change_a_and_not_c():
     objects, fovs = _tables({"ctrl": 0.0, "drug": 1.0})
     objects["f1"] += np.where(objects["fov_id"].str.startswith("drug"), 3.0, 0.0)

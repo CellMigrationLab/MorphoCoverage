@@ -21,8 +21,9 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
-from .._unpaired_declared import declared_unpaired
+from .._unpaired_declared import SPLIT_FOLDERS_SHORT, declared_unpaired
 from .._wording import (
+    SPLIT_FOLDERS_KEY,
     change,
     count,
     features_counted,
@@ -346,6 +347,8 @@ def _whole_legend(
             else "no paired test (the design is declared unpaired)"
         )
         then = "Give the repeat groups, or repeat"
+    if settings.get(SPLIT_FOLDERS_KEY):  # its folders are counted, but are no repeats (#737)
+        described += f" {SPLIT_FOLDERS_SHORT}"
     if declared_unpaired(code):  # the unpaired test follows (``unpaired_text.unpaired_legend``)
         return f"{opening}{_lead(absent, by_condition)}. {drawn}{described}"
     return (

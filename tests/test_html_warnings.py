@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "data" / "scenarios"))
 import make_scenarios
 
 from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows._shared import DataCheckWarning
 
 PAGE = importlib.import_module("morphocoverage.workflows.html_report")
 
@@ -32,12 +33,12 @@ def built():
     return scenario, result
 
 
-def _page(built, tmp_path, monkeypatch, message):
+def _page(built, tmp_path, monkeypatch, message, category=UserWarning):
     scenario, result = built
     original = PAGE.figure_legends
 
     def legends(*args, **kwargs):
-        warnings.warn(message, UserWarning, stacklevel=2)
+        warnings.warn(message, category, stacklevel=2)
         return original(*args, **kwargs)
 
     monkeypatch.setattr(PAGE, "figure_legends", legends)
@@ -59,5 +60,9 @@ def test_another_warning_while_building_the_figures_reaches_the_user(built, tmp_
 
 
 def test_the_repeated_data_check_warning_is_silenced(built, tmp_path, monkeypatch):
+    """By its category, not its first words, so rewording it cannot bring it back and another
+    warning with those words is shown (#658)."""
+    shown = _page(built, tmp_path, monkeypatch, "2 likely mistakes", DataCheckWarning)
+    assert "2 likely mistakes" not in shown
     shown = _page(built, tmp_path, monkeypatch, "check_tables found 1 warning in these tables")
-    assert not any(text.startswith("check_tables found") for text in shown)
+    assert "check_tables found 1 warning in these tables" in shown

@@ -43,8 +43,9 @@ def test_evidence_level_follows_the_two_gates():
 
 
 def test_evidence_note_says_why_a_label_is_not_stronger():
-    """The three notes: the t test not assessed (with its reason code), not significant, and
-    a reproducible verdict on near-identical repeats; empty otherwise."""
+    """The four notes: the t test not assessed (with its reason code), not significant, and
+    a reproducible verdict on near-identical repeats, or whose screen and repeat means point
+    opposite ways (#738); empty otherwise."""
     tests = pd.DataFrame(
         {
             roles.EVIDENCE_COLUMN: [
@@ -54,10 +55,16 @@ def test_evidence_note_says_why_a_label_is_not_stronger():
                 roles.REPRODUCIBLE,
                 roles.REPRODUCIBLE,
                 roles.NOT_A_CANDIDATE,
+                roles.REPRODUCIBLE,
+                roles.REPRODUCIBLE,
             ],
-            "p_paired": [np.nan, np.nan, 0.2, 0.001, 0.001, 0.5],
-            "repeats": [2, 3, 3, 3, 4, 3],
-            "near_identical": [False, False, False, True, False, False],
+            "p_paired": [np.nan, np.nan, 0.2, 0.001, 0.001, 0.5, 0.001, 0.001],
+            "repeats": [2, 3, 3, 3, 4, 3, 5, 3],
+            "near_identical": [False, False, False, True, False, False, False, True],
+            "d": [1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0, -1.0],
+            # A fold change below 1 is a decrease; a difference below 0 is one.
+            "change": [np.nan, 0.5, 0.5, 1.2, 0.8, 0.5, 0.8, 3.0],
+            "paired_values": ["normalised"] * 7 + ["raw"],
         }
     )
     assert roles.evidence_note(tests, 3).tolist() == [
@@ -67,6 +74,8 @@ def test_evidence_note_says_why_a_label_is_not_stronger():
         "near-identical repeats",
         "",
         "",
+        roles.OPPOSITE_NOTE,
+        f"near-identical repeats; {roles.OPPOSITE_NOTE}",
     ]
 
 
