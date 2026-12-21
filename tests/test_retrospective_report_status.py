@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pytest
 from _helpers_retrospective import (
     INSPECTION_NOVELTY,
     _acquisition,
@@ -211,6 +212,28 @@ def test_question_8_says_whether_another_order_needed_fewer_fields():
         assert status is Status.CAUTION
     else:
         assert headline.startswith("no order beat the recorded one")
+
+
+@pytest.mark.parametrize(
+    ("medians", "said"),
+    [
+        # The gap of 6 is between the two other orders.
+        ({"recorded": None, "permuted": 4, "dispersed": 10}, ""),
+        ({"recorded": 6, "permuted": 4, "dispersed": 10}, " (up to 2 fields)"),
+        ({"recorded": 10, "permuted": 4, "dispersed": 6}, " (up to 6 fields)"),
+    ],
+)
+def test_question_8_states_the_recorded_orders_own_gap(medians, said):
+    """The headline gave the recorded order the gap between any two orders, even when it never
+    got there and so has none (#564)."""
+    rows = [
+        {"order": k, "median_fovs": v, "runs": 4, "unjudged": 0, "reached": 1.0 if v else 0.25}
+        for k, v in medians.items()
+    ]
+    result = SimpleNamespace(table=pd.DataFrame(rows), group_cols=())
+    status, headline = order_status(result)
+    assert status is Status.CAUTION
+    assert headline.split(";")[0] == f"another order needed fewer fields in the group{said}"
 
 
 def test_the_foundation_status_follows_the_rule_with_whole_fields(foundation_checks):
