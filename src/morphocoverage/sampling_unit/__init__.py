@@ -24,7 +24,7 @@ report, before its questions (``docs/advanced/report/questions.md``):
   when they are declared independent (``fields_independent``) (REPORT, R7);
 - ``unpaired_contrast``: each condition against its control when they come from different
   biological repeats, by Welch's t-test on the repeat means (MorphoBricks-Spec ADR 0017);
-  called directly, the report does not run it yet;
+  the report runs it with ``Setup(design="unpaired")``;
 - ``feature_ranking``: the same tests for every declared feature, gated by
   Benjamini-Hochberg q-values and ranked by |d| as fiberfeatures scores a
   feature set, to choose which features the report plots (REPORT, R7).
