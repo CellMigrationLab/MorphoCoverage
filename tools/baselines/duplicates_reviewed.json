@@ -280,13 +280,6 @@
   "reason": "objectives.fov_occurrences (the min_fov_occurrences check) (audit 12, H3)"
  },
  {
-  "a": "order_check:_spearman",
-  "b": "strategies._averaging_cv:_spearman",
-  "source": "jscpd-semantic",
-  "verdict": "overlap-kept",
-  "reason": "different tests: an exact permutation p for few FOVs in one, a field-mean guard in the other; merging changes p-values"
- },
- {
   "a": "outcomes:OutcomeMetric.config_id",
   "b": "policies:DecisionPolicy.config_id",
   "source": "audit12",

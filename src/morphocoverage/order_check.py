@@ -14,7 +14,8 @@ P4-2).
 in them, so it gives the same answer live and in a replay of the same prefix:
 
 - with an acquisition-order column, a trend of the field means of the readout
-  against acquisition order (Spearman's rank correlation, two-sided);
+  against acquisition order (Spearman's rank correlation, two-sided, its p-value
+  exact up to 8 fields: ``_rank_correlation.spearman``);
 - with stage columns, spatial autocorrelation of the field means between
   neighbouring fields (Moran's I; neighbours are fields within 1.5 times the
   median nearest-neighbour distance, so the eight neighbours of a grid
@@ -23,7 +24,12 @@ in them, so it gives the same answer live and in a replay of the same prefix:
   on the order in which the fields arrived);
 - the two tests share ``ALPHA`` (Bonferroni: each at ``ALPHA`` divided by the
   number of tests run), so random fields raise the flag in about ``ALPHA`` of
-  wells or fewer; a test needs ``MIN_FIELDS`` fields with a mean;
+  wells or fewer (the trend alone: 1.7% of wells of 5 fields, 3.3% of 6, 4.8% of 7,
+  4.6% of 8; from 9 fields scipy's approximation, 5.9% of 9 and 5.4% of 10);
+- a test needs ``MIN_FIELDS`` (5) fields with a mean, the fewest that can raise the flag:
+  with 4 even a perfect order has p = 2/24 = 0.083. Below that, and when ties leave no
+  arrangement of the fields that could be flagged, the check says "not enough fields to
+  assess", never that there is no trend;
 - with stage columns, the stage extent the fields have covered, which is what
   a rare-state rule's stop rests on: a state confined to positions not yet
   visited cannot have been seen.
@@ -45,14 +51,15 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from scipy import sparse, spatial, stats
+from scipy import sparse, spatial
 
 from ._caveats import assumption
+from ._rank_correlation import smallest_spearman_p, spearman
 from ._stage_coordinates import stage_matrix
 from ._style import low_to_high
 from ._wording import count, percent
 from .schema import ValidatedInput, fov_values
-from .statistics import ALPHA
+from .statistics import ALPHA, spread_is_zero
 
 RANDOM_SAMPLE_ASSUMPTION = (
     "treats the fields as a random sample of the well's positions; a raster over a "
@@ -64,8 +71,11 @@ RARE_ASSUMPTION = (
 )
 # A stop's caveat when no order check ran: a missing check is a caution about these data.
 NOT_CHECKED = "the acquisition order was not checked"
+NOT_ENOUGH = "not enough fields to assess"
 PERMUTATIONS = 999
-MIN_FIELDS = 4
+# The fewest fields that can be flagged, by either test and at the shared level: a perfect order of
+# 5 has p = 2/120 = 0.017, of 4 2/24 = 0.083 (and no layout of 4 has a smaller Moran p).
+MIN_FIELDS = 5
 NEIGHBOUR_FACTOR = 1.5
 SEED = 20260928
 
@@ -78,6 +88,8 @@ class OrderCheck:
     objects, or with only missing values, have none); ``positions`` holds the
     stage position of every field seen, empty ones included, in acquisition
     order. A test that was not run has ``None`` and its reason in ``reasons``.
+    ``spearman_smallest_p`` is the smallest p-value the trend test could give for these
+    fields in any order: at ``level`` or above, it could not have flagged them.
     """
 
     readout: str
@@ -91,6 +103,7 @@ class OrderCheck:
     positions: tuple[tuple[float, float], ...] = ()
     reasons: tuple[str, ...] = ()
     alpha: float = ALPHA
+    spearman_smallest_p: float | None = None
 
     @property
     def level(self) -> float:
@@ -103,6 +116,12 @@ class OrderCheck:
     def trend(self) -> bool:
         """Whether the field means trend with acquisition order (Spearman p below ``level``)."""
         return self.spearman_p is not None and self.spearman_p < self.level
+
+    @property
+    def trend_assessable(self) -> bool:
+        """Whether the trend test ran and could have flagged these fields in some order."""
+        smallest = self.spearman_smallest_p
+        return self.spearman_p is not None and (smallest is None or smallest < self.level)
 
     @property
     def autocorrelated(self) -> bool:
@@ -161,7 +180,7 @@ class OrderCheck:
         """The tests that flagged nothing, as one phrase with the threshold they were held to:
         a p of 0.037 is not "no trend", only not flagged after Bonferroni (audit 10, A21)."""
         names, values = [], []
-        if self.spearman_p is not None and not self.trend:
+        if self.trend_assessable and not self.trend:
             names.append("trend with acquisition order")
             values.append(f"Spearman p = {_p(self.spearman_p)}")
         if self.moran_p is not None and not self.autocorrelated:
@@ -171,6 +190,16 @@ class OrderCheck:
             return []
         threshold = f"flagged at the Bonferroni threshold of {self.level:g}"
         return [f"no {' or '.join(names)} {threshold} ({'; '.join(values)})"]
+
+    def _untested(self) -> list[str]:
+        """Why a test was not run, or could not have flagged these fields."""
+        if self.spearman_p is None or self.trend_assessable:
+            return list(self.reasons)
+        ties = (
+            f"{NOT_ENOUGH} a trend with acquisition order (with the ties here p "
+            f"cannot be below {_p(self.spearman_smallest_p)}, and the threshold is {self.level:g})"
+        )
+        return [ties, *self.reasons]
 
     def caution(self, *, rare: bool = False, stop_after: int | None = None) -> str:
         """The sentence printed beside a stop: what was flagged, or the assumption it rests on.
@@ -192,7 +221,7 @@ class OrderCheck:
         else:
             tested = self._clear()
             head = f"order check: {' and '.join(tested)} over {fields}" if tested else ""
-            reasons = "; ".join(self.reasons)
+            reasons = "; ".join(self._untested())
             head = "; ".join(part for part in (head, reasons and f"not tested: {reasons}") if part)
             text = f"{head}; still {RANDOM_SAMPLE_ASSUMPTION}" if head else RANDOM_SAMPLE_ASSUMPTION
         if rare:
@@ -251,15 +280,32 @@ def _order_ranks(fovs: pd.DataFrame, order_col: str | None) -> np.ndarray:
     return fovs[order_col].reset_index(drop=True).rank(method="average").to_numpy(dtype=float)
 
 
-def _spearman(means: np.ndarray, ranks: np.ndarray) -> tuple[float | None, float | None, str]:
-    """Spearman's rho and its two-sided p-value over the fields with a mean, or why not."""
+def _too_few(means: np.ndarray) -> str:
+    """Why neither test can assess these fields: too few with a mean; '' when there are enough."""
+    n = int(np.isfinite(means).sum())
+    return "" if n >= MIN_FIELDS else f"{NOT_ENOUGH} ({n} with a mean, {MIN_FIELDS} needed)"
+
+
+def _alike(means: np.ndarray) -> bool:
+    """Whether the field means are equal up to rounding (a constant readout)."""
+    return spread_is_zero(float(np.std(means)), means)
+
+
+def _trend(means: np.ndarray, ranks: np.ndarray) -> tuple[dict[str, float], str]:
+    """The trend test over the fields with a mean (its ``OrderCheck`` values), or why not."""
     keep = np.isfinite(means)
-    if keep.sum() < MIN_FIELDS:
-        return None, None, f"fewer than {MIN_FIELDS} fields with a mean"
-    if np.ptp(means[keep]) == 0:
-        return None, None, "the field means do not vary"
-    rho, p = stats.spearmanr(ranks[keep], means[keep])
-    return float(rho), float(p), ""
+    if few := _too_few(means):
+        return {}, few
+    means, ranks = means[keep], ranks[keep]
+    if _alike(means):
+        return {}, "the field means do not vary"
+    if np.isnan(ranks).any():
+        return {}, "some fields have no acquisition order"
+    if np.ptp(ranks) == 0:
+        return {}, "the acquisition order does not vary"
+    rho, p = spearman(ranks, means)
+    smallest = smallest_spearman_p(ranks, means)
+    return {"spearman_rho": rho, "spearman_p": p, "spearman_smallest_p": smallest}, ""
 
 
 def _positions(fovs: pd.DataFrame, stage_cols: tuple[str, str]) -> np.ndarray | None:
@@ -277,15 +323,16 @@ def _moran(means: np.ndarray, positions: np.ndarray) -> tuple[float | None, floa
     the order in which they arrived.
     """
     keep = np.isfinite(means) & np.isfinite(positions).all(axis=1)
-    if np.isfinite(means).sum() < MIN_FIELDS:
-        return None, None, f"fewer than {MIN_FIELDS} fields with a mean"
+    if few := _too_few(means):
+        return None, None, few
     if keep.sum() < MIN_FIELDS:
-        return None, None, f"fewer than {MIN_FIELDS} fields with a mean and a stage position"
+        located = f"{keep.sum()} with a mean and a stage position, {MIN_FIELDS} needed"
+        return None, None, f"{NOT_ENOUGH} spatial autocorrelation ({located})"
     values, where = means[keep], positions[keep]
     canonical = np.lexsort((values, where[:, 1], where[:, 0]))
     values, where = values[canonical], where[canonical]
     z = values - values.mean()
-    if not np.any(z):
+    if _alike(values):
         return None, None, "the field means do not vary"
     tree = spatial.cKDTree(where)
     nearest = tree.query(where, k=2)[0][:, 1]
@@ -339,8 +386,8 @@ def check_acquisition_order(
     reasons: list[str] = []
     found: dict[str, object] = {}
     if order_col is not None:
-        rho, p, reason = _spearman(means, _order_ranks(data.fovs, order_col))
-        found.update(spearman_rho=rho, spearman_p=p)
+        trend, reason = _trend(means, _order_ranks(data.fovs, order_col))
+        found.update(trend)
         if reason:
             reasons.append(reason)
     positions: tuple[tuple[float, float], ...] = ()
