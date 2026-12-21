@@ -96,7 +96,9 @@ def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     file's state (device, inode, size, modification and change times, ``_stamp``) is taken from
     the path before it is opened, from the open descriptor before and after its bytes are
     read, and from the path again after; any difference, or a byte count other than its size,
-    is ``ChangedWhileRead``, and so is a file removed while it was read. On POSIX the change
+    is ``ChangedWhileRead``, and so is a file removed while it was read. A descriptor that is
+    not the file first seen is refused before a byte of it is read, and a file that grows as
+    soon as it holds more bytes than its size (#729). On POSIX the change
     time catches a same-length edit whose modification time was restored (not on Windows,
     where ``st_ctime`` is the creation time), and the inode a file replaced while it was read,
     as long as the replacement is still in place when a stamp is taken. Not every transient
@@ -115,10 +117,14 @@ def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     with tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES) as spool:
         with open_regular(path) as source:
             opened = os.fstat(source.fileno())
+            if _stamp(opened) != _stamp(before):  # another file by now: not read (#729)
+                raise ChangedWhileRead(f"{path} changed while it was read")
             for block in iter(lambda: source.read(1 << 20), b""):
                 digest.update(block)
                 spool.write(block)
                 size += len(block)
+                if size > before.st_size:  # it grows: not read to an end it may never reach
+                    raise ChangedWhileRead(f"{path} changed while it was read")
             read = os.fstat(source.fileno())  # on the open descriptor, before it is closed
         try:
             after = os.stat(path)

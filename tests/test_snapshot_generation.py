@@ -151,6 +151,69 @@ def test_a_file_removed_before_it_is_opened_is_not_there(tmp_path, monkeypatch) 
     assert not isinstance(caught.value, ChangedWhileRead)
 
 
+class _Counted:
+    """An open file that counts its reads and may do something at each."""
+
+    def __init__(self, handle, at_read=lambda: None) -> None:
+        self.handle, self.at_read, self.reads = handle, at_read, 0
+
+    def read(self, size: int = -1) -> bytes:
+        self.reads += 1
+        self.at_read()
+        return self.handle.read(size)
+
+    def fileno(self) -> int:
+        return self.handle.fileno()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error) -> None:
+        self.handle.close()
+
+
+def _counted(monkeypatch, at_open=lambda: None, at_read=lambda: None) -> list[_Counted]:
+    """Every file ``snapshot`` opens, counted; ``at_open`` runs just before each open."""
+    real, opened = _snapshot.open_regular, []
+
+    def open_counted(name):
+        at_open()
+        opened.append(_Counted(real(name), at_read))
+        return opened[-1]
+
+    monkeypatch.setattr(_snapshot, "open_regular", open_counted)
+    return opened
+
+
+@POSIX_ONLY
+def test_another_file_swapped_in_before_the_open_is_refused_unread(tmp_path, monkeypatch) -> None:
+    """The file opened is not the file first seen: refused before a byte is read, however
+    large it is (#729)."""
+    path = _settled(tmp_path / "t.csv")
+    other = tmp_path / "other.csv"
+    other.write_bytes(DATA * 1000)
+    opened = _counted(monkeypatch, at_open=lambda: os.replace(other, path))
+    with pytest.raises(ChangedWhileRead, match="changed while it was read"):
+        _read(path)
+    assert [handle.reads for handle in opened] == [0]
+
+
+def test_a_file_that_keeps_growing_is_refused_once_past_its_size(tmp_path, monkeypatch) -> None:
+    """A file another process appends to faster than it is read has no end to wait for: it is
+    refused at the first block past the size it had (#729)."""
+    path = _settled(tmp_path / "t.csv")
+
+    def grow() -> None:
+        if opened[0].reads > 5:
+            pytest.fail("snapshot kept reading a file past its size")
+        with open(path, "ab") as handle:
+            handle.write(DATA)
+
+    opened = _counted(monkeypatch, at_read=grow)
+    with pytest.raises(ChangedWhileRead, match="changed while it was read"):
+        _read(path)
+
+
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes on this system")
 def test_not_a_regular_file_is_refused_before_it_is_opened(tmp_path) -> None:
     pipe = tmp_path / "t.csv"
@@ -190,7 +253,9 @@ def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
     reader.start()
     reader.join(timeout=10)
     if reader.is_alive():  # it waits for a writer: release it, then fail
-        with open(path, "wb"):
+        try:  # without waiting itself: a reader gone meanwhile is ENXIO, not a hang (#729)
+            os.close(os.open(path, os.O_WRONLY | os.O_NONBLOCK))
+        except OSError:  # fallback: no reader is left to release
             pass
         reader.join(timeout=10)
         pytest.fail("snapshot waited on a named pipe swapped in after the stat")

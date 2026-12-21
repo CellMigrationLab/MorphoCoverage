@@ -1002,9 +1002,9 @@ def test_check_tables_tables_that_are_not_tables_and_a_feature_named_twice():
     ]
 
 
-def test_check_tables_warns_again_what_the_validator_warns_that_is_not_a_user_warning(
-    monkeypatch,
-):
+@pytest.mark.parametrize("category", [FutureWarning, UserWarning])
+def test_check_tables_warns_again_what_is_not_the_validators_own_warning(monkeypatch, category):
+    """A library's ``UserWarning`` was reported as planes counted as fields (#658)."""
     # The module whose name check_tables calls the validator by (data_check before the
     # refactor, _data_check_steps after it).
     try:
@@ -1014,7 +1014,7 @@ def test_check_tables_warns_again_what_the_validator_warns_that_is_not_a_user_wa
     real = holder._validate_input_tables
 
     def validator(*args, **kwargs):
-        warnings.warn("a future change", FutureWarning, stacklevel=2)
+        warnings.warn("a future change", category, stacklevel=2)
         return real(*args, **kwargs)
 
     monkeypatch.setattr(holder, "_validate_input_tables", validator)
@@ -1023,7 +1023,7 @@ def test_check_tables_warns_again_what_the_validator_warns_that_is_not_a_user_wa
         warnings.simplefilter("always")
         result = check_tables(objects, fovs, feature_cols=["area"], observation_unit="cell")
     assert result.ok and not result.problems
-    assert [(w.category, str(w.message)) for w in caught] == [(FutureWarning, "a future change")]
+    assert [(w.category, str(w.message)) for w in caught] == [(category, "a future change")]
     # The warning names the caller of check_tables.
     assert caught[0].filename == __file__
 

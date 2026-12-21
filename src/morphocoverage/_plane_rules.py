@@ -42,6 +42,10 @@ _PLANE_TOKEN = re.compile(
 )
 
 
+class PlanesAsFieldsWarning(UserWarning):
+    """Planes, channels or frames of one position may be counted as separate fields."""
+
+
 def _within_fov_axes(objects: pd.DataFrame, feature_cols: Sequence[str]) -> list[str]:
     """The z/c/t-style columns that describe acquisition within a position."""
     return [
@@ -129,7 +133,7 @@ def _check_plane_file_names(table: pd.DataFrame, key: list[str]) -> None:
         "plane/channel/frame of a position rather than a spatial FOV. Supply 'position_id' "
         "(the same for every plane of one stage position), or pass fov_col='image_file' "
         "explicitly if each file really is one position.",
-        UserWarning,
+        PlanesAsFieldsWarning,
         stacklevel=4,
     )
 
@@ -272,7 +276,7 @@ def _check_planes_as_fields(
             "one plane/channel/frame of a position counted as a spatial FOV. Supply "
             f"'position_id', or pass fov_col={fov_col!r} explicitly if each really is one "
             "position.",
-            UserWarning,
+            PlanesAsFieldsWarning,
             stacklevel=4,
         )
         return

@@ -47,6 +47,7 @@ from ..strategies.support_novelty import (
     per_field,
 )
 from ._feature_space import table_columns
+from ._setup_parts import NoveltyDimensionWarning
 
 if TYPE_CHECKING:
     from ..retrospective.inspection import InspectionResult
@@ -95,7 +96,8 @@ def field_setup(setup: Setup) -> Setup:
             per_field(r) if isinstance(r, SupportNoveltyStrategy) else r for r in rules
         )
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # fallback: the Setup warned once, when it was made
+        # fallback: the Setup warned of it once, when it was made; any other warning is shown
+        warnings.simplefilter("ignore", NoveltyDimensionWarning)
         return replace(setup, **fields)
 
 

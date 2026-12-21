@@ -78,6 +78,7 @@ from ._units import (
     side_units,
     sides,
 )
+from .reading_text import NO_CONTROL
 
 _UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
 _FIELDS_OUT = (
@@ -438,7 +439,7 @@ def _feature_row(
     row: dict[str, Any] = {"feature": feature, **base}
     if not controls:
         repeat = base[REPEAT_COLUMN]
-        return {**row, **_EMPTY, "status": f"no control group in {settings['repeat_col']}={repeat}"}
+        return {**row, **_EMPTY, "status": f"{NO_CONTROL} {settings['repeat_col']}={repeat}"}
     technical_col = settings["technical_col"]
     t_units, t_acquired = side_units(all_groups, feature, treated, technical_col)
     c_units, c_acquired = side_units(all_groups, feature, controls, technical_col)

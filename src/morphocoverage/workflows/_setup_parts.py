@@ -158,6 +158,10 @@ def check_presets(setup: Setup) -> None:
     object.__setattr__(setup, "n_jobs", int(setup.n_jobs))
 
 
+class NoveltyDimensionWarning(UserWarning):
+    """A standardization alone defines "new" on many features, so states may be missed."""
+
+
 def warn_novelty_dimension(setup: Setup) -> None:
     """Warn when a standardization alone defines "new" on many features (P6-3)."""
     d = len(setup.features)
@@ -171,7 +175,7 @@ def warn_novelty_dimension(setup: Setup) -> None:
             f"feature sit about {np.sqrt(2 * d):.1f} apart, so small, ordinarily variable "
             "states are often missed: reduce the dimension (Chain([RobustStandardize(), "
             "PCA(k)])) or declare fewer features",
-            UserWarning,
+            NoveltyDimensionWarning,
             stacklevel=3,
         )
 
@@ -325,6 +329,7 @@ def check_objective_and_calibration(setup: Setup) -> None:
 
 __all__ = [
     "MANY_NOVELTY_FEATURES",
+    "NoveltyDimensionWarning",
     "PositiveControl",
     "check_embedding_only",
     "check_experiment",
