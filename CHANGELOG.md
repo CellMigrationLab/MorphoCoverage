@@ -99,6 +99,29 @@
 
 ### Changed
 
+- **The report says when the cell-level screen and the test across repeats disagree in direction
+  (#738).** A feature can pass both with opposite signs, for example when one repeat holds most
+  of the cells. `feature_discovery.csv` then has `screen and repeat means in opposite directions` in
+  `evidence_note` (it was empty), and the report gives a caution naming the features. Both
+  designs. `evidence_level`, every p and q and every mark are unchanged.
+  `src/morphocoverage/_statistics_roles.py`; tests `tests/test_statistics_roles.py`,
+  `tests/test_unpaired_limits.py`.
+
+- **`tests_cell_level.csv` and `heatmap_d.csv` say when no paired test was run (#727).** When the
+  repeats were not paired (unpaired tables, or a declared unpaired design), both files gain a last
+  column, `test_across_repeats`: `paired t-test not run: <code>`, `Welch's t-test`, or `Welch's
+  t-test not run: <code>`. A `False` in `significant_across_repeats` is then not read as a
+  negative test. The files of a paired report are unchanged.
+  `src/morphocoverage/_statistics_roles.py` (`across_column`); tests
+  `tests/test_unpaired_limits.py`, `tests/test_unpaired_screen.py`.
+
+- **One individual in several folders: the folders are no longer presented as independent
+  (#737).** When a repeat group holds several folders of one condition (`repeat_group_merged`),
+  the test across repeats was already refused, but other parts still counted and resampled the
+  folders without saying so. "Did I image enough?", "Do the conditions differ?" and the figure
+  legends now say that the folders are not independent. No number changes.
+  `src/morphocoverage/workflows/_unpaired_answer.py`; tests `tests/test_unpaired_limits.py`.
+
 - **Question 6 no longer calls influence checked when no group could be weighed (#725).**
   "Checked" now means at least one group was weighed: at least one field was left out and the
   result recomputed. When every group has fewer than 4 fields, or a mean of 0, nothing was

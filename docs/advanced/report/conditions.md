@@ -203,7 +203,10 @@ screen only) or `not a candidate`. Beside it, `evidence_note` is short and
 machine-readable: `t test not assessed: few_repeats` (fewer than 3 repeats hold both sides) or
 `t test not assessed: no_variance` (the paired test has no variance to test with), `t test
 not significant`, or, for a reproducible test on 3 near-identical repeats, `near-identical
-repeats`; empty otherwise. The column `repeats` gives the number of repeats. The words come from one place
+repeats`, or, when both tests pass but the screen's d and the change across repeats have opposite
+signs, `screen and repeat means in opposite directions` (the report then gives a caution: the
+test on the repeat means counts each biological repeat once, so read its direction); empty
+otherwise. The column `repeats` gives the number of repeats. The words come from one place
 (`morphocoverage._statistics_roles`), shared by the report, the page, the CSV and the
 notebook.
 
@@ -492,7 +495,9 @@ repeats*. The report does not call it reproducible: the two sides are different 
 measured once. In `feature_discovery.csv` its `evidence_level` keeps the value `reproducible`, so
 that files read the same under both designs (`confirmed`, `q_unpaired` and the heatmap's ✓ say the
 same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
-assessed:` with the code.
+assessed:` with the code. When both pass in opposite directions, the note and the report say so.
+When one individual's images are in several folders (`repeat_group_merged`) the test is refused, and
+wherever the report counts or resamples the folders it says that they are not independent.
 
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":

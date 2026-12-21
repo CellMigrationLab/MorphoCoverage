@@ -53,6 +53,8 @@ from ._shared import conditions
 from ._unpaired_answer import (
     unpaired_in_report,
     with_one_test,
+    with_split_folders,
+    with_split_folders_recorded,
     with_unpaired,
     with_unpaired_evidence,
 )
@@ -211,6 +213,7 @@ def comparisons(
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)
+        with_split_folders_recorded(results, paired)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
@@ -240,6 +243,7 @@ def report_document(
     if fovs_from_observations:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
+    document = with_split_folders(document, results.get("contrast"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     unlabelled = unlabelled_note(objects, setup)
