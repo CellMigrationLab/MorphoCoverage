@@ -185,6 +185,11 @@
 
 ### Fixed
 
+- **The text of an embedding-only report says how the folders were paired** (#724). The pairing
+  sentence was on the page, but in `Report.summary()` only when a missing level was also read as
+  `single`, and `document()` left out every settings sentence of such a report. Both now say
+  each sentence the settings hold.
+
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
