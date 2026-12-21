@@ -4,7 +4,7 @@ MorphoCoverage depends on preprocessing and imports its entry machinery instead 
 (owner decision D5 of 21 December 2026, which reversed "MorphoCoverage pins no MorphoBricks
 library" of 19 November 2026):
 
-- the dependency is declared, pinned to a release tag, and the package imports preprocessing's
+- the dependency is declared, pinned to a release's commit, and the package imports preprocessing's
   public names only (those of its ``__all__``), never a private module or name;
 - importing ``morphocoverage`` or ``morphocoverage.workflows`` loads no MorphoBricks library: the
   entry machinery is loaded on first use of the entry (``run_folder``, the command line);
@@ -34,9 +34,10 @@ from morphocoverage.workflows import entry
 
 ROOT = Path(__file__).resolve().parents[1]
 MORPHOBRICKS = ("morphobricks_preprocessing", "morphobricks_normalization", "morphofeature")
+# The commit of the tag v0.11.3, in the spelling every brick uses: pip refuses two side by side.
 PIN = (
     "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/"
-    "morphobricks-preprocessing.git@v0.11.3"
+    "morphobricks-preprocessing@79c1ea6c15663d07726541279b5478e03bc91f16"
 )
 
 
