@@ -60,9 +60,10 @@ class Report:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as
         ``MicroscopistReport.summary``), then the settings of the run."""
         parts = [self.document.summary(REPORT_QUESTIONS, detail=detail)]
-        # An embedding-only report replays nothing, but still says the levels it read as one.
-        if "random_state" in self.settings or self.settings.get("single_levels"):
-            parts.append(report_settings(self.settings))
+        # An embedding-only report replays nothing, but still says the levels it read as one and
+        # how it paired the folders (#724); without anything to say there is no closing line.
+        if said := report_settings(self.settings):
+            parts.append(said)
         return fitted("\n\n".join(parts))
 
     @property

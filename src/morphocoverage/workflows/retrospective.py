@@ -503,11 +503,12 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
             raise ValueError(f"document found the same analysis in two parts: {clash}")
         merged.update(part.results)
         reasons.update(part.not_assessed)
-        if "random_state" in part.settings:  # an embedding-only report replays nothing
-            writer = report_settings if isinstance(part, Report) else plan_settings
-            sentences.append(writer(part.settings))
+        if isinstance(part, Report):  # "" when nothing is to say (#724)
+            sentences.append(report_settings(part.settings))
+        elif "random_state" in part.settings:
+            sentences.append(plan_settings(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)
-    return with_settings(merged_document, sentences)
+    return with_settings(merged_document, [said for said in sentences if said])
 
 
 __all__ = [

@@ -27,6 +27,9 @@ on:
   schedule:
     - cron: "11 4 * * 1" # Mondays 04:11 UTC: the whole suite
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Every merge keeps its run: only a pull request's newer push replaces the one still going.
