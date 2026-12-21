@@ -119,6 +119,7 @@ extend-select = ["E501"]
 "morphocoverage._plane_rules" = "pure"
 "morphocoverage._plots_clusters" = "pure"
 "morphocoverage._plots_text" = "pure"
+"morphocoverage._rank_correlation" = "pure"
 "morphocoverage._rare_label" = "pure"
 "morphocoverage._repeat_alias" = "pure"
 "morphocoverage._repeat_checks" = "pure"

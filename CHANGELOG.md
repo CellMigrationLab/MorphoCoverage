@@ -311,6 +311,16 @@
   settings); a comparison whose mean is missing on one side is named with its own reason; when
   no group is judged against its comparison, "influence" is left out of `checked` and the answer
   reads "influence not assessed: no biological repeat holds both a condition and its control".
+- **The acquisition-order caution no longer fires on four fields, and less often by chance on five
+  to eight.** The trend test used scipy's approximate Spearman p-value, which is far too small for
+  few fields: four fields in perfect order gave p = 0 (exact: 2/24 = 0.083), and 8.3% of random
+  wells of 4 or 5 fields were flagged at 5%. It now uses the exact p-value the field-size check
+  already had (one implementation, `_rank_correlation.spearman`; exact up to 8 fields, scipy's
+  approximation from 9, as before). **The caution can differ for wells of 4 to 8 fields**, and with
+  it question 2's ⚠️; no rule's stop or continue changes. At least 5 fields are needed to raise
+  it (4 before); with fewer, or when ties mean no order could be flagged, the check says "not
+  enough fields to assess", not "no trend". An acquisition order that is constant or missing for a
+  field is named as the reason; it read "no trend ... (Spearman p = nan)".
 
 ## 0.3.0 - 2026-12-10 (the owner tags it)
 

@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+import pytest
 from _helpers_results import _flat, _nucleus_setup, _updates, _well
 from _helpers_strategies import READOUT, _live, _overall_stop, _raster_well
 from scenarios import ORDER_COL, SCENARIOS
 
 from morphocoverage import validate_input_tables
 from morphocoverage._caveats import is_assumption
+from morphocoverage._rank_correlation import EXACT_MAX, smallest_spearman_p, spearman
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.evaluator import iter_analysis_groups, restrict_input
 from morphocoverage.objectives import RareTarget
 from morphocoverage.order_check import (
+    MIN_FIELDS,
     NOT_CHECKED,
     RANDOM_SAMPLE_ASSUMPTION,
     RARE_ASSUMPTION,
@@ -210,4 +216,97 @@ def test_a_stop_rests_on_an_assumption_only_when_the_order_check_ran_and_found_n
     # No check run: a missing declaration is a caution about these data, and says so.
     unchecked = order_caveat(RANDOM_SAMPLE_ASSUMPTION)
     assert not is_assumption(unchecked) and unchecked.startswith(NOT_CHECKED)
-    assert not is_assumption(order_caveat("not tested: fewer than 4 fields with a mean"))
+    assert not is_assumption(
+        order_caveat("not tested: not enough fields to assess (4 with a mean, 5 needed)")
+    )
+
+
+def _checked(means, order=None, positions=None):
+    """The check of one field per value of ``means``, in that order unless ``order`` says."""
+    fields = [f"f{i}" for i in range(len(means))]
+    fovs = pd.DataFrame(
+        {"image_file": fields, "order": range(len(means)) if order is None else order}
+    )
+    if positions is not None:
+        fovs[["x", "y"]] = positions
+    objects = pd.DataFrame({"image_file": fields, "label_id": 1, "area": means})
+    data = validate_input_tables(objects, fovs=fovs, feature_cols=["area"], fov_col="image_file")
+    stage = None if positions is None else ("x", "y")
+    return check_acquisition_order(data, "area", order_col="order", stage_cols=stage)
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_the_fewest_fields_that_can_raise_the_order_caution_are_five(staged):
+    """Four fields in perfect order gave p = 0 (scipy's approximation) and raised the caution;
+    the exact p-value is 2/24, above the threshold whatever the fields hold."""
+    assert smallest_spearman_p(np.arange(4), np.arange(4)) == pytest.approx(2 / 24)
+    row = np.column_stack([np.arange(5.0), np.zeros(5)]) if staged else None
+    for n in range(1, MIN_FIELDS):
+        few = _checked(np.arange(1.0, n + 1), positions=None if row is None else row[:n])
+        assert not few.flagged and few.spearman_p is None and few.moran_p is None
+        said = few.caution()
+        assert said.startswith(f"not tested: not enough fields to assess ({n} with a mean, 5 ")
+        assert "no trend" not in said and "no spatial" not in said
+        assert not is_assumption(order_caveat(said))
+    five = _checked(np.arange(1.0, 6.0), positions=row)
+    assert MIN_FIELDS == 5 and five.trend and five.spearman_p == pytest.approx(2 / 120)
+    assert five.level == (0.025 if staged else 0.05)
+    assert _checked(np.arange(5.0, 0.0, -1), positions=row).spearman_p == five.spearman_p
+
+
+def test_random_fields_raise_the_order_caution_in_about_alpha_of_wells_or_fewer():
+    """Every order of the fields, so the rate is exact: 8.3% of wells of 5 fields before."""
+    orders = itertools.permutations([1.0, 2.0, 3.0, 4.0, 5.0])
+    assert np.mean([_checked(means).flagged for means in orders]) == pytest.approx(2 / 120)
+    six = [spearman(np.arange(6), np.array(o))[1] for o in itertools.permutations(range(6))]
+    assert np.mean(np.array(six) < 0.05) == pytest.approx(24 / 720)
+
+
+def test_ties_that_leave_no_order_to_flag_are_not_read_as_no_trend():
+    # One field apart from four alike: |rho| is at most 0.71 and p at least 2/5.
+    tied = _checked([1.0, 1.0, 1.0, 1.0, 2.0])
+    assert tied.spearman_p == tied.spearman_smallest_p == pytest.approx(2 / 5)
+    assert not tied.trend_assessable and not tied.flagged
+    said = tied.caution()
+    assert "not enough fields to assess a trend with acquisition order" in said
+    assert "p cannot be below 0.4, and the threshold is 0.05" in said and "no trend" not in said
+    # One pair of ties at 5 fields: p = 4/120 can pass 0.05, not the 0.025 of two tests.
+    means = [1.0, 1.0, 2.0, 3.0, 4.0]
+    assert _checked(means).trend and _checked(means).spearman_p == pytest.approx(4 / 120)
+    both = _checked(means, positions=np.column_stack([np.arange(5.0), np.zeros(5)]))
+    assert both.level == 0.025 and not both.trend_assessable
+    assert "no spatial autocorrelation" in both.caution() or both.autocorrelated
+    # An assessable trend that is not flagged is still reported with its p-value.
+    clear = _checked([1.0, 3.0, 2.0, 5.0, 4.0, 1.5])
+    assert clear.trend_assessable and "no trend with acquisition order" in clear.caution()
+
+
+def test_an_order_or_readout_that_cannot_be_ranked_is_not_tested():
+    varying = [1.0, 3.0, 2.0, 5.0, 4.0, 6.0]
+    for means, order, why in (
+        (varying, [1.0] * 6, "the acquisition order does not vary"),
+        (varying, [1.0, 2.0, np.nan, 4.0, 5.0, 6.0], "some fields have no acquisition order"),
+        ([0.1, 0.1, 0.1 + 1e-17, 0.1, 0.1 + 2e-17, 0.1], None, "the field means do not vary"),
+        ([0.3, 0.1 + 0.2, 0.3, 0.3, 0.1 + 0.2, 0.3], None, "the field means do not vary"),
+        ([1.0, np.nan, 2.0, 3.0, np.nan, 4.0], None, "assess (4 with a mean, 5 needed)"),
+    ):
+        check = _checked(means, order)
+        assert check.spearman_p is None and not check.flagged
+        assert why in check.caution() and "no trend" not in check.caution()
+    missing = np.array([1.0, np.nan, 3.0, 4.0, 5.0, 6.0])
+    assert all(np.isnan(v) for v in spearman(missing, np.arange(6.0)))
+
+
+def test_the_approximation_takes_over_close_to_the_exact_p_value():
+    """One field above ``EXACT_MAX`` scipy's p-value is close to the exact one: within
+    0.01 below p = 0.1, and 0.017 anywhere (every pairing of 9 enumerated)."""
+    n = EXACT_MAX + 1
+    x = np.arange(n)
+    orders = np.array(list(itertools.permutations(range(n))), dtype=np.int8)
+    squares = ((orders - x) ** 2).sum(axis=1)
+    rhos = np.abs(1 - 6 * squares / (n * (n**2 - 1)))
+    rng = np.random.default_rng(1)
+    for noise in (1.0, 2.0, 3.0, 4.0, 6.0):
+        rho, p = spearman(x, x + rng.normal(0, noise, n))
+        exact = np.mean(rhos >= abs(rho) - 1e-9)
+        assert p == pytest.approx(exact, abs=0.01 if exact < 0.1 else 0.017)
