@@ -141,6 +141,8 @@ found.trials                  # each trial's own score, status and reason
 - **Enough assignments, no low p.** `MIN_ASSIGNMENTS` is necessary, not sufficient: when many
   assignments score alike, `limitation` gives the smallest p they allow when it is above 0.05. One
   well a side in each of 6 repeats has 64 assignments that all score the same, so `p` is 1.
+  With fewer than 19 random shuffles no p of 0.05 is possible either: `limitation` then says to
+  raise `n_shuffles`.
 - **A shuffle that leaves a trial without a score** (wells of unequal numbers of fields) counts as at
   least the observed best, is NaN in `maxima` and is counted in `limitation`.
 - **Trials that are not `scored`** are listed and take no part; with none scored, `status` is

@@ -329,6 +329,8 @@ def test_bad_arguments_raise():
     trials = {"a": _trial(fovs)}
     with pytest.raises(ValueError, match="n_shuffles"):
         _reference(trials, fovs, n=0)
+    with pytest.raises(ValueError, match="not features: F1"):
+        _reference(trials, fovs, weights={"F1": 3.0})
     with pytest.raises(TypeError, match="metod"):
         _reference(trials, fovs, metod="energy")
     with pytest.raises(ValueError, match="random_state"):
@@ -433,6 +435,16 @@ def test_assignments_that_all_score_alike_say_no_low_p_is_possible(n):
     found = _reference({"a": _trial(fovs, 50.0)}, fovs, n=n, unit_col="well", method="energy")
     assert found.exact == (n == 64) and found.assignments == 64 >= MIN_ASSIGNMENTS
     assert found.p == 1.0 and f"{OUT_OF_REACH} is 1," in found.limitation
+
+
+@pytest.mark.parametrize(("n", "few"), [(18, True), (19, False)])
+def test_too_few_shuffles_are_said_to_be_the_cause(n, few):
+    """18 random shuffles give no p below 1/19, however the assignments score."""
+    fovs = _fovs(6, wells=lambda c, i: f"{c}{i}")
+    found = _reference({"a": _trial(fovs, 50.0)}, fovs, n=n, unit_col="well", method="energy")
+    assert not found.exact and found.assignments >= MIN_ASSIGNMENTS
+    assert ("too few shuffles: raise n_shuffles" in found.limitation) == few
+    assert OUT_OF_REACH not in found.limitation
 
 
 def test_the_smallest_p_counts_the_shuffles_without_a_score():

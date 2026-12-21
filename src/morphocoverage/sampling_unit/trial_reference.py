@@ -190,11 +190,16 @@ def _smallest_p(maxima: np.ndarray, observed: float, exact: bool) -> float:
 
 
 def _limitation(
-    best: TrialScore, shuffled: _Shuffled, distinct: int, smallest: float, unscored: int
+    best: TrialScore,
+    shuffled: _Shuffled,
+    distinct: int,
+    smallest: float,
+    unscored: int,
+    drawn: int | None,
 ) -> str:
     """What the reference cannot say: the best trial's own limitation, what the p is against with
-    several conditions, fields shuffled one by one, too few assignments or too many alike, the
-    shuffles without a score."""
+    several conditions, fields shuffled one by one, too few assignments, too few of them
+    ``drawn`` (``None`` when all were scored) or too many alike, the shuffles without a score."""
     notes = [best.limitation] if best.limitation else []
     conditions = len(np.unique(shuffled.labels))
     if conditions > 2:
@@ -213,6 +218,11 @@ def _limitation(
         notes.append(
             f"{distinct} distinct assignments, fewer than {MIN_ASSIGNMENTS}: the shuffles cannot "
             "resolve a difference"
+        )
+    elif drawn is not None and 1 / (drawn + 1) > REACHABLE:
+        notes.append(
+            f"too few shuffles: raise n_shuffles ({drawn} random ones give no p below "
+            f"{1 / (drawn + 1):.2g})"
         )
     elif smallest > REACHABLE:
         notes.append(
@@ -268,7 +278,9 @@ def _reference(
         best=best,
         status=SCORED if resolved else UNRESOLVED,
         reason="" if resolved else f"fewer than {MIN_ASSIGNMENTS} distinct assignments",
-        limitation=_limitation(scores[best], shuffled, distinct, smallest, int(unscored.sum())),
+        limitation=_limitation(
+            scores[best], shuffled, distinct, smallest, int(unscored.sum()), None if exact else n
+        ),
         exact=exact,
         assignments=distinct,
         shuffled=shuffled.name,
