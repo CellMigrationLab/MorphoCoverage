@@ -3,8 +3,9 @@
 ## 0.4.0 - 2026-12-21
 
 A test for conditions imaged in different biological repeats, scores for parameter searches, and
-one entry shared with the other MorphoBricks packages. Settings files must be updated. For a
-paired design with nine fields or more per well, the statistics of a report are those of 0.3.0.
+one entry shared with the other MorphoBricks packages. Settings files must be updated. When the
+biological repeats pair a condition with its control, every test, p-value and effect size of a report
+is that of 0.3.0.
 
 ### What to do when updating
 
@@ -37,10 +38,12 @@ paired design with nine fields or more per well, the statistics of a report are 
   repeats to sway; the report names the condition.
 - **"Influence checked" in question 6** is said only when at least one group could be tested; with
   fewer than 4 fields in every group it now reads "not checked".
+- **Question 6 turns from ✅ to ⚠️ when a group has no control, or no condition, beside it in its
+  biological repeat**: influence could not be judged there, and the report names the group.
 - **The number of fields another order would have saved** is counted from the order you recorded.
   Before, it was the gap between the slowest and the fastest of all orders, so it could be too large.
 - **The count of fields without observations is blank, not 0, when no FOV table is given** to
-  `sufficiency` or `dataset_overview`: it cannot be known from the observations alone.
+  `dataset_overview`: it cannot be known from the observations alone.
 - **`n_jobs=-1` uses the CPUs the process may run on**, not all those of the machine. Results do not
   depend on it.
 
@@ -51,9 +54,9 @@ paired design with nine fields or more per well, the statistics of a report are 
   were overwritten; a column named `repeat_folder` in tables that pair nothing; an input file
   replaced by a named pipe after its check (the entry waited forever).
 - **Accepted now**: a report on tables with repeated row labels, or whose biological repeats are
-  dates (its page stopped when it listed a field); `sufficiency_report` without a FOV table; a direct analysis of an
-  observation table without the condition column, when one repeat name belongs to several repeat
-  groups; Parquet everywhere, since `pyarrow` is always installed.
+  dates (its page stopped when it listed a field); `sufficiency_report` without a FOV table; a
+  direct analysis of an observation table without the condition column, when one repeat name belongs
+  to several repeat groups; Parquet everywhere, since `pyarrow` is always installed.
 - **Other words, same refusal**: an output folder inside the feature output "is inside the run
   folder"; the advice for observations of a field missing from the FOV table names both remedies.
 - **Running the entry from a source tree that is not installed** raises `PackageNotFoundError`.
