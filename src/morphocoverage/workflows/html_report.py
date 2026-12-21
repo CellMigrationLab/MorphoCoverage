@@ -103,6 +103,7 @@ from ._html_sections import (
 )
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._results import PLAN_TITLE
+from ._shared import DataCheckWarning
 from ._source import verify_source
 from ._unpaired_answer import unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
@@ -416,9 +417,8 @@ def html_report(
         figures = staged / "figures"
         doc = result.document
         with warnings.catch_warnings():
-            warnings.filterwarnings(  # fallback: the data check is said once, in its own section
-                "ignore", message="check_tables found", category=UserWarning
-            )
+            # fallback: the data check is said once, in its own section
+            warnings.simplefilter("ignore", DataCheckWarning)
             legends = figure_legends(result, objects, fovs)
             legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
             feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)

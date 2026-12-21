@@ -194,6 +194,8 @@
 
 ### Fixed
 
+- **The page leaves out the data check's warning by its category** (`DataCheckWarning`, a
+  `UserWarning`), not by its first words (#658): rewording it cannot bring it back.
 - **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
   failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
   rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
