@@ -518,8 +518,8 @@ def order_status(efficiency: Any) -> Answer:
     same = sum(c["verdict"] == "same" for c in compared)
     recorded = any("recorded" in c["medians"] for c in compared)
     if slower:
-        gap = max(c["gap"] for c in slower)
-        up_to = f" (up to {count(gap, 'field')})" if gap > 1 else ""
+        gaps = [c["recorded_gap"] for c in slower if c["recorded_gap"] is not None]
+        up_to = f" (up to {count(max(gaps), 'field')})" if gaps else ""
         text = f"another order needed fewer fields in {among(len(slower), n, word)}{up_to}"
     elif recorded:
         text = "no order beat the recorded one by more than one field"
