@@ -322,7 +322,11 @@
   wells of 4 or 5 fields were flagged at 5%. It now uses the exact p-value the field-size check
   already had (one implementation, `_rank_correlation.spearman`; exact up to 8 fields, scipy's
   approximation from 9, as before). **The caution can differ for wells of 4 to 8 fields**, and with
-  it question 2's ⚠️; no rule's stop or continue changes. At least 5 fields are needed to raise
+  it question 2's ⚠️; no rule's stop or continue changes. **At any number of fields, the caution can
+  also appear where one of the two tests no longer runs** (fewer than 5 located fields, or an order
+  that is constant or missing), since the other then keeps the whole 5%. Wells of 4 fields gain a
+  warning: a stop there says "the acquisition order was not checked", where an unflagged one read as
+  a standing assumption. At least 5 fields are needed to raise
   it (4 before); with fewer, or when ties mean no order could be flagged, the check says "not
   enough fields to assess", not "no trend". An acquisition order that is constant or missing for a
   field is named as the reason; it read "no trend ... (Spearman p = nan)".

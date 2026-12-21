@@ -297,6 +297,28 @@ def test_an_order_or_readout_that_cannot_be_ranked_is_not_tested():
     assert all(np.isnan(v) for v in spearman(missing, np.arange(6.0)))
 
 
+def test_a_test_that_cannot_run_leaves_the_whole_level_to_the_other():
+    """Four located fields of ten: Moran's I is not run (no layout of 4 can be flagged), so the
+    trend is held to 0.05, not 0.025, and p = 0.048 raises the caution."""
+    means = [2.0, 1.0, 9.0, 4.0, 3.0, 8.0, 5.0, 7.0, 6.0, 10.0]
+    row = np.column_stack([np.arange(10.0), np.zeros(10)])
+    few = row.copy()
+    few[4:] = np.nan
+    check = _checked(means, positions=few)
+    assert check.moran_p is None and check.level == 0.05
+    [reason] = check.reasons
+    assert reason.startswith("not enough fields to assess spatial autocorrelation (4 with a mean")
+    assert 0.025 < check.spearman_p < 0.05 and check.trend
+    # Beside a Moran test that ran, the same trend is held to 0.025 and not flagged.
+    few[4] = row[4]
+    five = _checked(means, positions=few)
+    assert five.moran_p is not None and five.level == 0.025 and not five.trend
+    # Neither a constant nor a missing order counts as a test beside Moran's I.
+    for order in ([1.0] * 10, [np.nan, *range(1, 10)]):
+        alone = _checked(means, order, positions=row)
+        assert alone.spearman_p is None and alone.moran_p is not None and alone.level == 0.05
+
+
 def test_the_approximation_takes_over_close_to_the_exact_p_value():
     """One field above ``EXACT_MAX`` scipy's p-value is close to the exact one: within
     0.01 below p = 0.1, and 0.017 anywhere (every pairing of 9 enumerated)."""
