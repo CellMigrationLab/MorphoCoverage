@@ -17,7 +17,6 @@ the MorphoFeature commit and the git blob hash of its fixture, which must be the
 from __future__ import annotations
 
 import re
-import tomllib
 from dataclasses import replace
 
 import numpy as np
@@ -80,9 +79,11 @@ def test_each_export_records_its_morphofeature_commit_and_the_vendored_fixture(n
     assert re.fullmatch(r"[0-9a-f]{40}", record["morphofeature_commit"])
     fixture = SPEC / record["fixture"]
     assert fixture.is_file()
+    # The fixture's bytes tie the export to the vendored copy, not the pin's commit: a re-pin
+    # that leaves this fixture unchanged leaves its export valid, and ``spec_commit`` stays the
+    # commit it was made from (#639).
     assert record["fixture_blob"] == git_blob_id(fixture.read_bytes())
-    pin = tomllib.loads((SPEC / "PIN.toml").read_text(encoding="utf-8"))
-    assert record["spec_commit"] == pin["commit"]
+    assert re.fullmatch(r"[0-9a-f]{40}", record["spec_commit"])
     assert record["format"] == "csv" and record["object_set"] == "Cells"
 
 
