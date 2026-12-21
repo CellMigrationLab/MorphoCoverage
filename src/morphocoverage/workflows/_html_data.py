@@ -65,12 +65,11 @@ def page_files(
     folder: Path,
     texts: dict[str, str],
     attach: Sequence[Path],
-    since: float,
     budget: int = EMBED_BUDGET,
 ) -> tuple[dict[str, list[Any]], dict[str, str]]:
     """Every file the page carries or links to, by the path it is saved under: the figures
-    this run wrote in ``folder/figures`` (modified at or after ``since``, so an older run's
-    are left out), the ``texts`` written here, and the ``attach`` files; each
+    this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
+    earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
     ``[type, base64, bytes]``. The texts and attachments are always carried, an attachment
     whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_card`` says
     so); the figures'
@@ -87,11 +86,7 @@ def page_files(
         data = path.read_bytes()
         files[_free_name(path, files)] = [mime, base64.b64encode(data).decode(), len(data)]
     used = sum(entry[2] for entry in files.values())
-    figures = [
-        path
-        for path in (folder / "figures").glob("*")
-        if path.suffix in _TYPES and path.stat().st_mtime >= since
-    ]
+    figures = [path for path in (folder / "figures").glob("*") if path.suffix in _TYPES]
     images: dict[str, str] = {}
     carried: dict[str, list[Any]] = {}
     for path in sorted(figures, key=lambda p: (p.stat().st_size, p.name)):
