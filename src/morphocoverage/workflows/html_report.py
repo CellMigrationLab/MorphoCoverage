@@ -102,7 +102,7 @@ from ._html_sections import (
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._results import PLAN_TITLE
 from ._source import verify_source
-from ._unpaired_answer import unpaired_html
+from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -290,7 +290,7 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     extra = ""
     grid = heatmap(result.discovery, conditions, result.setup.unit_word)
     if grid:
-        files = heatmap_data(result.discovery, folder)
+        files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
@@ -346,7 +346,7 @@ def _conditions_card(
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + extras
+    body = (summary or _html(reading)) + split_folders_html(contrast) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
         body += "<h3>The tests behind the reading</h3>" + tests_section(result, rest, _html, folder)
@@ -503,6 +503,7 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     body = enough_body(result, _TERMS.annotate) if key == "enough" else None
     reading = enough_reading(result) if key == "enough" and body is None else []
     if body is not None:  # the section's text is not printed: its exploratory line is
+        body += split_folders_html(result.results.get("contrast"))
         extra, answer = body + exploratory_html(result, key), None
     elif reading:
         # The reading answers in sentences, so the headline is not repeated above it.

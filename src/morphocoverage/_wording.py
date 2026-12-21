@@ -238,6 +238,9 @@ def unpaired_code(settings: Mapping[str, Any] | None) -> str | None:
 # label moved out of ``biological_repeat``, an analysis group that is no repeat to pair. Its
 # name is never printed: the unit it names is the repeat folder.
 UNPAIRED_COLUMN = "repeat_folder"
+# A contrast's setting: a biological repeat is in several of its folders, so they are not
+# independent (#737); ``_unpaired_declared.SPLIT_FOLDERS`` says what that changes.
+SPLIT_FOLDERS_KEY = "split_folders"
 FOLDER_WORDS = ("repeat folder", "repeat folders")
 # The same under a declared unpaired design whose ``repeat_group`` is valid: each is a confirmed
 # biological repeat, and is called one.
@@ -317,6 +320,7 @@ def rows_of(frame: pd.DataFrame, group: Mapping[str, Any]) -> pd.DataFrame:
 __all__ = [
     "FOLDER_WORDS",
     "NEEDS_PAIRED_DESIGN",
+    "SPLIT_FOLDERS_KEY",
     "UNPAIRED_COLUMN",
     "UNPAIRED_KEY",
     "UNPAIRED_REPEAT_COLUMN",
