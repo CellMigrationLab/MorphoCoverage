@@ -40,14 +40,6 @@
    "size": 1,
    "what": "calls permutation draw"
   },
-  "G4 src/morphocoverage/order_check.py::_spearman calls scipy.stats.spearmanr": {
-   "file": "src/morphocoverage/order_check.py",
-   "function": "_spearman",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls scipy.stats.spearmanr"
-  },
   "G4 src/morphocoverage/outcomes.py::RandomObjectRelativeError.evaluate calls var with ddof": {
    "file": "src/morphocoverage/outcomes.py",
    "function": "RandomObjectRelativeError.evaluate",
@@ -495,22 +487,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 1,
    "what": "calls resampling draw"
-  },
-  "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.rankdata": {
-   "file": "src/morphocoverage/strategies/_averaging_cv.py",
-   "function": "_spearman",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
-   "what": "calls scipy.stats.rankdata"
-  },
-  "G4 src/morphocoverage/strategies/_averaging_cv.py::_spearman calls scipy.stats.spearmanr": {
-   "file": "src/morphocoverage/strategies/_averaging_cv.py",
-   "function": "_spearman",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls scipy.stats.spearmanr"
   },
   "G4 src/morphocoverage/strategies/_averaging_cv.py::object_averaging_cv calls std with ddof": {
    "file": "src/morphocoverage/strategies/_averaging_cv.py",
