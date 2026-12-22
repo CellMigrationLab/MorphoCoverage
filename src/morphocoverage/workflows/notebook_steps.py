@@ -28,6 +28,7 @@ from .._acquisition_scope import refuse_result_names, with_scope
 from ..retrospective.overview import field_counts
 from ..schema import ValidatedInput
 from ._guided_tables import TEXT_IDENTITY, read_table
+from ._missing_features import TakenByPrefix
 from .live import LiveTables, LiveUpdate, write_fov
 from .retrospective import Benchmark, Plan, Report
 from .setup import PositiveControl, Setup
@@ -75,9 +76,12 @@ def whole_numbers(text: str) -> list[int]:
 def features_by_prefix(objects: pd.DataFrame, prefixes: str) -> tuple[str, ...]:
     """Return the columns of ``objects`` that start with one of the comma-separated
     ``prefixes``, in table order: the features are chosen explicitly, never "all numeric
-    columns"."""
+    columns". Only a column typed in full is named: ``Setup`` reads from the result which are
+    not, and one of these missing too often is left out of what reads every feature at once
+    (``Setup.unnamed_features``)."""
     starts = comma_separated(prefixes)
-    return tuple(column for column in objects.columns if column.startswith(starts))
+    columns = [column for column in objects.columns if column.startswith(starts)]
+    return TakenByPrefix(columns, unnamed=[c for c in columns if c not in starts])
 
 
 def recorded_order(fovs: pd.DataFrame) -> str | None:

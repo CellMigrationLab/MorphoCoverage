@@ -194,7 +194,8 @@ condition, so a loss mostly in one condition shows.
   table of one column the empty value is the measurement, so the 1% rule is over every
   observation.
 - The rule applies to features taken whole: the columns of the other tables, every column a
-  scan or the guided session offered, an explainable table without `features`.
+  scan or the guided session offered, an explainable table without `features`, the columns the
+  example notebook finds by prefix (`features_by_prefix`; a column typed in full is named).
 - A feature you name (`Setup(features=...)`, `entry.features`, the readout) is never left out:
   the report says how many observations it costs.
 - A table with no column left is not read; when it is all there is, the report is refused.

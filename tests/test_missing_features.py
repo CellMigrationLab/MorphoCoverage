@@ -1,7 +1,10 @@
 """Features with many missing values in the analyses that read every feature at once: left out
 and named above 1% of the observations, which stay (owner, 2026-12-22)."""
 
+import copy
+import pickle
 import warnings
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -9,7 +12,15 @@ import pytest
 from _helpers_entry import SETTINGS, certain_identity, feature_output
 from _helpers_feature_tables import _cells, _table
 
-from morphocoverage.workflows import Setup, entry, live_session, report, scan_design
+from morphocoverage.workflows import (
+    Setup,
+    default_novelty,
+    entry,
+    live_session,
+    notebook_steps,
+    report,
+    scan_design,
+)
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._missing_features import (
     MAX_MISSING,
@@ -252,3 +263,43 @@ def test_a_named_feature_costs_only_the_measured_cells():
     notes = missing_notes(merged, fovs, setup)
     assert any("This costs" in n and "20 cells of 600" in n for n in notes)
     assert any(n.startswith("10 cells without any value of the explainable") for n in notes)
+
+
+def test_the_notebook_s_prefixes_leave_out_a_measurement_and_keep_every_cell(tmp_path):
+    # The notebook's default route: tables read from CSV, prefixes, novelty, report and page;
+    # one measurement has no value for the smallest 5% of the cells.
+    objects, fovs = _data(30)
+    objects = objects.rename(columns={name: f"Cells_{name}" for name in FEATURES})
+    paths = (tmp_path / "objects.csv", tmp_path / "fovs.csv")
+    objects.to_csv(paths[0], index=False)
+    fovs.to_csv(paths[1], index=False)
+    objects, fovs = notebook_steps.read_csv_tables(*paths)
+    features = notebook_steps.features_by_prefix(objects, "Cells_")
+    setup = _quiet(
+        Setup,
+        readout="Cells_area",
+        features=features,
+        control=CONTROL,
+        novelty=default_novelty(features),
+        observation_unit="cell",
+    )
+    result = _quiet(report, objects, fovs, setup)
+    assert result.setup.left_out_features == {"Cells_texture": 0.05}
+    populations = result.results["populations"].populations.settings
+    assert populations["observations"] == CELLS and populations["incomplete_observations"] == 0
+    assert "Cells_texture (5.0%)" in _said(result)
+    _quiet(html_report, result, objects, fovs, tmp_path / "report")
+    page = (tmp_path / "report" / "report.html").read_text(encoding="utf-8")
+    assert "Cells_texture (5.0%)" in page
+
+
+def test_a_column_typed_in_full_stays_named():
+    objects, _ = _data(30)
+    taken = notebook_steps.features_by_prefix(objects, "sha, texture")
+    assert taken == ("shape", "texture") and taken.unnamed == ("shape",)
+    for features in (taken, copy.copy(taken), pickle.loads(pickle.dumps(taken))):
+        setup = Setup(readout="shape", features=features)
+        assert type(setup.features) is tuple and setup.unnamed_features == ("shape",)
+        assert replace(setup, n_jobs=1).unnamed_features == ("shape",)
+        assert with_left_out(objects, setup).left_out_features is None
+    assert Setup(readout="shape", features=tuple(taken)).unnamed_features == ()

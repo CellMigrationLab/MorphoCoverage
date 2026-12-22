@@ -16,7 +16,8 @@ share it is kept, and an observation still missing a value is left out and count
 - A feature the user named is never left out: it is kept, and what it costs is said
   (``missing_notes``). Named are the readout and ``Setup.features``, but for
   ``Setup.unnamed_features``: those taken whole, every column a scan or an explainable table
-  offered. The columns of the other feature tables are never named one by one.
+  offered, and those found by the start of their names (``TakenByPrefix``). The
+  columns of the other feature tables are never named one by one.
 - The shares are read on the values as given, once, when the tables are attached
   (``with_left_out``, by ``_feature_space.attached``), and recorded in
   ``Setup.left_out_features``. Every analysis reads the features through ``read_together``.
@@ -28,7 +29,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Self
 
 import pandas as pd
 
@@ -44,6 +45,20 @@ READERS = (
     "unusual observations, the whole-table tests)"
 )
 _NAMED = 12  # the features a sentence names; Setup.left_out_features holds them all
+
+
+class TakenByPrefix(tuple[str, ...]):
+    """Features found by the start of their names (``notebook_steps.features_by_prefix``): a
+    tuple of columns with ``unnamed``, those whose full name was not typed. A ``Setup`` given
+    it as ``features`` takes ``unnamed_features`` from it; a plain tuple made from it (a slice,
+    a sum) has lost the mark, so its columns count as named."""
+
+    unnamed: tuple[str, ...]
+
+    def __new__(cls, columns: Sequence[str] = (), unnamed: Sequence[str] = ()) -> Self:
+        taken = super().__new__(cls, columns)
+        taken.unnamed = tuple(unnamed)
+        return taken
 
 
 def _tables(setup: Any) -> dict[str, list[str]]:
@@ -229,6 +244,7 @@ def dropped_reason(
 
 __all__ = [
     "MAX_MISSING",
+    "TakenByPrefix",
     "dropped_reason",
     "left_out_line",
     "missing_notes",

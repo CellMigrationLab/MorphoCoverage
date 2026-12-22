@@ -220,7 +220,7 @@ class Setup:
       means (MorphoBricks-Spec ADR 0017). Declared, never inferred from the tables.
 
     - ``unnamed_features``: those of ``features`` taken whole, every column offered, not named
-      one by one (set by ``DesignScan.setup`` and the explainable tables): one missing too often
+      one by one (set by a scan, explainable tables, ``features_by_prefix``): one missing too often
       may be left out of what reads every feature at once; a named one never is.
     - ``left_out_features``: these, each with its share of missing values, set by the
       workflows from the tables (``_missing_features``), never declared.
