@@ -34,7 +34,9 @@ observations that remain. ``k`` is ``K``, or fewer in a group where some observa
 fewer than ``K`` possible neighbours with its own label outside its field (well): the
 smallest number any has, so that a perfect separation reads 100% (owner, 2026-10-06). An
 observation without a possible neighbour of its own label (its condition imaged in one field
-of the repeat) is left out of the score.
+of the repeat) is left out of the score. Observations tied at the distance of the ``k``-th
+neighbour (common with counts and other whole numbers) share the places left, each counted in
+proportion, so the score never depends on the order of the rows.
 
 "Separate more" compares how far each score goes from chance towards 100%: ``(share -
 chance) / (1 - chance)``; the repeats separate more when theirs is larger and at least
@@ -78,6 +80,9 @@ K = 10
 MAX_POINTS = 2000
 # How far towards 100% from chance the repeats' score must go to be said as separating.
 NOTABLE = 0.1
+# Two distances are tied when they differ by at most this share of the squared lengths they
+# were computed from: the rounding of equal distances.
+TIE = 1e-12
 _COLUMNS = ["space", "score", "group", "observations", "k", "share", "chance"]
 
 
@@ -234,12 +239,36 @@ def _wells(fovs: pd.DataFrame) -> str:
     return "one" if (wells <= 1).all() else "several"
 
 
+def tied_count(nearer: Any, tied: Any, places: Any, among: Any) -> Any:
+    """How many of an observation's nearest neighbours are of a kind, the ties shared: the
+    ``nearer`` ones of the kind, plus their part, ``tied`` of ``among``, of the ``places`` left
+    for the neighbours all at the same last distance."""
+    return nearer + places * (tied / among)
+
+
+def _nearest_shares(distance: np.ndarray, same: np.ndarray, k: int, tie: np.ndarray) -> np.ndarray:
+    """Per row, the share of its ``k`` nearest columns that are ``same``, the columns within
+    ``tie`` of the ``k``-th distance sharing the places left (``tied_count``)."""
+    last = np.partition(distance, k - 1, axis=1)[:, [k - 1]]
+    margin = tie[:, None] + TIE * last
+    nearer, tied = distance < last - margin, np.abs(distance - last) <= margin
+    places = k - nearer.sum(axis=1)
+    counts = (nearer & same).sum(axis=1), (tied & same).sum(axis=1)
+    return tied_count(*counts, places, tied.sum(axis=1)) / k
+
+
 def _scores(
-    points: np.ndarray, labels: np.ndarray, blocks: np.ndarray, k: int
+    points: np.ndarray,
+    labels: np.ndarray,
+    blocks: np.ndarray,
+    k: int,
+    share_ties: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, int] | None:
     """Per observation that has a possible neighbour of its own label outside its block: the
     share of its ``k`` nearest such candidates with its label, and that share by chance; and
-    the ``k`` used (see the module). ``None`` when no observation has one."""
+    the ``k`` used (see the module). ``None`` when no observation has one. Without
+    ``share_ties`` (the parameter-search score, whose values it keeps), the neighbours tied at
+    the last place are taken as they come."""
     candidates = blocks[:, None] != blocks[None, :]
     same = labels[:, None] == labels[None, :]
     own = (candidates & same).sum(axis=1)
@@ -251,8 +280,11 @@ def _scores(
     squares = np.square(points).sum(axis=1)
     distance = squares[scored, None] + squares[None, :] - 2 * points[scored] @ points.T
     distance[~candidates[scored]] = np.inf
-    nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
-    shares = same[scored[:, None], nearest].mean(axis=1)
+    if share_ties:
+        shares = _nearest_shares(distance, same[scored], k, TIE * squares[scored])
+    else:
+        nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
+        shares = same[scored[:, None], nearest].mean(axis=1)
     return shares, own[scored] / pool[scored], k
 
 
