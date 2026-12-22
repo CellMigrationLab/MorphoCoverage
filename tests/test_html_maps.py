@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import warnings
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,11 +18,13 @@ from _helpers_feature_tables import KEY
 from morphocoverage.embedding import Embedding
 from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
 from morphocoverage.workflows._feature_space import attached
-from morphocoverage.workflows._html_data import embedding_data
+from morphocoverage.workflows._file_names import unique_name
+from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code
+from morphocoverage.workflows._source import verify_rows, verify_source
 
 
 def test_an_embedding_only_combined_space_has_its_centred_map():
@@ -381,3 +384,89 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)
     assert _embedding_data(markup)["values"] == ["raw"]
     assert "they are not shown: fewer than 3 features vary once normalised." in markup
+
+
+@pytest.mark.parametrize("which", ["one label a row", "repeated"])
+def test_the_page_refuses_the_reports_table_with_its_rows_under_other_labels(
+    labelled_twice, which, tmp_path
+):
+    """The same rows sorted and labelled anew passed the check of the tables, and the page gave
+    each group of cells to other cells (#359; ChatGPT review ke)."""
+    given, result, _ = labelled_twice[which]
+    fovs, table = _grouped_cells()[1:]
+    found = result.results["populations"].populations
+    if which == "one label a row":
+        verify_rows(result.rows, given.iloc[::-1])  # each label moves with its row
+    for other in (given.iloc[::-1].reset_index(drop=True), given.set_axis(range(1, 601))):
+        verify_source(result.source, other, fovs)  # the values are the report's
+        assert (
+            not found.labels.reindex(other.index)
+            .eq(found.labels.set_axis(range(600)).iloc[::-1].reset_index(drop=True))
+            .all()
+        )
+        with pytest.raises(ValueError, match="its rows have other labels"):
+            html_report(result, other, fovs, tmp_path, feature_tables={"DINO": table})
+    assert not (tmp_path / "report.html").exists()
+
+
+def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_path):
+    """The PCA overwrote the figure of a feature called ``pca_raw`` (ChatGPT review ke)."""
+    objects, fovs, _ = _grouped_cells()
+    names = {"area": "pca_raw", "speed": "tests_across"}
+    setup = Setup(
+        readout="pca_raw",
+        features=("pca_raw", "tests_across", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    objects = objects.rename(columns=names)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, setup)
+        blocks, _ = feature_figures(result, objects, fovs, tmp_path)
+        drawn = (tmp_path / "pca_raw.png").read_bytes()
+        _, static = embeddings(result, objects, fovs, tmp_path)
+    assert (tmp_path / "pca_raw.png").read_bytes() == drawn
+    assert any("figures/pca_raw.png" in block for block in blocks)
+    pca = next(block for block in static if "PCA, raw" in block)
+    assert 'src="figures/pca_raw_2.png"' in pca and "figures/pca_raw_2.pdf" in pca
+    held = pd.DataFrame({"a": [1]})
+    (tmp_path / "Tests_across_repeats.csv").write_text("kept")
+    assert write_csv(held, tmp_path, "tests_across_repeats.csv").endswith("repeats_2.csv")
+    assert (tmp_path / "Tests_across_repeats.csv").read_text() == "kept"
+
+
+def test_two_spellings_of_one_accent_are_two_files():
+    taken: set[str] = set()
+    names = [unique_name(name, taken) for name in ("\u00e9", "e\u0301", "\u00c9")]
+    assert names == ["\u00e9", "e\u0301_2", "\u00c9_3"]
+
+
+def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_path):
+    """A feature often missing is not read by the maps (#769), but without a control value in
+    one repeat it still took the normalised maps away. The raw maps and their separation stay."""
+    objects, fovs, _ = _grouped_cells()
+    gone = objects["condition"].eq("ctrl") & objects["biological_repeat"].eq("r1")
+    every = ("area", "speed", "aspect", "texture")
+    setup = Setup(
+        readout="area",
+        features=every,
+        unnamed_features=every,
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    csv, sets = [], []
+    for texture in (objects["area"].where(~gone), objects["area"].where(~gone, 1.0)):
+        folder = tmp_path / str(len(sets))
+        folder.mkdir()
+        given = objects.assign(texture=texture)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            read = setup if not sets else replace(setup, features=every[:3], unnamed_features=())
+            result = report(given, fovs, read)
+            markup, _ = embeddings(result, given, fovs, folder)
+        assert list(result.setup.left_out_features or {}) == (["texture"] if not sets else [])
+        sets.append(set(_embedding_data(markup)["sets"]))
+        csv.append((folder / "separation.csv").read_text())
+    assert sets == [{"raw", "normalised"}] * 2  # as without the feature
+    assert csv[0] == csv[1]
