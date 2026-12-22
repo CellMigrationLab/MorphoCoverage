@@ -102,9 +102,10 @@ from ._html_sections import (
     what_checked,
 )
 from ._html_tests import figure_legends, page_assumptions, tests_section
+from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
-from ._source import verify_source
+from ._source import verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
@@ -399,8 +400,8 @@ def html_report(
     the page carries for download (the design scan, the saved answers): one not found is named
     in the Files card, and two of one name are both carried (``_html_data.page_files``).
     ``feature_tables`` are the feature tables given to ``report`` (with their tags), attached
-    again here. ``objects`` and ``fovs`` must be the very tables the report was run on (their
-    digest is recorded on the report): the page never mixes its answers with figures or
+    again here. All must be the very tables the report was run on (their
+    digests are recorded on the report): the page never mixes its answers with figures or
     downloads from other data. ``notes`` are what the input could not give, each said as given
     in a card before "At a glance" (none: no card, the page unchanged).
     """
@@ -409,6 +410,7 @@ def html_report(
     # The figures are drawn from these tables, the answers were computed from the report's.
     verify_source(result.source, objects, fovs)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
+    verify_tables(result.settings, feature_tables)
     # The tables as the report read them: a missing condition or repeat is single (82).
     objects, fovs = with_single_levels(objects, fovs)
     folder = Path(folder)
@@ -423,7 +425,7 @@ def html_report(
             legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
             feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
             viz, static = ("", [])
-            if len(space(result.setup)[0]) >= MIN_FEATURES:
+            if len(space(read_together(result.setup))[0]) >= MIN_FEATURES:
                 viz, static = embeddings(result, objects, fovs, figures)
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)

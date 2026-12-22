@@ -27,6 +27,7 @@ from ..plots_pairwise import (
     verdict_note,
 )
 from ._contrasts import normalisation_problem
+from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
 from ._html_plotly import feature_specs, interactive_caption
 from ._pairing import figure_inputs
@@ -87,15 +88,9 @@ def condition_colours(
 
 def file_stem(name: Any, taken: set[str]) -> str:
     """``name`` as a file name and page id (letters, digits, ``-_.``), made unique among
-    ``taken`` with a counter (``a b`` and ``a_b`` are two features, two files); added to
-    ``taken``."""
+    ``taken`` (``_file_names.unique_name``: ``a b`` and ``a_b`` are two features, two files)."""
     stem = "".join(c if c.isalnum() or c in "-_." else "_" for c in str(name)) or "feature"
-    unique, n = stem, 1
-    while unique in taken:
-        n += 1
-        unique = f"{stem}_{n}"
-    taken.add(unique)
-    return unique
+    return unique_name(stem, taken)
 
 
 def feature_figures(

@@ -174,8 +174,9 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
         statuses = whole.tests["status"]
         assert (statuses != "tested").all()
         assert statuses.str.contains(truth["untested_whole"]).all()
-    if truth.get("left_out"):
-        assert (whole.tests["left_out"] > 0).all()
+    if "left_out_features" in truth:  # the columns, never the observations (2026-12-22)
+        assert sorted(result.setup.left_out_features) == truth["left_out_features"]
+        assert (whole.tests["left_out"] == 0).all()
     if "compared" in truth:
         assert across["condition"].nunique() == truth["compared"]
     if "tested_features" in truth:
