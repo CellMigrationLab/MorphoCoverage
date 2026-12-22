@@ -106,7 +106,7 @@ from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
-from ._source import verify_source, verify_tables
+from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
@@ -410,6 +410,7 @@ def html_report(
         raise TypeError("result must be the Report that report() returned")
     # The figures are drawn from these tables, the answers were computed from the report's.
     verify_source(result.source, objects, fovs)
+    verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
     verify_tables(result.settings, feature_tables)
     # The tables as the report read them: a missing condition or repeat is single (82).

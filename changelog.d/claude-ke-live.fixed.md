@@ -1,0 +1,2 @@
+- **`write_fov` refuses to write after a manifest line that was cut short** (a write that was stopped): the next field was glued to it, and was then lost or stopped every later read with an unclear message. The message says what to repair, and no file is written before.
+- **`LiveTables` refuses a table that lost a column its judged fields were read with**; an update without a new field passed it as unchanged. No result changes: the next field was refused already.

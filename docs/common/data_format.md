@@ -545,6 +545,20 @@ patch's plane as `z0` (with `z1 = z0 + 1`); without a `z` column, `z0` is the
 refused. `axes=("z", "c")` splits along two axes (`area_z0_c1`). The FOV
 table is unchanged, and each field stays one FOV.
 
+Split channels by name, not by number: `axes=("channel_id",)` gives `mean_DNA`
+and `mean_ACTIN` whatever the channel order of each image. The number `c` is a
+position in one image's channel list, so `c = 0` can be DNA in one image and
+actin in another; a split by `c` is refused when the table's `channel_id` shows
+this. Without `channel_id` it cannot be checked: split by `c` only if every
+image has its channels in the same order. The same holds for keeping one
+channel: `objects[objects["channel_id"] == "DNA"]`.
+
+One stain under two names (`DAPI` and `Hoechst`): give it one name first,
+`objects.assign(channel_id=objects["channel_id"].replace({"Hoechst": "DAPI"}))`,
+then split by `channel_id`. IDs made per image: drop the column,
+`objects.drop(columns="channel_id")`, then split by `c`, only if every image has
+the same channel order.
+
 ## From a CellPatcher export
 
 CellPatcher's `patches.csv` carries the shared columns: `condition`,

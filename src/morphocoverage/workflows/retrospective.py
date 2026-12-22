@@ -112,7 +112,13 @@ from ._shared import (
     sufficiency_rules,
 )
 from ._shared import orders as _orders
-from ._source import labelled_by_position, same_source, source_identity, tables_source
+from ._source import (
+    labelled_by_position,
+    rows_identity,
+    same_source,
+    source_identity,
+    tables_source,
+)
 from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
@@ -181,7 +187,7 @@ def report(
     rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
     objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
-    source = source_identity(*given_tables)
+    source, rows = source_identity(*given_tables), rows_identity(given_tables[0])
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
@@ -189,7 +195,7 @@ def report(
     single = single | labelled_by_position(given_tables[0]) | tables_source(given)  # (#480, #359)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
-        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
+        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
@@ -231,7 +237,7 @@ def report(
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)
     document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
-    return Report(results, document, declared, reasons, settings, source)
+    return Report(results, document, declared, reasons, settings, source, rows)
 
 
 def _sufficiency(

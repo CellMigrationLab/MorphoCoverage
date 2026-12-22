@@ -20,6 +20,7 @@ from morphocoverage.results import Decision
 from morphocoverage.retrospective import OutcomeCriterion
 from morphocoverage.strategies import FixedFOVStrategy
 from morphocoverage.workflows import LiveFolder, LiveTables, Setup, live_session, write_fov
+from morphocoverage.workflows._manifest import ManifestReader
 from morphocoverage.workflows.live import MANIFEST, print_update
 
 
@@ -659,3 +660,36 @@ def test_each_update_compares_a_bounded_number_of_values_465(monkeypatch):
     changed = objects.assign(x=objects["x"].where(objects.index != 12, 999.0))
     with pytest.raises(ValueError, match="A01_f002"):
         tables.update(changed, fovs)
+
+
+@pytest.mark.parametrize(
+    "cut", ['A02,"half a no', 'A02,"half a no\n', "A02,ok,objects/b.csv", "A0"]
+)
+def test_a_field_is_never_written_after_a_record_cut_short(tmp_path, cut):
+    """A stopped write left half a line, and the next field was glued to it: lost in the open
+    quote, or read as one record of too many values (ChatGPT review ke)."""
+    objects = pd.DataFrame({"x": [1.0, 2.0]})
+    write_fov(tmp_path, objects, {"image_file": "A01", "note": "two\nlines"})
+    manifest = tmp_path / "fovs.csv"
+    whole = manifest.read_bytes()
+    manifest.write_bytes(whole + cut.encode())
+    with pytest.raises(ValueError, match="ends in a record that is not complete"):
+        write_fov(tmp_path, objects, {"image_file": "A03", "note": "ok"})
+    assert manifest.read_bytes() == whole + cut.encode()
+    assert len(list((tmp_path / "objects").iterdir())) == 1
+    manifest.write_bytes(whole)  # repaired: the field is written, and read
+    assert write_fov(tmp_path, objects, {"image_file": "A03", "note": "ok"}).stem == "fov_000002"
+    assert [row["image_file"] for row, _ in ManifestReader(tmp_path).new_rows()] == ["A01", "A03"]
+
+
+def test_a_judged_column_that_disappears_is_refused_465():
+    """A table without a column its judged fields were read with passed as unchanged, until the
+    next field (ChatGPT review ke)."""
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    objects, fovs = _growing(2)
+    tables.update(objects, fovs)
+    with pytest.raises(ValueError, match="the object table no longer has x, read for"):
+        tables.update(objects.drop(columns="x"), fovs)
+    with pytest.raises(ValueError, match="the FOV table no longer has condition"):
+        tables.update(objects, fovs.drop(columns="condition"))
+    assert tables.update(objects.drop(columns="seen"), fovs) == []  # never read
