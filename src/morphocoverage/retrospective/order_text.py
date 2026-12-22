@@ -76,6 +76,13 @@ def _groups(result: Any) -> list[tuple[dict[str, Any], pd.DataFrame]]:
     return found
 
 
+def _apart(comparison: dict[str, Any]) -> str:
+    """``6 fields apart``: between the orders that got there, said when one never did."""
+    missing = any(v is None for v in comparison["medians"].values())
+    among = " between the orders that got there" if missing else ""
+    return f"{fields_text(comparison['gap'])} apart{among}"
+
+
 def group_comparison(result: Any) -> list[dict[str, Any]]:
     """Per group: its ``group``, its ``medians`` by order kind (``None``: not reliably
     enough in half or more of the runs), ``verdict`` (``"differ"``, ``"same"`` or
@@ -290,7 +297,7 @@ def _full(result: Any) -> str:
     differ = [c for c in compared if c["verdict"] == "differ"]
     if differ:
         named = listing(
-            [f"{group_label(c['group'])} ({fields_text(c['gap'])} apart)" for c in differ],
+            [f"{group_label(c['group'])} ({_apart(c)})" for c in differ],
             len(differ),
         )
         lines.append(wrap(f"The orders differ by more than one field in {named}.", 0, hang=2))

@@ -662,6 +662,17 @@ def test_a_redundancy_group_with_no_estimate_is_not_counted_as_negative_evidence
     assert none.endswith("(100 µm); 1 more not assessed (too few fields)")
 
 
+def test_a_spatial_check_that_found_nothing_is_said_not_left_out():
+    """#450: with no distance beyond the shuffles in any group, the row disappeared, and
+    question 3 read "not assessed" although the check had run."""
+    tested = _redundancy(UNLIKE, UNLIKE).assign(beyond_chance=False, null_share=0.4)
+    statement = _redundancy_rows(tested)[0]["statement"]
+    assert statement == (
+        "no group shows neighbouring fields more alike than random pairs, down to the closest "
+        "spacing measured (100 µm)"
+    )
+
+
 def test_microscopist_report_checks_the_minimum_detection():
     with pytest.raises(ValueError) as raised:
         microscopist_report(minimum_detection=0)

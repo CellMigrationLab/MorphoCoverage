@@ -45,15 +45,17 @@ from ..retrospective.report_resolved import (
     has_resolution,
     resolved_full,
     resolved_notes,
+    unassessed_reason,
 )
 from ..sampling_unit.contrast import condition_contrast
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency import sufficiency_report
 from ..sufficiency_short import rule_tallies
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
+    from ..retrospective._report_assembly import AdequacyGate
     from .setup import Setup
 
 ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
@@ -165,6 +167,7 @@ def _row(feature: str, contrast: Any, tally: dict[str, Any] | None) -> dict[str,
         "too_small": small,
         "between_wells": wells,
         "unassessed": unassessed,
+        "reason": unassessed_reason(rows, field_words(contrast)[1]),
         "precision_rule": tally["label"] if tally else None,
         "precision_met": tally["met"] if tally else np.nan,
         "precision_groups": tally["groups"] if tally else np.nan,
@@ -184,7 +187,7 @@ def _resolved_counts(rows: pd.DataFrame) -> tuple[int, int, int]:
 
 def _verdict(comparisons: int, shown: int, unassessed: int) -> str:
     """A feature's verdict from its comparisons, those shown and those not assessable."""
-    if comparisons and unassessed == comparisons:
+    if unassessed == comparisons:  # none at all included: nothing was compared
         return NOT_ASSESSABLE
     return ENOUGH if comparisons and shown == comparisons else PARTLY if shown else NOT_YET
 
@@ -222,9 +225,8 @@ def enough_by_feature(
     # One light contrast per feature, in worker processes when the setup allows them.
     jobs = [(prepared, fovs, feature, setup) for feature in ordered]
     contrasts = dict(zip(ordered, map_units(_contrast, jobs, setup.n_jobs), strict=True))
-    contrasts = {f: c for f, c in contrasts.items() if has_resolution(c)}
-    if not contrasts:
-        return None
+    if not any(has_resolution(c) for c in contrasts.values()):
+        return None  # a feature without any interval stays, "not assessable" (#252)
     # One correction family on the page: each feature's verdicts are the discovery's
     # (corrected over every feature and condition), never their own conditions' alone.
     from ._families import shared_family
@@ -259,9 +261,7 @@ def _needed(row: dict[str, Any], fields: str) -> str:
         wells = int(row["between_wells"])  # "1 needs more wells ..." (audit 10, A19)
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
     if row.get("unassessed", 0):
-        parts.append(
-            f"{row['unassessed']} not assessable (fewer than {MIN_FIELDS} {fields} a side)"
-        )
+        parts.append(f"{row['unassessed']} not assessable ({row['reason']})")
     return "; ".join(parts) or "–"
 
 
@@ -280,7 +280,7 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
         [
             r["feature"],
             (
-                f"{NOT_ASSESSABLE}: fewer than {MIN_FIELDS} {fields} a side"
+                f"{NOT_ASSESSABLE}: {r['reason']}"
                 if r["verdict"] == NOT_ASSESSABLE
                 else f"{r['verdict']}: shown in {r['shown']} of {r['comparisons']}"
             ),
@@ -414,15 +414,18 @@ def with_features(
     contrast: Any,
     word: str,
     default: bool = False,
+    gate: AdequacyGate | None = None,
 ) -> MicroscopistReport:
     """The report with question 2 answered over the features (see the module): its status and
     headline, the table across the features first in the short form (the readout's own
     resolution, now one row of it, left out), and every feature's resolution in the full
     form. ``default``: the mean-precision rules are the default ones, and the headline says
-    so (with one feature, in its precision words)."""
+    so (with one feature, in its precision words). ``gate``: what the representation control
+    says before this answer, kept in front of the new one, never replaced by it (#510)."""
     if features is None:
         return _default_named(document, default)
-    status, headline = features_status(features, word, default)
+    answer = features_status(features, word, default)
+    status, headline = answer if gate is None else gate.answer(answer)
     rule = next((r for r in features.table["precision_rule"] if r), None)
     own = f"; the rule of the last column: the {rule}" if rule else ""
     intro = wrap(
@@ -433,15 +436,17 @@ def with_features(
     )
     summary = f"{intro}\n{features_table(features, word, indent=4)}"
     short, sections = dict(document.short), dict(document.sections)
-    rest = short.get("enough", "")
+    opening = "" if gate is None else gate.line
+    rest = short.get("enough", "").removeprefix(f"{opening}\n")
     if _RULES_HEAD in rest:
         rest = "  The stopping rules, as optimise and live run them (on the readout):\n" + (
             rest[rest.index(_RULES_HEAD) + len(_RULES_HEAD) :].lstrip("\n")
         )
     elif has_resolution(contrast):
         rest = ""
-    short["enough"] = "\n\n".join(p for p in (summary, rest) if p.strip())
-    full = sections.get("enough", "")
+    short["enough"] = "\n\n".join(p for p in (opening, summary, rest) if p.strip())
+    said = "" if gate is None else indented(gate.text)
+    full = sections.get("enough", "").removeprefix(said).lstrip("\n")
     if has_resolution(contrast):
         full = full.replace(indented(resolved_full(contrast)), "").lstrip("\n")
     # The notes once, after every feature's table, not once per feature (audit 10, A22).
@@ -449,7 +454,7 @@ def with_features(
     notes = "\n".join(resolved_notes(next(iter(features.contrasts.values()))))
     every = "\n\n".join([*blocks, notes])
     sections["enough"] = pool_assumptions(
-        "\n\n".join(p for p in (summary, every, full) if p.strip())
+        "\n\n".join(p for p in (said, summary, every, full) if p.strip())
     )
     statuses = {**document.statuses, "enough": status}
     headlines = {**document.headlines, "enough": headline}

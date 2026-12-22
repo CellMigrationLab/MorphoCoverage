@@ -32,9 +32,16 @@ from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, p_value, rate, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
-from ..retrospective.report_resolved import _needing, _table, _unassessed, between_wells
+from ..retrospective.report_resolved import (
+    _needing,
+    _table,
+    _unassessed,
+    between_wells,
+    has_resolution,
+    unassessed_reason,
+)
 from ..retrospective.report_status import group_word
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
@@ -135,6 +142,8 @@ def enough_intro(
             "alone."
         )
     parts.append(
+        "A mean-precision rule asks that the estimated standard error of the mean be at most the "
+        "share of the mean in its name; a 95% interval reaches about twice as far either side. "
         f"Each {group}'s own mean is a different goal from the comparison: it matters when the "
         f"value of a mean is reported, not for comparing conditions; more fields per {group} "
         "is the lever."
@@ -338,8 +347,8 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         )
     if _unassessed(rows):
         lines.append(
-            f"In {count(_unassessed(rows), 'comparison')} there are fewer than {MIN_FIELDS} "
-            f"{fields} a side: not assessable."
+            f"In {count(_unassessed(rows), 'comparison')} there are "
+            f"{unassessed_reason(rows, fields)}: not assessable."
         )
     return lines
 
@@ -382,7 +391,7 @@ def enough_reading(result: Any) -> list[str]:
     lever."""
     results = getattr(result, "results", {}) or {}
     contrast = results.get("contrast")
-    lines = _resolution(contrast)
+    lines = _resolution(contrast) if has_resolution(contrast) else []
     fields = field_words(contrast)[1] if contrast is not None else "fields"
     return lines + _precision(results.get("sufficiency"), result.setup.readout, fields)
 

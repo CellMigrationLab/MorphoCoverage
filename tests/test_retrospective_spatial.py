@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -319,6 +320,25 @@ def test_f24_one_order_phrase_one_median_rule_one_skip_rule():
             )
         ).summary()
     )
+
+
+def test_the_gap_between_orders_is_said_to_be_between_those_that_got_there():
+    """The recorded order never got there, and the text gave the distance of two other orders as
+    if it were the orders'."""
+    medians = {"recorded": np.nan, "permuted": 4.0, "dispersed": 10.0}
+    table = pd.DataFrame({"order": list(medians), "median_fovs": medians.values()}).assign(
+        runs=4, stream_fovs=12, min_stream_fovs=12, unjudged=0, reached=1.0, median_travel=np.nan
+    )
+
+    def full(rows):
+        settings = {"labels": {"m": "m"}, "stage_unit": "um"}
+        result = SimpleNamespace(
+            table=rows, group_cols=(), settings=settings, skipped=pd.DataFrame()
+        )
+        return " ".join(efficiency_summary(result, "full").split())
+
+    assert "(6 fields apart between the orders that got there)" in full(table)
+    assert "(6 fields apart)" in full(table[1:])
 
 
 def test_order_efficiency_states_the_runs_that_never_reached_adequacy(gradient_replay):

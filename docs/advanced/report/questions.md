@@ -175,6 +175,7 @@ condition's mean in its repeat, every cell weighing one as in the paired t-test,
 3 robust SDs (1.4826 times the median absolute deviation, their SD where that is 0, most
 changes tied; owner, 2026-10-12) from the group's median leave-one-out change. With 3-5
 fields a group, leaving almost any field out moves the mean by 10%, so the 10% alone listed noise; a group of fewer than 4 fields is not judged,
+nor is a feature with a value in fewer than 4 of its fields,
 and the groups are named once (owner, 2026-10-05). The reason gives the condition's
 change against the control and the paired t-test's p with the field and without it (a
 control field: the condition it moves most), on the values the test compares (raw with
@@ -343,7 +344,9 @@ A positive control recognized no more often than the reference's false alarms is
 tell the positive control from the reference with this definition of new", not judged (➖),
 and questions 2, 4 and 5 say so instead of a weak representation: a definition that tells
 nothing apart says nothing about the features (owner, 2026-10-06, audit 10; before, ❌ weak
-representation at 20% against 20%).
+representation at 20% against 20%). A weak representation is ❌ on questions 2, 4 and 5
+however many features are declared, and a control that could not be judged, or planted
+objects that could not be tested, makes a ✅ there a ⚠️.
 
 With a label and no positive control, question 1 is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly
@@ -380,7 +383,8 @@ with its code filled in from these data:
   of a feature in every well (the readout first, then the features reproducible across
   repeats; with the readout, how the stopping rules did on these fields), a group of
   cells or the declared rare phenotype seen in at least 3 fields of every well (planned
-  on the condition where it is rarest), the declared fingerprint: `optimise` on these
+  on the condition where it is rarest among those that show it, the conditions where it was
+  not seen named and not planned for), the declared fingerprint: `optimise` on these
   data, with field counts that fit the wells once its reservoir is held back. A
   difference from the control is planned in biological repeats, not fields: for each
   condition not yet reproducible across repeats, the repeats the paired t-test would need
@@ -391,6 +395,8 @@ with its code filled in from these data:
   it rarer than where it is rarest here (`RareIncidenceStrategy`, with
   `live_session(..., objective=ObjectiveConfig("rare_discovery", rare=target))` so the
   stop does not wait for a mean), the acquisition labelling each field's cells as it
-  writes them; or once the mean of a feature is known (the other declared targets
+  writes them; or once the standard error of a
+  feature's mean, as its stopping rules estimate it, is small enough, or the stopping rules
+  declared in the Setup are met (the other declared targets
   cleared, so the stop does not wait for rules it does not run). Live decides when to
   stop imaging a well, not where to image.

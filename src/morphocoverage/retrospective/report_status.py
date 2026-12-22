@@ -34,9 +34,9 @@ The rules, question by question:
   target with whole fields in some group, when whole-field samples never stayed within the
   random-object descriptor spread in some group, or when a group's variability could not be
   estimated (one observation per field is estimated: fields and observations coincide, owner
-  2026-10-06); ✅ otherwise. Headline: how much more a mean from whole fields varies (the
-  median design effect), and in how many groups the mean-precision rule held with whole
-  fields; groups that could not be checked are counted apart (owner, 2026-10-05).
+  2026-10-06); ➖ when no check judged any group; ✅ otherwise. Headline: how much more a mean from
+  whole fields varies (the median design effect), and in how many groups the mean-precision rule
+  held with whole fields; groups that could not be checked are counted apart (owner, 2026-10-05).
 - **1. Controls** (``controls_status``): ❌ when the declared positive control (the planted
   objects when declared) was recognized in fewer than ``minimum_detection`` of checks (weak
   representation); ➖ "cannot tell the positive control from the reference with this
@@ -64,7 +64,10 @@ The rules, question by question:
   group's mean follows without a marker of its own.
   With a weak representation (question 1 ❌), ❌ whatever the rules say
   (``weak_status``), as for questions 4 and 5: a "nothing new" or an
-  "enough" cannot exclude a phenotype like the control.
+  "enough" cannot exclude a phenotype like the control. When the representation was not
+  judged (planted objects that could not be tested, a control no stratum of which could be
+  judged, or one it cannot tell from the reference), their ✅ is ⚠️ and the headline opens
+  with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
   clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
@@ -79,7 +82,8 @@ The rules, question by question:
   over the criteria that reached one. ❌ when no criterion reached one and
   some samples needed more fields than could be judged; ⚠️ when some criteria
   did not reach one (not reached; not shown: every unserved sample capped
-  by its held-back fields; or not judged at any depth); ✅ otherwise, fewer
+  by its held-back fields; or not judged at any depth), or when some samples were never
+  judged or were skipped for too few fields (counted in the headline); ✅ otherwise, fewer
   than ``FEW_UNITS`` (5) independent units behind the counts being said in
   the headline, not flagged (a usual design). Reliability curves alone (no
   protocol): the fewest listed fields from which ``RELIABLE_SHARE`` (90%) of
@@ -88,7 +92,8 @@ The rules, question by question:
   samples (a count that served these samples is not yet a protocol).
 - **5. What did the extra fields buy?** (``bought_status``): over the replayed acquisitions
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
-  held-back fields, ✅ otherwise; the headline gives the median field from which it was, and the
+  held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
+  headline gives the median field from which it was, and the
   field by which 90% of runs had it.
 - **6. Which fields should I look at?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
@@ -288,7 +293,9 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
     unchecked, why = rule_unchecked(object_rules)
     apart = f"; {unchecked} more not assessed ({why})" if unchecked and total else ""
     if not total:
-        return False, "mean-precision count rule not applicable"
+        known = [r for r in why.split("; ") if r and r != "not applicable"]
+        reason = f" ({'; '.join(known)})" if known else ""
+        return False, f"mean-precision count rule not applicable{reason}"
     if kept == total:
         held = f"the {count(total, word)} assessed" if apart else among(kept, total, word)
         return False, f"the mean-precision count rule still held with whole fields in {held}{apart}"
@@ -297,6 +304,12 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
         f"{missed} of the {count(total, word)} assessed" if apart else among(missed, total, word)
     )
     return True, f"the mean-precision count rule missed with whole fields in {missed}{apart}"
+
+
+def _any_judged(rules: Any, spread: Any) -> bool:
+    """Whether either check judged a group; without one nothing was found, never ✅ (#272)."""
+    ruled = rules is not None and rule_held(rules)[1] > 0
+    return ruled or (spread is not None and len(spread.at_threshold) > 0)
 
 
 def unit_status(variability: Any, object_rules: Any, descriptor_spread: Any) -> Answer:
@@ -316,6 +329,8 @@ def unit_status(variability: Any, object_rules: Any, descriptor_spread: Any) -> 
         never, phrase = spread_headline(descriptor_spread, group_word(descriptor_spread))
         status = Status.CAUTION if never else status
         parts += [phrase] if phrase else []
+    if variability is None and not _any_judged(object_rules, descriptor_spread):
+        status = Status.NOT_ASSESSED
     return status, "; ".join(parts) or "assessed"
 
 

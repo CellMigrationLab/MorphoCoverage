@@ -18,7 +18,7 @@ from .._caveats import assumption, caveat_lines, pool_assumptions
 from .._style import PROBLEM, Status, indented, wrap
 from .._wording import listing
 from .controls import ControlResult
-from .controls_text import representation_gate
+from .controls_text import NOT_JUDGED, representation_gate
 from .inspection_text import inspection_parts
 from .order_text import order_parts
 from .report_answers import conditions_sections, short_section
@@ -44,12 +44,56 @@ _NO_CONTROL_NOTE = (
 
 
 @dataclass(frozen=True)
+class AdequacyGate:
+    """What the representation control says before the adequacy answers (questions 2, 4 and
+    5): its sentence, and whether the representation is weak (else not assessed). One place,
+    so an answer rewritten later (question 2 over every feature) keeps it (#510)."""
+
+    sentence: str
+    weak: bool
+
+    @property
+    def text(self) -> str:
+        """The sentence as it opens an answer's full text."""
+        after = ", so the answers below cannot exclude a phenotype like it." if self.weak else "."
+        return f"{self.sentence}{after}"
+
+    @property
+    def line(self) -> str:
+        """The marked line that opens an answer's short text."""
+        marker = PROBLEM if self.weak else Status.NOT_ASSESSED.marker
+        return wrap(f"{marker} {self.text}", 2, hang=5)
+
+    def answer(self, answer: tuple[Status, str]) -> tuple[Status, str]:
+        """An adequacy answer under the gate: its headline says why first, and a ✅ becomes
+        ❌ when the representation is weak, ⚠️ when it was not judged."""
+        if self.weak:
+            return weak_status(answer)
+        status, headline = answer
+        raised = Status.CAUTION if status is Status.OK else status
+        return raised, f"small-state representation not assessed; {headline}"
+
+
+def adequacy_gate(controls: ControlResult | None, minimum_detection: float) -> AdequacyGate | None:
+    """The gate of the adequacy answers; None without a declared control, or with one that
+    shows the representation strong enough."""
+    if controls is None or controls.settings.get("reason") == "none":
+        return None
+    if controls.status == "not assessed":  # declared, but no stratum could be judged (#270)
+        return AdequacyGate(NOT_JUDGED, False)
+    # With planted objects declared, the rare-state rate gates the warning (P6-4); none
+    # planted, the gate is not assessed, never read from the whole fields (#270).
+    sentence, weak = representation_gate(controls, float(minimum_detection))
+    return AdequacyGate(sentence, weak) if sentence else None
+
+
+@dataclass(frozen=True)
 class _Gate:
     """The answers the representation control's sentence was put before (``weakened``), and
-    whether the representation is weak (else the small-state check was not assessed)."""
+    the gate (None: no sentence)."""
 
     weakened: list[str]
-    weak: bool
+    gate: AdequacyGate | None
 
 
 def _foundation_parts(
@@ -166,27 +210,23 @@ def _gate(
     and ``short``) and in ``notes`` when it gates them; without a control, the note that
     there is none where a definition of new ran."""
     weakened: list[str] = []
-    if controls is None or controls.status == "not assessed":
-        notes += [assumption(_NO_CONTROL_NOTE)] if novel else []
-        return _Gate(weakened, False)
-    # With planted objects declared, the rare-state rate gates the warning (P6-4); none
-    # planted, the gate is not assessed, never read from the whole fields (#270).
-    gate, weak = representation_gate(controls, float(minimum_detection))
-    after = ", so the answers below cannot exclude a phenotype like it." if weak else "."
-    marker = PROBLEM if weak else Status.NOT_ASSESSED.marker
-    for key in ("enough", "next_time", "bought") if gate else ():
+    if novel and (controls is None or controls.settings.get("reason") == "none"):
+        notes.append(assumption(_NO_CONTROL_NOTE))
+    gate = adequacy_gate(controls, minimum_detection)
+    if gate is None:
+        return _Gate(weakened, None)
+    for key in ("enough", "next_time", "bought"):
         if parts[key]:
             weakened.append(key)
-            parts[key].insert(0, f"{gate}{after}")
+            parts[key].insert(0, gate.text)
             if key in short:
-                short[key] = f"{wrap(f'{marker} {gate}{after}', 2, hang=5)}\n{short[key]}"
-    if gate:
-        # The notes close the report: the adequacy answers are above them.
-        notes.append(
-            f"{gate}, so the adequacy answers (questions 2, 4 and 5) "
-            + ("cannot exclude a phenotype like it." if weak else "are not checked for it.")
-        )
-    return _Gate(weakened, weak)
+                short[key] = f"{gate.line}\n{short[key]}"
+    # The notes close the report: the adequacy answers are above them.
+    notes.append(
+        f"{gate.sentence}, so the adequacy answers (questions 2, 4 and 5) "
+        + ("cannot exclude a phenotype like it." if gate.weak else "are not checked for it.")
+    )
+    return _Gate(weakened, gate)
 
 
 def _closing_notes(
@@ -278,16 +318,17 @@ def _statuses(
             statuses[key] = Status.NOT_ASSESSED
             headlines[key] = f"not assessed; {_SHORT_NEEDS[key]}"
     for key in gate.weakened:
-        gated = (statuses[key], f"small-state representation not assessed; {headlines[key]}")
-        statuses[key], headlines[key] = weak_status(answers[key]) if gate.weak else gated
+        statuses[key], headlines[key] = gate.gate.answer(answers[key])
     return statuses, headlines, sections, short
 
 
 __all__ = [
+    "AdequacyGate",
     "_answer_parts",
     "_closing_notes",
     "_first_notes",
     "_gate",
     "_sections",
     "_statuses",
+    "adequacy_gate",
 ]

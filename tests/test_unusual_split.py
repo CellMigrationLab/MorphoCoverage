@@ -5,6 +5,7 @@ values relative to each own control in its repeat, exploratory."""
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -14,7 +15,7 @@ from morphocoverage.sampling_unit import unusual_objects
 from morphocoverage.sampling_unit.acquisition import AcquisitionAnomalies, acquisition_anomalies
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._shared import control_checks
-from morphocoverage.workflows._unusual_values import centred_on_own_control, ratio_scale
+from morphocoverage.workflows._unusual_values import _own_mask, centred_on_own_control, ratio_scale
 
 FEATURES = ("area", "intensity_mean", "ecc")
 # The share of the control's observations called unusual (``unusual_objects``' quantile):
@@ -358,3 +359,30 @@ def test_the_fields_not_judged_for_quality_control_are_counted_beside_those_judg
         "9 fields judged in 1 group; 11 fields in 2 groups of fewer than 8 fields counted, "
         "not judged"
     )
+
+
+def test_tied_field_medians_are_not_said_to_be_too_few_fields():
+    """12 fields of a count whose median is 2 everywhere: there is no spread to judge them on,
+    and the line said that no condition and repeat holds 8 fields."""
+    fovs = pd.DataFrame(
+        {"condition": "c", "biological_repeat": "r", "image_file": [f"f{i}" for i in range(12)]}
+    )
+    objects = fovs.merge(pd.DataFrame({"spots": [1.0, 2.0, 2.0, 2.0, 3.0]}), how="cross")
+    many = acquisition_anomalies(objects, fovs, feature_cols=["spots"])
+    assert many.judged == 0
+    assert "as the field medians do not vary within a condition and repeat" in many.line()
+    few = acquisition_anomalies(
+        objects[objects["image_file"].isin(fovs["image_file"][:5])],
+        fovs[:5],
+        feature_cols=["spots"],
+    )
+    assert "as no condition and repeat holds 8 fields" in few.line()
+
+
+def test_a_condition_named_by_a_number_is_centred_on_its_text_control():
+    """Matched as text, condition ``5`` belonged to no control's experiment."""
+    table = pd.DataFrame({"condition": pd.Series(["ctrl", 5, "b"], dtype=object)})
+    setup = SimpleNamespace(own_references={"ctrl": "ctrl", 5: "ctrl", "b": "other"})
+    masks = _own_mask(table, setup)
+    assert masks["ctrl"][0].tolist() == [True, True, False]
+    assert masks["other"][0].tolist() == [False, False, True]
