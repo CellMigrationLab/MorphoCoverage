@@ -43,12 +43,12 @@ from .._statistics_roles import (
     treating_as_replicates,
 )
 from .._style import low_to_high
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit._reading_cells import decided_by, too_few_words
 from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines, not_run_lines
-from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend

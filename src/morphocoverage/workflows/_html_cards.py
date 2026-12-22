@@ -25,13 +25,13 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit._reading_cells import too_few_words
 from ..sampling_unit.acquisition import difference_words
-from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.reading_text import VERDICTS, condition_readings, unpaired_conditions
 from ..schema import observation_words

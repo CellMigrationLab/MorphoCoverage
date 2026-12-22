@@ -53,6 +53,7 @@ from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, Q_UNPAIRED, screen_caution
 from .._style import check_detail, low_to_high, span, table, wrap
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
     change,
@@ -71,6 +72,7 @@ from ..metadata import (
 )
 from ..schema import observation_words
 from ._discovery_gate import _gated
+from ._discovery_ranking import RANKING_COLUMNS, rank_features, ranked
 from ._discovery_tests import (
     control_only_repeats,
     opposite_words,
@@ -85,9 +87,9 @@ from ._null_counts import family_rows
 from ._reading_cells import decided_by, too_few_words
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import contrasts_of
-from .contrast_cells import BALANCED_PERMUTATIONS, TOO_FEW
+from .contrast_cells import BALANCED_PERMUTATIONS
 from .contrast_repeats import MIN_REPEATS
-from .ranking import EFFECT_CAP, GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
+from .ranking import GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
 
 N_PERMUTATIONS = 9999
 # Why no condition of a feature was tested when their reasons differ (each condition's
@@ -137,100 +139,6 @@ TEST_COLUMNS = [
 
 
 # The ranking's columns, also those of an empty ranking when nothing was compared.
-RANKING_COLUMNS = [
-    "feature",
-    "score",
-    "d",
-    "condition",
-    "q_cells",
-    "q_paired",
-    "change",
-    "ci_low",
-    "ci_high",
-    "repeat_contrasts",
-    "repeats",
-    "paired_values",
-    "confirmed",
-    "direction",
-    "passing",
-    "tests",
-]
-
-
-def ranked(ranking: pd.DataFrame) -> pd.Series:
-    """The features a ranking ranks: those with a score (a candidate) and those reproducible
-    without the cell-level test, not run for too few values."""
-    return ranking["score"].notna() | ranking["confirmed"].astype(bool)
-
-
-def _direction(best: pd.Series) -> str:
-    """``3 of 4 lower``: the repeats on the side of d, or without one of most repeats."""
-    lower = best["d"] < 0 if pd.notna(best["d"]) else best["lower"] > best["higher"]
-    same = int(best["lower"] if lower else best["higher"])
-    return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
-
-
-def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
-    """One row per feature, best first: the score and the passing contrast it comes from; then
-    the features reproducible without the cell-level test, by the q, then the p, of the test
-    across repeats (Welch's under a declared unpaired design)."""
-    across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
-    rows = []
-    for order, feature in enumerate(features):
-        mine = tests[tests["feature"] == feature]
-        passing = mine[mine["passes"]]
-        row = {
-            "feature": feature,
-            "score": np.nan,
-            "d": np.nan,
-            "condition": None,
-            "q_cells": np.nan,
-            "q_paired": np.nan,
-            "change": np.nan,
-            "ci_low": np.nan,
-            "ci_high": np.nan,
-            "repeat_contrasts": "",
-            "repeats": 0,
-            "paired_values": "",
-            "confirmed": False,
-            "direction": "",
-            "passing": len(passing),
-            "tests": int(family_rows(mine, "p_cells").sum()),
-            "order": order,
-            "q": np.nan,
-            "p": np.nan,
-        }
-        alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
-        best = None
-        if len(passing):
-            best = passing.loc[passing["d"].abs().idxmax()]
-            row["score"] = min(abs(float(best["d"])), EFFECT_CAP)
-        elif len(alone):
-            best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
-            row.update(q=float(best[across_q]), p=float(best["p_paired"]))
-        if best is not None:
-            row.update(
-                d=float(best["d"]),
-                condition=best["condition"],
-                q_cells=float(best["q_cells"]),
-                q_paired=float(best["q_paired"]),
-                change=float(best["change"]),
-                ci_low=float(best["ci_low"]),
-                ci_high=float(best["ci_high"]),
-                repeat_contrasts=best["repeat_contrasts"],
-                repeats=int(best["repeats"]),
-                paired_values=best["paired_values"],
-                confirmed=bool(len(alone)),
-                direction=_direction(best),
-            )
-        rows.append(row)
-    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "q", "p", "order"])
-    ranking = ranking.sort_values(
-        ["score", "q", "p", "order"], ascending=[False, True, True, True], na_position="last"
-    )
-    return ranking.drop(columns=["q", "p", "order"]).reset_index(drop=True)
-
-
 def declared_scales(scales: Mapping[str, str] | None) -> str:
     """``; declared in the Setup: velocity, the difference``: the scales the Setup declares
     (plan v2, owner, 2026-10-06), which replace the rule; empty without."""
@@ -675,4 +583,4 @@ def feature_discovery(
     return FeatureDiscovery(tests, rank_features(tests, features), settings)
 
 
-__all__ = ["TOP_FEATURES", "FeatureDiscovery", "feature_discovery", "rank_features", "ranked"]
+__all__ = ["TOP_FEATURES", "FeatureDiscovery", "feature_discovery"]

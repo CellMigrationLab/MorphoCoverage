@@ -17,6 +17,7 @@ from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import listing
 from ..statistics import (
@@ -29,7 +30,7 @@ from ..statistics import (
 )
 from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides, values_per_repeat
-from .contrast_cells import TOO_FEW, trusted_test
+from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
 
 # Why a condition was not tested, beyond one value everywhere: as provided its control would

@@ -1,0 +1,111 @@
+"""The ranking of the features the conditions separate (private; ``discovery``).
+
+The candidates of the cell-level screen come first, by |d|; then the features reproducible
+where too few values left the screen not run, which have no d, by the q of the test across
+biological repeats, then its p (#788).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .._statistics_roles import Q_UNPAIRED
+from ._null_counts import family_rows
+from .ranking import EFFECT_CAP
+
+RANKING_COLUMNS = [
+    "feature",
+    "score",
+    "d",
+    "condition",
+    "q_cells",
+    "q_paired",
+    "change",
+    "ci_low",
+    "ci_high",
+    "repeat_contrasts",
+    "repeats",
+    "paired_values",
+    "confirmed",
+    "direction",
+    "passing",
+    "tests",
+]
+
+
+def ranked(ranking: pd.DataFrame) -> pd.Series:
+    """The features a ranking ranks: those with a score (a candidate) and those reproducible
+    without the cell-level test, not run for too few values."""
+    return ranking["score"].notna() | ranking["confirmed"].astype(bool)
+
+
+def _direction(best: pd.Series) -> str:
+    """``3 of 4 lower``: the repeats on the side of d, or without one of most repeats."""
+    lower = best["d"] < 0 if pd.notna(best["d"]) else best["lower"] > best["higher"]
+    same = int(best["lower"] if lower else best["higher"])
+    return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
+
+
+def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
+    """One row per feature, best first: the score and the passing contrast it comes from; then
+    the features reproducible without the cell-level test, by the q, then the p, of the test
+    across repeats (Welch's under a declared unpaired design)."""
+    across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
+    rows = []
+    for order, feature in enumerate(features):
+        mine = tests[tests["feature"] == feature]
+        passing = mine[mine["passes"]]
+        row = {
+            "feature": feature,
+            "score": np.nan,
+            "d": np.nan,
+            "condition": None,
+            "q_cells": np.nan,
+            "q_paired": np.nan,
+            "change": np.nan,
+            "ci_low": np.nan,
+            "ci_high": np.nan,
+            "repeat_contrasts": "",
+            "repeats": 0,
+            "paired_values": "",
+            "confirmed": False,
+            "direction": "",
+            "passing": len(passing),
+            "tests": int(family_rows(mine, "p_cells").sum()),
+            "order": order,
+            "q": np.nan,
+            "p": np.nan,
+        }
+        alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
+        best = None
+        if len(passing):
+            best = passing.loc[passing["d"].abs().idxmax()]
+            row["score"] = min(abs(float(best["d"])), EFFECT_CAP)
+        elif len(alone):
+            best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
+            row.update(q=float(best[across_q]), p=float(best["p_paired"]))
+        if best is not None:
+            row.update(
+                d=float(best["d"]),
+                condition=best["condition"],
+                q_cells=float(best["q_cells"]),
+                q_paired=float(best["q_paired"]),
+                change=float(best["change"]),
+                ci_low=float(best["ci_low"]),
+                ci_high=float(best["ci_high"]),
+                repeat_contrasts=best["repeat_contrasts"],
+                repeats=int(best["repeats"]),
+                paired_values=best["paired_values"],
+                confirmed=bool(len(alone)),
+                direction=_direction(best),
+            )
+        rows.append(row)
+    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "q", "p", "order"])
+    ranking = ranking.sort_values(
+        ["score", "q", "p", "order"], ascending=[False, True, True, True], na_position="last"
+    )
+    return ranking.drop(columns=["q", "p", "order"]).reset_index(drop=True)
+
+
+__all__ = ["RANKING_COLUMNS", "rank_features", "ranked"]

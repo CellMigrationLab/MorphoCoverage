@@ -226,6 +226,7 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
             "confirmed": False,
             "q_cells": 0.5,
             "q_paired": np.nan,
+            "status": "ok",
         }
     )
 

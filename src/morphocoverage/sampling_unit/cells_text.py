@@ -24,6 +24,7 @@ from .._caveats import assumption
 from .._control import versus
 from .._identity import IdentityKey, display, identity_key
 from .._style import span, table, wrap
+from .._too_few import not_run
 from .._wording import (
     column_word,
     count,
@@ -41,15 +42,7 @@ from ._reading_cells import (
     too_few_words,
     unresolved_columns,
 )
-from .contrast_cells import (
-    ALPHA,
-    BALANCED_DRAWS,
-    IMBALANCE,
-    MIN_BALANCED,
-    SPARSE,
-    TYPICAL_BETWEEN,
-    not_run,
-)
+from .contrast_cells import ALPHA, BALANCED_DRAWS, IMBALANCE, MIN_BALANCED, SPARSE, TYPICAL_BETWEEN
 from .contrast_repeats import MIN_REPEATS
 from .reading_text import chance_words, one_repeat
 

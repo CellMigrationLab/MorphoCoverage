@@ -1,0 +1,81 @@
+"""The fewest values the cell-level test runs with (private;
+``sampling_unit.contrast_cells``).
+
+The test (owner, 2026-12-22, #788) runs for a condition only when it and
+its control each hold at least ``MIN_PER_REPEAT`` values in a typical repeat (the median over
+the repeats compared) and ``MIN_VALUES`` in total (``too_few_values``): with one value per
+repeat, as a western blot gives, every normalised control value is 1, so d means nothing, and
+with three values a side p cannot reach 0.05. Below either limit there is no d, p or q, the
+test leaves its correction family, and the test on the repeat means decides alone.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+import numpy as np
+
+# The fewest values the test runs with, on the condition's side and on the control's (owner,
+# 2026-12-22, #788): in a typical repeat (the median over the repeats compared) and in total.
+MIN_PER_REPEAT = 2
+MIN_VALUES = 5
+# The status of a test not run below either limit (``too_few_values``).
+TOO_FEW = (
+    f"too few values for the exploratory test, which needs {MIN_PER_REPEAT} in a typical repeat "
+    f"(the median) and {MIN_VALUES} in total, for the condition and for its control"
+)
+
+
+def too_few_values(
+    by_t: Mapping[Any, Any],
+    by_c: Mapping[Any, Any],
+    held: tuple[list[int], list[int]] | None = None,
+) -> bool:
+    """Whether the condition or its control holds too few values for the cell-level test: fewer
+    than ``MIN_PER_REPEAT`` in a typical repeat (the median over the repeats compared), or than
+    ``MIN_VALUES`` in total. The one rule every reader of the test follows. ``held``: the values
+    in each repeat of the two sides when they are compared over the whole table, so not by
+    repeat (``_units.values_per_repeat``)."""
+    sides = held or ([len(x) for x in by_t.values()], [len(x) for x in by_c.values()])
+    return any(np.median(n) < MIN_PER_REPEAT or sum(n) < MIN_VALUES for n in sides)
+
+
+def untested(by_t: Mapping[Any, Any], every: Mapping[Any, Any]) -> dict[str, Any]:
+    """``trusted_test``'s answer when it is not run: no d and no p, the values counted."""
+    return {
+        "d": np.nan,
+        "p": np.nan,
+        "normalised": False,
+        "balanced": False,
+        "unresolved": False,
+        "too_few": True,
+        "observations": sum(len(x) for x in by_t.values()),
+        "control_observations": sum(len(x) for x in every.values()),
+        "retest": [],
+        "permutations": np.nan,
+    }
+
+
+def not_run(cells: Any) -> set[Any]:
+    """The conditions of a cell table (``cell_table``) whose test was not run, for too few
+    values; empty without a table."""
+    if cells is None or not len(cells) or "too_few_values" not in cells:
+        return set()
+    return set(cells.loc[cells["too_few_values"].astype(bool), "condition"])
+
+
+def none_run(cells: Any) -> bool:
+    """Whether a cell table has conditions and too few values left the test run for none."""
+    return cells is not None and len(cells) > 0 and len(not_run(cells)) == len(cells)
+
+
+__all__ = [
+    "MIN_PER_REPEAT",
+    "MIN_VALUES",
+    "TOO_FEW",
+    "none_run",
+    "not_run",
+    "too_few_values",
+    "untested",
+]

@@ -33,6 +33,7 @@ import pandas as pd
 
 from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
 from .._style import wrap
+from .._too_few import TOO_FEW
 from .._unpaired_declared import (
     NEEDS_PAIRED_DESIGN,
     ONE_TEST,
@@ -42,14 +43,13 @@ from .._unpaired_declared import (
     folders_split,
 )
 from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
-from ..sampling_unit.contrast_cells import TOO_FEW
+from ..sampling_unit._discovery_ranking import RANKING_COLUMNS, rank_features
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
     UnpairedContrast,
     unpaired_contrast,
 )
-from ..sampling_unit.discovery import RANKING_COLUMNS, rank_features
 from ..sampling_unit.reading_text import NO_CONTROL
 from ..sampling_unit.unpaired_text import (
     head,

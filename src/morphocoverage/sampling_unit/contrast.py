@@ -90,6 +90,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
+from .._too_few import not_run
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
@@ -112,7 +113,7 @@ from ._units import (
     resolve_unit,
 )
 from .contrast_across import ACROSS_COLUMNS, across_table
-from .contrast_cells import CELL_COLUMNS, cell_table, not_run
+from .contrast_cells import CELL_COLUMNS, cell_table
 from .contrast_repeats import REPEAT_COLUMNS, TARGET_COLUMNS, across_repeats, reagent_agreement
 from .contrast_sampling import SAMPLING_COLUMNS
 from .contrast_text import contrast_summary

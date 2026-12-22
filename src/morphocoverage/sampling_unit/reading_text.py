@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._style import low_to_high, wrap
+from .._too_few import none_run, not_run
 from .._unpaired import unpaired_design
 from .._wording import (
     change,
@@ -63,7 +64,7 @@ from ._reading_cells import (
     reading_head,
 )
 from .across_text import own_gap_lines
-from .contrast_cells import ALPHA, not_run
+from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
 CONFIRMED = "reproducible across repeats"
@@ -414,11 +415,10 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         control = f"its own control, {listing(controls, len(controls))}"
     unit = observation_words(contrast.settings)[0]
     held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
-        "exploratory: it finds candidates, not effects that repeat:"
-    )
-    if len(not_run(contrast.cells)) == len(contrast.cells) > 0:
-        screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
+    screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
+    if not none_run(contrast.cells):
+        screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is "
+        screen += "exploratory: it finds candidates, not effects that repeat:"
     head = reading_head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)

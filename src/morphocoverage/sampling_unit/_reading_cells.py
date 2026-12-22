@@ -15,11 +15,12 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._style import low_to_high
+from .._too_few import MIN_PER_REPEAT, MIN_VALUES, none_run
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import p_value, percent, unpaired_code
 from ..schema import observation_words
 from ._experiments import family_words
-from .contrast_cells import ALPHA, MIN_PER_REPEAT, MIN_VALUES, not_run
+from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
 _VALUES = {
@@ -193,13 +194,20 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     return text
 
 
+def _one_repeat_screen(contrast: Any, screen: str, unit: str) -> str:
+    """What the heading says of the screen with one repeat: what its p and q are, or
+    ``screen`` as it is where it was run for no condition."""
+    if none_run(contrast.cells):
+        return screen
+    return f"{unit}-level screen's p and q are {ONE_REPEAT_SCREEN}:"
+
+
 def reading_head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
     """The heading of the readings: what is read against ``control`` and which test decides,
     over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
     ``screen`` is the sentence on the exploratory screen that ends it. Where the screen was
     run for no condition (too few values) no Cohen's d is named."""
-    without = len(not_run(contrast.cells)) == len(contrast.cells) > 0
-    size = "the change" if without else "Cohen's d"
+    size = "the change" if none_run(contrast.cells) else "Cohen's d"
     if contrast.settings.get("repeat_col") is None:
         code = unpaired_code(contrast.settings)
         why = "the table holds no biological repeats to pair" if code is None else not_paired(code)
@@ -226,11 +234,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             "Whether a difference is reproducible across independent experiments needs "
             f"biological repeats, at least {MIN_REPEATS} (the paired t-test on the repeat "
             f"means); with one it is not assessed. "
-            + (
-                f"The {screen}"
-                if without
-                else f"The {unit}-level screen's p and q are {ONE_REPEAT_SCREEN}:"
-            )
+            f"The {_one_repeat_screen(contrast, screen, unit)}"
         )
     elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).

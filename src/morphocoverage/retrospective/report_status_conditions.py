@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, span
+from .._too_few import TOO_FEW
 from .._unpaired import NOTHING_COMPARED, UNPAIRED, UNPAIRED_WHY
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
@@ -22,7 +23,6 @@ from .._wording import (
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
-from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.contrast_text import (
     P_ALPHA,

@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
+from .._too_few import not_run
 from .._unpaired_declared import SPLIT_FOLDERS_SHORT, declared_unpaired
 from .._wording import (
     SPLIT_FOLDERS_KEY,
@@ -36,7 +37,7 @@ from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
 from ._experiments import family_noun
-from .contrast_cells import ALPHA, not_run
+from .contrast_cells import ALPHA
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
 
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"

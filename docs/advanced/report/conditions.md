@@ -246,7 +246,7 @@ figure's pairs table). The same rule leaves out the d of a pair in panel B and t
   and without the declaration the values are described.
 
 The limits are `MIN_PER_REPEAT` and `MIN_VALUES`, and the rule is `too_few_values`, in
-`sampling_unit/contrast_cells.py`; every reader follows it. The benchmark may refine them.
+`_too_few.py`; every reader follows it. The benchmark may refine them.
 
 **Balance check.** Before the cell-level test the report checks whether the
 repeats weigh the same. The data count as unbalanced when one repeat holds more

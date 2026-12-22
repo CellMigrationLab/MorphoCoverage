@@ -19,11 +19,11 @@ from .._statistics_roles import (
     evidence_level,
     evidence_note,
 )
+from .._too_few import TOO_FEW
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._null_counts import UNRESOLVED, for_correction
 from ._refine import Retest, refined
-from .contrast_cells import TOO_FEW
 from .contrast_repeats import MIN_REPEATS
 
 

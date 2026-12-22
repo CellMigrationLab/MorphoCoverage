@@ -28,6 +28,7 @@ import numpy as np
 
 from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, p_value, rate, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
@@ -41,7 +42,6 @@ from ..retrospective.report_resolved import (
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
-from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
@@ -494,11 +494,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    few = (
-        f", alone where the {one}-level screen was not run (–: too few values)"
-        if (tests["status"] == TOO_FEW).any()
-        else ""
-    )
+    few = f", alone where the {one}-level screen was not run (–: too few values)"
+    few = few if (tests["status"] == TOO_FEW).any() else ""
     return f'{_heatmap_key(one, unpaired, few)}<div class="heatmap-scroll">{"".join(parts)}</div>'
 
 

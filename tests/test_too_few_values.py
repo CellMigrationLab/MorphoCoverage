@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 
 from morphocoverage._statistics_roles import NOT_A_CANDIDATE, REPRODUCIBLE, SCREEN_NOT_RUN
+from morphocoverage._too_few import TOO_FEW
 from morphocoverage.plots_pairwise import DIFFERENT_REPEATS, pair_note, pairwise_contrasts
-from morphocoverage.sampling_unit.contrast_cells import TOO_FEW
 from morphocoverage.workflows import Setup, html_report, report
 
 FEATURES = ("band", "loading", "ratio")

@@ -34,6 +34,7 @@ from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
 from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
+from .._too_few import none_run
 from .._unpaired_declared import ONE_TEST
 from .._wording import (
     between_words,
@@ -55,7 +56,6 @@ from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
-from .contrast_cells import not_run
 from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 from .reading_text import NO_CONTROL, readings_parts
 from .reagents_text import reagents_parts
@@ -385,21 +385,17 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
     if across and within_untested:
-        # Nothing was tested within a repeat: the per-repeat d are in question 2 and the
-        # across-repeat table, so the table would repeat them.
+        # Nothing tested within a repeat: question 2 and the table above hold the per-repeat d.
         unit, units = observation_words(contrast.settings)
-        screened = (
-            f" The {units} of one well are not independent replicates (the {unit}-level screen "
-            "above treats them as such, and is exploratory). The per-repeat d are in question 2, "
-            "and every number in the full report (report_full.txt)."
+        text = f"No test within a single repeat: {_no_within_test(contrast)}. "
+        text += (
+            "Every number is in the full report (report_full.txt)."
+            if none_run(contrast.cells)  # no screen above, no d
+            else f"The {units} of one well are not independent replicates (the {unit}-level "
+            "screen above treats them as such, and is exploratory). The per-repeat d are in "
+            "question 2, and every number in the full report (report_full.txt)."
         )
-        if len(not_run(contrast.cells)) == len(contrast.cells) > 0:  # no screen above, no d
-            screened = " Every number is in the full report (report_full.txt)."
-        lines[-1] = wrap(
-            f"No test within a single repeat: {_no_within_test(contrast)}.{screened}",
-            indent,
-            hang=indent + 2,
-        )
+        lines[-1] = wrap(text, indent, hang=indent + 2)
     elif across and len(rows) > SHORT_CONTRASTS:
         lines[-1] = wrap(
             f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "

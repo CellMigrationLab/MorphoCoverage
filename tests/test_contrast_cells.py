@@ -9,14 +9,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage._too_few import MIN_PER_REPEAT, MIN_VALUES, too_few_values
 from morphocoverage.retrospective.report_status import conditions_status
 from morphocoverage.sampling_unit import contrast_cells
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.contrast_cells import (
     ALPHA,
     MIN_BALANCED,
-    MIN_PER_REPEAT,
-    MIN_VALUES,
     balanced_draws,
     cell_randomization,
     cell_table,
@@ -27,7 +26,6 @@ from morphocoverage.sampling_unit.contrast_cells import (
     refined,
     repeats_to_balance,
     sparse,
-    too_few_values,
     trusted_test,
 )
 from morphocoverage.sampling_unit.contrast_repeats import across_repeats
