@@ -15,9 +15,12 @@ from morphocoverage import (
     SamplingObjective,
     SamplingStrategy,
     evaluate_acquisition_prefixes,
+    validate_input_tables,
 )
 from morphocoverage import sequential as sequential_module
+from morphocoverage.evaluator import _isolated_input, iter_analysis_groups
 from morphocoverage.retrospective import replay_acquisitions
+from morphocoverage.schema import _fov_positions, fov_positions
 from morphocoverage.strategies import EstimatorState
 
 
@@ -385,3 +388,21 @@ def test_b7_min_fovs_must_be_an_integer(incremental):
             evaluate_acquisition_prefixes(built.objects, built.fovs, min_fovs=bad, **kwargs)
     steps = evaluate_acquisition_prefixes(built.objects, built.fovs, min_fovs=np.int64(2), **kwargs)
     assert min(r.step for r in steps) == 2
+
+
+@pytest.mark.parametrize("scenario", ["zero_object_fovs", "condition_repeat_groups"])
+def test_a_prefix_knows_the_positions_a_lookup_gives(scenario):
+    # The replay's order gives each observation's FOV; the strategies' copies carry it.
+    built = SCENARIOS[scenario]()
+    data = validate_input_tables(objects=built.objects, fovs=built.fovs, feature_cols=FEATURE_COLS)
+    for group, own in iter_analysis_groups(data):
+        ordered = sequential_module._in_acquisition_order(group, own, ORDER_COL)
+        acquisition = sequential_module._Acquisition(own, ordered)
+        for step in range(1, acquisition.n_fovs + 1):
+            prefix = acquisition.prefix(step)
+            looked_up = _fov_positions(prefix, prefix.fovs)
+            for known in (prefix, _isolated_input(prefix)):
+                found = fov_positions(known, known.fovs)
+                np.testing.assert_array_equal(found, looked_up, strict=True)
+                found[:] = -1  # each reader's own copy
+                np.testing.assert_array_equal(fov_positions(known, known.fovs), looked_up)

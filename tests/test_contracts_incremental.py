@@ -1,6 +1,8 @@
 """Incremental-update and timing contracts: incremental replay equals recomputation."""
 
+import numpy as np
 import pytest
+from _helpers_strategies import _validated_values
 from contract_registry import (
     POPULATION,
     SCENARIO_IDS,
@@ -17,6 +19,9 @@ from morphocoverage import (
     ScalarPrecisionStrategy,
     validate_input_tables,
 )
+from morphocoverage.evaluator import restrict_input
+from morphocoverage.sequential import _Acquisition
+from morphocoverage.strategies import ScalarPrecisionEstimator
 
 # --- 6. Incremental updates -----------------------------------------------------
 
@@ -106,3 +111,21 @@ def test_timing_accounts_for_the_whole_decision(incremental):
             assert timing.recompute_seconds == 0.0 and timing.update_seconds > 0
         else:
             assert timing.update_seconds == 0.0
+
+
+def test_a_live_session_names_the_field_of_a_missing_value_as_a_replay_does():
+    # The live path writes a field's label out only when one of its values is missing.
+    values = [np.random.default_rng(j).normal(5, 1, (4, 2)) for j in range(6)]
+    values[2][1, 0] = values[4][3, 0] = np.nan
+    data = _validated_values(values)
+    acquisition = _Acquisition(data, data.fovs)
+    objective = POPULATION
+    rule = ScalarPrecisionEstimator("a", resampling_unit="fov", sd_estimate="point")
+    nothing = restrict_input(data, data.objects.iloc[:0], data.fovs.iloc[:0])
+    state = rule.start(nothing, objective=objective)
+    for step in range(1, 7):
+        live = state.update(acquisition.new_fov(step)).quantities
+        full = rule.estimate(acquisition.prefix(step), objective=objective).quantities
+        reasons = {name: quantity.reason for name, quantity in live.items()}
+        assert reasons == {name: quantity.reason for name, quantity in full.items()}
+    assert all("object 2 of FOV 'image_file=f2.tif'" in reason for reason in reasons.values())

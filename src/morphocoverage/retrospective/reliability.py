@@ -243,9 +243,11 @@ def _split_draws(
     subsets = FovSubsets(stream)
     for k in (k for k in counts if k <= n_stream):
         for draw in range(draws):
-            subset = subsets.take(np.sort(rng.choice(n_stream, size=k, replace=False)))
-            for criterion in criteria:
-                status, value = criterion.assess(reservoir, subset)
+            chosen = np.sort(rng.choice(n_stream, size=k, replace=False))
+            if draw == 0 or k < n_stream:  # a draw of every field is the same draw again
+                subset = subsets.take(chosen)
+                assessed = [criterion.assess(reservoir, subset) for criterion in criteria]
+            for criterion, (status, value) in zip(criteria, assessed, strict=True):
                 rows.append(
                     {
                         **group,

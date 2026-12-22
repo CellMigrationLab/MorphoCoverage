@@ -470,3 +470,28 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
         csv.append((folder / "separation.csv").read_text())
     assert sets == [{"raw", "normalised"}] * 2  # as without the feature
     assert csv[0] == csv[1]
+
+
+def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
+    """The page wrote the groups found over the feature, then refused it as not numeric."""
+    objects, fovs, _ = _grouped_cells()
+    drawn = {}
+    for name in ("speed", "population"):
+        given = objects.rename(columns={"speed": name})
+        setup = Setup(
+            readout="area",
+            features=("area", name, "aspect"),
+            control={"condition": "ctrl"},
+            observation_unit="cell",
+        )
+        folder = tmp_path / name
+        folder.mkdir()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = report(given, fovs, setup)
+            markup, _ = embeddings(result, given, fovs, folder)
+        assert result.results["populations"].populations.names
+        drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
+    assert drawn["population"]["pop"] == drawn["speed"]["pop"]
+    assert set(drawn["speed"]["pop"]) > {0}
+    assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]
