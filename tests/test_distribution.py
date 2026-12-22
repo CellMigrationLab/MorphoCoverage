@@ -108,6 +108,28 @@ def test_a_control_whose_values_do_not_vary_is_not_compared():
     assert result.n_tests == 0
 
 
+def _two_groups(rng, n):
+    return np.exp(rng.normal(0, 0.3, n) + rng.choice([-0.6, 0.6], n))
+
+
+def test_a_split_into_two_groups_is_read_on_the_features_scale():
+    """Two groups on the log scale hid behind the raw values' skew, though every other
+    statistic of the comparison read the logs: logged beforehand or not, one answer."""
+    objects, fovs = _normal_logs(_two_groups)
+    arguments = {"features": ["area"], "control": {"condition": "ctrl"}}
+    automatic = distribution_contrast(objects, fovs, **arguments)
+    assert automatic.settings["log_scale"] == {"area": True}
+    logged = objects.assign(area=np.log(objects["area"]))
+    by_hand = distribution_contrast(logged, fovs, scales={"area": "difference"}, **arguments)
+    pd.testing.assert_frame_equal(automatic.shapes, by_hand.shapes)
+    assert len(automatic.splits()) == 1
+    # Declared a difference, the raw values are read, as before.
+    raw = distribution_contrast(objects, fovs, scales={"area": "difference"}, **arguments)
+    first = objects[(objects["condition"] == "a") & (objects["biological_repeat"] == "r1")]
+    coefficient = bimodality_coefficient(first["area"])
+    assert raw.shapes["bimodality"].iloc[0] == pytest.approx(coefficient)
+
+
 def _fields_design(seed: int = 0):
     """3 repeats; the control one field of 60 cells, the condition three fields of 20 cells
     shifted -3, 0 and +3 cell SDs: no effect beyond the field design."""
@@ -209,8 +231,14 @@ def test_a_condition_that_splits_its_cells_is_said_to():
     split = objects["condition"] == "drug"
     halves = np.where(np.arange(split.sum()) % 2 == 0, -3.0, 3.0)
     objects.loc[split, "x"] = objects.loc[split, "x"] + halves
+    # The halves are moved by a difference, not by a factor.
     result = distribution_contrast(
-        objects, fovs, features=["x"], control={"condition": "ctrl"}, observation_unit="cell"
+        objects,
+        fovs,
+        features=["x"],
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        scales={"x": "difference"},
     )
     [row] = result.splits().to_dict("records")
     assert row["condition"] == "drug" and row["split_repeats"] == 3

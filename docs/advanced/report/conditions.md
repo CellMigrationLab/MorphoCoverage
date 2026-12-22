@@ -635,7 +635,8 @@ bimodality coefficient above 5/9 for the condition without a heavy tail, excess
 kurtosis at most 2, since a skewed single-peaked feature reaches 5/9 too, and
 below 5/9 for the control, in at least half of its repeats that can be assessed),
 the summary says so and points to its figure: described, not tested, on every observation
-pooled. A repeat
+pooled, on the feature's scale (the log of its values when its tests read log ratios), as
+the spread and the quantiles. A repeat
 whose coefficient is undefined, with fewer than 4 cells on a side or no spread,
 leaves the denominator and is named ("1 repeat not assessed: 3 cells"), and a
 condition with no repeat assessed is said not assessed (owner, 2026-10-05).

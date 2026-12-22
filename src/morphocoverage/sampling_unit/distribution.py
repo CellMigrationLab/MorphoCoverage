@@ -25,8 +25,8 @@ draw when nothing is left out). Pooled cells read the field design as an effect:
 imaged in one field of 60 cells against three fields of 20 has a smaller spread, field to
 field variation left out, and its quantiles shift with the number of cells.
 
-- **a split into two groups**: Sarle's bimodality coefficient of each side, per repeat
-  (``statistics.bimodality_coefficient``); a condition's cells may split in two
+- **a split into two groups**: Sarle's bimodality coefficient of each side, per repeat, on
+  the feature's scale too (``statistics.bimodality_coefficient``); a condition's cells may split in two
   (``splits``) when its coefficient is above 5/9 without a heavy tail (excess kurtosis at
   most ``HEAVY_TAIL``: a skewed single-peaked feature reaches 5/9 too) and its control's
   is below 5/9, in at least half of its repeats that can be assessed. Described, not
@@ -359,6 +359,31 @@ def _rows(
     return rows
 
 
+def _shapes(
+    feature: str, condition: Any, side: dict[str, Any], log: bool
+) -> list[dict[str, Any]]:
+    """Per repeat, the shape (``SHAPE_COLUMNS``) of each side's observations of ``feature``,
+    pooled, on the log of the values with ``log``."""
+    rows = []
+    for repeat, fields in side["by_t"].items():
+        cells, controls = np.concatenate(fields), np.concatenate(side["by_c"][repeat])
+        if log:
+            cells, controls = np.log(cells), np.log(controls)
+        rows.append(
+            {
+                "feature": feature,
+                "condition": condition,
+                REPEAT_COLUMN: repeat,
+                "bimodality": bimodality_coefficient(cells),
+                "kurtosis": excess_kurtosis(cells),
+                "control_bimodality": bimodality_coefficient(controls),
+                "observations": len(cells),
+                "control_observations": len(controls),
+            }
+        )
+    return rows
+
+
 def distribution_contrast(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -407,20 +432,7 @@ def distribution_contrast(
             held.setdefault(condition, set()).update(side["by_t"])
             rows.extend(_rows(feature, condition, side, random_state, logs[feature]))
             # The split into two groups reads every observation, pooled.
-            for repeat, fields in side["by_t"].items():
-                cells, controls = np.concatenate(fields), np.concatenate(side["by_c"][repeat])
-                shapes.append(
-                    {
-                        "feature": feature,
-                        "condition": condition,
-                        REPEAT_COLUMN: repeat,
-                        "bimodality": bimodality_coefficient(cells),
-                        "kurtosis": excess_kurtosis(cells),
-                        "control_bimodality": bimodality_coefficient(controls),
-                        "observations": len(cells),
-                        "control_observations": len(controls),
-                    }
-                )
+            shapes.extend(_shapes(feature, condition, side, logs[feature]))
     tests = pd.DataFrame(rows).reindex(columns=list(_DISTRIBUTION_TEST_COLUMNS))
     if len(tests):
         tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
