@@ -96,5 +96,19 @@
   "value": 1,
   "reason": "the vendored settings module (Spec #146, never edited): its deliberate platform and parse fallbacks, not code of this brick",
   "date": "2026-12-21"
+ },
+ {
+  "kind": "arguments",
+  "key": "benchmark:run_benchmark",
+  "value": 13,
+  "reason": "keyword-only switch, for callers that read the stops and not the latencies",
+  "date": "2026-12-22"
+ },
+ {
+  "kind": "arguments",
+  "key": "sequential:_evaluate_prefixes",
+  "value": 14,
+  "reason": "carries run_benchmark's stops-only switch to the replay",
+  "date": "2026-12-22"
  }
 ]
