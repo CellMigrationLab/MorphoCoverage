@@ -1,388 +1,125 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-22
 
-### Breaking
+A test for conditions imaged in different biological repeats, scores for parameter searches, and
+one entry shared with the other MorphoBricks packages. Settings files must be updated. When the
+biological repeats pair a condition with its control, every test, p-value and effect size that
+compares conditions is that of 0.3.0.
 
-- **MorphoCoverage now depends on morphobricks-preprocessing (v0.11.3) and uses its entry code**
-  (owner decision D5 of 21 December 2026, which reverses "MorphoCoverage pins no MorphoBricks
-  library" of 19 November 2026). `pip install morphocoverage` now also installs
-  `morphobricks-preprocessing` from its `v0.11.3` tag, which brings `morphobricks-normalization`,
-  `pyarrow`, `tifffile` and `imagecodecs`, and needs NumPy 2 (the floor moves from 1.24 to 2.0).
-  The run record (`morphobricks_entry.json`), its identity, reuse or refusal of an existing
-  output, the output's place and its exclusive publication are preprocessing's code, no longer a
-  copy; `import morphocoverage` still loads no MorphoBricks library (the entry loads it on first
-  use, about a second). What you may notice:
-  - **An earlier output is not reused**: the record's `brick` part now holds the thread setting
-    (`brick.threads`, recorded, not identity; it was `execution.threads`), `weights` and
-    `provider_manifest_sha256`, and the libraries no longer list `pip`, `setuptools` or `wheel`,
-    so the identity differs: give a new output folder (the code identity of a new version
-    differed anyway).
-  - **An output written under an uncertain code identity** (an editable install, a library
-    without `RECORD`) now warns `EntryIdentityWarning` when it is written, saying it will never be
-    reused, and the `ENTRY_IDENTITY_UNCERTAIN` refusal names the library to reinstall when a
-    library, not MorphoCoverage, is what is uncertain.
-  - **`ENTRY_OUTPUT_PLACE` for an output inside the feature output** now reads "is inside the run
-    folder" (preprocessing's text; the feature output is MorphoCoverage's run folder), was "the
-    feature output". The code and the refusal are unchanged.
-  - **Parquet is always readable**: `pyarrow` comes with preprocessing, so the refusal "Parquet,
-    which needs pyarrow, not installed" is gone (it can no longer happen); a `pyarrow` that is
-    installed but cannot be imported is still `coverage_table_unreadable`.
-  - Running the entry from a source tree that is not installed (no `pip install -e .`) now raises
-    `PackageNotFoundError` instead of writing an output with an uncertain identity.
-  The two setting refusals MorphoCoverage raises itself (`ENTRY_SETTING_MISSING`,
-  `ENTRY_SETTING_INVALID`) keep a small local copy of preprocessing's constructors until those are
-  public (roadmap GR1); their texts are unchanged and tested against preprocessing's. Results do
-  not change. `src/morphocoverage/workflows/_entry_record.py`, `_entry_errors.py`, `_snapshot.py`
-  (`_entry_identity.py`, `_entry_publish.py` removed); tests `tests/test_entry_conformance.py`,
-  `tests/test_entry.py`.
+### What to do when updating
 
-- **The entry's settings moved to `[entry]`: `[common]` keeps no key and `[table]` is gone**
-  (MorphoBricks-Spec ADR 0013 and its amendment of 16 December 2026). Every key of the run is in
-  `[entry]`, under the same name: `object_set`, the guided session's answers (`aim`, `features`,
-  `readout`, `observation_unit`, the controls, `design`, ...) and `n_jobs` (were in `[common]`),
-  and a feature table's `format`, `fovs`, `columns`, `group_cols` and `select` (were in
-  `[table]`). `[common]` is for the keys several bricks share (`channel_ids`, `device`,
-  `keep_border_objects`), none of which MorphoCoverage takes. `[objective]`, `[rare]` and
-  `[calibration]` stay. **How to update a file:** move every line of `[common]` and `[table]`
-  under `[entry]` unchanged (`[table.columns]` becomes `[entry.columns]`), or write a new file
-  with `morphocoverage settings -o FILE --feature-output OUTPUT`. An old file, mapping or `--set
-  common.aim=...` is refused (`ENTRY_SETTING_INVALID`), one line per key with its new place and
-  the line to write; `load_settings`, `update_settings` and `save_settings` raise `SettingsError`
-  with the same lines, and `save_settings` writes nothing. An earlier output given as the
-  settings still works, its recorded keys read under the new names (its `settings_used.toml`
-  given as a file says to give the folder). The recorded settings change names, so an output of
-  0.3 is not reused: give a new output folder. Results do not change.
-  `src/morphocoverage/moved_settings.py`; tests `tests/test_moved_settings.py`.
+- **Install into a new environment, or let pip update NumPy**: NumPy 2.0 or later is now needed
+  (1.24 before).
+- **Move your settings under `[entry]`**: put every line of `[common]` and `[table]` there,
+  unchanged (`[table.columns]` becomes `[entry.columns]`; `--set common.aim=...` becomes
+  `--set entry.aim=...`). An old file is refused, with the line to write for each key.
+- **Give a new output folder**: an output written by 0.3.0 is never reused or overwritten.
+- **Different patients per condition?** Declare `design = "unpaired"` under `[entry]`, or
+  `Setup(design="unpaired")`, to have the biological repeats compared.
+- **Wells of 4 to 8 fields?** Read the acquisition-order caution of an earlier report again.
+
+### Results that change for the same tables
+
+- **The acquisition-order caution, for wells of 4 to 8 fields.** Its p-value is now exact; the
+  approximation used before was far too small for few fields, and flagged 8.3% of random wells of 4
+  or 5 fields at 5%. At least 5 fields are needed to raise the caution (4 before), and with fewer the
+  report says "not enough fields to assess". Most cautions on such wells therefore disappear.
+  Question 2's ⚠️ follows the caution. No stopping rule changes its decision.
+- **The same caution at any number of fields, when only one of its two tests can run** (fewer than 5
+  fields with a stage position, or an order that is constant or missing): the test that runs keeps
+  the whole 5%, so a caution can newly appear.
+- **Tables where no biological repeat holds both a condition and its control.** The report now runs
+  the exploratory screen, which describes these data and confirms nothing; before, it compared
+  nothing. Question 2 then compares over the whole table, question 6 weighs the fields on the overall
+  mean, and the figures no longer give a Cohen's d between conditions of different repeats.
+- **The fields question 6 lists for influence, when a condition is paired with its control in one
+  biological repeat.** That condition's fields are no longer judged, since there is no result across
+  repeats to sway; the report names the condition. Question 6 then reads ⚠️ instead of ✅, also when
+  the whole experiment has one paired repeat, as in a pilot.
+- **"Influence checked" in question 6** is said only when at least one group could be tested; with
+  fewer than 4 fields in every group it now reads "not checked".
+- **Question 6 turns from ✅ to ⚠️ when a group has no control, or no condition, beside it in its
+  biological repeat**: influence could not be judged there, and the report names the group.
+- **The number of fields another order would have saved** is counted from the order you recorded.
+  Before, it was the gap between the slowest and the fastest of all orders, so it could be too large.
+- **The count of fields without observations is blank, not 0, when no FOV table is given** to
+  `dataset_overview`: it cannot be known from the observations alone.
+- **`dataset_overview` lists only the groups you acquired**, also when the condition or repeat columns
+  are categorical. With pandas 2, combinations of labels that were never acquired appeared as rows of
+  0 fields.
+- **`n_jobs=-1` uses the CPUs the process may run on**, not all those of the machine. Results do not
+  depend on it.
+
+### Refusals that change
+
+- **Refused now**: settings in `[common]` or `[table]`; a group column that has the name of a result
+  column (`objects`, `empty_fields`, `fovs_from_observations`, `acquisition_scope`, ...), whose labels
+  were overwritten; a column named `repeat_folder` in tables that pair nothing; an input file
+  replaced by a named pipe after its check (the entry waited forever).
+- **Accepted now**: a report on tables with repeated row labels, or whose biological repeats are
+  dates (its page stopped when it listed a field); `sufficiency_report` without a FOV table; a
+  direct analysis of an observation table without the condition column, when one repeat name belongs
+  to several repeat groups; Parquet everywhere, since `pyarrow` is always installed.
+- **Other words, same refusal**: an output folder inside the feature output "is inside the run
+  folder"; the advice for observations of a field missing from the FOV table names both remedies.
+- **Running the entry from a source tree that is not installed** raises `PackageNotFoundError`.
 
 ### Added
 
-- **Parameter-search scores: one number per trial of a parameter search.**
-  `morphocoverage.sampling_unit.score_parameter_trial(objects, fovs, features=..., method=...,
-  control=..., pairs=..., weights=..., options=TrialScoreOptions(...))` scores how well one
-  trial (a segmentation or feature-extraction setting run on the same fields) separates the
-  conditions within the biological repeats, so an optimiser can compare trials. Three scores,
-  ported from fiberfeatures' optimizer study (draft PR #363): `neighbour` (A, the default for
-  now: the field-weighted nearest-neighbour lift over chance), `energy` (B: the energy distance
-  between field means) and `whole_table` (C: the whole-table test's mean projection); which
-  one to use is still to be benchmarked. Without a control, or when the design is unpaired, every
-  pair of conditions sharing a biological repeat is scored and the others are listed as
-  `not_paired`. One shared repeat is scored with its limitation stated; none, a missing feature,
-  a field without a complete observation or no varying feature give a stated status
-  (`not_assessed`, `not_comparable`), never a 0. A batch column is reported (`batch_flag`), not
-  penalised. Not in the top-level `__all__`.
-  `src/morphocoverage/sampling_unit/trial_score.py`, `_trial_methods.py`;
-  `docs/advanced/optimise/parameter_search_scores.md`; tests `tests/test_trial_score.py`.
-
-- **The unpaired design: a test for conditions imaged in different biological repeats
-  (MorphoBricks-Spec ADR 0017).** In a tissue microarray each condition comes from different
-  patients, so no biological repeat holds both a condition and its control and the paired t-test
-  has nothing to pair. Declare `design = "unpaired"` under `[entry]`, or
-  `Setup(design="unpaired")`, and question 9 opens with Welch's t-test on the biological-repeat
-  means: the number of biological repeats on each side, the fold change (or difference) with its
-  95% interval, t, degrees of freedom, p and q. It needs 3 biological repeats on each side and the
-  `repeat_group` column; a comparison it cannot test is listed with its reason, never left out.
-  More cells or fields of one patient never count as more repeats, and one patient in several
-  folders is refused until the folders are merged. A patient imaged without cells is named beside
-  n. A difference it finds *differs between these biological repeats*; the report does not call
-  it reproducible (`evidence_level` keeps the value `reproducible` in `feature_discovery.csv`).
-  It is the one test across biological repeats: the randomization over whole repeats and the
-  ranking made from it are left out under this design. What reads the control of the
-  same repeat is "not assessed under the unpaired design". From Python alone:
-  `morphocoverage.sampling_unit.unpaired_contrast`. False-positive rate and power by simulation:
-  `data/simulations/unpaired_welch.py`, read in `docs/advanced/report/conditions.md`.
-  **The default is `"paired"` and paired results do not change.** The design is never read from
-  the tables: the data check names the setting when the tables pair nothing. The settings
-  record, the settings template and `guided_answers.json` now list the design.
-  Not in this first version, to be added later: panel A does not draw the test's interval, and
-  the planning text does not give its power.
+- **The unpaired design**: for conditions that come from different patients or animals, question 9
+  opens with Welch's t-test on the biological-repeat means, with the fold change and its 95%
+  interval. It needs 3 biological repeats a side and the `repeat_group` column. More cells or fields
+  of one patient never count as more repeats. The default stays `"paired"`. From Python:
+  `morphocoverage.sampling_unit.unpaired_contrast`. The figure does not draw the interval yet, and
+  the plan does not give the test's power.
+- **`score_parameter_trial`**: one number for how well a segmentation or feature-extraction setting
+  separates the conditions within the biological repeats, to compare the trials of a parameter
+  search (`neighbour`, `energy` or `whole_table`). It names the repeats it left out; a trial that
+  lost a field, or has nothing to compare, gets a status and no score.
+- **`max_over_trials_reference`**: the best trial of a search against the best score of the same
+  search with the conditions shuffled within each repeat, so that the best of many trials is not
+  read as an effect. Both are in `morphocoverage.sampling_unit`; see
+  [parameter-search scores](docs/advanced/optimise/parameter_search_scores.md).
+- **`test_across_repeats`**, a last column of `tests_cell_level.csv` and `heatmap_d.csv` when no
+  paired test was run, says which test was, so `False` is not read as a negative test.
+- **`fovs_from_observations` and `acquisition_scope`**, the last columns of the tables that count
+  fields without observations, say what a blank count means.
 
 ### Changed
 
-- **The report says when the cell-level screen and the test across repeats disagree in direction
-  (#738).** A feature can pass both with opposite signs, for example when one repeat holds most
-  of the cells. `feature_discovery.csv` then has `screen and repeat means in opposite directions` in
-  `evidence_note` (it was empty), and the report gives a caution naming the features. Both
-  designs. `evidence_level`, every p and q and every mark are unchanged.
-  `src/morphocoverage/_statistics_roles.py`; tests `tests/test_statistics_roles.py`,
-  `tests/test_unpaired_limits.py`.
-
-- **`tests_cell_level.csv` and `heatmap_d.csv` say when no paired test was run (#727).** When the
-  repeats were not paired (unpaired tables, or a declared unpaired design), both files gain a last
-  column, `test_across_repeats`: `paired t-test not run: <code>`, `Welch's t-test`, or `Welch's
-  t-test not run: <code>`. A `False` in `significant_across_repeats` is then not read as a
-  negative test. The files of a paired report are unchanged.
-  `src/morphocoverage/_statistics_roles.py` (`across_column`); tests
-  `tests/test_unpaired_limits.py`, `tests/test_unpaired_screen.py`.
-
-- **One individual in several folders: the folders are no longer presented as independent
-  (#737).** When a repeat group holds several folders of one condition (`repeat_group_merged`),
-  the test across repeats was already refused, but other parts still counted and resampled the
-  folders without saying so. "Did I image enough?", "Do the conditions differ?" and the figure
-  legends now say that the folders are not independent. No number changes.
-  `src/morphocoverage/workflows/_unpaired_answer.py`; tests `tests/test_unpaired_limits.py`.
-- **The page of a report written again into the same folder lists this report's files only
-  (#726).** `html_report` read the files to carry from `figures/` by their time, with a second of
-  allowance, so a file an earlier report had just written there (an old `<feature>_pairs.csv`) could
-  appear on the new page. The figures are now written in a staging folder and moved into
-  `figures/` once the page is made. A file an earlier report left there is not deleted, since it may
-  be yours, and `zip_results` without `since` still includes it: give a new folder to have only
-  this report's files. A page that fails leaves the earlier figures as they were.
-  `src/morphocoverage/workflows/html_report.py`; tests `tests/test_html_report.py`.
-
-- **Question 6 no longer calls influence checked when no group could be weighed (#725).**
-  "Checked" now means at least one group was weighed: at least one field was left out and the
-  result recomputed. When every group has fewer than 4 fields, or a mean of 0, nothing was
-  weighed: "influence" is left out of the inspection's `checked` setting, and the report says
-  so. With 3 fields in every group the short and full texts read "No field stands out under the
-  declared thresholds (count checked). Influence on the result was not checked: no group could
-  be tested by leaving one field out (fewer than 4 fields in 6 groups)." (they read "(influence,
-  count checked)"), and the answer at a glance reads "no field stands out; influence not checked:
-  no group could be tested by leaving one field out (fewer than 4 fields in 6 groups)" (it read
-  "no field stands out; influence not judged in 6 groups (fewer than 4 fields)"). The fields
-  listed, every statistic, p-value and table are unchanged. With one group weighed, influence
-  stays checked and the other groups are named as before. When groups are also set aside for
-  another reason (no control in their repeat, one paired repeat, negative values), the reasons are
-  all said in one list, in the answer at a glance and in the short and full text. Owner decision 13 of 15 December 2026.
-  Reproducibility needs biological repeats; the field, never the cell, is the unit left out.
-
-- **A missing condition or repeat column is worded so no row reads as a replicate.** The
-  sentence in the report's settings, the page's data card and the data check now says "No
-  biological repeat column: all rows are read as one biological repeat, named 'single';
-  reproducibility across biological repeats cannot be assessed." and "No condition column: all
-  rows are read as one condition, named 'single'." (it said "every row is one ..."). The text
-  summary of an embedding-only report (`result.summary()`, the entry's `report_short.txt` and
-  `report_full.txt`) now carries this sentence too; it had no settings line. Labelled tables
-  are unchanged.
-
-- **A direct `sufficiency()` call without a FOV table gives `<NA>`, not 0, for the empty-field
-  count.** In `next_fov`, `fovs_without_observations` is unknown (`<NA>`) when no FOV table is
-  given (as in `dataset_overview`), since the fields acquired without observations cannot be
-  known from the observations alone. The notebook's `acquisition_overview` now carries
-  `fovs_from_observations` and `acquisition_scope` beside its counts. A hand-built `next_fov`
-  row that has no `acquisition_scope`, or is on acquired fields with an unknown empty count,
-  is refused with `fields_judged_scope_missing` or `fields_judged_empty_count_unknown`
-  (`FieldsJudgedRefused`), no longer a bare `KeyError` or `TypeError`.
-- **An unpaired design gets the exploratory screen.** When the repeats pair by a valid
-  `repeat_group` but no biological repeat holds both a condition and its control (for example
-  different patients per condition), the report now runs the exploratory screen, as it does
-  when the repeats cannot be paired at all (decision 68): each condition against the control
-  over the whole table, labelled exploratory (it treats every observation as a replicate,
-  which it is not, so it describes these data and confirms nothing), with the code
-  `W_REFERENCE_UNPAIRED` where decision 68 gives its pairing code (owner decision of
-  12 December 2026, answer 5 on #708). Before, question 9 read "nothing compared" and
-  screened nothing, so correct metadata gave less than missing metadata. Question 9's headline
-  reads "... (the paired test across repeats was not run: no biological repeat holds both a
-  condition and its control, W_REFERENCE_UNPAIRED)", its section ends "Exploratory screen only
-  (W_REFERENCE_UNPAIRED): ..." with the design named and the values per repeat descriptive
-  only; `feature_discovery.csv` gives `t test not assessed: W_REFERENCE_UNPAIRED`; the report's
-  settings record `repeats_unpaired`; the page's plan says the paired test needs a condition
-  and its control in one repeat (never to declare `repeat_group`). As with decision 68,
-  question 2 compares over the whole table and question 6 judges influence on the
-  field-weighted mean. The check's warning says only the exploratory screen runs. Paired
-  designs and tables without `repeat_group` are unchanged. The figure still leaves out the d
-  between conditions of different repeats (the entry below); the screen's whole-table d is in
-  question 9, `tests_cell_level.csv` and `heatmap_d.csv`, labelled exploratory, and question
-  9's "no such d is given" paragraph is now said only where the screen does not run (the
-  paired contrast read alone). Question 2's one line in either screen (this one and decision
-  68's) now says "over the whole table (the exploratory screen)"; paired designs are unchanged.
-- **No cross-repeat d when nothing is paired.** When no condition shares a biological repeat
-  with its control (question 9's "nothing compared"), the readout figure's panel B and
-  `figures/<readout>_pairs.csv` leave out the pairs imaged in different repeats, instead of
-  giving their Cohen's d marked †: that d holds the difference between the repeats, so it is no
-  comparison (owner decision of 12 December 2026). With no pair left (two conditions), the
-  figure is panel A alone (no panels B and C) and no pairs CSV is written; panel A and
-  `<readout>_repeats.csv` stay. Question 9 now says that no such d is given, instead of
-  pointing to panel B and the pairs table. When some repeats are paired, a cross-repeat pair
-  keeps its d, marked †. `plots_pairwise.DIFFERENT_REPEATS` names that status;
-  `workflows.figures.paired_only` drops the pairs.
-- **The advice for observations of fields missing from the FOV table names both cases.**
-  The refusal is unchanged; its fix now reads "Either add those fields to the FOV table, if
-  they were sampled, or leave their observations out, if the field was left out on purpose
-  (for example a failed image; the entry's status table says why)", then the spelling check
-  as before.
-
-- **An unpaired design is named, not only refused.** When no biological repeat holds both a
-  condition and its control (for example different patients per condition), question 9 at a
-  glance reads "nothing compared: no biological repeat holds both a condition and its control,
-  an unpaired design (W_REFERENCE_UNPAIRED); ..." and its section says what may be reported:
-  the values per repeat, descriptive only (with the HTML page, panel A of the readout's figure
-  and `figures/<readout>_repeats.csv`), and that a d between conditions imaged in different
-  repeats (marked † in panel B; status "imaged in different repeats" in `figures/<readout>_pairs.csv`) is not a comparison.
-  The check warns "The design pairs nothing (W_REFERENCE_UNPAIRED)" instead of advising to
-  leave those repeats out; the advice stays when only some repeats miss their control.
-  `NOTHING_COMPARED` keeps its first words. No unpaired test is added; the exploratory
-  screen now runs in this case (the first entry above).
-- **The column-name spelling check is cached, so a parameter search no longer repeats it on every
-  trial.** `score_parameter_trial` checks every column of the table for a typing error of a
-  shared name (`conditon`), and the edit distance behind it (`_spelling.edits`) took about half of
-  a trial's CPU time on a table of a few dozen columns, and most of it on a wide one. The
-  distance of two names depends on the two names alone, so it is now memoised
-  (`functools.lru_cache`, 4096 name pairs, strings only: no table or value is kept). Results,
-  messages, warnings and suggestions do not change. `src/morphocoverage/_spelling.py`; test
-  `tests/test_metadata.py::test_edit_distance_is_cached_without_changing_it`.
+- **One entry code for all MorphoBricks packages**: MorphoCoverage now installs
+  `morphobricks-preprocessing` v0.11.3 and uses its run record and output checks. It is required by
+  its commit, as in the other packages, so that pip can install them together.
+- **For scripts that read `morphobricks_entry.json`**: the settings are recorded under
+  `settings.entry` (`settings.common` before), and the number of threads under `brick.threads`
+  (`execution.threads` before).
+- **An output written by an editable install** warns that it will never be reused.
+- **The report says when a feature's cell-level screen and its repeat means point in opposite
+  directions**, for example when one repeat holds most of the cells (also in `evidence_note` of
+  `feature_discovery.csv`).
+- **The report says when several folders belong to one individual** and are not independent.
+- **The report names an unpaired design** and says what may be reported from it.
+- **A missing condition or biological repeat column** is said to be read as one level, so that no row
+  reads as a replicate; an embedding-only report's text says this too, and how the folders were
+  paired.
+- **The column-name check is faster**, which halves the time of a trial of a parameter search.
 
 ### Fixed
 
-- **`score_parameter_trial` refuses a trial that lost a whole field (#746).** A field listed in the
-  FOV table with no row in the observation table (a failed image, every cell filtered out) was
-  silently dropped, and the trial could then score higher than with it. The trial is now
-  `not_comparable`, with a reason naming the fields, also when a condition lost all its fields
-  (which raised "conditions not in the trial"). Trials with every field present score as before.
-  `src/morphocoverage/sampling_unit/trial_score.py`; tests `tests/test_trial_score.py`.
-- **"Could I have sampled more efficiently?" states the recorded order's own gap** (#564). The
-  headline "another order needed fewer fields (up to n fields)" gave the gap between the slowest and
-  the fastest of all orders: with the recorded order at 6 fields, random ones at 4 and dispersed
-  ones at 10 it said 6 fields, not 2, and it gave a gap when the recorded order never got there. It
-  now gives the recorded order's fields beyond the fastest other one, and no number when it never
-  got there. The marker and the groups counted do not change.
-- **The text of an embedding-only report says how the folders were paired** (#724). The pairing
-  sentence was on the page, but in `Report.summary()` only when a missing level was also read as
-  `single`, and `document()` left out every settings sentence of such a report. Both now say
-  each sentence the settings hold.
-
-- **The page leaves out the data check's warning by its category** (`DataCheckWarning`, a
-  `UserWarning`), not by its first words (#658): rewording it cannot bring it back.
-- **A direct `sufficiency_report(objects, None, ...)` call runs.** Without a FOV table it
-  failed with `AttributeError` before the FOV table was rebuilt from the observations. It now
-  rebuilds it (with the usual warning), and `next_fov` says `acquisition_scope` "fields with
-  observations" with `fovs_without_observations` unknown (`<NA>`), as the report does. The
-  rebuilt table takes `acquisition_order_col` and `stage_cols` from the observations when
-  each field holds one value of them (a value that varies within a field is refused); its
-  row order is never an acquisition order, so the recorded order still needs
-  `acquisition_order_col`.
-- **A grouping declaration of any ordered form groups as a list.** The analyses that pair the
-  repeats (`feature_discovery`, `feature_ranking`, `condition_contrast`,
-  `distribution_contrast`, `object_rule_check`, `unusual_objects`, `effect_preservation`,
-  `normalize_to_control`, `normalize_to_own`) read `group_cols` once: a generator was read
-  empty after the pairing (groups pooled, or a refusal), and a `pd.Index` or numpy array
-  raised an ambiguous truth value.
-- **A group column named as a result column is refused, never overwritten.** A group column
-  named `objects`, `empty_fields`, `fovs_from_observations` or `acquisition_scope` (or as
-  another column the overview's layout, the notebook's `acquisition_overview` or `next_fov`
-  writes) lost its labels to the counts or the provenance, so two groups read as one. It is
-  refused with its name and the remedy (rename it, in the tables and in the argument that
-  declared it). The overview and the notebook's acquisition table also list only the
-  groups acquired: a categorical group column's unused categories give no row of 0 fields
-  (`observed=True`; pandas 2.x grouped them by default).
-- **`fields_judged` refuses an invalid scope or count by code.** A null `acquisition_scope`
-  is `fields_judged_scope_missing`; a scope that is neither "acquired fields" nor "fields with
-  observations", or contradicts `fovs_from_observations`, is the new
-  `fields_judged_scope_invalid`; a count that is not a whole number of at least 0, or more
-  empty fields than fields, is the new `fields_judged_count_invalid`. Before, an unknown scope
-  was read as acquired fields and a fractional count truncated.
-- **Coded refusals can be pickled.** `PairingRefused`, `DescriptionRefused` and
-  `FieldsJudgedRefused` reach a parent process as themselves, with their code, not as a
-  `TypeError`.
-- **An unpaired design holding `repeat_folder` is refused by the check, the report and
-  `plots()` alike.** With a valid `repeat_group` that pairs nothing (`W_REFERENCE_UNPAIRED`),
-  the check accepted the column and the report failed in the exploratory screen with a bare
-  `ValueError` after computing the paired contrast. The check, the report and `plots()` now
-  refuse it with `repeat_folder_column_held` before anything is computed, with one control
-  or with several own controls (each condition read against its own control, as the
-  figures read it; the check reads several controls as their pool, as the entry declares
-  them).
-- **No part of a split figure keeps a d between different repeats when the design pairs
-  nothing.** With several controls, a part showing no condition beside its own control kept
-  the d of conditions imaged in different repeats. The declared design is now read over
-  every condition.
-- **Question 6 names every comparison with one paired repeat.** A comparison whose group was
-  set aside for another reason (negative values), or whose groups are also held by another
-  comparison, was left out of "influence not assessed for ...".
-- **The producer record's generation tells absent, unreadable and read apart.** A
-  `morphobricks_entry.json` that appeared, disappeared, became unreadable or changed while
-  read passed the generation check (both reads gave no digest); a record that is not UTF-8
-  lost the digest of its bytes. Each such change is now refused with `coverage_export_malformed`
-  as another generation of the output; a stable invalid record is still accepted with its
-  reason.
-
-- **A named pipe put in place of an input file after it is checked is refused, not waited
-  on.** On POSIX the entry opens every file it reads (a feature table, its FOV table, a feature
-  output's files) with `O_NONBLOCK` and checks the open descriptor a regular file before a byte
-  is read, then reads that descriptor only; a named pipe swapped in between the check and the
-  open is refused at once (`is not a regular file`, under the input's usual refusal code)
-  instead of waiting for a writer. Windows opens as before.
-- **An unreadable or malformed producer record is no longer read as no record.** A feature
-  output's own `morphobricks_entry.json` is optional and information only: absent, the run
-  record's `source` is `{"feature_output_identity": null}` as before; valid, its identity as
-  before; there but unreadable, not JSON or without an `identity`, `source` also gives
-  `feature_output_record_invalid` with the reason (not refused). Records of absent and valid
-  producer records are unchanged.
-- **What the snapshot detects is stated as best effort.** The `snapshot` docstring and the
-  data-format page now say there is no atomic snapshot of several files, that not every
-  transient change is seen (a file replaced and put back between two checks), and that inputs
-  must be complete and unchanged while the entry runs. The tests that hold on POSIX only (a
-  restored modification time seen by the change time, a file replaced or removed while open)
-  are skipped elsewhere, with the reason.
-- **Unknown counts of empty fields stay unknown, and their tables say why.** The overview's
-  fields by condition and repeat (`results["overview"].layout`) and the next-field table
-  (`results["sufficiency"].next_fov`) gain two columns at their end, `fovs_from_observations`
-  and `acquisition_scope` (`acquired fields`, or `fields with observations` when the FOV table
-  was rebuilt from the observations), so their CSV says what a blank count means. Question 2's
-  "not informative" line now takes the fields it was judged at from that scope (every field,
-  when rebuilt) and never reads the unknown count as 0. `dataset_overview` called
-  without a FOV table now gives that count as unknown (`<NA>`), as the report does, instead
-  of 0. The page's data write an unknown count as `null`, never
-  the text `<NA>`. Every other output is unchanged.
-- **A pickled experiment block keeps every field.** `ExperimentBlock` is rebuilt after
-  pickling (a described `Setup` sent to worker processes) from its dataclass fields, so a
-  field added later with a default is no longer reset to it.
-- **A direct analysis pairs a lean table through its own field column.** With a custom
-  `fov_col` (or `group_cols`), a direct call that pairs the biological repeats
-  (`normalize_to_control`, `normalize_to_own`, `feature_discovery`, `feature_ranking`,
-  `condition_contrast`, `distribution_contrast`, `object_rule_check`, `unusual_objects`,
-  `effect_preservation` and `representation_control`) now attaches a lean observation table's
-  condition through that column before pairing, as `check_tables`, `run_folder` and `report()`
-  already did. Before, such a table was refused (`repeat_group_split`: "add the condition
-  column") although `check_tables` accepted it; it now gives the result of the same table with
-  the condition written in it. Tables that hold the condition, and calls with the default field
-  column, are unchanged.
-- **The descriptor-spread resamples describe one value as `describe` does.** The vectorised
-  descriptors of the object resamples now give NaN for every descriptor of a sample of fewer
-  than two values, as `statistics.describe` does (before: the value as mean and median, and an
-  IQR of 0); they are registered as `describe`'s fast variant and tested against it on random,
-  constant, missing, tied and single-value samples. No result changes: the descriptor-spread
-  rule never resamples fewer than two objects.
-- **The notebook's acquisition table counts fields as the report does.** `acquisition_overview`
-  now counts each field's objects by the count the report's overview reads, and lists a
-  missing group label as its own row instead of dropping it (a validated table cannot hold
-  one). Its values are unchanged; `objects` is now always a whole number (before, `12.0` when
-  some field held no object).
-
-- **Question 6 decides "one paired biological repeat" for each condition.** Before, influence
-  was left unassessed only when the whole design had one paired repeat; a condition paired
-  with its control in one repeat, beside conditions paired in three or more, was still judged.
-  Now each condition is decided against its control: one paired repeat means its groups are
-  named as not judged ("one paired biological repeat only for drugB, so there is no result
-  across repeats to sway"), the control's fields are judged against the other conditions
-  only, and the answer names the conditions ("influence not assessed for drugB: one paired
-  biological repeat"; `one_repeat_conditions` in the inspection's settings). Designs where
-  every condition has two paired repeats or more, and designs with one paired repeat in all,
-  are unchanged.
-- **Question 6 no longer calls influence checked with one paired biological repeat.** With one
-  repeat holding a condition and its control (n = 1) the result is that repeat's change alone,
-  with no test across repeats: its groups are named as not judged (`skipped_one_repeat` in the
-  inspection's settings), "influence" is left out of `checked`, and the answer reads "influence
-  not assessed: one paired biological repeat" (owner decision of 12 December 2026).
-- **Question 6 no longer calls influence checked when nothing is paired.** A group that no
-  comparison of its repeat holds is named as not judged (`skipped_unpaired` in the inspection's
-  settings); a comparison whose mean is missing on one side is named with its own reason; when
-  no group is judged against its comparison, "influence" is left out of `checked` and the answer
-  reads "influence not assessed: no biological repeat holds both a condition and its control".
-- **The acquisition-order caution no longer fires on four fields, and less often by chance on five
-  to eight.** The trend test used scipy's approximate Spearman p-value, which is far too small for
-  few fields: four fields in perfect order gave p = 0 (exact: 2/24 = 0.083), and 8.3% of random
-  wells of 4 or 5 fields were flagged at 5%. It now uses the exact p-value the field-size check
-  already had (one implementation, `_rank_correlation.spearman`; exact up to 8 fields, scipy's
-  approximation from 9, as before). **The caution can differ for wells of 4 to 8 fields**, and with
-  it question 2's ⚠️; no rule's stop or continue changes. **At any number of fields, the caution can
-  also appear where one of the two tests no longer runs** (fewer than 5 located fields, or an order
-  that is constant or missing), since the other then keeps the whole 5%. Wells of 4 fields gain a
-  warning: a stop there says "the acquisition order was not checked", where an unflagged one read as
-  a standing assumption. At least 5 fields are needed to raise
-  it (4 before); with fewer, or when ties mean no order could be flagged, the check says "not
-  enough fields to assess", not "no trend". An acquisition order that is constant or missing for a
-  field is named as the reason; it read "no trend ... (Spearman p = nan)".
+- **Maps of a second feature table drew each observation several times**, in the colours of other
+  rows, when row labels repeated.
+- **A report's page no longer lists files an earlier report left in the same folder.** Those files
+  are not deleted, and `zip_results` without `since` still includes them.
+- **Worker processes no longer change the environment variables of your session** beyond their own
+  start.
+- **Warnings of other libraries are no longer hidden** by the design scan, or reported by
+  `check_tables` as planes counted as fields.
+- **An unreadable `morphobricks_entry.json` in a feature output is recorded as unreadable**, not as
+  absent.
+- **Coded refusals and a described `Setup` can be sent to worker processes** without losing their
+  code or fields.
+- **The example notebook installs one fixed commit on Colab**, not whatever `main` holds.
 
 ## 0.3.0 - 2026-12-10 (the owner tags it)
 

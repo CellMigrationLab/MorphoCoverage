@@ -20,10 +20,12 @@ repeat means needs 3 repeats or more.
 
 ## Installation
 
-Install the latest release, v0.3.0, into a new virtual environment:
+Install the latest release, v0.4.0, into a new virtual environment:
+
+Upcoming release: v0.4.0 is not tagged yet.
 
 ```bash
-python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.3.0"
+python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
 ```
 
 ## Prepare your inputs
@@ -124,7 +126,7 @@ and q values only check the distribution of the data. Every answer is explained 
 
 ## If something does not work
 
-- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.3.0
+- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.4.0
   ([Installation](#installation)).
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
