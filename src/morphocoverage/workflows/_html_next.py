@@ -67,14 +67,9 @@ def rule_labels(table: pd.DataFrame, terms: Sequence[Sequence[Any]]) -> pd.Serie
     """Which rows of ``table`` a rule's terms pick (a missing value is not picked)."""
     picked = pd.Series(True, index=table.index)
     for feature, op, threshold in terms:
-        column = pd.to_numeric(table[feature], errors="coerce")
+        column = pd.to_numeric(table[feature], errors="coerce").astype(float)
         picked &= column > threshold if op == ">" else column <= threshold
     return picked
-
-
-def rule_code(terms: Sequence[Sequence[Any]], table: str) -> str:
-    """A rule's terms as pandas code on ``table`` (as ``_population_rule.Rule.code``)."""
-    return " & ".join(f'({table}["{f}"] {op} {t:.6g})' for f, op, t in terms)
 
 
 def _block(steps: Sequence[tuple[str, str]]) -> str:
@@ -386,4 +381,4 @@ def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
     return _block([(line, code)])
 
 
-__all__ = ["fields_next", "fov_counts", "populations_next", "rule_code", "rule_labels"]
+__all__ = ["fields_next", "fov_counts", "populations_next", "rule_labels"]

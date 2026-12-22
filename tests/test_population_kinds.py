@@ -9,8 +9,14 @@ import pandas as pd
 import pytest
 
 from morphocoverage.sampling_unit import find_populations
-from morphocoverage.sampling_unit._population_rule import Rule, _folds, population_rule
+from morphocoverage.sampling_unit._population_rule import (
+    Rule,
+    _folds,
+    population_rule,
+    terms_code,
+)
 from morphocoverage.sampling_unit.populations import _purity
+from morphocoverage.workflows._html_next import rule_labels
 from morphocoverage.workflows._populations import rule_words
 
 
@@ -212,3 +218,18 @@ def test_repeated_row_labels_do_not_multiply_a_group():
     assert again.labels.tolist() == once.labels.tolist()
     for name in once.names:
         assert again.membership(name).eq(1).sum() == once.membership(name).eq(1).sum()
+
+
+@pytest.mark.parametrize("stored", ["float32", "float64", "Float64"])
+def test_every_printed_rule_picks_the_cells_counted(stored):
+    """The plan's code wrote six digits and broke on a quote in a name, and pandas rounds the
+    threshold to a float32 column's precision (#342; ChatGPT review ke)."""
+    start = np.float32(1234567.0)
+    above = np.nextafter(start, np.float32(np.inf))
+    between = float(start) * 0.25 + float(above) * 0.75
+    objects = pd.DataFrame({'sum "x"': pd.array([start, above, 1234569.0], dtype=stored)})
+    for op, expected in ((">", [False, True, True]), ("<=", [True, False, False])):
+        terms = (('sum "x"', op, between),)
+        assert eval(terms_code(terms, "objects")).tolist() == expected
+        assert eval(Rule(terms, 1.0, 1.0).code()).tolist() == expected
+        assert rule_labels(objects, terms).tolist() == expected

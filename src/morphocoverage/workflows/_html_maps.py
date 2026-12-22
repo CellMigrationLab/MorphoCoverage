@@ -38,6 +38,7 @@ from ._feature_space import (
     separation_in_report,
     space_names,
 )
+from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
@@ -219,7 +220,8 @@ def embeddings(
     label = setup.rare_label if setup.rare_label in objects else None
     carry = [c for c in ("population", label) if c]
     control = setup.figure_control
-    tables, unnormalisable = _tables(setup, objects, fovs)
+    # A feature the maps do not read (often missing) never decides whether they can be normalised.
+    tables, unnormalisable = _tables(read_together(setup), objects, fovs)
     maps = _maps(setup, tables, fovs, top, carry)
     if not maps:
         return "", []
@@ -437,12 +439,14 @@ def _static(
     several = len(spaces) > 1
     taken: set[str] = set()
     stems = {space: file_stem(space, taken) for space in spaces}
+    # Beside the features' figures: a feature may be named as a map ("pca_raw").
+    saved = names_in(folder, ".png")
     static = []
     for values, space, embedding in shown:
         drawn = embedding_figures(embedding, control=control, highlight=legend.hits)
         key = f"{values}_{stems[space]}" if several else values
         for method, figure in drawn.items():
-            name = f"{method}_{key}"
+            name = unique_name(f"{method}_{key}", saved)
             caption = f"{method.upper()}, {values}" + (f", {space}" if several else "")
             caption += f". {legend.note}" if legend.note else ""
             static.append(figure_block(save(figure, folder, name), name, caption))
