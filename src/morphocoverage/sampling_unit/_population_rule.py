@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -49,12 +50,8 @@ class Rule:
         return " and ".join(f"{f} {'>' if op == '>' else '≤'} {t:.3g}" for f, op, t in self.terms)
 
     def code(self, table: str = "objects") -> str:
-        """The rule as pandas code on ``table``: ``(objects["AR"] > 2.91) & ...``, each
-        threshold in full, so the code picks the very cells of the rule (#342)."""
-        return " & ".join(
-            f"({table}[{json.dumps(f, ensure_ascii=False)}] {op} {float(t)!r})"
-            for f, op, t in self.terms
-        )
+        """The rule as pandas code on ``table`` (``terms_code``)."""
+        return terms_code(self.terms, table)
 
     def apply(self, values: np.ndarray, features: Sequence[str]) -> np.ndarray:
         """Which rows of ``values`` (columns ``features``) the rule picks."""
@@ -63,6 +60,17 @@ class Rule:
             column = values[:, list(features).index(feature)]
             picked &= column > threshold if op == ">" else column <= threshold
         return picked
+
+
+def terms_code(terms: Sequence[Sequence[Any]], table: str) -> str:
+    """A rule's terms as pandas code: ``(objects["AR"].astype(float) > 2.91) & ...``. Each
+    threshold is in full and each column read as double precision, as the rule was fitted, so
+    the code picks the very cells of the rule (#342): pandas would round the threshold to the
+    precision of a float32 column."""
+    return " & ".join(
+        f"({table}[{json.dumps(f, ensure_ascii=False)}].astype(float) {op} {float(t)!r})"
+        for f, op, t in terms
+    )
 
 
 def _fit(values: np.ndarray, member: np.ndarray, features: Sequence[str], seed: int) -> tuple:
@@ -149,4 +157,4 @@ def population_rule(
     return Rule(terms, float(recall), float(precision), held_out)
 
 
-__all__ = ["DEPTH", "FOLDS", "Rule", "population_rule"]
+__all__ = ["DEPTH", "FOLDS", "Rule", "population_rule", "terms_code"]

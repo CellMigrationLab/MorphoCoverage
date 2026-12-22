@@ -33,7 +33,7 @@ from .._statistics_roles import Q_UNPAIRED, across_column
 from .._wording import unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
-from ._file_names import unique_name
+from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
@@ -41,8 +41,11 @@ _NAMES = {"technical": "technical_repeat"}
 
 
 def write_csv(frame: pd.DataFrame, folder: Path, name: str) -> str:
-    """``frame`` as ``folder/name`` (6 significant digits, enough to draw it again); its
+    """``frame`` as ``folder/name`` (6 significant digits, enough to draw it again), with a
+    counter when ``folder`` holds that name (a feature named as another table of the page); its
     path as the page carries it."""
+    wanted = Path(name)
+    name = unique_name(wanted.stem, names_in(folder, wanted.suffix)) + wanted.suffix
     frame.to_csv(folder / name, index=False, float_format="%.6g")
     return f"figures/{name}"
 

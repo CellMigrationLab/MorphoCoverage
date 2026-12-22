@@ -46,7 +46,9 @@ class Report:
 
     ``not_assessed`` holds, by question, why an analysis was not run;
     ``settings`` the replay settings of the run, ``source`` the identity of the tables it was
-    computed on (``_source.source_identity``), checked by ``html_report`` and ``document``.
+    computed on (``_source.source_identity``), checked by ``html_report`` and ``document``, and
+    ``rows`` which label names which of their rows (``_source.rows_identity``), checked by
+    ``html_report``.
     """
 
     results: dict[str, Any]
@@ -55,6 +57,7 @@ class Report:
     not_assessed: dict[str, str] = field(default_factory=dict)
     settings: dict[str, Any] = field(default_factory=dict)
     source: str | None = None
+    rows: str | None = None
 
     def summary(self, detail: str = "short") -> str:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as
