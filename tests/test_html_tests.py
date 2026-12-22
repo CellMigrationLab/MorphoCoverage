@@ -12,7 +12,7 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import _screen, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
 from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
@@ -30,11 +30,7 @@ _Q = re.compile(r"(?<![\w-])q(?: ?[<≤=:]| \d| (?:un)?corrected\b|\))|\(q\)")
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
+    objects, fovs, _, result = _screen_report(**PLAIN)
     return objects, fovs, result
 
 

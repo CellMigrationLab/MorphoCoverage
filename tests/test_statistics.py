@@ -586,3 +586,18 @@ def test_spread_and_mean_predicates_on_boundaries_and_odd_values():
     assert not statistics.spread_is_zero_at(np.inf, 1.0)
     assert not statistics.mean_is_zero_at(-np.inf, 1.0)
     assert all(n in statistics.__all__ for n in ("spread_is_zero_at", "mean_is_zero_at"))
+
+
+def test_cohen_d_is_the_plain_formula_bit_for_bit():
+    # Its mean and variance are taken in one pass, for the resampling of question 2: the same
+    # digits as numpy's own mean and var, on small, large and close values.
+    rng = np.random.default_rng(3)
+    for k in range(300):
+        scale, shift = [(1.0, 0.0), (1e6, 3.0), (1e-9, 0.0), (1e-3, 1e4)][k % 4]
+        first = shift + scale * rng.normal(size=rng.integers(2, 300))
+        second = shift + scale * rng.normal(0.3, size=rng.integers(2, 300))
+        n1, n2 = len(first), len(second)
+        pooled = ((n1 - 1) * first.var(ddof=1) + (n2 - 1) * second.var(ddof=1)) / (n1 + n2 - 2)
+        assert cohen_d(first, second) == (first.mean() - second.mean()) / np.sqrt(pooled)
+    assert np.isnan(cohen_d(np.full(5, 0.1), np.full(4, 0.1)))
+    assert np.isnan(cohen_d(np.array([1.0, np.nan]), np.array([1.0, 2.0])))

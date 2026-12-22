@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_morphofeature_exports import EFFECT, EXPORTS, NAMES, SPEC, with_feature
+from _helpers_reports import shared_report
 
 from morphocoverage._repeat_groups import FOLDER_CONTROL, PairingRefused
 from morphocoverage.described import (
@@ -505,7 +506,7 @@ def test_v27_unconfirmed_suggestions_are_refused_for_the_analysis() -> None:
 def test_v27_the_confirmed_grouping_is_used_exactly_as_written() -> None:
     objects, fovs, experiment = _experiment("v27")
     setup = described_setup(experiment, **FAST, targets=experiment.target_suggestions.confirm())
-    targets = report(objects, fovs, setup).results["contrast"].targets
+    targets = shared_report(objects, fovs, setup).results["contrast"].targets
     # 'SRC' and 'src' are two targets: DrugA and DrugC are grouped, DrugB is alone.
     assert list(targets["target"]) == ["SRC"]
     assert sorted(targets["reagents"].iloc[0]) == ["DrugA", "DrugC"]
@@ -527,7 +528,7 @@ def test_v27_editing_the_target_changes_no_confirmed_grouping() -> None:
     objects, fovs, experiment = _experiment("v27")
     confirmed = experiment.target_suggestions.confirm()
     setup = described_setup(experiment, **FAST, targets=confirmed)
-    before = report(objects, fovs, setup).results["contrast"].targets
+    before = shared_report(objects, fovs, setup).results["contrast"].targets
     # The description's target changes (a new export) and the dict given is edited after.
     record = _record("v27")
     record["experiment"]["suggestions"]["DrugC"]["target"] = "YES1"
@@ -535,6 +536,7 @@ def test_v27_editing_the_target_changes_no_confirmed_grouping() -> None:
     assert changed.target_suggestions.suggested["DrugC"] == "YES1"
     confirmed["DrugA"] = "YES1"
     assert setup.targets == {"DrugA": "SRC", "DrugB": "src", "DrugC": "SRC"}
+    # Built again, not shared: the inputs are the same, so the shared report is the one above.
     after = report(objects, fovs, setup).results["contrast"].targets
     pd.testing.assert_frame_equal(before, after)
 
