@@ -22,13 +22,14 @@ from morphocoverage.workflows import (
     scan_design,
 )
 from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._html_maps import embeddings
 from morphocoverage.workflows._missing_features import (
     MAX_MISSING,
     missing_notes,
     read_together,
     with_left_out,
 )
-from morphocoverage.workflows.figures import embedding_plots
+from morphocoverage.workflows.figures import embedding_plots, plots
 from morphocoverage.workflows.guided import Answers
 from morphocoverage.workflows.html_report import html_report
 
@@ -244,6 +245,36 @@ def test_the_static_maps_read_the_same_features():
     few = objects.drop(columns="length")
     with pytest.raises(ValueError, match="the setup has 2, 1 others being missing too often"):
         _quiet(embedding_plots, few, fovs, _scanned(few, fovs), umap=False)
+
+
+def test_the_page_leaves_out_the_same_features_when_the_repeats_cannot_be_paired(tmp_path):
+    # Without repeat_group the report returned the Setup as given, so the page's maps read
+    # texture and lost its 30 cells while the report said it was left out.
+    objects, fovs = _data(30)
+    objects = objects.drop(columns="repeat_group")
+    result = _quiet(report, objects, fovs, _scanned(objects, fovs))
+    assert result.settings["repeats_unpaired"] == "repeat_group_absent"
+    assert result.setup.left_out_features == {"texture": 0.05}
+    assert result.setup.control == CONTROL
+    _quiet(embeddings, result, objects, fovs, tmp_path)
+    page = pd.read_csv(tmp_path / "separation.csv")
+    pd.testing.assert_frame_equal(
+        page, result.results["separation"].table, check_dtype=False, check_exact=False
+    )
+
+
+def test_the_static_maps_keep_the_figure_of_a_feature_named_pca(tmp_path):
+    objects, fovs = _data(0)
+    objects = objects.rename(columns={"shape": "PCA", "length": "umap"})
+    setup = Setup(readout="area", features=("area", "PCA", "umap"), control=CONTROL)
+    _quiet(plots, objects, fovs, setup, features=["PCA", "umap"], folder=tmp_path)
+    kept = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    for _ in range(2):  # drawn again, the maps replace their own files only
+        _quiet(embedding_plots, objects, fovs, setup, folder=tmp_path)
+    names = {path.name for path in tmp_path.iterdir()}
+    assert names == {*kept, "pca_embedding.png", "umap_embedding.png"}
+    assert set(kept) == {"PCA.png", "umap.png"}
+    assert all((tmp_path / name).read_bytes() == data for name, data in kept.items())
 
 
 def test_a_live_session_keeps_the_columns_it_was_declared_with():
