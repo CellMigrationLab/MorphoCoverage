@@ -220,8 +220,7 @@ def embeddings(
     label = setup.rare_label if setup.rare_label in objects else None
     carry = [c for c in ("population", label) if c]
     control = setup.figure_control
-    # A feature the maps do not read (often missing) never decides whether they can be normalised.
-    tables, unnormalisable = _tables(read_together(setup), objects, fovs)
+    tables, unnormalisable = _tables(read_together(setup), objects, fovs)  # only what maps read
     maps = _maps(setup, tables, fovs, top, carry)
     if not maps:
         return "", []
