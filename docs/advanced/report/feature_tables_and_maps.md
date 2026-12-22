@@ -177,6 +177,23 @@ is left out, as novelty refuses it (owner, 2026-10-12). Missing values in a tabl
 at loading and, in each analysis that reads the table, the cells left out are counted (its maps, its populations, the separation
 score, its fingerprint).
 
+**A feature with many missing values** (owner, 2026-12-22). The maps, the populations, the
+separation, unusual observations and the whole-table tests read every feature at once, so an
+observation missing one value is left out of them. A texture that is undefined for objects a
+few pixels wide would take the small objects out and bias the map towards the larger ones. So a
+feature with no value for more than 1% of all the observations (never per condition; at
+exactly 1% it is kept) is left out of these analyses, named with its share in the report's
+notes and in `Report.setup.left_out_features`, and the observations stay. It is still tested
+feature by feature. Observations that still miss a value are left out and counted, per
+condition, so a loss mostly in one condition shows.
+
+- The rule applies to features taken whole: the columns of the other tables, every column a
+  scan or the guided session offered, an explainable table without `features`.
+- A feature you name (`Setup(features=...)`, `entry.features`, the readout) is never left out:
+  the report says how many observations it costs.
+- A table with no column left is not read; when it is all there is, the report is refused.
+- Novelty, the fingerprint, the labelled control and the live session read the columns declared.
+
 An other table is never divided by a control (an embedding has no ratio scale), so its map is
 the same in raw and normalised values. **Batch normalisation** (owner, 2026-10-06): beside
 them, its map **centred per repeat** shows each column minus a median of its biological

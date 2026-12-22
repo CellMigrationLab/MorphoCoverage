@@ -28,7 +28,13 @@ def normalise_sequences(setup: Setup) -> None:
     tuples (a string refused)."""
     if setup.readout is not None and (not isinstance(setup.readout, str) or not setup.readout):
         raise TypeError("readout must be one column name (None: no explainable features)")
-    for name in ("features", "tolerances", "effort_strata", "intensity_features"):
+    for name in (
+        "features",
+        "tolerances",
+        "effort_strata",
+        "intensity_features",
+        "unnamed_features",
+    ):
         value = getattr(setup, name)
         if value is None and name == "effort_strata":
             continue  # one stratum per condition (resolved_effort_strata)
