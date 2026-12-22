@@ -199,10 +199,8 @@ def embedding_report(
         reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
     document = with_reasons(assemble(results, setup, per_field), reasons)
-    document = replace(document, notes=(*document.notes, *missing_notes(objects, fovs, setup)))
-    unlabelled = unlabelled_note(objects, setup)
-    if unlabelled:
-        document = replace(document, notes=(*document.notes, unlabelled))
+    notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
+    document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
     return Report(results, document, declared, reasons, settings)
 
 
