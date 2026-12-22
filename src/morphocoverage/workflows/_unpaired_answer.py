@@ -42,12 +42,14 @@ from .._unpaired_declared import (
     folders_split,
 )
 from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
+from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
     UnpairedContrast,
     unpaired_contrast,
 )
+from ..sampling_unit.discovery import RANKING_COLUMNS, rank_features
 from ..sampling_unit.reading_text import NO_CONTROL
 from ..sampling_unit.unpaired_text import (
     head,
@@ -115,15 +117,26 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     unpaired, discovery = results.get("unpaired"), results.get("discovery")
     if unpaired is None or discovery is None or not len(discovery.tests):
         return
-    tests = unpaired_evidence(discovery.tests, unpaired.tests, unpaired.settings.get("refused"))
+    not_run = discovery.tests["status"] == TOO_FEW
+    refused = unpaired.settings.get("refused")
+    tests = unpaired_evidence(discovery.tests, unpaired.tests, refused, not_run)
     q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
     ranking = discovery.ranking
+    if not_run.any():  # Welch's test alone ranks the features the screen was not run for
+        order = rank_features(tests, list(discovery.settings["features"]))
+        named = ranking.set_index("feature")[_named(ranking)]
+        ranking = order.join(named, on="feature")[list(ranking.columns)]
     ranked = zip(ranking["feature"], ranking["condition"], strict=True)
     marks = {
         "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),
         Q_UNPAIRED: [q.get(key, float("nan")) for key in ranked],
     }
     results["discovery"] = replace(discovery, tests=tests, ranking=ranking.assign(**marks))
+
+
+def _named(ranking: pd.DataFrame) -> list[str]:
+    """The columns the report added to a ranking (``_feature_space.with_table``)."""
+    return [c for c in ranking.columns if c not in RANKING_COLUMNS]
 
 
 def with_one_test(results: MutableMapping[str, Any]) -> None:

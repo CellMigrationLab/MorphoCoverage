@@ -63,7 +63,7 @@ from ._reading_cells import (
     reading_head,
 )
 from .across_text import own_gap_lines
-from .contrast_cells import ALPHA
+from .contrast_cells import ALPHA, not_run
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
 CONFIRMED = "reproducible across repeats"
@@ -142,7 +142,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
     if len(across):
         return across
     table = contrast.table[contrast.table["mean"].notna() & contrast.table["control_mean"].notna()]
-    rows = []
+    rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
         difference = block["mean"] - block["control_mean"]
         rows.append(
@@ -152,7 +152,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
                 "repeats": len(block),
                 "lower": int((difference < 0).sum()),
                 "higher": int((difference > 0).sum()),
-                "d_mean": float(block["d_objects"].mean()),
+                "d_mean": np.nan if condition in few else float(block["d_objects"].mean()),
                 "q_paired_t": np.nan,
                 "q_paired_t_normalised": np.nan,
             }
@@ -417,6 +417,8 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
         "exploratory: it finds candidates, not effects that repeat:"
     )
+    if len(not_run(contrast.cells)) == len(contrast.cells) > 0:
+        screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
     head = reading_head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)

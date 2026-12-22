@@ -36,7 +36,7 @@ from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
 from ._experiments import family_noun
-from .contrast_cells import ALPHA
+from .contrast_cells import ALPHA, not_run
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
 
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
@@ -262,7 +262,7 @@ def described_rows(contrast: Any) -> pd.DataFrame:
     if not len(table) or "mean" not in table:
         return pd.DataFrame()
     repeat_col = contrast.settings.get("repeat_col")
-    rows = []
+    rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
         block = block[block["mean"].notna() & block["control_mean"].notna()]
         if not len(block):
@@ -270,7 +270,7 @@ def described_rows(contrast: Any) -> pd.DataFrame:
         log = contrast.settings.get("log_scale")
         values, _, fold = repeat_values(block["mean"], block["control_mean"], log)
         d = block["d_objects"].to_numpy(float)
-        d = d[np.isfinite(d)]
+        d = d[np.isfinite(d)] if condition not in few else d[:0]
         rows.append(
             {
                 "condition": condition,
@@ -335,10 +335,11 @@ def figure_legend(
         f"paired t-test on the repeat means ({_values(rows, scale)}), Benjamini-Hochberg{within}"
         f"{family}; significant at adjusted p ≤ {ALPHA:g}"
     )
+    defined = rows["d_per_repeat_mean"].notna().any()  # none with too few values (#788)
+    size = " d: Cohen's d, the mean of the per-repeat values." if defined else ""
     return (
-        f"{n}{join}{_lead(test, by_condition)}. {drawn} d: Cohen's d, the mean of the "
-        f"per-repeat values. {conditions}. Report the change and the adjusted p; the "
-        f"{one}-level screen is exploratory."
+        f"{n}{join}{_lead(test, by_condition)}. {drawn}{size} {conditions}. Report the "
+        f"change and the adjusted p; the {one}-level screen is exploratory."
     )
 
 

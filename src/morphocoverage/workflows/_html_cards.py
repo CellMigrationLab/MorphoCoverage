@@ -29,7 +29,9 @@ from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit._experiments import not_compared
+from ..sampling_unit._reading_cells import too_few_words
 from ..sampling_unit.acquisition import difference_words
+from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.reading_text import VERDICTS, condition_readings, unpaired_conditions
 from ..schema import observation_words
@@ -258,7 +260,7 @@ def _significant(row: Any, unit: str) -> str:
     word = "higher" if row.higher >= row.lower else "lower"
     return (
         f"{row.feature}: {word} in {max(row.lower, row.higher)} of {row.repeats} "
-        f"repeats ({size}; {unit}-level d {row.d:+.2f})"
+        f"repeats ({size}" + (f"; {unit}-level d {row.d:+.2f})" if pd.notna(row.d) else ")")
     )
 
 
@@ -273,7 +275,10 @@ def _condition_words(
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
     word for one observation)."""
-    rows = rows.assign(_size=rows["d"].abs()).sort_values("_size", ascending=False)
+    # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
+    few = rows["status"] == TOO_FEW
+    keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
+    rows = keyed.sort_values(["_size", "_q"], ascending=[False, True])
     repeats = int(rows["repeats"].max())
     listed = ""
     confirmed = rows[rows["confirmed"].fillna(False).astype(bool)]
@@ -305,6 +310,8 @@ def _condition_words(
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
         words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _quiet(unit)[1]
+        if few.all():  # the screen was run for no feature: no candidate sought
+            words = f"described only, too few values for the {unit}-level screen"
         listed = _named(kept, lambda row: _candidate(row, unit)) if len(kept) else ""
     if beyond:
         words += f"; beyond the mean, the distribution differs for {listing(beyond, 4)}"
@@ -344,6 +351,9 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         else f"{not_paired(code)}, so no feature can be called reproducible (the paired "
         f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
+    if (discovery.tests["status"] == TOO_FEW).all():
+        words = observation_words(getattr(discovery, "settings", {}))
+        return f"Compared with {controls}: {why}. {too_few_words(words)}:"
     return (
         f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
         f"{screen_role(unit)}:"

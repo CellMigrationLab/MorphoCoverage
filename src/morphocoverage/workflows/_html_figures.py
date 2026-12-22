@@ -19,11 +19,10 @@ from .._palette import COLOURS, condition_palette
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..normalize import control_mean_problem
 from ..plots_pairwise import (
-    PAIR_NOTE,
-    PAIR_NOTE_SEVERAL,
     PAIRED_NOTE,
     PANEL_KEYS,
     PANEL_TITLES,
+    pair_note,
     verdict_note,
 )
 from ._contrasts import normalisation_problem
@@ -120,7 +119,6 @@ def feature_figures(
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
     blocks, names, explained = [], {}, False
-    pair_note = PAIR_NOTE if setup.own_references is None else PAIR_NOTE_SEVERAL
     switch = _switch(views)
     taken: set[str] = set()
     for feature, parts in drawn.items():
@@ -143,7 +141,8 @@ def feature_figures(
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            legend = _legend(figure, paired, explained, pair_note)
+            note = pair_note(pairs, setup.own_references is not None) if paired else ""
+            legend = _legend(figure, paired, explained, note)
             explained = explained or paired
             box = _legend_box(legends.get(feature), index, len(parts))
             blocks.append(_feature_block(name, label, switch, paired, legend, box, uri, data))
@@ -175,7 +174,7 @@ def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
     return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
 
 
-def _legend(figure: Any, paired: bool, explained: bool, pair_note: str) -> str:
+def _legend(figure: Any, paired: bool, explained: bool, note: str) -> str:
     """A figure's legend: panel A's caption, and panels B and C's when it has them, which
     read the same in every figure: explained under the first (``explained``)."""
     caption = f'<span class="caption">{html.escape(interactive_caption(figure))}</span>'
@@ -186,7 +185,7 @@ def _legend(figure: Any, paired: bool, explained: bool, pair_note: str) -> str:
         + (
             "<p>(B) and (C): as in the first figure above.</p>"
             if explained
-            else f"<p>(B) {html.escape(pair_note)}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
+            else f"<p>(B) {html.escape(note)}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
         )
         + _verdict_paragraph(figure)
     )

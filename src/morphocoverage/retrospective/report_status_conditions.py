@@ -22,6 +22,7 @@ from .._wording import (
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
+from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.contrast_text import (
     P_ALPHA,
@@ -220,6 +221,14 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
     one = words[0]
     # Every feature alike: any of them reproducible across repeats is a difference
     # (owner, 2026-10-01: the report is neutral; the readout is optimise's and live's).
+    not_run = discovery.tests["status"] == TOO_FEW
+    if not_run.all():
+        found = f"{len(significant)} of {what} reproducible across repeats{named}"
+        welch = declared_unpaired(unpaired_code(discovery.settings))
+        described = f"{what} described ({_no_test(discovery, held)})"
+        said = found if across else "" if welch else described
+        screen = f"the exploratory {one}-level screen not run (too few values)"
+        return "; ".join(x for x in (said, screen) if x), across, significant
     headline = (
         f"{len(significant)} of {what} reproducible across repeats{named}; "
         f"{count(passing, 'candidate')} in the exploratory {one}-level screen"
@@ -231,6 +240,9 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         else f"{passing} of {what} candidates in the exploratory {one}-level "
         f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
     )
+    if not_run.any():
+        left = count(int(not_run.sum()), "comparison")
+        headline += f", not run for {left} (too few values)"
     return headline, across, significant
 
 

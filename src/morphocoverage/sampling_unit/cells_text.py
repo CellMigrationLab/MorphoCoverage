@@ -24,10 +24,23 @@ from .._caveats import assumption
 from .._control import versus
 from .._identity import IdentityKey, display, identity_key
 from .._style import span, table, wrap
-from .._wording import column_word, count, features_counted, listing, p_value, percent
+from .._wording import (
+    column_word,
+    count,
+    features_counted,
+    listing,
+    p_value,
+    percent,
+    unpaired_code,
+)
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
-from ._reading_cells import ONE_REPEAT_SCREEN, unresolved_columns
+from ._reading_cells import (
+    ONE_REPEAT_SCREEN,
+    decided_by,
+    too_few_words,
+    unresolved_columns,
+)
 from .contrast_cells import (
     ALPHA,
     BALANCED_DRAWS,
@@ -35,12 +48,33 @@ from .contrast_cells import (
     MIN_BALANCED,
     SPARSE,
     TYPICAL_BETWEEN,
+    not_run,
 )
+from .contrast_repeats import MIN_REPEATS
 from .reading_text import chance_words, one_repeat
 
 
 def _cells(contrast: Any) -> pd.DataFrame:
-    return getattr(contrast, "cells", pd.DataFrame())
+    """The conditions the cell-level test was run for: not those with too few values."""
+    cells = getattr(contrast, "cells", pd.DataFrame())
+    few = not_run(cells)
+    return cells[~cells["condition"].isin(few)] if few else cells
+
+
+def not_run_lines(contrast: Any) -> list[str]:
+    """The conditions the test was not run for, the limits, and what decides or what would,
+    by the biological repeats they hold (``contrast_cells.too_few_values``); empty without."""
+    cells = getattr(contrast, "cells", pd.DataFrame())
+    left = cells[cells["condition"].isin(not_run(cells))] if len(cells) else cells
+    words, code = observation_words(contrast.settings), unpaired_code(contrast.settings)
+    lines = []
+    for enough in (True, False):
+        rows = left[(left["repeats"] >= MIN_REPEATS) == enough] if len(left) else left
+        if len(rows):
+            named = "" if len(rows) == len(cells) else f" for {_which(rows, cells)}"
+            decided = decided_by(int(rows["repeats"].max()), code)
+            lines.append(f"{too_few_words(words, named)}. {decided}")
+    return lines
 
 
 def _unit(contrast: Any) -> str:
@@ -319,10 +353,12 @@ ONE_REPEAT_CHANCE = f"p ≤ {ALPHA:g} where conditions do not differ (typical re
 
 
 def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
-    """The balance check, the table of the cell-level test and its note (empty without it)."""
+    """The balance check, the table of the cell-level test and its note (empty without it);
+    the conditions it was not run for, last."""
     cells = _cells(contrast)
+    left = [wrap(line, indent, hang=indent + 2) for line in not_run_lines(contrast)]
     if cells.empty or contrast.settings.get("repeat_col") is None:
-        return [], []
+        return left, []
     words = observation_words(contrast.settings)[1]
     balanced = bool(cells["p_balanced"].notna().any())
     single = one_repeat(contrast)  # one biological repeat: decision 91
@@ -360,7 +396,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         lines.append(_pooled_note(contrast, cells, pooled, indent + 2))
     if balanced:
         lines += _balanced_table(cells, words, full, indent + 2)
-    lines += _family_note(contrast.settings, indent + 2)
+    lines += _family_note(contrast.settings, indent + 2) + left
     return lines, (_notes if full else _short_notes)(contrast, cells, balanced)
 
 
@@ -457,4 +493,4 @@ def cells_headline(contrast: Any) -> str | None:
     return text
 
 
-__all__ = ["balance_lines", "cells_headline", "cells_parts"]
+__all__ = ["balance_lines", "cells_headline", "cells_parts", "not_run_lines"]

@@ -30,8 +30,11 @@ The cell-level gate treats every observation as independent: it finds candidates
 and when the difference varies between repeats it passes more often than ``alpha`` without
 an effect (question 9 gives that chance for the readout). The paired test holds its rate
 but needs ``MIN_REPEATS`` repeats and, with three, has little power. A feature with one
-value everywhere is not tested, nor one whose condition and control each hold one value
-(no Cohen's d).
+value everywhere is not tested. Where the condition or its control holds too few values
+(``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level test
+is not run, has no d, p or q and leaves its family, and the paired test alone says whether the
+feature is reproducible (owner, 2026-12-22, #788). Such a feature is ranked after the
+candidates, by its paired q, then its p, since it has no d.
 """
 
 from __future__ import annotations
@@ -79,9 +82,10 @@ from ._discovery_tests import (
 )
 from ._experiments import control_only, family_noun, left_out, not_compared
 from ._null_counts import family_rows
+from ._reading_cells import decided_by, too_few_words
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import contrasts_of
-from .contrast_cells import BALANCED_PERMUTATIONS
+from .contrast_cells import BALANCED_PERMUTATIONS, TOO_FEW
 from .contrast_repeats import MIN_REPEATS
 from .ranking import EFFECT_CAP, GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
 
@@ -153,8 +157,24 @@ RANKING_COLUMNS = [
 ]
 
 
-def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
-    """One row per feature, best first: the score and the passing contrast it comes from."""
+def ranked(ranking: pd.DataFrame) -> pd.Series:
+    """The features a ranking ranks: those with a score (a candidate) and those reproducible
+    without the cell-level test, not run for too few values."""
+    return ranking["score"].notna() | ranking["confirmed"].astype(bool)
+
+
+def _direction(best: pd.Series) -> str:
+    """``3 of 4 lower``: the repeats on the side of d, or without one of most repeats."""
+    lower = best["d"] < 0 if pd.notna(best["d"]) else best["lower"] > best["higher"]
+    same = int(best["lower"] if lower else best["higher"])
+    return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
+
+
+def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
+    """One row per feature, best first: the score and the passing contrast it comes from; then
+    the features reproducible without the cell-level test, by the q, then the p, of the test
+    across repeats (Welch's under a declared unpaired design)."""
+    across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
     rows = []
     for order, feature in enumerate(features):
         mine = tests[tests["feature"] == feature]
@@ -177,13 +197,19 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
             "passing": len(passing),
             "tests": int(family_rows(mine, "p_cells").sum()),
             "order": order,
+            "q": np.nan,
+            "p": np.nan,
         }
+        alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
+        best = None
         if len(passing):
             best = passing.loc[passing["d"].abs().idxmax()]
-            word = "lower" if best["d"] < 0 else "higher"
-            same = int(best["lower"] if best["d"] < 0 else best["higher"])
+            row["score"] = min(abs(float(best["d"])), EFFECT_CAP)
+        elif len(alone):
+            best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
+            row.update(q=float(best[across_q]), p=float(best["p_paired"]))
+        if best is not None:
             row.update(
-                score=min(abs(float(best["d"])), EFFECT_CAP),
                 d=float(best["d"]),
                 condition=best["condition"],
                 q_cells=float(best["q_cells"]),
@@ -194,13 +220,15 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
                 repeat_contrasts=best["repeat_contrasts"],
                 repeats=int(best["repeats"]),
                 paired_values=best["paired_values"],
-                confirmed=bool(passing["confirmed"].any()),
-                direction=f"{same} of {int(best['repeats'])} {word}",
+                confirmed=bool(len(alone)),
+                direction=_direction(best),
             )
         rows.append(row)
-    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "order"])
-    ranking = ranking.sort_values(["score", "order"], ascending=[False, True], na_position="last")
-    return ranking.drop(columns="order").reset_index(drop=True)
+    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "q", "p", "order"])
+    ranking = ranking.sort_values(
+        ["score", "q", "p", "order"], ascending=[False, True, True, True], na_position="last"
+    )
+    return ranking.drop(columns=["q", "p", "order"]).reset_index(drop=True)
 
 
 def declared_scales(scales: Mapping[str, str] | None) -> str:
@@ -238,15 +266,23 @@ def _q(value: float) -> str:
 class FeatureDiscovery:
     """The tests (``tests``: one row per feature and condition, ``TEST_COLUMNS``), the
     ranking (``ranking``: one row per feature, best first; ``score`` is NaN when no contrast
-    passes the cell-level gate) and the ``settings``."""
+    passes the cell-level gate, or it was not run) and the ``settings``."""
 
     tests: pd.DataFrame
     ranking: pd.DataFrame
     settings: dict[str, Any]
 
     def top(self, k: int = TOP_FEATURES) -> list[str]:
-        """The ``k`` best-ranked features that pass the cell-level gate, best first."""
-        return self.ranking.dropna(subset=["score"])["feature"].head(k).tolist()
+        """The ``k`` best-ranked features (``ranked``), best first: the candidates, then those
+        reproducible where the cell-level test was not run."""
+        return self._ranked()["feature"].head(k).tolist()
+
+    def _ranked(self) -> pd.DataFrame:
+        return self.ranking[ranked(self.ranking)]
+
+    def _not_run(self) -> pd.Series:
+        """Which tests' cell-level screen was not run, for too few values."""
+        return self.tests["status"] == TOO_FEW
 
     def _confirmed_where(self, features: list[str]) -> str:
         """Each feature reproducible across repeats with the conditions it is significant for,
@@ -271,9 +307,9 @@ class FeatureDiscovery:
         return "; ".join(parts) + more
 
     def confirmed(self) -> list[str]:
-        """The passing features the paired test on the repeat means also passes, best first."""
-        ranked = self.ranking.dropna(subset=["score"])
-        return ranked.loc[ranked["confirmed"], "feature"].tolist()
+        """The ranked features the paired test on the repeat means passes, best first."""
+        mine = self._ranked()
+        return mine.loc[mine["confirmed"].astype(bool), "feature"].tolist()
 
     def resting(self) -> pd.DataFrame:
         """The tests reproducible across repeats that rest on near-identical repeats
@@ -288,6 +324,8 @@ class FeatureDiscovery:
         n_tests = int(family_rows(self.tests, "p_cells").sum())
         n = self.settings["n_features"]
         alpha = self.settings["alpha"]
+        if not n_tests and self._not_run().any():
+            return self._head_not_run()
         if not n_tests:
             return f"Which features separate the conditions? None of the {n} could be tested."
         passing = int(self.ranking["score"].notna().sum())
@@ -315,7 +353,8 @@ class FeatureDiscovery:
             f"condition against {against}: Cohen's d on the observations normalised to "
             + ("the control over the whole table, " if whole else "each repeat's control, ")
             + f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
-            f"{family_noun(self.settings)}: {family}{self._shuffles()}).{self._unpaired()} "
+            f"{family_noun(self.settings)}: {family}{self._shuffles()})."
+            f"{self._partly()}{self._unpaired()} "
             "Ranked by the "
             "largest difference "
             f"(|d|); change: the condition's mean over the control's, {self._compared_by()} "
@@ -324,12 +363,43 @@ class FeatureDiscovery:
             + self._reproducible_when(alpha)
         )
 
+    def _partly(self) -> str:
+        """The tests not run for too few values beside others that were; empty without."""
+        left = self.tests[self._not_run()]
+        if not len(left):
+            return ""
+        names = listing([f"{r.feature} ({r.condition})" for r in left.itertuples()], 4)
+        said = too_few_words(observation_words(self.settings), f" for {names}")
+        repeats = int(left["repeats"].max())
+        return f" {said}. {decided_by(repeats, unpaired_code(self.settings))}"
+
+    def _head_not_run(self) -> str:
+        """The opening when no cell-level test was run and too few values are why: what is
+        missing, and the ranking left."""
+        words = observation_words(self.settings)
+        ranks = (
+            " Ranked by the q of that test; change: the condition's mean over the control's (the "
+            "difference of the means for a feature with a value that is not positive):"
+            if self.top()
+            else ""
+        )
+        repeats, code = int(self.tests["repeats"].max()), unpaired_code(self.settings)
+        return (
+            f"Which features separate the conditions? {too_few_words(words)}. "
+            f"{decided_by(repeats, code)}{self._unpaired()}{ranks}"
+        )
+
     def _reproducible_when(self, alpha: float) -> str:
         """What makes a candidate reproducible: the paired t-test, or the unpaired one."""
         test = "is reproducible across repeats when the paired t-test on the repeat means"
         unpaired = "differs between these biological repeats when the unpaired test"  # owner
         test = unpaired if self._declared_unpaired() else test
         return f"candidate {test} also gives q ≤ {alpha:g}:"
+
+    def _across_word(self) -> str:
+        """What the test across biological repeats shows: the paired t-test, or Welch's."""
+        unpaired = self._declared_unpaired()
+        return "different between these repeats" if unpaired else "reproducible across repeats"
 
     def _compared_by(self) -> str:
         """What the change is: the paired t-test's, or over every observation of the table."""
@@ -398,7 +468,7 @@ class FeatureDiscovery:
         return " " + " ".join(parts) if parts else ""
 
     def _table(self, max_rows: int, indent: int) -> list[str]:
-        ranked = self.ranking.dropna(subset=["score"])
+        ranked = self._ranked()
         if ranked.empty:
             return []
         # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
@@ -409,7 +479,7 @@ class FeatureDiscovery:
             [
                 rank,
                 row["feature"],
-                f"{row['d']:+.2f}",
+                f"{row['d']:+.2f}" if pd.notna(row["d"]) else "–",
                 f"{row['condition']}",
                 change(row["change"], row["paired_values"]),
                 *(_limited(row) if three else []),
@@ -449,7 +519,7 @@ class FeatureDiscovery:
         return lines
 
     def _unranked(self, limit: int) -> list[str]:
-        unranked = self.ranking[self.ranking["score"].isna()]
+        unranked = self.ranking[~ranked(self.ranking)]
         lines = []
         failing = unranked.loc[unranked["tests"] > 0, "feature"].tolist()
         if failing:
@@ -463,6 +533,14 @@ class FeatureDiscovery:
             reasons = set(self.tests.loc[self.tests["feature"] == feature, "status"])
             why.setdefault(reasons.pop() if len(reasons) == 1 else UNTESTED, []).append(feature)
         for reason, untested in why.items():
+            across = self.tests[self.tests["feature"].isin(untested)]
+            tested = across[across.columns.intersection([Q_UNPAIRED, "q_paired"])].notna()
+            if reason == TOO_FEW and tested.to_numpy().any():  # the test across repeats decided
+                lines.append(
+                    f"Not {self._across_word()} for any condition ({self._counted(untested)}): "
+                    f"{listing(untested, limit)}."
+                )
+                continue
             lines.append(
                 f"Not tested ({self._counted(untested)}, {reason}): {listing(untested, limit)}."
             )
@@ -471,7 +549,8 @@ class FeatureDiscovery:
     def _cautions(self) -> list[str]:
         code = unpaired_code(self.settings)
         words = (*observation_words(self.settings), MIN_REPEATS)
-        cautions = [assumption(screen_caution(*words, unpaired=declared_unpaired(code)))]
+        role = {"unpaired": declared_unpaired(code), "screened": not self._not_run().all()}
+        cautions = [assumption(screen_caution(*words, **role))]
         if note := paired_test_note(self.tests, code):
             cautions.append(note)
         mixed = self.tests[self.tests["passes"] & (self.tests["lower"] > 0)]
@@ -593,7 +672,7 @@ def feature_discovery(
         return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings)
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
     tests = _gated(tests, held, retests, families, random_state, alpha, workers)
-    return FeatureDiscovery(tests, _rank(tests, features), settings)
+    return FeatureDiscovery(tests, rank_features(tests, features), settings)
 
 
-__all__ = ["TOP_FEATURES", "FeatureDiscovery", "feature_discovery"]
+__all__ = ["TOP_FEATURES", "FeatureDiscovery", "feature_discovery", "rank_features", "ranked"]

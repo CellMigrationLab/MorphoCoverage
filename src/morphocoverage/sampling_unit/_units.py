@@ -46,7 +46,7 @@ import pandas as pd
 from .._checks import as_count, check_seed
 from .._identity import IdentityKey, identity_key
 from .._seeds import group_key
-from .._wording import column_word, listing
+from .._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN, column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
 from ..statistics import cohen_d, mean_is_zero, monte_carlo_p
@@ -238,6 +238,25 @@ def side_units(
         for label in sorted(dict.fromkeys(labels.tolist()), key=repr):
             units.append([per_field[i] for i in np.flatnonzero(labels == label)])
     return units, acquired
+
+
+def values_per_repeat(
+    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+    feature: str,
+    chosen: list[dict[str, Any]],
+) -> list[int]:
+    """How many values each repeat of a side holds, for a comparison over the whole table
+    (``contrast_cells.too_few_values``): by the column the groups name their repeats in (an
+    unpaired design's biological repeats, else its repeat folders); one number, the side's
+    total, when the table names none."""
+    by_key = {group_key(g): d for g, d in all_groups}
+    named = (UNPAIRED_REPEAT_COLUMN, UNPAIRED_COLUMN, REPEAT_COLUMN)
+    sizes: dict[Any, int] = {}
+    for group in chosen:
+        repeat = next((identity_key(group[c]) for c in named if c in group), None)
+        values = by_key[group_key(group)].feature_values(feature)
+        sizes[repeat] = sizes.get(repeat, 0) + int(np.count_nonzero(~np.isnan(values)))
+    return [n for n in sizes.values() if n]
 
 
 def unit_means(units: list[list[np.ndarray]]) -> np.ndarray:

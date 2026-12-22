@@ -28,8 +28,8 @@ from ..statistics import (
     repeat_values,
 )
 from ._null_counts import UNRESOLVED
-from ._units import control_label, side_units, sides
-from .contrast_cells import trusted_test
+from ._units import control_label, side_units, sides, values_per_repeat
+from .contrast_cells import TOO_FEW, trusted_test
 from .contrast_repeats import MIN_REPEATS
 
 # Why a condition was not tested, beyond one value everywhere: as provided its control would
@@ -37,10 +37,9 @@ from .contrast_repeats import MIN_REPEATS
 # there is no Cohen's d (each side holds one value of its own), or the test is numerically
 # unresolved (_null_counts.UNRESOLVED: a d, no p); UNTESTED for mixed reasons.
 POOLED_CONTROL = "its control would include repeats the condition was not imaged in"
+# TOO_FEW (contrast_cells): below the fewest values the test runs with, not the same as no
+# spread (ChatGPT review bs; owner, 2026-12-22, #788).
 NO_SPREAD = "no spread within the condition and the control"
-# Too few observations on a side for a Cohen's d: not the same as no spread (ChatGPT
-# review bs).
-TOO_FEW = "fewer than 2 observations of the condition or of the control"
 # A verdict on exactly MIN_REPEATS repeats whose log ratios vary across the repeats less than
 # this share of the median over its family's tests rests on near-identical repeats (audit 10,
 # owner, 2026-10-06: a fifth; a glioma verdict had 0.0018 against a median of 0.18).
@@ -89,6 +88,10 @@ def _pooled(
         )
         side["by_t"][repeat] = t_values
         side["by_c"][repeat] = c_values
+        if repeat is None:  # the whole table: the values of each repeat, for the limits
+            side["held"] = tuple(
+                values_per_repeat(all_groups, feature, chosen) for chosen in (treated, controls)
+            )
     for side in pooled.values():
         side["every"] = every[side["reference"]]
     return pooled
@@ -229,13 +232,11 @@ def _per_repeat(by_t: dict, by_c: dict) -> dict[str, float]:
 
 
 def _untested(test: dict[str, Any], pooled_control: bool) -> str:
-    """Why a test that is not unresolved has no p: its control would pool other repeats, a
-    side holds fewer than 2 observations, or there is no spread."""
-    if pooled_control:
-        return POOLED_CONTROL
-    if min(test["observations"], test["control_observations"]) < 2:
+    """Why a test that is not unresolved has no p: a side holds too few values, its control
+    would pool other repeats, or there is no spread."""
+    if test["too_few"]:
         return TOO_FEW
-    return NO_SPREAD
+    return POOLED_CONTROL if pooled_control else NO_SPREAD
 
 
 def _row(
@@ -268,7 +269,9 @@ def _row(
     values = np.concatenate([*by_t.values(), *side["every"].values()])
     if np.ptp(values) == 0:
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}, []
-    test = trusted_test(by_t, by_c, side["every"], n_permutations, rng)
+    test = trusted_test(by_t, by_c, side["every"], n_permutations, rng, side.get("held"))
+    if test["too_few"]:  # no exploratory d, in one repeat either
+        row.update(dict.fromkeys(("d_repeat_mean", "d_repeat_min", "d_repeat_max"), np.nan))
     retest = test["retest"] if test["p"] <= alpha else []
     if test["unresolved"]:
         # d defined, p NaN: the arithmetic, not the data, leaves the test without a p.

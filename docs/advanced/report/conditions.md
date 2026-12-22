@@ -200,7 +200,9 @@ whole fields, never single cells, and the cell-level screen is read beside the f
 effect sizes and the repeat-level test.
 
 `feature_discovery.csv` labels each feature and condition in its column `evidence_level`:
-`reproducible` (the screen and the paired t-test both give q ≤ 0.05), `exploratory` (the
+`reproducible` (the screen and the paired t-test both give q ≤ 0.05, or the paired t-test alone
+where [too few values](#too-few-values-for-the-exploratory-test) left the screen not run),
+`exploratory` (the
 screen only) or `not a candidate`. Beside it, `evidence_note` is short and
 machine-readable: `t test not assessed: few_repeats` (fewer than 3 repeats hold both sides) or
 `t test not assessed: no_variance` (the paired test has no variance to test with), `t test
@@ -208,9 +210,43 @@ not significant`, or, for a reproducible test on 3 near-identical repeats, `near
 repeats`, or, when both tests pass but the screen's d and the change across repeats have opposite
 signs, `screen and repeat means in opposite directions` (the report then gives a caution: the
 test on the repeat means counts each biological repeat once, so read its direction); empty
-otherwise. The column `repeats` gives the number of repeats. The words come from one place
+otherwise. A test whose screen was not run opens with `exploratory test not run:
+too_few_values`, then says why it is not reproducible, if it is not. The column `repeats` gives the number of repeats. The words come from one place
 (`morphocoverage._statistics_roles`), shared by the report, the page, the CSV and the
 notebook.
+
+### Too few values for the exploratory test
+
+The exploratory test runs only when it can mean something (owner, 2026-12-22, #788): for each
+feature and condition against its control, on the condition's side **and** on the control's, at
+least
+
+- **2 values in a typical repeat**, the median over the repeats compared: with one value per
+  repeat, as a western blot gives, every control value normalised to its repeat's control is
+  exactly 1, so Cohen's d means nothing (one example gave -21);
+- **5 values in total**: with 3 values a side, p cannot reach 0.05.
+
+Below either limit there is no exploratory d, p or q. The test leaves its correction family, as
+every test that is not run does, and the report, the page and the tables say "not run: too few
+values" (`too_few_values` in `contrast.cells`, the `status` of `feature_discovery.csv` and of a
+figure's pairs table). The same rule leaves out the d of a pair in panel B and the d per repeat.
+
+- **From 3 biological repeats** the reproducibility test alone gives the label: `reproducible`
+  at q ≤ 0.05, else `not a candidate`. A feature is never held back for lacking the
+  exploratory test.
+- **With 1 or 2 repeats** the values are described, and the report says that 3 biological
+  repeats allow a test on the repeat means.
+- **One small repeat among larger ones** still counts: that is why the first limit is on the
+  median.
+- **Ranking.** The candidates come first, by |d|. Then come the features reproducible without the
+  exploratory test, which have no d, by the q of the test across repeats, then its p.
+- **Unpaired designs.** The comparison is over the whole table, and the values are counted per
+  biological repeat (or repeat folder) of each side. One animal per row is one value per repeat,
+  so the exploratory test is not run: under `design = "unpaired"` Welch's t-test decides alone,
+  and without the declaration the values are described.
+
+The limits are `MIN_PER_REPEAT` and `MIN_VALUES`, and the rule is `too_few_values`, in
+`sampling_unit/contrast_cells.py`; every reader follows it. The benchmark may refine them.
 
 **Balance check.** Before the cell-level test the report checks whether the
 repeats weigh the same. The data count as unbalanced when one repeat holds more
@@ -843,7 +879,8 @@ its d. With fewer than 3 biological repeats nothing can be called reproducible
 exploratory cell-level screen that go the same way in both repeats, with 1 every
 candidate, said as exploratory. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also
-reproducible across repeats; hover a cell for its adjusted p-values), with the features
+reproducible across repeats, or reproducible alone where too few values left the screen not
+run; hover a cell for its adjusted p-values), with the features
 no condition makes a candidate named under it, then the best-ranked features (the
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well

@@ -55,6 +55,7 @@ from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
+from .contrast_cells import not_run
 from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 from .reading_text import NO_CONTROL, readings_parts
 from .reagents_text import reagents_parts
@@ -387,11 +388,15 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         # Nothing was tested within a repeat: the per-repeat d are in question 2 and the
         # across-repeat table, so the table would repeat them.
         unit, units = observation_words(contrast.settings)
+        screened = (
+            f" The {units} of one well are not independent replicates (the {unit}-level screen "
+            "above treats them as such, and is exploratory). The per-repeat d are in question 2, "
+            "and every number in the full report (report_full.txt)."
+        )
+        if len(not_run(contrast.cells)) == len(contrast.cells) > 0:  # no screen above, no d
+            screened = " Every number is in the full report (report_full.txt)."
         lines[-1] = wrap(
-            f"No test within a single repeat: {_no_within_test(contrast)}. The {units} of one "
-            f"well are not independent replicates (the {unit}-level screen above treats them "
-            "as such, and is exploratory). The per-repeat d are in question 2, and every "
-            "number in the full report (report_full.txt).",
+            f"No test within a single repeat: {_no_within_test(contrast)}.{screened}",
             indent,
             hang=indent + 2,
         )

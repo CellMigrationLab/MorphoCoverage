@@ -49,7 +49,15 @@ from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, for_correction
+from .sampling_unit.contrast_cells import (
+    MIN_PER_REPEAT,
+    MIN_VALUES,
+    TOO_FEW,
+    UNRESOLVED,
+    cell_test,
+    for_correction,
+    too_few_values,
+)
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions
 from .statistics import ALPHA, benjamini_hochberg, cohen_d, log_scale, paired_t, repeat_values
@@ -109,9 +117,8 @@ APART = "different references: not compared"
 # A pair of conditions with no biological repeat in common: d described (†), no test.
 DIFFERENT_REPEATS = "imaged in different repeats"
 APART_MARK = "≠"
-# Why a pair imaged in shared repeats has no cell-level test: too few observations of a
-# condition for a d, or no spread at all.
-TOO_FEW = "fewer than 2 observations of a condition"
+# Why a pair imaged in shared repeats has no cell-level test: too few values (``TOO_FEW``,
+# ``contrast_cells.too_few_values``, one rule with the tables: no d either), or no spread at all.
 NO_SPREAD = "one value everywhere"
 PAIR_NOTE_SEVERAL = PAIR_NOTE.replace(
     "the row and the column of the control answer the question",
@@ -121,6 +128,10 @@ PAIR_NOTE_SEVERAL = PAIR_NOTE.replace(
     "they are not tested, since the difference between their repeats would be in it. "
     f"{APART_MARK}: in the normalised values, two conditions normalised to different "
     "controls, so not compared there; the raw values compare them.",
+)
+FEW_NOTE = (
+    f"–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values in a typical "
+    f"repeat (the median) and {MIN_VALUES} in total, for both conditions."
 )
 PAIRED_NOTE = (
     f"{PAIRED_READING} The paired t-test on the biological repeats' means: each condition's "
@@ -134,6 +145,16 @@ PAIRED_NOTE = (
 )
 # Panel C's mark for a pair with enough shared repeats but no paired p (#90).
 SAME_MARK = "="
+
+
+def pair_note(table: pd.DataFrame, several: bool = False) -> str:
+    """Panel B's note for a pair ``table`` (``several``: with several controls), with the
+    limits of the test when a pair is below them; those limits alone when every pair is."""
+    few = table["status"] == TOO_FEW
+    if len(table) and few.all():
+        return FEW_NOTE
+    note = PAIR_NOTE_SEVERAL if several else PAIR_NOTE
+    return f"{note} {FEW_NOTE}" if few.any() else note
 
 
 def unpaired_words(pair: Any) -> tuple[str, str]:
@@ -296,14 +317,21 @@ def _pair(
     # effect. Two conditions with no repeat in common (two sub-experiments) get their d,
     # described (†), and no test: the batch between their repeats would be in it.
     common = set(repeats_a) & set(repeats_b)
+    held = [
+        {r: x for r, x in own.items() if r in (common or own)} for own in (repeats_a, repeats_b)
+    ]
+    few = too_few_values(*held)
     if common:
         a = a[a["repeat"].isin(common)]
         b = b[b["repeat"].isin(common)]
+    if few:
+        d, p, status = np.nan, np.nan, TOO_FEW if common else DIFFERENT_REPEATS
+    elif common:
         rng = group_rng(random_state, {"feature": feature, "first": first, "second": second})
         d, p, unresolved = cell_test(
             a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng
         )
-        status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else _untested(a, b)
+        status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else NO_SPREAD
     else:
         d, p = cohen_d(a["value"].to_numpy(), b["value"].to_numpy()), np.nan
         status = DIFFERENT_REPEATS
@@ -320,12 +348,6 @@ def _pair(
         "paired_values": paired_values,
         "status": status,
     }
-
-
-def _untested(a: pd.DataFrame, b: pd.DataFrame) -> str:
-    """Why a pair imaged in shared repeats has no p and is not unresolved: too few
-    observations for a d, or no spread (``cohen_d`` undefined)."""
-    return TOO_FEW if min(len(a), len(b)) < 2 else NO_SPREAD
 
 
 def _apart(feature: str, first: Any, second: Any, a: pd.DataFrame, b: pd.DataFrame) -> dict:
@@ -522,7 +544,7 @@ def add_pairwise(
     panel_letter(figure.axes[0], "A", pad=22)
     panel_letter(ax_b, "B", pad=8)
     panel_letter(ax_c, "C", pad=8)
-    note = PAIR_NOTE_SEVERAL if several else PAIR_NOTE
+    note = pair_note(table, several)
     paired = " ".join(filter(None, [PAIRED_NOTE, verdict_note(verdicts or {})]))
     set_legend(figure, [sentences(caption), note, paired])
 
@@ -558,6 +580,7 @@ __all__ = [
     "format_p",
     "p_colour",
     "p_shade",
+    "pair_note",
     "pairwise_contrasts",
     "unpaired_words",
     "verdict_note",

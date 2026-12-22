@@ -112,7 +112,7 @@ from ._units import (
     resolve_unit,
 )
 from .contrast_across import ACROSS_COLUMNS, across_table
-from .contrast_cells import CELL_COLUMNS, cell_table
+from .contrast_cells import CELL_COLUMNS, cell_table, not_run
 from .contrast_repeats import REPEAT_COLUMNS, TARGET_COLUMNS, across_repeats, reagent_agreement
 from .contrast_sampling import SAMPLING_COLUMNS
 from .contrast_text import contrast_summary
@@ -406,10 +406,25 @@ def _compared(
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)
     )
+    _without_d(table, repeats, plan, not_run(cells))
     settings["target_col"] = target_col if len(agreement) else None
     return ConditionContrast(
         table, pd.DataFrame(effect_rows), settings, repeats, plan, agreement, cells, between
     )
+
+
+def _without_d(
+    table: pd.DataFrame, repeats: pd.DataFrame, plan: pd.DataFrame, few: set[Any]
+) -> None:
+    """The effect sizes of the conditions with too ``few`` values for the cell-level test
+    emptied, in place: one or two values a repeat give a meaningless d (#788). A comparison
+    question 2 can assess (enough fields a side) or tested within its repeat keeps its own.
+    The plan is projected before, and only its d is left out."""
+    plan.loc[plan["condition"].isin(few), "d_mean"] = np.nan
+    repeats.loc[repeats["condition"].isin(few), ["d_mean", "d_min", "d_max"]] = np.nan
+    kept = table["assessable"].fillna(False).astype(bool) | table["p_value"].notna()
+    sizes = ["d_objects", "d_fields", "d_technical", "d_low", "d_high", "effect_full"]
+    table.loc[table["condition"].isin(few) & ~kept, sizes] = np.nan
 
 
 def _comparison_targets(

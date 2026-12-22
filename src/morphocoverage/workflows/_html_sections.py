@@ -41,6 +41,7 @@ from ..retrospective.report_resolved import (
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
+from ..sampling_unit.contrast_cells import TOO_FEW
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
@@ -493,7 +494,12 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    return f'{_heatmap_key(one, unpaired)}<div class="heatmap-scroll">{"".join(parts)}</div>'
+    few = (
+        f", alone where the {one}-level screen was not run (–: too few values)"
+        if (tests["status"] == TOO_FEW).any()
+        else ""
+    )
+    return f'{_heatmap_key(one, unpaired, few)}<div class="heatmap-scroll">{"".join(parts)}</div>'
 
 
 # A heatmap square's width and height.
@@ -539,8 +545,10 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     d = float(row.d) if row is not None and row.d == row.d else float("nan")
     fill, ink = _colour(d)
     mark = ""
-    if row is not None and bool(row.passes):
-        mark = " ✓" if bool(row.confirmed) else " ●"
+    if row is not None and bool(row.confirmed):  # with a candidate, or alone (#788)
+        mark = " ✓"
+    elif row is not None and bool(row.passes):
+        mark = " ●"
     shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.q_cells):
@@ -556,9 +564,10 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     )
 
 
-def _heatmap_key(one: str, unpaired: bool = False) -> str:
+def _heatmap_key(one: str, unpaired: bool = False, few: str = "") -> str:
     """The key first: which test each value and mark comes from (owner, 2026-10-02);
-    ``unpaired``: the design is declared unpaired, so ✓ reads Welch's t-test."""
+    ``unpaired``: the design is declared unpaired, so ✓ reads Welch's t-test; ``few``: when
+    ✓ stands without the screen (too few values)."""
     test = (
         "Welch's t-test on the biological-repeat means (unpaired design)"
         if unpaired
@@ -572,7 +581,7 @@ def _heatmap_key(one: str, unpaired: bool = False) -> str:
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
         f"q ≤ 0.05, exploratory. ✓ also {said}: {test}, "
-        "q ≤ 0.05. Hover a square for its q-values.</p>"
+        f"q ≤ 0.05{few}. Hover a square for its q-values.</p>"
     )
 
 
