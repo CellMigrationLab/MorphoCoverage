@@ -34,7 +34,16 @@ from .._style import (
     wrap,
 )
 from .._wording import count, number
-from ._text import column_word, fields, median_beyond, percent, plural, rows_of, sample_word
+from ._text import (
+    column_word,
+    fields,
+    median_beyond,
+    percent,
+    plural,
+    rows_of,
+    sample_word,
+    skipped_labels,
+)
 
 if TYPE_CHECKING:
     from .protocol import ProtocolResult
@@ -115,9 +124,18 @@ def protocol_answers(result: ProtocolResult) -> list[dict[str, Any]]:
                 "could not judge it)"
             )
         _difficulty(block, rows_of(result.difficulty, where), result.sample_cols, w)
+        block["never_units"] = _never_units(rows_of(result.difficulty, where))
         _validation(block, rows_of(result.validation, where), n_units, w)
         blocks.append(block)
     return blocks
+
+
+def _never_units(hard: pd.DataFrame) -> list[str]:
+    """The independent units none of whose samples could be judged at any depth."""
+    if not len(hard):
+        return []
+    never = hard["max_fovs"].isna().groupby(hard["unit"], sort=False).all()
+    return list(never.index[never])
 
 
 def _cells(rows: pd.DataFrame, units: pd.DataFrame, w: Mapping[str, str]) -> list[list[str]]:
@@ -222,6 +240,10 @@ def _validation(
     if not len(check):
         block["check"] = "–"
         return
+    # A unit none of whose samples could be judged at any depth: another reason than too few
+    # fields, and never left out of the count of units checked (#451).
+    judged = ~check["left_out"].isin(block["never_units"])
+    never, check = check[~judged], check[judged]
     chosen = check.dropna(subset=["chosen_fovs"])
     # A left-out unit whose samples have fewer fields than the chosen number
     # was not checked: it is named, never counted as "0 of 0".
@@ -256,6 +278,14 @@ def _validation(
             f"than the number chosen on the others ({named})"
         )
         cell.append(f"{count(len(unchecked), w['unit'], w['units'])} not checked")
+    if len(never):
+        text = (
+            f"not checked on {count(len(never), w['unit'], w['units'])} never judged "
+            f"({', '.join(never['left_out'])})"
+        )
+        block["notes"].append(f"{text[:1].upper()}{text[1:]}.")
+        block["short_notes"].append(text)
+        cell.append(f"{count(len(never), w['unit'], w['units'])} not judged")
     unchosen = len(check) - len(chosen)
     if unchosen and n_units < 2:
         text = (
@@ -442,7 +472,14 @@ def protocol_summary(result: ProtocolResult, detail: str = "short") -> str:
     if not lines:
         # Every sample skipped upstream (or none given): say so, never an empty answer.
         return "Not assessed: no sample had a reliability curve to count."
+    lines += [wrap(line, 0, hang=2) for line in _left_out(result)]
     return "\n".join([*lines, *caveat_lines(cautions, indent=0, detail=detail)])
+
+
+def _left_out(result: ProtocolResult) -> list[str]:
+    """The samples skipped before the count, in no number above (#453)."""
+    lines = skipped_labels(result.skipped, [*result.strata, *result.sample_cols])
+    return [f"Not counted: {line}" for line in lines]
 
 
 def _none_judged(sample: str, beyond: int, undefined: int) -> str:

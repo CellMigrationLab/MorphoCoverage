@@ -69,7 +69,7 @@ _CONFIDENCE = 0.95
 _TOLERANCE = 1e-9
 
 
-@owned("table", "per_unit", "difficulty", "validation", "settings")
+@owned("table", "per_unit", "difficulty", "validation", "settings", "skipped")
 @dataclass(frozen=True)
 class ProtocolResult:
     """Protocol curves, per-unit shares, sample difficulty and a leave-one-unit-out check.
@@ -85,7 +85,10 @@ class ProtocolResult:
     - ``difficulty``: per sample, ``fields_needed`` (``<NA>`` when not reached
       within the listed counts it could be evaluated at) and ``max_fovs``.
     - ``validation``: per left-out unit, the ``chosen_fovs`` from the other
-      units and the left-out unit's adequate / eligible samples there.
+      units and the left-out unit's adequate / eligible samples there (0 eligible
+      for a unit that could not be judged there, or at any depth).
+    - ``skipped``: the samples the reliability curves left out (too few fields), with
+      the reason: they are in none of the counts above.
     """
 
     table: pd.DataFrame
@@ -96,6 +99,7 @@ class ProtocolResult:
     unit_cols: tuple[str, ...]
     strata: tuple[str, ...]
     settings: dict[str, Any] = field(default_factory=dict)
+    skipped: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def summary(self, detail: str = "short") -> str:
         """The protocol answer: ``"short"`` one table across criteria, ``"full"`` every field
@@ -338,7 +342,9 @@ def _validation_rows(
     the unit left out fared at it."""
     validation = []
     eligible = block[block["preserved"].notna()]
-    for unit in eligible["unit"].unique():
+    # Every unit, one never judged included (its rows have nothing eligible, #451); none at
+    # all when no unit was judged.
+    for unit in block["unit"].unique() if len(eligible) else ():
         others = eligible[eligible["unit"] != unit]
         left_out = eligible[eligible["unit"] == unit]
         chosen = _chosen(others, protocol_share) if len(others) else None
@@ -427,6 +433,7 @@ def protocol_reliability(
         unit_cols=tuple(unit_cols),
         strata=tuple(strata),
         settings=settings,
+        skipped=per_sample.skipped.copy(),
     )
 
 

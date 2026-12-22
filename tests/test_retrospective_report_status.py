@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_retrospective import (
+    HIERARCHY,
     INSPECTION_NOVELTY,
     _acquisition,
     _adequacy,
@@ -25,10 +26,12 @@ from _helpers_strategies import _flat
 from morphocoverage._style import CAUTION, Status
 from morphocoverage.retrospective import (
     AdequacyResult,
+    protocol_reliability,
     report_status,
     report_status_conditions,
     report_status_plan,
 )
+from morphocoverage.retrospective.adequacy import ALL_CRITERIA
 from morphocoverage.retrospective.report_status import (
     bought_status,
     controls_status,
@@ -38,6 +41,10 @@ from morphocoverage.retrospective.report_status import (
     order_status,
     unit_status,
 )
+
+
+def _hierarchy_protocol(curve):
+    return protocol_reliability(curve, HIERARCHY, threshold=0.9, strata=["condition"])
 
 
 def _rules(*groups):
@@ -307,6 +314,35 @@ def test_bought_marker_reads_the_confirmed_runs():
     never = result.realized.assign(sustained_realized=pd.array([None] * len(result.realized)))
     lost = AdequacyResult(result.apparent, never, result.group_cols, result.settings)
     assert bought_status(lost)[0] is Status.CAUTION
+
+
+def test_runs_that_could_not_be_judged_are_counted_not_dropped():
+    """#506: one of two replays had no judged field, and the answer read ✅ without it."""
+    runs = pd.DataFrame(
+        {"criterion": ALL_CRITERIA, "judged_fovs": [5, 0], "sustained_realized": [3.0, np.nan]}
+    )
+    status, text = bought_status(SimpleNamespace(realized=runs))
+    assert status is Status.CAUTION and text.endswith("; 1 of 2 runs not judged")
+    status, text = bought_status(SimpleNamespace(realized=runs.iloc[:1]))
+    assert status is Status.OK and "not judged" not in text
+
+
+def test_a_sample_never_judged_or_skipped_is_no_green_protocol():
+    """#506, #453: "served every sample" (✅) with a plate that could never be judged, or one
+    skipped for too few fields, in no count."""
+    wells = _well_values(("P1", "P2"), 0.95, 0.99)
+    assert next_time_status(None, _hierarchy_protocol(_mean_curve(wells)))[0] is Status.OK
+    never = _mean_curve({**wells, ("P3", "A1"): {5: None, 10: None}})
+    status, text = next_time_status(None, _hierarchy_protocol(never))
+    assert status is Status.CAUTION
+    assert "served every sample judged" in text and "1 sample could not be judged" in text
+    skipped = pd.DataFrame(
+        [{"condition": "ctrl", "plate": "P3", "well": "A1", "fovs": 1, "reason": "only 1 field"}]
+    )
+    short = replace(_mean_curve(wells), skipped=skipped)
+    status, text = next_time_status(None, _hierarchy_protocol(short))
+    assert status is Status.CAUTION
+    assert "1 sample not assessed (too few fields)" in text
 
 
 def test_effort_short_is_one_table_and_full_keeps_every_sentence():
