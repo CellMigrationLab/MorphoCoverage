@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage.data_check import validate_input_tables
-from morphocoverage.normalize import control_means, normalize_to_control
+from morphocoverage.normalize import control_means, normalize_to_control, normalize_to_own
 from morphocoverage.outcomes import RandomObjectRelativeError, RelativeMeanError
 from morphocoverage.workflows import Setup
 
@@ -233,3 +233,13 @@ def test_e16_control_objects_counts_the_values_the_mean_rests_on():
     objects.loc[first, "x"] = np.nan
     means = control_means(objects, fovs, feature_cols=["x"], control={"condition": "MOCK"})
     assert list(means["control_objects"]) == [240 - 3, 240]
+
+
+def test_a_condition_named_by_a_number_is_divided_by_its_text_control():
+    """Matched as text, condition ``5`` had no control and its values came back missing."""
+    fovs = pd.DataFrame({"condition": pd.Series(["ctrl", 5], dtype=object)})
+    fovs = fovs.assign(biological_repeat="R1", repeat_group="R1", position_id=["p0", "p1"])
+    objects = fovs.assign(area=[2.0, 6.0])
+    own = {"ctrl": "ctrl", 5: "ctrl"}
+    normalised = normalize_to_own(objects, fovs, feature_cols=["area"], own=own)
+    assert normalised["area"].tolist() == [1.0, 3.0]

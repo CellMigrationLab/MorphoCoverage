@@ -157,11 +157,11 @@ def _held(
 
 def _group_rows(group: dict[str, Any], group_data: Any, judged: _Judged) -> list[dict[str, Any]]:
     """One group's row per criterion: its error from random halves of its fields (the
-    group's own seeded draws, criterion after criterion) against the tolerance."""
+    group's own seeded draws, the same halves for every criterion, so neither its place in
+    the list nor another criterion changes a verdict) against the tolerance."""
     setup = judged.setup
     n = len(group_data.fovs)
     subsets = FovSubsets(group_data) if n >= MIN_FIELDS else None
-    rng = group_rng(setup.random_state, group)
     rows = []
     for i, criterion in enumerate(judged.criteria):
         here, left_out, no_control = _observations(i, group, group_data, subsets, judged)
@@ -169,6 +169,7 @@ def _group_rows(group: dict[str, Any], group_data: Any, judged: _Judged) -> list
         # Too few observations for the common k: not assessable here (audit 8).
         small = reading is not None and group_key(group) in {k for k, *_ in reading.small}
         here = None if small else here
+        rng = group_rng(setup.random_state, group)
         errors, splits = _split_errors(criterion, here, n, rng)
         rows.append(
             {
@@ -411,7 +412,7 @@ def fingerprint_lines(
             f"{tolerance}): within it in {met} of {count(len(judged), word)}"
         )
         if met == len(judged):
-            text += ": enough."
+            text += ": enough." if len(judged) == len(rows) else f": enough in the {word}s judged."
         else:
             needed = judged.loc[~judged["met"].astype(bool), "fields_needed"].astype(float)
             text += (
@@ -487,7 +488,8 @@ def _precision_status(name: str, rows: pd.DataFrame) -> tuple[Status, str]:
     met = int(judged["met"].sum())
     # Groups it could not be judged in are not counted: say the tally is of the judged.
     of = f"{len(judged)} judged" if len(judged) < len(rows) else f"{len(judged)}"
-    status = Status.OK if met == len(judged) else Status.CAUTION
+    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333).
+    status = Status.OK if met == len(rows) else Status.CAUTION
     return status, f"{name} within its tolerance in {met} of {of}"
 
 

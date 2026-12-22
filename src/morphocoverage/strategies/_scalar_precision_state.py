@@ -112,4 +112,5 @@ class _ScalarPrecisionState(EstimatorState):
             ordered = self.order.sort_values(kind="stable").index[: estimator.pilot_fovs]
             pilot = self._precision([self.fovs[i] for i in ordered])
         n_objects = sum(fov.count for fov in self.fovs)
-        return estimator._evidence(current, pilot, n_objects, len(self.fovs), self.unit)
+        fields = (len(self.fovs), sum(fov.count > 0 for fov in self.fovs))
+        return estimator._evidence(current, pilot, n_objects, fields, self.unit)

@@ -34,7 +34,10 @@ observations that remain. ``k`` is ``K``, or fewer in a group where some observa
 fewer than ``K`` possible neighbours with its own label outside its field (well): the
 smallest number any has, so that a perfect separation reads 100% (owner, 2026-10-06). An
 observation without a possible neighbour of its own label (its condition imaged in one field
-of the repeat) is left out of the score.
+of the repeat) is left out of the score. Observations tied at the distance of the ``k``-th
+neighbour (common with counts and other whole numbers) share the places left, each counted in
+proportion, so the order of the rows moves no score (above ``MAX_POINTS`` observations in a
+group it still decides which are sampled).
 
 "Separate more" compares how far each score goes from chance towards 100%: ``(share -
 chance) / (1 - chance)``; the repeats separate more when theirs is larger and at least
@@ -78,6 +81,9 @@ K = 10
 MAX_POINTS = 2000
 # How far towards 100% from chance the repeats' score must go to be said as separating.
 NOTABLE = 0.1
+# Two distances are tied when they differ by at most this share of the squared lengths they
+# were computed from: the rounding of equal distances.
+TIE = 1e-12
 _COLUMNS = ["space", "score", "group", "observations", "k", "share", "chance"]
 
 
@@ -96,7 +102,8 @@ class Separation:
     mean ``share`` of neighbours sharing the label and its ``chance``); ``spaces``: one row
     per space, the medians over its groups (``share``, ``chance`` and ``repeats`` by
     condition; ``repeat_share``, ``repeat_chance`` and ``conditions`` by repeat; ``left_out``:
-    the observations missing a value, ``single``: the repeats of one condition);
+    the observations missing a value, ``single``: the repeats of one condition,
+    ``one_field``: the repeats whose conditions hold one field each);
     ``settings``."""
 
     table: pd.DataFrame
@@ -122,7 +129,7 @@ class Separation:
         """``space`` in one or two sentences (see the module), or why it was not scored."""
         rows = self.spaces[self.spaces["space"] == space]
         if not len(rows) or not rows.iloc[0]["repeats"]:
-            return f"{space}: not scored, as no biological repeat holds two conditions."
+            return f"{space}: not scored, {self._unscored(rows)}."
         row = rows.iloc[0]
         over = (
             f"median over {count(int(row['repeats']), 'repeat')}"
@@ -151,6 +158,16 @@ class Separation:
             why = self.settings.get("dropped_reasons", {}).get(space, "no value here")
             text += f" {count(int(dropped), unit)} of {where} left out: {why}."
         return text
+
+    @staticmethod
+    def _unscored(rows: pd.DataFrame) -> str:
+        """Why no biological repeat of a space was scored by condition (#493)."""
+        if len(rows) and rows.iloc[0].get("one_field", 0):
+            return (
+                "as no biological repeat with two conditions has a second field of one of them "
+                "(neighbours never come from an observation's own field)"
+            )
+        return "as no biological repeat holds two conditions"
 
     def well_line(self) -> str:
         """With one well per condition and repeat, or wells not given, that a difference
@@ -234,12 +251,36 @@ def _wells(fovs: pd.DataFrame) -> str:
     return "one" if (wells <= 1).all() else "several"
 
 
+def tied_count(nearer: Any, tied: Any, places: Any, among: Any) -> Any:
+    """How many of an observation's nearest neighbours are of a kind, the ties shared: the
+    ``nearer`` ones of the kind, plus their part, ``tied`` of ``among``, of the ``places`` left
+    for the neighbours all at the same last distance."""
+    return nearer + places * (tied / among)
+
+
+def _nearest_shares(distance: np.ndarray, same: np.ndarray, k: int, tie: np.ndarray) -> np.ndarray:
+    """Per row, the share of its ``k`` nearest columns that are ``same``, the columns within
+    ``tie`` of the ``k``-th distance sharing the places left (``tied_count``)."""
+    last = np.partition(distance, k - 1, axis=1)[:, [k - 1]]
+    margin = tie[:, None] + TIE * last
+    nearer, tied = distance < last - margin, np.abs(distance - last) <= margin
+    places = k - nearer.sum(axis=1)
+    counts = (nearer & same).sum(axis=1), (tied & same).sum(axis=1)
+    return tied_count(*counts, places, tied.sum(axis=1)) / k
+
+
 def _scores(
-    points: np.ndarray, labels: np.ndarray, blocks: np.ndarray, k: int
+    points: np.ndarray,
+    labels: np.ndarray,
+    blocks: np.ndarray,
+    k: int,
+    share_ties: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, int] | None:
     """Per observation that has a possible neighbour of its own label outside its block: the
     share of its ``k`` nearest such candidates with its label, and that share by chance; and
-    the ``k`` used (see the module). ``None`` when no observation has one."""
+    the ``k`` used (see the module). ``None`` when no observation has one. Without
+    ``share_ties`` (the parameter-search score, whose values it keeps), the neighbours tied at
+    the last place are taken as they come."""
     candidates = blocks[:, None] != blocks[None, :]
     same = labels[:, None] == labels[None, :]
     own = (candidates & same).sum(axis=1)
@@ -251,8 +292,11 @@ def _scores(
     squares = np.square(points).sum(axis=1)
     distance = squares[scored, None] + squares[None, :] - 2 * points[scored] @ points.T
     distance[~candidates[scored]] = np.inf
-    nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
-    shares = same[scored[:, None], nearest].mean(axis=1)
+    if share_ties:
+        shares = _nearest_shares(distance, same[scored], k, TIE * squares[scored])
+    else:
+        nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
+        shares = same[scored[:, None], nearest].mean(axis=1)
     return shares, own[scored] / pool[scored], k
 
 
@@ -263,9 +307,9 @@ def _group_rows(
     meta: pd.DataFrame,
     blocks: np.ndarray,
     settings: tuple[int, int, int],
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[dict[str, Any]], int, int]:
     """The rows of one score of one space (``condition``: per repeat; ``repeat``: per
-    condition), and the groups of one label left out."""
+    condition), and the groups left out: of one label, and of one field per label."""
     k, max_points, random_state = settings
     within, label = (
         (REPEAT_COLUMN, CONDITION_COLUMN)
@@ -274,7 +318,7 @@ def _group_rows(
     )
     groups = meta[within] if within in meta else pd.Series("all", index=meta.index)
     labels_all = typed_labels(meta[label])  # 1 and "1" are two labels (#420)
-    rows, single = [], 0
+    rows, single, one_field = [], 0, 0
     for group in pd.unique(groups):
         members = np.flatnonzero((groups == group).to_numpy())
         if len(set(labels_all[members])) < 2:
@@ -284,6 +328,7 @@ def _group_rows(
         chosen = members[_sample(labels_all[members], max_points, rng)]
         found = _scores(z[chosen], labels_all[chosen], blocks[chosen], k)
         if found is None:
+            one_field += 1
             continue
         shares, chance, k_here = found
         rows.append(
@@ -297,7 +342,7 @@ def _group_rows(
                 "chance": float(chance.mean()),
             }
         )
-    return rows, single
+    return rows, single, one_field
 
 
 def _median(rows: pd.DataFrame, column: str) -> float:
@@ -354,11 +399,11 @@ def _score_space(
     unit = unit_words(data.observation_unit, data.observation_unit_declared)[0]
     wells = _wells(data.fovs)
     found: list[dict[str, Any]] = []
-    single = 0
+    single = one_field = 0
     if z.size:
         here = meta.loc[complete].reset_index(drop=True)
         own = _blocks(here, positions[complete])
-        found, single = _group_rows(name, "condition", z, here, own, inputs.settings)
+        found, single, one_field = _group_rows(name, "condition", z, here, own, inputs.settings)
     left_out, dropped, where = int((~complete).sum()), 0, []
     # By repeat, always on the raw values (owner, 2026-10-06, audit 8).
     if inputs.repeat_values is not None and inputs.repeat_values is not objects:
@@ -376,6 +421,7 @@ def _score_space(
         own = _blocks(here, positions[complete])
         found += _group_rows(name, "repeat", z, here, own, inputs.settings)[0]
     counts = {"left_out": left_out, "dropped": dropped, "dropped_where": where, "single": single}
+    counts["one_field"] = one_field
     return found, _space_summary(name, data, found, counts), unit, wells
 
 

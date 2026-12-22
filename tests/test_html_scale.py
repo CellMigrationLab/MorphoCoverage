@@ -98,6 +98,24 @@ def test_each_part_of_a_split_figure_colours_its_own_conditions():
         assert GREY not in figure.colours.values()
 
 
+def test_a_figure_in_parts_says_its_legend_counts_them_all(tmp_path):
+    """The legend sits under the first part and its n counts every condition, so a reader took
+    it for that figure's."""
+    from types import SimpleNamespace
+
+    from morphocoverage.workflows import Setup
+    from morphocoverage.workflows._html_figures import feature_figures
+
+    for conditions, said in ((CONDITIONS, True), (CONDITIONS[:3], False)):
+        objects, fovs = _tables(conditions=conditions, features=("area",), fields=1)
+        objects, fovs = (t.assign(repeat_group=t["biological_repeat"]) for t in (objects, fovs))
+        setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
+        result = SimpleNamespace(setup=setup, discovery=None)
+        blocks, _ = feature_figures(result, objects, fovs, tmp_path, {"area": "n = 1."})
+        page = "".join(map(str, blocks))
+        assert ("figures, one legend: n and the tests are of all of them. n = 1." in page) is said
+
+
 def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlighted():
     objects, fovs = _tables()
     (figure,) = plots_of_data(

@@ -7,7 +7,7 @@ a condition of another experiment with the same treatment, and the controls agai
 master control on the raw values, with the master's repeats and the one sentence that raw
 comparisons across experiments assume they were imaged and processed alike. Each family is
 corrected on its own; the rows held in too few repeats are named once as not compared, and
-the rows whose values fell back to differences (a mean that is not positive) are named. With
+the rows tested as differences (a value that is not positive, or the scale declared) are named. With
 controls apart in intensity (``settings["acquisition_gaps"]``, ``workflows._acquisition_gap``)
 the rows that join two of them are named under their table (owner, 2026-10-05): a caution
 for the raw rows, a softer note for the rows normalised to their own controls (owner,
@@ -40,7 +40,7 @@ def _repeat_names(row: Mapping[str, Any]) -> str:
 
 
 def _larger(row: Mapping[str, Any]) -> str:
-    """Which of an interaction row's two effects is larger in how many repeats:
+    """Which of an interaction row's two ratios (or differences) is larger, in how many repeats:
     ``VEC_SiCol6a1/VEC_SiNC in 5 of 5``, or each side's count."""
     first = f"{row['condition']}/{row['condition_control']}"
     second = f"{row['reference']}/{row['reference_control']}"
@@ -229,15 +229,19 @@ def _normalised_lines(
     normalised: pd.DataFrame, word: str, gaps: list[dict], indent: int
 ) -> list[str]:
     """The same treatment in two experiments, each normalised to its own control: the
-    sentence, the table and the rows joining controls apart in intensity (empty without)."""
+    sentence, the table and the rows joining controls apart in intensity (empty without). The
+    words follow the scale tested: no ratio is named where differences were compared (#559)."""
     if not len(normalised):
         return []
-    columns = ["comparison", f"larger ratio, by {word}", "change", "paired t: p (q)", f"{word}s"]
+    what, change_of = ("ratio", "log ratio of each to")
+    if normalised["values"].eq(RAW).all():
+        what, change_of = "difference", "difference of each from"
+    columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p (q)", f"{word}s"]
     return [
         wrap(
             "The same treatment in two experiments, each condition normalised to its own "
-            f"control: in every {word} holding all four, the log ratio of each to its "
-            "control, the one minus the other; the larger ratio is named.",
+            f"control: in every {word} holding all four, the {change_of} its "
+            f"control, the one minus the other; the larger {what} is named.",
             indent,
             hang=indent + 2,
         ),
@@ -269,9 +273,11 @@ def _raw_lines(contrast: Any, across: pd.DataFrame, word: str, indent: int) -> l
     return lines
 
 
-def _fallback_lines(compared: pd.DataFrame, indent: int) -> list[str]:
-    """The compared rows whose values fell back to differences, the normalised ones then the
-    raw ones."""
+def _fallback_lines(compared: pd.DataFrame, scale: str | None, indent: int) -> list[str]:
+    """The compared rows tested as differences, the normalised ones then the raw ones, and
+    why: the ``scale`` declared for the feature, else a value that is not positive (#559)."""
+    declared = scale == "difference"
+    why = "declared on the difference scale" if declared else "a value is not positive"
     lines = []
     for kind, compared_values in (
         (ACROSS, "differences of the raw differences"),
@@ -281,7 +287,7 @@ def _fallback_lines(compared: pd.DataFrame, indent: int) -> list[str]:
         if len(fell):
             lines.append(
                 wrap(
-                    f"{listing(list(fell['comparison']), 3)}: a value is not positive, so the "
+                    f"{listing(list(fell['comparison']), 3)}: {why}, so the "
                     f"{compared_values} are compared instead of log ratios.",
                     indent,
                     hang=indent + 2,
@@ -318,7 +324,7 @@ def across_parts(contrast: Any, indent: int = 2) -> list[str]:
     lines = [_across_head(contrast, word, indent)]
     lines += _normalised_lines(compared[compared["kind"] == ACROSS], word, gaps, indent + 2)
     lines += _raw_lines(contrast, across, word, indent + 2)
-    lines += _fallback_lines(compared, indent + 2)
+    lines += _fallback_lines(compared, contrast.settings.get("scale"), indent + 2)
     lines += _not_compared(across, word, indent + 2)
     lines += _others(contrast, word, indent + 2)
     return lines + contrast_lines(contrast, indent)

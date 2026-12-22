@@ -47,6 +47,7 @@ import pandas as pd
 
 from ._binary_scale import stable_mean
 from ._control import control_mask, control_text
+from ._identity import is_among
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import pair_by_repeat_group
 from ._wording import listing
@@ -438,7 +439,7 @@ def normalize_to_own(
         )
         notes += [negative_values_sentence(means)]
         by_repeat = means.set_index(REPEAT_COLUMN)[list(data.feature_cols)]
-        mine = np.isin(conditions, [c for c, r in own.items() if r == reference])
+        mine = is_among(conditions, [c for c, r in own.items() if r == reference])
         rows = [repeats[i] for i in np.flatnonzero(mine)]
         divisors[mine] = by_repeat.reindex(rows).to_numpy()
     normalized = objects.copy()

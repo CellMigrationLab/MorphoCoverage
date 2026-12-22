@@ -5,6 +5,21 @@ first; [the roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main
 codes are those of [the report](../../advanced/report/questions.md), [optimise](../../advanced/optimise/optimise.md)
 and [the live session](../../advanced/live/live_session.md).
 
+**Ecosystem goals (owner, 19 December 2026).** The order across the MorphoBricks repositories
+is the [Spec roadmap §0](https://github.com/CellMigrationLab/MorphoBricks-Spec/blob/main/docs/roadmap.md#0-ecosystem-goals-owner-19-december-2026); MorphoFeature's roadmap above stays the schedule of the REPORT,
+OPTIMISE and LIVE track. MorphoCoverage serves:
+
+- **goal 2** through the settings score of the optimizer redesign: C0 (the default score,
+  package MC1) and C1 (a public settings-score module, with v0.4.0, package MC2);
+- **goal 4, bugs and speed:** triage the open issues and fix the result-changing bugs first
+  (MC3); profile the slow paths (permutation and shuffle tests, the report build) and speed them
+  up without changing results (MC4); item 19's cap on the support-novelty cost belongs here;
+- **goal 5, smart microscopy:** the live mode (`workflows/live.py`, sequential and stopping
+  rules) fed one FOV at a time (LIVE1, LIVE2); items 4 and 14 belong here.
+
+Every other item below is **outside the seven goals (owner to decide)**: it is kept, not
+dropped.
+
 1. The benchmark behind the remaining **Benchmark** rows: the distribution
    questions of R2, P1 (a method's recommended number against the realized
    need), P10 and O6, which need deeper held-out data. The score and the mean

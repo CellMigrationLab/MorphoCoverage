@@ -80,7 +80,7 @@ def neighbour_lift(trial: Trial, z: np.ndarray, pair: tuple[Any, Any], repeat: A
     picked = _sample(labels, max_points, rng)
     chosen, labels = members[picked], labels[picked]
     blocks = _blocks(trial.meta.iloc[chosen].reset_index(drop=True), trial.fields[chosen])
-    found = _scores(z[chosen], labels, blocks, k)
+    found = _scores(z[chosen], labels, blocks, k, share_ties=False)
     if found is None:
         return np.nan
     shares, chance, _ = found
