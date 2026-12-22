@@ -36,7 +36,8 @@ smallest number any has, so that a perfect separation reads 100% (owner, 2026-10
 observation without a possible neighbour of its own label (its condition imaged in one field
 of the repeat) is left out of the score. Observations tied at the distance of the ``k``-th
 neighbour (common with counts and other whole numbers) share the places left, each counted in
-proportion, so the score never depends on the order of the rows.
+proportion, so the order of the rows moves no score (above ``MAX_POINTS`` observations in a
+group it still decides which are sampled).
 
 "Separate more" compares how far each score goes from chance towards 100%: ``(share -
 chance) / (1 - chance)``; the repeats separate more when theirs is larger and at least
