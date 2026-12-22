@@ -1,9 +1,9 @@
 """Conditions read by their names, for the design scan of undescribed tables (private; split
 out of ``workflows.scan``): a condition named like a negative control (siCTRL, MOCK, DMSO) is
 suggested as the control, never used, and conditions named like reagents of one target
-(siCCT8#5, siCCT8#8) are suggested as a reagent group. A described export reads neither from
-the names: its description gives the controls and suggests the targets (MC-2,
-``workflows._described``).
+(siCCT8#5, siCCT8#8) are suggested as a reagent group. Tables that carry ``condition_id``
+read neither from the names, with or without their description, which gives the controls and
+suggests the targets (MC-2, ``workflows._described``; #631, #633).
 
 Shared-private: used by ``workflows.scan``, which re-exports ``reagent_groups``.
 """

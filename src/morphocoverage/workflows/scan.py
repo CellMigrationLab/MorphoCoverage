@@ -325,7 +325,8 @@ def _design(
     design["repeat_sets"] = _repeat_sets(groups, conditions) if has_condition and has_repeat else []
     design["planes"] = planes(objects, fov_key)
     design["targets"] = targets(objects, has_condition)
-    design["reagent_groups"] = reagent_groups(conditions, design["control_guess"])
+    by_name = reagent_groups(conditions, design["control_guess"]) if described is False else {}
+    design["reagent_groups"] = by_name
     layout = observation_layout(objects, conditions, design["repeats"], has_condition, has_repeat)
     if listed and not layout.empty:
         # A condition and repeat whose fields are all empty holds 0 observations, not none.

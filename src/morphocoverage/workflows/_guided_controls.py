@@ -3,14 +3,17 @@
 A gate first: "Are all your conditions compared with the same control?". Yes asks for the one
 control as before (``_guided_ask.ask_control``). No asks for several controls, each with a
 proposal to confirm: which conditions are controls (named like one: ``siCTRL``,
-``VEC_SiNC``; never by name when the tables carry ``condition_id``, #631); the conditions
+``VEC_SiNC``); the conditions
 of each (those sharing its name's stem), with treatment keys
 proposed by stripping the shared stem (``THBS5_SiCol6a1`` under ``THBS5_SiNC`` is
 ``SiCol6a1``; no shared stem keeps the full name); a parent when a control's name extends
 another condition's (``VEC_SiNC`` under ``VEC``, the key ``transfection`` for an siRNA or
-shRNA suffix, else the suffix); and an optional master control, the control imaged in the
-most biological repeats proposed (ties to the first declared). After the conditions of each
-control, a condition still compared with nothing is asked for its control, none by default,
+shRNA suffix, else the suffix). Nothing is read from the names when the tables carry
+``condition_id`` (``_described_keys``, #631, #633): no control, condition or parent is then
+proposed, and a treatment key is the experiment description's or the condition's full ID.
+Then an optional master control, the control imaged in the most biological repeats proposed
+(ties to the first declared). After the conditions of each control, a condition still
+compared with nothing is asked for its control, none by default,
 so a condition not named like a control can become one (``VEC`` for ``THBS5``; owner,
 2026-10-05). The gate proposes No when
 the likeliest control is missing from biological repeats where other conditions are
@@ -26,6 +29,7 @@ design gives.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 import pandas as pd
@@ -80,6 +84,24 @@ def treatment_key(control: Any, member: Any) -> str:
     return name[len(stem) :] if name.startswith(stem) and len(name) > len(stem) else name
 
 
+def _described_keys(scan: Any) -> Mapping[Any, str] | None:
+    """For tables that carry ``condition_id``, the ``treatment_key`` the experiment description
+    gives each condition (empty without one); ``None`` for undescribed tables, whose condition
+    names may be read as proposals."""
+    if not scan.design.get("by_id"):
+        return None
+    suggestions = getattr(scan.design.get("described"), "target_suggestions", None)
+    return {} if suggestions is None else suggestions.treatment_keys
+
+
+def _proposed_key(control: Any, member: Any, described: Mapping[Any, str] | None) -> str:
+    """The treatment key proposed for ``member`` under ``control``: from its name, or for
+    described tables (``_described_keys``) the description's key, else the full ID."""
+    if described is None:
+        return treatment_key(control, member)
+    return described.get(member, str(member))
+
+
 def _fields(scan: Any) -> pd.DataFrame:
     """The scan's FOV table, each condition named as ``scan.design`` names it: by its
     ``condition_id`` when the tables hold it (``_scan_rules.named_tables``, #628)."""
@@ -118,8 +140,14 @@ def ask_gate(ask: Ask, say: Say, scan: Any) -> bool:
     return yes_no(ask, say, "Are all your conditions compared with the same control?", not missing)
 
 
-def _keys(ask: Ask, say: Say, control: Any, members: list[Any]) -> dict[Any, Any]:
-    keys = [treatment_key(control, m) for m in members]
+def _keys(
+    ask: Ask,
+    say: Say,
+    control: Any,
+    members: list[Any],
+    described: Mapping[Any, str] | None = None,
+) -> dict[Any, Any]:
+    keys = [_proposed_key(control, m, described) for m in members]
     if len(set(keys)) < len(keys):
         keys = [str(m) for m in members]
     say("  Treatment keys: " + "; ".join(f"{k}: {m}" for k, m in zip(keys, members, strict=True)))
@@ -132,9 +160,23 @@ def _keys(ask: Ask, say: Say, control: Any, members: list[Any]) -> dict[Any, Any
     return dict(zip(keys, members, strict=True))
 
 
-def _parent(ask: Ask, say: Say, control: Any, conditions: list[Any]) -> Any:
+def _parent(
+    ask: Ask,
+    say: Say,
+    control: Any,
+    conditions: list[Any],
+    described: Mapping[Any, str] | None = None,
+) -> Any:
     """The parent proposed when the control's name extends another condition's, confirmed;
-    ``None`` without."""
+    ``None`` without. For described tables it is asked, none by default."""
+    if described is not None:
+        prompt = f"Is {control} itself compared with another condition, as its parent?"
+        others = [c for c in conditions if c != control]
+        parent = choose(ask, say, prompt, [*others, NONE], NONE)
+        if parent == NONE:
+            return None
+        prompt = f"Treatment key of {control} under {parent}:"
+        return (parent, text(ask, prompt, _proposed_key(parent, control, described)))
     stems = [c for c in conditions if c != control and str(control).startswith(f"{c}_")]
     if not stems:
         return None
@@ -153,6 +195,7 @@ def _unlinked(
     controls: list[Any],
     found: dict[Any, dict],
     assigned: set[Any],
+    described: Mapping[Any, str] | None = None,
 ) -> list[Any]:
     """Each condition not yet compared with anything asked for its control (default none):
     the one named becomes a control if it was not (``VEC`` for ``THBS5``). The controls, in
@@ -166,7 +209,7 @@ def _unlinked(
         if chosen == NONE:
             continue
         members = found.setdefault(chosen, {})
-        key = treatment_key(chosen, condition)
+        key = _proposed_key(chosen, condition, described)
         key = str(condition) if key in members else key
         while not key or key in members:  # never overwrite the condition holding it (#448)
             taken = f"is taken under {chosen} by {members[key]}" if key else "is empty"
@@ -193,6 +236,7 @@ def ask_several(ask: Ask, say: Say, scan: Any) -> tuple[dict, dict | None, Any]:
     from .setup import Setup  # setup imports the workflows that import this module
 
     conditions = list(scan.design["conditions"])
+    described = _described_keys(scan)
     while True:
         proposal = proposed_controls(scan) or None
         # No default of every condition: with nothing under any control, nothing is compared.
@@ -207,16 +251,16 @@ def ask_several(ask: Ask, say: Say, scan: Any) -> tuple[dict, dict | None, Any]:
         for control in order:
             left = [c for c in conditions if c not in assigned]
             stem = _stem(control)
-            near = [c for c in left if str(c).startswith(stem)] or [NONE]
+            near = [c for c in left if described is None and str(c).startswith(stem)] or [NONE]
             prompt = f"Which conditions belong to {control}?"
             members = [m for m in choose_many(ask, say, prompt, [*left, NONE], near) if m != NONE]
             assigned.update(members)
-            found[control] = _keys(ask, say, control, members) if members else {}
-        controls = _unlinked(ask, say, conditions, list(controls), found, assigned)
+            found[control] = _keys(ask, say, control, members, described) if members else {}
+        controls = _unlinked(ask, say, conditions, list(controls), found, assigned, described)
         spec = {control: found[control] for control in controls}
         parents = {}
         for control in controls:
-            found = _parent(ask, say, control, conditions)
+            found = _parent(ask, say, control, conditions, described)
             if found is not None:
                 parents[control] = found
         prompt = "Which control are the others compared with on raw values (the master)?"
