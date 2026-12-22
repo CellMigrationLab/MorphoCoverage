@@ -27,18 +27,25 @@ TOO_FEW = (
 )
 
 
+def repeats_compared(by_t: Mapping[Any, Any], by_c: Mapping[Any, Any]) -> list[Any]:
+    """The repeats where the condition and its control both hold a value (each side: repeat ->
+    values): those the limits count, and those a test across repeats can pair."""
+    return [r for r, x in by_t.items() if len(x) and len(by_c.get(r, ()))]
+
+
 def too_few_values(
     by_t: Mapping[Any, Any],
     by_c: Mapping[Any, Any],
     held: tuple[list[int], list[int]] | None = None,
 ) -> bool:
     """Whether the condition or its control holds too few values for the cell-level test: fewer
-    than ``MIN_PER_REPEAT`` in a typical repeat (the median over the repeats compared), or than
+    than ``MIN_PER_REPEAT`` in a typical repeat (the median over ``repeats_compared``), or than
     ``MIN_VALUES`` in total. The one rule every reader of the test follows. ``held``: the values
     in each repeat of the two sides when they are compared over the whole table, so not by
     repeat (``_units.values_per_repeat``)."""
-    sides = held or ([len(x) for x in by_t.values()], [len(x) for x in by_c.values()])
-    return any(np.median(n) < MIN_PER_REPEAT or sum(n) < MIN_VALUES for n in sides)
+    both = repeats_compared(by_t, by_c)
+    sides = held or ([len(by_t[r]) for r in both], [len(by_c[r]) for r in both])
+    return any(sum(n) < MIN_VALUES or np.median(n) < MIN_PER_REPEAT for n in sides)
 
 
 def untested(by_t: Mapping[Any, Any], every: Mapping[Any, Any]) -> dict[str, Any]:
@@ -76,6 +83,7 @@ __all__ = [
     "TOO_FEW",
     "none_run",
     "not_run",
+    "repeats_compared",
     "too_few_values",
     "untested",
 ]

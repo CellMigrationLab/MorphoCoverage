@@ -140,14 +140,17 @@ PAIRED_NOTE = (
 SAME_MARK = "="
 
 
-def pair_note(table: pd.DataFrame, several: bool = False) -> str:
-    """Panel B's note for a pair ``table`` (``several``: with several controls), with the
+def pair_notes(table: pd.DataFrame, several: bool = False) -> list[str]:
+    """Panel B's notes for a pair ``table`` (``several``: with several controls), with the
     limits of the test when a pair is below them; those limits alone when every pair is."""
     few = table["status"] == TOO_FEW
-    if len(table) and few.all():
-        return FEW_NOTE
-    note = PAIR_NOTE_SEVERAL if several else PAIR_NOTE
-    return f"{note} {FEW_NOTE}" if few.any() else note
+    note = [] if len(table) and few.all() else [PAIR_NOTE_SEVERAL if several else PAIR_NOTE]
+    return [*note, FEW_NOTE] if few.any() else note
+
+
+def pair_note(table: pd.DataFrame, several: bool = False) -> str:
+    """``pair_notes`` in one text."""
+    return " ".join(pair_notes(table, several))
 
 
 def unpaired_words(pair: Any) -> tuple[str, str]:
@@ -310,10 +313,8 @@ def _pair(
     # effect. Two conditions with no repeat in common (two sub-experiments) get their d,
     # described (†), and no test: the batch between their repeats would be in it.
     common = set(repeats_a) & set(repeats_b)
-    held = [
-        {r: x for r, x in own.items() if r in (common or own)} for own in (repeats_a, repeats_b)
-    ]
-    few = too_few_values(*held)
+    own = [len(x) for x in repeats_a.values()], [len(x) for x in repeats_b.values()]
+    few = too_few_values(repeats_a, repeats_b, None if common else own)
     if common:
         a = a[a["repeat"].isin(common)]
         b = b[b["repeat"].isin(common)]
@@ -574,6 +575,7 @@ __all__ = [
     "p_colour",
     "p_shade",
     "pair_note",
+    "pair_notes",
     "pairwise_contrasts",
     "unpaired_words",
     "verdict_note",

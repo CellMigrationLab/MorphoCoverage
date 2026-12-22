@@ -20,6 +20,7 @@ from .._wording import (
     listing,
     unpaired_code,
 )
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
@@ -222,7 +223,7 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
     # Every feature alike: any of them reproducible across repeats is a difference
     # (owner, 2026-10-01: the report is neutral; the readout is optimise's and live's).
     not_run = discovery.tests["status"] == TOO_FEW
-    if not_run.all():
+    if none_screened(discovery.tests):
         found = f"{len(significant)} of {what} reproducible across repeats{named}"
         welch = declared_unpaired(unpaired_code(discovery.settings))
         described = f"{what} described ({_no_test(discovery, held)})"

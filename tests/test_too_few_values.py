@@ -7,14 +7,23 @@ import html
 import re
 import warnings
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
 
 from morphocoverage._statistics_roles import NOT_A_CANDIDATE, REPRODUCIBLE, SCREEN_NOT_RUN
 from morphocoverage._too_few import TOO_FEW
-from morphocoverage.plots_pairwise import DIFFERENT_REPEATS, pair_note, pairwise_contrasts
+from morphocoverage.plots_pairwise import (
+    DIFFERENT_REPEATS,
+    FEW_NOTE,
+    PAIR_NOTE,
+    pair_note,
+    pairwise_contrasts,
+)
+from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._html_figures import _legend
 
 FEATURES = ("band", "loading", "ratio")
 EFFECTS = {"band": {"siA": 0.45}, "loading": {}, "ratio": {"siA": 0.6}}
@@ -171,3 +180,119 @@ def test_a_pair_below_the_limits_has_no_d_and_the_note_says_so():
     assert enough["d"].notna().all() and "5 in total" not in pair_note(enough)
     apart = _pairs(_blot(4, unpaired=True))
     assert apart["status"].eq(DIFFERENT_REPEATS).all() and apart["d"].isna().all()
+
+
+def _cells_and_images(treated, control):
+    """One feature with a condition's and its control's cells per repeat: a negative number is
+    that many cells without a value, 0 an empty field."""
+    rng = np.random.default_rng(5)
+    rows, images = [], []
+    for c, sizes in (("siCTRL", control), ("siA", treated)):
+        for r, n in enumerate(sizes, start=1):
+            where = {"condition": c, "biological_repeat": f"R{r}", "repeat_group": f"R{r}"}
+            images.append({**where, "image_file": f"{c}_{r}"})
+            for k in range(abs(n)):
+                value = np.nan if n < 0 else rng.normal(60 if c == "siA" else 100, 3)
+                rows.append({**images[-1], "label_id": k, "area": value})
+    return pd.DataFrame(rows), pd.DataFrame(images)
+
+
+def _both_answers(treated, control):
+    """The contrast's row and the discovery's test (``None``: never compared) of siA."""
+    table, fovs = _cells_and_images(treated, control)
+    shared = {
+        "group_cols": ["repeat_group", "condition"],
+        "control": {"condition": "siCTRL"},
+        "repeat_col": "repeat_group",
+        "n_permutations": 99,
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        contrast = condition_contrast(table, fovs, feature="area", n_draws=2, **shared)
+        tests = feature_discovery(table, fovs, features=["area"], **shared).tests
+    return contrast.cells.iloc[0], tests.iloc[0] if len(tests) else None
+
+
+@pytest.mark.parametrize(
+    ("treated", "control", "few", "repeats"),
+    [
+        ((-12, -12, 12), (12, 12, 12), False, None),
+        ((0, 0, 12), (12, 12, 12), False, None),
+        ((20, 20, -20, -20, -20), (20,) * 5, False, None),
+        ((0, 2, 2, 1), (6,) * 4, False, None),
+        ((1, 1, 1, 0, -1), (1,) * 5, True, 3),
+        ((1, 1, 0, 0), (1,) * 4, True, 2),
+    ],
+)
+def test_only_repeats_where_both_sides_hold_a_value_are_counted(treated, control, few, repeats):
+    cells, test = _both_answers(treated, control)
+    assert bool(cells["too_few_values"]) is few
+    assert (test["status"] == TOO_FEW) is few
+    if few:
+        assert cells["repeats"] == test["repeats"] == repeats
+
+
+def test_the_contrast_and_the_discovery_agree_with_missing_values():
+    rng = np.random.default_rng(11)
+    seen = {True: 0, False: 0}
+    for _ in range(60):
+        repeats = int(rng.integers(1, 6))
+        treated, control = rng.choice([-2, 0, 1, 2, 2, 5, 6], size=(2, repeats)).tolist()
+        if max(treated) <= 0 or max(control) <= 0:
+            continue
+        cells, test = _both_answers(treated, control)
+        few = bool(cells["too_few_values"])
+        seen[few] += 1
+        if test is None:  # no repeat holds a value of both
+            assert few and cells["repeats"] == 0
+            continue
+        assert few == (test["status"] == TOO_FEW), (treated, control)
+        assert not few or cells["repeats"] == test["repeats"], (treated, control)
+    assert min(seen.values()) >= 10
+
+
+def test_did_i_image_enough_does_not_cite_a_screen_that_was_not_run(tmp_path):
+    result, page = _report(_blot(5, unpaired=True), tmp_path)
+    for shown in (_flat(result.summary()), page):
+        assert "over the whole table" in shown
+        assert "(the exploratory screen)" not in shown
+    more = _blot(5, each=lambda c, r: 6, unpaired=True)
+    assert "over the whole table (the exploratory screen)" in _flat(_report(more)[0].summary())
+
+
+def test_a_constant_feature_does_not_make_the_screen_of_a_blot_look_run(tmp_path):
+    result, page = _report(_blot(4).assign(loading=1.0), tmp_path)
+    statuses = set(result.discovery.tests["status"])
+    assert TOO_FEW in statuses and len(statuses) == 2
+    for shown in (_flat(result.summary()), page):
+        assert "the exploratory blot-level screen not run (too few values)" in shown
+        assert not re.search(r"\b0 candidates|not run for \d", shown)
+        assert "Candidates come from" not in shown
+
+
+def test_conditions_with_enough_and_too_few_repeats_are_decided_apart(tmp_path):
+    table = _blot(4, each=lambda c, r: 0 if c == "siB" and r > 2 else 1)
+    result, page = _report(table, tmp_path)
+    for shown in (_flat(result.summary()), page):
+        assert "For siA: the paired t-test on the repeat means decides alone." in shown
+        assert "For siB: the values are described. With 3 biological repeats" in shown
+
+
+def test_features_without_a_d_are_said_to_follow_the_candidates():
+    table = _blot(4, each=lambda c, r: 6)
+    follow = "then the features without a d, by the q of the paired t-test on the repeat means"
+    assert follow not in _flat(_report(table)[0].summary())
+    table.loc[~table["image_file"].str.endswith("_0"), "ratio"] = np.nan
+    result = _report(table)[0]
+    assert result.discovery.top() == ["band", "ratio"] and follow in _flat(result.summary())
+
+
+def test_a_dash_first_seen_in_a_later_figure_is_explained_there():
+    figure = plt.figure()
+    first = _legend(figure, True, [], [PAIR_NOTE])
+    later = _legend(figure, True, [PAIR_NOTE], [PAIR_NOTE, FEW_NOTE])
+    again = _legend(figure, True, [PAIR_NOTE, FEW_NOTE], [FEW_NOTE])
+    plt.close(figure)
+    few = html.escape(FEW_NOTE)
+    assert few not in first and few in later and few not in again
+    assert html.escape(PAIR_NOTE) not in later and "as in the first figure above" in later

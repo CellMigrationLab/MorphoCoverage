@@ -221,7 +221,8 @@ The exploratory test runs only when it can mean something (owner, 2026-12-22, #7
 feature and condition against its control, on the condition's side **and** on the control's, at
 least
 
-- **2 values in a typical repeat**, the median over the repeats compared: with one value per
+- **2 values in a typical repeat**, the median over the repeats compared, those where the
+  condition and its control both hold a value of the feature: with one value per
   repeat, as a western blot gives, every control value normalised to its repeat's control is
   exactly 1, so Cohen's d means nothing (one example gave -21);
 - **5 values in total**: with 3 values a side, p cannot reach 0.05.
@@ -239,7 +240,8 @@ figure's pairs table). The same rule leaves out the d of a pair in panel B and t
 - **One small repeat among larger ones** still counts: that is why the first limit is on the
   median.
 - **Ranking.** The candidates come first, by |d|. Then come the features reproducible without the
-  exploratory test, which have no d, by the q of the test across repeats, then its p.
+  exploratory test, which have no d, by the q of the test across repeats, then its p. The report
+  says so when both are ranked.
 - **Unpaired designs.** The comparison is over the whole table, and the values are counted per
   biological repeat (or repeat folder) of each side. One animal per row is one value per repeat,
   so the exploratory test is not run: under `design = "unpaired"` Welch's t-test decides alone,

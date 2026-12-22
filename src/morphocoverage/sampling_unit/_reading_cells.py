@@ -17,7 +17,7 @@ from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._style import low_to_high
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, none_run
 from .._unpaired_declared import declared_unpaired, not_paired
-from .._wording import p_value, percent, unpaired_code
+from .._wording import listing, p_value, percent, unpaired_code
 from ..schema import observation_words
 from ._experiments import family_words
 from .contrast_cells import ALPHA
@@ -60,6 +60,23 @@ def decided_by(repeats: int, code: str | None = None) -> str:
     return (
         f"The values are described. {more}, a test on the repeat means can say whether the "
         "difference is reproducible."
+    )
+
+
+def decided_for(rows: pd.DataFrame, code: str | None = None) -> str:
+    """``decided_by`` for the tests ``rows`` of a discovery left without the screen: one
+    sentence, or, when some hold enough repeats and others do not, one for each, named."""
+    enough = rows["repeats"] >= MIN_REPEATS
+    parts = [rows[enough], rows[~enough]]
+    said = [decided_by(int(part["repeats"].max()), code) if len(part) else "" for part in parts]
+    if not all(said) or said[0] == said[1]:
+        return said[0] or said[1]
+    named = [list(dict.fromkeys(part["condition"].astype(str))) for part in parts]
+    if set(named[0]) & set(named[1]):  # a condition whose features hold different repeats
+        named = [[f"{r.feature} ({r.condition})" for r in part.itertuples()] for part in parts]
+    return " ".join(
+        f"For {listing(names, 4)}: {words[0].lower()}{words[1:]}"
+        for names, words in zip(named, said, strict=True)
     )
 
 

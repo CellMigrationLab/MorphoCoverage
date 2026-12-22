@@ -75,8 +75,9 @@ class FeatureEnough:
     table: pd.DataFrame
     contrasts: dict[str, Any]
     precision: dict[str, dict[str, Any]]
-    # The code under which the conditions were screened over the whole table (decision 68,
-    # or an unpaired design), so the answer says the comparison is the exploratory screen.
+    # The code under which the conditions were screened over the whole table (decision 68, or
+    # an unpaired design), so the answer says the comparison is the exploratory screen; ``None``
+    # too when that screen was not run, for too few values.
     screened: str | None = None
 
 

@@ -72,7 +72,7 @@ from ..metadata import (
 )
 from ..schema import observation_words
 from ._discovery_gate import _gated
-from ._discovery_ranking import RANKING_COLUMNS, rank_features, ranked
+from ._discovery_ranking import RANKING_COLUMNS, none_screened, rank_features, ranked
 from ._discovery_tests import (
     control_only_repeats,
     opposite_words,
@@ -84,7 +84,7 @@ from ._discovery_tests import (
 )
 from ._experiments import control_only, family_noun, left_out, not_compared
 from ._null_counts import family_rows
-from ._reading_cells import decided_by, too_few_words
+from ._reading_cells import decided_for, too_few_words
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import contrasts_of
 from .contrast_cells import BALANCED_PERMUTATIONS
@@ -232,7 +232,7 @@ class FeatureDiscovery:
         n_tests = int(family_rows(self.tests, "p_cells").sum())
         n = self.settings["n_features"]
         alpha = self.settings["alpha"]
-        if not n_tests and self._not_run().any():
+        if none_screened(self.tests):
             return self._head_not_run()
         if not n_tests:
             return f"Which features separate the conditions? None of the {n} could be tested."
@@ -265,11 +265,19 @@ class FeatureDiscovery:
             f"{self._partly()}{self._unpaired()} "
             "Ranked by the "
             "largest difference "
-            f"(|d|); change: the condition's mean over the control's, {self._compared_by()} "
+            f"(|d|){self._then()}; "
+            f"change: the condition's mean over the control's, {self._compared_by()} "
             "(the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
             + self._reproducible_when(alpha)
         )
+
+    def _then(self) -> str:
+        """That the ranked features without a d come after the candidates; empty without."""
+        if self._ranked()["score"].notna().all():
+            return ""
+        test = "Welch's t-test" if self._declared_unpaired() else "the paired t-test"
+        return f", then the features without a d, by the q of {test} on the repeat means"
 
     def _partly(self) -> str:
         """The tests not run for too few values beside others that were; empty without."""
@@ -278,8 +286,7 @@ class FeatureDiscovery:
             return ""
         names = listing([f"{r.feature} ({r.condition})" for r in left.itertuples()], 4)
         said = too_few_words(observation_words(self.settings), f" for {names}")
-        repeats = int(left["repeats"].max())
-        return f" {said}. {decided_by(repeats, unpaired_code(self.settings))}"
+        return f" {said}. {decided_for(left, unpaired_code(self.settings))}"
 
     def _head_not_run(self) -> str:
         """The opening when no cell-level test was run and too few values are why: what is
@@ -291,10 +298,10 @@ class FeatureDiscovery:
             if self.top()
             else ""
         )
-        repeats, code = int(self.tests["repeats"].max()), unpaired_code(self.settings)
+        decided = decided_for(self.tests[self._not_run()], unpaired_code(self.settings))
         return (
             f"Which features separate the conditions? {too_few_words(words)}. "
-            f"{decided_by(repeats, code)}{self._unpaired()}{ranks}"
+            f"{decided}{self._unpaired()}{ranks}"
         )
 
     def _reproducible_when(self, alpha: float) -> str:
@@ -457,7 +464,7 @@ class FeatureDiscovery:
     def _cautions(self) -> list[str]:
         code = unpaired_code(self.settings)
         words = (*observation_words(self.settings), MIN_REPEATS)
-        role = {"unpaired": declared_unpaired(code), "screened": not self._not_run().all()}
+        role = {"unpaired": declared_unpaired(code), "screened": not none_screened(self.tests)}
         cautions = [assumption(screen_caution(*words, **role))]
         if note := paired_test_note(self.tests, code):
             cautions.append(note)

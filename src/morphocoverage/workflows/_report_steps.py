@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from .._acquisition_scope import with_scope
+from .._too_few import none_run
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -32,6 +33,7 @@ from ..retrospective import (
 )
 from ..retrospective.hierarchy import SamplingHierarchy
 from ..retrospective.overview import with_unknown_empty
+from ..sampling_unit._discovery_ranking import none_screened
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -164,6 +166,15 @@ def positive_control(
     )
 
 
+def _screen_run(results: Mapping[str, Any]) -> bool:
+    """Whether the cell-level screen was run for any feature (the readout's, without a
+    discovery), not left out everywhere for too few values."""
+    discovery = results.get("discovery")
+    if discovery is not None and len(discovery.tests):
+        return not none_screened(discovery.tests)
+    return not none_run(results["contrast"].cells)
+
+
 def comparisons(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -210,7 +221,8 @@ def comparisons(
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        if results.get("enough_features") is not None:  # question 2 says it is the screen
+        # Question 2 says it is the screen, when it was run.
+        if results.get("enough_features") is not None and _screen_run(results):
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)

@@ -46,8 +46,9 @@ from .._style import low_to_high
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit._reading_cells import decided_by, too_few_words
+from ..sampling_unit._reading_cells import decided_for, too_few_words
 from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines, not_run_lines
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
@@ -297,10 +298,13 @@ def _not_run_caption(result: Any, frame: pd.DataFrame, many: bool) -> str:
     lines = not_run_lines(result.results.get("contrast"))
     if many:
         words = (result.setup.unit_word, result.setup.unit_words)
-        some = "" if len(left) == len(frame) else f" for {count(len(left), 'comparison')}"
-        repeats = int(result.discovery.tests["repeats"].max())
+        tests = result.discovery.tests
+        every = none_screened(tests)
+        some = "" if every else f" for {count(len(left), 'comparison')}"
         code = unpaired_code(getattr(result, "settings", None))
-        lines = [f"{too_few_words(words, some)}. {decided_by(repeats, code)}"]
+        lines = [
+            f"{too_few_words(words, some)}. {decided_for(tests[tests['status'] == TOO_FEW], code)}"
+        ]
     return "".join(f"<p>{html.escape(line)}</p>" for line in lines)
 
 

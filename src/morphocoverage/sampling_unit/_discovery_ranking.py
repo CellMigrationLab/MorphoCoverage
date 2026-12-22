@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .._statistics_roles import Q_UNPAIRED
+from .._too_few import TOO_FEW
 from ._null_counts import family_rows
 from .ranking import EFFECT_CAP
 
@@ -38,6 +39,13 @@ def ranked(ranking: pd.DataFrame) -> pd.Series:
     """The features a ranking ranks: those with a score (a candidate) and those reproducible
     without the cell-level test, not run for too few values."""
     return ranking["score"].notna() | ranking["confirmed"].astype(bool)
+
+
+def none_screened(tests: pd.DataFrame) -> bool:
+    """Whether too few values left the cell-level screen run for none of the ``tests``; those
+    that could not be tested anyway (one value everywhere) do not count as run."""
+    few = (tests["status"] == TOO_FEW).any()
+    return bool(few) and not family_rows(tests, "p_cells").any()
 
 
 def _direction(best: pd.Series) -> str:
@@ -108,4 +116,4 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     return ranking.drop(columns=["q", "p", "order"]).reset_index(drop=True)
 
 
-__all__ = ["RANKING_COLUMNS", "rank_features", "ranked"]
+__all__ = ["RANKING_COLUMNS", "none_screened", "rank_features", "ranked"]

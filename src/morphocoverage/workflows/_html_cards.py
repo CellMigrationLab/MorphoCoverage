@@ -29,6 +29,7 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit._reading_cells import too_few_words
 from ..sampling_unit.acquisition import difference_words
@@ -310,7 +311,7 @@ def _condition_words(
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
         words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _quiet(unit)[1]
-        if few.all():  # the screen was run for no feature: no candidate sought
+        if none_screened(rows):  # the screen was run for no feature: no candidate sought
             words = f"described only, too few values for the {unit}-level screen"
         listed = _named(kept, lambda row: _candidate(row, unit)) if len(kept) else ""
     if beyond:
@@ -351,7 +352,7 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         else f"{not_paired(code)}, so no feature can be called reproducible (the paired "
         f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
-    if (discovery.tests["status"] == TOO_FEW).all():
+    if none_screened(discovery.tests):
         words = observation_words(getattr(discovery, "settings", {}))
         return f"Compared with {controls}: {why}. {too_few_words(words)}:"
     return (

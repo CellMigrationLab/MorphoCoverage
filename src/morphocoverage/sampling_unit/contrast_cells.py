@@ -105,7 +105,7 @@ import numpy as np
 import pandas as pd
 
 from .._binary_scale import stable_mean
-from .._too_few import too_few_values, untested
+from .._too_few import repeats_compared, too_few_values, untested
 from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
 from ._balanced import BalancedDesign, BalancedRerun
@@ -410,19 +410,21 @@ def _described(condition: Any, side: dict[str, Any], check: Any, s: float) -> di
     """A condition's columns that need no test: its counts, its balance (``check``), the
     variation between repeats ``s`` and whether it holds too few values."""
     by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
+    few = too_few_values(by_t, by_c, side.get("held"))
     return {
         "condition": condition,
         "control_condition": side["control_condition"],
         "observations": sum(check.sizes.values()),
         "control_observations": sum(len(x) for x in side["control_all"].values()),
-        "repeats": len(check.sizes),
+        # Not run: the repeats a test across repeats can pair, which says what decides.
+        "repeats": len(repeats_compared(by_t, by_c) if few else check.sizes),
         "spread": float(check.spread),
         "other_control_repeats": check.others,
         "control_shift": check.shift,
         "unbalanced": check.unbalanced,
         "sparse_repeats": check.small,
         "between_sd": s,
-        "too_few_values": too_few_values(by_t, by_c, side.get("held")),
+        "too_few_values": few,
         "unresolved": [],
     }
 
