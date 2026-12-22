@@ -23,6 +23,7 @@ from ..sampling_unit import (
 from ._feature_space import unusual_space, with_table
 from ._one_per_field import field_unit
 from ._rare_share import share_column, with_share
+from ._setup_parts import report_jobs
 from ._unusual_values import biological_values
 from .setup import Setup, default_novelty
 
@@ -94,7 +95,7 @@ def feature_results(
         fovs,
         features=compared,
         random_state=setup.random_state,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         scales=setup.scales,
         families=setup.families(fovs),
         **setup.contrast_arguments,

@@ -28,6 +28,7 @@ from ..strategies import DescriptorSpreadStrategy, FOVBootstrapStrategy, ScalarP
 from ..strategies.base import SamplingStrategy
 from ._document import held_back_text
 from ._pairing import paired_inputs
+from ._setup_parts import planning_jobs
 from ._shared import check_workflow_inputs, replay_rules, reservoir_sizes
 from ._shared import orders as _orders
 from .setup import Setup
@@ -376,7 +377,7 @@ def benchmark(
         random_state=setup.random_state,
         min_fovs=min_fovs,
         keep_results=True,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
     )
     swept = [
         sweep(
