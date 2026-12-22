@@ -18,6 +18,7 @@ from ..normalize import METHODS as NORMALIZATIONS
 from ..objectives import RareTarget
 from ..retrospective.criteria import OutcomeCriterion
 from ._feature_space import table_columns
+from ._missing_features import TakenByPrefix
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -28,7 +29,15 @@ def normalise_sequences(setup: Setup) -> None:
     tuples (a string refused)."""
     if setup.readout is not None and (not isinstance(setup.readout, str) or not setup.readout):
         raise TypeError("readout must be one column name (None: no explainable features)")
-    for name in ("features", "tolerances", "effort_strata", "intensity_features"):
+    if isinstance(setup.features, TakenByPrefix) and not setup.unnamed_features:
+        object.__setattr__(setup, "unnamed_features", setup.features.unnamed)
+    for name in (
+        "features",
+        "tolerances",
+        "effort_strata",
+        "intensity_features",
+        "unnamed_features",
+    ):
         value = getattr(setup, name)
         if value is None and name == "effort_strata":
             continue  # one stratum per condition (resolved_effort_strata)
