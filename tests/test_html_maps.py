@@ -227,6 +227,8 @@ def _embedding(points: pd.DataFrame) -> Embedding:
         "umap_points": len(points),
         "n_neighbors": 5,
         "min_dist": 0.1,
+        "fov_col": "field",
+        "fov_key": [c for c in ("condition", "biological_repeat", "field") if c in points],
     }
     loadings = pd.DataFrame({"feature": ["a", "b"], "pc1": [0.6, -0.8], "pc2": [0.8, 0.6]})
     return Embedding(points, loadings.assign(top=False), (0.7, 0.3), settings)
