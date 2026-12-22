@@ -20,6 +20,7 @@ from morphocoverage import workflows
 from morphocoverage.workflows import report
 from morphocoverage.workflows._html_cards import significant_summary
 from morphocoverage.workflows._html_next import (
+    _group_fields,
     _repeats_line,
     fields_next,
     fields_value,
@@ -389,3 +390,22 @@ def test_the_fields_to_remove_are_written_with_the_folder_labels_of_the_given_ta
     ]
     unrenamed = SimpleNamespace(settings={})
     assert given_identities(unrenamed, flagged, key) is flagged
+
+
+def test_two_fields_that_print_alike_are_not_counted_as_one():
+    """Fields 1 and "1" are two fields: a group's fields to open merged them into one with both
+    their cells (#338)."""
+    fovs = pd.DataFrame(
+        {
+            "condition": "c",
+            "biological_repeat": "r",
+            "position_id": pd.Series([1, "1", 2], dtype=object),
+        }
+    )
+    objects = fovs.loc[fovs.index.repeat([2, 2, 3])].reset_index(drop=True).assign(area=1.0)
+    found = SimpleNamespace(
+        settings={"features": ["area"]}, membership=lambda name: pd.Series(1.0, objects.index)
+    )
+    result = SimpleNamespace(setup=SimpleNamespace(common={}))
+    fields = _group_fields(result, SimpleNamespace(populations=found), objects, fovs, "G1")
+    assert [held for _, held in fields] == [3, 2, 2]

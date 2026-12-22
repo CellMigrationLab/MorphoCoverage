@@ -18,13 +18,14 @@ Python examples of ``docs/advanced/report/running_a_report.md``.
 from __future__ import annotations
 
 import html
+from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .._identity import IdentityKey, identity_key
+from .._identity import IdentityKey, identity_key, row_keys
 from .._unpaired import UNPAIRED, unpaired_plan
 from .._unpaired_declared import declared_plan, declared_unpaired
 from .._wording import count, listing, percent_fine, unpaired_code
@@ -212,9 +213,12 @@ def _group_fields(
     )
     key = [c for c in data.fov_key if c in data.objects]
     inside = populations.populations.membership(name).reindex(data.objects.index)
-    mine = data.objects.loc[inside.eq(1).to_numpy(), key].astype(str)
-    named = mine.agg(" · ".join, axis=1).value_counts()
-    return [(str(field), int(held)) for field, held in named.iloc[:FIELDS_SHOWN].items()]
+    mine = data.objects.loc[inside.eq(1).to_numpy(), key]
+    held = Counter(row_keys(mine, key))  # counted by the typed key: field 1 is not field "1"
+    return [
+        (" · ".join(text for text, _ in field), count)
+        for field, count in held.most_common(FIELDS_SHOWN)
+    ]
 
 
 def not_rare(populations: Any, name: str, share: float, units: str) -> str:

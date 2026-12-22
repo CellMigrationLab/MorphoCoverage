@@ -85,6 +85,14 @@ def canonical_row_codes(table: pd.DataFrame, columns: Sequence[str]) -> np.ndarr
     return np.array([code[key] for key in keys], dtype=np.int64)
 
 
+def one_label_each(objects: pd.DataFrame) -> pd.DataFrame:
+    """``objects`` with its rows labelled (index) by position when some labels repeat, else as
+    it is. Tables concatenated without ``ignore_index`` repeat their labels, and what finds a
+    row by its label (a cell's group, its point on a map) then stops, or reads other rows
+    (#480)."""
+    return objects if objects.index.is_unique else objects.reset_index(drop=True)
+
+
 def display(keys: Sequence[IdentityKey]) -> dict[IdentityKey, str]:
     """A label per key for text: the value's text, with its type added when two distinct keys
     would print alike (``1 (int)`` and ``1 (str)``), so a sentence never merges them."""
@@ -223,6 +231,7 @@ __all__ = [
     "display",
     "identity_key",
     "key_labels",
+    "one_label_each",
     "row_keys",
     "typed_frame",
     "typed_labels",
