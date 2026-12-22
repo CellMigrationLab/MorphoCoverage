@@ -24,6 +24,7 @@ import pandas as pd
 from ._wording import count
 from .metadata import (
     WITHIN_FOV_METADATA_COLUMNS,
+    empty_values,
     position_like,
 )
 
@@ -152,7 +153,8 @@ def _check_planes_within_fields(
     is a plane-level measurement (``PLANE_LEVEL_UNITS``), a ``z``/``c``/``t``
     column (never a feature) with several values in one field is refused,
     pointing to ``planes_as_features``, a single-plane filter or a plane-level
-    unit.
+    unit. For ``c`` in a table that names every channel, both are advised by
+    ``channel_id``: one number can be another stain in another image.
     """
     if observation_unit in PLANE_LEVEL_UNITS or objects.empty:
         return
@@ -165,7 +167,13 @@ def _check_planes_within_fields(
         field = several.index[0]
         values = field if isinstance(field, tuple) else (field,)
         where = ", ".join(f"{c}={v!r}" for c, v in zip(key, values, strict=True))
-        split = "z" if axis in ("z0", "z1") else axis
+        named = (
+            axis == "c"
+            and "channel_id" in objects
+            and not empty_values(objects["channel_id"]).any()
+        )
+        by = "channel_id" if named else axis
+        split = "z" if by in ("z0", "z1") else by
         raise ValueError(
             f"{count(len(several), 'field')} {'holds' if len(several) == 1 else 'hold'} rows "
             f"of several {axis!r} values (the field "
@@ -174,7 +182,7 @@ def _check_planes_within_fields(
             f"({count(len(objects), 'row')} as {observation_unit} observations). A field is one "
             "stage position and its planes are not new observations. Turn each feature into "
             f"one per plane with morphocoverage.planes_as_features(..., axes=({split!r},)), "
-            f"keep one plane (objects[objects[{axis!r}] == ...]), or, if each row measures a "
+            f"keep one plane (objects[objects[{by!r}] == ...]), or, if each row measures a "
             "whole plane, declare observation_unit='slice'. A column that is an object's own "
             f"position (a 3D centroid) needs another name than {axis!r}."
         )
