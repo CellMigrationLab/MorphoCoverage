@@ -85,7 +85,8 @@ tested on the repeat means, with no cell-level test, for every explainable featu
 are corrected over the features and conditions of their sub-experiment, and the discovery
 and the heatmap still read the main verdicts only. "Compared across experiments" gives the
 readout's rows first, each with the biological repeats it used and, for an
-`across_normalised` row, which of the two ratios is the larger in how many repeats; then the
+`across_normalised` row, which of the two ratios (differences, for a feature tested as
+differences) is the larger in how many repeats; then the
 other features' rows at q ≤ 0.05 and a count of them all, and "At a glance" adds
 "across experiments: 1 of 8 significant" when any is. Every row is saved, with its kind,
 label, feature, repeats, change, p and q, as `tests_across_experiments.csv`, with a CSV
@@ -153,7 +154,8 @@ secondary rows:
 - **`across_normalised`**: the same treatment in two experiments, each condition normalised to
   its own control: the paired t-test on each repeat's
   `log(mean(a) / mean(control of a)) - log(mean(b) / mean(control of b))`, in the repeats
-  holding all four (raw differences of differences where a mean is not positive). Shifts the
+  holding all four (raw differences of differences where a value is not positive or the feature's declared
+  scale is the difference). Shifts the
   four conditions of a repeat share cancel, so without a difference of effects it gives
   p <= 0.05 in about 5% of experiments (`tests/test_comparisons.py` simulates it).
 - **`vs_master_raw`**: a control against the master control, not normalised, the paired
@@ -334,8 +336,9 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   (audit 10, owner, 2026-10-06); the design sentence then names the declared experiments,
   one of which may hold several controls, and the q-values are said corrected "within the
   condition's experiment" or "within each experiment", never "sub-experiment" (owner,
-  2026-10-06; the populations' enrichment, the unusual observations' reference and the
-  plan's 0.05/m keep the sub-experiments, and say so). When the tests against one control label fall into two or
+  2026-10-06; the populations' enrichment and the unusual observations' reference keep the
+  sub-experiments, and say so; the plan's 0.05/m follows the declared experiments, as the
+  test does, owner, 2026-12-22). When the tests against one control label fall into two or
   more families (a screen run target by target against one siCTRL), the screen-wide q, over
   every test against that label, is given beside each verdict ("screen-wide q 0.054"; the
   CSV's `q_screen`, `screen_wide_adjusted_p`). The guided session asks, with several
@@ -603,7 +606,8 @@ biological repeat against its own control, the spread (the SD ratio) and the 10%
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
 feature's scale, the log of its values when its tests read log ratios, and each tested
 across the repeats (Benjamini-Hochberg within each sub-experiment, a family of its own). A
-condition that only moves its mean, or changes every value by one factor, shifts no
+condition whose values do not vary in a repeat has no spread to compare: "no spread in 3 of
+3 repeats, not tested". A condition that only moves its mean, or changes every value by one factor, shifts no
 quantile beyond it (audit 10, owner, 2026-10-06; before, the quantile shifts held the mean's
 and a pure shift read "differs beyond the mean"). A condition whose distribution differs
 answers the question like a feature reproducible across repeats; nothing significant reads
@@ -634,7 +638,8 @@ bimodality coefficient above 5/9 for the condition without a heavy tail, excess
 kurtosis at most 2, since a skewed single-peaked feature reaches 5/9 too, and
 below 5/9 for the control, in at least half of its repeats that can be assessed),
 the summary says so and points to its figure: described, not tested, on every observation
-pooled. A repeat
+pooled, on the feature's scale (the log of its values when its tests read log ratios), as
+the spread and the quantiles. A repeat
 whose coefficient is undefined, with fewer than 4 cells on a side or no spread,
 leaves the denominator and is named ("1 repeat not assessed: 3 cells"), and a
 condition with no repeat assessed is said not assessed (owner, 2026-10-05).
@@ -767,17 +772,19 @@ biological repeat's column>"` in `[entry.columns]`).
 
 The plan powers the test that assesses whether the difference is reproducible across
 biological repeats: the paired t-test on each repeat's log ratio of
-the condition's mean to the control's (the difference of the means where a mean is not
-positive), with the spread of those values between the repeats and their sampling error
+the condition's mean to the control's (the difference of the means where a value is not
+positive or the declared scale is the difference), with the spread of those values between the repeats and their sampling error
 within one (a bootstrap of the fields as acquired, which also gives each repeat's
-interval of d). The table gives the change it plans on (the geometric mean of the repeats' fold changes) beside
+interval of d). The table gives the change it plans on (the geometric mean of the repeats' fold changes, or the mean of
+their differences) beside
 the mean d.
 
 The plan is made at the design the user ran (a dataset is one experiment, pooled as
 provided; a pilot of 1 or 2 repeats included): per condition, the fields a side each repeat
 needs to resolve the difference (projected from its interval: fewer than acquired where it
 is resolved), led by the repeats a paired test needs for 80% power at 0.05/m, m the
-conditions of the sub-experiment (what Benjamini-Hochberg asks at most), with the fields per
+conditions of the sub-experiment, or of the declared experiment with
+`Setup(experiment=...)` (what Benjamini-Hochberg asks at most), with the fields per
 repeat as now and twice as many (`sampling_unit.repeat_plan`). The count starts at 3, the
 paired test's minimum, never 2 (audit 10, owner, 2026-10-06). No verdict on what limits it
 is printed (owner, 2026-10-02): from 3 repeats it contradicted the readings, and telling the
@@ -841,7 +848,7 @@ no condition makes a candidate named under it, then the best-ranked features (th
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well
 (with several controls, each condition counted in the repeats holding its own reference,
-owner 2026-10-05), what the points and bars show, the test and its correction family, and per condition
+owner 2026-10-05; for a labelled state's share, the fields, one point each), what the points and bars show, the test and its correction family, and per condition
 the change, the mean per-repeat d, the adjusted p and p, every number the one the
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological

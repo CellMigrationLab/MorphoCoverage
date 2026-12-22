@@ -17,7 +17,7 @@ from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
-from morphocoverage.workflows import html_report, report
+from morphocoverage.workflows import html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across, across_frame
 from morphocoverage.workflows._html_render import adjusted_p
@@ -73,6 +73,27 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     for name in ("tests_across_repeats", "tests_cell_level"):
         frame = pd.read_csv(tmp_path / "figures" / f"{name}.csv")
         assert {"p", "adjusted_p"} <= set(frame.columns)
+
+
+def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
+    """The figure of a rare label's share draws one point per field; its legend said the cells
+    of the readout (4320 cells). A field without a labelled cell is no point."""
+    from morphocoverage.workflows._html_tests import figure_legends
+
+    objects, fovs = _screen()
+    objects["mitotic"] = objects["mitotic"].astype(object)
+    objects.loc[objects["image_file"] == fovs["image_file"].iloc[0], "mitotic"] = np.nan
+    setup = _setup(fingerprint=())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        legends = figure_legends(report(objects, fovs, setup), objects, fovs)
+        [figure] = plots(objects, fovs, setup, features=["mitotic share"])["mitotic share"]
+    # The scatters of the panel are its points.
+    drawn = sum(len(c.get_offsets()) for c in figure.axes[0].collections if hasattr(c, "get_sizes"))
+    assert drawn == len(fovs) - 1
+    assert legends["mitotic share"].startswith(f"n = {drawn} fields shown")
+    assert "Points: fields, each its share of labelled cells" in legends["mitotic share"]
+    assert legends["area"].startswith(f"n = {len(objects)} cells shown")
 
 
 def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():

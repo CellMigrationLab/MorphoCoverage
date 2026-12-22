@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import control_mask
+from .._identity import is_among
 from .._repeat_statistics import log_scale
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN
@@ -61,7 +62,7 @@ def _own_mask(attached: pd.DataFrame, setup: Setup) -> dict[Any, tuple[np.ndarra
     conditions = attached[CONDITION_COLUMN].to_numpy()
     return {
         control: (
-            np.isin(conditions, [c for c, r in own.items() if r == control]),
+            is_among(conditions, [c for c, r in own.items() if r == control]),
             conditions == control,
         )
         for control in dict.fromkeys(own.values())

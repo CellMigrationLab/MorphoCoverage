@@ -39,6 +39,7 @@ from typing import Any
 import numpy as np
 
 from .._connected import connected_groups
+from .._identity import is_among
 from .._wording import joined_clauses, listing
 from ..metadata import CONDITION_COLUMN
 from ..schema import ValidatedInput, fov_positions
@@ -174,7 +175,7 @@ def experiment_relations(
     pooled = {(x, y) for x, y, _ in _related(values)}
     found: dict[tuple[int, int], tuple[dict[str, Any], list[Any]]] = {}
     for experiment, conditions in experiments.items():
-        rows = np.isin(labels, list(conditions))
+        rows = is_among(labels, conditions)
         for x, y, relation in _related(values[rows]):
             if (x, y) not in pooled:
                 found.setdefault((x, y), (relation, []))[1].append(experiment)

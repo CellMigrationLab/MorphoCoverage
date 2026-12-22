@@ -28,6 +28,7 @@ from morphocoverage.retrospective import (
     protocol_reliability,
     sampling_reliability,
 )
+from morphocoverage.retrospective.reliability_text import _groups_named
 
 
 def test_f2_repeated_hold_outs_are_counted_as_distinct_and_warned_about():
@@ -310,3 +311,10 @@ def test_reliability_short_is_one_table_across_groups_and_full_keeps_every_share
     for row in result.curve.itertuples(index=False):
         assert percent(row.preserved) in full
     assert "Monte Carlo SE" in full and "Judged on" in full
+
+
+def test_groups_whose_names_print_alike_are_both_counted():
+    """#256: counted by their label, "A · B" + "C" and "A" + "B · C" were one group."""
+    alike = [{"batch": "A · B", "well": "C"}, {"batch": "A", "well": "B · C"}]
+    assert _groups_named(alike, 2) == "in both groups"
+    assert _groups_named([{"well": 1}, {"well": "1"}, {"well": 1}], 3).startswith("in 2 of 3")

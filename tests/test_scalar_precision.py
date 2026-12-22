@@ -567,8 +567,8 @@ def test_c1_empty_fields_leave_the_fov_unit_cv_and_its_bound_unchanged():
     # Empty fields are still effort: the same CV over more acquired fields asks for more.
     assert required_fovs(alone["cv_mean"], 13, 0.05) > required_fovs(alone["cv_mean"], 3, 0.05)
 
-    # Through the strategy: appending empty fields to an acquisition does not move the CV,
-    # while the pilot projection still divides by every acquired field.
+    # Through the strategy: appending empty fields to an acquisition moves neither the CV nor
+    # the pilot projection (owner, 2026-12-22, #417).
     acquired = [[1.0, 2.0], [3.0, 3.5], [2.0, 2.5], [1.5, 2.5]]
     objects, fovs = _area_tables(acquired)
     padded_objects, padded_fovs = _area_tables([*acquired, [], [], []])
@@ -582,8 +582,28 @@ def test_c1_empty_fields_leave_the_fov_unit_cv_and_its_bound_unchanged():
     result = _run(padded_objects, padded_fovs, piloted)
     pilot_cv = result.diagnostics["pilot"]["cv_mean"]
     assert result.evidence.value("pilot_projected_averaging_cv") == pytest.approx(
-        pilot_cv * math.sqrt(3 / 7)
+        pilot_cv * math.sqrt(3 / 4)
     )
+
+
+@pytest.mark.parametrize("incremental", [False, True])
+def test_empty_fields_after_a_pilot_never_turn_continue_into_stop(incremental):
+    # Regression (#417): a pilot of 4 fields then 96 empty ones divided the projected error
+    # by 5, and the rule stopped without one more observation.
+    pilot = [[1.0, 2.0], [3.0, 3.5], [2.0, 2.5], [1.5, 2.5]]
+    objects, fovs = _area_tables([*pilot, *([[]] * 96)])
+    alone = _run(
+        *_area_tables(pilot),
+        ScalarPrecisionStrategy("area", 0.05, "fov", "point", pilot_fovs=4, order_col="order"),
+    )
+    error = alone.evidence.value("pilot_projected_averaging_cv")
+    strategy = ScalarPrecisionStrategy(
+        "area", error / 2, "fov", "point", pilot_fovs=4, order_col="order"
+    )
+    steps = _area_replay(objects, fovs, strategy, incremental)
+    projected = [s.result.evidence.value("pilot_projected_averaging_cv") for s in steps]
+    assert projected[3:] == pytest.approx([error] * 97)
+    assert {s.result.decision for s in steps[3:]} == {"continue"}
 
 
 def test_c4_a_categorical_pilot_order_is_refused_rather_than_sorted_two_ways():

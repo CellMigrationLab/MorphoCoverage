@@ -209,6 +209,7 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     # read "within it in 17 of 17 wells" and "in every well" with 18 wells declared.
     from types import SimpleNamespace
 
+    from morphocoverage._style import Status
     from morphocoverage.workflows._enough_targets import (
         fingerprint_lines,
         fingerprint_precision,
@@ -228,13 +229,20 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     precision = fingerprint_precision(objects, fovs, setup)
     assert precision["met"].isna().sum() == 1 and precision["met"].dropna().all()
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields")).split())
-    assert "within it in 17 of 17 wells: enough. Not judged in 1 well: fewer than 4" in text
-    assert targets_status(None, precision, setup)[1] == [
-        "the fingerprint within its tolerance in 17 of 17 judged"
-    ]
+    assert "within it in 17 of 17 wells: enough in the wells judged. Not judged in 1 well" in text
+    assert "fewer than 4" in text
+    assert targets_status(None, precision, setup) == (
+        [Status.CAUTION],  # not ✅ with a well that was not judged (owner, 2026-12-22)
+        ["the fingerprint within its tolerance in 17 of 17 judged"],
+    )
+    judged = precision[precision["met"].notna()]
+    assert targets_status(None, judged, setup)[0] == [Status.OK]
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
-    lines, _ = _targets(result, "well", "field")
+    lines, tabs = _targets(result, "well", "field")
     assert lines == ["The fingerprint is within its tolerance in 17 of 17 wells judged."]
+    assert [mark for _, mark, _ in tabs] == ["⚠️"]
+    result.results["fingerprint_precision"] = judged
+    assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]
 
 
 def test_a_labelled_cell_in_a_crowded_field_finds_its_neighbour_of_another_field():

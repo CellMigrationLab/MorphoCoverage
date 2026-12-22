@@ -95,6 +95,13 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     return lines, _plan_notes(contrast, fields, full)
 
 
+def _family(contrast: Any) -> str:
+    """The conditions the plan corrects over, in words: those the test corrects over."""
+    return (
+        "declared experiment" if contrast.settings.get("declared_experiments") else "sub-experiment"
+    )
+
+
 def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
     """The sentence above the plan's table: what is planned, at which power and correction."""
     feature = contrast.settings.get("feature", "the readout")
@@ -111,7 +118,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, corrected over the conditions of its sub-experiment (a "
+        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} (a "
         f"follow-up on {feature} alone), with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
@@ -129,7 +136,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
             [
                 versus(row["condition"], row["control_condition"]),
                 change_cell(row),
-                f"{row['d_mean']:+.2f}",
+                "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(row["fields_per_repeat"], fields, _between_wells(contrast, row)),
@@ -176,17 +183,41 @@ def _unplanned(plan: pd.DataFrame, fields: str, indent: int) -> list[str]:
     return lines
 
 
+def _planned_change(plan: pd.DataFrame) -> str:
+    """What the plan powers, in words, as its rows say (``planned_on``): the fold changes, the
+    differences of the means, or Cohen's d where a condition has neither (#565)."""
+    on = plan["planned_on"].fillna("d")
+    words = [
+        text
+        for kind, text in (
+            (
+                "log ratio",
+                "each repeat's change (its mean over its control's, a fold change; "
+                + "the table gives their geometric mean, as the verdict does)",
+            ),
+            (
+                "difference",
+                "each repeat's difference of its mean from its control's "
+                + "(the table gives the mean of these differences, as the verdict does)",
+            ),
+        )
+        if on.eq(kind).any()
+    ]
+    on_d = [str(c) for c in plan.loc[on.eq("d") & plan["status"].eq("ok"), "condition"]]
+    if on_d:
+        why = "the change or its sampling error being undefined"
+        words.append(f"each repeat's Cohen's d for {listing(on_d, 3)}, {why}")
+    return "; ".join(words) or "each repeat's change"
+
+
 def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
     """The plan's assumptions; the full form adds how the fields are projected and the most
     repeats searched."""
     notes = [
         assumption(
             f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}/m, m the conditions of the "
-            "sub-experiment (what Benjamini-Hochberg asks at most), on the values that test "
-            "compares: each repeat's change (its mean over its control's, a fold change; the "
-            "difference of the means for a feature with a value that is not positive; the "
-            "table gives their "
-            "geometric mean, as the verdict does), its spread "
+            f"{_family(contrast)} (what Benjamini-Hochberg asks at most), on the values that test "
+            f"compares: {_planned_change(contrast.plan)}, its spread "
             "between the repeats and its sampling error within one. All projected from the "
             "repeats here, so the plan is a guide."
         )
