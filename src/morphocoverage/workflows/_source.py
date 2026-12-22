@@ -14,24 +14,21 @@ the distinct values, not over the rows.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from ..feature_tables import _tagged
+
 # What stands for a missing value in an object column (pandas codes it -1 when factorizing).
 _MISSING = hashlib.sha256(b"missing").digest()
-
-
-def one_label_each(objects: pd.DataFrame) -> pd.DataFrame:
-    """``objects`` with its rows labelled (index) by position when some labels repeat, else as
-    it is. Tables concatenated without ``ignore_index`` repeat their labels, and what finds a
-    row by its label (a cell's group, its point on a map) then stops, or reads other rows
-    (#480)."""
-    return objects if objects.index.is_unique else objects.reset_index(drop=True)
+TABLES_KEY = "feature_tables_source"  # the setting that identifies a report's feature tables
 
 
 def labelled_by_position(objects: pd.DataFrame) -> dict[str, bool]:
-    """The setting that says ``one_label_each`` relabelled the rows of ``objects``, or none."""
+    """The setting that says ``_identity.one_label_each`` relabelled ``objects``, or none."""
     return {} if objects.index.is_unique else {"rows_by_position": True}
 
 
@@ -44,6 +41,11 @@ def _column_hash(values: pd.Series) -> np.ndarray:
     if isinstance(values.dtype, pd.CategoricalDtype):
         values = values.astype(object)
     if values.dtype == object:
+        if pd.api.types.infer_dtype(values, skipna=True) != "string":
+            # factorize reads 1, 1.0 and True as one value: each value beside its type instead.
+            missing = values.isna().to_numpy()
+            pairs = [None if m else (type(v), v) for v, m in zip(values, missing, strict=True)]
+            values = pd.Series(pd.Index(pairs, tupleize_cols=False), dtype=object)
         codes, uniques = pd.factorize(values, use_na_sentinel=True)
         typed = np.array(
             [_text_hash(f"{type(u).__module__}.{type(u).__name__}:{u!r}") for u in uniques]
@@ -72,6 +74,30 @@ def source_identity(objects: pd.DataFrame, fovs: pd.DataFrame) -> str:
     return combined.hexdigest()
 
 
+def tables_source(feature_tables: Mapping[str, Any] | None) -> dict[str, str]:
+    """The setting that identifies the feature tables a report was given (their names, tags and
+    contents, in any order), or none without them (issue 359)."""
+    if feature_tables is None:
+        return {}
+    combined = hashlib.sha256()
+    for name in sorted(feature_tables):
+        table, tag = _tagged(feature_tables[name])
+        combined.update(repr((name, tag)).encode() + _table_digest(table))
+    return {TABLES_KEY: combined.hexdigest()}
+
+
+def verify_tables(settings: Mapping[str, Any], feature_tables: Any) -> None:
+    """Refuse (``ValueError``) feature tables other than those the report was run on, when it
+    recorded them (``tables_source``)."""
+    recorded = settings.get(TABLES_KEY)
+    if recorded is not None and tables_source(feature_tables) != {TABLES_KEY: recorded}:
+        raise ValueError(
+            "feature_tables are not the tables the report was run on (their names, tags or "
+            "contents differ); the page would mix the report's answers with maps and data from "
+            "other tables. Pass the feature_tables given to report()"
+        )
+
+
 def same_source(first: str | None, other: str | None) -> bool:
     """Whether two recorded identities are the same acquisition; ``None`` (no identity
     recorded) is never the same as anything."""
@@ -96,8 +122,9 @@ def verify_source(recorded: str | None, objects: pd.DataFrame, fovs: pd.DataFram
 
 __all__ = [
     "labelled_by_position",
-    "one_label_each",
     "same_source",
     "source_identity",
+    "tables_source",
     "verify_source",
+    "verify_tables",
 ]

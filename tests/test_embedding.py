@@ -6,6 +6,7 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from morphocoverage.embedding import _standardised, embed
 from morphocoverage.workflows import _html_maps
@@ -115,3 +116,11 @@ def test_the_settings_record_the_umap_layout():
     assert embedding.settings["compatibility_layout"] is True
     without_umap = embed(objects, fovs, features=["a", "b", "e", "g"], umap=False)
     assert without_umap.settings["compatibility_layout"] is True
+
+
+def test_features_given_as_text_are_not_read_letter_by_letter():
+    """``features="xy"`` mapped the columns ``x`` and ``y`` (#222)."""
+    objects, fovs = _shared_axis_tables()
+    objects = objects.assign(x=1.0, y=2.0, xy=3.0)
+    with pytest.raises((TypeError, ValueError), match="not a string"):
+        embed(objects, fovs, features="xy")

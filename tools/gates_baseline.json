@@ -987,14 +987,6 @@
    "size": 59,
    "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
   },
-  "G5 src/morphocoverage/workflows/_html_figures.py::file_stem body ~ src/morphocoverage/workflows/figures.py::_file_name": {
-   "file": "src/morphocoverage/workflows/_html_figures.py",
-   "function": "file_stem",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 7,
-   "what": "body ~ src/morphocoverage/workflows/figures.py::_file_name"
-  },
   "G5 src/morphocoverage/workflows/_html_plotly.py::_paired_panel clone ~ src/morphocoverage/workflows/_html_plotly.py::_pairwise": {
    "file": "src/morphocoverage/workflows/_html_plotly.py",
    "function": "_paired_panel",

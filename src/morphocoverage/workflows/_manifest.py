@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import os
+import warnings
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -45,11 +46,11 @@ def write_fov(
     metadata = {str(k): v for k, v in fov_metadata.items()}
     if OBJECTS_FILE in metadata:
         raise ValueError(f"{OBJECTS_FILE!r} is written by write_fov; do not pass it")
-    header = _manifest_header(manifest)
+    records = _written(manifest)
+    header = records[0] if records else None
     if header is None and manifest.exists() and manifest.stat().st_size > 0:
         raise ValueError(f"{manifest} has no complete header line; fix or remove it")
-    count = _manifest_rows(manifest)
-    stem = name if name is not None else f"fov_{count + 1:06d}"
+    stem = name if name is not None else f"fov_{max(len(records), 1):06d}"
     relative = f"{OBJECTS_DIR}/{stem}{suffix}"
     target = folder / relative
     row = {**metadata, OBJECTS_FILE: relative}
@@ -78,26 +79,43 @@ def write_fov(
     if new_manifest:
         writer.writeheader()
     writer.writerow(row)
-    with open(manifest, "a", newline="") as handle:
+    with open(manifest, "a", newline="", encoding="utf-8") as handle:  # as the reader reads it
         handle.write(buffer.getvalue())
         handle.flush()
         os.fsync(handle.fileno())
     return target
 
 
-def _manifest_header(manifest: Path) -> list[str] | None:
-    if not manifest.exists():
-        return None
-    with open(manifest, newline="") as handle:
-        first = handle.readline()
-    return next(csv.reader([first])) if first.endswith("\n") else None
+def _records(data: bytes) -> list[tuple[list[str], bytes]]:
+    """The complete records of a manifest (or of its unread end), each with its raw bytes.
+
+    A quoted value may hold a line break, as ``write_fov`` writes a note of two lines, so a
+    record may take several lines (#466). A record still being written waits: its last line is
+    not terminated, or its quoted value is not closed yet (said in a warning, since a quote
+    left open for good would hold back every field after it)."""
+    lines = [line + b"\n" for line in data.split(b"\n")[:-1]]
+    # The empty line at the end is read as a record of its own, or into the one left open.
+    reader = csv.reader([*(line.decode("utf-8") for line in lines), "\n"])
+    records, start = [], 0
+    for fields in reader:
+        if reader.line_num > len(lines):
+            break
+        records.append((fields, b"".join(lines[start : reader.line_num])))
+        start = reader.line_num
+    if start < len(lines):
+        warnings.warn(
+            f"{MANIFEST}: a quoted value is not closed in {lines[start].decode('utf-8')!r}; this "
+            "field and every line after it wait until it is",
+            UserWarning,
+            stacklevel=2,
+        )
+    return records
 
 
-def _manifest_rows(manifest: Path) -> int:
-    if not manifest.exists():
-        return 0
-    with open(manifest, newline="") as handle:
-        return max(0, sum(1 for line in handle if line.endswith("\n")) - 1)
+def _written(manifest: Path) -> list[list[str]]:
+    """The fields of each complete record in the file, its header first; none without a file."""
+    data = manifest.read_bytes() if manifest.exists() else b""
+    return [fields for fields, _ in _records(data)]
 
 
 def value_kind(values: pd.Series) -> str:
@@ -196,7 +214,7 @@ class ManifestReader:
         self._by_metadata: dict[tuple[str, ...], int] = {}  # the same, without the file
 
     def new_rows(self) -> list[tuple[dict[str, str], bytes]]:
-        """The complete lines after the part read, each with its raw bytes (a blank one: ``{}``)."""
+        """The complete records after the part read, with their raw bytes (a blank line: ``{}``)."""
         if not self.path.exists():
             if self.offset:
                 raise ValueError(self._changed("was removed"))
@@ -207,13 +225,10 @@ class ManifestReader:
             raise ValueError(self._changed("is shorter than the part already read"))
         if hashlib.sha256(data[: self.offset]).digest() != self._read_hash.digest():
             raise ValueError(self._changed("no longer starts with the lines already read"))
-        data = data[self.offset :]
-        complete = data[: data.rfind(b"\n") + 1]  # a line still being written waits
         rows = []
-        for raw in complete.splitlines(keepends=True):
-            fields = next(csv.reader([raw.decode("utf-8")]), None)
+        for fields, raw in _records(data[self.offset :]):
             if self._header is None:
-                if OBJECTS_FILE not in (fields or []):
+                if OBJECTS_FILE not in fields:
                     raise ValueError(f"{self.path} has no {OBJECTS_FILE!r} column")
                 self._header = fields
                 self.skip(raw)
@@ -231,15 +246,16 @@ class ManifestReader:
 
     def accept(self, row: Mapping[str, str], raw: bytes) -> None:
         """Move past a line whose field the session accepted."""
+        line = self.lines + 1  # the first of the lines it takes
         self.skip(raw)
-        self._accepted[tuple(row.values())] = self.lines
-        self._by_metadata[_metadata_text(row)] = self.lines
+        self._accepted[tuple(row.values())] = line
+        self._by_metadata[_metadata_text(row)] = line
 
     def skip(self, raw: bytes) -> None:
         """Move past a line without adding a field (the header, a blank or repeated line)."""
         self.offset += len(raw)
         self._read_hash.update(raw)
-        self.lines += 1
+        self.lines += raw.count(b"\n")
 
     def _changed(self, how: str) -> str:
         fields = count(len(self._accepted), "field")

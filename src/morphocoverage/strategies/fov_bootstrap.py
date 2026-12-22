@@ -144,6 +144,7 @@ from ._fov_bootstrap_checks import (
     _visible_blocks,
 )
 from ._fov_resamples import (  # the public names are re-exported (__all__)
+    _per_fov_outer_sums,
     _per_fov_sums,
     centroid_resamples,
     covariance_resamples,
@@ -317,8 +318,7 @@ class FOVBootstrapEstimator(Estimator):
         centred = values - values.mean(axis=0)
         centred_sums = _per_fov_sums(centred, positions, k)
         # Outer products only for covariance summaries: memory grows with features squared.
-        products = np.einsum("ni,nj->nij", centred, centred).reshape(len(values), -1)
-        outer = _per_fov_sums(products, positions, k)
+        outer = _per_fov_outer_sums(centred, positions, k)
         covariances = covariance_resamples(counts, centred_sums, outer, weights)
         if self.summary == "covariance":
             return covariances, 0

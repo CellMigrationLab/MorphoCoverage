@@ -4,8 +4,8 @@ Pure functions of plain arrays: each summary of every resample at once, from
 per-FOV sums and a matrix of how often each FOV was drawn. ``fov_bootstrap``
 re-exports the public names.
 
-Shared-private: ``_per_fov_sums`` is used by ``fov_bootstrap``; it is private
-to the package and may change with it.
+Shared-private: ``_per_fov_sums`` and ``_per_fov_outer_sums`` are used by
+``fov_bootstrap``; they are private to the package and may change with it.
 """
 
 from __future__ import annotations
@@ -15,11 +15,27 @@ from collections.abc import Sequence
 import numpy as np
 from scipy import linalg
 
+# Numbers held at once while the outer products are summed (8 MB of floats).
+_OUTER_BLOCK = 2**20
+
 
 def _per_fov_sums(values: np.ndarray, positions: np.ndarray, k: int) -> np.ndarray:
     """Sum of each row of ``values`` over the observations of each of ``k`` FOVs."""
     sums = np.zeros((k, values.shape[1]))
     np.add.at(sums, positions, values)
+    return sums
+
+
+def _per_fov_outer_sums(values: np.ndarray, positions: np.ndarray, k: int) -> np.ndarray:
+    """Sum of each observation's flattened outer product over each of ``k`` FOVs, in blocks of
+    observations: one ``d x d`` matrix per observation of a wide table does not fit in memory."""
+    n, d = values.shape
+    sums = np.zeros((k, d * d))
+    step = max(1, _OUTER_BLOCK // max(1, d * d))
+    for start in range(0, n, step):
+        rows = values[start : start + step]
+        products = np.einsum("ni,nj->nij", rows, rows).reshape(len(rows), -1)
+        np.add.at(sums, positions[start : start + step], products)
     return sums
 
 

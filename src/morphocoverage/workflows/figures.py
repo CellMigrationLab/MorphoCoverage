@@ -19,11 +19,15 @@ from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
+from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
 from ._shared import check_workflow_inputs
 from .setup import Setup
+
+# What a path separates, or Windows refuses in a file name.
+_NOT_IN_A_FILE_NAME = '/\\:*?"<>|'
 
 
 def plots(
@@ -123,16 +127,11 @@ def plots(
 
 
 def _file_name(name: str, taken: set[str]) -> str:
-    """``name`` with no path separator, so the figure stays in the folder, made unique
-    among ``taken`` (compared without case, as some file systems do) with a counter: ``x``
-    in two parts and a feature ``x_1`` are three files; added to ``taken``."""
-    stem = "".join("_" if c in "/\\" else c for c in name) or "feature"
-    unique, n = stem, 1
-    while unique.casefold() in taken:
-        n += 1
-        unique = f"{stem}_{n}"
-    taken.add(unique.casefold())
-    return unique
+    """``name`` without the characters a path or Windows refuses in a file name, so the figure
+    stays in the folder, made unique among ``taken`` (``_file_names.unique_name``: ``x`` in two
+    parts and a feature ``x_1`` are three files)."""
+    stem = "".join("_" if c in _NOT_IN_A_FILE_NAME or c < " " else c for c in name) or "feature"
+    return unique_name(stem, taken)
 
 
 def verdicts(ranking: Any, feature: str, conditions: Sequence[Any]) -> dict[Any, float]:

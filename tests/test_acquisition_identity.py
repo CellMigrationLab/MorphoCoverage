@@ -236,6 +236,10 @@ def test_the_identity_sees_a_value_a_row_a_column_and_a_type():
     typed = pd.DataFrame({"position_id": [1, "1"], "v": [1.0, 2.0]})
     texts = pd.DataFrame({"position_id": ["1", "1"], "v": [1.0, 2.0]})
     assert source_identity(typed, typed) != source_identity(texts, texts)
+    # 1 and 1.0 in one column of mixed values (#359).
+    whole = objects.assign(aux=pd.Series([1] * len(objects), dtype=object))
+    mixed = objects.assign(aux=pd.Series([1, 1.0] + [1] * (len(objects) - 2), dtype=object))
+    assert source_identity(whole, fovs) != source_identity(mixed, fovs)
 
 
 def test_the_report_records_its_source(run):

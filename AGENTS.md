@@ -449,6 +449,7 @@ src/morphocoverage/
         _html_page.py      # private: the page's frame: the sections shown, the sidebar and At a glance, the texts carried, the page around the cards and its scripts
         _html_render.py    # private: the report's text as HTML, glossary term links, status chips
         _html_sections.py  # private: the page's order, titles, plain answers, heatmap, no numbers
+        _file_names.py     # private: names that would overwrite each other in a folder given a counter (plots, the page's figures and CSVs)
         _html_figures.py   # private: the feature figures as PNG/PDF, palette
         _html_maps.py      # private: the PCA/UMAP data and markup, a map per feature table and the combined one, with the neighbours line under each
         _html_map_sets.py  # private: one map's data: its points in drawing order, caption, axis titles, arrows and what rides on each point
@@ -514,6 +515,7 @@ src/morphocoverage/
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
         _live_order.py     # private: the live session that runs the order check of each group's fields so far
+        _read_rows.py      # private: LiveTables' rows already read: refused when a value the session judged was changed (#465), the last 5 million values compared at each update
         _live_watch.py     # private: when LiveFolder.watch stops: its arguments checked, a field's results ending its group
         _live_text.py      # private: the text of one live update (LiveUpdate.summary)
         notebook_steps.py  # the example notebook's steps that are not one workflow call: its boxes read, the positive control, the overview, the CSVs saved, the LIVE replay (S5)
