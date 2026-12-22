@@ -74,7 +74,7 @@ def test_the_purity_tells_a_group_from_a_tail_and_the_rule_reads_in_its_units():
     rule = population_rule(blob * 10 + 100, member, ["area", "speed"])
     [(feature, op, threshold)] = rule.terms[:1]
     assert feature == "area" and op == ">" and 120 < threshold < 160
-    assert rule.code().startswith('(objects["area"] > ')
+    assert rule.code().startswith('(objects["area"].astype(float) > ')
     assert rule.recall > 0.95
 
 
