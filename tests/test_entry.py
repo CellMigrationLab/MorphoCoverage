@@ -129,7 +129,7 @@ def test_the_saved_answers_are_the_recorded_settings(computed) -> None:
     assert answers.observation_unit == "object"
     assert answers.dataset["description"]  # the export is described
     used = (output / entry.SETTINGS_USED).read_text(encoding="utf-8")
-    assert 'object_set = "Cells"' in used and "n_jobs = 1" in used
+    assert 'object_set = "Cells"' in used and "n_jobs = 0" in used
 
 
 def test_the_python_entry_has_every_bricks_name() -> None:

@@ -82,7 +82,9 @@ class _ScalarPrecisionState(EstimatorState):
         estimator._check_order_col(new.fovs)
         values = new.feature_values(estimator.feature)
         positions = fov_positions(new, new.fovs)
-        names = key_labels(new.fovs, list(new.fov_key))
+        # Written out only for a missing value's message, which names its FOV.
+        named = np.isnan(values).any()
+        names = key_labels(new.fovs, list(new.fov_key)) if named else [""] * len(new.fovs)
         for j in range(len(new.fovs)):
             members = values[positions == j]
             mean = float(members.mean()) if len(members) else 0.0

@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from _helpers_embedding import SEVERAL, _several
 from _helpers_feature_tables import _cells, _table
-from _helpers_rare_fingerprint import FEATURES, _screen, _setup
+from _helpers_rare_fingerprint import FEATURES, PLAIN, _screen, _screen_report, _setup
 
 from morphocoverage._style import Status
 from morphocoverage.embedding import embed
@@ -38,12 +38,7 @@ from morphocoverage.workflows._populations import (
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
-    return objects, fovs, setup, result
+    return _screen_report(**PLAIN)
 
 
 def test_the_planted_population_is_found_on_every_condition_pooled():
