@@ -226,6 +226,7 @@ def _allocation_rows(
     where: dict[str, Any],
     units: int,
     unit: str,
+    n_boot: int,
 ) -> tuple[list[dict], list[dict]]:
     """Projections (the acquired design, then each allocation balanced) and comparisons."""
     samples, total_fovs = design["samples"], design["total_fovs"]
@@ -257,7 +258,9 @@ def _allocation_rows(
         if (s, f) == current:
             continue
         ratio = se / balanced if balanced > 0 else None
-        low, high = _interval(boot_se / np.where(base > 0, base, np.nan), ratio, units, 0.0)
+        ratios = np.full(n_boot, np.nan)  # over every resample, those without components too
+        ratios[: len(boots)] = boot_se / np.where(base > 0, base, np.nan)
+        low, high = _interval(ratios, ratio, units, 0.0)
         resolved = same_total and low is not None and (high < 1 or low > 1) and units >= FEW_UNITS
         comparisons.append(
             {
@@ -267,6 +270,7 @@ def _allocation_rows(
                 "ratio": ratio,
                 "ratio_low": low,
                 "ratio_high": high,
+                "ratio_resamples": int(np.isfinite(ratios).sum()),
                 "same_total": same_total,
                 "resolved": bool(resolved),
                 "current_samples": current[0],

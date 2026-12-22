@@ -373,7 +373,9 @@ def _stratum(
         "n_boot": n_boot,
     }
     components = _component_rows(estimate, boots, [*levels, OBSERVATION], design, fixed)
-    projections, comparisons = _allocation_rows(estimate, boots, design, chosen, where, units, unit)
+    projections, comparisons = _allocation_rows(
+        estimate, boots, design, chosen, where, units, unit, n_boot
+    )
     return {"components": components, "projections": projections, "comparisons": comparisons}
 
 
