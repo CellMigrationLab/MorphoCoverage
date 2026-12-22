@@ -51,6 +51,7 @@ from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency import rules_on_acquired
 from ..sufficiency_short import rule_tallies
+from ._setup_parts import report_jobs
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -197,7 +198,7 @@ def enough_by_feature(
     ordered = _order(features, discovery)
     # One light contrast per feature, in worker processes when the setup allows them.
     jobs = [(prepared, fovs, feature, setup) for feature in ordered]
-    contrasts = dict(zip(ordered, map_units(_contrast, jobs, setup.n_jobs), strict=True))
+    contrasts = dict(zip(ordered, map_units(_contrast, jobs, report_jobs(setup)), strict=True))
     if not any(has_resolution(c) for c in contrasts.values()):
         return None  # a feature without any interval stays, "not assessable" (#252)
     # One correction family on the page: each feature's verdicts are the discovery's
