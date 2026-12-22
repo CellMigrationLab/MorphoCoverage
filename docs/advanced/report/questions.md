@@ -380,7 +380,8 @@ with its code filled in from these data:
   of a feature in every well (the readout first, then the features reproducible across
   repeats; with the readout, how the stopping rules did on these fields), a group of
   cells or the declared rare phenotype seen in at least 3 fields of every well (planned
-  on the condition where it is rarest), the declared fingerprint: `optimise` on these
+  on the condition where it is rarest among those that show it, the conditions where it was
+  not seen named and not planned for), the declared fingerprint: `optimise` on these
   data, with field counts that fit the wells once its reservoir is held back. A
   difference from the control is planned in biological repeats, not fields: for each
   condition not yet reproducible across repeats, the repeats the paired t-test would need
@@ -391,6 +392,8 @@ with its code filled in from these data:
   it rarer than where it is rarest here (`RareIncidenceStrategy`, with
   `live_session(..., objective=ObjectiveConfig("rare_discovery", rare=target))` so the
   stop does not wait for a mean), the acquisition labelling each field's cells as it
-  writes them; or once the mean of a feature is known (the other declared targets
+  writes them; or once the standard error of a
+  feature's mean, as its stopping rules estimate it, is small enough, or the stopping rules
+  declared in the Setup are met (the other declared targets
   cleared, so the stop does not wait for rules it does not run). Live decides when to
   stop imaging a well, not where to image.

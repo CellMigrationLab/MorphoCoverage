@@ -769,10 +769,11 @@ biological repeat's column>"` in `[entry.columns]`).
 
 The plan powers the test that assesses whether the difference is reproducible across
 biological repeats: the paired t-test on each repeat's log ratio of
-the condition's mean to the control's (the difference of the means where a mean is not
-positive), with the spread of those values between the repeats and their sampling error
+the condition's mean to the control's (the difference of the means where a value is not
+positive or the declared scale is the difference), with the spread of those values between the repeats and their sampling error
 within one (a bootstrap of the fields as acquired, which also gives each repeat's
-interval of d). The table gives the change it plans on (the geometric mean of the repeats' fold changes) beside
+interval of d). The table gives the change it plans on (the geometric mean of the repeats' fold changes, or the mean of
+their differences) beside
 the mean d.
 
 The plan is made at the design the user ran (a dataset is one experiment, pooled as
