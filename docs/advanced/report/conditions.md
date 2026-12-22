@@ -603,7 +603,8 @@ biological repeat against its own control, the spread (the SD ratio) and the 10%
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
 feature's scale, the log of its values when its tests read log ratios, and each tested
 across the repeats (Benjamini-Hochberg within each sub-experiment, a family of its own). A
-condition that only moves its mean, or changes every value by one factor, shifts no
+condition whose values do not vary in a repeat has no spread to compare: "no spread in 3 of
+3 repeats, not tested". A condition that only moves its mean, or changes every value by one factor, shifts no
 quantile beyond it (audit 10, owner, 2026-10-06; before, the quantile shifts held the mean's
 and a pure shift read "differs beyond the mean"). A condition whose distribution differs
 answers the question like a feature reproducible across repeats; nothing significant reads
