@@ -2,12 +2,39 @@
 
 > This file is the authoritative engineering context for any AI agent or contributor working in this repository. Read it completely before taking action, and read `docs/advanced/common/project_aim.md` before changing any estimator, scientific claim, validation design, or stopping rule. Prefer repository evidence, tests, and documented scientific contracts over assumptions.
 
+## 0. Aim and rules for cells, fields and repeats (owner, 22 December 2026)
+
+> **MorphoCoverage gives you a report of your data, tells you whether you imaged enough based on your objective, and what imaging more would add.**
+
+"Enough" is always enough for the user's objective, never enough in general.
+
+Key aims:
+
+1. **Report on the data, from tables of measurements.** Find possible mistakes to check (quality control), look for populations across all features, and see whether features change between conditions. Each feature is first compared with the control using exploratory statistics and Cohen's d; with enough biological repeats, its reproducibility across repeats is then checked.
+   - Limitation of the exploratory statistics: more false positives when the averages change between repeats.
+   - Limitation of the reproducibility statistics: little power with only 2 or 3 repeats.
+2. **Benchmark the statistics.** Once the design is robust, a large benchmark estimates the false positives of the different statistical tests.
+3. **Show that the field of view, not the object, must be taken into account.**
+4. **Say whether enough was imaged for the objective,** using several statistics.
+5. **Provide a complementary statistical toolbox to estimate sampling live,** benchmarked too. The goal is a strategy for smart microscopy that tells the microscope when a sample has been imaged enough.
+
+Rules:
+
+1. **Each cell is a unique individual.** Never call cells (or objects) pseudo-replicates or technical repeats.
+2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects.
+3. **Comparing cells is legitimate.** It describes the cells imaged, even with one biological repeat.
+4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
+5. **Cell-level p and q values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
+6. **One or two biological repeats get useful advice,** not a refusal or a warning.
+
+**Agents and reviewers:** a change to a statistical test, to what counts as n, to a p or q value, an evidence level or a threshold, or to the wording about cells and repeats, needs the owner's explicit yes before it is merged. Check a review finding against these rules before acting on it.
+
 ## 1. Project identity
 
 | Field | Value |
 | --- | --- |
 | Repo | `CellMigrationLab/MorphoCoverage` |
-| Purpose | Quantify FOV-aware phenotypic sampling completeness from precomputed phenotype feature tables. |
+| Purpose | Report on the data, whether enough was imaged for the user's objective, and what imaging more would add (section 0), from precomputed feature tables. |
 | Ecosystem | MorphoBricks |
 | Position | Step 3 of the MorphoBricks pipeline (analysis & applications). It consumes features; it does not extract them. See section 18. |
 | Language | Python 3.11+ |

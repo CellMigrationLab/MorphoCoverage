@@ -1095,7 +1095,7 @@ between repeats by `s_rep` cell SDs (0, 0.25, 0.5; the lab datasets estimate 0.3
   `2·P(Z > 1.96/√(1 + n·s²/2))` within a few points; that formula labels the cell-level test in
   question 9. On raw values (Plot&Stats, pooled) the rate is at or below it: 5-17% at 0.25 and
   19-36% at 0.5, falling with more repeats as the shared batch shifts add noise.
-- Normalising removes the shift that both wells of a repeat share, but not the pseudo-replication.
+- Normalising removes the shift that both wells of a repeat share, but not the variation of the condition's effect between repeats, which a test counting each cell leaves out.
 - The mixed model with a z reference is inflated at 2-3 repeats; with a t reference it almost
   never rejects at 2-3 repeats and has less power than the paired t. The hierarchical bootstrap is inflated with few repeats (22%, 12%, 5% at
   `s_rep` 0.5 over 2, 3, 4 repeats). The sign-flip test cannot reject below 6 repeats.

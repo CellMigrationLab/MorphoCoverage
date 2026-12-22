@@ -167,7 +167,7 @@ def unpaired_check(lacking: int) -> tuple[str, str]:
 # The exploratory screen of an unpaired design (owner decision of 12 December 2026, #708
 # question 5): it runs as it does when the repeats cannot be paired at all (decision 68), each
 # condition against the control over the whole table, labelled exploratory: it describes the
-# data and is no test of the conditions, since the cells are not replicates.
+# cells imaged; whether a difference is reproducible needs biological repeats.
 SCREEN_WORDS = (
     "each condition against the control over the whole table; exploratory: every observation "
     "is treated as a replicate, which it is not, so it describes these data and gives more "
