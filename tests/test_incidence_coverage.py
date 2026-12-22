@@ -277,3 +277,45 @@ def test_d2_coverage_uses_the_bias_corrected_unseen_states_when_no_doubleton():
     assert incidence_coverage(np.array([5, 2, 1, 1]), 5) == pytest.approx(1 - (2 / 9) * (8 / 10))
     # One singleton and no doubleton: nothing unseen is estimated, so coverage is 1.
     assert incidence_coverage(np.array([1, 3, 3]), 4) == 1.0
+
+
+# T, then the number of units each state was seen in: iNEXT 3.0.2 under R 4.3 (Chat.Sam at T,
+# ChaoRichness on incidence_freq), run once and written here; neither is a dependency (#264).
+INEXT = {
+    "sparse": ((6, 1, 1, 1, 1, 1), 0.090909090909, 13.333),
+    "no doubleton": ((5, 1, 1, 1, 4), 0.657142857143, 6.4),
+    "one singleton": ((5, 1, 3, 4), 1.0, 3.0),
+    "both": ((12, 1, 1, 1, 1, 2, 2, 3, 5, 9, 12), 0.900900900901, 13.667),
+    "all common": ((8, 8, 7, 6, 8), 1.0, 4.0),
+    "two units": ((2, 1, 1, 2), 0.75, 4.0),
+    "all once": ((2, 1, 1, 1), 0.5, 4.5),
+}
+
+
+@pytest.mark.parametrize("case", INEXT)
+def test_coverage_and_chao2_are_those_of_inext(case):
+    (units, *seen), coverage, richness = INEXT[case]
+    assert incidence_coverage(np.array(seen), units) == pytest.approx(coverage, abs=1e-11)
+    # iNEXT prints its richness to three decimals.
+    assert chao2(np.array(seen), units) == pytest.approx(richness, abs=6e-4)
+
+
+def test_coverage_misses_what_lives_elsewhere_when_fields_are_side_by_side():
+    # A limit, not a target: 5 common states, 35 rare ones each in one patch of a 20 x 20 grid.
+    rng = np.random.default_rng(0)
+    across, down = np.divmod(np.arange(400), 20)
+    error = {"random": [], "side by side": []}
+    for _ in range(60):
+        present = np.zeros((40, 400), dtype=bool)
+        present[:5] = rng.random((5, 400)) < 0.6
+        for state in range(5, 40):
+            x, y = rng.integers(0, 17, 2)
+            patch = (across >= x) & (across < x + 4) & (down >= y) & (down < y + 4)
+            present[state, rng.choice(np.flatnonzero(patch), 12, replace=False)] = True
+        chosen = {"random": rng.choice(400, 60, replace=False), "side by side": np.arange(60)}
+        for how, imaged in chosen.items():
+            seen_in = present[:, imaged].sum(axis=1)
+            true = present[seen_in > 0].sum() / present.sum()
+            error[how].append(incidence_coverage(seen_in[seen_in > 0], 60) - true)
+    assert np.mean(error["random"]) == pytest.approx(0, abs=0.02)
+    assert np.mean(error["side by side"]) > 0.15

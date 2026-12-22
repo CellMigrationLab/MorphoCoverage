@@ -75,7 +75,9 @@ recurrence across positions, not objects. Assumptions and limits:
 - the labels must be fixed without looking at the evaluated acquisition; a
   partition fitted to it breaks the meaning of singletons and doubletons;
 - FOVs are treated as independent sampling units, which spatially correlated
-  neighbours are not;
+  neighbours are not: with rare states each living in one patch, 60 fields imaged side by
+  side gave an estimated coverage of 1.00 where the true one was 0.79; 60 fields spread at
+  random over the same sample gave 0.96 for 0.96 (``tests/test_incidence_coverage.py``);
 - coverage refers to the declared label system only, never to phenotypes the
   labels cannot express;
 - detection within an FOV is taken as certain.
