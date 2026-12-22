@@ -4,7 +4,9 @@
         scores --datasets 40 --out /somewhere/outside/the/repository
 
 ``scores`` (questions 1 and 2), ``dims`` (3), ``unknown`` and ``repeats`` (4), ``luck`` and
-``reference`` (5), ``optuna`` (6). Each writes one long table that ``summarise.py`` reads.
+``reference`` (5), ``optuna`` (6),
+``units`` (cell or field) and ``mixed`` (both kinds of features). Each writes one long table
+that ``summarise.py`` reads.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ import pandas as pd
 from morphocoverage.sampling_unit import TrialScoreOptions, max_over_trials_reference
 from morphocoverage.separation import _scores
 
-from .scores import every_score, prepared, score
+from .scores import every_score, prepared, score, unit_scores
 from .simulate import CLEAN, NULL, SCENARIOS, Dataset, Table, of_kind, settings
 
 Rows = list[dict[str, Any]]
@@ -176,6 +178,46 @@ def repeats_job(repeats: int, kind: str, dataset: int) -> Rows:
 LUCK_SCORES = ("neighbour", "classifier")
 
 
+def units_job(scenario: str, kind: str, dataset: int) -> Rows:
+    """Per cell, per cell without its field, or per field (``scores.unit_scores``)."""
+    data = Dataset(of_kind(SCENARIOS[scenario], kind), SEED + dataset)
+    rows: Rows = []
+    for i, setting in enumerate(drawn(SEED + dataset)):
+        truth = data.truth(setting).mean()
+        for (unit, name, geometry), value in unit_scores(data.features(setting), kind).items():
+            meta = {"scenario": scenario, "kind": kind, "dataset": dataset, "setting": i}
+            what = {"unit": unit, "score": name, "geometry": geometry}
+            rows.append({**meta, **what, "mean": value.mean(), "truth": truth})
+    return rows
+
+
+def mixed_job(scenario: str, dataset: int) -> Rows:
+    """Named features and an embedding of the same cells, each with its own setting: scored
+    together (``columns``: every column standardised; ``blocks``: each table then divided by its
+    first singular value, as the package's combined space), or apart and averaged."""
+    named, deep = (Dataset(of_kind(SCENARIOS[scenario], kind), SEED + dataset) for kind in KINDS)
+    rows: Rows = []
+    pairs = zip(drawn(SEED + dataset), drawn(SEED + dataset + 5000), strict=True)
+    for i, (first, second) in enumerate(pairs):
+        table, wide = named.features(first), deep.features(second)
+        a, b, raw = prepared(table, "column"), prepared(wide, "column"), prepared(wide, "raw")
+        centred = (x - x.mean(axis=0) for x in (a, raw))
+        blocks = np.hstack([x / np.linalg.svd(x, compute_uv=False)[0] for x in centred])
+        truth = named.truth(first, (deep, second)).mean()
+        for name in ("neighbour", "classifier"):
+            alone = [score(table, name, "raw", z).mean() for z in (a, raw)]
+            values = {
+                "columns": score(table, name, "raw", np.hstack([a, b])).mean(),
+                "blocks": score(table, name, "raw", blocks).mean(),
+                "apart, averaged": float(np.mean(alone)),
+                "named only": alone[0],
+                "embedding only": alone[1],
+            }
+            meta = {"scenario": scenario, "dataset": dataset, "setting": i, "score": name}
+            rows += [{**meta, "way": k, "mean": v, "truth": truth} for k, v in values.items()]
+    return rows
+
+
 def luck_job(fields: int, conditions: int, repeats: int, dataset: int) -> Rows:
     """100 settings (the first is the default) scored on the search's fields, then on new fields
     of the same repeats and, a new experiment with the same effects, on three new repeats."""
@@ -258,6 +300,8 @@ def _jobs(question: str, datasets: int) -> Iterator[tuple[Callable[..., Rows], t
         "dims": (dims_job, (("clean", "null"),)),
         "unknown": (unknown_job, (("clean", "brightness", "density", "null"), KINDS)),
         "repeats": (repeats_job, ((1, 2, 3), KINDS)),
+        "units": (units_job, (SCENARIOS, KINDS)),
+        "mixed": (mixed_job, (("clean", "brightness", "hard one"),)),
         "luck": (luck_job, ((3, 6, 12, 24), (2, 5, 10), (1, 3))),
         "reference": (reference_job, (("null", "batch", "clean"), (1, 2))),
         "optuna": (optuna_job, (("clean", "hard one"),)),

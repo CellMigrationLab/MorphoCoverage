@@ -26,7 +26,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 import pandas as pd
 
-from .scores import GEOMETRIES, every_score, prepared, score
+from .scores import GEOMETRIES, every_score, prepared, score, unit_scores
 from .simulate import Table
 
 SEED = 606
@@ -180,7 +180,11 @@ def one_setting(job: tuple[int, Setting, str]) -> list[dict[str, Any]]:
     n_splits = N_SPLITS if conditions == "compounds" else 3
     for i, repeats in enumerate(splits()[:n_splits]):
         inside = np.isin(table.repeat, repeats)
-        note("search", str(i), every_score(table.rows(inside & seen), kind))
+        here = table.rows(inside & seen)
+        note("search", str(i), every_score(here, kind))
+        units = unit_scores(here, kind)
+        for unit in dict.fromkeys(key[0] for key in units):
+            note(unit, str(i), {key[1:]: v for key, v in units.items() if key[0] == unit})
     if conditions == "false":
         return rows
     geometries = GEOMETRIES if kind == "embedding" else GEOMETRIES[:1]

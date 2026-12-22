@@ -25,3 +25,14 @@
 
 **During the full run:** the neighbour search was compiled with numba. On 40 simulated tables
 (all nine scenarios, 1 to 3 repeats) it gives the same numbers exactly, so no result depends on it.
+
+**Added at the owner's request, 22 December 2026, before any result of the full run was read:**
+
+8. *Cell or field?* `neighbour` and `classifier` on the same cells read three ways: per cell with the
+   field known (own field left out, fields weighing equally), per cell with the field ignored, and one
+   average a field, standing for a whole-image feature. All nine scenarios and the real data.
+9. *Both kinds mixed:* named features and an embedding of the same simulated cells, scored in one
+   table (all columns standardised, or each table brought to the same weight) or apart and averaged.
+   Simulations only.
+
+Neither can change which score wins under the plan's rules.

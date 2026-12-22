@@ -151,17 +151,28 @@ class Dataset:
         gain = np.exp(-(((scale - self.centres) / 0.3) ** 2))
         return gain, 1.2 * bright, 1.2 * density, 0.6 + 4.0 * (threshold - 0.35) ** 2
 
-    def truth(self, setting: np.ndarray) -> np.ndarray:
-        """Per condition, ``2 Phi(D / 2) - 1`` on biology alone, D the Mahalanobis distance of the
-        shift given everything that varies within a condition and a repeat."""
+    def _carried(self, setting: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """What each hidden number (biology, brightness, density) adds to each feature, and the
+        variance of each feature's own noise."""
         gain, bright, density, noise = self._gains(setting)
-        d, w = self.design, self.loadings
-        biology = w[:BIOLOGY] * gain[:, None]
-        variance = (1 + FIELD**2 + WELL**2) * biology.T @ biology
-        variance += bright**2 * (d.brightness_wells**2 + 0.18) * np.outer(w[-2], w[-2])
-        variance += density**2 * (0.25 + 0.09) * np.outer(w[-1], w[-1])
-        variance[np.diag_indices(d.dims)] += (noise * self.spread) ** 2
-        moved = self.shift[1:] @ biology
+        return np.array([*gain, bright, density])[:, None] * self.loadings, (
+            noise * self.spread
+        ) ** 2
+
+    def truth(
+        self, setting: np.ndarray, other: tuple[Dataset, np.ndarray] | None = None
+    ) -> np.ndarray:
+        """Per condition, ``2 Phi(D / 2) - 1`` on biology alone, D the Mahalanobis distance of the
+        shift given everything that varies within a condition and a repeat; with ``other`` (the
+        same cells measured by a second table, and its setting), of both tables together."""
+        d = self.design
+        carried, noise = self._carried(setting)
+        if other is not None:
+            second = other[0]._carried(other[1])
+            carried, noise = np.hstack([carried, second[0]]), np.append(noise, second[1])
+        hidden = [1 + FIELD**2 + WELL**2] * BIOLOGY + [d.brightness_wells**2 + 0.18, 0.25 + 0.09]
+        variance = carried.T @ (np.array(hidden)[:, None] * carried) + np.diag(noise)
+        moved = self.shift[1:] @ carried[:BIOLOGY]
         distance = np.sqrt(np.einsum("ij,ij->i", moved, np.linalg.solve(variance, moved.T).T))
         return 2 * norm.cdf(distance / 2) - 1
 

@@ -9,6 +9,7 @@ shows that the ``column`` values are ``score_parameter_trial``'s. ``map`` uses c
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 
 import numpy as np
@@ -301,6 +302,26 @@ def score(
     return simple[name](table, z)
 
 
+def unit_scores(table: Table, kind: str) -> dict[tuple[str, str, str], np.ndarray]:
+    """``neighbour`` and ``classifier`` on the same cells read three ways: each cell, its own field
+    left out and fields weighing equally (``cell``, as the package does); each cell, its field
+    unknown (``cell, field ignored``); each field's average as one row (``field``)."""
+    means, condition, repeat = field_means(table, np.asarray(table.values, float))
+    alone = Table(means, condition, repeat, np.arange(len(means)), np.arange(len(means)))
+    ways = {
+        "cell": table,
+        "cell, field ignored": replace(table, field=np.arange(len(table.field))),
+        "field": alone,
+    }
+    found = {}
+    for unit, read in ways.items():
+        for geometry in ("raw", "l2") if kind == "embedding" else ("column",):
+            z = prepared(read, geometry)
+            for name in ("neighbour", "classifier"):
+                found[unit, name, geometry] = score(read, name, geometry, z)
+    return found
+
+
 def every_score(table: Table, kind: str) -> dict[tuple[str, str], np.ndarray]:
     """Every score in every geometry of ``kind`` (named features: ``column`` only)."""
     found = {}
@@ -315,4 +336,4 @@ def every_score(table: Table, kind: str) -> dict[tuple[str, str], np.ndarray]:
     return found
 
 
-__all__ = ["EXTRA", "GEOMETRIES", "SCORES", "every_score", "prepared", "score"]
+__all__ = ["EXTRA", "GEOMETRIES", "SCORES", "every_score", "prepared", "score", "unit_scores"]
