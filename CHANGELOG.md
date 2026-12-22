@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 - 2026-12-21
+## 0.4.0 - 2026-12-22
 
 A test for conditions imaged in different biological repeats, scores for parameter searches, and
 one entry shared with the other MorphoBricks packages. Settings files must be updated. When the
@@ -24,8 +24,8 @@ compares conditions is that of 0.3.0.
 - **The acquisition-order caution, for wells of 4 to 8 fields.** Its p-value is now exact; the
   approximation used before was far too small for few fields, and flagged 8.3% of random wells of 4
   or 5 fields at 5%. At least 5 fields are needed to raise the caution (4 before), and with fewer the
-  report says "not enough fields to assess". Question 2's ⚠️ follows the caution. No stopping rule
-  changes its decision.
+  report says "not enough fields to assess". Most cautions on such wells therefore disappear.
+  Question 2's ⚠️ follows the caution. No stopping rule changes its decision.
 - **The same caution at any number of fields, when only one of its two tests can run** (fewer than 5
   fields with a stage position, or an order that is constant or missing): the test that runs keeps
   the whole 5%, so a caution can newly appear.
@@ -35,7 +35,8 @@ compares conditions is that of 0.3.0.
   mean, and the figures no longer give a Cohen's d between conditions of different repeats.
 - **The fields question 6 lists for influence, when a condition is paired with its control in one
   biological repeat.** That condition's fields are no longer judged, since there is no result across
-  repeats to sway; the report names the condition.
+  repeats to sway; the report names the condition. Question 6 then reads ⚠️ instead of ✅, also when
+  the whole experiment has one paired repeat, as in a pilot.
 - **"Influence checked" in question 6** is said only when at least one group could be tested; with
   fewer than 4 fields in every group it now reads "not checked".
 - **Question 6 turns from ✅ to ⚠️ when a group has no control, or no condition, beside it in its
@@ -44,6 +45,9 @@ compares conditions is that of 0.3.0.
   Before, it was the gap between the slowest and the fastest of all orders, so it could be too large.
 - **The count of fields without observations is blank, not 0, when no FOV table is given** to
   `dataset_overview`: it cannot be known from the observations alone.
+- **`dataset_overview` lists only the groups you acquired**, also when the condition or repeat columns
+  are categorical. With pandas 2, combinations of labels that were never acquired appeared as rows of
+  0 fields.
 - **`n_jobs=-1` uses the CPUs the process may run on**, not all those of the machine. Results do not
   depend on it.
 
@@ -87,6 +91,9 @@ compares conditions is that of 0.3.0.
 - **One entry code for all MorphoBricks packages**: MorphoCoverage now installs
   `morphobricks-preprocessing` v0.11.3 and uses its run record and output checks. It is required by
   its commit, as in the other packages, so that pip can install them together.
+- **For scripts that read `morphobricks_entry.json`**: the settings are recorded under
+  `settings.entry` (`settings.common` before), and the number of threads under `brick.threads`
+  (`execution.threads` before).
 - **An output written by an editable install** warns that it will never be reused.
 - **The report says when a feature's cell-level screen and its repeat means point in opposite
   directions**, for example when one repeat holds most of the cells (also in `evidence_note` of
