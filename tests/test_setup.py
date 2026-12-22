@@ -155,7 +155,7 @@ def test_i17_setup_validates_the_novelty_target_seed_and_workers():
     for bad in (-1, 1.5, True):
         with pytest.raises(ValueError, match="random_state"):
             _setup(random_state=bad)
-    for bad in (0, -2, 1.5):
+    for bad in (False, -2, 1.5):
         with pytest.raises(ValueError, match="n_jobs"):
             _setup(n_jobs=bad)
     setup = _setup(random_state=np.int64(3), n_jobs=np.int64(2), novelty_target=np.float32(0.1))
