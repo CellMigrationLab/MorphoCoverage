@@ -160,6 +160,53 @@ def test_zip_holds_every_file_of_the_folder(tmp_path):
         assert sorted(opened.namelist()) == ["results/figures/a.png", "results/report.html"]
 
 
+def test_a_zip_leaves_out_what_a_run_is_still_writing(tmp_path, monkeypatch):
+    # The hidden folder of figures being drawn was packed too (#782).
+    folder = tmp_path / "results"
+    (folder / ".figures-x" / "figures").mkdir(parents=True)
+    (folder / ".figures-x" / "figures" / "half.png").write_bytes(b"p")
+    (folder / "report.html").write_text("page")
+    archive = zip_results(folder)
+    with zipfile.ZipFile(archive) as opened:
+        assert opened.namelist() == ["results/report.html"]
+    # A zip that cannot be finished leaves the earlier one, and nothing beside it.
+    before = archive.read_bytes()
+
+    def fails(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", fails)
+    with pytest.raises(OSError, match="disk full"):
+        zip_results(folder)
+    assert archive.read_bytes() == before
+    assert {p.name for p in folder.iterdir()} == {".figures-x", "report.html", "results.zip"}
+
+
+def test_a_page_that_cannot_be_written_leaves_the_earlier_one(tmp_path, monkeypatch):
+    # It was written in place, so a stopped run left a page cut short (#782).
+    rng = np.random.default_rng(0)
+    key = [("ctrl", "r1", f"p{i}") for i in range(4)]
+    fovs = pd.DataFrame(key, columns=["condition", "biological_repeat", "position_id"])
+    objects = fovs.loc[np.repeat(fovs.index, 5)].reset_index(drop=True)
+    objects["area"] = rng.normal(10, 1, len(objects))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, Setup(readout="area", observation_unit="cell"))
+        page = tmp_path / "report.html"
+        page.write_text("the earlier page")
+        written = Path.write_bytes
+
+        def cut_short(self, data):
+            written(self, data[:100])
+            raise OSError("disk full")
+
+        monkeypatch.setattr(Path, "write_bytes", cut_short)
+        with pytest.raises(OSError, match="disk full"):
+            html_report(result, objects, fovs, tmp_path)
+    assert page.read_text() == "the earlier page"
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".")]
+
+
 def test_terms_link_to_the_glossary_once_per_section_and_never_in_tables():
     terms = Terms()
     page = terms.annotate(
