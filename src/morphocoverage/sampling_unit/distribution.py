@@ -359,9 +359,7 @@ def _rows(
     return rows
 
 
-def _shapes(
-    feature: str, condition: Any, side: dict[str, Any], log: bool
-) -> list[dict[str, Any]]:
+def _shapes(feature: str, condition: Any, side: dict[str, Any], log: bool) -> list[dict[str, Any]]:
     """Per repeat, the shape (``SHAPE_COLUMNS``) of each side's observations of ``feature``,
     pooled, on the log of the values with ``log``."""
     rows = []
