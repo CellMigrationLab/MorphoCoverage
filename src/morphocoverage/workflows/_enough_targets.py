@@ -157,11 +157,13 @@ def _held(
 
 def _group_rows(group: dict[str, Any], group_data: Any, judged: _Judged) -> list[dict[str, Any]]:
     """One group's row per criterion: its error from random halves of its fields (the
-    group's own seeded draws, criterion after criterion) against the tolerance."""
+    group's own seeded draws, the same halves for every criterion, so neither the order of
+    the criteria nor another one's changes a verdict) against the tolerance."""
     setup = judged.setup
     n = len(group_data.fovs)
     subsets = FovSubsets(group_data) if n >= MIN_FIELDS else None
     rng = group_rng(setup.random_state, group)
+    orders = [rng.permutation(n) for _ in range(SPLITS)]
     rows = []
     for i, criterion in enumerate(judged.criteria):
         here, left_out, no_control = _observations(i, group, group_data, subsets, judged)
@@ -169,7 +171,7 @@ def _group_rows(group: dict[str, Any], group_data: Any, judged: _Judged) -> list
         # Too few observations for the common k: not assessable here (audit 8).
         small = reading is not None and group_key(group) in {k for k, *_ in reading.small}
         here = None if small else here
-        errors, splits = _split_errors(criterion, here, n, rng)
+        errors, splits = _split_errors(criterion, here, orders)
         rows.append(
             {
                 **group,
@@ -202,23 +204,20 @@ def _observations(
     return here, left_out, no_control
 
 
-def _split_errors(
-    criterion: Any, here: Any, n: int, rng: np.random.Generator
-) -> tuple[list[float], int]:
-    """The criterion's defined errors between random halves of the ``n`` fields, and the
-    number of halves drawn (none without fields to read)."""
+def _split_errors(criterion: Any, here: Any, orders: list[np.ndarray]) -> tuple[list[float], int]:
+    """The criterion's defined errors between the halves of each of ``orders`` (the
+    fields shuffled), and the number of halves read (none without fields to read)."""
     if here is None:
         return [], 0
-    half = n // 2
     errors = []
-    for _ in range(SPLITS):
-        order = rng.permutation(n)
+    for order in orders:
+        half = len(order) // 2
         value = criterion.metric.evaluate(
             here.take(order[half : 2 * half]), here.take(order[:half])
         )
         if value is not None and np.isfinite(value):
             errors.append(value)
-    return errors, SPLITS
+    return errors, len(orders)
 
 
 def _estimate(errors: list[float], splits: int, n: int, tolerance: float) -> dict[str, Any]:

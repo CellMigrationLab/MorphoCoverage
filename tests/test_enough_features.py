@@ -13,12 +13,12 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_embedding import SEVERAL, _several
-from _helpers_feature_tables import _cells, _fingerprint_data, _fingerprint_setup, _table
+from _helpers_feature_tables import COLUMNS, _cells, _fingerprint_data, _fingerprint_setup, _table
 from _helpers_html import _tables
 
 from morphocoverage._style import Status
 from morphocoverage.feature_tables import attach_feature_tables
-from morphocoverage.multivariate_outcomes import CovarianceError
+from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
@@ -388,6 +388,33 @@ def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
     text = " ".join(" ".join(fingerprint_lines(with_pilot, "group", "fields", unit="cell")).split())
     assert "not assessable in pilot · repeat R1, holding fewer than 5 k, 150 cells)" in text
     assert "Not judged in 1 group: too few observations for the common k." in text
+
+
+def test_a_fingerprint_criterion_is_judged_alike_wherever_it_is_listed():
+    """Each criterion took the next random halves of the group's fields, so the order in which
+    two were declared, or adding one, changed the other's error and verdict."""
+    objects, fovs = _fingerprint_data(False)
+    columns = COLUMNS[:3]
+    covariance, centroid = (
+        OutcomeCriterion(metric(columns, True), 0.3, "lower_is_better", name)
+        for metric, name in ((CovarianceError, "covariance"), (CentroidError, "centroid"))
+    )
+
+    def judged(*criteria):
+        setup = Setup(
+            fingerprint=criteria, feature_tables={"DINO": COLUMNS}, observation_unit="cell"
+        )
+        rows = fingerprint_precision(objects, fovs, setup)
+        return {k: v.reset_index(drop=True) for k, v in rows.groupby("criterion")}
+
+    alone, first, second = (
+        judged(covariance),
+        judged(covariance, centroid),
+        judged(centroid, covariance),
+    )
+    for other in (first, second):
+        pd.testing.assert_frame_equal(other["covariance"], alone["covariance"])
+    pd.testing.assert_frame_equal(first["centroid"], second["centroid"])
 
 
 def test_with_several_controls_the_fingerprint_names_the_cells_without_their_own_control():
