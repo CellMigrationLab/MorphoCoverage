@@ -7,3 +7,7 @@
   group) and, for example, a toxic drug, a replay could start on fields without a cell and ended
   with an `IndexError`. That condition is now not judged on this fingerprint, as a condition with
   too few cells already was; every other condition is judged as before.
+- **A cell plan made on samples named by real dates can be used** (#432). With a sample column of
+  dates (not text), `plan_objects_to_average` gave a plan that `PlannedObjectCountStrategy` could
+  not use ("Timestamp is not JSON serializable"). The plan's settings now record a date as its text
+  and its type. Plans on text or numbers are recorded as before, with the same config id.
