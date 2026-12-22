@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 import warnings
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -15,6 +17,7 @@ from _helpers_feature_tables import KEY
 from morphocoverage.embedding import Embedding
 from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
 from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._html_data import embedding_data
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
@@ -264,3 +267,104 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
         "PC1, strongest loadings: b -0.80, a +0.60; a feature with + is higher to the right.\n"
         "PC2, strongest loadings: a +0.80, b +0.60; a feature with + is higher towards the top."
     )
+
+
+def test_tables_whose_names_make_one_file_name_write_two(tmp_path):
+    """Tables "A B" and "A_B" wrote one CSV, both links opening the second's data (#478), and
+    "Area" and "area" are one file on Windows and macOS (#356)."""
+    table = _grouped_cells()[2]
+    maps = {}
+    for name in ("A B", "A_B", "a_b"):
+        points = table.assign(pc1=0.0, pc2=0.0)
+        loadings = pd.DataFrame({"feature": [name], "pc1": [1.0], "pc2": [0.0], "top": [True]})
+        maps[name] = SimpleNamespace(points=points, loadings=loadings)
+    files = [tmp_path / Path(path).name for path, _ in embedding_data(maps, tmp_path)]
+    assert len({str(path).casefold() for path in files}) == 6
+    held = [pd.read_csv(p)["feature"].item() for p in files if "pca_loadings" in p.name]
+    assert held == ["A B", "A_B", "a_b"]
+    taken: set[str] = set()
+    assert [_html_figures.file_stem(name, taken) for name in ("Area", "area")] == ["Area", "area_2"]
+
+
+def test_the_page_refuses_feature_tables_the_report_was_not_run_on(labelled_twice, tmp_path):
+    """The page drew its maps and data from whatever feature table it was given, beside answers
+    computed from another (#359)."""
+    objects, result, _ = labelled_twice["one label a row"]
+    _, fovs, table = _grouped_cells()
+    with pytest.raises(ValueError, match="feature_tables are not the tables"):
+        html_report(
+            result, objects, fovs, tmp_path, feature_tables={"DINO": table.assign(e0=table.e0 + 9)}
+        )
+    assert not (tmp_path / "report.html").exists()
+
+
+def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, ...] = ()):
+    """The grouped cells with ``columns`` replaced and the table's ``table_columns`` constant,
+    and their Setup of three features."""
+    objects, fovs, table = _grouped_cells()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
+
+
+def _embedding_data(markup: str) -> dict:
+    return json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
+    """Three features declared, one constant: the page stopped ("an embedding needs at least
+    3 features that vary")."""
+    objects, fovs, _, setup = _few_vary({"aspect": 1.0})
+    result = report(objects, fovs, setup)
+    page = html_report(result, objects, fovs, tmp_path).read_text("utf-8")
+    assert 'id="embedding-data"' not in page
+    assert 'id="dataset"' not in page
+    assert 'id="conditions"' in page
+    assert not [*(tmp_path / "figures").glob("pca*"), *(tmp_path / "figures").glob("umap*")]
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+@pytest.mark.parametrize(
+    ("columns", "table_columns", "mapped", "missing"),
+    [
+        ({"aspect": 1.0}, (), ["Combined", "DINO"], "Explainable"),
+        ({}, ("e0", "e1"), ["Combined", "Explainable"], "DINO"),
+        ({"aspect": 1.0}, ("e0", "e1"), ["Combined"], "Explainable and DINO"),
+    ],
+)
+def test_a_feature_table_of_too_few_varying_columns_has_no_map_and_is_named(
+    tmp_path, columns, table_columns, mapped, missing
+):
+    objects, fovs, table, setup = _few_vary(columns, table_columns)
+    tables = {"DINO": table}
+    result = report(objects, fovs, setup, feature_tables=tables)
+    page = html_report(result, objects, fovs, tmp_path, feature_tables=tables).read_text("utf-8")
+    data = _embedding_data(page)
+    assert data.get("tables", ["Combined"]) == mapped
+    assert f"No map of {missing}: fewer than 3 features vary there." in page
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_no_map_at_all_when_the_combined_space_varies_too_little(tmp_path):
+    objects, fovs, table, setup = _few_vary(
+        {"aspect": 1.0, "speed": 1.0}, ("e0", "e1", "e2")
+    )  # area and e3 only
+    tables = {"DINO": table}
+    result = report(objects, fovs, setup, feature_tables=tables)
+    page = html_report(result, objects, fovs, tmp_path, feature_tables=tables).read_text("utf-8")
+    assert 'id="embedding-data"' not in page
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_path):
+    """A feature with one value per repeat varies on the raw values only."""
+    objects, fovs, _, setup = _few_vary({})
+    objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
+    markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)
+    assert _embedding_data(markup)["values"] == ["raw"]
+    assert "they are not shown: fewer than 3 features vary once normalised." in markup

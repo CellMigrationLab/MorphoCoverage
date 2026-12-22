@@ -613,6 +613,8 @@ def test_saved_figures_stay_in_the_folder_and_never_share_a_file(tmp_path):
     taken: set[str] = set()
     names = [_file_name(name, taken) for name in ("x_1", "x_2", "x_1", "X_2", "")]
     assert names == ["x_1", "x_2", "x_1_2", "X_2_2", "feature"]
+    # Characters Windows refuses in a file name (#478).
+    assert [_file_name(name, taken) for name in ("a:b", "a?b", "p<q|")] == ["a_b", "a_b_2", "p_q_"]
 
 
 def test_beyond_the_mean_says_not_significant_and_no_trend_from_two_repeats() -> None:

@@ -60,7 +60,7 @@ import pandas as pd
 
 from .._checks import as_count, check_seed
 from .._frozen import owned
-from .._identity import canonical_row_codes, row_keys
+from .._identity import canonical_row_codes, one_label_each, row_keys
 from ..embedding import COMPATIBILITY_LAYOUT, _sample, _standardised, _umap, combined
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
@@ -111,7 +111,8 @@ class Populations:
     ``G2``, ...; ``None`` unassigned or incomplete), indexed like the observation table;
     ``table``: one row per population and group, with its ``kind``; ``settings``;
     ``members``: each one's observations and the observations its feature space could
-    assess (``membership``); groups found in several spaces may overlap."""
+    assess (``membership``); groups found in several spaces may overlap. When row
+    labels (the index) of the table repeat, the observations are labelled by position."""
 
     labels: pd.Series
     table: pd.DataFrame
@@ -291,6 +292,7 @@ def find_populations(
     features a group's description and rule may name (default all; none, an empty
     sequence, leaves every group undescribed)."""
     features = list(dict.fromkeys(column_names(features, "features")))
+    objects = one_label_each(objects)  # a member is found again by its label (#480)
     max_points = as_count(max_points, "max_points", 100)
     random_state = check_seed(random_state)
     data = validate_input_tables(

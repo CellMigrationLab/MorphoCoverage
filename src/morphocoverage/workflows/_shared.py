@@ -106,7 +106,7 @@ def check_workflow_inputs(
     setup: Any,
     *,
     warn: bool = True,
-    tables_given: bool = False,
+    tables_given: Any = None,
     check: bool = True,
     fovs_from_observations: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, DataCheck | None]:
@@ -120,12 +120,13 @@ def check_workflow_inputs(
     as one ``DataCheckWarning``; ``report`` prints them in its overview instead. Its
     errors are left to the analyses, which raise with the same report. With ``check=False``
     the tables are not checked (``None``): explainable tables hold declared features, so
-    ``report`` checks the tables once they are attached. ``fovs_from_observations``: ``fovs``
+    ``report`` checks the tables once they are attached; ``tables_given`` are the feature tables
+    it was given. ``fovs_from_observations``: ``fovs``
     was rebuilt from the observations, and the check says so (``check_tables``).
     """
     _check_input_types(objects, fovs, setup)
     refuse_repeat_alias(objects=objects, fovs=fovs)
-    if not tables_given:  # the other feature tables a Setup names must be attached already
+    if tables_given is None:  # the other feature tables a Setup names must be attached already
         attached(objects, fovs, setup, None)
     _check_labels_and_scales(objects, setup)
     columns = setup.columns

@@ -279,3 +279,11 @@ def test_a_skewed_condition_is_not_said_to_split_in_two():
         objects, fovs, features=["x"], control={"condition": "ctrl"}, observation_unit="cell"
     )
     assert result.splits().empty
+
+
+def test_a_feature_given_as_text_is_not_read_letter_by_letter():
+    """``features="xy"`` tested the columns ``x`` and ``y`` (#222)."""
+    objects, fovs = _distribution_tables(1.0)
+    objects = objects.assign(x=objects["area"], y=objects["area"], xy=objects["area"])
+    with pytest.raises((TypeError, ValueError), match="not a string"):
+        distribution_contrast(objects, fovs, features="xy", control={"condition": "ctrl"})
