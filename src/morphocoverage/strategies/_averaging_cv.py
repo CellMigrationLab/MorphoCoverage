@@ -77,9 +77,10 @@ def fov_averaging_cv(sums: np.ndarray, counts: np.ndarray, random_state: int = 0
     replaces the chi-square bound on Kish's effective FOVs minus one, which
     covered 70-85% with over-dispersed field sizes): ``_bootstrap_upper``,
     seeded with ``random_state``. Acquired FOVs without objects are still
-    effort: they count in ``required_fovs`` and in the pilot projection,
-    since future FOVs may be empty too. The unweighted mean of FOV means
-    (``field_weighted_mean_se``) is a different estimand;
+    effort: they count in ``required_fovs``, since future FOVs may be empty too,
+    and not in the pilot projection, as they add no precision (owner, 2026-12-22,
+    #417). The unweighted mean of FOV means (``field_weighted_mean_se``) is a
+    different estimand;
     ``sampling_unit.object_rule_check`` uses it.
     """
     mean, se, filled = object_weighted_mean_se(sums, counts)

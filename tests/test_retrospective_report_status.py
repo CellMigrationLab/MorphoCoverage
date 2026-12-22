@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_retrospective import (
+    HIERARCHY,
     INSPECTION_NOVELTY,
     _acquisition,
     _adequacy,
@@ -25,10 +26,12 @@ from _helpers_strategies import _flat
 from morphocoverage._style import CAUTION, Status
 from morphocoverage.retrospective import (
     AdequacyResult,
+    protocol_reliability,
     report_status,
     report_status_conditions,
     report_status_plan,
 )
+from morphocoverage.retrospective.adequacy import ALL_CRITERIA
 from morphocoverage.retrospective.report_status import (
     bought_status,
     controls_status,
@@ -38,6 +41,10 @@ from morphocoverage.retrospective.report_status import (
     order_status,
     unit_status,
 )
+
+
+def _hierarchy_protocol(curve):
+    return protocol_reliability(curve, HIERARCHY, threshold=0.9, strata=["condition"])
 
 
 def _rules(*groups):
@@ -90,9 +97,14 @@ def test_the_foundation_headline_counts_groups_that_could_not_be_checked_apart()
     assert unit_status(None, None, _spread([True], skipped=1))[1] == (
         "descriptor spread not assessed in 1 of 2 groups (fewer than 100 cells)"
     )
-    # Every group skipped: never merely "assessed".
-    assert unit_status(None, None, _spread([], skipped=3))[1] == (
-        "descriptor spread not assessed in all 3 groups (fewer than 100 cells)"
+    # Every group skipped: never merely "assessed", nor ✅.
+    assert unit_status(None, None, _spread([], skipped=3)) == (
+        Status.NOT_ASSESSED,
+        "descriptor spread not assessed in all 3 groups (fewer than 100 cells)",
+    )
+    assert unit_status(None, _rules(("A1", few, None)), None) == (
+        Status.NOT_ASSESSED,
+        f"mean-precision count rule not applicable ({few})",
     )
 
 
@@ -309,6 +321,35 @@ def test_bought_marker_reads_the_confirmed_runs():
     assert bought_status(lost)[0] is Status.CAUTION
 
 
+def test_runs_that_could_not_be_judged_are_counted_not_dropped():
+    """#506: one of two replays had no judged field, and the answer read ✅ without it."""
+    runs = pd.DataFrame(
+        {"criterion": ALL_CRITERIA, "judged_fovs": [5, 0], "sustained_realized": [3.0, np.nan]}
+    )
+    status, text = bought_status(SimpleNamespace(realized=runs))
+    assert status is Status.CAUTION and text.endswith("; 1 of 2 runs not judged")
+    status, text = bought_status(SimpleNamespace(realized=runs.iloc[:1]))
+    assert status is Status.OK and "not judged" not in text
+
+
+def test_a_sample_never_judged_or_skipped_is_no_green_protocol():
+    """#506, #453: "served every sample" (✅) with a plate that could never be judged, or one
+    skipped for too few fields, in no count."""
+    wells = _well_values(("P1", "P2"), 0.95, 0.99)
+    assert next_time_status(None, _hierarchy_protocol(_mean_curve(wells)))[0] is Status.OK
+    never = _mean_curve({**wells, ("P3", "A1"): {5: None, 10: None}})
+    status, text = next_time_status(None, _hierarchy_protocol(never))
+    assert status is Status.CAUTION
+    assert "served every sample judged" in text and "1 sample could not be judged" in text
+    skipped = pd.DataFrame(
+        [{"condition": "ctrl", "plate": "P3", "well": "A1", "fovs": 1, "reason": "only 1 field"}]
+    )
+    short = replace(_mean_curve(wells), skipped=skipped)
+    status, text = next_time_status(None, _hierarchy_protocol(short))
+    assert status is Status.CAUTION
+    assert "1 sample not assessed (too few fields)" in text
+
+
 def test_effort_short_is_one_table_and_full_keeps_every_sentence():
     result = _effort()
     short, full = result.summary(), result.summary(detail="full")
@@ -321,3 +362,17 @@ def test_effort_short_is_one_table_and_full_keeps_every_sentence():
     assert "Allocations compared" in full
     status, headline = effort_status(result)
     assert status is Status.OK and "not established" in headline and "with 3" in headline
+
+
+def test_a_rule_that_does_not_apply_gives_only_its_other_reasons():
+    """One group with too few fields, one where the rule does not apply: the headline said "not
+    applicable (fewer than 5 fields with cells; not applicable)"."""
+    from morphocoverage.retrospective.report_status import _count_rule_part
+
+    few = "fewer than 5 fields with cells"
+    table = pd.DataFrame({"condition": ["a", "b"], "target": 1.0, "status": [few, ""]})
+    table.loc[1, "status"] = "not applicable: the reference mean is 0"
+    rules = SimpleNamespace(table=table, group_cols=("condition",), settings={})
+    assert _count_rule_part(rules)[1] == f"mean-precision count rule not applicable ({few})"
+    table["status"] = "not applicable: the reference mean is 0"
+    assert _count_rule_part(rules)[1] == "mean-precision count rule not applicable"

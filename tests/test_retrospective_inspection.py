@@ -26,11 +26,13 @@ from _helpers_retrospective import FEATURES as INSPECTED
 from _helpers_tables import _labelled_tables
 from scenarios import FEATURE_COLS, SCENARIOS
 
+from morphocoverage._style import Status
 from morphocoverage._wording import percent
 from morphocoverage.bounds import upper_bound
 from morphocoverage.retrospective import Summary, inspect_fovs, report
 from morphocoverage.retrospective.inspection import InspectionResult
 from morphocoverage.retrospective.report_profile import _new_state_rows
+from morphocoverage.retrospective.report_status import inspect_status
 
 
 def test_each_constructed_field_is_listed_for_its_reason_and_no_other_field_is():
@@ -255,6 +257,32 @@ def test_g9_a_summary_skipped_in_one_group_names_that_group():
     assert "The influence on the mean of w was not checked in B" in text
     assert "(influence checked)" in text
     assert "Analysis groups: condition." in result.summary(detail="full")
+
+
+def test_a_feature_measured_in_two_fields_is_not_judged_on_another_features_fields():
+    """#457: the fields were counted over all features together, so a feature with a value
+    in 2 of 6 fields was "checked" and the answer read ✅ no field stands out."""
+    rng = np.random.default_rng(0)
+    objects = pd.DataFrame(
+        {"condition": "A", "image_file": f"f{i}", "a": 10 + 8 * (i == 0), "b": 10.0}
+        for i in range(6)
+        for _ in range(20)
+    )
+    objects[["a", "b"]] += rng.normal(size=(120, 2))
+    objects.loc[~objects["image_file"].isin(["f0", "f1"]), "a"] = np.nan
+    fovs = objects[["condition", "image_file"]].drop_duplicates()
+    common = {"feature_cols": ["a", "b"], "count_ratio": None, "group_cols": ["condition"]}
+    result = inspect_fovs(
+        objects, fovs, summaries=[Summary("a", "mean"), Summary("b", "mean")], **common
+    )
+    [skipped] = result.settings["skipped_summaries"]
+    assert skipped["summary"] == "mean of a"
+    assert inspect_status(result)[0] is Status.CAUTION
+    text = " ".join(result.summary().split())
+    assert "mean of a was not checked in A: it has a value in fewer than 4 fields here" in text
+    # The only summary: the group, as before.
+    alone = inspect_fovs(objects, fovs, summaries=[Summary("a", "mean")], **common)
+    assert alone.settings["skipped_small"] and not alone.settings["skipped_summaries"]
 
 
 def test_g10_nothing_checked_is_not_called_nothing_stands_out():

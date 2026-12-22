@@ -60,6 +60,7 @@ from ._feature_space import with_table
 from ._html_across import _across, _direction, _order, _table, across_frame, d_per_repeat
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
+from ._rare_share import share_column, with_share
 from ._unpaired_screen import report_inputs
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
@@ -84,7 +85,8 @@ def figure_legends(
     result: Any, objects: pd.DataFrame | None = None, fovs: pd.DataFrame | None = None
 ) -> dict[str, str]:
     """Each feature's figure legend (``legend_text.figure_legend``): its rows of the table
-    across repeats, its observations shown from the tables given (a share: the readout's)."""
+    across repeats, its points shown from the tables given (a labelled state's share: the
+    fields, as its figure draws them, #556)."""
     frame = across_frame(result)
     contrast = result.results.get("contrast")
     if contrast is None:
@@ -94,15 +96,24 @@ def figure_legends(
         frame = described_rows(contrast).assign(feature=result.setup.readout)
     if frame.empty:
         return {}
-    shown = {}
+    shown, setup = {}, result.setup
+    share = share_column(setup)
     if objects is not None and fovs is not None:
-        features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
         # Counted on the tables the contrast read (paired, or the screen's): bx B5.
-        objects, fovs, common = report_inputs(objects, fovs, result.setup, result.settings)
-        shown = feature_counts(objects, fovs, features, contrast, common)
+        objects, fovs, common = report_inputs(objects, fovs, setup, result.settings)
+        objects = with_share(objects, setup)
+        features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
+        shown = feature_counts(objects, fovs, features, contrast, common, share)
     legends, unpaired = {}, result.results.get("unpaired")
     for feature, rows in frame.groupby("feature", sort=False):
-        text = figure_legend(contrast, rows, result.setup.unit_words, shown.get(feature))
+        text = figure_legend(
+            contrast,
+            rows,
+            setup.unit_words,
+            shown.get(feature),
+            scale=setup.scale_of(feature),
+            by_field=feature == share and feature in shown,
+        )
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
         if text:

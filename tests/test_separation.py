@@ -6,7 +6,7 @@ import pytest
 from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
-from morphocoverage.separation import Separation, separation
+from morphocoverage.separation import Separation, _scores, separation
 from morphocoverage.workflows._html_map_text import comparison_table
 
 
@@ -24,6 +24,46 @@ def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_sepa
     field = fovs["image_file"].str.extract(r"_(\d+)\.tif$")[0].astype(int)
     two = one.assign(technical_repeat=one["technical_repeat"] + (field % 2).astype(str))
     assert separation(merged, two, spaces=spaces).well_line() == ""
+
+
+def test_one_field_per_condition_and_repeat_is_the_reason_given():
+    """Two conditions in the repeat, one field each: no neighbour outside an observation's own
+    field has its condition. The line said that no repeat holds two conditions."""
+    merged, fovs, names = _batch()
+    one = fovs.drop_duplicates(["condition", "biological_repeat"])
+    kept = merged[merged["image_file"].isin(one["image_file"])]
+    line = separation(kept, one, spaces={"DINO": names}).line("DINO")
+    assert line.startswith("DINO: not scored, as no biological repeat with two conditions has a ")
+    assert "never come from an observation's own field" in line
+    alone = one[one["condition"] == one["condition"].iloc[0]]
+    kept = kept[kept["condition"] == one["condition"].iloc[0]]
+    line = separation(kept, alone, spaces={"DINO": names}).line("DINO")
+    assert line == "DINO: not scored, as no biological repeat holds two conditions."
+
+
+def test_the_score_of_tied_values_does_not_depend_on_the_order_of_the_rows():
+    """Counts tie many observations at the last neighbour's distance: which of them counted
+    was the order of the rows, so sorting a table changed the score."""
+    objects, fovs, rng = _cells(fields=5, cells=12)
+    treated = objects["condition"].eq("a")
+    objects["spots"] = rng.poisson(1.5 + 0.5 * treated).astype(float)
+
+    def score(table):
+        return separation(table, fovs, spaces={"T": ["spots"]}).spaces
+
+    first = score(objects)
+    for seed in range(4):
+        shuffled = objects.sample(frac=1, random_state=seed).reset_index(drop=True)
+        again = score(shuffled)
+        for column in ("share", "chance", "repeat_share", "repeat_chance"):
+            np.testing.assert_allclose(again[column], first[column], rtol=1e-12)
+
+
+def test_observations_all_alike_separate_no_more_than_chance():
+    """Every distance tied, each neighbour is any candidate: the share is chance's own."""
+    labels, blocks = np.array(["a"] * 8 + ["b"] * 4), np.arange(12)
+    shares, chance, _ = _scores(np.ones((12, 2)), labels, blocks, 3)
+    np.testing.assert_allclose(shares, chance)
 
 
 def test_a_field_effect_does_not_read_as_conditions_separating():

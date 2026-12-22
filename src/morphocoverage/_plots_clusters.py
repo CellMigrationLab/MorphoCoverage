@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 
+from ._identity import identity_key
 from ._palette import INK, MARKERS, OTHER_MARKER
 from .statistics import bootstrap_nested
 
@@ -27,7 +28,8 @@ def _mask(table: pd.DataFrame, column: str | None, value: Any) -> np.ndarray:
 
 
 def _unit_keys(frame: pd.DataFrame, mask: np.ndarray, layout: Any) -> list[tuple[Any, Any]]:
-    """``(top-level unit, technical repeat)`` of each row of ``frame`` in ``mask``.
+    """Each ``(top-level unit, technical repeat)`` of the rows of ``frame`` in ``mask``, in
+    the canonical order of their labels, whatever the row order.
 
     The top-level unit is the tuple of the layout's pooled columns (empty
     when nothing is pooled), so a technical repeat is identified within it:
@@ -37,7 +39,8 @@ def _unit_keys(frame: pd.DataFrame, mask: np.ndarray, layout: Any) -> list[tuple
     tops = list(zip(*(rows[c] for c in layout.pooled_cols), strict=True))
     tops = tops if layout.pooled_cols else [()] * len(rows)
     technical = rows[layout.technical_col] if layout.technical_col else [None] * len(rows)
-    return list(zip(tops, technical, strict=True))
+    units = dict.fromkeys(zip(tops, technical, strict=True))
+    return sorted(units, key=lambda u: ([identity_key(v) for v in u[0]], identity_key(u[1])))
 
 
 def _unit_mask(frame: pd.DataFrame, layout: Any, top: tuple, replicate: Any) -> np.ndarray:
@@ -54,7 +57,7 @@ def _draw_cluster(
     width: float,
     rows: np.ndarray,
     values: np.ndarray,
-    fields: tuple[pd.DataFrame, pd.DataFrame, list[np.ndarray], np.ndarray],
+    fields: tuple[pd.DataFrame, pd.DataFrame, list[np.ndarray], np.ndarray, np.ndarray],
     layout: Any,
     colour: str,
     statistic: Callable[[np.ndarray], float],
@@ -68,11 +71,12 @@ def _draw_cluster(
 
     ``rows`` is the boolean mask of the cluster's observations; ``fields``
     holds every acquired field's metadata, every observation's (its field's),
-    every field's values, and the boolean mask of the cluster's fields, empty
-    ones included.
+    every field's values, the boolean mask of the cluster's fields, empty
+    ones included, and every field's position in the canonical order of the fields. The
+    resamples draw units and fields in that order, so sorting a table moves no interval.
     """
-    meta, observed, per_field, in_cluster = fields
-    # Units in the order their observations come, then units whose fields are all empty.
+    meta, observed, per_field, in_cluster, order = fields
+    # Units holding observations, then units whose fields are all empty.
     units = dict.fromkeys(
         [*_unit_keys(observed, rows, layout), *_unit_keys(meta, in_cluster, layout)]
     )
@@ -82,7 +86,7 @@ def _draw_cluster(
         # Shapes by rank within the top-level unit (the biological repeat), as the legend says.
         rank = len(by_top.setdefault(top, []))
         unit_fields = in_cluster & _unit_mask(meta, layout, top, replicate)
-        by_top[top].append([per_field[i] for i in np.flatnonzero(unit_fields)])
+        by_top[top].append([per_field[i] for i in order[unit_fields[order]]])
         y = values[rows & _unit_mask(observed, layout, top, replicate)]
         y = y[~np.isnan(y)]
         if not len(y):

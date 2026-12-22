@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 import pandas as pd
 
 from .._identity import IdentityKey, identity_key, typed_frame, typed_labels
+from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..data_check import validate_input_tables
 from ..retrospective.report_status import group_word
@@ -126,14 +127,32 @@ def _significant(result: Any) -> set[str]:
     return set() if confirmed is None else set(confirmed["feature"])
 
 
+class _Rarest(NamedTuple):
+    """Where a phenotype is planned: the share of fields holding it in the condition where it
+    is rarest among those that show it, and the conditions no field of which shows it."""
+
+    incidence: float
+    condition: str
+    absent: tuple[str, ...]
+
+    def words(self) -> tuple[str, str]:
+        """What follows "rarest" and the condition's name when other conditions never show it:
+        nothing is planned for those (#343); both empty when every condition shows it."""
+        if not self.absent:
+            return "", ""
+        unseen = listing(list(self.absent), 4)
+        return " among those that show it", f" (not seen in {unseen}, so not planned for there)"
+
+
 def _incidence(
     result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, labelled: pd.Series
-) -> tuple[float, str] | None:
+) -> _Rarest | None:
     """The share of fields holding at least one labelled observation in the condition where
-    it is rarest (the hardest well to find it in) and that condition; ``None`` when no field
-    holds it. Every acquired field counts, a field without observations as one without it; a
-    missing label is unknown (owner, 2026-10-05), so a field whose observations all lack one
-    was not looked at and is left out, as ``fov_clustering`` does."""
+    it is rarest among those that show it (the hardest well to find it in), that condition and
+    the conditions that never show it; ``None`` when no field holds it. Every acquired field
+    counts, a field without observations as one without it; a missing label is unknown (owner,
+    2026-10-05), so a field whose observations all lack one was not looked at and is left out,
+    as ``fov_clustering`` does."""
     # Validated by one column; an embedding-only report has no explainable one.
     columns = list(result.setup.columns) or table_columns(result.setup)
     data = validate_input_tables(
@@ -154,11 +173,11 @@ def _incidence(
     fields = pd.DataFrame({"condition": typed_labels(data.fovs["condition"])})
     fields = fields.assign(_held=index.isin(held))[~index.isin(unknown)]
     by = fields.groupby("condition", sort=False)["_held"].mean()
+    absent = tuple(str(c) for c in by.index[by == 0])
     by = by[by > 0]
     if by.empty:
         return None
-    condition = str(by.idxmin())
-    return float(by.min()), condition
+    return _Rarest(float(by.min()), str(by.idxmin()), absent)
 
 
 def _meta_comment(fovs: pd.DataFrame) -> str:
@@ -320,11 +339,12 @@ def _group_goals(
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []
-    incidence, where = found
+    incidence = found.incidence
     prevalence = float(labelled.mean())
     phenotype = f"{name}: {row['rule']}"
+    among, unseen = found.words()
     rarest = (
-        f"It is planned on the condition where it is rarest, {where}: "
+        f"It is planned on the condition where it is rarest{among}, {found.condition}{unseen}: "
         f"{percent_fine(incidence)} of its fields hold it."
     )
     seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
@@ -347,7 +367,7 @@ def _group_goals(
         f"“How many fields next time?”. {rarest}"
     )
     optimise = [(seen, _panel(plan_sentence, plan_code if counts else ""))]
-    live = [_live_rare(result, fovs, name, incidence, where, None, phenotype, terms)]
+    live = [_live_rare(result, fovs, name, found, None, phenotype, terms)]
     return optimise, live
 
 
@@ -355,15 +375,14 @@ def _live_rare(
     result: Any,
     fovs: pd.DataFrame,
     name: str,
-    incidence: float,
-    where: str,
+    rarest: _Rarest,
     prevalence: float | None,
     phenotype: str,
     terms: Sequence[Sequence[Any]] | None,
 ) -> tuple[str, str]:
     """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields, or once enough
-    fields without it show it rarer than in ``where``."""
-    setup = result.setup
+    fields without it show it rarer than in ``rarest``'s condition."""
+    setup, incidence = result.setup, rarest.incidence
     risk = round(1 - DETECTION, 4)
     label = (
         f"#   field_objects[{name!r}] = {rule_code(terms, 'field_objects')}\n"
@@ -395,11 +414,12 @@ def _live_rare(
         if terms
         else f"The acquisition writes each {setup.unit_word}'s {name} label with its field."
     )
+    among, unseen = rarest.words()
     sentence = (
         f"Each well stops once {name} has been seen in {count(OCCURRENCES, 'field')}, or once "
         f"enough fields without it show it in fewer than {percent_fine(incidence)} of fields, "
-        f"as in {where}, where it is rarest here; the posterior risk of stopping too early is "
-        f"{rate(risk)}. {labelling}"
+        f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
+        f"the posterior risk of stopping too early is {rate(risk)}. {labelling}"
     )
     return f"…{name} has been seen in {count(OCCURRENCES, 'field')}", _panel(sentence, code)
 
@@ -441,15 +461,15 @@ def _declared_goals(
         if objects is not None and label in objects:
             found = _incidence(result, objects, fovs, objects[label])
             if found is not None:
-                incidence, where = found
                 declared = setup.rare.fov_incidence
+                if declared is not None:
+                    found = found._replace(incidence=float(declared))
                 live.append(
                     _live_rare(
                         result,
                         fovs,
                         label,
-                        float(declared) if declared is not None else incidence,
-                        where,
+                        found,
                         setup.rare.object_prevalence,
                         setup.rare.phenotype or label,
                         None,
@@ -490,12 +510,20 @@ def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]
         f"LiveFolder({LIVE_FOLDER!r}, live_session(setup)).watch(interval=1.0, "
         'until_stop="latest_group")'
     )
+    option = f"…the mean of {feature} is known"
+    stops = (
+        f"its stopping rules estimate the standard error of the mean of {feature} at no more "
+        f"than {rate(tolerances[0])} of it (a 95% interval reaches about twice as far either side)"
+    )
+    if setup.rules is not None:  # the user's own rules, which may read no precision (#550)
+        named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
+        option = f"…the declared stopping rules are met (readout {feature})"
+        stops = f"the stopping rules declared are met: {named}"
     sentence = (
-        f"Each well stops once its stopping rules say the mean of {feature} is known within "
-        f"{rate(tolerances[0])}. Optimise, above, says how reliable each rule was on "
+        f"Each well stops once {stops}. Optimise, above, says how reliable each rule was on "
         "these data."
     )
-    return f"…the mean of {feature} is known", _panel(sentence, code)
+    return option, _panel(sentence, code)
 
 
 def plan_card(

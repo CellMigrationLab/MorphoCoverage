@@ -49,7 +49,9 @@ one, from each field's observations, which must agree); a field with no
 value in one of them raises, since it cannot be placed. Every cluster draws
 its jitter and resamples from its own generator, seeded from
 ``random_state``, the feature, the condition and the repeat, so a figure does
-not change with the other features or conditions of the call. Figures are
+not change with the other features or conditions of the call; units and fields are resampled
+in the canonical order of their labels, so it does not change with the order of the tables'
+rows either. Figures are
 ``matplotlib.figure.Figure`` objects built without pyplot, so they display in
 a notebook and save with ``savefig`` without touching global state. Each carries
 ``cluster_summaries``: per cluster drawn, its condition, ``biological_repeat`` (``None`` when
@@ -72,6 +74,7 @@ from matplotlib.figure import Figure
 
 from ._checks import is_integer
 from ._figure_layout import sentences, set_legend
+from ._identity import canonical_order
 from ._palette import (
     FONT,
     GREY,
@@ -328,6 +331,7 @@ def plots_of_data(
         layout=layout,
         meta=meta,
         observed=observed,
+        order=canonical_order(data.fovs, list(data.fov_key)),
         summary=summary,
         n_boot=n_boot,
         confidence=confidence,
@@ -365,12 +369,14 @@ def _counts(
 @dataclass(frozen=True)
 class _Plot:
     """What every figure of one ``plots_of_data`` call shares: the data, the layout, every
-    field's metadata and every observation's, and the settings."""
+    field's metadata and every observation's, the fields' canonical order, and the
+    settings."""
 
     data: ValidatedInput
     layout: _Layout
     meta: pd.DataFrame
     observed: pd.DataFrame
+    order: np.ndarray
     summary: str
     n_boot: int
     confidence: float
@@ -519,7 +525,7 @@ def _draw_clusters(
                 width,
                 rows,
                 values,
-                (meta, observed, per_field, in_cluster),
+                (meta, observed, per_field, in_cluster, plot.order),
                 layout,
                 colours[condition],
                 SUMMARIES[plot.summary],

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._caveats import assumption, caveat_lines
+from .._seeds import group_key
 from .._style import (
     among,
     check_detail,
@@ -217,7 +218,8 @@ def reliability_summary(result: ReliabilityResult, detail: str = "short") -> str
 
 def _groups_named(groups: Sequence[Mapping[str, Any]], total: int) -> str:
     """``in 2 of 12 groups (A · 1 and B · 2)``, or ``in all 12 groups``."""
-    labels = list(dict.fromkeys(group_label(group) for group in groups))
+    # Counted by typed identity, labelled after: two groups may print alike (#256).
+    labels = list({group_key(group): group_label(group) for group in groups}.values())
     if len(labels) == total:
         return f"in {among(total, total)}" if total > 1 else ""
     return f"in {among(len(labels), total)} ({listing(labels, limit=3)})"

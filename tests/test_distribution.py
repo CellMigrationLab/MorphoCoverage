@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 from _helpers_sampling_unit import _signed, _three
 
-from morphocoverage.sampling_unit.distribution import distribution_contrast
+from morphocoverage.sampling_unit.distribution import distribution_contrast, spread_words
 from morphocoverage.statistics import BIMODAL, bimodality_coefficient
-from morphocoverage.workflows._distribution import split_words
+from morphocoverage.workflows._distribution import distribution_text, split_words
 
 
 def _distribution_tables(factor: float, spread: float = 1.0) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -69,6 +69,65 @@ def test_beyond_the_mean_takes_out_the_mean_shift_on_the_features_scale() -> Non
         objects, fovs, features=["area"], control={"condition": "ctrl"}, observation_unit="cell"
     )
     assert set(wide.differing()["statistic"].iloc[0]) >= {"spread"}
+
+
+def _normal_logs(treated) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """3 repeats of 4 fields of 50 cells a side: the control's ``area`` lognormal, the
+    condition's ``treated(rng, 50)``."""
+    rng = np.random.default_rng(0)
+    rows = []
+    for repeat in ("r1", "r2", "r3"):
+        for condition in ("ctrl", "a"):
+            for field in range(4):
+                name = f"{repeat}_{condition}_{field}.tif"
+                areas = treated(rng, 50) if condition == "a" else rng.lognormal(0.6, 0.3, 50)
+                rows += [(condition, repeat, repeat, name, float(area)) for area in areas]
+    columns = ["condition", "biological_repeat", "repeat_group", "image_file", "area"]
+    objects = pd.DataFrame(rows, columns=columns)
+    return objects, objects[columns[:4]].drop_duplicates().reset_index(drop=True)
+
+
+@pytest.mark.parametrize("constant", [1.0, 1.7, 2.0, 4.0])
+def test_a_condition_whose_values_do_not_vary_has_no_spread_to_test(constant):
+    """The SD of equal values is 0 or rounding noise, whichever the value gives: neither may
+    read as a spread that differs from the control's."""
+    objects, fovs = _normal_logs(lambda rng, n: np.full(n, constant))
+    result = distribution_contrast(objects, fovs, features=["area"], control={"condition": "ctrl"})
+    spread = result.tests.set_index("statistic").loc["spread"]
+    assert np.isnan(spread["mean"]) and np.isnan(spread["p"]) and np.isnan(spread["q"])
+    assert "spread" not in [s for found in result.differing()["statistic"] for s in found]
+    assert spread_words(spread) == "no spread in 3 of 3 repeats, not tested"
+    assert "no spread in 3 of 3 repeats" in distribution_text(result)
+    assert "nan" not in distribution_text(result)
+
+
+def test_a_control_whose_values_do_not_vary_is_not_compared():
+    """Shifts divided by the rounding noise of a constant control would be astronomical."""
+    objects, fovs = _normal_logs(lambda rng, n: np.full(n, 2.0))
+    result = distribution_contrast(objects, fovs, features=["area"], control={"condition": "a"})
+    assert result.n_tests == 0
+
+
+def _two_groups(rng, n):
+    return np.exp(rng.normal(0, 0.3, n) + rng.choice([-0.6, 0.6], n))
+
+
+def test_a_split_into_two_groups_is_read_on_the_features_scale():
+    """Two groups on the log scale hid behind the raw values' skew, though every other
+    statistic of the comparison read the logs: logged beforehand or not, one answer."""
+    objects, fovs = _normal_logs(_two_groups)
+    arguments = {"features": ["area"], "control": {"condition": "ctrl"}}
+    automatic = distribution_contrast(objects, fovs, **arguments)
+    assert automatic.settings["log_scale"] == {"area": True}
+    logged = objects.assign(area=np.log(objects["area"]))
+    by_hand = distribution_contrast(logged, fovs, scales={"area": "difference"}, **arguments)
+    pd.testing.assert_frame_equal(automatic.shapes, by_hand.shapes)
+    assert len(automatic.splits()) == 1
+    # Declared a difference, the raw values are read, as before.
+    raw = distribution_contrast(objects, fovs, scales={"area": "difference"}, **arguments)
+    first = objects[(objects["condition"] == "a") & (objects["biological_repeat"] == "r1")]
+    coefficient = bimodality_coefficient(first["area"])
+    assert raw.shapes["bimodality"].iloc[0] == pytest.approx(coefficient)
 
 
 def _fields_design(seed: int = 0):
@@ -172,8 +231,14 @@ def test_a_condition_that_splits_its_cells_is_said_to():
     split = objects["condition"] == "drug"
     halves = np.where(np.arange(split.sum()) % 2 == 0, -3.0, 3.0)
     objects.loc[split, "x"] = objects.loc[split, "x"] + halves
+    # The halves are moved by a difference, not by a factor.
     result = distribution_contrast(
-        objects, fovs, features=["x"], control={"condition": "ctrl"}, observation_unit="cell"
+        objects,
+        fovs,
+        features=["x"],
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        scales={"x": "difference"},
     )
     [row] = result.splits().to_dict("records")
     assert row["condition"] == "drug" and row["split_repeats"] == 3

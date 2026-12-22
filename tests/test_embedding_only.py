@@ -83,6 +83,23 @@ def test_unusual_observations_read_the_tables_and_say_so(run):
     assert "on the 12 columns of DINO" in " ".join(unusual.summary().split())
 
 
+def test_unusual_observations_not_run_are_never_said_to_have_been_read():
+    """Groups that pool the conditions leave no control to compare within: the report said the
+    tables were read by unusual observations, and gave the missing features as the reason."""
+    objects, fovs, table = _cells()
+    setup = Setup(
+        control={"condition": "ctrl"}, observation_unit="cell", group_cols=("biological_repeat",)
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, setup, feature_tables={"DINO": table})
+    assert "unusual" not in result.results
+    text = " ".join(result.summary(detail="full").split())
+    assert "the copy checks and its own fingerprint" in text
+    assert "copy checks, unusual observations" not in text
+    assert "add 'condition' to group_cols" in result.not_assessed["profile"]
+
+
 def test_the_page_is_built_without_the_per_feature_parts(run, tmp_path):
     objects, fovs, table, result = run
     page = html_report(result, objects, fovs, tmp_path, feature_tables={"DINO": table})
