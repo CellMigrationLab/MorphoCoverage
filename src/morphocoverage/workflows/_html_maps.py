@@ -42,7 +42,7 @@ from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
-from ._html_map_sets import _held, _set
+from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, _held, _set
 from ._html_map_text import (
     METHOD_WORDS,
     NEIGHBOURS,
@@ -198,6 +198,16 @@ class _Sets:
     order: dict[Any, int]
 
 
+def _with_groups(
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.Series | None, str]:
+    """``objects`` with each observation's group of question 10 (``None`` without any), and the
+    column that holds it: never one the tables have (a feature named ``population``)."""
+    found = population_of(result.results.get("populations"), objects)
+    column = GROUPS_BESIDE if GROUPS_FOUND in {*objects, *fovs} else GROUPS_FOUND
+    return objects if found is None else objects.assign(**{column: found}), found, column
+
+
 def embeddings(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
 ) -> tuple[str, list[str]]:
@@ -213,12 +223,10 @@ def embeddings(
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
     # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
-    found = population_of(result.results.get("populations"), objects)
-    if found is not None:
-        objects = objects.assign(population=found)
+    objects, found, column = _with_groups(result, objects, fovs)
     populations = list(result.results["populations"].populations.names) if found is not None else []
     label = setup.rare_label if setup.rare_label in objects else None
-    carry = [c for c in ("population", label) if c]
+    carry = [c for c in (column, label) if c]
     control = setup.figure_control
     tables, unnormalisable = _tables(read_together(setup), objects, fovs)  # only what maps read
     maps = _maps(setup, tables, fovs, top, carry)

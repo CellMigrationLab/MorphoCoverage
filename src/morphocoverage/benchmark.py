@@ -53,9 +53,9 @@ from .metadata import column_names, sorted_by_key
 from .objectives import ObjectiveConfig
 from .outcomes import OutcomeMetric
 from .reservoir import ReservoirSplit
-from .results import Decision, StrategyResult
+from .results import Decision
 from .schema import ValidatedInput, normalize_observation_unit
-from .sequential import SequentialResult, _Acquisition, _evaluate_prefixes
+from .sequential import SequentialResult, _Acquisition, _evaluate_prefixes, read_decision
 from .strategies.base import SamplingStrategy
 
 _PERMUTED_ORDER_COL = "_benchmark_order"
@@ -362,13 +362,8 @@ def _record_run(
     or ``"rule"`` (see ``run_benchmark``); the recorded ``final_decision`` is the decision it
     reads. The stop prefix is scored in acquisition order, as the replay revealed it.
     """
-
-    def read(result: StrategyResult) -> Decision | None:
-        return result.decision if stop_on == "decision" else result.rule_decision
-
-    stop_index = next(
-        (i for i, item in enumerate(history) if read(item.result) is Decision.STOP), None
-    )
+    decided = [read_decision(item.result, stop_on) for item in history]
+    stop_index = decided.index(Decision.STOP) if Decision.STOP in decided else None
     last_index = len(history) - 1 if stop_index is None else stop_index
     last = history[last_index]
     rank = {fov: i for i, fov in enumerate(last.acquired_fovs)}
@@ -399,7 +394,7 @@ def _record_run(
         policy_ids=tuple(p["config_id"] for p in configuration["policies"]),
         stopped=stop_index is not None,
         stop_step=None if stop_index is None else last.step,
-        final_decision=read(last.result),
+        final_decision=decided[last_index],
         stop_on=stop_on,
         n_fovs=len(stopped.fovs),
         n_observations=len(stopped.objects),
@@ -434,6 +429,7 @@ def run_benchmark(
     reservoir: ReservoirSplit | None = None,
     n_jobs: int = 1,
     stop_on: str = "decision",
+    timed: bool = True,
 ) -> list[BenchmarkRecord]:
     """Replay every strategy on one registered dataset and record one run per group and order.
 
@@ -453,6 +449,9 @@ def run_benchmark(
     (the rule's own verdict, ``StrategyResult.rule_decision``), so a table of
     rule verdicts and its stop points use the same decision; each record keeps
     ``stop_on``, and its ``final_decision`` is the decision ``stop_on`` reads.
+    ``timed=False``, for a caller that reads the stops and not the latencies, leaves out the
+    steps that cannot change a stop (``sequential._replay_full``): the same records, their
+    latencies apart.
     """
     if stop_on not in ("decision", "rule"):
         raise ValueError(f"stop_on must be 'decision' or 'rule', not {stop_on!r}")
@@ -473,6 +472,7 @@ def run_benchmark(
         incremental=incremental,
         n_jobs=n_jobs,
         stop_on=stop_on,
+        timed=timed,
         columns=columns,
     )
     records: list[BenchmarkRecord] = []
@@ -496,6 +496,7 @@ class _Run:
     incremental: bool
     n_jobs: int
     stop_on: str
+    timed: bool
     columns: dict[str, Any]
 
 
@@ -511,39 +512,46 @@ def _replay_order(
             [(dict(key), group) for key, group in streams.groups.items()],
             run.dataset.acquisition_order_col,
         )
+    # Timed, one strategy at a time: the time of a decision is its own, prefix included.
+    # Otherwise together, so each prefix is built once (a strategy given twice stays apart).
+    distinct = len({(s.name, s.config_id) for s in run.strategies}) == len(run.strategies)
+    together = distinct and not run.timed
     records = []
-    for strategy in run.strategies:
-        replay = _evaluate_prefixes(
+    for part in [run.strategies] if together else [[strategy] for strategy in run.strategies]:
+        histories: dict[tuple, list[SequentialResult]] = {}
+        for item in _evaluate_prefixes(
             streams.tables[0],
             ordered_fovs,
-            strategies=[strategy],
+            strategies=part,
             acquisition_order_col=order_col,
             objective=run.objective,
             min_fovs=run.min_fovs,
             incremental=run.incremental,
             n_jobs=run.n_jobs,
             pool=pool,
+            stops_only=None if run.timed else run.stop_on,
             **run.columns,
-        )
-        histories: dict[tuple, list[SequentialResult]] = {}
-        for item in replay:
-            histories.setdefault(_group_key(item.result.group), []).append(item)
-        for key, history in histories.items():
-            records.append(
-                _record_run(
-                    history,
-                    streams.groups[key],
-                    streams.references[key],
-                    run.metrics,
-                    run.dataset,
-                    run.stop_on,
-                    in_sample=run.dataset.name in run.tuned,
-                    tuned_on=run.tuned,
-                    order=order,
-                    incremental=run.incremental,
-                    **streams.reference_fields[key],
-                )
+        ):
+            replayed = (item.result.strategy, item.result.config_id)
+            histories.setdefault((replayed, _group_key(item.result.group)), []).append(item)
+        records += [
+            _record_run(
+                history,
+                streams.groups[key],
+                streams.references[key],
+                run.metrics,
+                run.dataset,
+                run.stop_on,
+                in_sample=run.dataset.name in run.tuned,
+                tuned_on=run.tuned,
+                order=order,
+                incremental=run.incremental,
+                **streams.reference_fields[key],
             )
+            for strategy in part
+            for (replayed, key), history in histories.items()
+            if replayed == (strategy.name, strategy.config_id)
+        ]
     return records
 
 

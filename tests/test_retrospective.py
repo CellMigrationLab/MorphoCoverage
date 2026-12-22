@@ -433,3 +433,24 @@ def test_issue_235_repeating_a_hold_out_adds_no_reference():
         assert _clustered_se(per_split, holdouts) == pytest.approx(expected)
     # One reference, however many splits: no Monte Carlo error over references.
     assert _clustered_se(pd.Series([0.2, 0.4]), pd.Series(["a", "a"])) is None
+
+
+def test_a_draw_of_every_field_is_judged_once_per_split():
+    # With as many fields as the stream holds, every draw is the same acquisition (#452).
+    _, probe, result = _probe_run("homogeneous")
+    stream, splits, draws = int(result.draws["stream_fovs"].iloc[0]), 3, 5
+    settings = {"feature_cols": list(FEATURE_COLS), "reservoir_fraction": 0.25}
+    built = SCENARIOS["homogeneous"]()
+    probe.calls.clear()
+    result = sampling_reliability(
+        built.objects,
+        built.fovs,
+        criteria=[OutcomeCriterion(probe, 0.0, "lower_is_better")],
+        fov_counts=[2, stream],
+        n_splits=splits,
+        draws=draws,
+        **settings,
+    )
+    whole = [n for _, _, n, _ in probe.calls if n == stream]
+    assert len(whole) == 2 * splits  # the whole stream, and one draw of it
+    assert (result.draws["fovs"] == stream).sum() == splits * draws  # every draw is counted
