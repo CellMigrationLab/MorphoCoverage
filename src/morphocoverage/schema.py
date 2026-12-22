@@ -103,6 +103,13 @@ class ValidatedInput:
         fields = {f.name: getattr(self, f.name) for f in fields_of(self) if f.init}
         return trusted_input(type(self), **{**fields, **changes})
 
+    def knowing_positions(self, positions: np.ndarray | None) -> ValidatedInput:
+        """This input, its FOV positions (``fov_positions``) already known: they are not
+        looked up again."""
+        if positions is not None:
+            self._feature_cache["positions"] = positions
+        return self
+
     def clear_cache(self) -> None:
         """Forget the cached feature matrix and FOV positions, after editing tables in place."""
         self._feature_cache.clear()

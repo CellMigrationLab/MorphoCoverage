@@ -29,14 +29,19 @@ def _visible_table(table: pd.DataFrame) -> pd.DataFrame:
     withheld between visible ones.
     """
     visible = table.reset_index(drop=True)
-    for column in visible.select_dtypes("category").columns:
-        visible[column] = visible[column].cat.remove_unused_categories()
+    for column, dtype in visible.dtypes.items():
+        if isinstance(dtype, pd.CategoricalDtype):
+            visible[column] = visible[column].cat.remove_unused_categories()
     return visible
 
 
 def _isolated_input(data: ValidatedInput) -> ValidatedInput:
-    """A deep copy of the input tables for one strategy call."""
-    return data.with_tables(objects=data.objects.copy(deep=True), fovs=data.fovs.copy(deep=True))
+    """A deep copy of the input tables for one strategy call, with the FOV positions when they
+    are known (``fov_positions`` gives each reader its own copy)."""
+    isolated = data.with_tables(
+        objects=data.objects.copy(deep=True), fovs=data.fovs.copy(deep=True)
+    )
+    return isolated.knowing_positions(data._feature_cache.get("positions"))
 
 
 def restrict_input(
