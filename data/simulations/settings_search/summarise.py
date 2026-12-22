@@ -156,6 +156,57 @@ def dims(runs: Path) -> pd.DataFrame:
     return frame.groupby([*keys, "dims"], sort=False)["mean"].mean().unstack("dims").reset_index()
 
 
+UNITS = ("cell", "cell, field ignored", "field")
+
+
+def units(runs: Path) -> pd.DataFrame:
+    """Per cell or per field: the regret in each scenario, and the best score found when the
+    conditions do not differ (0 is chance)."""
+    frame = pd.read_parquet(runs / "units.parquet")
+    keys = ["kind", "score", "geometry", "unit"]
+
+    def one(g: pd.DataFrame) -> dict[str, float]:
+        return {
+            "regret": regret(g["truth"].to_numpy(), g["mean"].to_numpy()),
+            "best": g["mean"].max(),
+        }
+
+    per = _by(frame, [*keys, "scenario", "dataset"], one)
+    rows = []
+    for key, g in per.groupby(keys, sort=False):
+        mean = g.groupby("scenario")["regret"].mean()
+        best = g.groupby("scenario")["best"]
+        row = dict(zip(keys, key, strict=True)) | {s: mean[s] for s in RANKED}
+        row["regret"] = mean[list(RANKED)].mean()
+        base = per[(per[keys[:3]] == list(key[:3])).all(axis=1) & (per["unit"] == "cell")]
+        both = [
+            x[x["scenario"].isin(RANKED)].groupby("dataset")["regret"].mean() for x in (g, base)
+        ]
+        row["against_cell"] = (both[0] - both[1]).mean()
+        row["low"], row["high"] = interval((both[0] - both[1]).to_numpy())
+        row["best_null"] = best.mean()["null"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def mixed(runs: Path) -> pd.DataFrame:
+    """Named features and an embedding together: each way's regret, beside scoring them apart."""
+    frame = pd.read_parquet(runs / "mixed.parquet")
+
+    def one(g: pd.DataFrame) -> dict[str, float]:
+        return {"regret": regret(g["truth"].to_numpy(), g["mean"].to_numpy())}
+
+    per = _by(frame, ["score", "way", "scenario", "dataset"], one)
+    per = per.groupby(["score", "way", "dataset"], sort=False)["regret"].mean().unstack("way")
+    rows = []
+    for name, g in per.groupby(level="score", sort=False):
+        for way in g:
+            low, high = interval((g[way] - g["apart, averaged"]).to_numpy())
+            row = {"score": name, "way": way, "regret": g[way].mean(), "low": low, "high": high}
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def simple_regret(runs: Path, question: str, keys: list[str]) -> pd.DataFrame:
     """Mean regret of ``question``'s table, with its interval over the datasets."""
     frame = pd.read_parquet(runs / f"{question}.parquet")
@@ -233,13 +284,16 @@ def optuna_table(runs: Path) -> pd.DataFrame:
     return _by(frame, ["search", "budget"], one)
 
 
-def real_table(runs: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+def real_table(runs: Path) -> tuple[pd.DataFrame, ...] | None:
     """Per split, each score's regret against the reference on the five unseen repeats."""
     path = runs / "real.parquet"
     if not path.exists():
         return None
     frame = pd.read_parquet(path)
-    seen = frame[(frame["read"] == "search") & (frame["conditions"] == "compounds")]
+    compounds = frame[frame["conditions"] == "compounds"]
+    seen = compounds[compounds["read"] == "search"]
+    ways = compounds[compounds["read"].isin(UNITS)]
+    unit_rows = []
     read = frame[frame["read"] == "reference"]
     rows = []
     for i, repeats in enumerate(splits()):
@@ -271,6 +325,12 @@ def real_table(runs: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
                     else -1,
                 }
             )
+        grouped = ways[ways["where"] == str(i)].groupby([*KEY, "read"], sort=False)
+        for (kind, name, geometry, unit), g in grouped:
+            others = [c for c in rank.columns if c != name]
+            truth = rank.loc[kind].loc[g["setting"], others].mean(axis=1).to_numpy()
+            row = dict(zip([*KEY, "unit"], (kind, name, geometry, unit), strict=True))
+            unit_rows.append(row | {"regret": regret(truth, g["mean"].to_numpy()), "split": i})
     per = pd.DataFrame(rows)
 
     def one(g: pd.DataFrame) -> dict[str, float]:
@@ -283,7 +343,8 @@ def real_table(runs: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
     best = false.groupby([*KEY, "where"])["mean"].max().groupby(KEY).mean()
     true = seen.groupby([*KEY, "where"])["mean"].max().groupby(KEY).mean()
     table = table.merge(true.rename("best_compounds").reset_index(), on=KEY)
-    return per, table.merge(best.rename("best_false").reset_index(), on=KEY)
+    by_unit = pd.DataFrame(unit_rows).groupby([*KEY, "unit"], sort=False)["regret"].mean()
+    return per, table.merge(best.rename("best_false").reset_index(), on=KEY), by_unit.reset_index()
 
 
 def main() -> None:
@@ -300,6 +361,7 @@ def main() -> None:
     real = real_table(runs)
     if real is not None:
         save("real", real[1])
+        save("real_units", real[2])
     if (runs / "scores.parquet").exists():
         per = chosen(runs)
         save("verdicts", verdicts(per, runs, None if real is None else real[0]))
@@ -309,6 +371,8 @@ def main() -> None:
         "dims": lambda: dims(runs),
         "unknown": lambda: simple_regret(runs, "unknown", ["scenario", "kind", "score"]),
         "repeats": lambda: simple_regret(runs, "repeats", [*KEY, "repeats"]),
+        "units": lambda: units(runs),
+        "mixed": lambda: mixed(runs),
         "luck": lambda: luck(runs),
         "reference": lambda: reference(runs),
         "optuna": lambda: optuna_table(runs),
