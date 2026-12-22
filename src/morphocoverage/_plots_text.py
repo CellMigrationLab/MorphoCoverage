@@ -9,6 +9,7 @@ from typing import Any
 
 from matplotlib.axes import Axes
 
+from ._observation_units import OBJECT_LIKE_UNITS
 from ._palette import MUTED
 from ._plain_words import plain
 from ._repeat_groups import REPEAT_LEVEL_COLUMNS
@@ -113,10 +114,18 @@ def title(
     if layout.technical_col:
         coloured = f", its shape the {technical_word}"
     resampled, caveat = (plain(t, units) for t in _resampled(layout, cluster, clusters))
+    unrepeated = units is not None and not layout.repeat_col and unit in OBJECT_LIKE_UNITS
     if summary == "median":
-        across = units is None or layout.repeat_col
-        means = "the tests across repeats use the repeat means" if across else "the tests use means"
-        caveat += f"\nthe median is drawn; {means}"
+        if units is None or layout.repeat_col:
+            means = "the tests across repeats use the repeat means"
+        else:
+            means = "the tests use means"
+        if not unrepeated:
+            caveat += f"\nthe median is drawn; {means}"
+    if unrepeated:
+        caveat += (
+            "\nno biological repeats declared: whether a difference is reproducible is not tested"
+        )
     return (
         f"{feature}{part}{repeats}\nevery {unit} a point in its condition's colour{coloured}\n"
         f"{summary} with its {rate(level)} interval from resampling {resampled}{caveat}"

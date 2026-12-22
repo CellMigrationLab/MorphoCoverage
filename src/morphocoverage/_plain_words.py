@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._observation_units import observation_words
+from ._observation_units import OBJECT_LIKE_UNITS, observation_words
 
 MEASUREMENT_COLUMN = "measurement_id"
 
@@ -40,6 +40,29 @@ REPLICATE_NOTE = (
     "test that rejects nothing."
 )
 
+# The same matrix when the rows are cells, nuclei or objects: never replicates of an experiment.
+OBJECT_TITLE = "d · randomization test on the {units}: exploratory, no biological repeats declared"
+OBJECT_NOTE = "Exploratory: every {unit} is treated as a replicate, which it is not. " + (
+    REPLICATE_NOTE.replace(
+        ", each {unit} counted as one independent replicate, as declared; the row and the column "
+        "of the control answer the question, the other squares describe.",
+        ".",
+    ).replace("the tests table adjusts", "the row tests table adjusts")
+    + " Whether a difference is reproducible can only be shown with biological repeats."
+)
+
+
+def replicate_words(rows: tuple[str, str]) -> tuple[str, str]:
+    """The title and the note of the matrix of rows declared as replicates, ``rows`` naming
+    them in the singular and the plural; cells, nuclei and objects are said not to be ones."""
+    title, note = (
+        (OBJECT_TITLE, OBJECT_NOTE)
+        if rows[0] in OBJECT_LIKE_UNITS
+        else (REPLICATE_TITLE, REPLICATE_NOTE)
+    )
+    named = {"unit": rows[0], "units": rows[1]}
+    return title.format(**named), note.format(**named)
+
 
 def row_units(data: Any) -> tuple[str, str] | None:
     """The unit in words, singular and plural, when each row of the validated ``data`` is its
@@ -59,8 +82,11 @@ def plain(text: str, units: str | None) -> str:
 
 __all__ = [
     "MEASUREMENT_COLUMN",
+    "OBJECT_NOTE",
+    "OBJECT_TITLE",
     "REPLICATE_NOTE",
     "REPLICATE_TITLE",
     "plain",
+    "replicate_words",
     "row_units",
 ]

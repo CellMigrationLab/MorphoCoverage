@@ -36,6 +36,11 @@ result.row_tests  # exploratory
 `replicates` is only right when the rows share nothing. Several cells of one mouse, or several
 mice of one cage, are not independent replicates: name what they share as `repeat`.
 
+Cells, nuclei and objects are never replicates of an experiment. Declared as `replicates`, they
+are plotted and described, but `tests` gives no p and no interval, with the status "not tested: no
+biological repeats declared"; the test on the cells is in `row_tests`, as exploratory. Whether a
+difference is reproducible can only be shown with biological repeats.
+
 ## Read the result
 
 - Every test needs at least 3 replicates on each side; below that, `status` says so and only the
@@ -44,7 +49,7 @@ mice of one cage, are not independent replicates: name what they share as `repea
   means. Declare it with `scales={"score": "difference"}`.
 - `q` is adjusted over every feature and condition of the table (Benjamini-Hochberg). The matrix
   under a figure adjusts over that figure's pairs only, so its values differ.
-- `row_tests` (paired designs) shuffles the labels over the rows, and balances the repeats when
+- `row_tests` (paired designs, and cells without repeats) shuffles the labels over the rows, and balances the repeats when
   they hold different numbers. It counts every row as a replicate: it finds candidates, and does
   not show that an effect repeats.
 - `normalize_measurements(mice, "vehicle")` divides each value by the control mean, of the same

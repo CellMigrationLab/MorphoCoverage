@@ -17,7 +17,9 @@ The design says what the replicates are:
   test is Welch's t-test on the repeat means.
 - ``"replicates"``: no ``repeat``; each row is itself one independent replicate. The test is
   Welch's t-test on the rows. Rows that share an animal, a dish or a day are not independent
-  replicates: name what they share as ``repeat`` instead.
+  replicates: name what they share as ``repeat`` instead. Cells, nuclei and objects never are
+  (``OBJECT_LIKE_UNITS``): without repeats they are described, with the exploratory test on the
+  rows, and no p is reported.
 
 What a table without fields cannot answer is left out: whether enough fields were imaged, the
 stopping rules and the live session need the microscopy tables.
@@ -35,7 +37,7 @@ from matplotlib.figure import Figure
 
 from .._checks import check_seed
 from .._frozen import owned
-from .._observation_units import normalize_observation_unit, observation_words
+from .._observation_units import OBJECT_LIKE_UNITS, normalize_observation_unit, observation_words
 from .._plain_words import MEASUREMENT_COLUMN
 from .._seeds import group_rng
 from .._wording import count
@@ -72,6 +74,7 @@ TESTS = {PAIRED: "paired t-test", UNPAIRED: "Welch's t-test", REPLICATES: "Welch
 N_PERMUTATIONS = 1999
 RELATIVE = "relative to control"
 UNRESOLVED_WORDS = "numerically unresolved"
+NO_REPEATS = "not tested: no biological repeats declared"
 TEST_COLUMNS = [
     "feature",
     "condition",
@@ -148,6 +151,12 @@ class Measurements:
     def units(self) -> str:
         """What the rows are, in the plural (``mice``)."""
         return observation_words({"observation_unit": self.unit})[1]
+
+    @property
+    def objects_without_repeats(self) -> bool:
+        """Whether the rows are cells, nuclei or objects with no biological repeat declared:
+        what differs between them cannot show that an effect is reproducible."""
+        return self.design == REPLICATES and self.unit in OBJECT_LIKE_UNITS
 
     @property
     def conditions(self) -> list[Any]:
@@ -285,10 +294,10 @@ class MeasurementComparison:
       95% interval, Cohen's ``d`` on the rows (of the shared repeats, when paired), ``p``, and
       ``q`` adjusted over the whole table (Benjamini-Hochberg). ``status`` says
       why a comparison has no p.
-    - ``row_tests``: exploratory, paired designs only (``ROW_TEST_COLUMNS``): the
-      randomization test on the rows, balanced when the repeats hold different numbers. It
-      counts every row as a replicate, so it finds candidates; it does not show that an effect
-      repeats."""
+    - ``row_tests``: exploratory, for paired designs and for cells, nuclei or objects without
+      repeats (``ROW_TEST_COLUMNS``): the randomization test on the rows, balanced when the
+      repeats hold different numbers. It counts every row as a replicate, so it finds
+      candidates; it does not show that an effect repeats."""
 
     tests: pd.DataFrame
     row_tests: pd.DataFrame
@@ -352,21 +361,25 @@ def _paired_rows(
             if not shared:
                 continue
             sides = [{r: held[c][r] for r in shared} for c in (condition, control)]
-            rng = group_rng(seed, {**named, "test": "rows"})
             # The control of the shared repeats only, so each row meets its own repeat's.
-            found = trusted_test(*sides, sides[1], N_PERMUTATIONS, rng)
-            row_tests.append(named | _row_test(found, sides))
+            row_tests.append(_row_test(named, sides, seed))
     return tests, row_tests
 
 
-def _row_test(found: Mapping[str, Any], sides: list[dict[Any, np.ndarray]]) -> dict[str, Any]:
-    """One exploratory comparison of the rows (``ROW_TEST_COLUMNS`` but its names and q)."""
+def _row_test(
+    named: Mapping[str, Any], sides: list[dict[Any, np.ndarray]], seed: int
+) -> dict[str, Any]:
+    """One exploratory comparison of the rows (``ROW_TEST_COLUMNS`` but its q): the condition
+    and the control by repeat, ``named`` its feature and its two sides."""
+    rng = group_rng(seed, {**named, "test": "rows"})
+    found = trusted_test(*sides, sides[1], N_PERMUTATIONS, rng)
     status = "ok"
     if found["unresolved"]:
         status = UNRESOLVED_WORDS
     elif not np.isfinite(found["p"]):
         status = "not tested: too few rows, or one value everywhere"
     return {
+        **named,
         "rows": sum(map(len, sides[0].values())),
         "control_rows": sum(map(len, sides[1].values())),
         "d": found["d"],
@@ -397,6 +410,23 @@ def _corrected_rows(row_tests: list[dict[str, Any]], seed: int) -> pd.DataFrame:
     rows.loc[unresolved, "status"] = UNRESOLVED_WORDS
     rows["q"] = np.where(unresolved, np.nan, benjamini_hochberg(for_correction(p, unresolved)))
     return rows[ROW_TEST_COLUMNS]
+
+
+def _exploratory_rows(
+    measured: Measurements, control: Any, others: list[Any], seed: int
+) -> list[dict[str, Any]]:
+    """The test on the rows of cells, nuclei or objects without repeats, each side pooled."""
+    row_tests = []
+    for feature in measured.features:
+        held = _by_repeat(measured, feature)
+        for condition in others:
+            if not (held[condition] and held[control]):
+                continue
+            named = {"feature": feature, "condition": condition, "control": control}
+            sides = [{0: np.concatenate(list(held[c].values()))} for c in (condition, control)]
+            # One pool a side: there is no repeat to normalise to.
+            row_tests.append(_row_test(named, sides, seed) | {"normalised": False})
+    return row_tests
 
 
 # Why an unpaired comparison has no p, in the words of a table without fields.
@@ -464,6 +494,12 @@ def compare_measurements(
         tests = _unpaired_rows(measured, control, scales, many)
     table = pd.DataFrame(tests).reindex(columns=TEST_COLUMNS)
     table["test"], table["replicate"] = TESTS[measured.design], replicate
+    if measured.objects_without_repeats:
+        # The rows are not replicates: neither a p nor an interval across them is reported.
+        table[["ci_low", "ci_high", "p"]] = np.nan
+        table[["n", "control_n"]] = 0
+        table["test"], table["replicate"], table["status"] = "none", "none declared", NO_REPEATS
+        row_tests = _exploratory_rows(measured, control, others, seed)
     table["values"] = ["fold change" if logs[f] else "difference" for f in table["feature"]]
     held = {feature: _by_repeat(measured, feature) for feature in measured.features}
     table["d"] = [

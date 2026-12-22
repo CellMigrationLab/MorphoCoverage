@@ -89,6 +89,46 @@ def test_a_batch_effect_is_not_an_effect_across_repeats():
     assert np.mean(np.array(passed) <= 0.05) < 0.11
 
 
+def _cells(days: int, seed: int) -> pd.DataFrame:
+    """200 cells a day and condition, no treatment effect, the days apart by 1 SD."""
+    rng = np.random.default_rng(seed)
+    made = [
+        (condition, value)
+        for condition in ("vehicle", "drug")
+        for _ in range(days)
+        for value in rng.normal(10 + rng.normal(), 1, 200)
+    ]
+    return pd.DataFrame(made, columns=["Treatment", "area"])
+
+
+@pytest.mark.parametrize("unit", ["cells", "nucleus", "object"])
+def test_cells_are_never_reported_as_replicates(unit):
+    # Tested as replicates, most of these tables without an effect gave p <= 0.05.
+    exploratory = []
+    for seed in range(20):
+        measured = measurement_tables(
+            _cells(1 if seed == 0 else 3, seed),
+            features=["area"],
+            condition="Treatment",
+            design="replicates",
+            unit=unit,
+        )
+        found = compare_measurements(measured, "vehicle")
+        row = found.tests.iloc[0]
+        assert row["status"] == "not tested: no biological repeats declared"
+        assert row[["p", "q", "ci_low", "ci_high"]].isna().all()
+        assert (row["n"], row["control_n"], row["test"]) == (0, 0, "none")
+        assert np.isfinite(row["effect"]) and np.isfinite(row["d"])
+        assert found.row_tests.loc[0, "d"] == pytest.approx(row["d"])
+        exploratory.append(found.row_tests.loc[0, "p"])
+    assert np.mean(np.array(exploratory) <= 0.05) > 0.5  # why it cannot be reported
+    (figure,) = measurement_figures(measured, control="vehicle")["area"]
+    words = " ".join(" ".join(t.get_text() for t in figure.findobj(Text)).split())
+    assert "no biological repeats declared" in words and "Exploratory" in words
+    assert "answer the question" not in words and "the row tests table" in words
+    assert "independent replicate" not in words and "the tests use means" not in words
+
+
 def test_the_q_adjusts_over_every_feature_and_condition():
     measured = _declared(_mice(), "paired", ["weight", "score", "t"])
     found = compare_measurements(measured, "vehicle").tests
