@@ -5,6 +5,7 @@ notebook's code path work. No result of the benchmark is computed here."""
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 import sys
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = ROOT / "data" / "simulations" / "decisions"
 sys.path.insert(0, str(ROOT / "data" / "simulations"))
 
-from decisions import colab, runner, summary
+from decisions import colab, manifest, runner, summary
 from decisions.candidates import hd_tests, multiplicity, sequential_rules
 from decisions.design import Design, layout
 from decisions.embedding import EmbeddingSpec
@@ -199,6 +200,150 @@ def test_the_selection_rule_gates_ranks_and_breaks_ties_by_simplicity():
     chosen = chosen.set_index("method")
     assert not chosen.loc["loose", "eligible"]  # 9% false positives
     assert chosen.loc["complex", "tied"] and chosen.loc["simple", "winner"]
+
+
+def _evidence(method: str, points: dict[str, dict[str, float]]) -> list[dict]:
+    """20 replicates of ``method`` at each point, with the outputs given."""
+    return [
+        {"point": point, "kind": "core", "null": "null" in point, "replicate": replicate,
+         "alternative": "" if "null" in point else "a", "method": method, "question": "main",
+         "failed": 0, "runtime": 0.0, **outputs}
+        for point, outputs in points.items() for replicate in range(20)
+    ]  # fmt: skip
+
+
+def _selected(rows: list[dict], rule: runner.Rule, **method) -> pd.Series:
+    """The selection row of the method ``tested``, beside one with every piece of evidence."""
+    frame = pd.DataFrame(rows)
+    methods = (
+        runner.Method("tested", lambda d, c: {}, **method),
+        runner.Method("complete", lambda d, c: {}),
+    )
+    module = runner.Module("test", "test", lambda p, r: None, (), methods)
+    chosen = summary.select(frame, summary.point_table(frame), module, rule)
+    chosen = chosen.set_index("method")
+    assert chosen.loc["complete", "eligible"]
+    return chosen.loc["tested"]
+
+
+ALL = {"reject": 0.0, "covered": 1.0, "ok": 1.0}
+POINTS = ("null_1", "null_2", "alt")
+
+
+@pytest.mark.parametrize(
+    ("gate", "lacking", "where"),
+    [
+        ("hard_gates", "ok", POINTS),
+        ("hard_gates", "ok", ("null_2",)),
+        ("calibrated", "reject", ("null_2",)),
+        ("covers", "covered", POINTS),
+        ("covers", "covered", ("alt",)),
+    ],
+)
+def test_missing_evidence_fails_its_gate(gate, lacking, where):
+    """A hard output, a gate metric or an interval that is absent used to pass its gate."""
+    rule = runner.Rule(hard=("ok",), bound=0.3, coverage_bound=0.5)
+    given = {p: {**ALL, **({lacking: np.nan} if p in where else {})} for p in POINTS}
+    tested = _selected(
+        [*_evidence("tested", given), *_evidence("complete", dict.fromkeys(POINTS, ALL))], rule
+    )
+    assert not tested[gate] and not tested["eligible"]
+
+
+def test_a_point_a_method_was_not_run_on_fails_its_gates():
+    rule = runner.Rule(hard=("ok",), bound=0.3, coverage_bound=0.5)
+    rows = _evidence("tested", dict.fromkeys(("null_1", "alt"), ALL))
+    tested = _selected([*rows, *_evidence("complete", dict.fromkeys(POINTS, ALL))], rule)
+    assert not tested["calibrated"] and not tested["hard_gates"] and not tested["covers"]
+
+
+def test_what_is_declared_not_to_apply_is_not_missing():
+    """A method without intervals by design, a diagnostic of one point only, and a contrast
+    the method says it cannot answer."""
+    rule = runner.Rule(hard=("ok",), hard_at={"ok": ("alt",)}, bound=0.3, coverage_bound=0.5)
+    only_there = {p: {**ALL, "ok": 1.0 if p == "alt" else np.nan} for p in POINTS}
+    complete = _evidence("complete", only_there)
+    no_interval = {p: {**v, "covered": np.nan} for p, v in only_there.items()}
+    assert _selected([*_evidence("tested", no_interval), *complete], rule, intervals=False)[
+        "eligible"
+    ]
+    silent = {p: {**v, "answered": 1.0} for p, v in only_there.items()}
+    silent["alt"] = {**silent["alt"], "answered": 0.0, "covered": np.nan}
+    assert _selected([*_evidence("tested", silent), *complete], rule)["eligible"]
+
+
+def test_a_mean_without_a_standard_error_has_no_upper_bound():
+    assert np.isnan(summary.upper_bound(0.0, 1, np.nan, "mean", 0.95))
+    assert summary.upper_bound(0.01, 100, 0.0, "mean", 0.95) == pytest.approx(0.01)
+
+
+@pytest.mark.parametrize(
+    ("change", "said"), [({"seed": 7}, "seed"), ({"size": "pilot"}, "size"), ({}, "chunk")]
+)
+def test_another_run_is_not_mixed_into_a_folder(change, said, tmp_path):
+    """Another seed was silently skipped, another chunk width counted replicates twice."""
+    script = "decisions.p5_multiple_testing"
+    runner.run(script, tmp_path, "smoke", workers=1, progress=None)
+    if not change:
+        path = tmp_path / "p5" / "run.json"
+        path.write_text(path.read_text().replace('"chunk": 1,', '"chunk": 50,'))
+    before = sorted((tmp_path / "p5" / "chunks").iterdir())
+    with pytest.raises(ValueError, match=f"another run: .*{said}"):
+        runner.run(script, tmp_path, **{"size": "smoke", **change}, workers=1, progress=None)
+    assert sorted((tmp_path / "p5" / "chunks").iterdir()) == before
+
+
+def test_a_point_or_the_code_changed_is_another_run(tmp_path, monkeypatch):
+    script = "decisions.p5_multiple_testing"
+    module = importlib.import_module(script)
+    runner.run(script, tmp_path, "smoke", workers=1, progress=None)
+    monkeypatch.setattr(manifest, "_code", lambda: "other")
+    with pytest.raises(ValueError, match="the code differ"):
+        runner.run(script, tmp_path, "smoke", workers=1, progress=None)
+    monkeypatch.undo()
+    first, *others = module.MODULE.points
+    changed = dataclasses.replace(first, params={**first.params, "repeats": 99})
+    monkeypatch.setattr(
+        module, "MODULE", dataclasses.replace(module.MODULE, points=(changed, *others))
+    )
+    with pytest.raises(ValueError, match=f"points \\({first.name}\\)"):
+        runner.run(script, tmp_path, "smoke", workers=1, progress=None)
+    with pytest.raises(ValueError, match="another design"):
+        summary.summarise(script, tmp_path)
+
+
+def test_a_folder_that_does_not_hold_one_whole_run_is_not_summarised(tmp_path):
+    script = "decisions.p5_multiple_testing"
+    runner.run(script, tmp_path, "smoke", workers=1, progress=None)
+    folder = tmp_path / "p5" / "chunks"
+    first = min(folder.iterdir())
+    kept = first.read_text()
+    first.write_text("\n".join(kept.splitlines()[:-1]) + "\n")  # one method lost
+    with pytest.raises(ValueError, match="every method on the replicates 0 to 0"):
+        summary.summarise(script, tmp_path)
+    first.write_text(kept)
+    twice = folder / first.name.replace("000000_000001", "000000_000002")
+    rows = pd.read_csv(first)
+    pd.concat([rows, rows.assign(replicate=1)]).to_csv(twice, index=False)
+    with pytest.raises(ValueError, match="there twice"):
+        summary.summarise(script, tmp_path)
+    twice.unlink()
+    summary.summarise(script, tmp_path)
+    (tmp_path / "p5" / "run.json").unlink()
+    with pytest.raises(ValueError, match="no run.json"):
+        summary.summarise(script, tmp_path)
+
+
+def test_the_benchmark_methods_declare_the_evidence_they_give():
+    """P2's ``direct`` said that a contrast is not estimable but never gave the diagnostics
+    its rule needs; P1's sign-flip test has no interval."""
+    p2 = importlib.import_module("decisions.p2_contrasts").MODULE
+    point = next(p for p in p2.points if p.name == "core_disconnected_n6")
+    rows = {r["method"]: r for r in runner.run_replicate(p2, point, 0, 0, True)}
+    assert all(rows[m]["detected"] == 1 for m in ("direct", "fixed_block", "regime"))
+    assert all(rows[m]["estimability_agrees"] == 1 for m in ("direct", "fixed_block", "regime"))
+    p1 = importlib.import_module("decisions.p1_repeat_inference").MODULE
+    assert [m.name for m in p1.methods if not m.intervals] == ["sign_flip"]
 
 
 # --- Real-data summaries and the notebook ---------------------------------------------------

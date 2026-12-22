@@ -8,8 +8,9 @@ method) and ``summary.md`` (the gates, the power per alternative class, the ties
 winner per question): what the owner sends back. The rule, in order:
 
 1. Hard gates: no more than ``failure_bound`` of the core replicates failed (an exception or
-   a missing or non-finite primary output); every output named in ``hard`` is 1 wherever it
-   is given (rotation invariance in P3, correct "not estimable" detection in P2).
+   a missing or non-finite primary output); every output named in ``hard`` is 1 at every core
+   point it applies to (rotation invariance in P3, correct "not estimable" detection in P2,
+   which applies where the target is not estimable, ``hard_at``).
 2. Calibration gate on the gated core points (``Point.null``): the simultaneous one-sided
    95% upper bound of the gate metric (Bonferroni over those ``K`` points: Clopper-Pearson
    at ``1 - 0.05 / K`` for a rate, a normal bound for a mean such as the FDP) at most
@@ -21,6 +22,10 @@ winner per question): what the owner sends back. The rule, in order:
    class and better by more than ``tie`` in one); methods within ``tie`` (2 points) or
    2 Monte Carlo SE of the paired difference from the best are tied, and ties go to the
    simplest (``Method.simplicity``), then the fastest.
+Evidence that is missing fails its gate (#513): a hard output, a gate metric or an interval
+absent at one core point, or a mean without a standard error. A method that gives no
+interval by design says so (``Method.intervals``), and a contrast a method says it cannot
+answer needs none. The chunks are checked first to be those of one run (``manifest``, #512).
 Stress and screening points are reported, never gated.
 """
 
@@ -34,17 +39,24 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .runner import FULL, RESERVED, Module, Rule
+from . import manifest
+from .runner import FULL, RESERVED, Method, Module, Rule
 
 _RESERVED = RESERVED
 
 
+def _chunks(out: Path, module: str) -> dict[str, pd.DataFrame]:
+    """The rows of each of a module's chunks in ``out``, by file name."""
+    files = sorted((Path(out) / module / "chunks").glob("*.csv"))
+    return {f.name: pd.read_csv(f) for f in files}
+
+
 def load(out: Path, module: str) -> pd.DataFrame:
     """Every row of a module's chunks in ``out`` (empty when there are none)."""
-    files = sorted((Path(out) / module / "chunks").glob("*.csv"))
-    if not files:
+    chunks = _chunks(out, module)
+    if not chunks:
         return pd.DataFrame()
-    rows = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    rows = pd.concat(chunks.values(), ignore_index=True)
     rows["alternative"] = rows["alternative"].fillna("").astype(str)
     return rows
 
@@ -99,13 +111,14 @@ def point_table(rows: pd.DataFrame) -> pd.DataFrame:
 
 def upper_bound(mean: float, n: int, se: float, kind: str, level: float) -> float:
     """The one-sided upper bound at ``level``: Clopper-Pearson for a rate, normal for a
-    mean."""
+    mean. NaN when it is unknown: no value, or a mean whose standard error is not known
+    (one replicate), which is never read as exact (#513)."""
     if n == 0 or not np.isfinite(mean):
         return np.nan
     if kind == "binomial":
         successes = round(mean * n)
         return 1.0 if successes >= n else float(stats.beta.ppf(level, successes + 1, n - successes))
-    return float(mean + stats.norm.ppf(level) * (se if np.isfinite(se) else 0.0))
+    return float(mean + stats.norm.ppf(level) * se)
 
 
 def lower_bound(mean: float, n: int, level: float) -> float:
@@ -147,6 +160,59 @@ def _paired_se(rows: pd.DataFrame, rule: Rule, first: str, second: str) -> float
     return float(np.sqrt(per_class["var"].sum()) / len(per_class))
 
 
+def _hard(mine: pd.DataFrame, points: list[str], rule: Rule) -> bool:
+    """Whether every output named in ``rule.hard`` is 1 at every core point it applies to
+    (``hard_at``, else all of ``points``); one that is missing there is not passed."""
+    for name in rule.hard:
+        where = [p for p in rule.hard_at.get(name, points) if p in points]
+        given = mine.loc[where, name].to_numpy(float) if name in mine else np.full(len(where), 0.0)
+        if not (given >= 1 - 1e-12).all():  # a missing value is not at least 1
+            return False
+    return True
+
+
+def _gates(
+    mine: pd.DataFrame,
+    gated: pd.DataFrame,
+    core: pd.DataFrame,
+    method: Method,
+    rule: Rule,
+    k_gate: int,
+    k_cover: int,
+) -> dict[str, Any]:
+    """The hard, calibration and coverage gates of one method (``mine``: its core points),
+    each over every core point any method was run on: evidence that is missing at one of them
+    fails the gate (#513), unless the method or the rule declares that it does not apply."""
+    points = list(core["point"].unique())
+    mine = mine.set_index("point").reindex(points)
+    bounds, covered = [], []
+    if rule.gate:
+        for point in gated["point"].unique():
+            r = mine.loc[point]
+            n, se = r.get(f"{rule.gate}_n", 0), r.get(f"{rule.gate}_se", np.nan)
+            n = 0 if pd.isna(n) else int(n)
+            value = r.get(rule.gate, np.nan)
+            bounds.append(upper_bound(value, n, se, rule.gate_kind, 1 - 0.05 / k_gate))
+    # A contrast a method says it cannot answer (``answered`` 0) has no interval to cover.
+    silent = mine["answered"].eq(0) if "answered" in mine else pd.Series(False, index=points)
+    needed = rule.coverage and method.intervals
+    for point in points if needed else []:
+        r = mine.loc[point]
+        value, n = r.get("covered", np.nan), r.get("covered_n", 0)
+        if not (silent[point] and pd.isna(value)):
+            bound = lower_bound(value, 0 if pd.isna(n) else int(n), 1 - 0.05 / k_cover)
+            covered.append(bound)
+    upper = max(bounds) if bounds and np.isfinite(bounds).all() else np.nan
+    lower = min(covered) if covered and np.isfinite(covered).all() else np.nan
+    return {
+        "hard_gates": _hard(mine, points, rule),
+        "gate_upper": upper,
+        "calibrated": not rule.gate or bool(upper <= rule.bound),
+        "coverage_lower": lower,
+        "covers": not needed or bool(lower >= rule.coverage_bound),
+    }
+
+
 def select(rows: pd.DataFrame, table: pd.DataFrame, module: Module, rule: Rule) -> pd.DataFrame:
     """One row per method of ``rule.question``: each gate, eligibility, the objective per
     class and over classes, Pareto, ties and the winner (see the module)."""
@@ -167,37 +233,8 @@ def select(rows: pd.DataFrame, table: pd.DataFrame, module: Module, rule: Rule) 
         result["runtime"] = float(mine["runtime"].median()) if len(mine) else np.nan
         failures = float((mine["failure_rate"] * mine["replicates"]).sum())
         result["failure_rate"] = failures / max(1, mine["replicates"].sum())
-        hard = result["failure_rate"] <= rule.failure_bound
-        for name in rule.hard:
-            if name in mine and mine[name].notna().any():
-                hard &= bool((mine[name].dropna() >= 1 - 1e-12).all())
-        result["hard_gates"] = bool(hard)
-        bounds = (
-            []
-            if not rule.gate
-            else [
-                upper_bound(
-                    r[rule.gate],
-                    int(r[f"{rule.gate}_n"]),
-                    r.get(f"{rule.gate}_se", np.nan),
-                    rule.gate_kind,
-                    1 - 0.05 / k_gate,
-                )
-                for _, r in gated[gated["method"] == method.name].iterrows()
-                if rule.gate in r and np.isfinite(r[rule.gate])
-            ]
-        )
-        result["gate_upper"] = max(bounds) if bounds else np.nan
-        result["calibrated"] = not rule.gate or (
-            bool(bounds) and result["gate_upper"] <= rule.bound
-        )
-        covered = [
-            lower_bound(r["covered"], int(r["covered_n"]), 1 - 0.05 / k_cover)
-            for _, r in mine.iterrows()
-            if "covered" in r and np.isfinite(r["covered"])
-        ]
-        result["coverage_lower"] = min(covered) if covered else np.nan
-        result["covers"] = not (rule.coverage and covered) or min(covered) >= rule.coverage_bound
+        result.update(_gates(mine, gated, core, method, rule, k_gate, k_cover))
+        result["hard_gates"] &= result["failure_rate"] <= rule.failure_bound
         result["eligible"] = result["hard_gates"] and result["calibrated"] and result["covers"]
         out.append(result)
     frame = pd.DataFrame(out)
@@ -264,26 +301,39 @@ def _markdown(frame: pd.DataFrame, columns: list[str]) -> str:
     return "\n".join(lines)
 
 
+def _smaller(rows: pd.DataFrame, module: Module, gated: pd.DataFrame) -> bool:
+    """Whether the run is not the protocol's: a core point missing or short of its
+    replicates (``runner.FULL``)."""
+    seen = rows.groupby("point")["replicate"].nunique()
+    short = [
+        p.name
+        for p in module.points
+        if p.kind == "core" and seen.get(p.name, 0) < FULL["core_null" if p.null else "core"]
+    ]
+    return bool(short) or gated.empty
+
+
 def summarise(script: str, out: Path) -> list[Path]:
     """Merge the chunks of ``script``'s module in ``out``, apply its rules and write
     ``summary.csv`` and ``summary.md`` (see the module); returns the files written."""
     module: Module = importlib.import_module(script).MODULE
-    rows = load(out, module.name)
+    chunks = _chunks(out, module.name)
     folder = Path(out) / module.name
     folder.mkdir(parents=True, exist_ok=True)
-    if rows.empty:
+    if not chunks:
         raise FileNotFoundError(f"no chunks in {folder / 'chunks'}: run the module first")
-    rows = derived(rows, module.alpha)
+    run = manifest.checked(folder, chunks, module)
+    rows = derived(load(out, module.name), module.alpha)
     table = point_table(rows)
     table.to_csv(folder / "summary.csv", index=False)
-    seeds = ", ".join(str(s) for s in sorted(rows["seed"].unique()))
     counts = f"{int(table['replicates'].min())}-{int(table['replicates'].max())}"
     header = (
         f"{len(rows)} method runs, {rows['point'].nunique()} design points, "
-        f"replicates per point {counts}, seed {seeds}. Selection rule: docs/common/validation.md."
+        f"replicates per point {counts}, seed {run['seed']}, code {run['code'][:12]}. "
+        "Selection rule: docs/common/validation.md."
     )
     gated = table[(table["kind"] == "core") & table["null"].astype(bool)]
-    if gated.empty or gated["replicates"].min() < FULL["core_null"]:
+    if _smaller(rows, module, gated):
         header += (
             " This run is smaller than the protocol's size (runner.FULL): a development "
             "run, never a result."

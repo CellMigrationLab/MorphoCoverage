@@ -44,6 +44,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import manifest
+
 # The replicate counts fixed by the protocol (docs/common/validation.md, "Selection rule").
 FULL = {"core_null": 10_000, "core": 1_000, "stress": 1_000, "screening": 250}
 PILOT_SHARE = 0.01
@@ -94,8 +96,10 @@ class Method:
     """A method under comparison: ``run(data, context) -> outputs`` (a dict of numbers), its
     ``role`` (``ours``: the package today; ``candidate``; ``comparator``; ``reference``), the
     ``question`` it answers (one selection per question), its ``simplicity`` rank for ties
-    (lower is simpler), the ``primary`` output that must be finite and, for a slow
-    comparator, the replicates of a point it runs on (``max_replicates``)."""
+    (lower is simpler), the ``primary`` output that must be finite, for a slow
+    comparator the replicates of a point it runs on (``max_replicates``), and whether it
+    gives a 95% interval (``intervals``: one that does and returns none fails the coverage
+    gate; one that gives none by design says ``False``)."""
 
     name: str
     run: Callable[[Any, dict[str, Any]], dict[str, float]]
@@ -104,6 +108,7 @@ class Method:
     simplicity: int = 1
     primary: str = "p"
     max_replicates: int | None = None
+    intervals: bool = True
 
 
 @dataclass(frozen=True)
@@ -111,10 +116,12 @@ class Rule:
     """The selection rule of one question (docs/common/validation.md): the
     gate metric on the gated points and its bound (``binomial``: simultaneous one-sided
     Clopper-Pearson; ``mean``: normal; an empty ``gate``: none), the interval coverage
-    gate, outputs that must always be 1 (``hard``), the objective over the alternative
-    ``classes`` of this question (empty: every class) and the tie margin. The gated points
-    are the core points marked ``null`` that are not an alternative of this question, or
-    every ``null`` core point with ``gate_alternatives`` (P4, P5)."""
+    gate, outputs that must always be 1 (``hard``) and, for one that applies to some core
+    points only, their names (``hard_at``; elsewhere every core point needs it), the
+    objective over the alternative ``classes`` of this question (empty: every class) and the
+    tie margin. The gated points are the core points marked ``null`` that are not an
+    alternative of this question, or every ``null`` core point with
+    ``gate_alternatives`` (P4, P5)."""
 
     question: str = "main"
     classes: tuple[str, ...] = ()
@@ -125,6 +132,7 @@ class Rule:
     coverage: bool = True
     coverage_bound: float = 0.93
     hard: tuple[str, ...] = ()
+    hard_at: dict[str, tuple[str, ...]] = field(default_factory=dict)
     objective: str = "reject"
     maximise: bool = True
     tie: float = 0.02
@@ -310,6 +318,7 @@ def run(
     seed = (CONFIRMATORY_SEED if size == "full" else DEVELOPMENT_SEED) if seed is None else seed
     chunk = 1 if size == "smoke" else max(1, int(chunk))
     units = plan(module, size, chunk, set(kinds))
+    manifest.claim(Path(out) / module.name, manifest.identity(module, size, chunk, seed))
     _write_points(module, out)
     todo = [u for u in units if not _chunk_path(out, module.name, u[0].name, u[1], u[2]).exists()]
     if progress:

@@ -151,7 +151,7 @@ METHODS = (
     Method("paired_t_declared", paired_t_declared, simplicity=2),
     Method("paired_t_difference", paired_t_difference, simplicity=1),
     Method("fixed_block", fixed_block_model, simplicity=3),
-    Method("sign_flip", sign_flip, role="reference", simplicity=4),
+    Method("sign_flip", sign_flip, role="reference", simplicity=4, intervals=False),
     Method("moderated_t", moderated_t, simplicity=3),
     Method("paired_t_field", paired_t_field, question="field", simplicity=1),
     Method("paired_t_well", paired_t_well, question="well", simplicity=1),

@@ -16,6 +16,7 @@ run. No result is stored here until the owner's confirmatory runs.
 | `populations.py` | groups of cells: none, clear, weak, rare, split, batch-only (P6, P7, later) |
 | `sequential.py` | one sample acquired field by field, the looks (P4) |
 | `runner.py` | seeds, the same dataset for every method, chunks, resume, workers, the command line |
+| `manifest.py` | `run.json`: what a folder was run with, so two different runs are never mixed |
 | `summary.py` | rates and Monte Carlo SEs, the selection rule, `summary.csv` and `summary.md` |
 | `p1_repeat_inference.py` ... `p5_multiple_testing.py` | one module each: its points (core, stress, screening), methods and rules, as data |
 | `candidates/` | methods the package does not hold yet: the fixed-block engine and estimability, repeat means, high-dimensional tests, centrings, sequential rules, multiplicity |
@@ -43,7 +44,8 @@ statsmodels and harmonypy, used only here; harmonypy is GPL-3.0):
 - Output: `<out>/<module>/chunks/*.csv` (one row per replicate and method),
   `points.csv`, then `summary.csv`, `summary.md` and `selection_<question>.csv`. A run
   resumes from the chunks on disk: stopped at any time, it loses at most the chunks in
-  progress.
+  progress. It resumes only with the same settings and code (`run.json`): with another seed,
+  size, chunk width, design or version it stops and says so; use a new `--out` folder.
 
 On Google Colab, open `benchmark_colab.ipynb`: it gets the code (a GitHub token in Colab's
 secrets, or an uploaded zip), mounts Google Drive for the output, runs the chosen modules

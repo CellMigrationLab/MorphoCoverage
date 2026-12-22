@@ -292,6 +292,7 @@
     "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='multiple testing', simulate=simulate, points=points(), "
    ],
    "NAME": [
+    "data.simulations.decisions.manifest = 'run.json'",
     "retrospective._feature_relations = 'Duplicated or derived features'",
     "workflows._acquisition_gap = 'Controls apart in intensity'"
    ],
