@@ -112,7 +112,7 @@ from ._shared import (
     sufficiency_rules,
 )
 from ._shared import orders as _orders
-from ._source import labelled_by_position, same_source, source_identity
+from ._source import labelled_by_position, same_source, source_identity, tables_source
 from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
@@ -172,7 +172,7 @@ def report(
     populations, the unusual observations) are labelled by position, as
     ``objects.reset_index(drop=True)`` is, and ``settings["rows_by_position"]`` says so.
     """
-    given_tables, given = (objects, fovs), feature_tables is not None
+    given_tables, given = (objects, fovs), feature_tables
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
     objects, fovs, feature_tables, setup = paired[:4]
@@ -186,7 +186,7 @@ def report(
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
-    single = single | labelled_by_position(given_tables[0])  # as attached did (#480)
+    single = single | labelled_by_position(given_tables[0]) | tables_source(given)  # (#480, #359)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)

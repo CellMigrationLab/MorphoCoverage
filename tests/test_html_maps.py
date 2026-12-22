@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 import warnings
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -15,6 +17,7 @@ from _helpers_feature_tables import KEY
 from morphocoverage.embedding import Embedding
 from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
 from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._html_data import embedding_data
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
@@ -264,3 +267,32 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
         "PC1, strongest loadings: b -0.80, a +0.60; a feature with + is higher to the right.\n"
         "PC2, strongest loadings: a +0.80, b +0.60; a feature with + is higher towards the top."
     )
+
+
+def test_tables_whose_names_make_one_file_name_write_two(tmp_path):
+    """Tables "A B" and "A_B" wrote one CSV, both links opening the second's data (#478), and
+    "Area" and "area" are one file on Windows and macOS (#356)."""
+    table = _grouped_cells()[2]
+    maps = {}
+    for name in ("A B", "A_B", "a_b"):
+        points = table.assign(pc1=0.0, pc2=0.0)
+        loadings = pd.DataFrame({"feature": [name], "pc1": [1.0], "pc2": [0.0], "top": [True]})
+        maps[name] = SimpleNamespace(points=points, loadings=loadings)
+    files = [tmp_path / Path(path).name for path, _ in embedding_data(maps, tmp_path)]
+    assert len({str(path).casefold() for path in files}) == 6
+    held = [pd.read_csv(p)["feature"].item() for p in files if "pca_loadings" in p.name]
+    assert held == ["A B", "A_B", "a_b"]
+    taken: set[str] = set()
+    assert [_html_figures.file_stem(name, taken) for name in ("Area", "area")] == ["Area", "area_2"]
+
+
+def test_the_page_refuses_feature_tables_the_report_was_not_run_on(labelled_twice, tmp_path):
+    """The page drew its maps and data from whatever feature table it was given, beside answers
+    computed from another (#359)."""
+    objects, result, _ = labelled_twice["one label a row"]
+    _, fovs, table = _grouped_cells()
+    with pytest.raises(ValueError, match="feature_tables are not the tables"):
+        html_report(
+            result, objects, fovs, tmp_path, feature_tables={"DINO": table.assign(e0=table.e0 + 9)}
+        )
+    assert not (tmp_path / "report.html").exists()

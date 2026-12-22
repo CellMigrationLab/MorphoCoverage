@@ -47,7 +47,7 @@ import pandas as pd
 from ._checks import as_count, check_seed
 from ._frozen import owned
 from .feature_tables import mfa_weights, table_shares
-from .metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, column_names
 from .schema import ValidatedInput, fov_positions, validate_input_tables
 from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 
@@ -201,7 +201,7 @@ def embed(
     (``z:<feature>``), for colouring the maps and describing a selection (of the features in
     ``standardised`` only, when given); ``weights`` and ``blocks`` weigh the standardised
     features (see the module)."""
-    features = list(dict.fromkeys(features))
+    features = list(dict.fromkeys(column_names(features, "features")))
     max_points = as_count(max_points, "max_points", 10)
     n_neighbors = as_count(n_neighbors, "n_neighbors", 2)
     random_state = check_seed(random_state)

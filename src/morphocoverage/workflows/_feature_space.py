@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
+from .._identity import one_label_each
 from .._wording import count, listing
 from ..embedding import MIN_FEATURES, robust_scale
 from ..feature_tables import (
@@ -52,7 +53,6 @@ from ..schema import validate_input_tables
 from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
 from ..transforms import BlockWeights, Chain
-from ._source import one_label_each
 
 if TYPE_CHECKING:
     from .setup import Setup
