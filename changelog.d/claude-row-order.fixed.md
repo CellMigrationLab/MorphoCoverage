@@ -1,0 +1,3 @@
+- **A condition whose values are all equal no longer "differs in spread".** Rounding noise was read as a very narrow distribution, with a tiny p-value; the report now says "no spread in 3 of 3 repeats, not tested". A control whose values are all equal is not compared.
+- The share of the stage covered up to a recorded stop no longer counts a later field when an earlier one has no stage coordinates.
+- A condition named by a number (`5`) beside conditions named by text (`ctrl`), as in a table read from a spreadsheet, is no longer left out of the whole-table test, the division by each own control, the unusual observations with several controls and the check for features that repeat one measurement.
