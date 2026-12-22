@@ -4,6 +4,7 @@ and no version of the cell-level screen whose control comes from other repeats."
 
 import html
 import re
+import warnings
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import ClassVar
@@ -11,7 +12,7 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import PLAIN, _screen_report
+from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
 from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
