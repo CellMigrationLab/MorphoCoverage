@@ -212,40 +212,41 @@ def machine(monkeypatch):
     return given
 
 
-def _table(rows, columns=1):
-    return pd.DataFrame(np.zeros((rows, columns)))
+def _table(rows, columns=1, fields=0):
+    return pd.DataFrame(np.zeros((rows, columns))), pd.DataFrame(np.zeros((fields, 1)))
 
 
 def test_a_report_uses_every_cpu_but_one_and_planning_one(machine):
     assert SETUP.n_jobs == 0 and planning_jobs(SETUP) == 1
     for cpus, expected in ((8, 7), (2, 1), (1, 1)):
         machine(cpus)
-        assert workers_for(SETUP, _table(50_000)) == expected
+        assert workers_for(SETUP, *_table(50_000)) == expected
     given = replace(SETUP, n_jobs=3)  # as given, whatever the table and the computer
     machine(1, memory=0, safe=False)
-    assert workers_for(given, _table(1)) == report_jobs(given) == planning_jobs(given) == 3
-    assert workers_for(SETUP, _table(50_000)) == 1
+    assert workers_for(given, *_table(1)) == report_jobs(given) == planning_jobs(given) == 3
+    assert workers_for(SETUP, *_table(50_000)) == 1
 
 
 def test_the_processes_fit_in_the_memory_and_a_small_table_gets_one(machine):
     table = _table(90_000, 300)  # 206 MiB: a worker is given four times that, and its own 200
     for memory, expected in ((64 * GIB, 31), (8 * GIB, 8), (GIB, 1), (0, 1)):
         machine(32, memory)
-        assert workers_for(SETUP, table) == expected
+        assert workers_for(SETUP, *table) == expected
     machine(32, 8 * GIB)
-    assert workers_for(SETUP, table, table) == 4  # another feature table is copied too
-    for method, rows in (("forkserver", _setup_parts.SMALL_TABLE), ("spawn", 30_000)):
-        machine(8, method=method)
-        found = [workers_for(SETUP, _table(n)) for n in (rows - 1, rows)]
-        assert found == [1, 7]
+    assert workers_for(SETUP, *table, table[0]) == 4  # another feature table is copied too
+    machine(8)
+    assert workers_for(SETUP, *_table(10)) == 7  # they start fast enough for any table
+    machine(8, method="spawn")
+    tables = (_table(29_999), _table(30_000), _table(1_000, fields=280), _table(1_000, fields=300))
+    assert [workers_for(SETUP, *table) for table in tables] == [1, 7, 1, 7]
 
 
 def test_the_processes_are_chosen_once_for_a_run_and_never_outside_one(machine):
     machine(8)
     assert report_jobs(SETUP) == 1
-    with own_workers(SETUP, _table(50_000)) as outer:
+    with own_workers(SETUP, *_table(50_000)) as outer:
         machine(2)
-        with own_workers(SETUP, _table(50_000)) as inner:
+        with own_workers(SETUP, *_table(50_000)) as inner:
             assert inner is outer and report_jobs(SETUP) == outer.n_jobs == 7
     assert report_jobs(SETUP) == 1
 

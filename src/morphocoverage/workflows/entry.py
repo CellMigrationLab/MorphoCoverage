@@ -380,7 +380,7 @@ def _record(
     """The run record of this call (``outputs`` empty before anything is computed); ``used``:
     the processes it ran with, those it would choose when it has not run."""
     if used is None:
-        used = workers_for(prepared.setup, prepared.scan.objects)
+        used = workers_for(prepared.setup, prepared.scan.objects, prepared.scan.fovs)
     return build_record(
         brick=brick_identity(DISTRIBUTION, BRICK_ID),
         run_folder=prepared.run_folder,
@@ -478,7 +478,7 @@ def _compute(prepared: Prepared, target: Path) -> EntryResult:
     """Step 5: compute into a staging folder, write the record last, publish it exclusively."""
     staging = staging_folder(target)
     try:
-        with own_workers(prepared.setup, prepared.scan.objects) as workers:
+        with own_workers(prepared.setup, prepared.scan.objects, prepared.scan.fovs) as workers:
             _write_report(prepared, staging)
         brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
         record = _record(prepared, output_files(staging), workers.n_jobs)

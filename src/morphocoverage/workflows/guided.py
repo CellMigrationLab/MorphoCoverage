@@ -568,7 +568,7 @@ def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: q.Say) -> Rep
     entry's writer (``write_report``, owner decision 101); say where."""
     fields = scan.fovs
     conditions = int(fields[CONDITION_COLUMN].nunique()) if CONDITION_COLUMN in fields else 1
-    cores = workers_for(setup, scan.objects)
+    cores = workers_for(setup, scan.objects, fields)
     tables = [len(c) for c in (setup.feature_tables or {}).values()]
     estimate = rough_runtime(len(setup.columns), conditions, cores, tables)
     say(

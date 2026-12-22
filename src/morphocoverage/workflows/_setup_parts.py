@@ -41,10 +41,11 @@ if TYPE_CHECKING:
 
 # From this many features on, a radius of sqrt(d) links too few objects of a state.
 MANY_NOVELTY_FEATURES = 8
-# A report on fewer values than this (observations times declared features) is done before its
-# workers would have helped (measured, 3 workers); each starts anew on Windows, which is slower.
-SMALL_TABLE = 5_000
-SMALL_TABLE_SPAWN = 30_000
+# Where each worker starts anew (Windows), a report on fewer values than this (observations times
+# declared features, a field counting as ``FIELD_VALUES`` of them) is done before its workers
+# would have helped; elsewhere workers start fast enough for any table (measured, 3 workers).
+SMALL_TABLE = 30_000
+FIELD_VALUES = 100
 # What a worker needs of its own, and the copies of the tables it was measured to hold, at most
 # (3 on 90,000 observations of 300 features).
 WORKER_MEMORY = 200 * 1024**2
@@ -185,23 +186,27 @@ def report_jobs(setup: Setup) -> int:
     return 1 if chosen is None else chosen.n_jobs
 
 
-def workers_for(setup: Setup, *tables: pd.DataFrame) -> int:
-    """The worker processes of a report on ``tables``: ``Setup.n_jobs`` when given, else every
-    CPU but one, left for the user's other work, and no more than the memory available holds
-    copies of the tables; one process for a small table, which is done before workers have
-    started, and where they cannot start safely."""
+def workers_for(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, *tables: pd.DataFrame
+) -> int:
+    """The worker processes of a report on ``objects`` and ``fovs`` with other feature
+    ``tables``: ``Setup.n_jobs`` when given, else every CPU but one, left for the user's other
+    work, and no more than the memory available holds copies of the tables; one process where
+    workers cannot start safely, and for a small table where they start slowly."""
     if setup.n_jobs != 0:
         return check_n_jobs(setup.n_jobs)
-    small = SMALL_TABLE_SPAWN if start_method() == "spawn" else SMALL_TABLE
-    if len(tables[0]) * len(setup.columns) < small or not workers_start_safely(setup):
+    values = len(objects) * len(setup.columns) + FIELD_VALUES * len(fovs)
+    if start_method() == "spawn" and values < SMALL_TABLE or not workers_start_safely(setup):
         return 1
-    size = sum(int(table.memory_usage().sum()) for table in tables)
+    size = sum(int(table.memory_usage().sum()) for table in (objects, fovs, *tables))
     fit = available_memory() // (WORKER_MEMORY + COPIES_PER_WORKER * size)
     return check_n_jobs(max(1, min(available_cpus() - 1, fit)))
 
 
 @contextmanager
-def own_workers(setup: Setup, *tables: pd.DataFrame) -> Iterator[ChosenWorkers]:
+def own_workers(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, *tables: pd.DataFrame
+) -> Iterator[ChosenWorkers]:
     """A report's worker processes (``workers_for``), chosen once for the whole of it; those of
     the run around it when it chose them already."""
     chosen = chosen_workers()
@@ -210,7 +215,7 @@ def own_workers(setup: Setup, *tables: pd.DataFrame) -> Iterator[ChosenWorkers]:
     elif setup.n_jobs != 0:
         yield ChosenWorkers(check_n_jobs(setup.n_jobs))
     else:
-        with choose_workers(workers_for(setup, *tables)) as chosen:
+        with choose_workers(workers_for(setup, objects, fovs, *tables)) as chosen:
             yield chosen
 
 
@@ -223,7 +228,7 @@ def with_own_workers(run: Callable[..., Any]) -> Callable[..., Any]:
     ) -> Any:
         others = (kwargs.get("feature_tables") or {}).values()
         tables = [table[0] if isinstance(table, tuple) else table for table in others]
-        with own_workers(setup, objects, *tables):
+        with own_workers(setup, objects, fovs, *tables):
             return run(objects, fovs, setup, *args, **kwargs)
 
     return chosen
