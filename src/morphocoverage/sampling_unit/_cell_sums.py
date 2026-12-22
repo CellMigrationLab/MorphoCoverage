@@ -141,9 +141,9 @@ def cell_test(
     unresolved = bool(undecided(first, sums.scale)[0]) or not resolves(observed, d)
     # A labelling only places the n smallest of its keys on the treated side, so a partition
     # finds them (the same keys and labellings as a sort; a block of any size draws the same
-    # keys), and the control's sums are the totals less the treated's. The smaller side is
-    # summed.
-    block = max(1, 2_000_000 // size)
+    # keys; a small one stays in the processor's cache), and the control's sums are the totals
+    # less the treated's. The smaller side is summed.
+    block = max(1, 250_000 // size)
     extreme = 0
     for start in range(0, n_permutations, block):
         keys = rng.random((min(block, n_permutations - start), size))
