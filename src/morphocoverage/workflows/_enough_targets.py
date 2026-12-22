@@ -411,7 +411,7 @@ def fingerprint_lines(
             f"{tolerance}): within it in {met} of {count(len(judged), word)}"
         )
         if met == len(judged):
-            text += ": enough."
+            text += ": enough." if len(judged) == len(rows) else f": enough in the {word}s judged."
         else:
             needed = judged.loc[~judged["met"].astype(bool), "fields_needed"].astype(float)
             text += (
@@ -487,7 +487,8 @@ def _precision_status(name: str, rows: pd.DataFrame) -> tuple[Status, str]:
     met = int(judged["met"].sum())
     # Groups it could not be judged in are not counted: say the tally is of the judged.
     of = f"{len(judged)} judged" if len(judged) < len(rows) else f"{len(judged)}"
-    status = Status.OK if met == len(judged) else Status.CAUTION
+    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333).
+    status = Status.OK if met == len(rows) else Status.CAUTION
     return status, f"{name} within its tolerance in {met} of {of}"
 
 

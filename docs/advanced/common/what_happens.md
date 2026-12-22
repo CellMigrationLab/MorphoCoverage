@@ -293,8 +293,8 @@ is one of them, and "At a glance" marks its answer and the "beyond the mean" par
 9 "(exploratory)" (owner, 2026-10-06).
 
 A declared `experiment` replaces the sub-experiment wherever a family above reads "per
-sub-experiment": the paired t, the cell-level screen, the whole-table test and beyond the
-mean (populations and the plan's 0.05/m keep the sub-experiments); the screen-wide q is given
+sub-experiment": the paired t, the cell-level screen, the whole-table test, beyond the
+mean and the plan's 0.05/m (owner, 2026-12-22; populations keep the sub-experiments); the screen-wide q is given
 beside each verdict whose control label several families share (audit 10, owner,
 2026-10-06). Benjamini-Hochberg controls the false discovery rate within each family above, never across
 the report: a report of several families can hold more false discoveries overall than any

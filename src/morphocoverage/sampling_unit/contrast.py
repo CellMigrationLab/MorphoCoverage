@@ -387,7 +387,9 @@ def _compared(
     held = (run.all_groups, run.described, run.feature, run.technical_col)
     between = across_table(held, declared, random_state, log)
     settings.update(between.attrs)  # the contrast table and the master's repeats
-    plan = repeat_plan(table, log=log) if run.repeat_col else pd.DataFrame(columns=PLAN_COLUMNS)
+    plan = pd.DataFrame(columns=PLAN_COLUMNS)
+    if run.repeat_col:
+        plan = repeat_plan(table, log=log, families=families)
     agreement = reagent_agreement(
         table, _comparison_targets(fovs, run.condition_col, target_col, run.comparisons)
     )
