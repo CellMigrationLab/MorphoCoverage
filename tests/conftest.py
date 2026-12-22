@@ -12,11 +12,14 @@ bit for bit comparable with the single-threaded workers; with a multithreaded
 BLAS the two can differ in the last digit (see ``morphocoverage._parallel``).
 
 It also registers the helper modules whose module fixtures the test modules of
-several package modules share (``pytest_plugins``), and gives a report no worker processes of
+several package modules share (``pytest_plugins``), gives each run the empty folder of the
+reports its test files share (``_helpers_reports``), and gives a report no worker processes of
 its own by default (``Setup.n_jobs`` 0): the suite already runs one process per CPU.
 """
 
 import os
+import shutil
+import tempfile
 
 import pytest
 
@@ -38,3 +41,16 @@ def _one_process_per_report():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("morphocoverage.workflows._setup_parts.available_cpus", lambda: 1)
         yield
+
+
+_REPORTS = "MORPHOCOVERAGE_TEST_REPORTS"  # _helpers_reports.FOLDER
+
+
+def pytest_configure(config):
+    if not hasattr(config, "workerinput"):  # the main process: its workers inherit the folder
+        os.environ[_REPORTS] = tempfile.mkdtemp(prefix="morphocoverage-reports-")
+
+
+def pytest_unconfigure(config):
+    if not hasattr(config, "workerinput"):
+        shutil.rmtree(os.environ[_REPORTS], ignore_errors=True)

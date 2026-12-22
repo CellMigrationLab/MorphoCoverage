@@ -682,6 +682,27 @@ def test_a_field_is_never_written_after_a_record_cut_short(tmp_path, cut):
     assert [row["image_file"] for row, _ in ManifestReader(tmp_path).new_rows()] == ["A01", "A03"]
 
 
+@pytest.mark.parametrize("cut", ["A02,half a no\n", 'A02,"half a no"\n', "A02,a,b,c\n"])
+def test_a_record_of_another_length_is_refused_by_name(tmp_path, cut):
+    """A cut record whose line was then ended was accepted, and every later read stopped with
+    an unclear zip() error; a blank line stays allowed."""
+    objects = pd.DataFrame({"x": [1.0, 2.0]})
+    write_fov(tmp_path, objects, {"image_file": "A01", "note": "ok"})
+    manifest = tmp_path / "fovs.csv"
+    whole = manifest.read_bytes()
+    manifest.write_bytes(whole + cut.encode())
+    with pytest.raises(ValueError, match="under a header of 3 columns"):
+        write_fov(tmp_path, objects, {"image_file": "A03", "note": "ok"})
+    assert manifest.read_bytes() == whole + cut.encode()
+    assert len(list((tmp_path / "objects").iterdir())) == 1
+    with pytest.raises(ValueError, match="under a header of 3 columns"):
+        ManifestReader(tmp_path).new_rows()
+    manifest.write_bytes(whole + b"\n")  # a blank line is no record
+    write_fov(tmp_path, objects, {"image_file": "A03", "note": "ok"})
+    rows = [row.get("image_file") for row, _ in ManifestReader(tmp_path).new_rows()]
+    assert rows == ["A01", None, "A03"]
+
+
 def test_a_judged_column_that_disappears_is_refused_465():
     """A table without a column its judged fields were read with passed as unchanged, until the
     next field (ChatGPT review ke)."""

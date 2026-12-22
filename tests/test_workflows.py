@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 from _helpers_embedding import SEVERAL, _cells, _embedding_only, _one_per_field, _several
 from _helpers_feature_tables import _fingerprint_data, _fingerprint_setup
+from _helpers_reports import shared_report
 from _helpers_workflows import (
     KEY,
     QUICK,
@@ -250,7 +251,7 @@ def test_optimise_and_document_merge_report_and_plan():
     )
     text = plan.summary()
     assert "4. How many fields" in text and "Foundation: why count fields" not in text
-    merged = document(report(objects, fovs, setup), plan).summary()
+    merged = document(shared_report(objects, fovs, setup), plan).summary()
     assert "Foundation: why count fields" in merged and "4. How many fields" in merged
 
 
@@ -418,7 +419,7 @@ def test_summary_questions_select_and_reject():
     objects, fovs = _acquisition()
     setup = _setup()
     validate_input_tables(objects, fovs=fovs, feature_cols=setup.columns)
-    result = report(objects, fovs, setup)
+    result = shared_report(objects, fovs, setup)
     only = result.document.summary(["unit"])
     assert "Foundation: why count fields" in only and "3. What is limiting" not in only
     with pytest.raises((KeyError, ValueError)):

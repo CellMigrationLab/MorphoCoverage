@@ -8,9 +8,8 @@ questions and says, for each, when it is enough as well as when it is not:
   of d excludes 0 with the fields acquired (``contrast_sampling``), from a contrast per
   feature without its cell-level test (``condition_contrast(cell_test=False)``, the slow
   part, read in question 9);
-- **enough to pin down each well's own mean?** the mean-precision rules of each feature, run
-  in one replay with the rules of every feature (``sufficiency_report``), as the report runs
-  the readout's.
+- **enough to pin down each well's own mean?** the readout's mean-precision rules, read on
+  each feature with the fields acquired (``rules_on_acquired``).
 
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
 of the feature discovery: reproducible across repeats first), the contrast of each feature
@@ -50,14 +49,14 @@ from ..retrospective.report_resolved import (
 from ..sampling_unit.contrast import condition_contrast
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency import sufficiency_report
+from ..sufficiency import rules_on_acquired
 from ..sufficiency_short import rule_tallies
+from ._setup_parts import report_jobs
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from ..retrospective._report_assembly import AdequacyGate
-from ._setup_parts import report_jobs
-from .setup import Setup
+    from .setup import Setup
 
 ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
 # Every comparison of a feature with fewer than MIN_FIELDS fields a side (audit 10, owner,
@@ -65,8 +64,6 @@ ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
 NOT_ASSESSABLE = "not assessable"
 # Where the readout's own resolution ends in the short form and its rules begin.
 _RULES_HEAD = "The precision of each group's own mean:"
-# Fewest features a worker replays on its own: below it, one replay over them all.
-_PER_SHARE = 8
 
 
 @dataclass(frozen=True)
@@ -92,13 +89,12 @@ def _order(features: list[str], discovery: Any) -> list[str]:
     return first + [f for f in features if f not in first]
 
 
-def _replay(
-    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str], n_jobs: int
+def _precision(
+    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str]
 ) -> dict[str, dict[str, Any]]:
-    """The mean-precision tally of ``features``: one replay with each feature's rules."""
-    from ._shared import orders
-
-    # The readout's own mean-precision rules, the same rule on each feature in turn.
+    """The mean-precision tally of ``features``: the readout's own mean-precision rules, read
+    on each feature in turn. "Met with the fields acquired" does not depend on the order, so
+    no order is replayed: where a rule was first met is said for the readout only."""
     template = [r for r in setup.stopping_rules() if getattr(r, "feature", None) == setup.readout]
     rules, owner = [], {}
     for feature in features:
@@ -108,44 +104,21 @@ def _replay(
             owner[own.config_id] = feature
     if not rules:
         return {}
-    report = sufficiency_report(
+    acquired = rules_on_acquired(
         objects,
         fovs,
         feature_cols=features,
         strategies=rules,
         objective=setup.objective(),
-        # "Met with the fields acquired" does not depend on the order: one random order (or
-        # the recorded one) is enough, and five times faster than the report's five.
-        orders=orders(
-            setup, permuted=0 if setup.acquisition_order_col else 1, dispersed=0, seed_permuted=True
-        ),
-        acquisition_order_col=setup.acquisition_order_col,
-        n_jobs=n_jobs,
         **setup.common,
     )
     tallies: dict[str, dict[str, Any]] = {}
-    for tally in rule_tallies(report):
-        feature = owner.get(tally["config_id"])
+    for tally in rule_tallies(acquired):
+        feature = owner[tally["config_id"]]
         defined = tally["data_rule"] and tally["undefined"] < tally["groups"]
-        if feature is not None and defined and feature not in tallies:
+        if defined and feature not in tallies:
+            del tally["lost"]  # met and then lost: known from a replay only
             tallies[feature] = tally
-    return tallies
-
-
-def _precision(
-    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str]
-) -> dict[str, dict[str, Any]]:
-    """The mean-precision tally of every feature. With many features and several workers,
-    one replay per worker over its share of the features (the orders are drawn per group, the
-    same in every share): about three times faster than one replay over them all."""
-    workers = min(report_jobs(setup), len(features) // _PER_SHARE)
-    if workers <= 1:
-        return _replay(objects, fovs, setup, features, report_jobs(setup))
-    shares = [list(share) for share in np.array_split(np.array(features, dtype=object), workers)]
-    jobs = [(objects, fovs, setup, share, 1) for share in shares]
-    tallies: dict[str, dict[str, Any]] = {}
-    for share in map_units(_replay, jobs, workers):
-        tallies.update(share)
     return {f: tallies[f] for f in features if f in tallies}
 
 

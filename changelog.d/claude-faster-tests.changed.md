@@ -1,0 +1,1 @@
+- The tests build each report once per run: `tests/_helpers_reports.shared_report` keeps it for the other test files and processes, each reading its own copy. No test was removed or loosened.

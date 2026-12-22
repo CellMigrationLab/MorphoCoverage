@@ -18,10 +18,13 @@ from _helpers_feature_tables import COLUMNS, _cells, _fingerprint_data, _fingerp
 from _helpers_html import _tables
 
 from morphocoverage._style import Status
+from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.sampling_unit.contrast import condition_contrast
+from morphocoverage.sufficiency import sufficiency_report
+from morphocoverage.sufficiency_short import rule_tallies
 from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
 from morphocoverage.workflows._enough_features import (
     ENOUGH,
@@ -182,22 +185,38 @@ def test_the_tests_behind_the_reading_are_cut_by_kind():
     assert tail == ["  ⚠️ one caution.", "  Assumptions: fields independent."]
 
 
-def test_the_precision_split_over_workers_is_the_one_replay():
+def test_the_precision_of_every_feature_is_the_reports_own_without_a_replay(monkeypatch):
+    # The tallies the page reads (met, waiting, undefined, groups) need no replayed order.
     objects, fovs = _tables()
     rng = np.random.default_rng(1)
-    for i in range(16):
-        objects[f"f{i:02d}"] = objects["area"] + rng.normal(0, 1 + i, len(objects))
-    features = [f"f{i:02d}" for i in range(16)]
+    features = [f"f{i:02d}" for i in range(4)]
+    for i, name in enumerate(features):
+        objects[name] = objects["area"] * np.exp(rng.normal(0, 0.4 * i, len(objects)))
     setup = Setup(
         readout="f00",
         features=tuple(features),
         control={"condition": "ctrl"},
         observation_unit="cell",
-        n_jobs=2,
     )
-    split = _enough_features._precision(objects, fovs, setup, features)
-    assert split == _enough_features._replay(objects, fovs, setup, features, 1)
-    assert split and list(split) == [f for f in features if f in split]
+    whole = {}
+    for feature in features:
+        rules = [replace(r, feature=feature) for r in setup.stopping_rules()]
+        replayed = sufficiency_report(
+            objects,
+            fovs,
+            feature_cols=features,
+            strategies=rules,
+            objective=setup.objective(),
+            orders=[AcquisitionOrder.permuted(0)],
+            **setup.common,
+        )
+        tallies = [t for t in rule_tallies(replayed) if t["undefined"] < t["groups"]]
+        whole[feature] = {k: v for k, v in tallies[0].items() if k != "lost"}
+    monkeypatch.setattr("morphocoverage.sufficiency_tables.run_benchmark", None)
+    alone = _enough_features._precision(objects, fovs, setup, features)
+    assert list(alone) == features
+    assert alone == whole
+    assert len({t["met"] for t in whole.values()}) > 1  # the features do differ
 
 
 def test_a_repeat_the_folders_did_not_have_is_not_named():
