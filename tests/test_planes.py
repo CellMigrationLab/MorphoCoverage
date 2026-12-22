@@ -97,13 +97,13 @@ def test_p5_10_planes_as_features_missing_planes_and_cellpatcher_z0():
         (
             {"features": ["area"], "axes": []},
             ValueError,
-            "axes must name at least one of 'z', 'c', 't'",
+            "axes must name at least one of ['z', 'c', 'channel_id', 't']",
         ),
         ({"features": ["area", "area"]}, ValueError, "features names 'area' more than once"),
         (
             {"features": ["area"], "axes": ["q"]},
             ValueError,
-            "axes must be among ['z', 'c', 't'] (or 'z0'), not ['q']",
+            "axes must be among ['z', 'c', 'channel_id', 't'] (or 'z0'), not ['q']",
         ),
         (
             {"features": ["area"], "object_col": 3},
@@ -140,3 +140,73 @@ def test_planes_as_features_refuses_a_missing_plane():
     with pytest.raises(ValueError) as error:
         planes_as_features(objects.assign(z=[0, np.nan, 0, 0]), fovs, features=["area"])
     assert str(error.value) == "objects['z'] is missing in some rows, so their plane is unknown"
+
+
+def _channels(drug: tuple[str, str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One cell per condition, DNA always 100 and ACTIN always 5; the drug's channel order."""
+    fovs = pd.DataFrame(
+        {
+            "condition": ["control", "drug"],
+            "biological_repeat": ["r1", "r1"],
+            "repeat_group": ["r1", "r1"],
+            "position_id": ["p1", "p2"],
+        }
+    )
+    rows = [
+        {**field, "label_id": 1, "c": c, "channel_id": name, "mean": {"DNA": 100.0}.get(name, 5.0)}
+        for field, order in zip(fovs.to_dict("records"), (("DNA", "ACTIN"), drug), strict=True)
+        for c, name in enumerate(order)
+    ]
+    return pd.DataFrame(rows), fovs
+
+
+def test_channels_in_another_order_are_split_by_name_and_refused_by_number():
+    # #776: channel 0 is DNA in the control and ACTIN in the drug condition.
+    objects, fovs = _channels(("ACTIN", "DNA"))
+    wide, names = planes_as_features(objects, fovs, features=["mean"], axes=["channel_id"])
+    assert names == ["mean_ACTIN", "mean_DNA"] and "c" not in wide.columns
+    assert wide["mean_DNA"].tolist() == [100.0, 100.0]
+    assert wide["mean_ACTIN"].tolist() == [5.0, 5.0]
+    validate_input_tables(wide, fovs=fovs, feature_cols=names, observation_unit="cell")
+    with pytest.raises(ValueError) as error:
+        planes_as_features(objects, fovs, features=["mean"], axes=["c"])
+    assert str(error.value) == (
+        "channel number c=0 is 'ACTIN' and 'DNA' in different rows (channel_id), so a feature "
+        "split by 'c' would compare different channels; split by the channel's name instead: "
+        "'channel_id' in axes in place of 'c'"
+    )
+    # Two axes: the plane and the channel's name.
+    _, names = planes_as_features(
+        objects.assign(z=0), fovs, features=["mean"], axes=["z", "channel_id"]
+    )
+    assert names == ["mean_z0_ACTIN", "mean_z0_DNA"]
+
+
+def test_channels_in_one_order_still_split_by_number():
+    objects, fovs = _channels(("DNA", "ACTIN"))
+    wide, names = planes_as_features(objects, fovs, features=["mean"], axes=["c"])
+    assert names == ["mean_c0", "mean_c1"]
+    assert wide[names].to_numpy().tolist() == [[100.0, 5.0], [100.0, 5.0]]
+    # Without channel names, or with a row that has none, nothing contradicts the split.
+    unnamed = objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0))
+    for table in (objects.drop(columns="channel_id"), unnamed):
+        same, _ = planes_as_features(table, fovs, features=["mean"], axes=["c"])
+        assert same[names].equals(wide[names])
+
+
+def test_a_field_of_several_channels_is_advised_by_channel_name_when_every_row_has_one():
+    objects, fovs = _channels(("ACTIN", "DNA"))
+    unnamed = objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0))
+    for table, by in ((objects, "channel_id"), (unnamed, "c")):
+        with pytest.raises(ValueError, match="several 'c' values") as error:
+            validate_input_tables(table, fovs=fovs, feature_cols=["mean"], observation_unit="cell")
+        assert f"axes=('{by}',)" in str(error.value)
+        assert f"objects[objects['{by}'] == ...]" in str(error.value)
+
+
+def test_two_features_per_plane_never_share_a_name():
+    objects, fovs = _channels(("ACTIN", "DNA"))
+    objects["channel_id"] = objects["channel_id"].replace("ACTIN", "x_DNA")
+    objects["mean_x"] = objects["mean"]
+    with pytest.raises(ValueError, match="would both be named 'mean_x_DNA'; rename a feature"):
+        planes_as_features(objects, fovs, features=["mean", "mean_x"], axes=["channel_id"])

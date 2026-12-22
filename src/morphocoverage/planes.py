@@ -21,6 +21,10 @@ field, or an object missing from a plane (kept as a missing value, NaN, on
 request: ``allow_missing_planes=True``, for objects that span a few planes of
 a stack or stacks of different depth). CellPatcher writes a patch's plane as
 ``z0`` (with ``z1 = z0 + 1``); without a ``z`` column that is the ``z`` axis.
+
+Split channels by their name (``axes=("channel_id",)``) where the table has it:
+the channel number ``c`` is a position in one image's channel list, and the
+same number can be another stain in another image, which a split by ``c`` refuses.
 """
 
 from __future__ import annotations
@@ -44,7 +48,7 @@ from .metadata import (
 from .schema import feature_dtype_problem
 
 # The within-field axes a feature can be split along.
-PLANE_AXES = ("z", "c", "t")
+PLANE_AXES = ("z", "c", "channel_id", "t")
 
 
 def planes_as_features(
@@ -76,6 +80,12 @@ def planes_as_features(
     ``z`` column (or with ``axes=("z0",)``); the names still say ``z``
     (``area_z0``), and a patch that spans several planes (``z1 - z0`` other
     than 1) is refused.
+
+    ``axes=("channel_id",)`` splits by the channel's name, whatever its number
+    ``c`` in each image, and the new names end with it (``mean_DNA``;
+    ``mean_z0_DNA`` for two axes). Splitting by ``c`` is refused when one number
+    is several ``channel_id`` in the table, since two stains would be compared;
+    without ``channel_id`` values nothing in the table can tell.
 
     Refused, with the reason: ``object_col``, an axis or a feature that is not
     a column; a missing ``object_col`` or axis value; an axis written as text
@@ -112,6 +122,7 @@ def planes_as_features(
         if overlap:
             raise ValueError(f"{name} {overlap} identify the field or the object; name others")
 
+    _check_channel_numbers(table, axes)
     planes = _planes(table, axes)
     _check_one_row_per_plane(table, field, object_col, axes, planes, allow_missing_planes)
     wide, names = _wide(table, field, object_col, axes, features, planes)
@@ -153,7 +164,7 @@ def _check_arguments(objects: pd.DataFrame, features: list, axes: list, object_c
     if not features:
         raise ValueError("features must name at least one feature column to split per plane")
     if not axes:
-        raise ValueError("axes must name at least one of 'z', 'c', 't'")
+        raise ValueError(f"axes must name at least one of {list(PLANE_AXES)}")
     for name, names in (("features", features), ("axes", axes)):
         repeated = repeated_names(names)
         if repeated:
@@ -208,6 +219,24 @@ def _check_axis(objects: pd.DataFrame, axis: str) -> None:
             f"objects[{axis!r}] is text in some rows and a number in others ({written!r} "
             f"against {_label(number)}), so one plane would have two names; read the "
             "column as numbers in every file"
+        )
+
+
+def _check_channel_numbers(table: pd.DataFrame, axes: list) -> None:
+    """Splitting by ``c`` alone needs one channel per number: refused when a number is several
+    ``channel_id``, since a feature would then compare two stains between images."""
+    if "c" not in axes or "channel_id" in axes or "channel_id" not in table.columns:
+        return
+    names = (
+        table.groupby("c", sort=False)["channel_id"].unique().map(lambda ids: ids[pd.notna(ids)])
+    )
+    several = names[names.map(len) > 1]
+    if len(several):
+        listed = " and ".join(map(repr, sorted(map(str, several.iloc[0]))))
+        raise ValueError(
+            f"channel number c={_label(several.index[0])} is {listed} in different rows "
+            "(channel_id), so a feature split by 'c' would compare different channels; split by "
+            "the channel's name instead: 'channel_id' in axes in place of 'c'"
         )
 
 
@@ -273,6 +302,8 @@ def _wide(
     """One row per object, one column per feature and plane, and the new names in order."""
     # CellPatcher's z0 is the z axis, and named so.
     names_of = ["z" if axis == "z0" else axis for axis in axes]
+    # A channel's name says what it is: mean_DNA, not mean_channel_idDNA.
+    names_of = ["" if axis == "channel_id" else axis for axis in names_of]
     labels = {
         plane: "_".join(f"{a}{_label(v)}" for a, v in zip(names_of, plane)) for plane in planes
     }
@@ -296,6 +327,11 @@ def _wide(
             name = f"{feature}_{labels[plane]}"
             names.append(name)
             columns[name] = wide[column] if column in wide.columns else np.nan
+    repeated = repeated_names(names)
+    if repeated:  # area_X in channel Y and area in channel X_Y
+        raise ValueError(
+            f"two features per plane would both be named {repeated[0]!r}; rename a feature"
+        )
     result = pd.DataFrame(columns, index=wide.index).reset_index()
     return result, names
 
