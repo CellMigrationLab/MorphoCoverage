@@ -1,1 +1,1 @@
-- **Reports on large tables are faster, with the same results.** The search for cells with a neighbour in another field stops at the first one found (#552), the page looks for its glossary terms sooner (#479), and the cell-level test draws its shuffles in batches that fit the processor's cache.
+- **The page of a large report is built sooner, with the same content.** Its glossary looks for each term by a plain search first (#479), and the cell-level test draws its shuffles in batches that fit the processor's cache.

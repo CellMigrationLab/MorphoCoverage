@@ -560,10 +560,6 @@
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
    ],
-   "128": [
-    "data.simulations.decisions.p3_embedding: 128",
-    "strategies.support_geometry: 128"
-   ],
    "199": [
     "data.simulations.whole_table: 199",
     "retrospective.spatial: 199"

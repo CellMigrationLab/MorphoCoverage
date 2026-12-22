@@ -251,27 +251,6 @@ def novel_observations(
     return supporting < min_other_fovs
 
 
-# Reference observations first compared with every query; twice as many at each round.
-_FIRST_ROUND = 128
-
-
-def _none_within(reference: np.ndarray, queries: np.ndarray, epsilon: float) -> np.ndarray:
-    """Whether each query has no ``reference`` observation within ``epsilon``, by exact
-    distances: a query found near one is compared no further, and most are in the first
-    rounds, which take observations spread over the reference."""
-    left = np.arange(len(queries))
-    spread = np.argsort(np.arange(len(reference)) % max(1, len(reference) // _FIRST_ROUND))
-    start, size = 0, _FIRST_ROUND
-    while start < len(reference) and len(left):
-        size = max(1, min(size, _DENSE_CELLS // len(left)))
-        block = reference[spread[start : start + size]]
-        left = left[~(distance.cdist(queries[left], block) <= epsilon).any(axis=1)]
-        start, size = start + size, 2 * size
-    novel = np.zeros(len(queries), dtype=bool)
-    novel[left] = True
-    return novel
-
-
 def novel_against(
     reference: np.ndarray,
     reference_positions: np.ndarray,
@@ -286,12 +265,6 @@ def novel_against(
     are not in the reference set, such as a newly acquired FOV judged against
     all the FOVs acquired before it.
     """
-    if min_other_fovs == 1 and min_support_observations == 1 and len(queries):
-        # One FOV with one observation near is any observation near.
-        dense = len(queries) * len(reference) <= _DENSE_PAIRS
-        dense = dense or reference.shape[1] >= _BRUTE_FORCE_DIMENSIONS
-        if dense and np.isfinite(reference).all() and np.isfinite(queries).all():
-            return _none_within(reference, queries, epsilon)
     supporting = _supporting_fovs(
         reference, reference_positions, queries, epsilon, min_support_observations
     )
