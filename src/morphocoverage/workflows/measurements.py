@@ -1,4 +1,4 @@
-"""Any table of measurements, one row per independent unit, with no field of view.
+"""Any table of measurements, one row per unit, with no field of view.
 
 MorphoCoverage samples microscopy fields. A table without fields (mice weighed, wells read,
 samples assayed, or cells whose field was not recorded) can still be plotted and compared,
@@ -15,9 +15,13 @@ The design says what the replicates are:
 - ``"unpaired"``: ``repeat`` names the replicate a row belongs to, and each replicate has one
   condition. Repeat 1 of one condition is another replicate than repeat 1 of the next one. The
   test is Welch's t-test on the repeat means.
-- ``"replicates"``: no ``repeat``; each row is itself one independent replicate. The test is
-  Welch's t-test on the rows. Rows that share an animal, a dish or a day are not independent
-  replicates: name what they share as ``repeat`` instead.
+- ``"independent"``: no ``repeat``; the user declares each row an independent sample (a mouse, a
+  well). The test is Welch's t-test on the rows. Rows that share an animal, a dish or a day are
+  not independent samples: name what they share as ``repeat`` instead.
+- none (the default): no biological repeat is declared. The table is read as MorphoCoverage reads
+  one without a repeat column (``_single_levels``): one biological repeat. The comparison is the
+  cell-level one of ``feature_discovery``, whatever the rows are called: it describes the cells
+  measured, and whether a difference is reproducible needs biological repeats.
 
 What a table without fields cannot answer is left out: whether enough fields were imaged, the
 stopping rules and the live session need the microscopy tables.
@@ -35,9 +39,16 @@ from matplotlib.figure import Figure
 
 from .._checks import check_seed
 from .._frozen import owned
-from .._observation_units import normalize_observation_unit, observation_words
+from .._observation_units import (
+    OBJECT_LIKE_UNITS,
+    normalize_observation_unit,
+    observation_words,
+    unit_plural,
+)
 from .._plain_words import MEASUREMENT_COLUMN
 from .._seeds import group_rng
+from .._single_levels import with_single_levels
+from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN
 from .._wording import count
 from ..metadata import (
     CONDITION_COLUMN,
@@ -57,6 +68,7 @@ from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit.contrast_cells import for_correction, refined, trusted_test
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import unpaired_contrast
+from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
 from ..statistics import (
     benjamini_hochberg,
     cohen_d,
@@ -66,9 +78,11 @@ from ..statistics import (
     repeat_values,
 )
 
-PAIRED, UNPAIRED, REPLICATES = "paired", "unpaired", "replicates"
-DESIGNS = (PAIRED, UNPAIRED, REPLICATES)
-TESTS = {PAIRED: "paired t-test", UNPAIRED: "Welch's t-test", REPLICATES: "Welch's t-test"}
+PAIRED, UNPAIRED, INDEPENDENT = "paired", "unpaired", "independent"
+DESIGNS = (PAIRED, UNPAIRED, INDEPENDENT)
+TESTS = {PAIRED: "paired t-test", UNPAIRED: "Welch's t-test", INDEPENDENT: "Welch's t-test"}
+# The test and the replicate of a table without a declared repeat (``feature_discovery``).
+CELL_LEVEL_TEST, NO_REPEAT = "randomization test on Cohen's d", "no biological repeat declared"
 N_PERMUTATIONS = 1999
 RELATIVE = "relative to control"
 UNRESOLVED_WORDS = "numerically unresolved"
@@ -129,7 +143,7 @@ class Measurements:
     objects: pd.DataFrame
     fovs: pd.DataFrame
     features: tuple[str, ...]
-    design: str
+    design: str | None
     unit: str
     renamed: dict[str, str] = field(default_factory=dict)
     value_note: str | None = None
@@ -179,16 +193,25 @@ def _named_column(table: pd.DataFrame, column: str, what: str) -> pd.Series:
     return values
 
 
-def _check_design(design: str, condition: str | None, repeat: str | None) -> None:
-    """Refuse a design that the columns named do not carry."""
+def _check_design(design: str | None, condition: str | None, repeat: str | None, unit: str) -> None:
+    """Refuse a design that the columns named, or what the rows are, do not carry."""
+    if design is None:
+        if repeat is not None:
+            raise ValueError(f"with the repeats in {repeat!r}, say the design: {DESIGNS[:2]}")
+        return
     if design not in DESIGNS:
         raise ValueError(f"design must be one of {DESIGNS}, not {design!r}")
-    if design == REPLICATES and repeat is not None:
+    if design == INDEPENDENT and repeat is not None:
         raise ValueError(
-            "design 'replicates' says each row is its own replicate, so it takes no repeat; "
+            "design 'independent' says each row is its own sample, so it takes no repeat; "
             f"with the repeats in {repeat!r}, the design is 'paired' or 'unpaired'"
         )
-    if design != REPLICATES and repeat is None:
+    if design == INDEPENDENT and unit in OBJECT_LIKE_UNITS:
+        raise ValueError(
+            f"design 'independent' is for samples such as mice or wells; the {unit_plural(unit)} "
+            "are compared without a design, or with the repeats they come from (repeat)"
+        )
+    if design != INDEPENDENT and repeat is None:
         raise ValueError(f"design {design!r} needs the column that holds the repeats (repeat)")
     if design == UNPAIRED and condition is None:
         raise ValueError("design 'unpaired' compares conditions: name their column (condition)")
@@ -199,21 +222,22 @@ def measurement_tables(
     *,
     features: Sequence[str],
     condition: str | None,
-    design: str,
+    design: str | None = None,
     repeat: str | None = None,
     unit: str = "row",
 ) -> Measurements:
     """The declared ``table`` as the two linked tables the package reads (see the module).
 
     ``features`` are the measured columns, ``condition`` the column naming each row's
-    condition (``None``: the table has none), ``design`` one of ``DESIGNS`` and ``repeat``
-    its repeats' column. ``unit`` is what one row is, for the legends (``"mouse"``). Only
-    these columns are read. A row without a condition or a repeat is refused; a missing
-    measurement stays missing."""
+    condition (``None``: the table has none), ``design`` one of ``DESIGNS``, or ``None`` when
+    no biological repeat is declared, and ``repeat`` its repeats' column. ``unit`` is what one
+    row is, for the legends (``"mouse"``). Only these columns are read. A row without a
+    condition or a repeat is refused; a missing measurement stays missing."""
     names = list(dict.fromkeys(column_names(features, "features") or ()))
     if not names:
         raise ValueError("features must name at least one column")
-    _check_design(design, condition, repeat)
+    unit = normalize_observation_unit(unit)
+    _check_design(design, condition, repeat, unit)
     if used := [f for f in names if f in (condition, repeat)]:
         raise ValueError(f"{used[0]!r} cannot be both a feature and the condition or the repeat")
     if absent := [f for f in names if f not in table.columns]:
@@ -240,12 +264,14 @@ def measurement_tables(
     if len(set(renamed.values())) < len(renamed):
         raise ValueError("two features would share a name; rename one of them in the table")
     values = table[names].set_axis(list(renamed.values()), axis=1).reset_index(drop=True)
+    if design is None and condition is not None:
+        fovs = with_single_levels(fovs, None)[0]  # one biological repeat, as the report reads it
     return Measurements(
         objects=pd.concat([fovs, values], axis=1),
         fovs=fovs,
         features=tuple(renamed.values()),
         design=design,
-        unit=normalize_observation_unit(unit),
+        unit=unit,
         renamed={old: new for old, new in renamed.items() if old != new},
     )
 
@@ -284,14 +310,18 @@ class MeasurementComparison:
       change when every value of the feature is positive, else a difference of means) with its
       95% interval, Cohen's ``d`` on the rows (of the shared repeats, when paired), ``p``, and
       ``q`` adjusted over the whole table (Benjamini-Hochberg). ``status`` says
-      why a comparison has no p.
+      why a comparison has no p. Without a declared repeat, it is the cell-level comparison
+      of ``feature_discovery`` with its ``evidence_level`` and ``evidence_note``, ``n`` the rows.
     - ``row_tests``: exploratory, paired designs only (``ROW_TEST_COLUMNS``): the
       randomization test on the rows, balanced when the repeats hold different numbers. It
       counts every row as a replicate, so it finds candidates; it does not show that an effect
-      repeats."""
+      repeats.
+    - ``discovery``: without a declared repeat, that comparison as the report gives it, with
+      its sentences (``discovery.summary()``)."""
 
     tests: pd.DataFrame
     row_tests: pd.DataFrame
+    discovery: FeatureDiscovery | None = None
 
 
 def _by_repeat(measured: Measurements, feature: str) -> dict[Any, dict[Any, np.ndarray]]:
@@ -411,7 +441,7 @@ def _unpaired_rows(
 ) -> list[dict[str, Any]]:
     """Every comparison of an unpaired design, or of rows that are the replicates."""
     objects, fovs, common = measured.objects, measured.fovs, measured.common
-    if measured.design == REPLICATES:
+    if measured.design == INDEPENDENT:
         # Each row its own repeat, as declared.
         own = {c: fovs[MEASUREMENT_COLUMN] for c in (REPEAT_COLUMN, REPEAT_GROUP_COLUMN)}
         objects, fovs = objects.assign(**own), fovs.assign(**own)
@@ -439,6 +469,30 @@ def _unpaired_rows(
     return rows
 
 
+def _without_repeats(
+    measured: Measurements, control: Any, scales: Mapping[str, str] | None, seed: int
+) -> MeasurementComparison:
+    """The cell-level comparison of the report (``feature_discovery``) for a table without a
+    declared repeat, its columns under the names of ``TEST_COLUMNS``."""
+    found = feature_discovery(
+        measured.objects,
+        measured.fovs,
+        features=measured.features,
+        control={CONDITION_COLUMN: control},
+        random_state=seed,
+        scales=scales,
+        **measured.common,
+    )
+    names = {"control_condition": "control", "observations": "n", "paired_values": "values"}
+    names |= {"control_observations": "control_n", "change": "effect", "p_cells": "p"}
+    table = found.tests.rename(columns=names | {"q_cells": "q"})
+    table["test"], table["replicate"] = CELL_LEVEL_TEST, NO_REPEAT
+    ratio = table["values"] == "normalised"
+    table["values"] = np.where(ratio, "fold change", "difference")
+    columns = [*TEST_COLUMNS, EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN]
+    return MeasurementComparison(table[columns], pd.DataFrame(columns=ROW_TEST_COLUMNS), found)
+
+
 def compare_measurements(
     measured: Measurements,
     control: Any,
@@ -451,16 +505,18 @@ def compare_measurements(
     undeclared, a feature whose every value is positive is compared as a ratio."""
     others = _check_control(measured, control)
     seed = check_seed(random_state)
+    if measured.design is None:
+        return _without_repeats(measured, control, scales, seed)
     logs = {
         f: log_scale(measured.objects[f].to_numpy(float), (scales or {}).get(f), repr(f))
         for f in measured.features
     }
     row_tests: list[dict[str, Any]] = []
-    replicate = measured.unit if measured.design == REPLICATES else "repeat"
+    replicate = measured.unit if measured.design == INDEPENDENT else "repeat"
     if measured.design == PAIRED:
         tests, row_tests = _paired_rows(measured, control, others, logs, seed)
     else:
-        many = measured.units if measured.design == REPLICATES else "repeats"
+        many = measured.units if measured.design == INDEPENDENT else "repeats"
         tests = _unpaired_rows(measured, control, scales, many)
     table = pd.DataFrame(tests).reindex(columns=TEST_COLUMNS)
     table["test"], table["replicate"] = TESTS[measured.design], replicate
@@ -521,7 +577,7 @@ def measurement_figures(
                 table,
                 conditions,
                 rows=words,
-                replicates=measured.design == REPLICATES,
+                replicates=measured.design == INDEPENDENT,
             )
     return figures
 

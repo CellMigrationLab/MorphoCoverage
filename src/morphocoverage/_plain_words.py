@@ -26,10 +26,10 @@ _PLAIN = (
     ("biological repeat", "repeat"),
 )
 
-# The matrix of a table whose rows are the replicates: one panel, since no repeat pairs them.
-REPLICATE_TITLE = "d · randomization test: each {unit} an independent replicate"
+# The matrix of a table whose rows are independent samples: one panel, since no repeat pairs them.
+REPLICATE_TITLE = "d · randomization test: each {unit} an independent sample"
 REPLICATE_NOTE = (
-    "Every pair of conditions, each {unit} counted as one independent replicate, as declared; "
+    "Every pair of conditions, each {unit} counted as one independent sample, as declared; "
     "the row and the column of the control answer the question, the other squares describe. "
     "Lower left: Cohen's d, the row's condition minus the column's (blue lower, red higher, "
     "full colour at |d| ≥ 2). Upper right: the randomization test on d (the condition labels "

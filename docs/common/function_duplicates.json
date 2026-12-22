@@ -153,7 +153,7 @@
     "_unpaired_declared = (PAIRED, UNPAIRED_DESIGN)",
     "data.simulations.beyond_the_mean = {'equal': (3, 20, 3, 20), 'control one field of 60': (1, 60, 3, 20), 'control on",
     "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa",
-    "workflows.measurements = (PAIRED, UNPAIRED, REPLICATES)"
+    "workflows.measurements = (PAIRED, UNPAIRED, INDEPENDENT)"
    ],
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
@@ -456,7 +456,7 @@
    ],
    "TESTS": [
     "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
-    "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED: \"Welch's t-test\", REPLICATES: \"Welch's t-tes"
+    "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED: \"Welch's t-test\", INDEPENDENT: \"Welch's t-te"
    ],
    "TEST_COLUMNS": [
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",

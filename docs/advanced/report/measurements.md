@@ -31,15 +31,23 @@ result.row_tests  # exploratory
 |---|---|---|
 | `paired` | each repeat (day, donor, batch) holds several conditions | paired t-test on the repeat means |
 | `unpaired` | each repeat has one condition; repeat 1 of two conditions is two replicates | Welch's t-test on the repeat means |
-| `replicates` | every row is itself one independent replicate; no `repeat` | Welch's t-test on the rows |
+| `independent` | you declare each row an independent sample, such as a mouse or a well; no `repeat` | Welch's t-test on the rows |
+| none (leave `design` out) | no biological repeat is declared, such as the cells of one day | the cell-level comparison: Cohen's d and a randomization test, exploratory |
 
-`replicates` is only right when the rows share nothing. Several cells of one mouse, or several
-mice of one cage, are not independent replicates: name what they share as `repeat`.
+Rows measured inside an image (cells, neurons, patches) are never declared `independent`: give the
+repeats they come from, or leave the design out. The same goes for several mice of one cage: name
+the cage as `repeat`.
+
+Without a declared repeat, the table is read as MorphoCoverage reads any table without a repeat
+column: as one biological repeat. The comparison is the one of the report (`feature_discovery`),
+with the same d, p and q. It describes the cells measured; whether a difference is reproducible
+needs biological repeats, at least 3. `tests` then also holds `evidence_level` and
+`evidence_note`, and `result.discovery.summary()` gives the report's sentences.
 
 ## Read the result
 
-- Every test needs at least 3 replicates on each side; below that, `status` says so and only the
-  effect is given.
+- The t-tests need at least 3 repeats, or independent samples, on each side; below that,
+  `status` says so and only the effect is given.
 - `effect` is a fold change when every value of the feature is positive, else a difference of
   means. Declare it with `scales={"score": "difference"}`.
 - `q` is adjusted over every feature and condition of the table (Benjamini-Hochberg). The matrix
