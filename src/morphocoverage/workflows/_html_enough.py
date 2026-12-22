@@ -353,8 +353,10 @@ def _fingerprint_tab(
     if not text:
         return []
     judged = precision[precision["met"].notna()]
-    # No group judged: not assessed, never a ✅ over an empty set.
-    mark = "✅" if judged["met"].astype(bool).all() else "⚠️"
+    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333); no group
+    # judged: not assessed.
+    every = len(judged) == len(precision) and judged["met"].astype(bool).all()
+    mark = "✅" if every else "⚠️"
     mark = mark if len(judged) else NOT_ASSESSED
     return [("fingerprint", mark, text_html(text))]
 

@@ -95,6 +95,13 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     return lines, _plan_notes(contrast, fields, full)
 
 
+def _family(contrast: Any) -> str:
+    """The conditions the plan corrects over, in words: those the test corrects over."""
+    return (
+        "declared experiment" if contrast.settings.get("declared_experiments") else "sub-experiment"
+    )
+
+
 def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
     """The sentence above the plan's table: what is planned, at which power and correction."""
     feature = contrast.settings.get("feature", "the readout")
@@ -111,7 +118,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, corrected over the conditions of its sub-experiment (a "
+        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} (a "
         f"follow-up on {feature} alone), with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
@@ -182,7 +189,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
     notes = [
         assumption(
             f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}/m, m the conditions of the "
-            "sub-experiment (what Benjamini-Hochberg asks at most), on the values that test "
+            f"{_family(contrast)} (what Benjamini-Hochberg asks at most), on the values that test "
             "compares: each repeat's change (its mean over its control's, a fold change; the "
             "difference of the means for a feature with a value that is not positive; the "
             "table gives their "

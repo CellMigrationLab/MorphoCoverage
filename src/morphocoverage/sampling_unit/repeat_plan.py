@@ -35,9 +35,10 @@ fields resampled as acquired, ``contrast_sampling``):
   any of ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``, ``d_low``,
   ``d_high`` or ``between_share`` is refused, never planned on d or on less in their place.
   The report corrects with Benjamini-Hochberg within each sub-experiment
-  (``_experiments``); the plan holds at ``alpha / m`` (``alpha_planned``), ``m`` the
-  conditions of the sub-experiment, which is what Benjamini-Hochberg asks at most of
-  one test, so the plan never promises too few.
+  (``_experiments``), or each experiment the user declared (``Setup(experiment=...)``); the
+  plan holds at ``alpha / m`` (``alpha_planned``), ``m`` the conditions of that same family,
+  so the plan and the test agree (owner, 2026-12-22, #436). That is what
+  Benjamini-Hochberg asks at most of one test, so the plan never promises too few.
 
 ``d_mean``, ``between_sd`` and ``within_se`` stay on Cohen's d (the cell-level screen's
 chance of p <= 0.05 without an effect uses ``between_sd``, ``contrast_cells``).
@@ -51,6 +52,7 @@ estimated from two or three repeats is itself uncertain, so the numbers are a gu
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -60,7 +62,7 @@ from scipy import stats
 from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
 from ..statistics import ALPHA, repeat_values
-from ._experiments import experiments
+from ._experiments import declared, experiments
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import PRACTICAL, projected_fields
 
@@ -187,13 +189,18 @@ def _change(table: pd.DataFrame, condition: Any, control: Any, log: bool | None)
 
 
 def repeat_plan(
-    table: pd.DataFrame, alpha: float = ALPHA, power: float = POWER, log: bool | None = None
+    table: pd.DataFrame,
+    alpha: float = ALPHA,
+    power: float = POWER,
+    log: bool | None = None,
+    families: Mapping[Any, Any] | None = None,
 ) -> pd.DataFrame:
     """One row per condition and control: the plan for the next experiment (see the module).
 
     ``table`` is ``condition_contrast``'s per-repeat table (with ``d_low``/``d_high``, and
     ``mean``, ``control_mean``, ``difference_se`` and ``log_ratio_se``); ``log`` the
-    feature's scale (``statistics.log_scale``; ``None``: read from each condition's means).
+    feature's scale (``statistics.log_scale``; ``None``: read from each condition's means);
+    ``families`` the declared experiments (condition -> experiment), as the test takes them.
     A table without ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``,
     ``d_low``, ``d_high`` or ``between_share`` raises ``ValueError``.
     """
@@ -210,9 +217,8 @@ def repeat_plan(
     compared = table[table["d_objects"].notna()]
     groups = list(compared.groupby(["condition", "control_condition"], sort=False))
     named = REPEAT if REPEAT in compared else None
-    family = experiments(
-        {condition: list(block[named]) if named else [0] for (condition, _), block in groups}
-    )
+    held = {condition: list(block[named]) if named else [0] for (condition, _), block in groups}
+    family = declared(experiments(held), families)
     sizes = pd.Series(family).value_counts()
     rows = []
     for (condition, control), whole in groups:

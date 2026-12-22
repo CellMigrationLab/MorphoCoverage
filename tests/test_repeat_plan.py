@@ -135,6 +135,39 @@ def _contrast(objects, fovs, control):
     )
 
 
+def test_the_plan_corrects_over_the_declared_experiments_as_the_test_does():
+    # Regression (#436): the plan always took the sub-experiments, so with an experiment
+    # declared per condition it asked for more repeats than the test needs (owner, 2026-12-22).
+    kd = _table([-0.8, -1.4, -2.0], 0.3, 3)
+    both = pd.concat([kd, kd.assign(condition="KO")], ignore_index=True)
+    together = repeat_plan(both).set_index("condition")
+    apart = repeat_plan(both, families={"KD": "first", "KO": "second"}).set_index("condition")
+    assert set(together["alpha_planned"]) == {0.025} and set(apart["alpha_planned"]) == {0.05}
+    assert apart["repeats_needed"]["KD"] == repeat_plan(kd)["repeats_needed"].iloc[0]
+    assert apart["repeats_needed"]["KD"] < together["repeats_needed"]["KD"]
+    # Two conditions in different repeats declared one experiment: corrected together.
+    other = kd.assign(condition="KO", biological_repeat=["s0", "s1", "s2"])
+    screen = pd.concat([kd, other], ignore_index=True)
+    assert set(repeat_plan(screen)["alpha_planned"]) == {0.05}
+    one = repeat_plan(screen, families={"KD": "screen", "KO": "screen"})
+    assert set(one["alpha_planned"]) == {0.025}
+
+
+def test_the_contrast_and_its_words_plan_on_the_declared_experiments(cdm):
+    objects, fovs = cdm.tables
+    common = {"feature": "Area", "control": cdm.control, "observation_unit": "cell"}
+    treated = [c for c in fovs["condition"].unique() if c not in cdm.control.values()]
+    families = {c: f"experiment {c}" for c in treated}
+    apart = condition_contrast(objects, fovs, families=families, **common)
+    m = apart.repeats.groupby("experiment")["condition"].nunique()
+    tested = apart.repeats.set_index("condition")["experiment"].map(m)
+    planned = apart.plan.set_index("condition")["alpha_planned"]
+    assert (0.05 / planned).round().astype(int).to_dict() == tested.to_dict()
+    text = " ".join(apart.summary("full").split())
+    assert "corrected over the conditions of its declared experiment (a follow-up on" in text
+    assert "m the conditions of the declared experiment (what" in text
+
+
 def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
     objects, fovs = cdm.tables
     keep = fovs["biological_repeat"].isin(["1", "2"])

@@ -334,8 +334,9 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   (audit 10, owner, 2026-10-06); the design sentence then names the declared experiments,
   one of which may hold several controls, and the q-values are said corrected "within the
   condition's experiment" or "within each experiment", never "sub-experiment" (owner,
-  2026-10-06; the populations' enrichment, the unusual observations' reference and the
-  plan's 0.05/m keep the sub-experiments, and say so). When the tests against one control label fall into two or
+  2026-10-06; the populations' enrichment and the unusual observations' reference keep the
+  sub-experiments, and say so; the plan's 0.05/m follows the declared experiments, as the
+  test does, owner, 2026-12-22). When the tests against one control label fall into two or
   more families (a screen run target by target against one siCTRL), the screen-wide q, over
   every test against that label, is given beside each verdict ("screen-wide q 0.054"; the
   CSV's `q_screen`, `screen_wide_adjusted_p`). The guided session asks, with several
@@ -777,7 +778,8 @@ The plan is made at the design the user ran (a dataset is one experiment, pooled
 provided; a pilot of 1 or 2 repeats included): per condition, the fields a side each repeat
 needs to resolve the difference (projected from its interval: fewer than acquired where it
 is resolved), led by the repeats a paired test needs for 80% power at 0.05/m, m the
-conditions of the sub-experiment (what Benjamini-Hochberg asks at most), with the fields per
+conditions of the sub-experiment, or of the declared experiment with
+`Setup(experiment=...)` (what Benjamini-Hochberg asks at most), with the fields per
 repeat as now and twice as many (`sampling_unit.repeat_plan`). The count starts at 3, the
 paired test's minimum, never 2 (audit 10, owner, 2026-10-06). No verdict on what limits it
 is printed (owner, 2026-10-02): from 3 repeats it contradicted the readings, and telling the
