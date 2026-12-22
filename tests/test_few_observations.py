@@ -54,10 +54,33 @@ def test_a_condition_with_few_observations_is_named_in_the_test_and_in_the_plan(
     assert f"{says}, {IN_FULL} this plan. siCCT8#8 also counts as a condition in the plan" in text
 
 
-def test_a_repeat_of_one_observation_is_out_of_the_plans_variation_and_said_so():
+def test_a_repeat_of_one_observation_does_not_count_in_the_repeats_needed_and_said_so():
     text = _text(_cut(1, "siCCT8#8"))
     assert "siCCT8#8 has 1 cell in biological repeat 3" in text
-    assert "left out of the variation between repeats" in text
+    assert (
+        "counted in full in the change shown; this repeat does not count in the number of "
+        "repeats needed." in text
+    )
+
+
+def test_the_repeats_needed_are_those_without_the_repeat_of_one_observation():
+    # What the sentence says: the plan's effect and variation leave the repeat out, the change
+    # shown does not.
+    def plan(objects):
+        contrast = condition_contrast(
+            objects,
+            DATA.fovs,
+            feature="Area",
+            control=DATA.control,
+            observation_unit="cell",
+            n_permutations=99,
+        )
+        return contrast.plan.set_index("condition").loc["siCCT8#8"]
+
+    one = plan(_cut(1, "siCCT8#8"))
+    none = plan(_cut(0, "siCCT8#8"))
+    assert one["repeats_needed"] == none["repeats_needed"]
+    assert one["change"] != none["change"]
 
 
 def test_a_small_control_is_named_once_for_its_conditions():

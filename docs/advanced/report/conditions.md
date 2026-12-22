@@ -387,8 +387,9 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   repeats, although it is uncertain. The report counts it and says so in both places, by the
   same rule as above: "siCCT8#8 has 2 cells in biological repeat 3: its average there is
   uncertain, but counted in full, like every other repeat, in the test across repeats." In the
-  plan, a repeat too small to give an interval counts in the change but not in the variation
-  between repeats, and the condition still counts among those the plan corrects over. A
+  plan, a repeat too small to give an interval counts in the change shown but not in the number
+  of repeats needed: both the effect and the variation that number is computed from come from
+  the repeats with an interval. The condition still counts among those the plan corrects over. A
   condition whose every repeat is that small (one value per repeat, such as one per mouse or
   per blot) gets no such sentence.
 - **Alternatives were tried and not adopted.** A mixed model with a z test is

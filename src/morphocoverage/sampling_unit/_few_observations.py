@@ -113,9 +113,12 @@ def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None
         return ""
     counted = "but counted in full, like every other repeat, in this plan"
     if not all(f.has_interval for f in few):
+        # The plan takes its effect and its variation from the repeats with an interval.
+        small = len({(f.who, f.repeat) for f in few}) == 1
+        which = "this repeat" if small else "a repeat too small to give an interval"
         counted = (
-            "but counted in full in the change planned here; a repeat too small to give an "
-            "interval is left out of the variation between repeats"
+            f"but counted in full in the change shown; {which} does not count in the number of "
+            "repeats needed"
         )
     treated = {f.condition: f.who for f in few if not f.is_control}
     families = plan["experiment"].map(plan["experiment"].value_counts())
