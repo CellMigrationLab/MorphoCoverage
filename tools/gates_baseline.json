@@ -867,14 +867,6 @@
    "size": 60,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
   },
-  "G5 src/morphocoverage/sampling_unit/legend_text.py::_values body ~ src/morphocoverage/separation.py::Separation.well_line": {
-   "file": "src/morphocoverage/sampling_unit/legend_text.py",
-   "function": "_values",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 6,
-   "what": "body ~ src/morphocoverage/separation.py::Separation.well_line"
-  },
   "G5 src/morphocoverage/statistics.py::bootstrap_fields clone ~ src/morphocoverage/statistics.py::bootstrap_nested": {
    "file": "src/morphocoverage/statistics.py",
    "function": "bootstrap_fields",

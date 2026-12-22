@@ -41,6 +41,8 @@ _KINDS = (
 )
 # The gate of questions 2, 4 and 5 when the declared planted check could not run (#270).
 NOT_PLANTED = "Small-state representation not assessed: the planted check could not run"
+# A control declared, but no stratum of it judged: the same, whatever it would have shown.
+NOT_JUDGED = "Small-state representation not assessed: the declared control could not be judged"
 _UNJUDGED = "some fields could not be judged (missing feature values or too few fields)"
 
 

@@ -33,9 +33,11 @@ from morphocoverage.retrospective import (
     report_status_controls,
     representation_control,
 )
+from morphocoverage.retrospective._report_assembly import adequacy_gate
 from morphocoverage.retrospective.controls import ControlResult
 from morphocoverage.retrospective.controls_text import NOT_PLANTED, representation_gate
 from morphocoverage.retrospective.report_profile import _detection_adjusted_bounds
+from morphocoverage.retrospective.report_status_controls import controls_status
 from morphocoverage.strategies import SupportNoveltyEstimator
 from morphocoverage.transforms import Standardize
 from tests.one_acquisition import stamped
@@ -475,6 +477,32 @@ def test_the_planted_gate_follows_the_declaration_and_never_reads_the_whole_fiel
     assert is_weak and "fields of the declared positive control" in gate
 
 
+def test_question_1_says_when_the_planted_objects_were_not_tested():
+    """#270: whole fields recognized in 100% of checks read ✅ although 5 cells planted in an
+    ordinary field were declared and never tested."""
+    strong = {"positive": ((10, 10), (10, 10)), "reference": ((0, 10), (0, 10))}
+    status, headline = controls_status(_two_plates(PLANTED, **strong))
+    assert status is Status.CAUTION
+    assert headline.startswith("the 5 planted cells could not be tested, whole fields only: ")
+    assert "recognized in 100% of checks" in headline
+    assert controls_status(_two_plates(**strong))[0] is Status.OK
+
+
+def test_a_declared_control_that_could_not_be_judged_gates_and_is_not_called_absent():
+    """#270: a control declared but judged in no stratum was reported as "No representation
+    control", and questions 2, 4 and 5 were not told."""
+    from _helpers_retrospective import _weak_control_report
+
+    _, sufficiency = _weak_control_report()
+    controls = ControlResult(
+        pd.DataFrame(), pd.DataFrame(), "not assessed", (), {"reason": "unusable"}
+    )
+    report = microscopist_report(controls=stamped(controls), sufficiency=stamped(sufficiency))
+    assert report.headlines["enough"].startswith("small-state representation not assessed; ")
+    assert "the declared control could not be judged" in report.sections["enough"]
+    assert not any("No representation control" in note for note in report.notes)
+
+
 def test_a_report_with_no_planting_says_the_gate_was_not_assessed():
     from _helpers_retrospective import _weak_control_report
 
@@ -482,6 +510,12 @@ def test_a_report_with_no_planting_says_the_gate_was_not_assessed():
     # The hand-made controls record the shared test acquisition; so must the sufficiency.
     sufficiency = stamped(sufficiency)
     plain = microscopist_report(sufficiency=sufficiency)
+    # An answer that would be ✅ is ⚠️: the small state was not judged.
+    gate = adequacy_gate(_two_plates(PLANTED, positive=((9, 10), (9, 10))), 0.9)
+    assert gate.answer((Status.OK, "enough")) == (
+        Status.CAUTION,
+        "small-state representation not assessed; enough",
+    )
     # Whole positive fields recognized in only 20% of checks: never the planted answer.
     controls = _two_plates(PLANTED, positive=((2, 10), (2, 10)), reference=((0, 10), (0, 10)))
     report = microscopist_report(controls=controls, sufficiency=sufficiency)

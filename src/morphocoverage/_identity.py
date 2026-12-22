@@ -121,6 +121,12 @@ def typed_labels(values: pd.Series) -> np.ndarray:
     return np.array([str(v) if k is None else shown[k] for v, k in zip(raw, keys, strict=True)])
 
 
+def is_among(labels: np.ndarray, wanted: Sequence[Any]) -> np.ndarray:
+    """The rows of ``labels`` holding one of ``wanted``, each label compared as it is: numpy's
+    ``isin`` turns a list of numbers and text into text, where ``5`` is no longer ``5``."""
+    return pd.Series(labels, dtype=object).isin(list(wanted)).to_numpy()
+
+
 def _missing(value: Any) -> bool:
     """Whether ``value`` is a missing value (``None``, ``NaN``, ``pd.NA``, ``NaT``)."""
     return value is None or value is pd.NA or bool(pd.isna(value)) if np.ndim(value) == 0 else False
@@ -230,6 +236,7 @@ __all__ = [
     "check_one_type",
     "display",
     "identity_key",
+    "is_among",
     "key_labels",
     "one_label_each",
     "row_keys",

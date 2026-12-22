@@ -242,7 +242,7 @@ them, attach the tables first (`attach_feature_tables(objects, fovs, tables).obj
 
 ## The PCA and UMAP: `embedding_plots`
 
-With three or more features, `embedding_plots(objects, fovs, setup,
+With three or more features that vary, `embedding_plots(objects, fovs, setup,
 discovery=result.discovery, folder=...)` draws two overviews of all of them,
 coloured by condition (the control in the first colour, no grey; past 12 conditions only the control and the discovery's hits keep a colour) on the same values as the plots: a
 PCA of the robustly standardised features, each axis labelled with its share
@@ -273,7 +273,10 @@ instead of explaining the line (audit 10, owner, 2026-10-06):
 - **by condition**: of each observation's 10 nearest neighbours among the other
   observations of its biological repeat, the share that have its condition, against that
   condition's share of those it could have (chance), the median over the repeats ("DINOv2:
-  61% of neighbours share the condition, against 13% by chance; median over 3 repeats");
+  61% of neighbours share the condition, against 13% by chance; median over 3 repeats").
+  Observations tied at the tenth distance, common with counts, share the places left, so the
+  order of the rows changes nothing (in a repeat of more than 2,000 observations it still
+  decides which ones the score samples);
 - **by repeat**: within each condition, the share of each observation's neighbours that
   share its repeat, against chance, the median over the conditions. When the repeats
   separate more than the conditions in a table (their score goes further from chance

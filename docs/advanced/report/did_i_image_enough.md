@@ -31,7 +31,9 @@ observations are independent, and the interval of d is the exact one, from the
 noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
-2026-10-06). Its interval is still kept for the plan of the next experiment. The fields are
+2026-10-06). Its interval is still kept for the plan of the next experiment. A feature that
+no comparison could assess keeps its row in the table, with the reason, and the answer
+counts it ("enough for 2; not assessable for 1"), never ✅. The fields are
 projected only for a feature that differs, a candidate of the screen or reproducible across
 repeats, and the answer's line says "needs the most if its difference is real": a feature no
 test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with
@@ -60,7 +62,8 @@ halves of each well's fields) against its tolerance, with the fields that
 would bring it there. A well where more than 10% of the 20 random halves
 have no defined error is not judged, and named; below that share the error
 comes from the other halves, and the text says the share (owner,
-2026-10-05). When no well can be judged, it reads "not judged in any well"
+2026-10-05). The answer is ✅ only when every well was judged and is within the tolerance;
+as soon as one was not judged it is ⚠️ (owner, 2026-12-22). When no well can be judged, it reads "not judged in any well"
 with the reasons, marked ➖. When the fields `optimise` holds back (35% of a well's)
 would themselves err by more than the tolerance, the text report says so
 once: the held-back judgement cannot confirm that target, and the estimate is

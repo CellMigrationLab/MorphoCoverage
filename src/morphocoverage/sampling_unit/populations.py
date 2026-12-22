@@ -22,8 +22,9 @@ features:
 - the **main** population (``P1``), when one cluster holds more than ``MAIN_SHARE`` of the
   observations: the rest of the cells, listed when a group is found;
 - a **group** (``G1``, ``G2``, ...): ``PURITY`` or more of its observations' ``NEIGHBOURS``
-  nearest neighbours on all the features are in it too (HDBSCAN on a Gaussian or a line
-  cuts clusters that fail this);
+  nearest neighbours on all the features are in it too, observations tied at the last
+  distance sharing the places left (HDBSCAN on a Gaussian or a line cuts clusters that fail
+  this);
 - otherwise the cluster is not a group and is not reported; finding no group says
   nothing of a continuum or of rare states (owner, 2026-10-05).
 
@@ -63,6 +64,7 @@ from .._identity import canonical_row_codes, one_label_each, row_keys
 from ..embedding import COMPATIBILITY_LAYOUT, _sample, _standardised, _umap, combined
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
+from ..separation import TIE, tied_count
 from ..statistics import cohen_d
 from ._population_rule import Rule, population_rule
 
@@ -168,21 +170,40 @@ def _embedding(z: np.ndarray, random_state: int) -> np.ndarray:
 
 def _purity(z: np.ndarray, member: np.ndarray) -> float:
     """The share of the ``NEIGHBOURS`` nearest neighbours of ``member``'s observations, on
-    all the standardised features, that are in ``member`` too."""
+    all the standardised features, that are in ``member`` too; the observations tied at the
+    last distance share the places left, so duplicated values are read alike in any row order
+    (``separation.tied_count``)."""
     from scipy.spatial import cKDTree
 
     k = min(NEIGHBOURS, len(z) - 1)
     if k < 1 or not member.any():
         return 0.0
     rows = np.flatnonzero(member)
-    _, nearest = cKDTree(z).query(z[rows], k=k + 1)
-    # Each observation's own row out, wherever the tree put it (an exact duplicate can come
-    # first); without it among the k + 1, the farthest.
-    own = nearest == rows[:, None]
-    drop = np.where(own.any(axis=1), own.argmax(axis=1), k)
-    keep = np.ones_like(nearest, dtype=bool)
-    keep[np.arange(len(rows)), drop] = False
-    return float(member[nearest[keep].reshape(len(rows), k)].mean())
+    tree = cKDTree(z)
+    # Each observation is its own nearest, at distance 0: its k-th neighbour is at column k.
+    distance, nearest = tree.query(z[rows], k=min(k + 2, len(z)))
+    last = distance[:, k]
+    tied = (distance[:, k + 1 :] <= last[:, None] * (1 + TIE)).any(axis=1)
+    inside = float((member[nearest[~tied, : k + 1]].sum(axis=1) - 1).sum())
+    if tied.any():
+        points, first, copies = np.unique(
+            z[rows[tied]], axis=0, return_index=True, return_counts=True
+        )
+        radii = last[tied][first]
+        found = [_tied(tree, member, p, r, k) for p, r in zip(points, radii, strict=True)]
+        inside += float(copies @ np.array(found))
+    return inside / (len(rows) * k)
+
+
+def _tied(tree: Any, member: np.ndarray, point: np.ndarray, radius: float, k: int) -> float:
+    """How many of the ``k`` nearest neighbours of ``member``'s observation at ``point`` are in
+    ``member``, those tied at ``radius``, the ``k``-th distance, sharing the places left."""
+    near = np.asarray(tree.query_ball_point(point, radius * (1 + TIE)), dtype=int)
+    closer = np.linalg.norm(tree.data[near] - point, axis=1) < radius * (1 - TIE)
+    counts = np.array([[(member[near] & s).sum(), s.sum()] for s in (closer, ~closer)], float)
+    counts[0 if radius > 0 else 1] -= 1  # the observation itself
+    (nearer, all_nearer), (level, all_level) = counts
+    return float(tied_count(nearer, level, k - all_nearer, all_level))
 
 
 def _defining(

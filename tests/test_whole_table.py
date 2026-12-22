@@ -98,6 +98,26 @@ def test_fewer_than_three_repeats_are_not_tested():
     assert answer.startswith("no whole-table test: at most 2 repeats hold a condition")
 
 
+def test_shifts_that_do_not_vary_are_never_said_to_lack_repeats():
+    """Four repeats that shift alike leave the paired test no variance: the report said that
+    "at most 4 repeats hold a condition and its control, and the test needs 3"."""
+    rows = []
+    for r in range(4):
+        for condition, shift in (("ctrl", 0.0), ("a", 5.0)):
+            for f in range(3):
+                field = dict(zip(KEY, (condition, f"r{r}", f"{condition}{r}{f}"), strict=True))
+                rows += [{**field, "d0": x + shift, "d1": (x - 1) ** 2} for x in range(4)]
+    objects = pd.DataFrame(rows)
+    fovs = objects[KEY].drop_duplicates()
+    result = _tests(objects, fovs, ["d0", "d1"], pairs=(("a", "ctrl"),))
+    assert result.tests["status"].tolist() == ["not tested: the shifts do not vary between repeats"]
+    assert result.tests["p_repeats"].isna().all()
+    _status, answer = whole_headline(result)
+    assert answer == "no whole-table test: the shifts do not vary between repeats"
+    text = " ".join("\n".join(whole_table_lines(result)).split())
+    assert "not tested across repeats, 4 repeats, the shifts do not vary between them" in text
+
+
 def test_a_shift_in_every_repeat_is_found_and_said():
     objects, fovs, names = _images(repeats=5, shift=2.0)
     result = _tests(objects, fovs, names)
@@ -115,6 +135,17 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     assert "never part of the verdict" in lines
     _status, answer = whole_headline(result)
     assert answer.startswith("the whole DINO table shifted across repeats in a (q ")
+
+
+def test_a_condition_named_by_a_number_is_compared_with_a_text_control():
+    """Matched as text, the fields of condition ``5`` were left out: "not tested"."""
+    objects, fovs, names = _images(shift=4.0, conditions=("ctrl", "a"))
+    as_text = _tests(objects, fovs, names, pairs=[("a", "ctrl")], permutations=99).tests
+    for table in (objects, fovs):
+        table["condition"] = table["condition"].astype(object).replace({"a": 5})
+    as_number = _tests(objects, fovs, names, pairs=[(5, "ctrl")], permutations=99).tests
+    assert as_number.loc[0, "status"] == "tested" and as_number.loc[0, "fields"] == 40
+    assert as_number.loc[0, "p_repeats"] == pytest.approx(as_text.loc[0, "p_repeats"])
 
 
 def test_the_shuffle_p_permutes_labels_within_repeats_only():

@@ -4,6 +4,7 @@ docs/advanced/optimise/optimise.md)."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -117,6 +118,34 @@ def test_short_and_never_judged_samples_are_counted_not_dropped():
     short = " ".join(result.summary().split())
     assert "5 samples in 2 plates" in short and "could not be judged at any depth: C9 · P2" in short
     assert "more than nan" not in text and "more than nan" not in short
+
+
+def test_a_unit_never_judged_is_named_in_the_left_out_check():
+    """#451: a plate no sample of which could be judged had no row in the leave-one-out
+    table, so the check read "2 of 2" as if every plate had been tried."""
+    wells = {(plate, "A1"): {5: 0.95, 10: 0.99} for plate in ("P1", "P2")}
+    result = _protocol({**wells, ("P3", "A1"): {5: None, 10: None}})
+    check = result.validation.set_index("left_out")
+    assert list(check.index) == ["P1", "P2", "P3"]
+    assert (check.loc["P3", "chosen_fovs"], check.loc["P3", "eligible"]) == (5, 0)
+    short = " ".join(result.summary().split())
+    assert "2 of 2; 1 plate not judged" in short
+    assert "not checked on 1 plate never judged (P3)" in short
+    # Never a false reason: its fields were not too few.
+    assert "had fewer fields" not in " ".join(result.summary(detail="full").split())
+    # No unit judged at all: nothing to leave out, as before.
+    assert _protocol({("P1", "A1"): {5: None}, ("P2", "A1"): {5: None}}).validation.empty
+
+
+def test_a_sample_skipped_for_too_few_fields_is_named_by_the_protocol():
+    """#453: a plate whose only well held one field was in no table and no sentence."""
+    curve = _curve({(plate, "A1"): {5: 0.95, 10: 0.99} for plate in ("P1", "P2")})
+    lost = {"condition": "ctrl", "plate": "P3", "well": "A1", "fovs": 1, "reason": "only 1 field"}
+    curve = replace(curve, skipped=pd.DataFrame([lost]))
+    result = protocol_reliability(curve, HIERARCHY, threshold=0.9, strata=["condition"])
+    for detail in ("short", "full"):
+        text = " ".join(result.summary(detail=detail).split())
+        assert "Not counted: ctrl · A1 · P3: skipped, only 1 field." in text
 
 
 def test_adding_a_stratum_does_not_change_another_strata_interval():

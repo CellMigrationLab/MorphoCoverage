@@ -30,6 +30,7 @@ from ..sampling_unit.distribution import (
     DRAWS,
     DistributionContrast,
     distribution_contrast,
+    spread_words,
     tests_words,
 )
 from ..schema import observation_words
@@ -162,6 +163,8 @@ def _condition_line(condition: Any, rows: pd.DataFrame, result: DistributionCont
 
 def _cell(row: pd.Series, statistic: str) -> str:
     q = p_value(row["q"]) if pd.notna(row["q"]) else "–"
+    if statistic == "spread" and np.isnan(row["mean"]):
+        return spread_words(row)  # the condition's values do not vary
     if statistic == "spread":
         return f"{np.exp(row['mean']):.2f}x (q {q})"
     return f"{row['mean']:+.2f} (q {q})"
