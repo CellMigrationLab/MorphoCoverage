@@ -507,7 +507,8 @@
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
     "workflows._html_enough = 7",
-    "workflows._missing_features = 12"
+    "workflows._missing_features = 12",
+    "workflows._report_beside = 4"
    ],
    "_NAMES": [
     "workflows._distribution = {'spread': 'spread', 'q10': '10% quantile', 'q50': 'median', 'q90': '90% quantil",
@@ -549,6 +550,10 @@
    ]
   },
   "literals": {
+   "1.25": [
+    "sampling_unit.contrast_cells: 1.25",
+    "workflows._report_beside: 1.25"
+   ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
     "data.synthetic.make_synthetic: 1.96",
