@@ -15,8 +15,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from ..online import OnlineSession
-from ..order_check import OrderCheck, check_acquisition_order
+from ..online import OnlineSession, _GroupSession
+from ..order_check import OrderCheck, _order_ranks, _positions, check_acquisition_order
 from ..results import StrategyResult
 from ._feature_space import table_columns
 
@@ -43,9 +43,7 @@ class _CheckedSession(OnlineSession):
         A pure function of those fields, so a replay of the same prefix gives
         the same check (``check_acquisition_order`` on the prefix).
         """
-        if self.acquisition_order_col is None and self.stage_cols is None:
-            return None
-        if self.readout is None:  # an embedding-only Setup: no readout to check the order on
+        if not self._checks_order():
             return None
         added = self._groups.get(tuple(group.values()))
         if added is None:
@@ -57,6 +55,22 @@ class _CheckedSession(OnlineSession):
             order_col=self.acquisition_order_col,
             stage_cols=self.stage_cols,
         )
+
+    def _checks_order(self) -> bool:
+        """Whether there is an order or a stage column to check, and a readout to check it on (an
+        embedding-only Setup has none)."""
+        declared = self.acquisition_order_col is not None or self.stage_cols is not None
+        return declared and self.readout is not None
+
+    def _check_fields(self, group: _GroupSession) -> None:
+        """Refuse, before the session keeps it, a field whose stage position or acquisition order
+        the order check cannot read (text, a boolean, infinite), so that the corrected field can
+        still be added (#464)."""
+        if not self._checks_order():
+            return
+        _order_ranks(group.visible()[0].fovs, self.acquisition_order_col)
+        if self.stage_cols is not None:  # its own row: beside numbers, True would read as 1
+            _positions(group.newest.fovs, self.stage_cols)
 
 
 def _order_check(session: OnlineSession, results: list[StrategyResult]) -> OrderCheck | None:

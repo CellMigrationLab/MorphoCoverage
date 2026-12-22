@@ -20,7 +20,8 @@ together), so it is also the unit of the files:
 **In memory.** When features are computed live and never written,
 ``LiveTables`` takes the two tables themselves: an object table and a FOV
 table that grow by appended rows. Each ``update(objects, fovs)`` reads only
-the rows appended since the last call. As on disk, the FOV row is the signal
+the rows appended since the last call; a value changed in a row whose field
+is already added is refused, naming the field. As on disk, the FOV row is the signal
 that a field is complete: its objects must be appended before (or with) it,
 and wait in a buffer until it arrives.
 
@@ -105,6 +106,7 @@ from ._manifest import (
     value_kind,
     write_fov,
 )
+from ._read_rows import ReadRows
 from ._snapshot import regular_file, snapshot
 from ._table_read import read_delimited
 from .setup import Setup
@@ -387,7 +389,7 @@ class LiveTables:
     """Feed a session from an object table and a FOV table held in memory (see the module).
 
     Call ``update(objects, fovs)`` with the current tables whenever rows were
-    appended; rows already read must stay in place (the tables only grow).
+    appended; rows already read stay in place, and as they were once their field is added.
     ``key`` names the columns that tie an object row to its FOV row (default:
     the FOV identity, resolved with the validator's own resolvers
     (``metadata.resolve_fov_col``, ``resolve_group_cols``,
@@ -412,7 +414,8 @@ class LiveTables:
         self.key: tuple[str, ...] | None = None if key is None else tuple(key)
         self._n_objects = 0
         self._n_fovs = 0
-        self._buffer: pd.DataFrame | None = None
+        self._read = ReadRows("object", session), ReadRows("FOV", session)
+        self._waiting: list[int] = []  # the object rows read whose field is not added yet
         self._added: set[tuple] = set()
         self.updates: list[LiveUpdate] = []
 
@@ -509,8 +512,8 @@ class LiveTables:
         if not isinstance(objects, pd.DataFrame) or not isinstance(fovs, pd.DataFrame):
             raise TypeError("objects and fovs must be pandas DataFrames")
         refuse_repeat_alias(objects=objects, fovs=fovs)
-        if len(objects) < self._n_objects or len(fovs) < self._n_fovs:
-            raise ValueError("the tables only grow: rows already read were removed")
+        self._read[0].check(objects, self._n_objects, self.key, self._waiting)
+        self._read[1].check(fovs, self._n_fovs, self.key, ())
         new_objects = objects.iloc[self._n_objects :]
         new_fovs = fovs.iloc[self._n_fovs :]
         if new_fovs.empty and new_objects.empty:
@@ -518,17 +521,16 @@ class LiveTables:
         if fovs.empty:
             # No field yet: the objects wait, and the key is resolved with the first
             # FOV row (an empty FOV table would read every optional column as absent).
-            self._buffer = self._appended(new_objects)
-            self._n_objects = len(objects)
+            self._take(objects)
             return []
         key = self._resolve_key(objects, fovs)
         self._check_key_types(new_objects if len(new_objects) else objects, fovs, key)
         # Before any field is added: a key that names two fields would pool their objects.
         self._check_fov_keys(fovs, new_fovs, key)
-        if not new_objects.empty:
-            self._check_late(new_objects, key)
-            self._buffer = self._appended(new_objects)
-        self._n_objects = len(objects)
+        waiting = [*self._waiting, *range(self._n_objects, len(objects))]
+        self._check_late(objects.loc[:, list(key)].iloc[waiting], key)
+        self._take(objects)
+        self._read[1].keep(fovs)
         updates = []
         # Records keep each column's type; iterrows would turn integers into floats
         # when every other column is numeric.
@@ -551,17 +553,14 @@ class LiveTables:
         """Add the field of one FOV row with its buffered objects, and return its update."""
         started = time.perf_counter()
         fov_key = tuple(metadata[c] for c in key)
-        if self._buffer is not None and len(self._buffer):
-            mine = [k == fov_key for k in self._keys(self._buffer, key)]
-            selected = self._buffer.loc[mine] if any(mine) else self._buffer.iloc[:0]
-        else:
-            mine, selected = [], objects.iloc[:0]
+        named = self._keys(objects.loc[:, list(key)].iloc[self._waiting], key)
+        mine = [row for row, k in zip(self._waiting, named, strict=True) if k == fov_key]
+        selected = objects.iloc[mine]
         read = time.perf_counter() - started
         results = self.session.add_fov(selected.reset_index(drop=True), metadata)
         # Consume the row and its objects only once the session has the field: a field
         # that raises stays in place and is tried again on the next update.
-        if any(mine):
-            self._buffer = self._buffer.loc[[not m for m in mine]]
+        self._waiting = sorted(set(self._waiting).difference(mine))
         self._added.add(fov_key)
         self._n_fovs += 1
         update = LiveUpdate(
@@ -576,15 +575,16 @@ class LiveTables:
         self.updates.append(update)
         return update
 
-    def _appended(self, new_objects: pd.DataFrame) -> pd.DataFrame:
-        """The buffer with ``new_objects`` appended."""
-        parts = [p for p in (self._buffer, new_objects) if p is not None]
-        return pd.concat(parts) if len(parts) > 1 else new_objects
+    def _take(self, objects: pd.DataFrame) -> None:
+        """Count every row of ``objects`` as read; the new ones wait for their FOV row."""
+        self._waiting.extend(range(self._n_objects, len(objects)))
+        self._n_objects = len(objects)
+        self._read[0].keep(objects)
 
     @property
     def pending_objects(self) -> int:
         """Object rows read whose FOV row has not arrived yet."""
-        return 0 if self._buffer is None else len(self._buffer)
+        return len(self._waiting)
 
 
 __all__ = [

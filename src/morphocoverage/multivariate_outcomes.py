@@ -537,7 +537,8 @@ class ComponentsError(OutcomeMetric):
         try:
             centre, scale, loadings = robust_components(matrix, len(self.loadings))
         except ValueError:  # fallback: fewer complete rows than components: the group is excluded
-            first = [training.objects[c].iloc[0] for c in training.group_cols]
+            # The field table names the group even when none of its fields holds a cell (#429).
+            first = [training.fovs[c].iloc[0] for c in training.group_cols]
             group = tuple((c, str(v)) for c, v in zip(training.group_cols, first, strict=True))
             if self.excluded_types or not self.excluded:
                 kinds = (*self.excluded_types, tuple(identity_key(v)[1] for v in first))
