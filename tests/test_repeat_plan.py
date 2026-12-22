@@ -196,6 +196,28 @@ def test_a_repeat_without_an_interval_still_counts_and_is_not_read_as_one_repeat
     assert "KD and KD2: fewer than two of the repeats have two fields a side" in text
 
 
+def test_a_repeat_with_one_observation_a_side_is_counted():
+    """#305: with one cell a side d is undefined, and the repeat left the plan: 3 repeats
+    were planned as 2, and with one cell everywhere there was no plan row at all, although
+    the paired test read all 3."""
+    from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
+
+    three = _table([-0.6, -0.8, -1.0], 0.3, 3)
+    three.loc[2, ["d_objects", "d_low", "d_high"]] = np.nan
+    row = repeat_plan(three).iloc[0]
+    two = repeat_plan(three.iloc[:2]).iloc[0]
+    assert row["repeats"] == 3 and row["d_mean"] == pytest.approx(-0.7)
+    assert row["repeats_needed"] == two["repeats_needed"]  # planned on the same two intervals
+    alone = three.assign(d_objects=np.nan, d_low=np.nan, d_high=np.nan)
+    plan = repeat_plan(alone)
+    assert list(plan["repeats"]) == [3] and plan["repeats_needed"].isna().all()
+    contrast = SimpleNamespace(
+        plan=plan, table=pd.DataFrame(), settings={"feature": "x", "observation_unit": "cell"}
+    )
+    text = " ".join(" ".join(plan_parts(contrast)[0]).split())
+    assert "the variation between repeats is not estimated" in text and "nan" not in text
+
+
 def test_power_planning_marks_a_zero_variance_as_degenerate_not_zero_power():
     assert np.isnan(paired_power(0.5, 0.0, 5, 0.05))
     assert np.isnan(repeats_needed(0.5, 0.0, 0.05))
