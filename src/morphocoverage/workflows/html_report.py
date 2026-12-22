@@ -127,11 +127,8 @@ def _glossary_drawer(page: str) -> str:
     """The glossary as a drawer on the side (opened by its tab, the sidebar and every
     underlined term), with a search; printed at the end of the page. Only the terms the
     page uses (``page``, its markup) are in it."""
-    # The tooltips repeat the glossary's own words, and a map's data are numbers, tens of
-    # millions of characters of them on a large table: both left out.
-    page = re.sub(
-        r'<span class="tip"[^>]*>.*?</span>|<script.*?</script>', " ", page, flags=re.DOTALL
-    )
+    # Not read: the tooltips (the glossary's own words) and a map's data (31 MB of numbers).
+    page = re.sub(r'(?s)<span class="tip"[^>]*>.*?</span>|<script.*?</script>', " ", page)
     text = html.unescape(re.sub(r"<[^>]+>", " ", page)).lower()
     parts = [
         (
