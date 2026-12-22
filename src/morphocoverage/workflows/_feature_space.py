@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
+from .._identity import one_label_each
 from .._wording import count, listing
 from ..embedding import MIN_FEATURES, robust_scale
 from ..feature_tables import (
@@ -54,7 +55,6 @@ from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
 from ..transforms import BlockWeights, Chain
 from ._missing_features import dropped_reason, read_together, table_columns, with_left_out
-from ._source import one_label_each
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -410,7 +410,7 @@ def separation_in_report(
     if CONDITION_COLUMN not in fovs or fovs[CONDITION_COLUMN].nunique() < 2:
         return None
     setup = read_together(setup)
-    # Only the spaces with a map (``MIN_FEATURES`` columns), so every score has its map.
+    # Only the spaces large enough for a map; the page names those with one (``names``).
     spaces = {n: s for n, s in space_names(setup).items() if len(s[0]) >= MIN_FEATURES}
     if names is not None:
         spaces = {name: spaces[name] for name in names if name in spaces}

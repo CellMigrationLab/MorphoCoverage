@@ -20,6 +20,7 @@ group is too small to hold out).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -48,8 +49,12 @@ class Rule:
         return " and ".join(f"{f} {'>' if op == '>' else '≤'} {t:.3g}" for f, op, t in self.terms)
 
     def code(self, table: str = "objects") -> str:
-        """The rule as pandas code on ``table``: ``(objects["AR"] > 2.91) & ...``."""
-        return " & ".join(f'({table}["{f}"] {op} {t:.6g})' for f, op, t in self.terms)
+        """The rule as pandas code on ``table``: ``(objects["AR"] > 2.91) & ...``, each
+        threshold in full, so the code picks the very cells of the rule (#342)."""
+        return " & ".join(
+            f"({table}[{json.dumps(f, ensure_ascii=False)}] {op} {float(t)!r})"
+            for f, op, t in self.terms
+        )
 
     def apply(self, values: np.ndarray, features: Sequence[str]) -> np.ndarray:
         """Which rows of ``values`` (columns ``features``) the rule picks."""

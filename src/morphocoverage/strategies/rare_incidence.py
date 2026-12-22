@@ -112,9 +112,9 @@ def _positive_fovs(data: ValidatedInput, label_col: str) -> int | None:
     if label_col not in data.objects.columns:
         raise ValueError(f"label_col {label_col!r} is not a column of the observations")
     labels = data.objects[label_col]
+    check_rare_labels(labels, f"label_col {label_col!r}")  # an invalid label is never "missing"
     if labels.isna().any():
         return None
-    check_rare_labels(labels, f"label_col {label_col!r}")
     positions = fov_positions(data, data.fovs)[labels.to_numpy(dtype=bool)]
     return int(np.unique(positions[positions >= 0]).size)
 

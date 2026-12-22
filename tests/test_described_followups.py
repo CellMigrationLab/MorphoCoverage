@@ -15,19 +15,23 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
+import pandas as pd
 import pytest
 from _helpers_morphofeature_exports import EXPORTS, provenance, with_feature
 
 from morphocoverage.described import (
     MALFORMED,
     DescriptionRefused,
+    TargetSuggestions,
     parse_coverage,
     read_coverage,
     read_experiment,
 )
 from morphocoverage.workflows import described_setup, scan_design
-from morphocoverage.workflows._guided_controls import proposed_controls
+from morphocoverage.workflows._guided_controls import ask_several, proposed_controls
 from morphocoverage.workflows.guided import guide, load_answers
 
 FAST = {"readout": "x", "features": ("x",)}
@@ -168,6 +172,60 @@ def test_without_the_coverage_json_no_control_is_guessed_by_name(name, named) ->
     # Without condition_id the same names are still read, as before (the guess is a hint).
     plain = fovs.drop(columns=["repeat_group", "condition_id", "technical_repeat_id"])
     assert scan_design(objects, plain, feature_cols=["x"]).design["control_guess"] == named
+
+
+def test_without_the_coverage_json_no_reagent_group_is_read_from_the_names() -> None:
+    """``siA#1`` and ``siA#2`` were still suggested as reagents of one target (#633)."""
+    names = {name: name for name in ("ctl", "siA#1", "siA#2")}
+    fovs = pd.DataFrame(
+        [(c, r, f"img{f}") for c in names for r in ("r1", "r2") for f in range(2)],
+        columns=["condition", "biological_repeat", "position_id"],
+    )
+    objects = fovs.assign(label_id=1, x=np.arange(len(fovs), dtype=float))
+    plain = scan_design(objects, fovs, feature_cols=["x"])
+    assert plain.design["reagent_groups"] == {"A": ["siA#1", "siA#2"]}  # undescribed: a hint
+    described = fovs.assign(repeat_group=fovs["biological_repeat"], condition_id=fovs["condition"])
+    scan = scan_design(objects, described, feature_cols=["x"])
+    assert scan.design["reagent_groups"] == {} and "By their names" not in scan.summary()
+
+
+def _several(design: dict, replies: list[str]) -> tuple[tuple, str]:
+    """``ask_several`` on conditions whose names share stems, and what it showed."""
+    names = ["VEC", "VEC_SiNC", "VEC_SiCol6a1"]
+    fovs = pd.DataFrame({"condition": names, "biological_repeat": "R1"})
+    scan = SimpleNamespace(design={"conditions": names, **design}, objects=fovs, fovs=fovs)
+    answers, shown = iter(replies), []
+
+    def ask(prompt: str) -> str:
+        shown.append(prompt)
+        return next(answers)
+
+    declared = ask_several(ask, shown.append, scan)
+    assert next(answers, None) is None, "an answer was left"
+    return declared, "\n".join(shown)
+
+
+def test_several_controls_of_a_described_table_are_asked_without_reading_the_names() -> None:
+    """The members, treatment keys and parent were proposed from the stems of the names even
+    when the tables carry ``condition_id`` (#633)."""
+    # The control; Enter: no condition is proposed under it; VEC_SiCol6a1 compared with it;
+    # Enter: no parent is proposed; the master.
+    replies = ["VEC_SiNC", "", "", "VEC_SiNC", "", ""]
+    (control, parents, _), text = _several({"by_id": True}, replies)
+    assert control == {"condition": {"VEC_SiNC": {"VEC_SiCol6a1": "VEC_SiCol6a1"}}}
+    assert parents is None and "transfection" not in text
+    # A parent chosen: its key is the full ID unless another is typed.
+    (_, parents, _), _ = _several({"by_id": True}, ["VEC_SiNC", "2", "", "", "VEC", "", ""])
+    assert parents == {"VEC_SiNC": ("VEC", "VEC_SiNC")}
+
+
+def test_several_controls_take_the_treatment_keys_of_the_description() -> None:
+    suggestions = TargetSuggestions({}, {"VEC_SiCol6a1": "Col6a1", "VEC_SiNC": "NC"})
+    described = SimpleNamespace(target_suggestions=suggestions)
+    replies = ["VEC_SiNC", "VEC_SiCol6a1", "", "", "VEC", "", ""]
+    (control, parents, _), _ = _several({"by_id": True, "described": described}, replies)
+    assert control == {"condition": {"VEC_SiNC": {"Col6a1": "VEC_SiCol6a1"}}}
+    assert parents == {"VEC_SiNC": ("VEC", "NC")}
 
 
 def test_condition_id_in_the_observation_table_alone_is_a_described_table() -> None:
