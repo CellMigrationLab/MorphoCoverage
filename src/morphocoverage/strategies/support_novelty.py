@@ -558,9 +558,11 @@ class SupportNoveltyStrategy(SamplingStrategy):
 
     @property
     def fewest_fovs_to_stop(self) -> int | None:
-        """``min_fovs`` (or the FOVs an observation's support needs); for the upper bound, the
-        FOVs with which it reaches the tolerance when none of them shows anything new."""
-        fewest = self.estimators[0]._minimum_fovs
+        """``min_fovs`` (or the FOVs an observation's support needs, one other on fields of one
+        observation each: ``per_field``); for the upper bound, the FOVs with which it reaches
+        the tolerance when none of them shows anything new."""
+        novelty = self.estimators[0]
+        fewest = min(novelty._minimum_fovs, per_field(novelty)._minimum_fovs)
         if self.quantity != UPPER_QUANTITY:
             return fewest
         reached = _fewest_for_bound(self.tolerance, self.confidence)

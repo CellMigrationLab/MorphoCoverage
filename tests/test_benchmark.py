@@ -904,6 +904,21 @@ def test_the_steps_left_out_never_hold_a_first_stop(scenario):
         assert len(short) < len(full)
 
 
+def test_a_replay_for_stops_finds_a_stop_on_one_observation_per_field():
+    # On fields of one observation each, the definition of new needs one other field, not
+    # min_other_fovs (per_field): the rule can stop at 2 fields, before min_other_fovs + 1 = 3.
+    built = SCENARIOS["homogeneous"]()
+    key = [c for c in built.fovs.columns if c in built.objects.columns]
+    objects = built.objects.drop_duplicates(key)
+    dataset = replace(_dataset("dev"), load=lambda: (objects, built.fovs))
+    rule = SupportNoveltyStrategy(
+        100.0, 0.5, 2, None, 2, min_novel_observations=2, quantity=FOV_QUANTITY
+    )
+    asked = {"strategies": [rule], "objective": ObjectiveConfig(SamplingObjective.DISTRIBUTION)}
+    records = [_run(_registry(dataset), timed=timed, **asked) for timed in (True, False)]
+    assert [[r.stop_step for r in rows] for rows in records] == [[2], [2]]
+
+
 def test_the_records_without_latencies_are_the_records():
     registry = _registry(_dataset("dev", scenario="condition_repeat_groups"))
     asked = {
