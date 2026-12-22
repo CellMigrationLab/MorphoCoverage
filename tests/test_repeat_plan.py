@@ -135,6 +135,39 @@ def _contrast(objects, fovs, control):
     )
 
 
+def test_the_plan_corrects_over_the_declared_experiments_as_the_test_does():
+    # Regression (#436): the plan always took the sub-experiments, so with an experiment
+    # declared per condition it asked for more repeats than the test needs (owner, 2026-12-22).
+    kd = _table([-0.8, -1.4, -2.0], 0.3, 3)
+    both = pd.concat([kd, kd.assign(condition="KO")], ignore_index=True)
+    together = repeat_plan(both).set_index("condition")
+    apart = repeat_plan(both, families={"KD": "first", "KO": "second"}).set_index("condition")
+    assert set(together["alpha_planned"]) == {0.025} and set(apart["alpha_planned"]) == {0.05}
+    assert apart["repeats_needed"]["KD"] == repeat_plan(kd)["repeats_needed"].iloc[0]
+    assert apart["repeats_needed"]["KD"] < together["repeats_needed"]["KD"]
+    # Two conditions in different repeats declared one experiment: corrected together.
+    other = kd.assign(condition="KO", biological_repeat=["s0", "s1", "s2"])
+    screen = pd.concat([kd, other], ignore_index=True)
+    assert set(repeat_plan(screen)["alpha_planned"]) == {0.05}
+    one = repeat_plan(screen, families={"KD": "screen", "KO": "screen"})
+    assert set(one["alpha_planned"]) == {0.025}
+
+
+def test_the_contrast_and_its_words_plan_on_the_declared_experiments(cdm):
+    objects, fovs = cdm.tables
+    common = {"feature": "Area", "control": cdm.control, "observation_unit": "cell"}
+    treated = [c for c in fovs["condition"].unique() if c not in cdm.control.values()]
+    families = {c: f"experiment {c}" for c in treated}
+    apart = condition_contrast(objects, fovs, families=families, **common)
+    m = apart.repeats.groupby("experiment")["condition"].nunique()
+    tested = apart.repeats.set_index("condition")["experiment"].map(m)
+    planned = apart.plan.set_index("condition")["alpha_planned"]
+    assert (0.05 / planned).round().astype(int).to_dict() == tested.to_dict()
+    text = " ".join(apart.summary("full").split())
+    assert "corrected over the conditions of its declared experiment (a follow-up on" in text
+    assert "m the conditions of the declared experiment (what" in text
+
+
 def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
     objects, fovs = cdm.tables
     keep = fovs["biological_repeat"].isin(["1", "2"])
@@ -196,6 +229,28 @@ def test_a_repeat_without_an_interval_still_counts_and_is_not_read_as_one_repeat
     assert "KD and KD2: fewer than two of the repeats have two fields a side" in text
 
 
+def test_a_repeat_with_one_observation_a_side_is_counted():
+    """#305: with one cell a side d is undefined, and the repeat left the plan: 3 repeats
+    were planned as 2, and with one cell everywhere there was no plan row at all, although
+    the paired test read all 3."""
+    from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
+
+    three = _table([-0.6, -0.8, -1.0], 0.3, 3)
+    three.loc[2, ["d_objects", "d_low", "d_high"]] = np.nan
+    row = repeat_plan(three).iloc[0]
+    two = repeat_plan(three.iloc[:2]).iloc[0]
+    assert row["repeats"] == 3 and row["d_mean"] == pytest.approx(-0.7)
+    assert row["repeats_needed"] == two["repeats_needed"]  # planned on the same two intervals
+    alone = three.assign(d_objects=np.nan, d_low=np.nan, d_high=np.nan)
+    plan = repeat_plan(alone)
+    assert list(plan["repeats"]) == [3] and plan["repeats_needed"].isna().all()
+    contrast = SimpleNamespace(
+        plan=plan, table=pd.DataFrame(), settings={"feature": "x", "observation_unit": "cell"}
+    )
+    text = " ".join(" ".join(plan_parts(contrast)[0]).split())
+    assert "the variation between repeats is not estimated" in text and "nan" not in text
+
+
 def test_power_planning_marks_a_zero_variance_as_degenerate_not_zero_power():
     assert np.isnan(paired_power(0.5, 0.0, 5, 0.05))
     assert np.isnan(repeats_needed(0.5, 0.0, 0.05))
@@ -220,6 +275,26 @@ def test_power_planning_marks_a_zero_variance_as_degenerate_not_zero_power():
 def test_malformed_planning_parameters_are_refused(call):
     with pytest.raises(ValueError):
         call()
+
+
+@pytest.mark.parametrize(
+    ("planned", "said", "not_said"),
+    [
+        (["log ratio"], "a fold change; the table gives their geometric mean", "difference of"),
+        (["difference"], "the table gives the mean of these differences", "geometric mean"),
+        (["log ratio", "d"], "each repeat's Cohen's d for B", "difference of"),
+    ],
+)
+def test_the_plan_says_the_change_it_was_made_on(planned, said, not_said):
+    """A feature declared on the difference scale was said to be planned on the geometric mean
+    of its fold changes, and its values not to be positive."""
+    from morphocoverage.sampling_unit.repeat_plan_text import _planned_change
+
+    conditions = ["A", "B"][: len(planned)]
+    words = _planned_change(
+        pd.DataFrame({"condition": conditions, "planned_on": planned, "status": "ok"})
+    )
+    assert said in words and not_said not in words and "not positive" not in words
 
 
 def _repeat_plan_edges():
@@ -441,12 +516,9 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
         (
             "Repeats needed: for a paired t-test at p ≤ 0.05/m, m the conditions "
             "of the sub-experiment (what Benjamini-Hochberg asks at most), on the "
-            "values that test compares: each repeat's change (its mean over its "
-            "control's, a fold change; the difference of the means for a feature "
-            "with a value that is not positive; the table gives their geometric "
-            "mean, as the verdict does), its spread between the repeats and its "
-            "sampling error within one. All projected from the repeats here, so "
-            "the plan is a guide."
+            "values that test compares: each repeat's change, its spread between "
+            "the repeats and its sampling error within one. All projected from the repeats "
+            "here, so the plan is a guide."
         ),
         (
             "The fields a side per repeat are the most any repeat needs, projected "

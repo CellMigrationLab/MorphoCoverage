@@ -85,7 +85,10 @@ class ProtocolResult:
     - ``difficulty``: per sample, ``fields_needed`` (``<NA>`` when not reached
       within the listed counts it could be evaluated at) and ``max_fovs``.
     - ``validation``: per left-out unit, the ``chosen_fovs`` from the other
-      units and the left-out unit's adequate / eligible samples there.
+      units and the left-out unit's adequate / eligible samples there (0 eligible
+      for a unit that could not be judged there, or at any depth).
+    - ``settings["skipped_samples"]``: the samples the reliability curves left out (too few
+      fields), one record each with the reason: they are in none of the counts above.
     """
 
     table: pd.DataFrame
@@ -338,7 +341,9 @@ def _validation_rows(
     the unit left out fared at it."""
     validation = []
     eligible = block[block["preserved"].notna()]
-    for unit in eligible["unit"].unique():
+    # Every unit, one never judged included (its rows have nothing eligible, #451); none at
+    # all when no unit was judged.
+    for unit in block["unit"].unique() if len(eligible) else ():
         others = eligible[eligible["unit"] != unit]
         left_out = eligible[eligible["unit"] == unit]
         chosen = _chosen(others, protocol_share) if len(others) else None
@@ -415,6 +420,7 @@ def protocol_reliability(
         "independent_unit": hierarchy.independent_unit,
         "n_boot": n_boot,
         "random_state_protocol": random_state,
+        "skipped_samples": per_sample.skipped.to_dict("records"),
     }
     return ProtocolResult(
         table=pd.DataFrame(table, columns=[*stratum_cols, "fovs", *_TABLE_COLUMNS]),

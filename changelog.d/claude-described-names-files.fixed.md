@@ -1,4 +1,4 @@
-- **Names, files and tables that could be mixed up are kept apart.** No statistic changes.
+- **Names, files and tables that could be mixed up are kept apart.** No statistic changes, but **the identity of a table changes when it has a column of objects that are not all text** (pandas `object` dtype holding numbers, True/False, dates or a mix), as each value is now read with its type. `html_report` then refuses a result `report()` returned under an older version, as if its tables had changed: run `report()` again. Tables with only text and plain number columns keep their identity.
   - `find_populations` on a table whose row labels repeat (tables joined without `ignore_index`)
     counted a cell once for every row of its label; each cell now counts once (#480).
   - The Python rule of a group of cells writes its thresholds in full, so it picks the very cells

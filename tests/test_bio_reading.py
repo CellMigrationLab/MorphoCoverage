@@ -68,7 +68,7 @@ def _legends(contrast, readout, unit):
     result = SimpleNamespace(
         discovery=None,
         results={"contrast": contrast},
-        setup=SimpleNamespace(readout=readout, unit_words=unit),
+        setup=Setup(readout=readout, observation_unit=unit),
     )
     return figure_legends(result)
 

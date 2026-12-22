@@ -180,8 +180,9 @@ class ScalarPrecisionEstimator(Estimator):
     - ``pilot_projected_averaging_cv`` (only with ``pilot_fovs``): the averaging
       CV that the pilot's estimate projects for the visible effort,
       ``cv_objects_pilot / sqrt(n_objects)`` (object unit) or
-      ``cv_mean_pilot * sqrt(k_pilot / k)`` (FOV unit), with ``k`` every
-      acquired FOV, empty ones included. The pilot is the first ``pilot_fovs``
+      ``cv_mean_pilot * sqrt(k_pilot / k)`` (FOV unit), with ``k_pilot`` and ``k``
+      the FOVs holding objects, in the pilot and so far: an empty FOV is effort and
+      adds no precision (owner, 2026-12-22, #417). The pilot is the first ``pilot_fovs``
       visible FOVs by ``order_col``, which must hold no missing value. Only
       when ``order_col`` is the acquisition order is the pilot fixed once
       complete, as in the paper's pilot procedure; with another order, a later
@@ -353,7 +354,7 @@ class ScalarPrecisionEstimator(Estimator):
                 ("not_applicable", reason),
                 None,
                 len(data.objects),
-                len(data.fovs),
+                (len(data.fovs), 0),
                 data.observation_unit,
             )
         current = self._precision(data, data.fovs)
@@ -361,16 +362,15 @@ class ScalarPrecisionEstimator(Estimator):
         if self.pilot_fovs is not None and len(data.fovs) >= self.pilot_fovs:
             ordered = data.fovs.sort_values(self.order_col, kind="stable")
             pilot = self._precision(data, ordered.iloc[: self.pilot_fovs])
-        return self._evidence(
-            current, pilot, len(data.objects), len(data.fovs), data.observation_unit
-        )
+        fields = (len(data.fovs), len(np.unique(fov_positions(data, data.fovs))))
+        return self._evidence(current, pilot, len(data.objects), fields, data.observation_unit)
 
     def _evidence(
         self,
         current: dict[str, Any] | tuple[str, str],
         pilot: dict[str, Any] | tuple[str, str] | None,
         n_objects: int,
-        n_fovs: int,
+        fields: tuple[int, int],
         unit: str,
     ) -> Evidence:
         """Quantities and diagnostics from the current and (if complete) pilot estimates."""
@@ -388,7 +388,7 @@ class ScalarPrecisionEstimator(Estimator):
             quantities["averaging_cv"] = _cv_quantity(current["cv_mean" + self._suffix()])
         if self.pilot_fovs is not None:
             quantities["pilot_projected_averaging_cv"] = self._projection(
-                current, pilot, n_objects, n_fovs, diagnostics
+                current, pilot, fields, n_objects, diagnostics
             )
         return Evidence(quantities, diagnostics)
 
@@ -396,11 +396,14 @@ class ScalarPrecisionEstimator(Estimator):
         self,
         current: dict[str, Any] | tuple[str, str],
         pilot: dict[str, Any] | tuple[str, str] | None,
+        fields: tuple[int, int],
         n_objects: int,
-        n_fovs: int,
         diagnostics: dict[str, Any],
     ) -> Quantity:
-        """Averaging CV the fixed pilot estimate projects for the visible effort."""
+        """Averaging CV the fixed pilot estimate projects for the visible data: ``n_objects``,
+        or the FOVs holding objects (``fields``: acquired, and with objects). An empty FOV
+        adds nothing to the mean's precision (owner, 2026-12-22, #417)."""
+        n_fovs, filled = fields
         if isinstance(current, tuple) and current[0] == "not_applicable":
             return _cv_quantity(None, *current)
         if n_fovs < self.pilot_fovs:
@@ -419,7 +422,9 @@ class ScalarPrecisionEstimator(Estimator):
         if self.resampling_unit == "object":
             projected = pilot["cv_objects" + self._suffix()] / math.sqrt(n_objects)
         else:
-            projected = pilot["cv_mean" + self._suffix()] * math.sqrt(self.pilot_fovs / n_fovs)
+            projected = pilot["cv_mean" + self._suffix()] * math.sqrt(
+                pilot["fovs_with_objects"] / filled
+            )
         return _cv_quantity(projected)
 
     def start(

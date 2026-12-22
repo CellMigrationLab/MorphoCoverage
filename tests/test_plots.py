@@ -447,6 +447,31 @@ def test_p3_5_a_single_technical_repeat_interval_is_captioned():
     assert "with one well the interval shows field-to-field variation only" in title
 
 
+@pytest.mark.parametrize("wells", [1, 4])
+def test_the_intervals_do_not_depend_on_the_order_of_the_rows(wells):
+    """The resamples drew wells and fields in the order the tables listed them, so sorting a
+    table moved every interval though no value had changed."""
+    rng = np.random.default_rng(0)
+    spec = [
+        (c, r, f"w{w}", 6, rng.normal(), 0.5)
+        for c in ("ctrl", "drug")
+        for r in ("r1", "r2")
+        for w in range(wells)
+    ]
+    objects, fovs = _well_tables_with_empty_fields(spec, per_field=8)
+
+    def intervals(objects, fovs):
+        figure = plots_of_data(objects, fovs, features=["x"], n_boot=200)["x"][0]
+        return pd.DataFrame(figure.cluster_summaries)[["summary", "low", "high"]]
+
+    first = intervals(objects, fovs)
+    assert first["low"].notna().all()
+    for seed in range(3):
+        cells = objects.sample(frac=1, random_state=seed)
+        fields = fovs.sample(frac=1, random_state=seed + 10)
+        pd.testing.assert_frame_equal(intervals(cells, fields), first, check_exact=True)
+
+
 def _pooled_wells():
     """9 biological repeats (more than are drawn side by side), 2 wells each named alike."""
     rng = np.random.default_rng(0)

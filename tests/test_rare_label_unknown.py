@@ -64,7 +64,7 @@ def test_the_share_and_its_field_shares_leave_the_unlabelled_cells_out(tables):
 def test_the_plan_leaves_fields_without_any_label_out_of_the_incidence(tables):
     objects, fovs, missing, images = tables
     result = SimpleNamespace(setup=_setup())
-    incidence, where = _incidence(result, objects, fovs, objects["mitotic"])
+    incidence, where, _ = _incidence(result, objects, fovs, objects["mitotic"])
     known = objects[~missing]
     held = known[known["mitotic"].astype(bool)].groupby("condition")["image_file"].nunique()
     looked = fovs[~fovs["image_file"].isin(images)].groupby("condition")["image_file"].size()

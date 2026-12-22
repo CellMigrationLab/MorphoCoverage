@@ -46,10 +46,9 @@ SHORT_ROWS = 8
 
 def _table(contrast: Any) -> pd.DataFrame:
     """Every comparison with the control of its repeat (fields on both sides), those without
-    an interval (too few fields) included, so they stay in the count; empty when no
-    comparison has an interval."""
+    an interval (too few fields) included, so they stay in the count (#252)."""
     table_ = getattr(contrast, "table", pd.DataFrame())
-    if table_.empty or "d_low" not in table_ or table_["d_low"].isna().all():
+    if table_.empty or "d_low" not in table_:
         return pd.DataFrame()
     if {"fields", "control_fields"} <= set(table_):
         return table_[(table_["fields"] > 0) & (table_["control_fields"] > 0)]
@@ -58,7 +57,8 @@ def _table(contrast: Any) -> pd.DataFrame:
 
 def has_resolution(contrast: Any) -> bool:
     """Whether question 2 can answer from the contrast (some interval was computed)."""
-    return contrast is not None and not _table(contrast).empty
+    rows = _table(contrast) if contrast is not None else pd.DataFrame()
+    return not rows.empty and bool(rows["d_low"].notna().any())
 
 
 def between_wells(rows: pd.DataFrame) -> pd.Series:
@@ -90,6 +90,19 @@ def _unassessed(rows: pd.DataFrame) -> int:
     return int((~assessable(rows)).sum())
 
 
+def unassessed_reason(rows: pd.DataFrame, fields: str) -> str:
+    """Why comparisons of ``rows`` are not assessable: too few fields a side or, when enough
+    were acquired in each of them, too few holding a value of the feature, or no variation."""
+    few = f"fewer than {MIN_FIELDS} {fields} a side"
+    sides = ["fields", "control_fields"]
+    if not len(rows) or not set(sides) <= set(rows):
+        return few
+    acquired = rows.loc[~assessable(rows), sides].min(axis=1)
+    if len(acquired) and (acquired >= MIN_FIELDS).all():
+        return f"too few {fields} with a value, or no variation"
+    return few
+
+
 def resolved_headline(contrast: Any) -> tuple[Status, str]:
     """The headline and status of question 2 from the contrast (see the module)."""
     rows = _table(contrast)
@@ -114,9 +127,7 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
     if wells:
         text += f"; {wells} that more {fields_word} will not resolve: {MORE_WELLS}"
     if _unassessed(rows):
-        text += (
-            f"; {_unassessed(rows)} not assessable (fewer than {MIN_FIELDS} {fields_word} a side)"
-        )
+        text += f"; {_unassessed(rows)} not assessable ({unassessed_reason(rows, fields_word)})"
     # The marker says what was found: every comparison shown is enough, any other partly or
     # not yet (owner, 2026-10-01).
     return (Status.OK if resolved == len(rows) else Status.CAUTION), units_said(text, contrast)
@@ -133,7 +144,7 @@ def _name(row: dict[str, Any]) -> str:
 
 def _answer(row: dict[str, Any], fields: str = "fields") -> str:
     if pd.isna(row["d_low"]) or not row.get("assessable", True):
-        return f"not assessable: fewer than {MIN_FIELDS} {fields} a side"
+        return f"not assessable: {unassessed_reason(pd.DataFrame([row]), fields)}"
     if row["resolved"]:
         return "yes (shown)"
     if row["too_small"]:
@@ -314,4 +325,5 @@ __all__ = [
     "resolved_headline",
     "resolved_notes",
     "resolved_parts",
+    "unassessed_reason",
 ]

@@ -145,7 +145,7 @@ def feature_figures(
             paired = pairs is not None and len(pairs) > 0
             legend = _legend(figure, paired, explained, pair_note)
             explained = explained or paired
-            box = legends[feature] if feature in legends and index == 1 else None
+            box = _legend_box(legends.get(feature), index, len(parts))
             blocks.append(_feature_block(name, label, switch, paired, legend, box, uri, data))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
@@ -163,6 +163,16 @@ def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) ->
     if parts > 1:
         role += f", part {index} of {parts}"
     return role
+
+
+def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
+    """The feature's text for a figure legend, under its first figure only; of a figure in
+    several ``parts``, whose n is of every part, saying so (#556)."""
+    if legend is None or index > 1:
+        return None
+    if parts == 1:
+        return legend
+    return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
 
 
 def _legend(figure: Any, paired: bool, explained: bool, pair_note: str) -> str:

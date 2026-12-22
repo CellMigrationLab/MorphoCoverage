@@ -6,7 +6,8 @@ declared) was recognized in fewer than ``minimum_detection`` of checks; ➖ "can
 positive control from the reference with this definition of new", not judged, when it was
 recognized no more often than the reference's false alarms (owner, 2026-10-06, audit 10:
 a definition of new that never calls a field of 4 cells new read as a weak representation
-of features that show the phenotype); ⚠️ when a stratum could not be judged, the false-alarm
+of features that show the phenotype); ⚠️ when a stratum could not be judged, planted
+objects were declared but could not be tested (whole fields only, #270), the false-alarm
 rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
 otherwise. Split from ``report_status`` to keep it under 600 lines.
 """
@@ -17,7 +18,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._style import Status
+from .._style import Status, worst
 from .._wording import percent
 from ..sampling_unit._group_text import selector_values
 from ..schema import observation_words
@@ -84,6 +85,7 @@ def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Stat
     planted = control.get("planted_objects")
     kind = "planted" if planted and _rate(controls, "planted") is not None else "positive"
     detection = _rate(controls, kind)
+    unplanted = bool(planted) and kind == "positive" and detection is not None
     what = f"{planted} planted {words}" if kind == "planted" else "positive-control fields"
     if detection is None:
         return Status.CAUTION, f"{what}: not judged"
@@ -101,7 +103,11 @@ def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Stat
             Status.PROBLEM,
             f"weak representation: {what} recognized in {percent(detection)} of checks{over}",
         )
-    return _recognized(controls, what, detection, false_alarm, pooled)
+    status, headline = _recognized(controls, what, detection, false_alarm, pooled)
+    if unplanted:  # whole fields recognized says nothing about a few objects in one (#270)
+        said = f"the {planted} planted {words} could not be tested"
+        return worst([status, Status.CAUTION]), f"{said}, whole fields only: {headline}"
+    return status, headline
 
 
 __all__ = ["FALSE_ALARM_CAUTION", "controls_status"]
