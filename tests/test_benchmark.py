@@ -15,6 +15,7 @@ from _helpers_sampling_unit import _orders
 from _helpers_strategies import _report_both_orders
 from _helpers_tables import _four_cell_tables
 from _helpers_workflows import READOUT, _acquisition
+from contract_registry import STRATEGIES_UNDER_CONTRACT
 from scenarios import FEATURE_COLS, ORDER_COL, SCENARIOS
 
 from morphocoverage import (
@@ -43,7 +44,13 @@ from morphocoverage.benchmark import (
     records_to_frame,
     run_benchmark,
 )
-from morphocoverage.evaluator import iter_analysis_groups, objects_in_fovs, restrict_input
+from morphocoverage.bounds import upper_bound
+from morphocoverage.evaluator import (
+    evaluate_strategy,
+    iter_analysis_groups,
+    objects_in_fovs,
+    restrict_input,
+)
 from morphocoverage.outcomes import (
     RandomObjectRelativeError,
     RareStateDetected,
@@ -51,15 +58,24 @@ from morphocoverage.outcomes import (
     srs_relative_rmse,
 )
 from morphocoverage.reservoir import ReservoirSplit
-from morphocoverage.results import Timing
+from morphocoverage.results import Decision, Timing
 from morphocoverage.retrospective import (
     OutcomeCriterion,
     adequacy_points,
     order_efficiency,
     replay_acquisitions,
 )
-from morphocoverage.sequential import evaluate_acquisition_prefixes
+from morphocoverage.sequential import (
+    _evaluate_prefixes,
+    evaluate_acquisition_prefixes,
+    read_decision,
+)
 from morphocoverage.strategies import FOVBootstrapEstimator, ImagedAreaEstimator
+from morphocoverage.strategies.support_novelty import (
+    FOV_QUANTITY,
+    UPPER_QUANTITY,
+    SupportNoveltyStrategy,
+)
 from morphocoverage.workflows import default_families
 
 POPULATION = ObjectiveConfig(SamplingObjective.POPULATION)
@@ -834,3 +850,100 @@ def test_the_flat_rows_keep_each_outcome_metrics_config_id_547(tmp_path):
     expected = [{RelativeMeanError(f, label="readout_error").config_id} for f in runs]
     assert ids == expected and ids[0] != ids[1]
     assert "outcome.readout_error" in frames[0].columns
+
+
+# --- Stops without latencies ----------------------------------------------------
+
+_NOVELTY = [
+    SupportNoveltyStrategy(1.5, tolerance, 1, None, 2, quantity=quantity)
+    for tolerance, quantity in ((0.5, UPPER_QUANTITY), (0.05, UPPER_QUANTITY), (0.2, FOV_QUANTITY))
+]
+_LATENCIES = [
+    "compute_seconds_to_stop",
+    "max_compute_seconds",
+    "decision_seconds_to_stop",
+    "median_decision_seconds",
+    "max_decision_seconds",
+]
+
+
+@pytest.mark.parametrize(
+    "scenario", ["zero_object_fovs", "unequal_objects_per_fov", "condition_repeat_groups"]
+)
+def test_the_steps_left_out_never_hold_a_first_stop(scenario):
+    # Every strategy under contract: one that claims too many FOVs before it can stop
+    # (fewest_fovs_to_stop) fails here.
+    built = SCENARIOS[scenario]()
+    settings = {
+        "strategies": [*STRATEGIES_UNDER_CONTRACT, *_NOVELTY],
+        "feature_cols": FEATURE_COLS,
+        "acquisition_order_col": ORDER_COL,
+        "objective": POPULATION,
+        "fov_col": None,
+        "group_cols": None,
+        "min_fovs": 1,
+        "incremental": False,
+        "observation_unit": None,
+        "n_jobs": 1,
+    }
+
+    def ends(items, stop_on):
+        """Each run's first stop, else its last step, with that step's whole result."""
+        found = {}
+        for item in items:
+            run = (item.result.strategy, item.result.config_id, tuple(item.result.group.items()))
+            if run not in found or found[run][0] is not Decision.STOP:
+                decision = read_decision(item.result, stop_on)
+                found[run] = (decision, item.step, item.result.without_timing())
+        return found
+
+    full = _evaluate_prefixes(built.objects, built.fovs, **settings)
+    for stop_on in ("rule", "decision"):
+        short = _evaluate_prefixes(built.objects, built.fovs, **settings, stops_only=stop_on)
+        assert ends(short, stop_on) == ends(full, stop_on)
+        assert len(short) < len(full)
+
+
+def test_the_records_without_latencies_are_the_records():
+    registry = _registry(_dataset("dev", scenario="condition_repeat_groups"))
+    asked = {
+        "strategies": [FixedFOVStrategy(3), *_NOVELTY],
+        "orders": [AcquisitionOrder.recorded(), AcquisitionOrder.permuted(3)],
+        "metrics": [RelativeMeanError(FEATURE_COLS[0])],
+    }
+    timed = records_to_frame(_run(registry, **asked)).drop(columns=_LATENCIES)
+    for n_jobs in (1, 2):
+        stops = records_to_frame(_run(registry, **asked, timed=False, n_jobs=n_jobs))
+        pd.testing.assert_frame_equal(timed, stops.drop(columns=_LATENCIES))
+
+
+def test_a_replay_for_stops_evaluates_only_the_steps_that_decide(monkeypatch):
+    evaluated = []
+
+    def counted(strategy, prefix, **settings):
+        evaluated.append((strategy.name, len(prefix.fovs)))
+        return evaluate_strategy(strategy, prefix, **settings)
+
+    monkeypatch.setattr("morphocoverage.sequential.evaluate_strategy", counted)
+    total = len(SCENARIOS["homogeneous"]().fovs)
+    never = replace(_NOVELTY[1], name="never")  # 59 FOVs, more than were acquired
+    assert never.fewest_fovs_to_stop == 59 > total
+    _run(_registry(), strategies=[FixedFOVStrategy(3), never], timed=False)
+    assert evaluated == [("fixed_fov", 1), ("fixed_fov", 2), ("fixed_fov", 3), ("never", total)]
+
+
+def test_a_strategy_given_twice_keeps_its_two_records():
+    twice = [FixedFOVStrategy(3), FixedFOVStrategy(3)]
+    records = [_run(_registry(), strategies=twice, timed=timed) for timed in (True, False)]
+    assert [[r.stop_step for r in rows] for rows in records] == [[3, 3], [3, 3]]
+
+
+@pytest.mark.parametrize("confidence", [0.8, 0.95])
+@pytest.mark.parametrize("tolerance", [0.02, 0.1, 0.37, 0.9])
+def test_the_novelty_bound_reaches_its_tolerance_first_at_the_fewest_fovs(tolerance, confidence):
+    rule = SupportNoveltyStrategy(1.0, tolerance, 1, None, 2, confidence=confidence)
+    fewest = rule.fewest_fovs_to_stop
+    first = next(k for k in range(1, 500) if upper_bound(0, k, confidence) <= tolerance)
+    assert fewest == max(2, first)
+    # Another FOV fraction can be 0 as soon as the rule has its fields.
+    assert replace(rule, quantity=FOV_QUANTITY).fewest_fovs_to_stop == 2

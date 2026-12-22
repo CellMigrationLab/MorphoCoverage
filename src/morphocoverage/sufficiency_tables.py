@@ -315,6 +315,7 @@ def criteria_tables(
             orders=orders,
             # The verdict above is the rule's own; its stop points must be too.
             stop_on="rule",
+            timed=False,  # only the stops are read
             n_jobs=n_jobs,
         )
     )

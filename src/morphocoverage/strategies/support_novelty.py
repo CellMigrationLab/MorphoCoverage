@@ -129,6 +129,7 @@ matrix for small groups, or bounded nearest-neighbour queries per FOV (about
 
 from __future__ import annotations
 
+import functools
 from dataclasses import dataclass, replace
 from typing import Any, TypeVar
 
@@ -137,7 +138,7 @@ import numpy as np
 from .._checks import is_integer
 from .._identity import key_labels
 from .._wording import listing
-from ..bounds import check_confidence, upper_bound
+from ..bounds import check_confidence, extra_trials_for_bound, upper_bound
 from ..evidence import Component, Direction, Evidence, Quantity
 from ..objectives import ObjectiveConfig
 from ..policies import ThresholdPolicy
@@ -483,6 +484,13 @@ class SupportNoveltyEstimator(Estimator):
         return novel, members
 
 
+@functools.lru_cache(maxsize=64)
+def _fewest_for_bound(tolerance: float, confidence: float) -> int | None:
+    """The fewest FOVs, none of them novel, whose upper bound is at most ``tolerance``."""
+    further = extra_trials_for_bound(0, 1, tolerance, confidence, keep_rate=False)
+    return None if further is None else 1 + further
+
+
 @dataclass(frozen=True)
 class SupportNoveltyStrategy(SamplingStrategy):
     """Stop when a leave-one-FOV-out novel fraction is at most ``tolerance``.
@@ -547,6 +555,16 @@ class SupportNoveltyStrategy(SamplingStrategy):
                 self.confidence,
             ),
         )
+
+    @property
+    def fewest_fovs_to_stop(self) -> int | None:
+        """``min_fovs`` (or the FOVs an observation's support needs); for the upper bound, the
+        FOVs with which it reaches the tolerance when none of them shows anything new."""
+        fewest = self.estimators[0]._minimum_fovs
+        if self.quantity != UPPER_QUANTITY:
+            return fewest
+        reached = _fewest_for_bound(self.tolerance, self.confidence)
+        return None if reached is None else max(fewest, reached)
 
     @property
     def policies(self) -> tuple[ThresholdPolicy]:
