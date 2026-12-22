@@ -44,6 +44,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .. import _brick_settings as brick
 from .._condition_ids import PairingRefused
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
@@ -98,27 +99,16 @@ def _feature_output(arguments: argparse.Namespace) -> str | None:
     return arguments.feature_output or arguments.run_folder
 
 
-def _changes(items: Sequence[str]) -> dict[str, dict[str, Any]]:
-    """The ``--set`` values as settings, ``{section: {key: value}}``; a malformed one refused."""
-    changes: dict[str, dict[str, Any]] = {}
-    problems = []
-    for item in items:
-        name, _, text = item.partition("=")
-        section, _, key = name.strip().partition(".")
-        try:
-            value = tomllib.loads(f"value = {text.strip()}")["value"]
-        except tomllib.TOMLDecodeError as error:  # fallback: refused below, every problem
-            reason = f"{text!r} is not a TOML value ({error})"
-            fix = "Write --set <section>.<key>=<TOML value>."
-            problems.append(InvalidSetting(name or item, reason, fix))
-            continue
-        if not section or not key:
-            problems.append(InvalidSetting(item, "not <section>.<key>=<value>", "Name the key."))
-            continue
-        changes.setdefault(section, {})[key] = value
-    if problems:
-        raise entry_setting_invalid(problems)
-    return changes
+def _changes(items: Sequence[str]) -> dict[str, Any]:
+    """The ``--set`` values shaped like a settings file (``_brick_settings.parse_set``, every
+    brick's one parser); each malformed item, or a key set twice, refused."""
+    try:
+        return brick.parse_set(items)
+    except brick.SetError as error:
+        fix = "Write each once as --set '<section>.<key>=<TOML value>'; quote text."
+        parts = [problem.partition(": ") for problem in error.problems]
+        problems = [InvalidSetting(item, reason, fix) for item, _, reason in parts]
+        raise entry_setting_invalid(problems) from error
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -150,9 +140,13 @@ def _settings(arguments: argparse.Namespace) -> Any:
         except (OSError, ValueError, TypeError) as error:
             reason, fix = str(error), "Correct the settings file."
             raise entry_setting_invalid([InvalidSetting("settings", reason, fix)]) from error
-    for section, values in changes.items():
-        current = base.get(section) if isinstance(base.get(section), dict) else {}
-        base[section] = {**current, **values}
+    for path, value in map(brick._set_item, arguments.set):
+        table = base  # a whole key is replaced; a deeper path keeps the table's other keys
+        for key in path[:-1]:
+            if not isinstance(table.get(key), dict):
+                table[key] = {}
+            table = table[key]
+        table[path[-1]] = value
     return base
 
 
