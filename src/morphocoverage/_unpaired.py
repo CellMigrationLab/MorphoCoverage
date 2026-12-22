@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from ._statistics_roles import screen_role
 from ._wording import count, listing
 
 # The Spec's warning code (``described`` reads it from here for the described export).
@@ -169,9 +170,7 @@ def unpaired_check(lacking: int) -> tuple[str, str]:
 # condition against the control over the whole table, labelled exploratory: it describes the
 # cells imaged; whether a difference is reproducible needs biological repeats.
 SCREEN_WORDS = (
-    "each condition against the control over the whole table; exploratory: every observation "
-    "is treated as a replicate, which it is not, so it describes these data and gives more "
-    "false positives than its p says"
+    f"each condition against the control over the whole table; {screen_role('observation')}"
 )
 # Question 9's headline, why the paired test was not run (``report_status_conditions``).
 UNPAIRED_WHY = f"no biological repeat holds both a condition and its control, {UNPAIRED}"

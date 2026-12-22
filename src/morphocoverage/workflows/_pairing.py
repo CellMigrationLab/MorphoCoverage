@@ -317,7 +317,7 @@ def screen_reason(refused: PairingRefused) -> str:
     return (
         f"{EXPLORATORY_SCREEN} screen only ({refused.code}): the biological repeats could not "
         "be paired with the control, so each condition was compared with the control over the "
-        f"whole table. The screen is {screen_role('observation')}; where a randomization "
+        f"whole table. The screen is {screen_role('observation')}. Where a randomization "
         "shuffles whole units, they are the technical repeats when the table has them, else "
         "the repeat folders. The paired t-test on the biological repeat means, which "
         f"{REPRODUCIBILITY_ROLE}, was skipped; no "
