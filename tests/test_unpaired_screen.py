@@ -29,6 +29,7 @@ import pytest
 from _helpers_embedding import KEY, _cells
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity
+from _helpers_reports import shared_report
 from _helpers_table import TABLE_READ, TABLE_RUN, TABLE_SETTINGS, fiber_table
 from test_paired_identity import (
     CONTROL,
@@ -69,9 +70,7 @@ def _unpaired(seed: int = 0):
 
 
 def _report(objects, fovs, setup=None):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return report(objects, fovs, _setup(control=CONTROL) if setup is None else setup)
+    return shared_report(objects, fovs, _setup(control=CONTROL) if setup is None else setup)
 
 
 def _whole_tables(objects, fovs):

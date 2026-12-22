@@ -155,8 +155,9 @@ def populations_in_report(
         names = [name for name in tested_populations(populations) if name not in own]
         enrichment = enrichment_tests(marked, names, control)
     # Each group read against the conditions (audit 10): described against its compared
-    # control, mostly one condition, a rule on few values.
-    against = against_controls(populations.table, marked, setup)
+    # control, mostly one condition, a rule on few values; never by a feature that could not
+    # be normalised with the others (``read``, #783).
+    against = against_controls(populations.table, marked, read)
     context = {
         row["population"]: _context(row, marked, several)
         for row in populations.table.to_dict("records")
