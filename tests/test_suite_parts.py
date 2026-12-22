@@ -1,14 +1,14 @@
 """The suite split over machines runs every test file once, and its report is whole."""
 
 import sys
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import suite_parts  # noqa: E402
+import suite_parts
 
 
 @pytest.mark.parametrize("parts", [1, 4, 7])
