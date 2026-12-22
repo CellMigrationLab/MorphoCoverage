@@ -1,0 +1,305 @@
+"""Features with many missing values in the analyses that read every feature at once: left out
+and named above 1% of the observations, which stay (owner, 2026-12-22)."""
+
+import copy
+import pickle
+import warnings
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+from _helpers_entry import SETTINGS, certain_identity, feature_output
+from _helpers_feature_tables import _cells, _table
+
+from morphocoverage.workflows import (
+    Setup,
+    default_novelty,
+    entry,
+    live_session,
+    notebook_steps,
+    report,
+    scan_design,
+)
+from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._missing_features import (
+    MAX_MISSING,
+    missing_notes,
+    read_together,
+    with_left_out,
+)
+from morphocoverage.workflows.figures import embedding_plots
+from morphocoverage.workflows.guided import Answers
+from morphocoverage.workflows.html_report import html_report
+
+FEATURES = ("area", "shape", "length", "texture")
+CONTROL = {"condition": "ctrl"}
+CELLS = 600  # 1% is 6 cells
+
+
+def _data(missing: int = 30, where: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """600 cells of 2 conditions in 3 repeats with 4 features; ``texture`` has no value for
+    the ``missing`` smallest cells (of condition ``where``, when given)."""
+    objects, fovs, rng = _cells(fields=4, cells=25, conditions=("ctrl", "drug"))
+    assert len(objects) == CELLS
+    for name in FEATURES:
+        objects[name] = rng.normal(10, 1, size=len(objects))
+    pool = objects if where is None else objects[objects["condition"] == where]
+    objects.loc[pool["area"].nsmallest(missing).index, "texture"] = np.nan
+    return objects, fovs
+
+
+def _quiet(function, *args, **kwargs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return function(*args, **kwargs)
+
+
+def _scanned(objects: pd.DataFrame, fovs: pd.DataFrame, **fields) -> Setup:
+    """The Setup of a scan whose features were taken whole, none named."""
+    scan = _quiet(scan_design, objects, fovs, control=CONTROL, observation_unit="cell")
+    return _quiet(scan.setup, "area", **fields)
+
+
+def _said(result) -> str:
+    return " ".join(result.summary(detail="full").split())
+
+
+def test_a_feature_often_missing_is_left_out_and_every_cell_stays():
+    objects, fovs = _data(30)
+    result = _quiet(report, objects, fovs, _scanned(objects, fovs))
+    assert result.setup.left_out_features == {"texture": 0.05}
+    populations = result.results["populations"].populations.settings
+    assert populations["observations"] == CELLS and populations["incomplete_observations"] == 0
+    assert "texture" not in populations["features"]
+    space = result.results["separation"].spaces.iloc[0]
+    assert (space["features"], space["left_out"]) == (3, 0)
+    assert "the 3 explainable features" in result.results["unusual"].settings["space"]
+    said = _said(result)
+    assert "1 feature left out of the analyses that read every feature at once" in said
+    assert "texture (5.0%)" in said and "with a missing value of" not in said
+    assert "(shape and length) enter the unusual cells" in said
+    # Tested feature by feature as before, on its own values.
+    assert "texture" in set(result.discovery.tests["feature"])
+
+
+@pytest.mark.parametrize(("missing", "left"), [(6, False), (7, True)])
+def test_exactly_one_percent_keeps_the_feature(missing, left):
+    objects, fovs = _data(missing)
+    assert missing / CELLS == MAX_MISSING or left
+    setup = with_left_out(objects, _scanned(objects, fovs))
+    assert ("texture" not in read_together(setup).columns) is left
+
+
+def test_below_the_share_the_cells_are_left_out_and_counted_by_condition():
+    # Under 1% of all cells, all of them in one condition: the counts show it.
+    objects, fovs = _data(6, where="drug")
+    result = _quiet(report, objects, fovs, _scanned(objects, fovs))
+    assert result.setup.left_out_features is None
+    assert result.results["populations"].populations.settings["incomplete_observations"] == 6
+    assert (
+        "6 cells with a missing value of the explainable features left out of these analyses: "
+        "drug 6 of 300 (2%) and ctrl 0 of 300 (0%)." in _said(result)
+    )
+
+
+def test_a_named_feature_is_kept_and_its_cost_is_said():
+    objects, fovs = _data(30)
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup)
+    assert result.setup.left_out_features is None
+    settings = result.results["populations"].populations.settings
+    assert "texture" in settings["features"] and settings["incomplete_observations"] == 30
+    said = _said(result)
+    assert "as the Setup names them: texture (5.0%)" in said
+    assert "30 cells of 600 (5%)" in said
+
+
+def test_naming_the_features_of_a_scan_names_them():
+    objects, fovs = _data(30)
+    assert _scanned(objects, fovs).unnamed_features == FEATURES
+    assert _scanned(objects, fovs, features=FEATURES).unnamed_features == ()
+    named = _quiet(scan_design, objects, fovs, feature_cols=list(FEATURES), control=CONTROL)
+    assert named.setup("area").unnamed_features == ()
+
+
+def test_every_feature_taken_in_the_guided_session_is_not_a_named_one():
+    objects, fovs = _data(30)
+    scan = _quiet(scan_design, objects, fovs, control=CONTROL, observation_unit="cell")
+    told = {"loaded_correctly": True, "control": CONTROL, "aim": "population"}
+    told |= {"readout": "area", "observation_unit": "cell", "dataset": {}}
+    told |= {"fingerprint_tolerance": None, "positive": None}
+    every = Answers(features=list(FEATURES), **told)
+    some = Answers(features=["area", "texture"], **told)
+    assert every.setup(scan).unnamed_features == FEATURES
+    assert some.setup(scan).unnamed_features == ()
+
+
+def test_the_settings_of_the_entry_name_their_features(tmp_path, monkeypatch):
+    monkeypatch.setattr(entry, "brick_identity", certain_identity)
+    source = entry.open_input(feature_output(tmp_path))
+    prepared = entry.prepare(source, entry.resolve_settings(source, SETTINGS))
+    assert prepared.setup.features and prepared.setup.unnamed_features == ()
+
+
+def test_the_readout_is_never_left_out():
+    objects, fovs = _data(0)
+    objects.loc[:29, "area"] = np.nan
+    setup = with_left_out(objects, _scanned(objects, fovs))
+    assert "area" in setup.unnamed_features and setup.left_out_features is None
+
+
+def _with_table(missing: int, every: bool = False):
+    objects, fovs = _data(0)
+    rng = np.random.default_rng(1)
+    table = _table(objects, rng.normal(size=(len(objects), 5)), "d")
+    if every:  # each column for other cells, so every cell is measured
+        for j in range(5):
+            table.loc[j * missing : (j + 1) * missing - 1, f"d{j}"] = np.nan
+    else:
+        table.loc[: missing - 1, "d4"] = np.nan
+    return objects, fovs, {"DINO": table}
+
+
+def _attached(objects, fovs, tables) -> tuple[Setup, list[str]]:
+    """The Setup with ``tables`` attached, and the notes on what is missing."""
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    merged, setup, _ = attached(objects, fovs, setup, tables)
+    return setup, missing_notes(merged, fovs, setup)
+
+
+def test_cells_without_any_embedding_keep_the_table_and_are_left_out_of_it():
+    objects, fovs, tables = _with_table(0)
+    drug = objects.index[objects["condition"] == "drug"][:12]  # 2% of the cells
+    tables["DINO"].loc[drug, [f"d{j}" for j in range(5)]] = np.nan
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup, feature_tables=tables)
+    assert result.setup.left_out_features is None
+    whole = result.results["whole_table"].settings
+    assert whole["tables"] == {"DINO": 5} and whole["left_out"] == {"DINO": 12}
+    assert (
+        "12 cells without any value of DINO, not measured there, left out of these analyses: "
+        "drug 12 of 300 (4%) and ctrl 0 of 300 (0%)." in _said(result)
+    )
+
+
+def test_a_table_with_both_cases_reads_the_share_over_the_measured_cells():
+    # 100 cells without an embedding; of the 500 others 1% is 5 cells: d0 misses 5, d1 6.
+    objects, fovs, tables = _with_table(0)
+    table = tables["DINO"]
+    table.loc[:99, [f"d{j}" for j in range(5)]] = np.nan
+    table.loc[100:104, "d0"] = np.nan
+    table.loc[200:205, "d1"] = np.nan
+    setup, notes = _attached(objects, fovs, tables)
+    assert setup.left_out_features == {"d1": 6 / 500}
+    assert any(n.startswith("100 cells without any value of DINO") for n in notes)
+    assert any(n.startswith("5 cells with a missing value of DINO") for n in notes)
+
+
+@pytest.mark.parametrize(("missing", "left"), [(6, None), (12, {"d0": 0.02})])
+def test_in_a_table_of_one_column_an_empty_value_is_the_measurement(missing, left):
+    objects, fovs, tables = _with_table(0)
+    table = tables["DINO"].drop(columns=["d1", "d2", "d3", "d4"])
+    table.loc[: missing - 1, "d0"] = np.nan
+    setup, notes = _attached(objects, fovs, {"DINO": table})
+    assert setup.left_out_features == left
+    assert not any("without any value" in n for n in notes)
+    assert any(n.startswith("6 cells with a missing value of DINO") for n in notes) is not bool(
+        left
+    )
+
+
+def test_a_column_of_another_table_is_left_out_of_its_map_and_its_tests(tmp_path):
+    objects, fovs, tables = _with_table(30)
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup, feature_tables=tables)
+    assert result.setup.left_out_features == {"d4": 0.05}
+    whole = result.results["whole_table"].settings
+    assert whole["tables"] == {"DINO": 4} and whole["left_out"] == {"DINO": 0}
+    spaces = result.results["separation"].spaces.set_index("space")
+    assert spaces["features"].to_dict() == {"Combined": 8, "Explainable": 4, "DINO": 4}
+    assert (spaces["left_out"] == 0).all()
+    assert "4 explainable features and 4 columns of the other table DINO" in _said(result)
+    page = _quiet(html_report, result, objects, fovs, tmp_path, feature_tables=tables).read_text()
+    assert "All 4 explainable features and 4 columns of the other table DINO" in page
+    assert "d4 (5.0%)" in page
+
+
+def test_a_table_without_a_column_left_is_not_read_and_alone_is_refused():
+    objects, fovs, tables = _with_table(30, every=True)
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup, feature_tables=tables)
+    assert result.results["whole_table"] is None
+    assert list(result.results["separation"].spaces["space"]) == ["Features"]
+    assert "No column of DINO is left" in _said(result)
+    alone = Setup(control=CONTROL, fingerprint=(), rare=None, tolerances=(0.05,))
+    with pytest.raises(ValueError, match="no feature is left to read: every column of DINO"):
+        _quiet(report, objects, fovs, alone, feature_tables=tables)
+
+
+def test_the_static_maps_read_the_same_features():
+    objects, fovs = _data(30)
+    figures = _quiet(embedding_plots, objects, fovs, _scanned(objects, fovs), umap=False)
+    assert "pca" in figures
+    few = objects.drop(columns="length")
+    with pytest.raises(ValueError, match="the setup has 2, 1 others being missing too often"):
+        _quiet(embedding_plots, few, fovs, _scanned(few, fovs), umap=False)
+
+
+def test_a_live_session_keeps_the_columns_it_was_declared_with():
+    objects, fovs = _data(30)
+    result = _quiet(report, objects, fovs, _scanned(objects, fovs))
+    assert result.setup.left_out_features
+    assert list(live_session(result.setup).feature_cols) == list(FEATURES)
+
+
+def test_a_named_feature_costs_only_the_measured_cells():
+    # 10 cells without any feature are lost either way; the 20 without f0 alone are its cost.
+    objects, fovs = _data(0)
+    objects.loc[:9, FEATURES] = np.nan
+    objects.loc[100:119, FEATURES[0]] = np.nan
+    setup = Setup(readout=FEATURES[1], features=FEATURES, control=CONTROL, observation_unit="cell")
+    merged, setup, _ = attached(objects, fovs, setup, None)
+    notes = missing_notes(merged, fovs, setup)
+    assert any("This costs" in n and "20 cells of 600" in n for n in notes)
+    assert any(n.startswith("10 cells without any value of the explainable") for n in notes)
+
+
+def test_the_notebook_s_prefixes_leave_out_a_measurement_and_keep_every_cell(tmp_path):
+    # The notebook's default route: tables read from CSV, prefixes, novelty, report and page;
+    # one measurement has no value for the smallest 5% of the cells.
+    objects, fovs = _data(30)
+    objects = objects.rename(columns={name: f"Cells_{name}" for name in FEATURES})
+    paths = (tmp_path / "objects.csv", tmp_path / "fovs.csv")
+    objects.to_csv(paths[0], index=False)
+    fovs.to_csv(paths[1], index=False)
+    objects, fovs = notebook_steps.read_csv_tables(*paths)
+    features = notebook_steps.features_by_prefix(objects, "Cells_")
+    setup = _quiet(
+        Setup,
+        readout="Cells_area",
+        features=features,
+        control=CONTROL,
+        novelty=default_novelty(features),
+        observation_unit="cell",
+    )
+    result = _quiet(report, objects, fovs, setup)
+    assert result.setup.left_out_features == {"Cells_texture": 0.05}
+    populations = result.results["populations"].populations.settings
+    assert populations["observations"] == CELLS and populations["incomplete_observations"] == 0
+    assert "Cells_texture (5.0%)" in _said(result)
+    _quiet(html_report, result, objects, fovs, tmp_path / "report")
+    page = (tmp_path / "report" / "report.html").read_text(encoding="utf-8")
+    assert "Cells_texture (5.0%)" in page
+
+
+def test_a_column_typed_in_full_stays_named():
+    objects, _ = _data(30)
+    taken = notebook_steps.features_by_prefix(objects, "sha, texture")
+    assert taken == ("shape", "texture") and taken.unnamed == ("shape",)
+    for features in (taken, copy.copy(taken), pickle.loads(pickle.dumps(taken))):
+        setup = Setup(readout="shape", features=features)
+        assert type(setup.features) is tuple and setup.unnamed_features == ("shape",)
+        assert replace(setup, n_jobs=1).unnamed_features == ("shape",)
+        assert with_left_out(objects, setup).left_out_features is None
+    assert Setup(readout="shape", features=tuple(taken)).unnamed_features == ()

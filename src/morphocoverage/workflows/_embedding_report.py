@@ -43,6 +43,7 @@ from ._feature_space import (
     table_columns,
     table_lines,
 )
+from ._missing_features import missing_notes, refuse_nothing_left
 from ._one_per_field import one_per_field, one_per_field_reasons
 from ._pairing import Paired, said_alone
 from ._populations import populations_in_report
@@ -146,6 +147,7 @@ def embedding_report(
             "a Setup without a readout reads the other feature tables alone: pass them, "
             "feature_tables={name: table}, or declare a readout and the explainable features"
         )
+    refuse_nothing_left(setup)
     common = setup.common
     if data_check is None:  # the tables were attached after the inputs were checked
         data_check = check_tables(
@@ -197,6 +199,7 @@ def embedding_report(
         reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
     document = with_reasons(assemble(results, setup, per_field), reasons)
+    document = replace(document, notes=(*document.notes, *missing_notes(objects, fovs, setup)))
     unlabelled = unlabelled_note(objects, setup)
     if unlabelled:
         document = replace(document, notes=(*document.notes, unlabelled))

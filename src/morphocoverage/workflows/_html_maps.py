@@ -49,6 +49,7 @@ from ._html_map_text import (
     centred_note,
     comparison_table,
 )
+from ._missing_features import left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
@@ -100,6 +101,7 @@ def _maps(
     ``MIN_FEATURES`` features). An other table is never divided by a control: its map is
     computed once; the explainable features' standardised values ride on every map, for
     colouring it."""
+    setup = read_together(setup)  # without the features often missing (owner, 2026-12-22)
     spaces = space_names(setup)
     several = len(spaces) > 1
     own = set(setup.feature_tables or {})
@@ -493,6 +495,8 @@ def _body(
 def maps_body(setup: Any, viz: str, static: list[str]) -> str:
     """The maps' section: every feature at once (with other feature tables, a map per table,
     the combined one first), the interactive maps, the static figures folded."""
+    left = left_out_line(setup)
+    setup = read_together(setup)
     words = f"every {setup.unit_word} a point"
     intro = f"All {len(setup.columns)} features at once, {words}."
     if setup.feature_tables and len(space_names(setup)) == 1:  # one table, nothing else
@@ -503,7 +507,9 @@ def maps_body(setup: Any, viz: str, static: list[str]) -> str:
             f"{words}: the weighted combined map first, then one per table."
         )
     return (
-        f"<p>{html.escape(intro)}</p>{viz}"
+        f"<p>{html.escape(intro)}</p>"
+        + (f'<p class="note">{html.escape(left)}</p>' if left else "")
+        + f"{viz}"
         "<details><summary>Static PCA and UMAP (PNG and PDF)</summary>"
         f'<div class="figures">{"".join(static)}</div></details>'
     )
