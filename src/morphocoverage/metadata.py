@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Hashable, Iterable, Mapping, Sequence
-from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -313,7 +312,6 @@ _PLANE_SYNONYMS = {
 _METADATA_PREFIX = re.compile(r"^metadata[\s_.-]*", re.IGNORECASE)
 
 
-@lru_cache(maxsize=65536)  # a report checks each of an embedding's names forty times (#601)
 def canonical_spelling(column: object) -> str | None:
     """The MorphoBricks column or within-field coordinate that ``column`` misspells, or ``None``.
 

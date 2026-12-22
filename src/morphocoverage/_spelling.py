@@ -11,13 +11,14 @@ from functools import lru_cache
 from ._brick_settings import _toml_key as toml_key
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=65536)
 def edits(first: str, second: str) -> int:
     """The edits between two names: insertions, deletions, substitutions and swaps of two
     neighbouring letters (the optimal string alignment distance).
 
-    Cached (strings only, at most 4096 pairs): a parameter search checks the same column names
-    on every trial, and the result depends on the two names alone."""
+    Cached (strings only, at most 65,536 pairs, so an embedding's thousands of names fit): a
+    report checks the same column names some forty times and a parameter search on every trial
+    (#601), and the result depends on the two names alone."""
     rows = [list(range(len(second) + 1))]
     for i, a in enumerate(first, 1):
         row = [i]

@@ -175,24 +175,16 @@ def test_edit_distance_is_cached_without_changing_it():
     assert typing_error_of("condition", {"condition": "condition"}) is None
 
 
-def test_a_name_is_compared_with_the_shared_columns_once(monkeypatch):
-    # An embedding's 2,560 column names were compared again at each of a report's forty
-    # validations (#601).
-    from morphocoverage import metadata
+def test_an_embeddings_names_are_compared_with_the_shared_columns_once():
+    # 2,560 column names were compared again at each of a report's forty checks: the cache
+    # held fewer pairs than one check makes (#601).
+    from morphocoverage._spelling import edits
 
-    compared = []
-    whole = metadata.typing_error_of
-
-    def counted(name, targets):
-        compared.append(name)
-        return whole(name, targets)
-
-    monkeypatch.setattr(metadata, "typing_error_of", counted)
-    names = [f"network_unit_{i:04d}" for i in range(50)]
-    for _ in range(3):
-        assert [canonical_spelling(n) for n in names] == [None] * 50
-        assert canonical_spelling("biological_repzat") == "biological_repeat"
-    assert len(compared) == 51
+    names = [f"network_unit_{i:04d}" for i in range(2560)]
+    assert [canonical_spelling(n) for n in names] == [None] * len(names)
+    compared = edits.cache_info().misses
+    assert [canonical_spelling(n) for n in names] == [None] * len(names)
+    assert edits.cache_info().misses == compared
 
 
 def test_names_far_apart_in_length_are_the_same_answer_as_when_compared():
