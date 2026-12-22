@@ -78,6 +78,7 @@ from ._html_data import (
 from ._html_enough import enough_body, enough_help
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, fields_cards
 from ._html_figures import feature_figures
+from ._html_map_text import no_map_line
 from ._html_maps import embeddings, maps_body
 from ._html_next import populations_next
 from ._html_page import (
@@ -425,7 +426,8 @@ def html_report(
             legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
             feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
             viz, static = ("", [])
-            if len(space(read_together(result.setup))[0]) >= MIN_FEATURES:
+            mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
+            if mappable:
                 viz, static = embeddings(result, objects, fovs, figures)
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)
@@ -435,7 +437,8 @@ def html_report(
         built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
         cards = [*_notes_card(notes), glance]
         cards += [_key_card(result, built, key, shown) for key in shown]
-        cards += _closing_cards(result, objects, fovs)
+        no_map = no_map_line() if mappable and not viz else ""
+        cards += _closing_cards(result, objects, fovs, no_map)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(files_card(files, attach))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
@@ -547,17 +550,23 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     )
 
 
-def _closing_cards(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[str]:
-    """What this dataset cannot tell and the plan of the next experiment."""
+def _closing_cards(
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str
+) -> list[str]:
+    """What this dataset cannot tell (first ``no_map``, why there is no map, when given) and
+    the plan of the next experiment."""
     doc = result.document
     # The page leaves out the sections it cannot answer: their reasons stay here.
-    limits = doc.limits(list(REPORT_QUESTIONS), "short", pointers=False)
+    limits, full = (
+        "\n".join(filter(None, [no_map, doc.limits(list(REPORT_QUESTIONS), d, pointers=False)]))
+        for d in ("short", "full")
+    )
     return [
         _section(
             "limits",
             None,
             limits,
-            doc.limits(list(REPORT_QUESTIONS), "full", pointers=False),
+            full,
             None,
             title=LIMITS_TITLE,
         ),

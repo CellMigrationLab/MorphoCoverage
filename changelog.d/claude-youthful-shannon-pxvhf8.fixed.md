@@ -1,0 +1,1 @@
+- **The report page says why it has no PCA and UMAP.** When at least 3 features are declared but fewer than 3 vary, the page left the section out without a word. "What this dataset cannot tell me" now says it: "no PCA or UMAP, as fewer than 3 of the features vary." No result changes.
