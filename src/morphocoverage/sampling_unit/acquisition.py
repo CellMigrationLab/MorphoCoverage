@@ -305,7 +305,6 @@ def acquisition_anomalies(
     if len(fields):
         fields = fields.reindex(fields["z"].abs().sort_values(ascending=False).index)
     judged_values = int(np.isfinite(z).sum())
-    unit = observation_words(data)
     settings = {
         "feature_cols": list(data.feature_cols),
         "anomaly_z": ANOMALY_Z,
@@ -320,7 +319,7 @@ def acquisition_anomalies(
         "values_judged": judged_values,
         "expected_by_chance": EXPECTED_RATE * judged_values,
         "one_per_field": one_per_field(data),
-        "unit": unit,
+        "unit": observation_words(data),
     }
     return AcquisitionAnomalies(fields, pd.DataFrame(rows), tuple(own), settings)
 

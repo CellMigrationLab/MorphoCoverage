@@ -156,10 +156,9 @@ def embedding_report(
             **common,
         )
     per_field = not one_per_field(objects, fovs, setup)
-    side: dict[str, str] = {}
+    side, checks = {}, {}  # the reasons and the results of the checks against the control
     # With normalize, the tables centred per repeat (never for a test, owner 2026-10-06).
     analysed = analysed_tables(objects, fovs, setup)
-    checks: dict[str, Any] = {}
     if setup.reference_control is not None:
         checks = control_checks(analysed, fovs, setup, side, per_field)
     unusual = "unusual" in checks  # whether they ran, never only that a control is declared (#561)
