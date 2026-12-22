@@ -39,6 +39,8 @@ from ._experiments import family_noun
 from .contrast_cells import ALPHA
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
 
+_NO_VARIATION = "the repeat effects do not vary or a value is missing"
+
 
 def table_counts(contrast: Any) -> pd.DataFrame:
     """Per condition and repeat, the readout's observations as the readout's ``contrast``
@@ -385,12 +387,17 @@ def _untested_legend(
     readings = [_condition(r) for r in rows.itertuples() if pd.notna(r.change)]
     described = f" Described as one experiment: {'; '.join(readings)}." if readings else ""
     # Why there is no p comes from the repeats held, not from the p being missing (issue 90).
-    reasons = untested_reason(int(rows["repeats"].min()), np.nan)
-    absent = (
-        f"no test across repeats (it needs {MIN_REPEATS})"
-        if reasons == FEW_REPEATS
-        else "no test across repeats (the repeat effects do not vary or a value is missing)"
-    )
+    # Each condition's own: one of 6 repeats does not lack repeats because another holds 2.
+    reasons: dict[str, list[str]] = {}
+    for row in rows.itertuples():
+        few = untested_reason(int(row.repeats), np.nan) == FEW_REPEATS
+        reason = f"it needs {MIN_REPEATS}" if few else _NO_VARIATION
+        reasons.setdefault(reason, []).append(str(row.condition))
+    if len(reasons) == 1:
+        why = next(iter(reasons))
+    else:
+        why = "; ".join(f"{listing(names, 4)}: {reason}" for reason, names in reasons.items())
+    absent = f"no test across repeats ({why})"
     return (
         f"{opening}{_lead(absent, by_condition)}. {drawn}"
         f"{described} Repeat the experiment before testing; the {one}-level screen is "

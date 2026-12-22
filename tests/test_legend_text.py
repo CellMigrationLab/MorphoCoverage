@@ -63,3 +63,11 @@ def test_the_legend_says_why_differences_were_compared(scale, why):
     """A scale the user declared is not a value that is not positive: the sentence goes into a
     paper."""
     assert f"(the differences of the repeat means, {why})" in _legend([_paired()], scale=scale)
+
+
+def test_each_condition_gets_its_own_reason_for_no_test():
+    """One condition in 2 repeats made the legend say of another, in 6, that a test needs 3."""
+    nothing = float("nan")
+    text = _legend([_paired("A", 2, p=nothing), _paired("B", 6, p=nothing)])
+    assert "(A: it needs 3; B: the repeat effects do not vary or a value is missing)" in text
+    assert "no test across repeats (it needs 3)" in _legend([_paired("A", 2, p=nothing)])
