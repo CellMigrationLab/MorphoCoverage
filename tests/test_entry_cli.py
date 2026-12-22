@@ -8,7 +8,7 @@ import pytest
 from _helpers_entry import certain_identity, feature_output
 
 from morphocoverage.workflows import entry
-from morphocoverage.workflows.cli import main
+from morphocoverage.workflows.cli import _settings, main, parser
 
 SET = ['entry.aim="population"', 'entry.features=["x"]', 'entry.readout="x"']
 
@@ -51,6 +51,38 @@ def test_set_changes_a_settings_file_and_a_malformed_value_is_refused(tmp_path, 
     assert main(["check", str(source), *_sets("entry.aim=population")]) == 1
     refusal = json.loads(capsys.readouterr().err)
     assert refusal["code"] == "ENTRY_SETTING_INVALID" and "TOML" in refusal["message"]
+
+
+@pytest.mark.parametrize(
+    ("items", "said"),
+    [
+        (['entry.aim="population"', 'entry.aim="both"'], "also set by"),
+        (['entry.aim="population"\nreadout="y"'], "more than one value"),
+        (["aim=1"], "names no section"),
+    ],
+)
+def test_set_is_read_by_the_shared_parser(tmp_path, capsys, items, said) -> None:
+    """A key set twice kept the last value, and a second line in one ``--set`` was dropped."""
+    source = feature_output(tmp_path)
+    assert main(["check", str(source), *_sets(*SET[1:], *items)]) == 1
+    refusal = json.loads(capsys.readouterr().err)
+    assert refusal["code"] == "ENTRY_SETTING_INVALID" and said in refusal["message"]
+
+
+@pytest.mark.parametrize(
+    ("item", "select"),
+    [
+        ('entry.select={channel="x"}', {"channel": "x"}),
+        ('entry.select.channel="x"', {"channel": "x", "stain": "z"}),
+    ],
+)
+def test_set_replaces_a_whole_table_and_keeps_the_rest_of_one_named_in_part(
+    tmp_path, item, select
+) -> None:
+    path = tmp_path / "s.toml"
+    path.write_text('[entry.select]\nchannel = "y"\nstain = "z"\n', encoding="utf-8")
+    arguments = parser().parse_args(["check", "t.csv", "--settings", str(path), "--set", item])
+    assert _settings(arguments) == {"entry": {"select": select}}
 
 
 def test_settings_writes_the_defaults_or_the_file_to_fill(tmp_path, capsys) -> None:
