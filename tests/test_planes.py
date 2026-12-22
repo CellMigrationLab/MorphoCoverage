@@ -8,6 +8,7 @@ import pytest
 from _helpers_tables import _agree, _error_titles, _four_cell_tables, _planes
 
 from morphocoverage import planes_as_features, validate_input_tables
+from morphocoverage.planes import CHANNEL_ONE_STAIN, CHANNEL_PER_IMAGE
 from morphocoverage.workflows import Setup
 
 
@@ -172,14 +173,70 @@ def test_channels_in_another_order_are_split_by_name_and_refused_by_number():
         planes_as_features(objects, fovs, features=["mean"], axes=["c"])
     assert str(error.value) == (
         "channel number c=0 is 'ACTIN' and 'DNA' in different rows (channel_id), so a feature "
-        "split by 'c' would compare different channels; split by the channel's name instead: "
-        "'channel_id' in axes in place of 'c'"
+        "split by 'c' would compare different channels. Different stains: split by 'channel_id' in "
+        f"place of 'c'; {CHANNEL_ONE_STAIN}; {CHANNEL_PER_IMAGE}."
     )
     # Two axes: the plane and the channel's name.
     _, names = planes_as_features(
         objects.assign(z=0), fovs, features=["mean"], axes=["z", "channel_id"]
     )
     assert names == ["mean_z0_ACTIN", "mean_z0_DNA"]
+
+
+def _refused(objects, fovs, axes, **options):
+    """The message of a refused split."""
+    with pytest.raises(ValueError) as error:
+        planes_as_features(objects, fovs, features=["mean"], axes=axes, **options)
+    return str(error.value)
+
+
+def test_one_stain_under_two_names_follows_the_messages_to_a_result():
+    # DNA in one image is dna in the other: both splits refuse, and the messages give the way.
+    objects, fovs = _channels(("dna", "ACTIN"))
+    objects["mean"] = [100.0, 5.0, 100.0, 5.0]
+    assert CHANNEL_ONE_STAIN in _refused(objects, fovs, ["c"])
+    by_name = _refused(objects, fovs, ["channel_id"])
+    assert "no row at channel_id=" in by_name
+    assert by_name.index(CHANNEL_ONE_STAIN) < by_name.index("allow_missing_planes=True")
+    one_name = objects.assign(channel_id=objects["channel_id"].replace({"dna": "DNA"}))
+    wide, names = planes_as_features(one_name, fovs, features=["mean"], axes=["channel_id"])
+    assert names == ["mean_ACTIN", "mean_DNA"]
+    assert wide["mean_DNA"].tolist() == [100.0, 100.0] and wide["mean_ACTIN"].tolist() == [5.0, 5.0]
+
+
+def test_ids_made_per_image_follow_the_messages_to_a_result():
+    # Every image numbers its own channels (p1_DNA, p2_DNA) and has them in one order.
+    objects, fovs = _channels(("DNA", "ACTIN"))
+    objects["channel_id"] = objects["position_id"] + "_" + objects["channel_id"]
+    assert CHANNEL_PER_IMAGE in _refused(objects, fovs, ["c"])
+    by_name = _refused(objects, fovs, ["channel_id"])
+    assert by_name.index(CHANNEL_PER_IMAGE) < by_name.index("allow_missing_planes=True")
+    wide, names = planes_as_features(
+        objects.drop(columns="channel_id"), fovs, features=["mean"], axes=["c"]
+    )
+    assert names == ["mean_c0", "mean_c1"]
+    assert wide[names].to_numpy().tolist() == [[100.0, 5.0], [100.0, 5.0]]
+
+
+def test_different_stains_follow_the_message_to_a_result():
+    objects, fovs = _channels(("ACTIN", "DNA"))
+    assert "Different stains: split by 'channel_id'" in _refused(objects, fovs, ["c"])
+    wide, _ = planes_as_features(objects, fovs, features=["mean"], axes=["channel_id"])
+    assert wide["mean_DNA"].tolist() == [100.0, 100.0]
+
+
+def test_a_blank_channel_id_is_a_missing_one_not_a_name():
+    objects, fovs = _channels(("DNA", "ACTIN"))
+    blank = objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0, "  "))
+    # c=1 is blank in one image and ACTIN in the other: no conflict
+    _, names = planes_as_features(blank, fovs, features=["mean"], axes=["c"])
+    assert names == ["mean_c0", "mean_c1"]
+    mixed = blank.assign(channel_id=blank["channel_id"].where(blank["position_id"] == "p1", ""))
+    # a blank next to 'DNA' is no conflict
+    planes_as_features(mixed, fovs, features=["mean"], axes=["c"])
+    with pytest.raises(ValueError, match="several 'c' values") as error:
+        validate_input_tables(blank, fovs=fovs, feature_cols=["mean"], observation_unit="cell")
+    assert "axes=('c',)" in str(error.value)  # a blank is no name, so no advice to split by it
 
 
 def test_channels_in_one_order_still_split_by_number():

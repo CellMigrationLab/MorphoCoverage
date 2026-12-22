@@ -42,6 +42,7 @@ from .metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     column_names,
     drop_empty_optional_columns,
+    empty_values,
     repeated_names,
     resolve_fov_col,
 )
@@ -49,6 +50,18 @@ from .schema import feature_dtype_problem
 
 # The within-field axes a feature can be split along.
 PLANE_AXES = ("z", "c", "channel_id", "t")
+
+# The two ways through when one stain has two channel names or IDs are made per image,
+# worded once for every message that leads there.
+CHANNEL_ONE_STAIN = (
+    "one stain under two names: give it one name first, "
+    'objects.assign(channel_id=objects["channel_id"].replace({"Hoechst": "DAPI"})), '
+    "then split by 'channel_id'"
+)
+CHANNEL_PER_IMAGE = (
+    'IDs made per image: drop the column, objects.drop(columns="channel_id"), then split by '
+    "'c', only if every image has the same channel order"
+)
 
 
 def planes_as_features(
@@ -227,16 +240,16 @@ def _check_channel_numbers(table: pd.DataFrame, axes: list) -> None:
     ``channel_id``, since a feature would then compare two stains between images."""
     if "c" not in axes or "channel_id" in axes or "channel_id" not in table.columns:
         return
-    names = (
-        table.groupby("c", sort=False)["channel_id"].unique().map(lambda ids: ids[pd.notna(ids)])
-    )
+    named = table[~empty_values(table["channel_id"])]  # a blank text is no name, as a missing one
+    names = named.groupby("c", sort=False)["channel_id"].unique()
     several = names[names.map(len) > 1]
     if len(several):
         listed = " and ".join(map(repr, sorted(map(str, several.iloc[0]))))
         raise ValueError(
             f"channel number c={_label(several.index[0])} is {listed} in different rows "
-            "(channel_id), so a feature split by 'c' would compare different channels; split by "
-            "the channel's name instead: 'channel_id' in axes in place of 'c'"
+            "(channel_id), so a feature split by 'c' would compare different channels. "
+            f"Different stains: split by 'channel_id' in place of 'c'; {CHANNEL_ONE_STAIN}; "
+            f"{CHANNEL_PER_IMAGE}."
         )
 
 
@@ -288,10 +301,16 @@ def _check_one_row_per_plane(
             if single
             else ""
         )
+        by_name = (
+            f"A channel name missing from some fields can be {CHANNEL_ONE_STAIN}; or "
+            f"{CHANNEL_PER_IMAGE}. Otherwise, "
+            if "channel_id" in axes
+            else ""
+        )
         raise ValueError(
             f"{_where(example, field, object_col)} has no row at {_at(list(missing), axes)}, "
             f"which other objects were measured in ({count(len(short), 'object')} miss a "
-            f"plane); every object must be measured in every plane, or pass "
+            f"plane); {by_name}every object must be measured in every plane, or pass "
             f"allow_missing_planes=True to keep a missing plane as NaN.{hint}"
         )
 

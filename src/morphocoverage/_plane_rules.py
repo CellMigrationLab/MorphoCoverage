@@ -24,6 +24,7 @@ import pandas as pd
 from ._wording import count
 from .metadata import (
     WITHIN_FOV_METADATA_COLUMNS,
+    empty_values,
     position_like,
 )
 
@@ -166,7 +167,11 @@ def _check_planes_within_fields(
         field = several.index[0]
         values = field if isinstance(field, tuple) else (field,)
         where = ", ".join(f"{c}={v!r}" for c, v in zip(key, values, strict=True))
-        named = axis == "c" and "channel_id" in objects and objects["channel_id"].notna().all()
+        named = (
+            axis == "c"
+            and "channel_id" in objects
+            and not empty_values(objects["channel_id"]).any()
+        )
         by = "channel_id" if named else axis
         split = "z" if by in ("z0", "z1") else by
         raise ValueError(

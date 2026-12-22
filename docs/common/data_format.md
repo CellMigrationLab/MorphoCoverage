@@ -553,6 +553,12 @@ this. Without `channel_id` it cannot be checked: split by `c` only if every
 image has its channels in the same order. The same holds for keeping one
 channel: `objects[objects["channel_id"] == "DNA"]`.
 
+One stain under two names (`DAPI` and `Hoechst`): give it one name first,
+`objects.assign(channel_id=objects["channel_id"].replace({"Hoechst": "DAPI"}))`,
+then split by `channel_id`. IDs made per image: drop the column,
+`objects.drop(columns="channel_id")`, then split by `c`, only if every image has
+the same channel order.
+
 ## From a CellPatcher export
 
 CellPatcher's `patches.csv` carries the shared columns: `condition`,
