@@ -1,0 +1,1 @@
+- A benchmark of the rule families (`benchmark`, `frontier`) scores its runs about three times faster, with identical curves, scores and intervals (#459).
