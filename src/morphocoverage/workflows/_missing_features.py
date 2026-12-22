@@ -23,16 +23,13 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import pandas as pd
 
 from .._wording import count, listing, percent, percent_fine, rate
 from ..metadata import CONDITION_COLUMN
 from ..schema import validate_input_tables
-
-if TYPE_CHECKING:
-    from .setup import Setup
 
 # The largest share of the observations a feature may have no value for (owner, 2026-12-22).
 MAX_MISSING = 0.01
@@ -50,15 +47,16 @@ def _often_missing(objects: pd.DataFrame, columns: Sequence[str]) -> dict[str, f
     return {c: float(s) for c, s in shares.items() if s > MAX_MISSING}
 
 
-def _table_columns(setup: Setup) -> list[str]:
+def table_columns(setup: Any) -> list[str]:
+    """Every other (non-explainable) table's columns, in the order declared."""
     return [c for columns in (setup.feature_tables or {}).values() for c in columns]
 
 
-def with_left_out(objects: pd.DataFrame, setup: Setup) -> Setup:
+def with_left_out(objects: pd.DataFrame, setup: Any) -> Any:
     """``setup`` with the features the rule leaves out on ``objects`` (``left_out_features``:
     each with its share; ``None`` without any)."""
     unnamed = set(setup.unnamed_features) - {setup.readout}
-    droppable = [*(c for c in setup.features if c in unnamed), *_table_columns(setup)]
+    droppable = [*(c for c in setup.features if c in unnamed), *table_columns(setup)]
     left = _often_missing(objects, droppable) or None
     if left == setup.left_out_features:
         return setup
@@ -75,7 +73,7 @@ def _without(
     return {n: cols for n, cols in kept.items() if cols} or None
 
 
-def read_together(setup: Setup) -> Setup:
+def read_together(setup: Any) -> Any:
     """``setup`` as the analyses that read every feature at once see it: without
     ``left_out_features``. A view to read the features from, never a declaration to run."""
     left = setup.left_out_features
@@ -88,7 +86,7 @@ def read_together(setup: Setup) -> Setup:
     return view
 
 
-def refuse_nothing_left(setup: Setup) -> None:
+def refuse_nothing_left(setup: Any) -> None:
     """Refuse (``ValueError``) a Setup without explainable features whose every column of the
     other tables is left out: there is nothing to read."""
     view = read_together(setup)
@@ -109,7 +107,7 @@ def _shares(left: Mapping[str, float]) -> str:
     return listing([f"{name} ({percent_fine(share)})" for name, share in ranked], _NAMED)
 
 
-def left_out_line(setup: Setup) -> str:
+def left_out_line(setup: Any) -> str:
     """The features left out, with their shares, in one sentence; empty without any."""
     left = setup.left_out_features
     if not left:
@@ -138,7 +136,7 @@ def _by_condition(rows: pd.DataFrame, lost: pd.Series) -> str:
     return f": {listing(each, 8)}"
 
 
-def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> list[str]:
+def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list[str]:
     """What missing values take out of the analyses that read every feature at once, for the
     notes the answers are read with: the features left out, the features named in the Setup
     and kept above the share with what they cost, and the observations still left out, per
@@ -170,7 +168,7 @@ def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> li
 
 
 def dropped_reason(
-    values: pd.DataFrame, raw: pd.DataFrame, columns: Sequence[str], setup: Setup
+    values: pd.DataFrame, raw: pd.DataFrame, columns: Sequence[str], setup: Any
 ) -> str:
     """Why observations with every raw value of ``columns`` have none in ``values`` (audit 8):
     an explainable feature normalised without the own control, a table's repeat with no
@@ -192,5 +190,6 @@ __all__ = [
     "missing_notes",
     "read_together",
     "refuse_nothing_left",
+    "table_columns",
     "with_left_out",
 ]

@@ -53,7 +53,7 @@ from ..schema import validate_input_tables
 from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
 from ..transforms import BlockWeights, Chain
-from ._missing_features import dropped_reason, read_together, with_left_out
+from ._missing_features import dropped_reason, read_together, table_columns, with_left_out
 from ._source import one_label_each
 
 if TYPE_CHECKING:
@@ -111,11 +111,6 @@ def check_feature_tables(setup: Setup) -> None:
         object.__setattr__(setup, "unnamed_features", every)  # taken whole
     object.__setattr__(setup, "feature_tables", tables or None)
     object.__setattr__(setup, "explainable_tables", explainable or None)
-
-
-def table_columns(setup: Setup) -> list[str]:
-    """Every other (non-explainable) table's columns, in the order declared."""
-    return [c for columns in (setup.feature_tables or {}).values() for c in columns]
 
 
 # The tables of a space, by name: the explainable features first, then each other table.

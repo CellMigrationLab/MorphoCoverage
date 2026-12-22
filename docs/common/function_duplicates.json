@@ -21,10 +21,6 @@
   [
    "outcomes:RandomObjectRelativeError.__post_init__",
    "outcomes:RelativeMeanError.__post_init__"
-  ],
-  [
-   "workflows._feature_space:table_columns",
-   "workflows._missing_features:_table_columns"
   ]
  ],
  "structural": [

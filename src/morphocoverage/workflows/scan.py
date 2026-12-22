@@ -478,10 +478,8 @@ def scan_declared(
     objects, tables, refused = attached
     # An explainable table's columns are features (owner, 2026-10-06).
     explainable, others = tagged_tables(tables)
-    named = list(features) if features_declared else []
-    features += [c for cols in explainable.values() for c in cols if c not in features]
-    # Without explainable features, the other tables' columns (owner, 2026-10-06).
-    checked = features or [c for cols in others.values() for c in cols]
+    features, whole = _with_explainable(features, features_declared, explainable)
+    checked = features or [c for cols in others.values() for c in cols]  # else the others'
     data_check = _quiet(
         check_designed_tables,
         objects,
@@ -513,7 +511,7 @@ def scan_declared(
     design["stage"], design["order"] = _stage_and_order(objects, fovs)
     settings = _settings(features, features_declared, known, observation_unit, control)
     settings.update({"feature_tables": others or None, "explainable_tables": explainable or None})
-    settings["unnamed_features"] = [c for c in features if c not in named]  # taken whole
+    settings["unnamed_features"] = whole
     design["feature_tables"] = tables.lines(tags=True) if tables else []  # with their tags
     scan = DesignScan(design, layout, (), (), (), data_check, integrity, objects, fovs, settings)
     return replace(
@@ -522,6 +520,15 @@ def scan_declared(
         suggestions=tuple(rules.suggestions(scan)),
         questions=tuple(rules.questions(scan)),
     )
+
+
+def _with_explainable(
+    features: list[str], declared: bool, explainable: Mapping[str, Sequence[str]]
+) -> tuple[list[str], list[str]]:
+    """The features with the explainable tables' columns, and those taken whole: every one
+    but the ``declared`` features (``Setup.unnamed_features``)."""
+    every = [*features, *(c for cols in explainable.values() for c in cols if c not in features)]
+    return every, every[len(features) :] if declared else list(every)
 
 
 def _copy_checks(

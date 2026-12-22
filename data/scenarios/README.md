@@ -73,7 +73,7 @@ the effect. Each table is a few hundred rows at most.
 | `e09_signed_feature_normalised` | edge | 2 conditions, 4 repeats, 24 fields, 120 rows | a signed feature divided by its control mean: refused, the mean is negative |
 | `e10_features_per_z_plane` | edge | 2 conditions, 4 repeats, 24 fields, 360 rows | one row per cell and plane, split per plane (planes_as_features): one feature per plane |
 | `e11_unequal_fields_per_repeat` | edge | 2 conditions, 4 repeats, 46 fields, 230 rows | very unequal fields per repeat: the cell-level screen also given balanced |
-| `e12_missing_values_in_one_table` | edge | 2 conditions, 4 repeats, 24 fields, 120 rows; DINO1 (non-explainable) | missing values in one table only: counted and kept, each analysis says how many it leaves out |
+| `e12_missing_values_in_one_table` | edge | 2 conditions, 4 repeats, 24 fields, 120 rows; DINO1 (non-explainable) | columns of one table often missing: left out of what reads the whole table and named, every observation kept |
 | `e13_known_effects_six_repeats` | edge | 3 conditions, 6 repeats, 54 fields, 270 rows; DINO1 (non-explainable) | a strong effect found on the features and the embedding, a null condition not |
 | `e14_declared_scales` | edge | 2 conditions, 4 repeats, 24 fields, 120 rows | scales declared (area on differences, length on ratios), velocity on the automatic rule: each feature tested on its scale, the declaration said |
 | `e15_trend_six_repeats` | edge | 3 conditions, 6 repeats, 54 fields, 270 rows; DINO1 (non-explainable) | a condition higher in each of 6 repeats by very unequal amounts: a trend, not significant; a strong condition beside it significant |
