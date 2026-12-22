@@ -200,6 +200,22 @@ def test_a_relation_within_one_experiment_names_where_it_holds():
     )
 
 
+def test_an_experiment_of_a_number_and_a_text_condition_is_read_whole():
+    """Matched as text, the number ``5`` was in no experiment, and its relation unseen."""
+    objects, fovs = _two_experiments()
+    first = objects["condition"].isin(_EXPERIMENTS["ctrl"])
+    objects["share"] = objects["base"] / 20
+    objects["rest"] = np.where(first, 1 - objects["share"], objects["other"] / 10)
+    experiments = {k: [5 if c == "drug" else c for c in v] for k, v in _EXPERIMENTS.items()}
+    for table in (objects, fovs):
+        table["condition"] = table["condition"].astype(object).replace({"drug": 5})
+    assert set(experiments["ctrl"]) == {"ctrl", 5}
+    # The number's rows alone break the relation: read, they are part of the experiment.
+    objects.loc[objects["condition"].eq(5).to_numpy(), "rest"] = 0.5
+    data = _data(objects, fovs, ["share", "rest"])
+    assert relation_checks(data, experiments) == ()
+
+
 def test_a_relation_on_all_rows_is_said_once_not_per_experiment():
     objects, fovs = _two_experiments()
     objects["copy"] = objects["base"]
