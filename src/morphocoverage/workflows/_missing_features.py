@@ -47,7 +47,7 @@ def _often_missing(objects: pd.DataFrame, columns: Sequence[str]) -> dict[str, f
     """The share of ``objects`` without a value, of each of ``columns`` above ``MAX_MISSING``."""
     present = [c for c in dict.fromkeys(columns) if c in objects.columns]
     shares = objects[present].isna().mean()
-    return {str(c): float(s) for c, s in shares.items() if s > MAX_MISSING}
+    return {c: float(s) for c, s in shares.items() if s > MAX_MISSING}
 
 
 def _table_columns(setup: Setup) -> list[str]:
