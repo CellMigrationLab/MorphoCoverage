@@ -26,6 +26,21 @@ def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_sepa
     assert separation(merged, two, spaces=spaces).well_line() == ""
 
 
+def test_one_field_per_condition_and_repeat_is_the_reason_given():
+    """Two conditions in the repeat, one field each: no neighbour outside an observation's own
+    field has its condition. The line said that no repeat holds two conditions."""
+    merged, fovs, names = _batch()
+    one = fovs.drop_duplicates(["condition", "biological_repeat"])
+    kept = merged[merged["image_file"].isin(one["image_file"])]
+    line = separation(kept, one, spaces={"DINO": names}).line("DINO")
+    assert line.startswith("DINO: not scored, as no biological repeat with two conditions has a ")
+    assert "never come from an observation's own field" in line
+    alone = one[one["condition"] == one["condition"].iloc[0]]
+    kept = kept[kept["condition"] == one["condition"].iloc[0]]
+    line = separation(kept, alone, spaces={"DINO": names}).line("DINO")
+    assert line == "DINO: not scored, as no biological repeat holds two conditions."
+
+
 def test_a_field_effect_does_not_read_as_conditions_separating():
     # Audit B, finding 3: 99% against 33% at a field ICC of 0.2 with no condition effect.
     objects, fovs, rng = _cells(fields=6, cells=20)
