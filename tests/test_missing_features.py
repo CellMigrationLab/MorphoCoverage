@@ -263,6 +263,21 @@ def test_the_page_leaves_out_the_same_features_when_the_repeats_cannot_be_paired
     )
 
 
+def test_the_page_maps_the_other_tables_when_the_repeats_cannot_be_paired(tmp_path):
+    # The setup kept lost the tables' names too: DINO, read by the report, had no map.
+    objects, fovs, tables = _with_table(30)
+    objects = objects.drop(columns="repeat_group")
+    setup = Setup(readout="area", features=FEATURES[:3], control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup, feature_tables=tables)
+    assert result.settings["repeats_unpaired"] == "repeat_group_absent"
+    assert list(result.setup.feature_tables) == ["DINO"]
+    merged = attached(objects, fovs, result.setup, tables)[0]
+    _quiet(embeddings, result, merged, fovs, tmp_path)
+    page = pd.read_csv(tmp_path / "separation.csv")
+    assert set(page["space"]) == set(result.results["separation"].spaces["space"])
+    assert "DINO" in set(page["space"])
+
+
 def test_the_static_maps_keep_the_figure_of_a_feature_named_pca(tmp_path):
     objects, fovs = _data(0)
     objects = objects.rename(columns={"shape": "PCA", "length": "umap"})

@@ -445,7 +445,8 @@ def pairing_said(
     """What the report records of the pairing: the folders paired under another name in
     ``settings["repeat_pairing"]`` (absent when none is), and when the repeats could not be
     paired, the reason in each paired section; returns the declaration to keep (the Setup
-    given, when the report ran without its pairing, with the features the report left out)."""
+    given, when the report ran without its pairing, with the feature tables attached and the
+    features left out)."""
     note = pairing_note(paired.pairing)
     if note is not None:
         settings["repeat_pairing"] = note
@@ -469,8 +470,10 @@ def pairing_said(
         reasons.update(declared_reasons(paired.given))
     else:
         reasons.update(refusal_reasons(paired.refused, screened))
-    # The page's maps then leave out the features the report left out (``read_together``).
-    return replace(paired.given, left_out_features=declared.left_out_features)
+    # What attaching the tables recorded (``_feature_space.attached``) stays, so the page maps
+    # the same tables and leaves out the same features as the report.
+    attached = ("feature_tables", "explainable_tables", "left_out_features")
+    return replace(paired.given, **{name: getattr(declared, name) for name in attached})
 
 
 def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Paired:
