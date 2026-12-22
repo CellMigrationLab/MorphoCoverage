@@ -114,7 +114,11 @@ class AcquisitionAnomalies:
         )
         if not judged:
             fields = MIN_OTHER_FIELDS + 1
-            return f"no field judged, as no condition and repeat holds {fields} fields"
+            if self.settings.get("compared"):  # fields enough, their medians all tied (#445)
+                tied = "the field medians do not vary within a condition and repeat"
+                return f"no field judged, as {tied}"
+            held = " with a value" if len(groups) and groups["fields"].max() >= fields else ""
+            return f"no field judged, as no condition and repeat holds {fields} fields{held}"
         return f"{count(judged, 'field')} judged in {count(within, 'group')}{apart}"
 
     def _how(self) -> str:
@@ -312,6 +316,7 @@ def acquisition_anomalies(
             f: "log" if g else "values" for f, g in zip(data.feature_cols, logged, strict=True)
         },
         "pooled_scale": dict(zip(data.feature_cols, map(float, pooled), strict=True)),
+        "compared": bool(np.isfinite(residuals).any()),
         "values_judged": judged_values,
         "expected_by_chance": EXPECTED_RATE * judged_values,
         "one_per_field": one_per_field(data),
