@@ -55,3 +55,8 @@ Neither can change which score wins under the plan's rules.
     rank correlation between the settings' scores for compounds and for control wells.
 14. A rule that reads no score, "take the setting with the most features", is added as a baseline
     (`results/most_features.csv`).
+
+**Details the plan left open, fixed before the full run:**
+
+15. Luck: the new fields and new repeats hold 6 fields a condition, and every table 20 cells a field.
+16. Optuna: every search uses `neighbour` on named features, 80 searches a line.
