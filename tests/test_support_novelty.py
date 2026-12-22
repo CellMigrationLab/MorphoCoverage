@@ -774,3 +774,20 @@ def test_p4_10_support_novelty_stops_on_the_fov_upper_bound_by_default():
     assert evidence.value("lofo_novel_fraction") < 0.05 < evidence.value(UPPER_QUANTITY)
     with pytest.raises(ValueError, match="tolerance 0"):
         SupportNoveltyStrategy(1.0, 0.0, 1, None, 5, 3)
+
+
+@pytest.mark.parametrize("n_features", [2, 9])
+@pytest.mark.parametrize("epsilon", [0.5, 1.0, 3.0])
+def test_queries_are_novel_exactly_when_no_reference_is_within_epsilon(epsilon, n_features):
+    # The search stops at the first observation found near: rounded values put many of them at
+    # exactly epsilon, and the far queries need every round.
+    rng = np.random.default_rng(3)
+    reference = np.round(rng.normal(size=(1_000, n_features)))
+    queries = np.vstack([np.round(rng.normal(size=(60, n_features))), np.full(n_features, 50.0)])
+    distances = np.linalg.norm(queries[:, None] - reference[None], axis=2)
+    expected = (distances > epsilon).all(axis=1)
+    fovs = rng.integers(0, 7, len(reference))
+    found = novel_against(reference, fovs, queries, epsilon, 1)
+    assert found.tolist() == expected.tolist() and found[-1]
+    empty = novel_against(reference[:0], fovs[:0], queries, epsilon, 1)
+    assert empty.all()
