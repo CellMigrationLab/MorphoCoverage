@@ -37,6 +37,7 @@ from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
+from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -132,13 +133,18 @@ def compared_values(
     """The values the groups are found on, the Setup that reads them, and the result's
     ``normalised`` (whether they are normalised because the experiments differ, see the
     module) and ``not_normalised`` (why not when they cannot be: the values as given when a
-    control mean is not positive, said in the report). Any other problem raises."""
+    control mean is not positive, said in the report; a feature left out for its missing
+    values is not asked, #783). Any other problem raises."""
     if setup.normalize is not None or setup.comparisons is None or raw is None:
         return objects, setup, {"normalised": False, "not_normalised": None}
     from ._feature_space import analysed_tables  # the assembly imports this module
 
     normalised = replace(setup, normalize="control_mean")
     problem = _own_control_problem(raw, fovs, normalised)
+    if problem is not None and setup.left_out_features:
+        # A feature the groups do not read never decides how the others are read (#783).
+        normalised = read_together(normalised)
+        problem = _own_control_problem(raw, fovs, normalised)
     if problem is not None:
         return objects, setup, {"normalised": False, "not_normalised": problem}
     values = analysed_tables(normalised.prepared(raw, fovs), fovs, normalised)

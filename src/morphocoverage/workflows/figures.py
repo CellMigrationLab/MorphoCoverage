@@ -275,8 +275,9 @@ def embedding_plots(
     The discovery's best-ranked features (``Report.discovery``) are the PCA's arrows.
     ``settings`` go to ``embed`` (``umap=False``, ``max_points``, ``n_neighbors``,
     ``min_dist``). Needs ``embedding.MIN_FEATURES`` features that vary (else
-    ``ValueError``). With ``folder``, saved as ``pca.png`` and ``umap.png``. Returns the
-    figures by name.
+    ``ValueError``). With ``folder``, saved as ``pca.png`` and ``umap.png``
+    (``pca_embedding.png`` beside a feature named ``pca``, whose figure ``plots`` saves as
+    ``pca.png``). Returns the figures by name.
     """
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
     objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
@@ -305,8 +306,12 @@ def embedding_plots(
     if folder is not None:
         target = Path(folder)
         target.mkdir(parents=True, exist_ok=True)
+        features: set[str] = set()  # the names plots gives the features' figures here
+        for feature in compared_columns(setup):
+            _file_name(feature, features)
         for name, figure in figures.items():
-            figure.savefig(target / f"{name}.png", dpi=150)
+            stem = name if unique_name(name, set(features)) == name else f"{name}_embedding"
+            figure.savefig(target / f"{unique_name(stem, features)}.png", dpi=150)
     return figures
 
 

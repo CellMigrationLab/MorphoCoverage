@@ -18,7 +18,6 @@
   "workflows._contrasts -> workflows.setup (typing)": "annotation only (TYPE_CHECKING): the module names a type of the module that imports it",
   "workflows._declaration -> workflows.setup (typing)": "annotation only (TYPE_CHECKING): the module names a type of the module that imports it",
   "workflows._declaration_rare -> workflows.setup (typing)": "annotation only (TYPE_CHECKING): the module names a type of the module that imports it",
-  "workflows._enough_features -> workflows._shared (local)": "imported inside the function that needs it, after both modules are loaded (recorded at audit 12)",
   "workflows._feature_space -> workflows.setup (typing)": "annotation only (TYPE_CHECKING): the module names a type of the module that imports it",
   "workflows._fingerprint_space -> workflows.setup (typing)": "annotation only (TYPE_CHECKING): the module names a type of the module that imports it",
   "workflows._guided_tables -> workflows.guided (local)": "imported inside the function that needs it, after both modules are loaded (recorded at audit 12)",

@@ -70,6 +70,15 @@ def _field_mean(values: np.ndarray, fields: np.ndarray) -> float:
     return float(pd.Series(values).groupby(fields).mean().mean())
 
 
+def _own_elsewhere(labels: np.ndarray, blocks: np.ndarray) -> np.ndarray:
+    """Whether each observation has another of its label outside its block: its label holds more
+    observations than its label within its block."""
+    label = np.unique(labels, return_inverse=True)[1].reshape(-1)
+    block = np.unique(blocks, return_inverse=True)[1].reshape(-1)
+    pair = label * (block.max(initial=0) + 1) + block
+    return np.bincount(label)[label] > np.bincount(pair)[pair]
+
+
 def neighbour_lift(trial: Trial, z: np.ndarray, pair: tuple[Any, Any], repeat: Any) -> float:
     """Score A of ``pair`` in ``repeat`` (module); NaN when no observation has a possible
     neighbour of its own condition outside its field."""
@@ -85,7 +94,7 @@ def neighbour_lift(trial: Trial, z: np.ndarray, pair: tuple[Any, Any], repeat: A
         return np.nan
     shares, chance, _ = found
     # The observations _scores read: those with a neighbour of their own label outside their block.
-    own = ((blocks[:, None] != blocks[None, :]) & (labels[:, None] == labels[None, :])).any(axis=1)
+    own = _own_elsewhere(labels, blocks)
     fields = trial.fields[chosen][own]
     return lift(_field_mean(shares, fields), _field_mean(chance, fields))
 

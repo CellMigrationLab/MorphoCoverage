@@ -117,6 +117,9 @@ def typed_labels(values: pd.Series) -> np.ndarray:
     ``1`` and ``"1"`` are ``"1 (int)"`` and ``"1 (str)"``; a missing value is its text. Equal
     to ``values.astype(str)`` whenever no two distinct values print alike (#420)."""
     raw = values.astype(object).tolist()
+    if set(map(type, raw)) <= {str}:
+        # Text alone: distinct values never print alike.
+        return np.array(raw, dtype=str)
     keys = [None if _missing(v) else identity_key(v) for v in raw]
     shown = display(list(dict.fromkeys(k for k in keys if k is not None)))
     return np.array([str(v) if k is None else shown[k] for v, k in zip(raw, keys, strict=True)])
