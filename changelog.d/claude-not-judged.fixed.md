@@ -1,0 +1,6 @@
+- A green mark no longer hides what was not judged. For the same tables, these answers of the report can change (no statistic or p-value does):
+  - "Did I image enough?" with several features keeps the warning of a weak representation (a positive control recognized too rarely), as it did with one feature (#510), and keeps a feature that no comparison could assess, with the reason: "enough for 2; not assessable for 1", ⚠️ (#252). Planted cells that could not be tested are said, and questions 1, 2, 4 and 5 are then ⚠️ instead of ✅ (#270).
+  - "How many fields next time?" says when some samples could not be judged ("served every well judged; 2 wells not assessed") and is then ⚠️ (#453, #506); its check leaving one repeat out names a repeat it could not judge (#451). "Did the extra fields matter?" counts the runs not judged (#506).
+  - Whether one field sways a feature is judged on the fields holding that feature, never on another feature's (#457).
+  - The plan of repeats counts a repeat with one cell per condition, as the paired test does (#305).
+  - The check of neighbouring fields says when it found nothing, instead of "not assessed" (#450); the Foundation is ➖ with the reason, not ✅, when no check judged any group (#272); two groups whose names print alike are both counted (#256).

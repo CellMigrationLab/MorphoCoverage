@@ -7,6 +7,7 @@ from __future__ import annotations
 import html
 import re
 import warnings
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -24,6 +25,7 @@ from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
 from morphocoverage.workflows._enough_features import (
     ENOUGH,
+    NOT_ASSESSABLE,
     NOT_YET,
     FeatureEnough,
     _needed,
@@ -34,7 +36,7 @@ from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerpr
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._html_enough import answer_lines, enough_body
 from morphocoverage.workflows._html_tabs import TABS_AT_MOST, tabs_html
-from morphocoverage.workflows.setup import Setup
+from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
 
 SETUP = Setup(
     readout="area",
@@ -360,14 +362,89 @@ def test_one_comparison_needs_more_wells_a19():
 
 
 def _row(**changes):
-    return {"needing": 0, "too_small": 0, "between_wells": 0, "unassessed": 0, **changes}
+    row = {"needing": 0, "too_small": 0, "between_wells": 0, "unassessed": 0}
+    return {**row, "reason": "fewer than 5 images a side", **changes}
 
 
 def test_comparisons_not_projected_are_counted_so_the_row_adds_up():
     """A4: 0 shown + 1 too small + 1 not assessable of 3 left one comparison unaccounted for."""
     said = _needed(_row(needing=1, flagged=False, too_small=1, unassessed=1), "images")
     assert "1 not projected (no candidate difference)" in said
-    assert "1 too small to show" in said and "1 not assessable" in said
+    assert "1 too small to show" in said and "1 not assessable (fewer than 5 images a side)" in said
+
+
+def test_a_feature_without_one_comparison_stays_in_the_answer():
+    """#252: a feature measured in one field per condition and repeat has no interval in any
+    comparison; it was dropped, and the answer read "of 2 features: enough for both" (✅)."""
+    objects, fovs = _tables()
+    first = fovs.groupby(["condition", "biological_repeat"])["image_file"].first()
+    objects["spots"] = objects["area"].where(objects["image_file"].isin(first))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        made = report(objects, fovs, replace(SETUP, features=("area", "spots")))
+    rows = made.results["enough_features"].table.set_index("feature")
+    assert rows.loc["spots", "verdict"] == NOT_ASSESSABLE
+    assert rows.loc["spots", "comparisons"] == rows.loc["area", "comparisons"] == 3
+    # 5 fields were acquired a side: "fewer than 5 fields" would be a false reason.
+    assert rows.loc["spots", "reason"] == "too few fields with a value, or no variation"
+    assert made.document.statuses["enough"] is Status.CAUTION
+    headline = made.document.headlines["enough"]
+    assert "of 2 features: enough for 1 (area); not assessable for 1 (spots)" in headline
+    page = " ".join(re.sub("<[^>]+>", " ", enough_body(made, str)).split())
+    assert "in every comparison for area" in page
+    assert "3 not assessable: too few fields with a value, or no variation" in page
+
+
+def _weak_positive(**control):
+    """A positive control 0.7 SD away (rarely recognized) and a treatment 3 SD away, both
+    features, 3 repeats of 8 fields of 20 cells."""
+    rng = np.random.default_rng(0)
+    objects, fovs = [], []
+    for repeat in ("R1", "R2", "R3"):
+        for condition, shift in (("ctrl", 0.0), ("trt", 3.0), ("pos", 0.7)):
+            for i in range(8):
+                field = {
+                    "condition": condition,
+                    "biological_repeat": repeat,
+                    "repeat_group": repeat,
+                    "image_file": f"{repeat}_{condition}_{i}",
+                }
+                fovs.append(field)
+                values = 10 + shift + rng.normal(0, 0.1, 2) + rng.normal(size=(20, 2))
+                objects += [{**field, "area": a, "speed": s} for a, s in values]
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        positive=PositiveControl({"condition": "pos"}, fovs_seen=5, **control),
+        novelty=default_novelty(["area", "speed"]),
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return report(pd.DataFrame(objects), pd.DataFrame(fovs), setup).document
+
+
+def test_a_weak_representation_is_kept_with_several_features():
+    """#510: the answer over the features replaced the readout's, with it the ❌ and the
+    warning of a weak positive control, and read ✅ "enough for both"."""
+    document = _weak_positive()
+    assert document.statuses["controls"] is Status.PROBLEM
+    assert document.statuses["enough"] is Status.PROBLEM
+    assert document.headlines["enough"].startswith("weak representation; to compare with")
+    assert "of 2 features: enough for both" in document.headlines["enough"]
+    for text in (document.short["enough"], document.sections["enough"]):
+        assert text.count("Weak representation: fields of the declared positive control") == 1
+        assert text.index("Weak representation") < text.index("Each feature alike")
+
+
+def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
+    """#270: 40 objects to plant from fields of 20: nothing was planted, and the answers to
+    questions 1 and 2 must not read as if the small state had been checked."""
+    document = _weak_positive(planted_objects=40)
+    assert document.statuses["enough"] is Status.CAUTION
+    assert document.headlines["enough"].startswith("small-state representation not assessed; ")
+    assert "Small-state representation not assessed" in document.short["enough"]
 
 
 def test_a_flagged_feature_still_gets_its_projection():

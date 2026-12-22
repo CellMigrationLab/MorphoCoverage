@@ -34,7 +34,16 @@ from .._style import (
     wrap,
 )
 from .._wording import count, number
-from ._text import column_word, fields, median_beyond, percent, plural, rows_of, sample_word
+from ._text import (
+    column_word,
+    fields,
+    median_beyond,
+    percent,
+    plural,
+    rows_of,
+    sample_word,
+    skipped_labels,
+)
 
 if TYPE_CHECKING:
     from .protocol import ProtocolResult
@@ -115,9 +124,18 @@ def protocol_answers(result: ProtocolResult) -> list[dict[str, Any]]:
                 "could not judge it)"
             )
         _difficulty(block, rows_of(result.difficulty, where), result.sample_cols, w)
+        block["never_units"] = _never_units(rows_of(result.difficulty, where))
         _validation(block, rows_of(result.validation, where), n_units, w)
         blocks.append(block)
     return blocks
+
+
+def _never_units(hard: pd.DataFrame) -> list[str]:
+    """The independent units none of whose samples could be judged at any depth."""
+    if not len(hard):
+        return []
+    never = hard["max_fovs"].isna().groupby(hard["unit"], sort=False).all()
+    return list(never.index[never])
 
 
 def _cells(rows: pd.DataFrame, units: pd.DataFrame, w: Mapping[str, str]) -> list[list[str]]:
@@ -215,6 +233,37 @@ def _difficulty(
     block["short_of_fields"] = len(short)
 
 
+def _too_few_fields(
+    block: dict[str, Any], unchecked: pd.DataFrame, w: Mapping[str, str]
+) -> list[str]:
+    """The units with fewer fields than the number chosen on the others, as ``_never_checked``."""
+    if not len(unchecked):
+        return []
+    units = count(len(unchecked), w["unit"], w["units"])
+    named = "; ".join(
+        f"{r['left_out']} (chosen {int(r['chosen_fovs'])})" for _, r in unchecked.iterrows()
+    )
+    block["notes"].append(
+        f"Not checked on {units} whose {w['samples']} had fewer fields than the number chosen on "
+        f"the others: {named}."
+    )
+    block["short_notes"].append(
+        f"not checked on {units} with fewer fields than the number chosen on the others ({named})"
+    )
+    return [f"{units} not checked"]
+
+
+def _never_checked(block: dict[str, Any], never: pd.DataFrame, w: Mapping[str, str]) -> list[str]:
+    """The units never judged, named in ``block``'s notes, and their part of the check cell."""
+    if not len(never):
+        return []
+    units = count(len(never), w["unit"], w["units"])
+    text = f"not checked on {units} never judged ({', '.join(never['left_out'])})"
+    block["notes"].append(f"{text[:1].upper()}{text[1:]}.")
+    block["short_notes"].append(text)
+    return [f"{units} not judged"]
+
+
 def _validation(
     block: dict[str, Any], check: pd.DataFrame, n_units: int, w: Mapping[str, str]
 ) -> None:
@@ -222,6 +271,10 @@ def _validation(
     if not len(check):
         block["check"] = "–"
         return
+    # A unit none of whose samples could be judged at any depth: another reason than too few
+    # fields, and never left out of the count of units checked (#451).
+    judged = ~check["left_out"].isin(block["never_units"])
+    never, check = check[~judged], check[judged]
     chosen = check.dropna(subset=["chosen_fovs"])
     # A left-out unit whose samples have fewer fields than the chosen number
     # was not checked: it is named, never counted as "0 of 0".
@@ -243,19 +296,8 @@ def _validation(
             f"the one left out: enough for {served} of {total} {w['samples']}."
         )
         cell.append(f"{served} of {total}" + ("" if same else f" (at {span(counts)} fields)"))
-    if len(unchecked):
-        named = "; ".join(
-            f"{r['left_out']} (chosen {int(r['chosen_fovs'])})" for _, r in unchecked.iterrows()
-        )
-        block["notes"].append(
-            f"Not checked on {count(len(unchecked), w['unit'], w['units'])} whose "
-            f"{w['samples']} had fewer fields than the number chosen on the others: {named}."
-        )
-        block["short_notes"].append(
-            f"not checked on {count(len(unchecked), w['unit'], w['units'])} with fewer fields "
-            f"than the number chosen on the others ({named})"
-        )
-        cell.append(f"{count(len(unchecked), w['unit'], w['units'])} not checked")
+    cell += _too_few_fields(block, unchecked, w)
+    cell += _never_checked(block, never, w)
     unchosen = len(check) - len(chosen)
     if unchosen and n_units < 2:
         text = (
@@ -442,7 +484,15 @@ def protocol_summary(result: ProtocolResult, detail: str = "short") -> str:
     if not lines:
         # Every sample skipped upstream (or none given): say so, never an empty answer.
         return "Not assessed: no sample had a reliability curve to count."
+    lines += [wrap(line, 0, hang=2) for line in _left_out(result)]
     return "\n".join([*lines, *caveat_lines(cautions, indent=0, detail=detail)])
+
+
+def _left_out(result: ProtocolResult) -> list[str]:
+    """The samples skipped before the count, in no number above (#453)."""
+    skipped = pd.DataFrame(result.settings.get("skipped_samples", []))
+    lines = skipped_labels(skipped, [*result.strata, *result.sample_cols])
+    return [f"Not counted: {line}" for line in lines]
 
 
 def _none_judged(sample: str, beyond: int, undefined: int) -> str:

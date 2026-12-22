@@ -207,7 +207,10 @@ def repeat_plan(
         )
     if table.empty:
         return pd.DataFrame(columns=PLAN_COLUMNS)
-    compared = table[table["d_objects"].notna()]
+    # Every repeat with both means is compared, as the paired test counts them, also where one
+    # observation a side leaves d undefined (#305).
+    both = table["mean"].notna() & table["control_mean"].notna()
+    compared = table[table["d_objects"].notna() | both]
     groups = list(compared.groupby(["condition", "control_condition"], sort=False))
     named = REPEAT if REPEAT in compared else None
     family = experiments(
@@ -236,12 +239,12 @@ def _plan_row(
 ) -> dict[str, Any]:
     """A condition's row before its plan: the repeats compared and their mean d, the fields
     a side, and why the variation between repeats is not estimated, if it is not."""
-    d = whole["d_objects"].to_numpy(float)
+    d = whole["d_objects"]
     row: dict[str, Any] = {
         "condition": condition,
         "control_condition": control,
         "repeats": len(d),
-        "d_mean": float(d.mean()),
+        "d_mean": float(d.mean()),  # over the repeats where d is defined
         "between_sd": np.nan,
         "within_se": np.nan,
         "planned_on": "d",

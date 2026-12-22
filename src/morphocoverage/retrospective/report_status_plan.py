@@ -10,7 +10,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._style import Status, among
+from .._style import Status, among, worst
 from .._wording import count, fields, listing, number, percent, plural
 from ._text import column_word, sample_word
 from .adequacy import ALL_CRITERIA
@@ -96,6 +96,21 @@ def _served_targets(
     return reached, shown, unjudged, short
 
 
+def _left_unjudged(protocol: Any, answers: list[dict[str, Any]], sample: str) -> str:
+    """The samples a served count says nothing about: those the criterion could never be
+    judged on (#506) and those skipped for too few fields (#453); "" when there is none."""
+    never: dict[str, int] = {}
+    for answer in answers:
+        if answer["served"] is not None:  # a target served nowhere is said apart
+            never[answer["label"]] = never.get(answer["label"], 0) + answer.get("never", 0)
+    parts = []
+    if most := max(never.values(), default=0):
+        parts.append(f"; {count(most, sample, plural(sample))} could not be judged")
+    if skipped := len(protocol.settings.get("skipped_samples", ())):
+        parts.append(f"; {count(skipped, sample, plural(sample))} not assessed (too few fields)")
+    return "".join(parts)
+
+
 def next_time_status(reliability: Any, protocol: Any) -> Answer:
     """4. How many fields should I image next time? (see the module)."""
     if protocol is None:
@@ -121,9 +136,12 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
         status = Status.CAUTION
     else:
         status = Status.OK
+    apart = _left_unjudged(protocol, answers, sample)
+    if apart:
+        status = worst([status, Status.CAUTION])
     if reached:
         text = (
-            f"{fields(max(reached))} served every {sample} for "
+            f"{fields(max(reached))} served every {sample}{' judged' if apart else ''} for "
             f"{among(len(reached), total, 'target')}"
         )
     else:
@@ -136,6 +154,7 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
     ):
         if missed:
             text += f"; {among(len(missed), total, 'target')} {what}"
+    text += apart
     if units < FEW_UNITS:
         text += f"; from {count(units, unit, plural(unit))}"
     return status, text
@@ -146,20 +165,27 @@ def bought_status(adequacy: Any) -> Answer:
     if adequacy is None:
         return Status.NOT_ASSESSED, "not assessed"
     rows = adequacy.realized[adequacy.realized["criterion"] == ALL_CRITERIA]
-    rows = rows[~_unjudged(rows)]
+    unjudged = _unjudged(rows)
+    # Runs the held-back fields could not judge are said, never dropped under a ✅ (#506).
+    apart = f"; {int(unjudged.sum())} of {count(len(rows), 'run')} not judged"
+    apart = apart if unjudged.any() else ""
+    rows = rows[~unjudged]
     if rows.empty:
         return Status.NOT_ASSESSED, "not assessed"
     sustained = rows["sustained_realized"].dropna().astype(float)
     if sustained.empty:
-        return Status.CAUTION, "held-back fields never reliably confirmed everything wanted"
+        never = "held-back fields never reliably confirmed everything wanted"
+        return Status.CAUTION, f"{never}{apart}"
     head = (
         f"held-back fields confirmed everything wanted from field {number(sustained.median())} "
         "(median)"
     )
     tail = _tail_value(rows["sustained_realized"])
     if len(sustained) < len(rows):
-        return Status.CAUTION, f"{head}; never in {percent(1 - len(sustained) / len(rows))} of runs"
-    return Status.OK, f"{head}; by field {number(tail)} in 90% of runs"
+        share = percent(1 - len(sustained) / len(rows))
+        return Status.CAUTION, f"{head}; never in {share} of runs{apart}"
+    status = Status.CAUTION if apart else Status.OK
+    return status, f"{head}; by field {number(tail)} in 90% of runs{apart}"
 
 
 def effort_status(effort: Any) -> Answer:

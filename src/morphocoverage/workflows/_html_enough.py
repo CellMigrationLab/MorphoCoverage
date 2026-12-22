@@ -37,10 +37,11 @@ from ..retrospective.report_resolved import (
     between_wells,
     has_resolution,
     resolved_parts,
+    unassessed_reason,
 )
 from ..retrospective.report_status import group_word
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.contrast_sampling import MIN_FIELDS, MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency_short import (
     field_bound_assumption,
@@ -123,7 +124,7 @@ def _rest(rows: pd.DataFrame, fields: str) -> str:
         (small, f"are {beyond}"),
         (need, f"would show with more {fields}"),
         (wells, f"need {MORE_WELLS}, not more {fields}"),
-        (unassessed, f"are not assessable, with fewer than {MIN_FIELDS} {fields} a side"),
+        (unassessed, f"are not assessable, with {_reason(rows)}"),
     )
     for part, said in said_of:
         if part == unshown:
@@ -133,12 +134,18 @@ def _rest(rows: pd.DataFrame, fields: str) -> str:
     return ""
 
 
+def _reason(rows: pd.DataFrame) -> str:
+    """Why the features' comparisons are not assessable, the reason of most of them."""
+    return str(rows.sort_values("unassessed", kind="stable")["reason"].iloc[-1])
+
+
 def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str]:
     """The answer over the features: with fewer than 3 repeats that none can be significant,
     then one sentence (see the module)."""
     rows = features.table
     total = len(rows)
-    every = list(rows.loc[rows["shown"] == rows["comparisons"], "feature"].astype(str))
+    full = (rows["shown"] == rows["comparisons"]) & (rows["comparisons"] > 0)
+    every = list(rows.loc[full, "feature"].astype(str))
     some = list(rows.loc[(rows["shown"] > 0) & (rows["shown"] < rows["comparisons"]), "feature"])
     none = list(rows.loc[rows["shown"] == 0, "feature"].astype(str))
     whole = _whole(next(iter(features.contrasts.values()), None))
@@ -213,7 +220,7 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
     if wells:
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
     if _unassessed(rows):
-        parts.append(f"{_unassessed(rows)} not assessable: fewer than {MIN_FIELDS} {fields} a side")
+        parts.append(f"{_unassessed(rows)} not assessable: {unassessed_reason(rows, fields)}")
     return units_said("; ".join(parts), contrast) or "–"
 
 
@@ -467,9 +474,7 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
     if wells:
         parts.append(f"{wells} that more {fields} will not resolve: {MORE_WELLS}")
     if _unassessed(rows):
-        parts.append(
-            f"{_unassessed(rows)} not assessable, with fewer than {MIN_FIELDS} {fields} a side"
-        )
+        parts.append(f"{_unassessed(rows)} not assessable, with {unassessed_reason(rows, fields)}")
     return units_said("; ".join(parts) + ".", contrast)
 
 

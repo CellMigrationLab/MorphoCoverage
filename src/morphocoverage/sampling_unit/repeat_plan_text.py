@@ -129,7 +129,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
             [
                 versus(row["condition"], row["control_condition"]),
                 change_cell(row),
-                f"{row['d_mean']:+.2f}",
+                "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(row["fields_per_repeat"], fields, _between_wells(contrast, row)),

@@ -186,22 +186,26 @@ def _influence(
     values (standardized, PCA or embedding coordinates, centred near zero) it
     explodes, and for a summary that is zero (a percentile of a count most
     objects do not have) it is undefined, so such summaries are skipped and
-    reported in ``skipped`` with the group they were skipped in. A group of fewer than
-    ``INFLUENCE_MIN_FIELDS`` fields with a value is not judged and goes in ``small`` (unless
-    ``spread`` is None). Also returns whether any summary was checked in this group.
+    reported in ``skipped`` with the group they were skipped in. A summary with a value of
+    its own feature in fewer than ``INFLUENCE_MIN_FIELDS`` fields is not judged (unless
+    ``spread`` is None): in ``skipped`` too, or the whole group in ``small`` when that holds
+    for every summary; another feature's fields never count for it (#457). Also returns
+    whether any summary was checked in this group.
     """
     positions = fov_positions(data, data.fovs)
     rows, checked = [], False
-    present = np.zeros(len(positions), dtype=bool)
-    for summary in summaries:
-        present |= ~np.isnan(data.feature_values(summary.feature))
-    fields = len(np.unique(positions[present]))
-    if spread is not None and summaries and fields < INFLUENCE_MIN_FIELDS:
+    held = [
+        len(np.unique(positions[~np.isnan(data.feature_values(summary.feature))]))
+        for summary in summaries
+    ]
+    if spread is not None and held and max(held) < INFLUENCE_MIN_FIELDS:
         small.append({"group": group, "reason": SMALL_GROUP})
         return rows, checked
-    for summary in summaries:
+    for summary, fields in zip(summaries, held, strict=True):
         values = data.feature_values(summary.feature)
         why, weights, full = _relative_base(values, positions, len(data.fovs), summary.statistic)
+        if why is None and spread is not None and fields < INFLUENCE_MIN_FIELDS:
+            why = f"has a value in {SMALL_GROUP} here"
         if why is not None:
             skipped.append({"group": group, "summary": summary.label, "reason": why})
             continue

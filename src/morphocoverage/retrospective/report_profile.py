@@ -467,12 +467,14 @@ def _redundancy_rows(redundancy: pd.DataFrame | None) -> list[dict]:
     # spatial structure, a distance beyond the first bin arises in about 40% of groups.
     tested = "beyond_chance" in measured.columns
     chance = measured[~measured["beyond_chance"].fillna(False).astype(bool)] if tested else None
+    # Every assessed group, those the shuffles do not support included: a check that ran and
+    # found nothing is said, never left out (#450).
+    smallest = float(measured["smallest_lag"].min()) if assessed else None
     if tested:
         measured = measured[measured["beyond_chance"].fillna(False).astype(bool)]
     always = measured[measured["redundancy_distance"].isna()]
     found = measured.dropna(subset=["redundancy_distance"])
     alike = found[found["redundancy_distance"] > found["smallest_lag"]]
-    smallest = float(measured["smallest_lag"].min()) if len(measured) else None
     unit = str(redundancy["unit"].iloc[0]) if "unit" in redundancy.columns else "stage units"
     parts = [
         *_alike_part(alike, of, unit, tested),
