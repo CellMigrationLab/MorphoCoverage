@@ -43,7 +43,7 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._palette import MUTED
-from ._plain_words import plain, replicate_words
+from ._plain_words import REPLICATE_NOTE, REPLICATE_TITLE, plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE
@@ -507,8 +507,7 @@ def add_pairwise(
     beside = label_w + 0.3 + 2 * side + 0.7 <= width - 0.2
     # The cells, the slanted labels and the panel title (two lines, more when it wraps).
     alone = rows is not None and replicates
-    title_b, note_b = replicate_words(rows) if alone else ("", "")
-    titles = {"B": title_b} if alone else PANEL_TITLES
+    titles = {"B": REPLICATE_TITLE.format(unit=rows[0])} if alone else PANEL_TITLES
     lines = max(_title(p, side, titles).count("\n") + 1 for p in titles)
     # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
     # A's tick labels; below them, the slanted labels and "against". With two conditions the
@@ -527,7 +526,8 @@ def add_pairwise(
     panel_letter(figure.axes[0], "A", pad=22)
     panel_letter(ax_b, "B", pad=8)
     if alone:
-        set_legend(figure, [sentences(caption), note_b])
+        words = REPLICATE_NOTE.format(unit=rows[0], units=rows[1])
+        set_legend(figure, [sentences(caption), words])
         return
     if beside:
         ax_c = figure.add_axes([(left + side + 0.7) / width, bottom_b, side / width, side / total])
