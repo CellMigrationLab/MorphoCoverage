@@ -9,7 +9,7 @@ name: tests
 # request cancels the run still going. A push to main (a merge) runs the same checks and tests,
 # since two pull requests green apart can be red together (#638). The whole suite runs only on
 # demand (Actions tab, "Run workflow") and weekly (Mondays 04:11 UTC), decided while the repository
-# was private and its Actions minutes billed (owner, 2026-11-12). By hand: `gh workflow run tests.yml --ref <branch>`
+# was private and its Actions minutes billed (owner, 2026-11-12), split over 4 machines. By hand: `gh workflow run tests.yml --ref <branch>`
 # (the "full" input defaults to true), or `pytest` locally.
 on:
   # Every pull request, documentation alone included: a document can declare a route or a
@@ -86,7 +86,7 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 90 # the whole suite takes about 13 minutes on 4 cores
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,9 +127,54 @@ jobs:
           FILES=$(python -c "import sys; sys.path.insert(0, 'tools/gates'); import gates; from pathlib import Path; brick = gates.load(Path.cwd(), gates.DEFAULT_REGISTER); print(' '.join(sorted({test.split('::')[0] for test in gates.gate_tests(brick)})))")
           test -n "$FILES"
           pytest -rs --junitxml=tests.xml $FILES tests/test_entry.py tests/test_entry_cli.py tests/test_entry_conformance.py
-      - name: Whole suite (on demand and weekly)
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
-        run: pytest -rs --junitxml=tests.xml
       - name: Every test the ADR 0014 gates rely on passed (G1)
-        if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        run: python tools/gates/gates.py --test-report tests.xml
+
+  suite:
+    # The whole suite, on demand and weekly, split over 4 machines (2026-12-22):
+    # every fourth test file each (tools/suite_parts.py), all of them run also when one fails.
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install, with the notebook's kernel and widgets and pyarrow
+        run: python -m pip install -e ".[dev]" nbclient nbformat ipykernel ipywidgets pyarrow
+      - name: A quarter of the whole suite
+        run: |
+          FILES=$(python tools/suite_parts.py part ${{ matrix.part }} 4)
+          test -n "$FILES"
+          pytest -rs --junitxml=part-${{ matrix.part }}.xml $FILES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.part }}
+          path: part-${{ matrix.part }}.xml
+          retention-days: 7
+
+  suite-gates:
+    # The four reports as one: every test the ADR 0014 gates rely on ran and passed (G1). It runs
+    # only when every part passed.
+    needs: suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          merge-multiple: true
+      - name: One report of the whole suite
+        run: python tools/suite_parts.py join tests.xml 4 part-*.xml
+      - name: Every test the ADR 0014 gates rely on passed (G1)
         run: python tools/gates/gates.py --test-report tests.xml
