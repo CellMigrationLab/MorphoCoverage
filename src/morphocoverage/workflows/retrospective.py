@@ -102,7 +102,7 @@ from ._results import (
     Plan,
     Report,
 )
-from ._setup_parts import planning_jobs, report_jobs
+from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
     control_checks,
@@ -125,6 +125,7 @@ from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
 
 
+@with_own_workers
 def report(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,

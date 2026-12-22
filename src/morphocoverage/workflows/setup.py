@@ -206,9 +206,9 @@ class Setup:
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
       integer, a computational setting, not a scientific one.
     - ``n_jobs``: worker processes for the analyses that can use them (``-1``: every CPU); results
-      are identical for every value. ``0`` (the default): every CPU but one for a report, one
-      process where workers cannot start safely (a script without the ``__main__`` guard) and
-      for ``optimise`` and ``benchmark``.
+      are identical for every value. ``0`` (the default): every CPU but one for a report, as far
+      as the memory allows, one process for a small table, where workers cannot start safely
+      (a script outside its ``__main__`` guard) and for ``optimise`` and ``benchmark``.
     - ``sampling_objective``: the objective a stop must cover (a ``SamplingObjective`` or its
       value), in place of the one the declared targets make (``objective()``); its rare
       component is ``rare``, required when it has one. ``None`` (the default): the declared

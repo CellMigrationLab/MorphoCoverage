@@ -92,7 +92,7 @@ from ._guided_tables import (
     text_identity,
 )
 from ._html_data import EMBED_BUDGET
-from ._setup_parts import report_jobs
+from ._setup_parts import workers_for
 from .html_report import REPORT_FILE
 from .retrospective import Report
 from .scan import DesignScan, scan_design
@@ -568,7 +568,7 @@ def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: q.Say) -> Rep
     entry's writer (``write_report``, owner decision 101); say where."""
     fields = scan.fovs
     conditions = int(fields[CONDITION_COLUMN].nunique()) if CONDITION_COLUMN in fields else 1
-    cores = report_jobs(setup)
+    cores = workers_for(setup, scan.objects)
     tables = [len(c) for c in (setup.feature_tables or {}).values()]
     estimate = rough_runtime(len(setup.columns), conditions, cores, tables)
     say(

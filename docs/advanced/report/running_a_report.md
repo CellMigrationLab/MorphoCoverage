@@ -289,9 +289,13 @@ and a DINO table of 384), 94 s on 1 process, a page of 7.3 MB.
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,
 2026-10-05); results are the same for every value. By default (`n_jobs=0`) a report uses
-every CPU but one, so the computer stays usable; `n_jobs=1` keeps it to one. It also stays in
-one process where others cannot start safely: a script without the
-`if __name__ == "__main__":` guard, or a rule defined in a notebook cell. `optimise` and
+every CPU but one, so the computer stays usable, and fewer when the memory available would
+not hold a copy of the data for each; `n_jobs=1` keeps it to one. It also stays in one
+process for a small table, where starting others takes longer than they save, and where they
+cannot start safely: a script that calls the report outside its
+`if __name__ == "__main__":` guard, or a rule defined in a notebook cell. If one of these
+processes stops all the same, the report warns and goes on in one process. A number you give
+is used as it is. `optimise` and
 `benchmark` use one process unless `n_jobs` is given. With a novelty definition
 the report's time grows faster than the number of objects, since the leave-one-field-out
 novelty compares every object with the other fields' objects. In audit 4 (336
