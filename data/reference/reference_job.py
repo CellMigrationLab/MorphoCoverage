@@ -241,12 +241,30 @@ def run(kind: str, name: str, out: Path, jobs_file: Path | None) -> dict[str, An
     return record
 
 
+def unexpected(record: dict[str, Any]) -> str | None:
+    """Why the job did not end as declared, ``None`` when it did: a scenario runs or is refused
+    as its ``truth`` says, any other committed job runs, an owner's job may do either (#582)."""
+    if record["kind"] == "owner":
+        return None
+    refused = False
+    if record["kind"] == "scenario":
+        text = Path(f"data/scenarios/{record['name']}/scenario.json").read_text(encoding="utf-8")
+        refused = json.loads(text)["truth"].get("outcome") == "refused"
+    if (record["status"] != "ok") == refused:
+        return None
+    return "it ran, but should be refused" if refused else "it failed, but should run"
+
+
 def main() -> None:
-    """The command line: kind, name, output folder, and the owner's jobs file if any."""
+    """The command line: kind, name, output folder, and the owner's jobs file if any. Exits
+    with 1 when the job did not end as declared."""
     kind, name, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     jobs_file = Path(sys.argv[4]) if len(sys.argv) > 4 else None
     record = run(kind, name, out, jobs_file)
     print(f"{kind} {name}: {record['status']}", flush=True)
+    problem = unexpected(record)
+    if problem:
+        sys.exit(f"{kind} {name}: {problem}")
 
 
 if __name__ == "__main__":
