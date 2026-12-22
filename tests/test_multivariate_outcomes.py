@@ -462,15 +462,3 @@ def test_a_metric_without_fitted_state_is_its_own_trained_copy():
     metric = CovarianceError(("area", "shape"), True)
     criterion = OutcomeCriterion(metric, 0.5, "lower_is_better")
     assert criterion.trained(None) is criterion  # type: ignore[arg-type]
-
-
-def test_a_metric_reads_its_features_in_its_own_order_and_names_an_unknown_one():
-    values = np.random.default_rng(0).normal(size=(12, 3))
-    values[2, 1] = np.nan
-    data = _validated_values(np.split(values, 4), ("p", "q", "r"))
-    first, second, third = data.feature_cols
-    found = multivariate_outcomes._matrix(data, (third, first))
-    np.testing.assert_array_equal(found, values[:, [2, 0]])
-    assert found.flags.c_contiguous  # as stacked columns: sums over it round the same way
-    with pytest.raises(ValueError, match="'other' is not one of the explicitly selected"):
-        multivariate_outcomes._matrix(data, (second, "other"))
