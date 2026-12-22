@@ -132,7 +132,7 @@ def _draw(
     for i in picks:
         unit = units[int(i)]
         if by_field:
-            taken += [unit[int(j)] for j in rng.integers(len(unit), size=len(unit))]
+            taken += [unit[j] for j in rng.integers(len(unit), size=len(unit)).tolist()]
         else:
             taken += unit
     return np.concatenate(taken) if taken else np.empty(0)
@@ -155,7 +155,8 @@ def _draws(
         if len(treated) < 2 or len(control) < 2:
             sampled.append((np.nan, np.nan, np.nan))
             continue
-        sampled.append((cohen_d(treated, control), treated.mean(), control.mean()))
+        means = (np.add.reduce(side) / len(side) for side in (treated, control))
+        sampled.append((cohen_d(treated, control), *means))
     return np.array(sampled, dtype=float)
 
 

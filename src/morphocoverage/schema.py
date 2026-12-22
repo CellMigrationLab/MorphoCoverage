@@ -140,6 +140,8 @@ class ValidatedInput:
                 f"feature {feature!r} is not one of the explicitly selected "
                 f"feature columns {list(self.feature_cols)}"
             )
+        if "matrix" in self._feature_cache:  # read once already
+            return self._feature_cache["matrix"][:, self.feature_cols.index(feature)].copy()
         return self.objects[feature].to_numpy(dtype=float, na_value=np.nan, copy=True)
 
 
