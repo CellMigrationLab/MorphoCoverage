@@ -399,7 +399,7 @@ def control_checks(
         reasons["unit"] = pooling_reason(
             "the object-rule check against the control is", setup, pooled
         )
-        if setup.features:
+        if setup.features or setup.embedding_only:
             reasons["profile"] = pooling_reason(
                 f"unusual {setup.unit_words} and their clustering are", setup, pooled
             )

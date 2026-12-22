@@ -156,7 +156,13 @@ def embedding_report(
             **common,
         )
     per_field = not one_per_field(objects, fovs, setup)
-    unusual = setup.reference_control is not None  # whether they run (plan v2: per field too)
+    side: dict[str, str] = {}
+    # With normalize, the tables centred per repeat (never for a test, owner 2026-10-06).
+    analysed = analysed_tables(objects, fovs, setup)
+    checks: dict[str, Any] = {}
+    if setup.reference_control is not None:
+        checks = control_checks(analysed, fovs, setup, side, per_field)
+    unusual = "unusual" in checks  # whether they ran, never only that a control is declared (#561)
     overview = dataset_overview(
         objects,
         fovs,
@@ -174,11 +180,7 @@ def embedding_report(
     results: dict[str, Any] = {
         "overview": replace(overview, features=(), counts=counts, value_checks=())
     }
-    side: dict[str, str] = {}
-    # With normalize, the tables centred per repeat (never for a test, owner 2026-10-06).
-    analysed = analysed_tables(objects, fovs, setup)
-    if setup.reference_control is not None:
-        results.update(control_checks(analysed, fovs, setup, side, per_field))
+    results.update(checks)
     if integrity:  # on each table apart, the union said
         results["integrity"] = integrity_by_table(
             objects, fovs, tables=dict(setup.feature_tables), **common
@@ -192,7 +194,8 @@ def embedding_report(
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     reasons = embedding_reasons(results, setup, fovs, per_field)
-    reasons.update({k: v for k, v in side.items() if k not in reasons})
+    if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
+        reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
     document = with_reasons(assemble(results, setup, per_field), reasons)
     unlabelled = unlabelled_note(objects, setup)
