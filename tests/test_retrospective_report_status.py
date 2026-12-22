@@ -97,9 +97,14 @@ def test_the_foundation_headline_counts_groups_that_could_not_be_checked_apart()
     assert unit_status(None, None, _spread([True], skipped=1))[1] == (
         "descriptor spread not assessed in 1 of 2 groups (fewer than 100 cells)"
     )
-    # Every group skipped: never merely "assessed".
-    assert unit_status(None, None, _spread([], skipped=3))[1] == (
-        "descriptor spread not assessed in all 3 groups (fewer than 100 cells)"
+    # Every group skipped: never merely "assessed", nor ✅.
+    assert unit_status(None, None, _spread([], skipped=3)) == (
+        Status.NOT_ASSESSED,
+        "descriptor spread not assessed in all 3 groups (fewer than 100 cells)",
+    )
+    assert unit_status(None, _rules(("A1", few, None)), None) == (
+        Status.NOT_ASSESSED,
+        f"mean-precision count rule not applicable ({few})",
     )
 
 

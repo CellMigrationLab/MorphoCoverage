@@ -34,9 +34,9 @@ The rules, question by question:
   target with whole fields in some group, when whole-field samples never stayed within the
   random-object descriptor spread in some group, or when a group's variability could not be
   estimated (one observation per field is estimated: fields and observations coincide, owner
-  2026-10-06); ✅ otherwise. Headline: how much more a mean from whole fields varies (the
-  median design effect), and in how many groups the mean-precision rule held with whole
-  fields; groups that could not be checked are counted apart (owner, 2026-10-05).
+  2026-10-06); ➖ when no check judged any group; ✅ otherwise. Headline: how much more a mean from
+  whole fields varies (the median design effect), and in how many groups the mean-precision rule
+  held with whole fields; groups that could not be checked are counted apart (owner, 2026-10-05).
 - **1. Controls** (``controls_status``): ❌ when the declared positive control (the planted
   objects when declared) was recognized in fewer than ``minimum_detection`` of checks (weak
   representation); ➖ "cannot tell the positive control from the reference with this
@@ -293,7 +293,8 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
     unchecked, why = rule_unchecked(object_rules)
     apart = f"; {unchecked} more not assessed ({why})" if unchecked and total else ""
     if not total:
-        return False, "mean-precision count rule not applicable"
+        reason = f" ({why})" if why and why != "not applicable" else ""
+        return False, f"mean-precision count rule not applicable{reason}"
     if kept == total:
         held = f"the {count(total, word)} assessed" if apart else among(kept, total, word)
         return False, f"the mean-precision count rule still held with whole fields in {held}{apart}"
@@ -321,6 +322,12 @@ def unit_status(variability: Any, object_rules: Any, descriptor_spread: Any) -> 
         never, phrase = spread_headline(descriptor_spread, group_word(descriptor_spread))
         status = Status.CAUTION if never else status
         parts += [phrase] if phrase else []
+    if (  # no check judged any group: nothing found, never ✅ (#272)
+        variability is None
+        and not (object_rules is not None and rule_held(object_rules)[1])
+        and not (descriptor_spread is not None and len(descriptor_spread.at_threshold))
+    ):
+        status = Status.NOT_ASSESSED
     return status, "; ".join(parts) or "assessed"
 
 

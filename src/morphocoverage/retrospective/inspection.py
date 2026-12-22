@@ -189,7 +189,8 @@ def _influence(
     reported in ``skipped`` with the group they were skipped in. A summary with a value of
     its own feature in fewer than ``INFLUENCE_MIN_FIELDS`` fields is not judged (unless
     ``spread`` is None): in ``skipped`` too, or the whole group in ``small`` when that holds
-    for every summary; another feature's fields never count for it (#457). Also returns whether any summary was checked in this group.
+    for every summary; another feature's fields never count for it (#457). Also returns
+    whether any summary was checked in this group.
     """
     positions = fov_positions(data, data.fovs)
     rows, checked = [], False
