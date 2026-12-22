@@ -91,18 +91,22 @@ def feature_counts(
     features: list[str],
     contrast: Any,
     common: dict[str, Any],
+    by_field: str | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Each feature's ``observation_counts`` from the report's tables (``common``: the
-    validation arguments of its setup)."""
+    validation arguments of its setup); of the feature ``by_field``, whose figure draws one
+    point per field (a labelled state's share), the fields holding a value (#556)."""
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
     condition_col = contrast.settings.get("condition_col", "condition")
     repeat_col = contrast.settings.get("repeat_col")
-    return {
-        feature: observation_counts(
-            data.observations, data.feature_values(feature), condition_col, repeat_col
-        )
-        for feature in features
-    }
+    counts = {}
+    for feature in features:
+        values = pd.Series(data.feature_values(feature), index=data.observations.index)
+        if feature == by_field:
+            known = data.observations.loc[values.notna(), list(data.fov_key)]
+            values = values.loc[known.index[~known.duplicated()]].reindex(values.index)
+        counts[feature] = observation_counts(data.observations, values, condition_col, repeat_col)
+    return counts
 
 
 def _control(contrast: Any) -> Any:
@@ -221,14 +225,17 @@ def _families(
     return f"{size} tests in each of {len(groups)} sub-experiments, each with its own control"
 
 
-def _values(rows: pd.DataFrame) -> str:
-    """What the paired test compared: the log ratios, the differences, or each where it
+def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
+    """What the paired test compared: the log ratios, the differences (and why: the ``scale``
+    declared for the feature, else a value that is not positive, #558), or each where it
     applies."""
     kinds = set(rows["values"])
     if kinds == {"normalised"}:
         return "normalised to each repeat's control, as log ratios"
     if kinds == {"raw"}:
-        return "the differences of the repeat means, a value not being positive"
+        declared = scale == "difference"
+        why = "the scale declared" if declared else "a value not being positive"
+        return f"the differences of the repeat means, {why}"
     return (
         "normalised to each repeat's control as log ratios, the differences of the means "
         "where a mean is not positive"
@@ -277,21 +284,34 @@ def described_rows(contrast: Any) -> pd.DataFrame:
 
 
 def figure_legend(
-    contrast: Any, rows: pd.DataFrame, unit_words: str, counts: pd.DataFrame | None = None
+    contrast: Any,
+    rows: pd.DataFrame,
+    unit_words: str,
+    counts: pd.DataFrame | None = None,
+    *,
+    scale: str | None = None,
+    by_field: bool = False,
 ) -> str | None:
     """The figure-legend paragraph for one feature (see the module), or ``None`` without a
     contrast or rows. ``rows`` are the feature's rows of the page's table across repeats
     (``condition``, ``repeats``, ``values``, ``change``, ``d_per_repeat_mean``, ``p``,
     ``adjusted_p``), so every number is the table's; ``unit_words`` names the observations;
     ``counts`` are the feature's observations shown per condition and repeat
-    (``observation_counts``; the readout's ``table_counts`` when not given)."""
+    (``observation_counts``; the readout's ``table_counts`` when not given); ``scale``: the
+    feature's declared scale; ``by_field``: the figure draws one point per field, the field's
+    share of its observations, and ``counts`` are fields."""
     if contrast is None or not len(getattr(contrast, "table", ())) or not len(rows):
         return None
     one = observation_words(getattr(contrast, "settings", {}) or {})[0]
+    points, read = unit_words, "means"
+    if by_field:
+        points = f"fields, each its share of labelled {unit_words}"
+        read = f"each repeat's share of all its {unit_words}"
     drawn = (
-        f"Points: {unit_words}, coloured by condition; bars: the median with its 95% interval "
-        "(the tests use means)."
+        f"Points: {points}, coloured by condition; bars: the median with its 95% interval "
+        f"(the tests use {read})."
     )
+    unit_words = "fields" if by_field else unit_words
     counts = table_counts(contrast) if counts is None else counts
     # Each condition with its own reference (owner, 2026-10-05), not one control.
     several = contrast.settings.get("comparisons") or None
@@ -310,7 +330,7 @@ def figure_legend(
     within, family = _family_words(contrast)
     conditions = "; ".join(_condition(r) for r in rows.itertuples())
     test = (
-        f"paired t-test on the repeat means ({_values(rows)}), Benjamini-Hochberg{within}"
+        f"paired t-test on the repeat means ({_values(rows, scale)}), Benjamini-Hochberg{within}"
         f"{family}; significant at adjusted p ≤ {ALPHA:g}"
     )
     return (
