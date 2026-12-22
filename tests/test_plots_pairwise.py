@@ -246,3 +246,10 @@ def test_pairwise_contrasts_without_conditions_and_with_a_condition_not_imaged()
         "observations": [2],
         "second_observations": [2],
     }
+
+
+def test_the_legend_is_never_cut_at_the_bottom():
+    objects, fovs = _tables()
+    setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
+    (figure,) = plots(objects, fovs, setup)["area"]
+    assert figure.legend_artist.get_window_extent().y0 >= 0

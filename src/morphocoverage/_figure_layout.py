@@ -100,6 +100,12 @@ def set_legend(figure: Figure, entries: Sequence[str]) -> None:
         color=MUTED,
         linespacing=1.3,
     )
+    # LINE_INCHES is an estimate: a font or a matplotlib with taller lines would run the
+    # legend off the bottom, so the figure grows by what the drawn text lacks.
+    drawn = figure.legend_artist.get_window_extent().height / figure.dpi
+    if (lacking := drawn + 2 * MARGIN - inches) > 0:
+        grow_bottom(figure, lacking)
+        inches += lacking
     figure.legend_inches = inches
 
 

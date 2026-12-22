@@ -1,0 +1,2 @@
+- A figure's legend is no longer cut at the bottom when the font or the matplotlib version draws taller lines than estimated: the figure grows by what the drawn text lacks.
+- The plurals of mouse, leaf, fish, larva and person, when an observation unit is named so.

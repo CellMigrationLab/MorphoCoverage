@@ -141,6 +141,11 @@ _PLURALS = {
     "field summary": "field summaries",
     "index": "indices",
     "stratum": "strata",
+    "mouse": "mice",
+    "leaf": "leaves",
+    "fish": "fish",
+    "larva": "larvae",
+    "person": "people",
 }
 
 

@@ -152,7 +152,8 @@
    "DESIGNS": [
     "_unpaired_declared = (PAIRED, UNPAIRED_DESIGN)",
     "data.simulations.beyond_the_mean = {'equal': (3, 20, 3, 20), 'control one field of 60': (1, 60, 3, 20), 'control on",
-    "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa"
+    "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa",
+    "workflows.measurements = (PAIRED, UNPAIRED, REPLICATES)"
    ],
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
@@ -330,7 +331,8 @@
    ],
    "N_PERMUTATIONS": [
     "plots_pairwise = 1999",
-    "sampling_unit.discovery = 9999"
+    "sampling_unit.discovery = 9999",
+    "workflows.measurements = 1999"
    ],
    "N_REPLICATES": [
     "data.simulations.beyond_the_mean = 400",
@@ -447,9 +449,14 @@
     "plots = {'median': np.median, 'mean': np.mean}",
     "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
    ],
+   "TESTS": [
+    "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
+    "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED: \"Welch's t-test\", REPLICATES: \"Welch's t-tes"
+   ],
    "TEST_COLUMNS": [
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
-    "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati"
+    "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati",
+    "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
@@ -517,6 +524,10 @@
     "calibration = ObjectiveConfig(SamplingObjective.POPULATION)",
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
+   "_RESERVED": [
+    "data.simulations.decisions.summary = RESERVED",
+    "workflows.measurements = frozenset((*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_F"
+   ],
    "_RUN": [
     "retrospective.frontier = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
@@ -558,6 +569,10 @@
    "199": [
     "data.simulations.whole_table: 199",
     "retrospective.spatial: 199"
+   ],
+   "1999": [
+    "plots_pairwise: 1999",
+    "workflows.measurements: 1999"
    ],
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",

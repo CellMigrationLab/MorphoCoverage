@@ -10,6 +10,7 @@ from typing import Any
 from matplotlib.axes import Axes
 
 from ._palette import MUTED
+from ._plain_words import plain
 from ._repeat_groups import REPEAT_LEVEL_COLUMNS
 from ._wording import ordinal, rate
 from .metadata import TECHNICAL_REPEAT_COLUMN
@@ -90,6 +91,7 @@ def title(
     summary: str,
     level: float,
     clusters: Sequence[tuple[int, list[int]]] = (),
+    units: str | None = None,
 ) -> str:
     """Three lines: what is plotted and how it is split, what a point is, what the interval is.
 
@@ -99,19 +101,22 @@ def title(
     3, which no resampling turns into a reliable interval, or a single
     technical repeat, whose interval resamples its fields and so shows
     field-to-field variation only (it covered the repeat's median about half
-    the time with a well SD above the field SD).
+    the time with a well SD above the field SD). ``units``: the rows' plural name when each
+    row is its own sampling unit (``_plain_words``), so no field is named.
     """
     # A technical repeat is a well, dish or coverslip: "well" in lab words (owner, 2026-10-01).
     technical_word = _named("well", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
     # A cluster is the points of one condition, or of one condition in one repeat.
     cluster = "condition" if layout.pooled_repeats or not layout.repeat_col else "repeat"
-    repeats = _split_phrase(layout)
+    repeats = plain(_split_phrase(layout), units)
     coloured = ""
     if layout.technical_col:
         coloured = f", its shape the {technical_word}"
-    resampled, caveat = _resampled(layout, cluster, clusters)
+    resampled, caveat = (plain(t, units) for t in _resampled(layout, cluster, clusters))
     if summary == "median":
-        caveat += "\nthe median is drawn; the tests across repeats use the repeat means"
+        across = units is None or layout.repeat_col
+        means = "the tests across repeats use the repeat means" if across else "the tests use means"
+        caveat += f"\nthe median is drawn; {means}"
     return (
         f"{feature}{part}{repeats}\nevery {unit} a point in its condition's colour{coloured}\n"
         f"{summary} with its {rate(level)} interval from resampling {resampled}{caveat}"
