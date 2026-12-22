@@ -11,3 +11,9 @@
   dates (not text), `plan_objects_to_average` gave a plan that `PlannedObjectCountStrategy` could
   not use ("Timestamp is not JSON serializable"). The plan's settings now record a date as its text
   and its type. Plans on text or numbers are recorded as before, with the same config id.
+- **A live session no longer loses a field whose stage position or acquisition order had to be
+  corrected** (#464). With text, True or an infinite value in a stage column, the error came after
+  the field was already in the session: the corrected field was then ignored (`LiveTables`) or
+  refused on every poll as already added (`LiveFolder`). The field is now refused before it is
+  added, and the corrected one is counted. A stage value True after other fields, until now read
+  as the position 1, is refused too.

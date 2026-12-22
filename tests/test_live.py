@@ -513,3 +513,44 @@ def test_a_named_pipe_is_refused_never_an_empty_field(tmp_path):
     pipe.unlink()  # removed: the field is not there, never an empty one
     with pytest.raises(FileNotFoundError):
         folder.poll()
+
+
+STAGED = Setup(readout="x", stage_cols=("sx", "sy"), acquisition_order_col="order")
+
+
+def _staged(index: int, sx=1.0, order=None):
+    objects, metadata = _field("A01", index)
+    return objects, {**metadata, "sx": sx, "sy": 0.0, "order": index if order is None else order}
+
+
+@pytest.mark.parametrize("wrong", [{"sx": "bad"}, {"sx": np.inf}, {"sx": True}, {"order": "one"}])
+def test_a_field_with_an_unreadable_position_can_be_added_once_corrected_464(wrong):
+    """A stage position or acquisition order the order check cannot read refuses the field
+    before the session keeps it, so the corrected field is added and counted (#464)."""
+    fields = [_staged(i, sx=float(i)) for i in range(3)]
+    objects = pd.concat([o.assign(image_file=m["image_file"]) for o, m in fields])
+    fovs = pd.DataFrame([m for _, m in fields])
+    mistaken = pd.DataFrame([fields[0][1], {**fields[1][1], **wrong}, fields[2][1]])
+    rules = (FixedFOVStrategy(5),)
+    tables = LiveTables(live_session(STAGED, rules=rules))
+    with pytest.raises((TypeError, ValueError)):
+        tables.update(objects, mistaken)
+    assert len(tables.updates) == 1  # the field before it is kept
+    assert len(tables.update(objects, fovs)) == 2
+    never_wrong = LiveTables(live_session(STAGED, rules=rules))
+    never_wrong.update(objects, fovs)
+    for corrected, clean in zip(tables.updates, never_wrong.updates, strict=True):
+        assert corrected.results[0].n_fovs == clean.results[0].n_fovs
+        assert corrected.order_check == clean.order_check
+
+
+def test_a_corrected_stage_position_in_the_manifest_is_read_464(tmp_path):
+    """The live folder: the manifest line is corrected in place and the next poll adds it."""
+    write_fov(tmp_path, *_staged(0, sx="inf"))
+    live = LiveFolder(tmp_path, live_session(STAGED, rules=(FixedFOVStrategy(5),)))
+    with pytest.raises(ValueError, match="stage coordinates must be finite"):
+        live.poll()
+    assert _fields_in(live) == 0
+    manifest = tmp_path / MANIFEST
+    manifest.write_text(manifest.read_text().replace("inf", "1.0"))
+    assert len(live.poll()) == 1 and _fields_in(live) == 1
