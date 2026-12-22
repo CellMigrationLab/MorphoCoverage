@@ -222,6 +222,26 @@ def test_malformed_planning_parameters_are_refused(call):
         call()
 
 
+@pytest.mark.parametrize(
+    ("planned", "said", "not_said"),
+    [
+        (["log ratio"], "a fold change; the table gives their geometric mean", "difference of"),
+        (["difference"], "the table gives the mean of these differences", "geometric mean"),
+        (["log ratio", "d"], "each repeat's Cohen's d for B", "difference of"),
+    ],
+)
+def test_the_plan_says_the_change_it_was_made_on(planned, said, not_said):
+    """A feature declared on the difference scale was said to be planned on the geometric mean
+    of its fold changes, and its values not to be positive."""
+    from morphocoverage.sampling_unit.repeat_plan_text import _planned_change
+
+    conditions = ["A", "B"][: len(planned)]
+    words = _planned_change(
+        pd.DataFrame({"condition": conditions, "planned_on": planned, "status": "ok"})
+    )
+    assert said in words and not_said not in words and "not positive" not in words
+
+
 def _repeat_plan_edges():
     from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 
@@ -441,11 +461,8 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
         (
             "Repeats needed: for a paired t-test at p ≤ 0.05/m, m the conditions "
             "of the sub-experiment (what Benjamini-Hochberg asks at most), on the "
-            "values that test compares: each repeat's change (its mean over its "
-            "control's, a fold change; the difference of the means for a feature "
-            "with a value that is not positive; the table gives their geometric "
-            "mean, as the verdict does), its spread between the repeats and its "
-            "sampling error within one. All projected from the repeats here, so "
+            "values that test compares: each repeat's change, its spread between "
+            "the repeats and its sampling error within one. All projected from the repeats here, so "
             "the plan is a guide."
         ),
         (
