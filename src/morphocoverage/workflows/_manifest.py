@@ -36,7 +36,8 @@ def write_fov(
 
     ``name`` is the object file's stem (default: the field's position in the
     manifest, ``fov_000001``). The manifest's columns are fixed by its first
-    line; a later field with other metadata keys raises. Returns the object
+    line; a later field with other metadata keys raises, and so does a manifest whose last
+    record is cut (a write that was stopped), before any file is written. Returns the object
     file's path (written even when ``objects`` is empty: with its header, or as
     an empty file when it has no columns either).
     """
@@ -46,10 +47,17 @@ def write_fov(
     metadata = {str(k): v for k, v in fov_metadata.items()}
     if OBJECTS_FILE in metadata:
         raise ValueError(f"{OBJECTS_FILE!r} is written by write_fov; do not pass it")
-    records = _written(manifest)
+    records, unfinished = _written(manifest)
     header = records[0] if records else None
-    if header is None and manifest.exists() and manifest.stat().st_size > 0:
+    if header is None and unfinished:
         raise ValueError(f"{manifest} has no complete header line; fix or remove it")
+    if unfinished:
+        raise ValueError(
+            f"{manifest} ends in a record that is not complete, {unfinished!r}: a new field "
+            "written after it would be read as part of it and lost. Complete that line (close "
+            "its quote, end it with a line break) or remove it, then write the field again; "
+            "nothing was written"
+        )
     stem = name if name is not None else f"fov_{max(len(records), 1):06d}"
     relative = f"{OBJECTS_DIR}/{stem}{suffix}"
     target = folder / relative
@@ -112,10 +120,16 @@ def _records(data: bytes) -> list[tuple[list[str], bytes]]:
     return records
 
 
-def _written(manifest: Path) -> list[list[str]]:
-    """The fields of each complete record in the file, its header first; none without a file."""
+def _written(manifest: Path) -> tuple[list[list[str]], str]:
+    """The fields of each complete record in the file, its header first, and the text after
+    them (a record cut short; empty for a sound file); nothing without a file."""
     data = manifest.read_bytes() if manifest.exists() else b""
-    return [fields for fields, _ in _records(data)]
+    with warnings.catch_warnings():
+        # fallback: write_fov refuses an open quote, with what to do
+        warnings.simplefilter("ignore", UserWarning)
+        records = _records(data)
+    end = sum(len(raw) for _, raw in records)
+    return [fields for fields, _ in records], data[end:].decode("utf-8", errors="replace")
 
 
 def value_kind(values: pd.Series) -> str:
