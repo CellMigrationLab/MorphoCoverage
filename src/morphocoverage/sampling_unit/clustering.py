@@ -79,7 +79,7 @@ from .._seeds import group_key, group_rng
 from .._style import check_detail
 from ..bounds import interval
 from ..schema import ValidatedInput, canonical_fields, fov_positions, technical_repeat_columns
-from ..statistics import benjamini_hochberg, fovs_to_detect
+from ..statistics import benjamini_hochberg, fovs_to_detect, monte_carlo_p
 from ._common import groups, matching_groups, validated
 from ._reach import reachable
 from ._state_text import clustering_parts
@@ -375,8 +375,8 @@ def _state_row(
         {
             "expected_fovs_if_random": expected,
             "clustering_ratio": expected / observed,
-            "p_clustered": float((1 + np.sum(null <= observed)) / (1 + n_permutations)),
-            "p_floor": float((1 + np.sum(null <= fewest)) / (1 + n_permutations)),
+            "p_clustered": monte_carlo_p(int(np.sum(null <= observed)), n_permutations),
+            "p_floor": monte_carlo_p(int(np.sum(null <= fewest)), n_permutations),
             "largest_fov_share": float(per_fov.max() / c),
         }
     )

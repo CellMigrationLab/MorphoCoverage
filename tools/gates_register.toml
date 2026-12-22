@@ -120,6 +120,12 @@ what = "Spearman's rho with its two-sided p-value: every pairing enumerated up t
 edge_rules = "ties keep their mid-ranks; a constant side or a missing value: NaN; smallest_spearman_p is the smallest p the values allow"
 
 [[math]]
+name = "monte_carlo_p"
+home = "morphocoverage.statistics"
+what = "the p of a test on random draws: (extreme + 1) / (draws + 1), the observed labelling counted among them"
+edge_rules = "no extreme draw: the smallest p, 1 / (draws + 1); the caller counts the extreme draws, with its own tie rule"
+
+[[math]]
 name = "interval"
 home = "morphocoverage.bounds"
 what = "exact (Clopper-Pearson) binomial bounds"

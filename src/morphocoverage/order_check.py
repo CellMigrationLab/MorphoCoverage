@@ -59,7 +59,7 @@ from ._stage_coordinates import stage_matrix
 from ._style import low_to_high
 from ._wording import count, percent
 from .schema import ValidatedInput, fov_values
-from .statistics import ALPHA, spread_is_zero
+from .statistics import ALPHA, monte_carlo_p, spread_is_zero
 
 RANDOM_SAMPLE_ASSUMPTION = (
     "treats the fields as a random sample of the well's positions; a raster over a "
@@ -358,7 +358,7 @@ def _moran(means: np.ndarray, positions: np.ndarray) -> tuple[float | None, floa
     rng = np.random.default_rng(SEED)
     shuffled = rng.permuted(np.tile(z, (PERMUTATIONS, 1)), axis=1)
     as_large = int((moran(shuffled) >= observed - 1e-12).sum())
-    return observed, (1 + as_large) / (PERMUTATIONS + 1), ""
+    return observed, monte_carlo_p(as_large, PERMUTATIONS), ""
 
 
 def check_acquisition_order(

@@ -29,7 +29,7 @@ each other and with ``statistics``:
   since the values are centred once, before any labelling is summed (ChatGPT review bl: the
   earlier allowance, scaled by the offset in units of the spread, reached a third of |d| on
   near-constant data and counted shuffles a third smaller as ties);
-- ``B`` random labellings give ``(k + 1) / (B + 1)`` (``monte_carlo_p``), the observed
+- ``B`` random labellings give ``(k + 1) / (B + 1)`` (``statistics.monte_carlo_p``), the observed
   labelling counted once among them.
 
 The allowance is not a bound on every numerical error. The fast sums of the cell-level and
@@ -324,12 +324,6 @@ def for_correction(p_values: np.ndarray, unresolved: np.ndarray) -> np.ndarray:
     return p
 
 
-def monte_carlo_p(extreme: int, n_permutations: int) -> float:
-    """``(extreme + 1) / (n_permutations + 1)``: the p of ``n_permutations`` random
-    labellings, the observed one counted among them."""
-    return (extreme + 1) / (n_permutations + 1)
-
-
 __all__ = [
     "TIE_ABSOLUTE",
     "TIE_RELATIVE",
@@ -343,7 +337,6 @@ __all__ = [
     "for_correction",
     "in_family",
     "magnitude",
-    "monte_carlo_p",
     "resolves",
     "same_statistic",
     "scored",

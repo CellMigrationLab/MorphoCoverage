@@ -10,14 +10,13 @@ from typing import NamedTuple
 
 import numpy as np
 
-from ..statistics import cohen_d, scaled_by_power_of_two
+from ..statistics import cohen_d, monte_carlo_p, scaled_by_power_of_two
 from ._null_counts import (
     Parts,
     count_extreme,
     direct_band,
     fast_band,
     magnitude,
-    monte_carlo_p,
     resolves,
     scored,
     separations,

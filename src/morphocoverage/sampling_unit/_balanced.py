@@ -27,7 +27,8 @@ from typing import Any
 
 import numpy as np
 
-from ._null_counts import count_extreme, monte_carlo_p, zero_spread
+from ..statistics import monte_carlo_p
+from ._null_counts import count_extreme, zero_spread
 
 # Labellings handled at once: about this many values drawn, gathered and multiplied a block.
 _VALUES_PER_BLOCK = 2_000_000
