@@ -218,7 +218,7 @@ def _check_axis(objects: pd.DataFrame, axis: str) -> None:
     as text."""
     if axis not in objects.columns:
         raise ValueError(f"objects has no {axis!r} column to split the features along")
-    if objects[axis].isna().any():
+    if empty_values(objects[axis]).any():
         raise ValueError(f"objects[{axis!r}] is missing in some rows, so their plane is unknown")
     # A number written as text beside numbers ('0' against 0) names one plane twice; a
     # label such as 'max' (a projection) beside numbers is a plane of its own.

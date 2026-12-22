@@ -225,6 +225,25 @@ def test_different_stains_follow_the_message_to_a_result():
     assert wide["mean_DNA"].tolist() == [100.0, 100.0]
 
 
+def test_a_blank_channel_id_is_refused_like_a_missing_one_when_splitting_by_it():
+    objects, fovs = _channels(("DNA", "ACTIN"))
+    missing = _refused(
+        objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0)),
+        fovs,
+        ["channel_id"],
+    )
+    blank = _refused(
+        objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0, " ")),
+        fovs,
+        ["channel_id"],
+    )
+    assert (
+        blank
+        == missing
+        == "objects['channel_id'] is missing in some rows, so their plane is unknown"
+    )
+
+
 def test_a_blank_channel_id_is_a_missing_one_not_a_name():
     objects, fovs = _channels(("DNA", "ACTIN"))
     blank = objects.assign(channel_id=objects["channel_id"].where(objects["c"] == 0, "  "))
