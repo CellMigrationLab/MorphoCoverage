@@ -135,6 +135,8 @@ def enough_intro(
             "alone."
         )
     parts.append(
+        "A mean-precision rule asks that the estimated standard error of the mean be at most the "
+        "share of the mean in its name; a 95% interval reaches about twice as far either side. "
         f"Each {group}'s own mean is a different goal from the comparison: it matters when the "
         f"value of a mean is reported, not for comparing conditions; more fields per {group} "
         "is the lever."
@@ -344,17 +346,6 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
     return lines
 
 
-def precision_means(label: str) -> str:
-    """What the mean-precision rule asks for, after its verdict: a standard error, never a
-    bound on the mean (#550); empty for another rule."""
-    if not label.startswith("mean-precision rule"):
-        return ""
-    return (
-        " It asks that the estimated standard error of the mean be at most this share of the "
-        "mean; a 95% interval reaches about twice as far either side."
-    )
-
-
 def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
     tallies = rule_tallies(sufficiency) if sufficiency else []
     data = [t for t in tallies if t["data_rule"]]
@@ -370,7 +361,7 @@ def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
         met, groups = first["met"], first["groups"]
         line = (
             f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']} "
-            f"was met in {met_count(first, word)}." + precision_means(first["label"])
+            f"was met in {met_count(first, word)}."
         )
         if met < groups:
             line += (

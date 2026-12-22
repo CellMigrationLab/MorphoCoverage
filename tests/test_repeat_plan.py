@@ -462,8 +462,8 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "Repeats needed: for a paired t-test at p ≤ 0.05/m, m the conditions "
             "of the sub-experiment (what Benjamini-Hochberg asks at most), on the "
             "values that test compares: each repeat's change, its spread between "
-            "the repeats and its sampling error within one. All projected from the repeats here, so "
-            "the plan is a guide."
+            "the repeats and its sampling error within one. All projected from the repeats "
+            "here, so the plan is a guide."
         ),
         (
             "The fields a side per repeat are the most any repeat needs, projected "

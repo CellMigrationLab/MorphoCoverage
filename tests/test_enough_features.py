@@ -141,8 +141,7 @@ def test_the_page_shows_a_summary_then_one_feature_at_a_time(result, tmp_path):
     words = html.unescape(re.sub(r"<span class=\"tip\".*?</span>|<[^>]+>", "", panel))
     assert "Enough fields to compare with the control? Yes" in words
     assert "Enough to pin down each group's own mean of area?" in words
-    assert "was met in 6 of 6 groups: enough." in words
-    assert "the estimated standard error of the mean be at most this share of the mean" in words
+    assert "was met in 6 of 6 groups: enough (by the estimated standard error" in words
 
 
 def test_up_to_twelve_tabs_then_a_list_to_search():
