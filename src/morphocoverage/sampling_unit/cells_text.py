@@ -27,6 +27,7 @@ from .._style import span, table, wrap
 from .._wording import column_word, count, features_counted, listing, p_value, percent
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
+from ._few_observations import few_in_test
 from ._reading_cells import ONE_REPEAT_SCREEN, unresolved_columns
 from .contrast_cells import (
     ALPHA,
@@ -199,8 +200,11 @@ def _sparse(contrast: Any, cells: pd.DataFrame) -> list[str]:
             f"(under {percent(SPARSE)} of the median {word}, or fewer than {MIN_BALANCED}), "
             f"worth checking first. Balancing down to {'it' if one else 'them'} would leave "
             f"little of the others, so {'it is' if one else 'they are'} kept in the test as "
-            f"provided and left out of the balanced one: {rest}."
+            f"provided and left out of the balanced one: {rest}. "
+            # Its average still counts in full across repeats (owner, 2026-12-22, #787).
+            + few_in_test(contrast, set(identities))
         )
+        lines[-1] = lines[-1].rstrip()
     return lines
 
 

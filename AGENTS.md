@@ -422,6 +422,7 @@ src/morphocoverage/
         contrast_sampling.py  # question 2 with a control: do the fields acquired resolve the difference per repeat?
         legend_text.py     # what to write in a figure legend for each plotted feature (n, unit, test, correction family, change, d, adjusted p)
         _experiments.py    # private: sub-experiments (conditions linked by shared repeats) and Benjamini-Hochberg within each
+        _few_observations.py  # private: the repeats that rest on very few observations, said where the conditions are compared and in the plan
         _reach.py          # private: run a test only when the design lets its smallest p reach 0.05 after Bonferroni
         ranking.py         # which features separate the conditions: BH-gated |d| ranking over whole technical repeats
         discovery.py       # the same question by the cell-level gate (BH), the paired t on repeat means beside it

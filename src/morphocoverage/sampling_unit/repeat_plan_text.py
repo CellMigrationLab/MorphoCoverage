@@ -22,6 +22,7 @@ from .._control import versus
 from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
+from ._few_observations import few_in_plan
 from .contrast_sampling import MORE_WELLS, PRACTICAL
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
@@ -87,10 +88,12 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     if plan.empty:
         return [], []
     _, fields = field_words(contrast)
+    few = few_in_plan(contrast)
     lines = [
         _plan_head(contrast, plan, fields, indent),
         _plan_table(contrast, plan, fields, indent + 2),
         *_unplanned(plan, fields, indent),
+        *([wrap(few, indent, hang=indent + 2)] if few else []),
     ]
     return lines, _plan_notes(contrast, fields, full)
 
