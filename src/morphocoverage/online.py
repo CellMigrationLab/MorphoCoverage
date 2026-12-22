@@ -111,6 +111,11 @@ class _GroupSession:
             for replay in self.replays:
                 replay.step(new, self.visible, record=False, setup_seconds=0.0)
 
+    @property
+    def newest(self) -> ValidatedInput:
+        """The FOV added last."""
+        return self._parts[-1]
+
     def visible(self) -> tuple[ValidatedInput, float]:
         """All FOVs added so far, joined on first use after each append, and the join time."""
         if self._visible is not None:
@@ -396,6 +401,7 @@ class OnlineSession:
                 for replay in added.replays
             ]
             # Inside the transaction: a warning turned into an error refuses the FOV.
+            self._check_fields(added)
             _warn_copies(stamped, [*group_cols, fov_col], _GroupSession._key_of(validated))
         except Exception:
             if session is not None:
@@ -406,6 +412,10 @@ class OnlineSession:
         self._resolved_fov_col, self._resolved_group_cols = fov_col, group_cols
         self._plane_rows = plane_rows
         return results
+
+    def _check_fields(self, group: _GroupSession) -> None:
+        """What a session built on this one reads of a group's fields besides its rules: an
+        error raised here refuses the newest FOV, as one of a rule does (nothing by default)."""
 
 
 def _warn_copies(observations: pd.DataFrame, key: Sequence[str], fov: tuple) -> None:

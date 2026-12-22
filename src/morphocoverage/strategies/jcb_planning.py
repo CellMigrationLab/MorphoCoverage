@@ -77,6 +77,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._identity import identity_key
 from .._repeat_alias import refuse_repeat_alias
 from .._seeds import plain
 from .._wording import listing, plural
@@ -129,8 +130,8 @@ class ObjectCountPlan:
             "target_cv": self.target_cv,
             "sd_estimate": self.sd_estimate,
             "sample_cols": list(self.sample_cols),
-            "control": {column: value for column, value in self.control},
-            "pilot_samples": [list(sample) for sample in self.pilot_samples],
+            "control": {column: _recorded(value) for column, value in self.control},
+            "pilot_samples": [[_recorded(v) for v in sample] for sample in self.pilot_samples],
             "n_samples": self.n_samples,
             "n_control_samples": self.n_control_samples,
             "n_objects": self.n_objects,
@@ -139,6 +140,13 @@ class ObjectCountPlan:
             "cv_upper_95": self.cv_upper_95,
             "required_objects": self.required_objects,
         }
+
+
+def _recorded(value: Any) -> Any:
+    """A sample's value as ``parameters`` records it: text, numbers and booleans as they are, a
+    date or any other value as ``[text, type]`` (``identity_key``), which JSON can hold (#432).
+    Samples are always matched by the values themselves."""
+    return value if isinstance(value, str | int | float | None) else list(identity_key(value))
 
 
 def _pilot_values(

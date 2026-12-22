@@ -173,3 +173,16 @@ def test_p4_8_rare_incidence_states_its_false_stop_rates():
     caution = result.evidence.diagnostics["warning"]
     assert caution.startswith("a posterior risk, not a detection guarantee")
     assert "7.7%" in caution and "runs of 5 neighbouring FOVs" in caution
+
+
+def test_an_invalid_label_is_refused_beside_a_missing_one():
+    """A missing label hid a label of 2: the answer was "a label is missing", and the invalid
+    one was never named (#344)."""
+    objects, fovs = _labelled([1, 0, 0])
+    objects["rare"] = objects["rare"].astype(float)
+    objects.loc[0, "rare"], objects.loc[7, "rare"] = np.nan, 2.0
+    data = validate_input_tables(objects, fovs=fovs, feature_cols=["x"])
+    with pytest.raises(ValueError, match="0/1"):
+        RareIncidenceEstimator("rare", 1.0, 1.0).estimate(
+            data, objective=_objective(fov_incidence=0.1)
+        )

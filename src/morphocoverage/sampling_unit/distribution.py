@@ -381,9 +381,9 @@ def distribution_contrast(
     paired = pair_by_repeat_group(
         objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )
-    random_state, features = check_seed(random_state), list(dict.fromkeys(features))
-    if comparisons is not None:
-        comparisons = check_comparisons(comparisons)
+    random_state = check_seed(random_state)
+    features = list(dict.fromkeys(column_names(features, "features")))
+    comparisons = None if comparisons is None else check_comparisons(comparisons)
     if not is_number(alpha) or not 0 < alpha < 1:
         raise ValueError("alpha must be between 0 and 1")
     data = validated(*paired[:2], features, fov_col, group_cols, observation_unit)

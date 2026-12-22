@@ -14,6 +14,7 @@ feature space, as data for the page's script, with the static figures beside.
 from __future__ import annotations
 
 import html
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -21,7 +22,8 @@ from typing import Any, NamedTuple
 import pandas as pd
 
 from .._palette import GREY, condition_palette
-from ..embedding import MIN_FEATURES, Embedding, embed
+from .._wording import listing
+from ..embedding import MIN_FEATURES, Embedding, TooFewFeatures, embed
 from ..feature_tables import COMBINED
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..normalize import control_mean_problem, normalize_to_control
@@ -98,9 +100,10 @@ def _maps(
     carry: list[str],
 ) -> dict[str, dict[str, Embedding]]:
     """By values, each feature space's map (``space_names``; one with at least
-    ``MIN_FEATURES`` features). An other table is never divided by a control: its map is
-    computed once; the explainable features' standardised values ride on every map, for
-    colouring it."""
+    ``MIN_FEATURES`` features that vary, in the raw values and in those shown; values with
+    no map of their own are left out, so ``{}`` when no space has one). An other table is
+    never divided by a control: its map is computed once; the explainable features'
+    standardised values ride on every map, for colouring it."""
     setup = read_together(setup)  # without the features often missing (owner, 2026-12-22)
     spaces = space_names(setup)
     several = len(spaces) > 1
@@ -114,24 +117,41 @@ def _maps(
         for name, (columns, blocks) in spaces.items():
             if len(columns) < MIN_FEATURES or (values == "centred" and name not in centred):
                 continue
-            if name in own and name in maps["raw"] and values != "centred":
+            if values != "raw" and name not in maps["raw"]:
+                continue
+            if name in own and values == "normalised":
                 maps[values][name] = maps["raw"][name]
                 continue
-            maps[values][name] = embed(
-                table,
-                fovs,
-                features=columns,
-                top=top,
-                carry=carry,
-                random_state=setup.random_state,
-                blocks=blocks,
-                standardised=list(setup.columns) if several else None,
-                **setup.common,
-            )
-    if not maps.get("centred"):
-        maps.pop("centred", None)
+            with suppress(TooFewFeatures):  # fallback: no map; the page says which and why
+                maps[values][name] = embed(
+                    table,
+                    fovs,
+                    features=columns,
+                    top=top,
+                    carry=carry,
+                    random_state=setup.random_state,
+                    blocks=blocks,
+                    standardised=list(setup.columns) if several else None,
+                    **setup.common,
+                )
+    # A normalised view of the other tables alone is the raw one.
+    maps = {v: m for v, m in maps.items() if (set(m) - own if v == "normalised" else m)}
     _carry_explained(maps, own)
     return maps
+
+
+def _unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
+    """The feature spaces of ``MIN_FEATURES`` columns or more without a map, as fewer of them
+    vary, in one sentence; empty when each has its map."""
+    absent = [
+        name
+        for name, (columns, _) in space_names(setup).items()
+        if len(columns) >= MIN_FEATURES and name not in mapped
+    ]
+    if not absent:
+        return ""
+    why = f"No map of {listing(absent, 4)}: fewer than {MIN_FEATURES} features vary there."
+    return f'<p class="note">{html.escape(why)}</p>'
 
 
 def _carry_explained(maps: dict[str, dict[str, Embedding]], own: set[str]) -> None:
@@ -180,7 +200,8 @@ class _Sets:
 def embeddings(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
 ) -> tuple[str, list[str]]:
-    """The interactive PCA and UMAP (its data and its markup), and the static figures."""
+    """The interactive PCA and UMAP (its data and its markup), and the static figures; none
+    (``("", [])``) when no feature space has ``MIN_FEATURES`` features that vary."""
     # The tables and the Setup the report ran (``paired_inputs``, as ``report`` reads them):
     # the conditions by their IDs and the repeats by their repeat groups, so the maps, their
     # legend, their data and the separation under them name and pair what the answers do,
@@ -200,14 +221,23 @@ def embeddings(
     control = setup.figure_control
     tables, unnormalisable = _tables(setup, objects, fovs)
     maps = _maps(setup, tables, fovs, top, carry)
+    if not maps:
+        return "", []
+    if "normalised" in tables and "normalised" not in maps:
+        unnormalisable = f"fewer than {MIN_FEATURES} features vary once normalised"
     centring = _centring_note(result, setup, (objects, fovs), "centred" in maps)
+    centring += _unmapped_note(setup, maps["raw"])
     spaces = list(maps["raw"])
     several = len(spaces) > 1
     # How far the conditions separate in each space, under its map (owner, 2026-10-05).
     own = list(setup.feature_tables or {})
     separations = {
         values: separation_in_report(
-            table, fovs, setup, own if values == "centred" else None, raw=objects
+            table,
+            fovs,
+            setup,
+            [n for n in maps[values] if values != "centred" or n in own],
+            raw=objects,
         )
         for values, table in tables.items()
         if values in maps

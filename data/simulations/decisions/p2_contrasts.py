@@ -99,7 +99,7 @@ def direct(data: ScalarData, context: dict[str, Any]) -> dict[str, float]:
         found = fixed_block.contrast(table, weights, context["alpha"])
     else:
         found = {"regime": "not estimable", "p": np.nan}
-    return _result(found, data, weights)
+    return {**_result(found, data, weights), **_checks(table, context)}
 
 
 def model(data: ScalarData, context: dict[str, Any]) -> dict[str, float]:
@@ -275,7 +275,14 @@ MODULE = Module(
     simulate=simulate,
     points=points(),
     methods=METHODS,
-    rules=(Rule("main", hard=("estimability_agrees", "detected")),),
+    rules=(
+        Rule(
+            "main",
+            hard=("estimability_agrees", "detected"),
+            # Only this target is not estimable, so only there can a method say so.
+            hard_at={"detected": ("core_disconnected_n6",)},
+        ),
+    ),
 )
 
 if __name__ == "__main__":

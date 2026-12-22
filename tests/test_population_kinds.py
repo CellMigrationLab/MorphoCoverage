@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage.sampling_unit import find_populations
-from morphocoverage.sampling_unit._population_rule import _folds, population_rule
+from morphocoverage.sampling_unit._population_rule import Rule, _folds, population_rule
 from morphocoverage.sampling_unit.populations import _purity
 from morphocoverage.workflows._populations import rule_words
 
@@ -155,3 +155,35 @@ def test_a_group_in_one_field_is_seen_in_its_largest_field_share():
     inside = found.labels.reindex(one.index) == "G1"
     wells = one.loc[inside, ["condition", "biological_repeat", "technical_repeat"]]
     assert group["technical_repeats"] == len(wells.drop_duplicates())
+
+
+def test_the_code_of_a_rule_picks_the_cells_of_the_rule():
+    """The thresholds were written with 6 digits: on features of large or close values the code
+    picked every cell, or other cells than the rule counted (#342)."""
+    for low, high in ((1.234565, 1.234569), (1234567.0, 1234569.0)):
+        values = np.r_[np.full(20, low), np.full(20, high)]
+        rule = population_rule(values.reshape(-1, 1), values == high, ["area"])
+        objects = pd.DataFrame({"area": values})
+        picked = eval(rule.code(), {"objects": objects})
+        assert picked.tolist() == rule.apply(values.reshape(-1, 1), ["area"]).tolist()
+        assert int(picked.sum()) == 20
+    quoted = Rule((('area "x"', ">", 1.0),), 1.0, 1.0).code()
+    assert eval(quoted, {"objects": pd.DataFrame({'area "x"': [0.0, 2.0]})}).tolist() == [
+        False,
+        True,
+    ]
+
+
+def test_repeated_row_labels_do_not_multiply_a_group():
+    """Rows concatenated without ``ignore_index``: a cell counted in a group with every other
+    row of its label (#480)."""
+    rng = np.random.default_rng(1)
+    values = np.vstack([rng.normal(size=(1080, 4)), rng.normal(size=(120, 4)) + [8, 0, 0, 0]])
+    objects, fovs, features = _tables(values)
+    once = find_populations(objects, fovs, features=features, observation_unit="cell")
+    repeated = objects.set_axis([*range(400)] * 3)
+    again = find_populations(repeated, fovs, features=features, observation_unit="cell")
+    assert once.names
+    assert again.labels.tolist() == once.labels.tolist()
+    for name in once.names:
+        assert again.membership(name).eq(1).sum() == once.membership(name).eq(1).sum()

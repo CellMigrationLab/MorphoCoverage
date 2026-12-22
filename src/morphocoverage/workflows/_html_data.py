@@ -33,6 +33,7 @@ from .._statistics_roles import Q_UNPAIRED, across_column
 from .._wording import unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
+from ._file_names import unique_name
 from ._html_plotly import _observations
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
@@ -234,11 +235,13 @@ def embedding_data(
     table, ``raw, DINO``); with explainable tables, each loading's table (``setup``). The
     points name their condition and repeat as the report does, by their IDs; when those
     differ from the folders (``pairing``, ``_repeat_groups.Pairing``), a ``folder`` column
-    keeps each point's source folders beside them (``"DrugA/experiment_23"``)."""
+    keeps each point's source folders beside them (``"DrugA/experiment_23"``). Tables ``A B``
+    and ``A_B`` write two files each (#478)."""
     owner = table_of(setup) if setup is not None else {}
     if owner:  # the other tables' columns too, in a combined space
         owner.update({c: n for n, cols in (setup.feature_tables or {}).items() for c in cols})
-    files = []
+    files, taken = [], set()
+    stems = {values: unique_name(_stem(values), taken) for values in embeddings}
     for values, embedding in embeddings.items():
         points = embedding.points.rename(
             columns={"pc1": "PC1", "pc2": "PC2", "umap1": "UMAP1", "umap2": "UMAP2"}
@@ -248,13 +251,13 @@ def embedding_data(
         if pairing is not None:  # each point's source folders beside its IDs
             points = with_folders(points, pairing)
         label = f"Points, {values} (CSV)" if len(embeddings) > 1 else "Points (CSV)"
-        files.append((write_csv(points, folder, f"embedding_{_stem(values)}.csv"), label))
+        files.append((write_csv(points, folder, f"embedding_{stems[values]}.csv"), label))
     for values, embedding in embeddings.items():
         loadings = embedding.loadings.rename(columns={"pc1": "PC1", "pc2": "PC2", "top": "arrow"})
         if owner:
             loadings.insert(1, "table", [owner.get(f, "") for f in loadings["feature"]])
         label = f"Loadings, {values} (CSV)" if len(embeddings) > 1 else "Loadings (CSV)"
-        files.append((write_csv(loadings, folder, f"pca_loadings_{_stem(values)}.csv"), label))
+        files.append((write_csv(loadings, folder, f"pca_loadings_{stems[values]}.csv"), label))
     return files
 
 

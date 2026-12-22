@@ -70,6 +70,12 @@ Fixed here, before the confirmatory runs, for every module; implemented in
 - no prohibited information and no leakage (P0);
 - correct detection of what is not estimable (P2).
 
+**Missing evidence fails its gate.** An output of a hard gate, a rejection rate or an
+interval that is absent at one core design counts as not passed. What does not apply is
+declared in the module's script: a method without intervals, a check of one design only
+(P2's detection, where the target is not estimable), or a contrast the method says it
+cannot answer.
+
 **Calibration gate**, on the core null designs (grid A): 10,000 replicates each; for each
 method, the one-sided 95% upper confidence bound of its rejection rate at nominal 0.05,
 simultaneous over the `K` gated designs (Clopper-Pearson at level `1 - 0.05 / K`), at most
@@ -414,7 +420,10 @@ summarise and zip the results. Each module script also runs from a terminal:
     PYTHONPATH=src:data/simulations python -m decisions.p1_repeat_inference summarise --out results
 
 A run resumes from the chunks already in `--out`, so a run cut by a timeout loses at most
-the chunks in progress. What is sent back is each module's `summary.md` and `summary.csv`
+the chunks in progress. The first call writes `run.json` in the module's folder: the seed,
+size, chunk width, designs, methods and a fingerprint of the code. A later call with any of
+them changed is refused and says what differs, and the summary refuses a folder whose
+chunks overlap, are incomplete or belong to another run. What is sent back is each module's `summary.md` and `summary.csv`
 (with `selection_<question>.csv` and `points.csv`), and P0's `p0.txt`.
 
 ## Deviations
@@ -436,6 +445,11 @@ the chunks in progress. What is sent back is each module's `summary.md` and `sum
   mean "given its wells", the wells imaged. It becomes the mean over the wells that could
   have been sampled, the quantity the package's bootstrap of wells then fields targets.
   `sequential.Sequence.truth` changes to it before P4's pilot (roadmap BENCH-1).
+- **2026-12-22, missing evidence and mixed runs, before any confirmatory run** (owner). The
+  script let a method through when the evidence of a gate was absent, and a resumed run
+  could mix seeds or count replicates twice. Both are now refused ("Selection rule" and
+  "How the benchmark is run", above). No bound, margin, design or seed changes. P2's `direct` now
+  also reports its two checks, which it did not, so that it is judged like the others.
 
 ## References
 

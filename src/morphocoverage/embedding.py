@@ -47,7 +47,7 @@ import pandas as pd
 from ._checks import as_count, check_seed
 from ._frozen import owned
 from .feature_tables import mfa_weights, table_shares
-from .metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, column_names
 from .schema import ValidatedInput, fov_positions, validate_input_tables
 from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 
@@ -63,6 +63,10 @@ MIN_DIST = 0.1
 COMPATIBILITY_LAYOUT = True
 # The MorphoBricks column naming an object within its image (CellPatcher's patches).
 LABEL_COLUMN = "label_id"
+
+
+class TooFewFeatures(ValueError):
+    """Fewer than ``MIN_FEATURES`` features vary, so there is no embedding to compute."""
 
 
 @owned("points", "loadings", "settings")
@@ -196,12 +200,12 @@ def embed(
     blocks: Mapping[str, Sequence[str]] | None = None,
 ) -> Embedding:
     """PCA (and, with ``umap``, UMAP) of ``features`` (see the module); needs at least
-    ``MIN_FEATURES`` features that vary. ``carry`` are observation columns copied onto the
-    points (a population, a label); the points also hold each feature's standardised value
-    (``z:<feature>``), for colouring the maps and describing a selection (of the features in
-    ``standardised`` only, when given); ``weights`` and ``blocks`` weigh the standardised
-    features (see the module)."""
-    features = list(dict.fromkeys(features))
+    ``MIN_FEATURES`` features that vary (else ``TooFewFeatures``). ``carry`` are observation
+    columns copied onto the points (a population, a label); the points also hold each
+    feature's standardised value (``z:<feature>``), for colouring the maps and describing a
+    selection (of the features in ``standardised`` only, when given); ``weights`` and
+    ``blocks`` weigh the standardised features (see the module)."""
+    features = list(dict.fromkeys(column_names(features, "features")))
     max_points = as_count(max_points, "max_points", 10)
     n_neighbors = as_count(n_neighbors, "n_neighbors", 2)
     random_state = check_seed(random_state)
@@ -218,12 +222,12 @@ def embed(
     complete = ~np.isnan(matrix).any(axis=1)
     z, varies = _standardised(matrix[complete])
     kept_features = [f for f, v in zip(features, varies, strict=True) if v]
-    z = combined(z, kept_features, weights, blocks)
     if len(kept_features) < MIN_FEATURES:
-        raise ValueError(
+        raise TooFewFeatures(
             f"an embedding needs at least {MIN_FEATURES} features that vary; "
             f"{len(kept_features)} of {len(features)} do"
         )
+    z = combined(z, kept_features, weights, blocks)
     scores, loadings, explained = _pca(z)
     points = _points(data, positions, complete, kept_features, z, scores, carry, standardised)
     sampled = 0
@@ -340,4 +344,11 @@ def _umap(
         return reducer.fit_transform(z)
 
 
-__all__ = ["MIN_FEATURES", "Embedding", "embed", "robust_components", "robust_scale"]
+__all__ = [
+    "MIN_FEATURES",
+    "Embedding",
+    "TooFewFeatures",
+    "embed",
+    "robust_components",
+    "robust_scale",
+]

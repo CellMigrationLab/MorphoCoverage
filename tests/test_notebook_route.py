@@ -150,8 +150,9 @@ def test_the_notebook_reads_an_na_group_and_a_field_001_as_names(tmp_path) -> No
     ``NA`` is a group (in a default group column and in a declared one), ``001`` a field.
     Regression: the cell "Load the data" read them with ``pd.read_csv``, so ``NA`` was a
     missing value and ``position_id`` 001 the number 1."""
-    import nbformat
-
+    nbformat = pytest.importorskip("nbformat")
+    pytest.importorskip("nbclient")
+    pytest.importorskip("ipywidgets")
     from notebooks import prepare, run_notebook
 
     (tmp_path / "objects.csv.gz").write_bytes(gzip.compress(NA_OBJECTS.encode()))
@@ -164,7 +165,6 @@ def test_the_notebook_reads_an_na_group_and_a_field_001_as_names(tmp_path) -> No
         'value="YAP", description="Positive': 'value="", description="Positive',
     }
     keep = "import pickle; pickle.dump((objects, fovs, setup.group_cols), open('read.pkl', 'wb'))"
-    pytest.importorskip("nbclient")
     notebook = prepare(
         nbformat.read(ROOT / NOTEBOOK, as_version=4),
         replace,
