@@ -32,7 +32,7 @@ from ._html_data import data_buttons, download, feature_data
 from ._html_plotly import feature_specs, interactive_caption
 from ._pairing import figure_inputs
 from ._rare_share import with_share
-from ._report_beside import report_result, result_markup, values_label
+from ._report_beside import panel_words, report_pointer, report_result, result_markup
 from ._shared import check_workflow_inputs
 from .figures import highlighted, plots
 from .retrospective import Report
@@ -149,7 +149,7 @@ def feature_figures(
             box = _legend_box(legends.get(feature), index, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             beside = _result_beside(discovery, feature, drawn_in, prepared, checked_fovs, views)
-            panels = _pair_row(views) if paired else ""
+            panels = _pair_row(feature, drawn_in, views) if paired else ""
             blocks.append(
                 _feature_block(name, label, switch, (panels, beside), legend, box, uri, data)
             )
@@ -219,19 +219,24 @@ def _of_view(views: list[tuple[str, Any]], key: str) -> str:
     return f'data-view="{key}"' + ("" if key == views[0][0] else " hidden")
 
 
-def _pair_row(views: list[tuple[str, Any]]) -> str:
-    """The pairwise panels B and C under a figure, each saying which values its statistics
-    use in the view shown."""
-    values = "".join(
-        f'<span class="panel-key" {_of_view(views, key)}>Statistics '
-        f"<strong>{values_label(view)}</strong>, the values drawn above</span>"
-        for key, view in views
-    )
+def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
+    """The pairwise panels B and C under a figure, each saying what its statistics use in the
+    view shown (``figures``: the feature's static figure of each view, for its pairs)."""
+    words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
+
+    def said(letter: str) -> str:
+        return "".join(
+            f'<span class="panel-key" {_of_view(views, key)}><strong>'
+            f"{html.escape(own[letter][:1].upper() + own[letter][1:])}</strong></span>"
+            for key, own in words.items()
+            if own[letter]
+        )
+
     return (
         '<div class="pair-row">'
         + "".join(
             f'<div class="panel"><p class="panel-title"><b>{letter}</b> {title}'
-            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span>{values}</p>'
+            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span>{said(letter)}</p>'
             f'<div class="pl-pair" data-panel="{letter.lower()}"></div></div>'
             for letter, title in PANEL_TITLES.items()
         )
@@ -255,7 +260,11 @@ def _result_beside(
         return ""
     conditions = list(dict.fromkeys(summaries["condition"]))
     tables = (prepared["raw"], fovs)
-    markup = result_markup(report_result(discovery, feature, conditions, tables, setup))
+    pairs = getattr(figures["raw"], "pairwise", None)
+    panels = pairs is not None and len(pairs) > 0
+    found = report_result(discovery, feature, conditions, tables, setup, panels)
+    pointer = report_pointer(setup, discovery)
+    markup = result_markup(found) or (f'<p class="note">{pointer}</p>' if pointer else "")
     return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
 
 

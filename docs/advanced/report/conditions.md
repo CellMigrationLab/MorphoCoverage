@@ -31,7 +31,7 @@ is run on the log of each repeat's ratio of the condition's mean to the
 control's.
 
 The findings of the report use normalised values whichever values a figure shows. Under a plot
-of raw values the statistics use raw values, and the report's result is written beside them
+of raw values the exploratory statistics use raw values, and the report's result is written beside them
 ([Raw values, and the report's result beside them](figures.md#raw-values-and-the-reports-result-beside-them)).
 
 ## Several controls

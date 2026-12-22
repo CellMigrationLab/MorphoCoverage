@@ -3,8 +3,8 @@
 
 The pairs under a plot are compared on the values drawn. The report's findings do not depend
 on the view: the discovery (``sampling_unit.discovery``) normalises each feature to its
-control whenever every control mean allows it. So the panels say which values their statistics
-use (``values_label``), and under a raw plot the report's result for the feature is written
+control whenever every control mean allows it. So each panel says what its statistics use
+(``panel_words``), and under a raw plot the report's result for the feature is written
 beside them (``report_result``): one row per condition against its control, every number read
 from the discovery's table, none computed here. A pair without the control has no such result
 and gets no row. When the discovery itself used raw values, the reason is said, by the rule
@@ -33,13 +33,15 @@ from ..sampling_unit._discovery_tests import paired_test_note
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words
+from ._rare_share import compared_columns, share_column
 from .setup import Setup
 
 # The most conditions a sentence names before it counts the others.
 _NAMED = 4
-# The static figure's label and table, in inches or lines of the legend: the label's room, the
-# gap between two columns, the height of a row and the fewest characters of a name.
-LABEL_INCHES, COLUMN_GAP, ROW_LINES, MIN_NAME = 0.3, 0.3, 1.25, 16
+# The static figure's label and table, in inches or lines of the legend: the gap under the
+# label, the gap between two columns and the characters an inch of them holds (a short text is
+# wider than the legend's average), the height of a row and the fewest characters of a name.
+LABEL_GAP, COLUMN_GAP, COLUMN_CHARS, ROW_LINES, MIN_NAME = 0.12, 0.3, 13.5, 1.25, 16
 
 
 class ReportResult(NamedTuple):
@@ -53,8 +55,40 @@ class ReportResult(NamedTuple):
 
 
 def values_label(setup: Setup) -> str:
-    """The values the statistics under a figure drawn with ``setup`` use, the ones it draws."""
+    """The values the exploratory statistics under a figure drawn with ``setup`` use."""
     return "on raw values" if setup.normalize is None else "on normalised values"
+
+
+def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, str]:
+    """What panel B's statistics and panel C's test use, from the figure's ``pairs``
+    (``plots_pairwise``), empty for a panel without any. The paired test compares the log
+    ratios of the repeat means when every value is positive, and dividing each repeat by its
+    control leaves those as they are: its p is then the same in both views."""
+    label = values_label(setup)
+    words = {"B": "", "C": ""}
+    if pairs["d"].notna().any():
+        words["B"] = f"statistics {label}, the values drawn above"
+        if feature == share_column(setup):
+            words["B"] = (
+                f"statistics on the {setup.unit_words}, each 1 (in the state) or 0, {label}; "
+                "each point above is the share of a field"
+            )
+    compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
+    logs = compared.eq("log ratios")
+    if logs.any():
+        whose = "" if setup.own_references is None else ", between conditions with the same control"
+        words["C"] = (
+            "compares the log ratios of the repeat means, "
+            f"the same for raw and for normalised values{whose}"
+        )
+    if len(compared) and not logs.all():
+        differences = f"the differences between the repeat means, {label}"
+        words["C"] += (
+            f"; where a mean is not positive, {differences}"
+            if logs.any()
+            else f"compares {differences}"
+        )
+    return words
 
 
 def report_result(
@@ -63,11 +97,13 @@ def report_result(
     conditions: list[Any],
     tables: tuple[pd.DataFrame, pd.DataFrame],
     setup: Setup,
+    panels: bool = True,
 ) -> ReportResult | None:
     """What the report found for ``feature`` in the ``conditions`` of a raw figure, read from
     its ``discovery``; ``None`` without a discovery, or when it compared none of them.
     ``tables``: the raw observations and fields the figure draws, read only to say why the
-    report could not normalise the feature."""
+    report could not normalise the feature. ``panels``: the figure has B and C, whose adjusted
+    p are over other tests."""
     if not isinstance(discovery, FeatureDiscovery) or not len(discovery.tests):
         return None
     settings = discovery.settings
@@ -77,39 +113,62 @@ def report_result(
     tests = tests[compared.isin(conditions).to_numpy()]
     if tests.empty:
         return None
-    raw = tests[tests["normalised"].eq(False)]
+    # Only a test that ran says on which values: a row without a d (too few values, one value
+    # everywhere) used none, whatever its column ``normalised`` holds.
+    ran = tests[tests["d"].notna()]
+    raw = ran[ran["normalised"].eq(False)]
     why = _why_raw(raw, feature, tables, setup, settings) if len(raw) else ""
-    unit = observation_words(settings)[0]
-    columns = ["condition", "d", f"adjusted p, {unit} level", "change"]
     across = _across(tests, settings)
-    columns += [across[0]] if across[1] else []
+    columns = ["condition"]
+    columns += ["d", f"adjusted p, {observation_words(settings)[0]} level"] if len(ran) else []
+    columns += ["change", *([across[0]] if across[1] else [])]
     rows = [
         [
             str(row["condition"]),
-            "–" if pd.isna(row["d"]) else f"{row['d']:+.2f}",
-            p_value(row["q_cells"]),
+            *(_exploratory(row) if len(ran) else []),
             change(row["change"], row["paired_values"]),
             *across[1][i : i + 1],
         ]
         for i, row in enumerate(tests.to_dict("records"))
     ]
-    title = _title(settings, every_raw=len(raw) == len(tests))
-    return ReportResult(title, columns, rows, _notes(tests, raw, why, across[2], settings))
+    notes = [
+        *_raw_notes(tests, ran, raw, why, settings),
+        *_role_notes(tests, across, panels, settings),
+    ]
+    return ReportResult(_title(settings, ran, raw), columns, rows, notes)
 
 
-def _title(settings: dict[str, Any], every_raw: bool) -> str:
-    """What the table is, against which control and on which values."""
+def report_pointer(setup: Setup, discovery: Any) -> str:
+    """Under a raw plot of a table with one feature, for which the report makes no discovery
+    table: where its result is; empty otherwise, or when no condition is compared."""
+    if discovery is not None or not setup.compares or len(compared_columns(setup)) > 1:
+        return ""
+    return (
+        "The report's result for this feature, on normalised values where the control allows it, "
+        "is in “Do the conditions differ?”."
+    )
+
+
+def _exploratory(row: dict[str, Any]) -> list[str]:
+    """The cells of one condition's exploratory test: d and its adjusted p."""
+    return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["q_cells"])]
+
+
+def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> str:
+    """What the table is, against which control and on which values the tests that ``ran``
+    used (``raw``: those on raw values); no values when none ran."""
     several = bool(settings.get("comparisons"))
     against = "each against its own control" if several else f"against {compared_name(settings)}"
-    if every_raw:
-        return f"The report's result for this feature, {against}: also on raw values"
+    title = f"The report's result for this feature, {against}"
+    if ran.empty:
+        return title
+    if len(raw) == len(ran):
+        return f"{title}: also on raw values"
     whole = settings.get("repeat_col") is None
     control = "its own control's mean" if several else "the control's mean"
     where = "over the whole table" if whole else "in the same repeat"
-    return (
-        f"The report's result for this feature, {against}: on normalised values (each value "
-        f"divided by {control} {where})"
-    )
+    but = f", but on raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
+    return f"{title}: on normalised values (each value divided by {control} {where}){but}"
 
 
 def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[str], str]:
@@ -160,14 +219,14 @@ def _why_raw(
     return "; ".join(reasons)
 
 
-def _notes(
-    tests: pd.DataFrame, raw: pd.DataFrame, why: str, absent: str, settings: dict[str, Any]
+def _raw_notes(
+    tests: pd.DataFrame, ran: pd.DataFrame, raw: pd.DataFrame, why: str, settings: dict[str, Any]
 ) -> list[str]:
-    """The sentences under the table: why raw values, the conditions not tested, what the
-    changes compare, and what each adjusted p is for."""
+    """The sentences on the values: why raw ones, the conditions without an exploratory test,
+    and a change that is no ratio."""
     notes = []
     if why:
-        whose = "" if len(raw) == len(tests) else f" for {listing(list(raw['condition']), _NAMED)}"
+        whose = "" if len(raw) == len(ran) else f" for {listing(list(raw['condition']), _NAMED)}"
         notes.append(
             f"Raw values{whose}, since a feature is normalised only by a positive "
             f"control mean: {why}."
@@ -177,47 +236,93 @@ def _notes(
             f"No {observation_words(settings)[0]}-level test for "
             f"{listing(list(rows['condition']), _NAMED)}: {status}."
         )
-    if len(raw) < len(tests) and tests["paired_values"].eq("raw").any():
-        notes.append(
-            "The change and the repeat means compare differences of the raw means, not ratios."
-        )
+    if tests["paired_values"].eq("raw").any():
+        notes.append("The change is a difference of the raw means, not a ratio.")
+    return notes
+
+
+def _role_notes(
+    tests: pd.DataFrame,
+    across: tuple[str, list[str], str],
+    panels: bool,
+    settings: dict[str, Any],
+) -> list[str]:
+    """What each test of the table is for, and the tests its adjusted p are over: the same
+    family for both, another than that of the figure's ``panels``."""
     one, units = observation_words(settings)
-    notes.append(
-        f"The {one}-level result is {EXPLORATORY_SCREEN}: it describes the {units} imaged; its p "
-        f"is adjusted over every feature and condition of the {family_noun(settings)}."
+    explored = tests["q_cells"].notna().any()
+    notes = []
+    if tests["d"].notna().any():
+        notes.append(
+            f"The {one}-level result is {EXPLORATORY_SCREEN}: it describes the {units} imaged."
+        )
+    if explored or across[1]:
+        both = "Both adjusted p are" if explored and across[1] else "The adjusted p is"
+        than = ", not over the pairs of this figure as in B and C" if panels else ""
+        notes.append(
+            f"{both} over every feature and condition of the {family_noun(settings)}{than}."
+        )
+    unpaired = Q_UNPAIRED in tests
+    role = UNPAIRED_ROLE if unpaired else REPRODUCIBILITY_ROLE
+    tested = tests[tests["p_paired"].notna()]
+    same = not unpaired and len(tested) and tested["paired_values"].eq("normalised").all()
+    logs = (
+        "; it compares the log ratios of the means, the same for raw and for normalised values"
+        if same
+        else ""
     )
-    role = UNPAIRED_ROLE if Q_UNPAIRED in tests else REPRODUCIBILITY_ROLE
-    return [*notes, absent or f"The test on the repeat means {role}."]
+    return [*notes, across[2] or f"The test on the repeat means {role}{logs}."]
 
 
-def draw_beside(figure: Figure, setup: Setup, result: ReportResult | None) -> None:
-    """On a static figure: the values the statistics of its panels B and C use, above them,
-    and ``result`` between the panels and the legend."""
+def draw_beside(
+    figure: Figure, words: dict[str, str], result: ReportResult | None, pointer: str = ""
+) -> None:
+    """On a static figure: what its panels B and C use (``panel_words``), above them, and
+    ``result``, or the sentence that points to it, between the panels and the legend."""
     panels = figure.axes[1:]
-    if panels:
+    chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
+    said = [f"({panel}): {text}" for panel, text in words.items() if text]
+    lines = [line for text in said for line in textwrap.wrap(text, int(0.9 * chars))]
+    if panels and lines:
         titles = max(ax.get_title(loc="left").count("\n") + 1 for ax in panels)
-        y = _open_band(figure, LABEL_INCHES, panels, 0.16 * titles + 0.2)
-        words = f"(B) and (C): statistics {values_label(setup)}, the values drawn above"
-        _write(figure, MARGIN, y, words, color=INK, weight="bold")
+        room = len(lines) * LINE_INCHES + LABEL_GAP
+        y = _open_band(figure, room, panels, 0.16 * titles + 0.2)
+        _write(figure, MARGIN, y, "\n".join(lines), color=INK, weight="bold")
     if result is not None:
         _draw_table(figure, result)
+    elif pointer:
+        lines = textwrap.wrap(pointer, int(0.94 * chars))
+        y = _open_band(figure, (len(lines) + 1) * LINE_INCHES + MARGIN)
+        _write(figure, MARGIN, y, "\n".join(lines), color=INK)
+
+
+def _column_lefts(columns: list[str], rows: list[list[str]], width: float) -> tuple[list, int]:
+    """Where each column of the table starts, in inches, and the characters its names keep:
+    each as wide as its longest text, the names what the others leave; on a narrow figure the
+    gaps shrink, so the last column stays clear of the edge."""
+    texts = [
+        max(len(name), *(len(row[i]) for row in rows)) / COLUMN_CHARS
+        for i, name in enumerate(columns)
+    ][1:]
+    left = width - sum(texts)
+    room = max(MIN_NAME, int((left - len(texts) * COLUMN_GAP) * COLUMN_CHARS))
+    names = [columns[0], *(shortened(row[0], room) for row in rows)]
+    first = max(len(name) for name in names) / COLUMN_CHARS
+    gap = min(COLUMN_GAP, max(0.1, (left - first) / max(1, len(texts))))
+    lefts = [MARGIN]
+    for wide in [first, *texts][: len(texts)]:
+        lefts.append(lefts[-1] + wide + gap)
+    return lefts, room
 
 
 def _draw_table(figure: Figure, result: ReportResult) -> None:
-    """``result`` above the figure's legend, each column as wide as its longest text."""
+    """``result`` above the figure's legend."""
     width = figure.get_size_inches()[0] - 2 * MARGIN
     chars = int(width * CHARS_PER_INCH)
     title = textwrap.wrap(result.title, int(0.9 * chars))  # bold, so wider
-    notes = textwrap.wrap(" ".join(result.notes), chars)
-    others = [
-        max(len(name), *(len(row[i]) for row in result.rows)) / CHARS_PER_INCH + COLUMN_GAP
-        for i, name in enumerate(result.columns)
-    ][1:]
-    # The names take what the other columns leave, cut when longer.
-    room = max(MIN_NAME, int((width - sum(others)) * CHARS_PER_INCH) - 3)
+    notes = textwrap.wrap(" ".join(result.notes), int(0.94 * chars))  # clear of the edge
+    lefts, room = _column_lefts(result.columns, result.rows, width)
     cells = [result.columns, *([shortened(row[0], room), *row[1:]] for row in result.rows)]
-    first = max(len(row[0]) for row in cells) / CHARS_PER_INCH + COLUMN_GAP
-    lefts = [MARGIN, *(MARGIN + first + sum(others[:i]) for i in range(len(others)))]
     lines = len(title) + len(notes) + ROW_LINES * len(cells) + 1
     y = _open_band(figure, lines * LINE_INCHES + MARGIN)
     _write(figure, MARGIN, y, "\n".join(title), color=INK, weight="bold")
@@ -280,4 +385,12 @@ def result_markup(result: ReportResult | None) -> str:
     )
 
 
-__all__ = ["ReportResult", "draw_beside", "report_result", "result_markup", "values_label"]
+__all__ = [
+    "ReportResult",
+    "draw_beside",
+    "panel_words",
+    "report_pointer",
+    "report_result",
+    "result_markup",
+    "values_label",
+]

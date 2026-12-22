@@ -23,7 +23,7 @@ from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
-from ._report_beside import draw_beside, report_result
+from ._report_beside import draw_beside, panel_words, report_pointer, report_result
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
@@ -161,7 +161,7 @@ def _add_pairwise(
     legend says, and a split figure costs its own pairs only; with the report's discovery
     (``ranking``), the verdict's q beside them (``verdicts``, audit 10, owner, 2026-10-06).
     With several controls, the normalised values compare only the conditions normalised to
-    the same control (owner, 2026-10-05). The panels say which values they use, and a figure
+    the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
     of raw values has the report's own result beside them (``_report_beside``; owner,
     2026-12-22)."""
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
@@ -202,9 +202,13 @@ def _add_pairwise(
             raw = setup.normalize is None
             tables = (prepared, fovs)
             figure.report_result = (
-                report_result(ranking, feature, conditions, tables, setup) if raw else None
+                report_result(ranking, feature, conditions, tables, setup, len(figure.axes) > 1)
+                if raw
+                else None
             )
-            draw_beside(figure, setup, figure.report_result)
+            words = panel_words(setup, feature, figure.pairwise)
+            pointer = report_pointer(setup, ranking) if raw else ""
+            draw_beside(figure, words, figure.report_result, pointer)
 
 
 def paired_only(
