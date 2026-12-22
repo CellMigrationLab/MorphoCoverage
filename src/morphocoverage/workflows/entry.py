@@ -112,11 +112,13 @@ from ._entry_record import (
 from ._entry_report import write_report
 from ._entry_settings import (
     EntrySettings,
+    changes_of,
     given_values,
     moved_on_the_command_line,
     recorded_problems,
     resolve,
     template,
+    with_changes,
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
@@ -516,6 +518,7 @@ __all__ = [
     "SETTINGS_USED",
     "EntryResult",
     "Prepared",
+    "changes_of",
     "check_table",
     "configured",
     "load_table",
@@ -523,5 +526,6 @@ __all__ = [
     "prepare",
     "resolve_settings",
     "run_folder",
+    "with_changes",
     "write_settings",
 ]
