@@ -27,6 +27,7 @@ from .._caveats import ASSUMPTIONS, assumption, caveat_lines, pool_assumptions
 from .._style import CAUTION, Status, low_to_high, worst, wrap
 from .._wording import count, fields, listing, number, percent
 from ..retrospective import MicroscopistReport, SamplingHierarchy, microscopist_report
+from ..retrospective._report_assembly import adequacy_gate
 from ..retrospective.effort_design import between_technical_repeats
 from ..retrospective.report import questions_for, with_opening
 from ..retrospective.report_profile import sampling_profile
@@ -172,7 +173,8 @@ def assemble(
     features = results.get("enough_features")
     word = group_word(results.get("sufficiency"))
     default = default_precision(setup)
-    document = with_features(document, features, results.get("contrast"), word, default)
+    gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
+    document = with_features(document, features, results.get("contrast"), word, default, gate)
     # The rare and fingerprint targets, answered from the fields acquired.
     contrast = results.get("contrast")
     field = field_words(contrast)[0] if contrast is not None else "field"

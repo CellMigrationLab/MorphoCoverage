@@ -64,7 +64,10 @@ The rules, question by question:
   group's mean follows without a marker of its own.
   With a weak representation (question 1 ❌), ❌ whatever the rules say
   (``weak_status``), as for questions 4 and 5: a "nothing new" or an
-  "enough" cannot exclude a phenotype like the control.
+  "enough" cannot exclude a phenotype like the control. When the representation was not
+  judged (planted objects that could not be tested, a control no stratum of which could be
+  judged, or one it cannot tell from the reference), their ✅ is ⚠️ and the headline opens
+  with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
   clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
@@ -79,7 +82,8 @@ The rules, question by question:
   over the criteria that reached one. ❌ when no criterion reached one and
   some samples needed more fields than could be judged; ⚠️ when some criteria
   did not reach one (not reached; not shown: every unserved sample capped
-  by its held-back fields; or not judged at any depth); ✅ otherwise, fewer
+  by its held-back fields; or not judged at any depth), or when some samples were never
+  judged or were skipped for too few fields (counted in the headline); ✅ otherwise, fewer
   than ``FEW_UNITS`` (5) independent units behind the counts being said in
   the headline, not flagged (a usual design). Reliability curves alone (no
   protocol): the fewest listed fields from which ``RELIABLE_SHARE`` (90%) of
@@ -88,7 +92,8 @@ The rules, question by question:
   samples (a count that served these samples is not yet a protocol).
 - **5. What did the extra fields buy?** (``bought_status``): over the replayed acquisitions
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
-  held-back fields, ✅ otherwise; the headline gives the median field from which it was, and the
+  held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
+  headline gives the median field from which it was, and the
   field by which 90% of runs had it.
 - **6. Which fields should I look at?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
