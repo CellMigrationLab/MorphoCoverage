@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from copairs.compute import average_precision
 from copairs.map.normalization import expected_ap
+from numba import njit
 from scipy.linalg import eigh
 from sklearn.covariance import ledoit_wolf
 
@@ -79,6 +80,42 @@ def _per_condition(values: list[dict[str, float]]) -> np.ndarray:
     return found.groupby("condition", sort=True)["value"].median().to_numpy()
 
 
+@njit(cache=True)
+def _nearest_shares(
+    gram: np.ndarray, squares: np.ndarray, side: np.ndarray, field: np.ndarray, k: int
+) -> np.ndarray:
+    """Per cell, the share of its ``k`` nearest cells outside its field that are of its side."""
+    n = len(side)
+    shares, near, who = np.empty(n), np.empty(k), np.empty(k, dtype=np.int64)
+    for i in range(n):
+        held = 0
+        for j in range(n):
+            value = squares[i] + squares[j] - 2 * gram[i, j]
+            if field[i] == field[j] or (held == k and value >= near[k - 1]):
+                continue
+            place = held if held < k else k - 1
+            while place > 0 and near[place - 1] > value:
+                near[place], who[place] = near[place - 1], who[place - 1]
+                place -= 1
+            near[place], who[place] = value, j
+            held = min(held + 1, k)
+        shares[i] = np.mean(side[who[:held]] == side[i])
+    return shares
+
+
+def _purity(z: np.ndarray, side: np.ndarray, field: np.ndarray) -> tuple[float, float]:
+    """The share of same-condition neighbours and its chance, each averaged by field, then over
+    the fields: what ``separation._scores`` gives, compiled (``check.py`` compares them)."""
+    code, size = np.unique(field, return_inverse=True, return_counts=True)[1:]
+    code = code.astype(np.int64)
+    own = np.bincount(side)[side] - size[code]
+    k = min(K, int(own.min()))
+    squares = np.square(z).sum(axis=1)
+    shares = _nearest_shares(z @ z.T, squares, side, code, k)
+    chance = own / (len(z) - size[code])
+    return tuple(float(np.mean(np.bincount(code, v) / size)) for v in (shares, chance))
+
+
 def neighbour(table: Table, z: np.ndarray) -> np.ndarray:
     """Score A on the points ``z``: the package's neighbour search and lift, field by field
     (``neighbour_lift`` without its cap, which no design here reaches)."""
@@ -89,6 +126,11 @@ def neighbour(table: Table, z: np.ndarray) -> np.ndarray:
             if here.sum() > MAX_POINTS:
                 raise ValueError("more cells than the package's score reads")
             field, condition = table.field[here], table.condition[here]
+            sides = [len(np.unique(field[condition == side])) for side in (0, c)]
+            if min(sides) > 1:
+                side = (condition == c).astype(np.int64)
+                rows.append({"condition": c, "value": lift(*_purity(z[here], side, field))})
+                continue
             found = _scores(z[here], condition, field, K, share_ties=False)
             if found is None:
                 rows.append({"condition": c, "value": np.nan})

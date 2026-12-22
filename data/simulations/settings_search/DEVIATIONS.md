@@ -22,3 +22,6 @@
 
 **Computing time stated before the full run:** about 3 hours on 4 processors (scores 35 min, real data
 60, luck 30, chance reference 35, Optuna 30, the rest 20), under 4 GB of memory.
+
+**During the full run:** the neighbour search was compiled with numba. On 40 simulated tables
+(all nine scenarios, 1 to 3 repeats) it gives the same numbers exactly, so no result depends on it.
