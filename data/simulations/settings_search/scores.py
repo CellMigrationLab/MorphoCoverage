@@ -302,21 +302,40 @@ def score(
     return simple[name](table, z)
 
 
+def _summary(table: Table, values: np.ndarray, how: str) -> Table:
+    """One row a field: the ``mean`` or ``median`` of its cells, or their mean and SD
+    (``mean and spread``)."""
+    means, condition, repeat = field_means(table, values)
+    if how != "mean":
+        by_field = pd.DataFrame(values).groupby(table.field, sort=True)
+        if how == "median":
+            means = by_field.median().to_numpy()
+        else:
+            means = np.hstack([means, by_field.std().fillna(0.0).to_numpy()])
+    alone = np.arange(len(means))
+    return Table(means, condition, repeat, alone, alone)
+
+
 def unit_scores(table: Table, kind: str) -> dict[tuple[str, str, str], np.ndarray]:
-    """``neighbour`` and ``classifier`` on the same cells read three ways: each cell, its own field
-    left out and fields weighing equally (``cell``, as the package does); each cell, its field
-    unknown (``cell, field ignored``); each field's average as one row (``field``)."""
-    means, condition, repeat = field_means(table, np.asarray(table.values, float))
-    alone = Table(means, condition, repeat, np.arange(len(means)), np.arange(len(means)))
+    """``neighbour`` and ``classifier`` on the same cells read several ways: each cell, its own
+    field left out and fields weighing equally (``cell``, as the package does); each cell, its field
+    unknown (``cell, field ignored``); each field as one row, the mean of its cells (``field``),
+    their median, their mean and spread, or the mean of the cells already prepared
+    (``field, prepared first``: for ``l2``, each cell brought to length 1 before averaging)."""
+    values = np.asarray(table.values, float)
     ways = {
         "cell": table,
         "cell, field ignored": replace(table, field=np.arange(len(table.field))),
-        "field": alone,
+        "field": _summary(table, values, "mean"),
+        "field, median": _summary(table, values, "median"),
+        "field, mean and spread": _summary(table, values, "mean and spread"),
     }
     found = {}
-    for unit, read in ways.items():
-        for geometry in ("raw", "l2") if kind == "embedding" else ("column",):
-            z = prepared(read, geometry)
+    for geometry in ("raw", "l2") if kind == "embedding" else ("column",):
+        first = _summary(table, prepared(table, geometry), "mean")
+        points = {unit: (read, prepared(read, geometry)) for unit, read in ways.items()}
+        points["field, prepared first"] = (first, first.values)
+        for unit, (read, z) in points.items():
             for name in ("neighbour", "classifier"):
                 found[unit, name, geometry] = score(read, name, geometry, z)
     return found

@@ -156,7 +156,8 @@ def dims(runs: Path) -> pd.DataFrame:
     return frame.groupby([*keys, "dims"], sort=False)["mean"].mean().unstack("dims").reset_index()
 
 
-UNITS = ("cell", "cell, field ignored", "field")
+UNITS = ("cell", "cell, field ignored", "field", "field, median", "field, mean and spread")
+UNITS += ("field, prepared first",)
 
 
 def units(runs: Path) -> pd.DataFrame:

@@ -36,3 +36,7 @@
    Simulations only.
 
 Neither can change which score wins under the plan's rules.
+
+10. *Can an embedding be averaged over a field?* (owner's question; added to 8, after its trial on one
+    dataset and before its run): the field as the mean of its cells, their median, their mean and
+    spread, or the mean of cells first brought to length 1.
