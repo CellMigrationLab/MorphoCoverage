@@ -39,6 +39,7 @@ from ..sampling_unit.whole_table import (
     ALPHA,
     FEW_CONTROL,
     MIN_REPEATS,
+    NO_VARIATION,
     ONE_EACH,
     WholeTable,
     whole_table_tests,
@@ -139,7 +140,8 @@ def _line(row: Any) -> str:
                 "can carry that repeat's shift"
             )
     else:
-        verdict = f"not tested across repeats, {count(row.repeats, 'repeat')}"
+        why = ", the shifts do not vary between them" if row.status == NO_VARIATION else ""
+        verdict = f"not tested across repeats, {count(row.repeats, 'repeat')}{why}"
     apart = f"; the centres {row.effect:.2f} within-group SDs apart" if pd.notna(row.effect) else ""
     return f"- {name}: {verdict}{apart}."
 
@@ -209,6 +211,8 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
     tested = tests[tests["status"] == "tested"]
     if len(tests) and tests["status"].eq(ONE_EACH).all():
         return Status.NOT_ASSESSED, "no whole-table test: one observation a side and repeat"
+    if not len(tested) and tests["status"].eq(NO_VARIATION).any():  # enough repeats (#490)
+        return Status.NOT_ASSESSED, "no whole-table test: the shifts do not vary between repeats"
     if not len(tested):
         fewest = int(tests["repeats"].max()) if len(tests) else 0
         return Status.NOT_ASSESSED, (

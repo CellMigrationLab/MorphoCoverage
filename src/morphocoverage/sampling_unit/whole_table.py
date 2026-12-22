@@ -28,7 +28,9 @@ which changes none of the statistics below, so it is not applied.
   correlation (``n − 1`` degrees of freedom): an asymptotic high-dimensional (HDLSS)
   correction, not an exact one, close to calibrated in wide tables (7.5% at 3 repeats) and
   conservative in narrow ones (plan v2, owner, 2026-10-06). It needs ``MIN_REPEATS`` (3)
-  repeats; with fewer, "not tested: n repeats".
+  repeats; with fewer, "not tested: n repeats", and with projections that do not vary
+  between the repeats, no variance to test with, "not tested: the shifts do not vary
+  between repeats" (#490).
 - **Shuffle test**, exploratory, never in the verdict (owner, 2026-10-06): the distance
   between the condition's and the control's centres (each the mean of its units' means over
   the repeats holding both), with a null that permutes the condition and control labels of
@@ -84,6 +86,7 @@ from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 PERMUTATIONS = 999
 # A comparison whose sides hold one observation in every repeat: no within-group residual.
 ONE_EACH = "not tested: one observation a side and repeat"
+NO_VARIATION = "not tested: the shifts do not vary between repeats"
 COLUMNS = (
     "table",
     "condition",
@@ -289,7 +292,9 @@ def _pair_row(
     distance, p_shuffle, units = _shuffled_units(
         means[chosen], layout.unit[chosen], repeat[chosen], side, permutations, rng
     )
-    tested = len(both) >= MIN_REPEATS and np.isfinite(p)
+    status = "tested" if np.isfinite(p) else NO_VARIATION
+    if len(both) < MIN_REPEATS:
+        status = f"not tested: {len(both)} repeats"
     return {
         **row,
         "same_way": same,
@@ -306,7 +311,7 @@ def _pair_row(
         "observations": int(observed.sum()),
         "sign_floor": sign_floor(len(both)),
         "few_control": _few_control(repeat[chosen], side, both),
-        "status": "tested" if tested else f"not tested: {len(both)} repeats",
+        "status": status,
     }
 
 
@@ -445,6 +450,7 @@ __all__ = [
     "FEW_CONTROL",
     "MIN_ASSIGNMENTS",
     "MIN_REPEATS",
+    "NO_VARIATION",
     "ONE_EACH",
     "PERMUTATIONS",
     "WholeTable",
