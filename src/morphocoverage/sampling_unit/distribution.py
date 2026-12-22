@@ -26,8 +26,8 @@ imaged in one field of 60 cells against three fields of 20 has a smaller spread,
 field variation left out, and its quantiles shift with the number of cells.
 
 - **a split into two groups**: Sarle's bimodality coefficient of each side, per repeat, on
-  the feature's scale too (``statistics.bimodality_coefficient``); a condition's cells may split in two
-  (``splits``) when its coefficient is above 5/9 without a heavy tail (excess kurtosis at
+  the feature's scale too (``statistics.bimodality_coefficient``); a condition's cells may
+  split in two (``splits``) when its coefficient is above 5/9 without a heavy tail (excess kurtosis at
   most ``HEAVY_TAIL``: a skewed single-peaked feature reaches 5/9 too) and its control's
   is below 5/9, in at least half of its repeats that can be assessed. Described, not
   tested. A repeat cannot be assessed when a coefficient is undefined (fewer than 4
