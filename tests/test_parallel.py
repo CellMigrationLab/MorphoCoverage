@@ -7,7 +7,12 @@ run apart across processes and put back in the order of one joint replay.
 
 import multiprocessing
 import os
+import subprocess
+import sys
 import time
+from dataclasses import replace
+from importlib.machinery import ModuleSpec
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -21,11 +26,18 @@ from contract_registry import (
 from scenarios import FEATURE_COLS, ORDER_COL, SCENARIOS
 
 from morphocoverage import FixedFOVStrategy, ScalarPrecisionStrategy, _parallel, run_strategies
-from morphocoverage._parallel import check_n_jobs, map_units, worker_pool
+from morphocoverage._parallel import (
+    check_n_jobs,
+    map_units,
+    worker_pool,
+    workers_start_safely,
+)
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
 from morphocoverage.retrospective import OutcomeCriterion, replay_acquisitions
 from morphocoverage.sequential import _strategy_units
+from morphocoverage.workflows import Setup, _setup_parts
+from morphocoverage.workflows._setup_parts import planning_jobs, report_jobs
 
 
 def _square(x, y):
@@ -164,3 +176,67 @@ def test_acquisition_replay_tables_are_identical_in_worker_processes(n_jobs):
     two = replay_acquisitions(scenario.objects, scenario.fovs, **settings, n_jobs=n_jobs)
     for name in ("decisions", "outcomes", "streams", "paths"):
         pd.testing.assert_frame_equal(getattr(one, name), getattr(two, name))
+
+
+# --- The processes of a report, when none are asked for --------------------------
+
+
+class _LocalRule:
+    """Stands for a rule defined in a notebook cell."""
+
+
+def test_a_report_uses_every_cpu_but_one_and_planning_one(monkeypatch):
+    setup = Setup(readout="area", control={"condition": "ctrl"})
+    assert setup.n_jobs == 0
+    for cpus, expected in ((8, 7), (2, 1), (1, 1)):
+        monkeypatch.setattr(_setup_parts, "available_cpus", lambda cpus=cpus: cpus)
+        assert (report_jobs(setup), planning_jobs(setup)) == (expected, 1)
+    given = replace(setup, n_jobs=3)
+    assert (report_jobs(given), planning_jobs(given)) == (3, 3)
+
+
+def test_workers_start_only_where_they_can(monkeypatch, tmp_path):
+    main = sys.modules["__main__"]
+    monkeypatch.setattr(main, "__spec__", None, raising=False)
+    monkeypatch.delattr(main, "__file__", raising=False)  # a notebook, or the prompt
+    assert workers_start_safely("area")
+    monkeypatch.setattr(_LocalRule, "__module__", "__main__")
+    monkeypatch.setattr(main, "_LocalRule", _LocalRule, raising=False)
+    assert not workers_start_safely(_LocalRule())
+    script = tmp_path / "script.py"
+    monkeypatch.setattr(main, "__file__", str(script), raising=False)
+    assert not workers_start_safely("area")  # not there to read
+    script.write_text("report(objects, fovs, setup)")
+    assert not workers_start_safely("area")
+    script.write_text('if __name__ == "__main__":\n    report(objects, fovs, setup)')
+    assert workers_start_safely("area")
+    monkeypatch.setattr(main, "__file__", "morphocoverage.exe/__main__.py")  # not a file
+    assert not workers_start_safely("area")
+    monkeypatch.setattr(main, "__spec__", ModuleSpec("__main__", None), raising=False)
+    assert workers_start_safely("area")
+    assert map_units(workers_start_safely, [("area",)] * 2, 2) == [False, False]  # in a worker
+
+
+@pytest.mark.parametrize("guarded", [True, False], ids=["guarded", "unguarded"])
+def test_a_script_gets_its_processes_only_with_the_guard(tmp_path, guarded):
+    lines = [
+        "from morphocoverage._parallel import map_units",
+        "from morphocoverage.workflows import Setup, _setup_parts",
+        "_setup_parts.available_cpus = lambda: 3",
+        "GUARD",
+        "    jobs = _setup_parts.report_jobs(Setup(readout='area', control={'condition': 'c'}))",
+        "    print(jobs, map_units(abs, [(-1,), (-2,)], jobs))",
+    ]
+    text = "\n".join(lines).replace("GUARD", 'if __name__ == "__main__":' if guarded else "if 1:")
+    script = tmp_path / "script.py"
+    script.write_text(text)
+    source = str(Path(_parallel.__file__).parents[1])
+    done = subprocess.run(
+        [sys.executable, script],
+        env={**os.environ, "PYTHONPATH": source},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.stdout.strip() == f"{2 if guarded else 1} [1, 2]", done.stderr

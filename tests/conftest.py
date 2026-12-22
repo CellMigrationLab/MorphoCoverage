@@ -12,10 +12,13 @@ bit for bit comparable with the single-threaded workers; with a multithreaded
 BLAS the two can differ in the last digit (see ``morphocoverage._parallel``).
 
 It also registers the helper modules whose module fixtures the test modules of
-several package modules share (``pytest_plugins``).
+several package modules share (``pytest_plugins``), and gives a report no worker processes of
+its own by default (``Setup.n_jobs`` 0): the suite already runs one process per CPU.
 """
 
 import os
+
+import pytest
 
 for _name in (
     "OMP_NUM_THREADS",
@@ -27,3 +30,11 @@ for _name in (
     os.environ.setdefault(_name, "1")
 
 pytest_plugins = ["_helpers_retrospective", "_helpers_sampling_unit"]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _one_process_per_report():
+    """A report's default processes, chosen as on a computer with one CPU."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("morphocoverage.workflows._setup_parts.available_cpus", lambda: 1)
+        yield

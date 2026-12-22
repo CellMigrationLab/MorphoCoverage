@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import pool_assumptions
-from .._parallel import check_n_jobs, map_units
+from .._parallel import map_units
 from .._style import Status, indented, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, unpaired_code
@@ -56,7 +56,8 @@ from ..sufficiency_short import rule_tallies
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from ..retrospective._report_assembly import AdequacyGate
-    from .setup import Setup
+from ._setup_parts import report_jobs
+from .setup import Setup
 
 ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
 # Every comparison of a feature with fewer than MIN_FIELDS fields a side (audit 10, owner,
@@ -137,9 +138,9 @@ def _precision(
     """The mean-precision tally of every feature. With many features and several workers,
     one replay per worker over its share of the features (the orders are drawn per group, the
     same in every share): about three times faster than one replay over them all."""
-    workers = min(check_n_jobs(setup.n_jobs), len(features) // _PER_SHARE)
+    workers = min(report_jobs(setup), len(features) // _PER_SHARE)
     if workers <= 1:
-        return _replay(objects, fovs, setup, features, setup.n_jobs)
+        return _replay(objects, fovs, setup, features, report_jobs(setup))
     shares = [list(share) for share in np.array_split(np.array(features, dtype=object), workers)]
     jobs = [(objects, fovs, setup, share, 1) for share in shares]
     tallies: dict[str, dict[str, Any]] = {}
@@ -224,7 +225,7 @@ def enough_by_feature(
     ordered = _order(features, discovery)
     # One light contrast per feature, in worker processes when the setup allows them.
     jobs = [(prepared, fovs, feature, setup) for feature in ordered]
-    contrasts = dict(zip(ordered, map_units(_contrast, jobs, setup.n_jobs), strict=True))
+    contrasts = dict(zip(ordered, map_units(_contrast, jobs, report_jobs(setup)), strict=True))
     if not any(has_resolution(c) for c in contrasts.values()):
         return None  # a feature without any interval stays, "not assessable" (#252)
     # One correction family on the page: each feature's verdicts are the discovery's

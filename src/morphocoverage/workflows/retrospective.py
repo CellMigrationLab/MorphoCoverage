@@ -102,6 +102,7 @@ from ._results import (
     Plan,
     Report,
 )
+from ._setup_parts import planning_jobs, report_jobs
 from ._shared import (
     check_workflow_inputs,
     control_checks,
@@ -269,7 +270,7 @@ def _sufficiency(
         # The order check beside every stop: the readout against order and stage.
         readout=setup.readout,
         stage_cols=setup.stage_cols,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         **setup.common,
     )
 
@@ -389,7 +390,7 @@ def optimise(
         n_splits=n_splits,
         random_state=setup.random_state,
         incremental=True,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
     )
     results.update(replay_results(objects, fovs, setup, replay, redundancy_bins, hierarchy, strata))
     document = assemble(

@@ -288,10 +288,14 @@ and a DINO table of 384), 94 s on 1 process, a page of 7.3 MB.
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,
-2026-10-05); results are the same for every value. With a novelty definition
+2026-10-05); results are the same for every value. By default (`n_jobs=0`) a report uses
+every CPU but one, so the computer stays usable; `n_jobs=1` keeps it to one. It also stays in
+one process where others cannot start safely: a script without the
+`if __name__ == "__main__":` guard, or a rule defined in a notebook cell. `optimise` and
+`benchmark` use one process unless `n_jobs` is given. With a novelty definition
 the report's time grows faster than the number of objects, since the leave-one-field-out
 novelty compares every object with the other fields' objects. In audit 4 (336
 fields, 12 groups, 5 features, one process) it took about 90 s of CPU at
 30,000 objects, 7 min at 100,000 and 86 min at 300,000, and did not finish in
-2.5 h at 1,000,000. For plate-scale tables, set `n_jobs`, subsample the
+2.5 h at 1,000,000. For plate-scale tables, subsample the
 objects per field for the novelty question, or leave `novelty=None`.

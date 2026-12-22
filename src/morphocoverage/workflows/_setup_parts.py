@@ -16,7 +16,7 @@ import pandas as pd
 
 from .._checks import check_seed, is_integer, is_number
 from .._control import comparison_label
-from .._parallel import check_n_jobs
+from .._parallel import available_cpus, check_n_jobs, workers_start_safely
 from .._repeat_alias import refuse_repeat_alias
 from ..calibration import check_calibration
 from ..evidence import Component
@@ -154,8 +154,23 @@ def check_presets(setup: Setup) -> None:
         raise ValueError("minimum_detection must be a share in (0, 1], such as 0.9")
     object.__setattr__(setup, "minimum_detection", float(detection))
     object.__setattr__(setup, "random_state", check_seed(setup.random_state))
-    check_n_jobs(setup.n_jobs)
+    if not is_integer(setup.n_jobs) or setup.n_jobs != 0:  # 0: chosen where it is used
+        check_n_jobs(setup.n_jobs)
     object.__setattr__(setup, "n_jobs", int(setup.n_jobs))
+
+
+def report_jobs(setup: Setup) -> int:
+    """The worker processes of a report: ``Setup.n_jobs`` when given, else every CPU but one,
+    left for the user's other work; one process where workers cannot start safely."""
+    if setup.n_jobs != 0:
+        return check_n_jobs(setup.n_jobs)
+    return max(1, available_cpus() - 1) if workers_start_safely(setup) else 1
+
+
+def planning_jobs(setup: Setup) -> int:
+    """The worker processes of ``optimise`` and ``benchmark``: ``Setup.n_jobs`` when given, else
+    one, since a benchmark's times are results and its rules may come from a notebook."""
+    return check_n_jobs(setup.n_jobs or 1)
 
 
 class NoveltyDimensionWarning(UserWarning):

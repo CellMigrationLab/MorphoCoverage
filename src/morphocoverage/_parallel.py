@@ -42,11 +42,14 @@ from __future__ import annotations
 import multiprocessing
 import multiprocessing.forkserver
 import os
+import pickle
+import sys
 import threading
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from ._checks import is_integer
@@ -95,6 +98,27 @@ def check_n_jobs(n_jobs: int) -> int:
     if not is_integer(n_jobs) or (n_jobs < 1 and n_jobs != -1):
         raise ValueError("n_jobs must be a positive integer, or -1 for every CPU")
     return available_cpus() if n_jobs == -1 else int(n_jobs)
+
+
+def workers_start_safely(*sent: object) -> bool:
+    """Whether worker processes can start here, and rebuild ``sent``, without the caller having
+    arranged for it: not from a worker, not from a script without the ``__main__`` guard (each
+    worker runs the script again), and not with a class or function defined in a notebook cell or
+    script, which a worker cannot import."""
+    if multiprocessing.parent_process() is not None:
+        return False
+    try:
+        if b"__main__" in pickle.dumps(sent):
+            return False
+        main = sys.modules["__main__"]
+        script = getattr(main, "__file__", None)
+        started = getattr(getattr(main, "__spec__", None), "name", "")
+        if started.split(".")[-1] == "__main__":  # python -m package, a Windows command:
+            return True  # workers do not run it again
+        return script is None or "__main__" in Path(script).read_text(encoding="utf-8")
+    # fallback: what cannot be pickled or read runs in this process
+    except (pickle.PicklingError, AttributeError, TypeError, OSError, ValueError):
+        return False
 
 
 @contextmanager

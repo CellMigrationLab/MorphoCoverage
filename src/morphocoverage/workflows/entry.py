@@ -120,6 +120,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
+from ._setup_parts import report_jobs
 from .guided import Answers, save_answers, table_checksum
 from .scan import Declared, DesignScan, scan_declared
 from .setup import Setup
@@ -273,7 +274,7 @@ def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: ob
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
     try:
-        setup = answers.setup(scan, n_jobs=values.entry("n_jobs", 1), **fields)
+        setup = answers.setup(scan, n_jobs=values.entry("n_jobs", 0), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
     refuse_unreadable(scan, setup, folder)
@@ -380,7 +381,7 @@ def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]
         resolver={},  # MorphoCoverage calls no resolver
         settings=prepared.values.record(),
         outputs=outputs,
-        execution={"n_jobs": prepared.setup.n_jobs},
+        execution={"n_jobs": report_jobs(prepared.setup)},
     )
 
 
