@@ -17,3 +17,7 @@
   refused on every poll as already added (`LiveFolder`). The field is now refused before it is
   added, and the corrected one is counted. A stage value True after other fields, until now read
   as the position 1, is refused too.
+- **A live folder reads a note of several lines** (#466). `write_fov` writes a value holding a line
+  break as one quoted record, but the reader took each line for a field and every poll then
+  failed. The record is now read as written, and the default file name counts fields, not lines.
+  `write_fov` always writes the manifest as UTF-8, the encoding the reader reads.

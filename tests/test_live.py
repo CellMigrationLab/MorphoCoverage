@@ -554,3 +554,41 @@ def test_a_corrected_stage_position_in_the_manifest_is_read_464(tmp_path):
     manifest = tmp_path / MANIFEST
     manifest.write_text(manifest.read_text().replace("inf", "1.0"))
     assert len(live.poll()) == 1 and _fields_in(live) == 1
+
+
+@pytest.mark.parametrize("note", ["area A\nfield note", 'area "A"\r\n\r\nout of focus', "é, µm"])
+def test_a_note_of_several_lines_is_read_as_written_466(tmp_path, note):
+    """``write_fov`` quotes a value holding a line break; the reader reads the whole record, so
+    the live folder goes on instead of failing on every poll (#466)."""
+    live = _folder_session(tmp_path, rule_fovs=9)
+    for index in range(3):
+        objects, metadata = _field("A01", index)
+        path = write_fov(tmp_path, objects, {**metadata, "note": note if index < 2 else "x"})
+        assert path.stem == f"fov_{index + 1:06d}"  # fields are counted, not lines
+        (update,) = live.poll()
+        assert update.fov_metadata["note"] == (note if index < 2 else "x")
+    with open(tmp_path / MANIFEST, "ab") as handle:  # the acquisition writes the last line again
+        handle.write((tmp_path / MANIFEST).read_bytes().split(b"\n")[-2] + b"\n")
+    third = 2 + 2 * (1 + note.count("\n"))  # the header, then two notes of these lines
+    with pytest.warns(UserWarning, match=f"line {third + 1} repeats line {third} exactly"):
+        assert live.poll() == []
+
+
+def test_a_record_cut_inside_its_quoted_note_waits_466(tmp_path):
+    """A record still being written waits, wherever it is cut: inside the note too (#466)."""
+    objects, metadata = _field("A01", 0)
+    write_fov(tmp_path, objects, {**metadata, "note": "area A\nfield note"})
+    manifest = tmp_path / MANIFEST
+    whole = manifest.read_bytes()
+    header = whole.index(b"\n") + 1
+    live = _folder_session(tmp_path)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for cut in range(header, len(whole)):
+            manifest.write_bytes(whole[:cut])
+            assert live.poll() == []
+    manifest.write_bytes(whole[: whole.index(b"field note")])
+    with pytest.warns(UserWarning, match="a quoted value is not closed"):
+        live.poll()
+    manifest.write_bytes(whole)
+    assert len(live.poll()) == 1

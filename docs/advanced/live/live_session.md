@@ -81,7 +81,9 @@ A field is read only once its manifest line exists.
 
 The watcher remembers its byte offset in the manifest, so each poll reads
 only the new lines. A last line that is not yet terminated waits for the next
-poll. The manifest may only grow: one rewritten, truncated or replaced under
+poll, as does a quoted value that is not yet closed (with a warning); a value
+may hold line breaks, such as a note of two lines, when it is quoted, as
+`write_fov` writes it. The manifest may only grow: one rewritten, truncated or replaced under
 the watcher raises rather than skipping fields. A line identical to one
 already read (an acquisition that retried) is skipped with a warning; a line
 naming an accepted field with another object file raises, naming both lines.
