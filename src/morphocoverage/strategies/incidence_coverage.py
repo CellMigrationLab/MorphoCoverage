@@ -94,7 +94,7 @@ import numpy as np
 import pandas as pd
 
 from .._checks import is_integer
-from .._identity import check_one_type
+from .._identity import check_labels
 from ..bounds import check_confidence, upper_bound
 from ..evidence import Component, Direction, Evidence, Quantity
 from ..objectives import ObjectiveConfig
@@ -267,7 +267,7 @@ class IncidenceCoverageEstimator(Estimator):
         if labels.isna().any():
             reason = f"missing labels in {self.label_col!r}"
             return Evidence(_quantities(not_applicable=reason), {"undefined_reason": reason})
-        check_one_type([("the observations", data.objects)], [self.label_col])
+        check_labels("the observations", data.objects, self.label_col)
         n_units = len(data.fovs)
         if n_units < self.min_fovs or len(labels) == 0:
             reason = f"fewer than {self.min_fovs} visible FOVs, or no labelled observations"

@@ -73,7 +73,7 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import caveat_lines
 from .._checks import as_count, check_seed
 from .._frozen import owned
-from .._identity import check_one_type
+from .._identity import check_labels
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import named_by_id
 from .._seeds import group_key, group_rng
@@ -174,7 +174,7 @@ def fov_clustering(
         detection_probability=detection_probability,
         confidence=confidence,
     )
-    check_one_type([("objects", objects)], [label_col])  # True is not state 1 (#431)
+    check_labels("objects", objects, label_col)  # True is not state 1 (#431)
     chosen, codes = _state_codes(objects[label_col], label_col, states)
     table = objects.assign(**{_LABEL_CODE: codes.to_numpy(dtype=float)})
     data = validated(table, fovs, [_LABEL_CODE], fov_col, group_cols, observation_unit)
