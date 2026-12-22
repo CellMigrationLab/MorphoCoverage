@@ -305,6 +305,12 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
     return True, f"the mean-precision count rule missed with whole fields in {missed}{apart}"
 
 
+def _any_judged(rules: Any, spread: Any) -> bool:
+    """Whether either check judged a group; without one nothing was found, never ✅ (#272)."""
+    ruled = rules is not None and rule_held(rules)[1] > 0
+    return ruled or (spread is not None and len(spread.at_threshold) > 0)
+
+
 def unit_status(variability: Any, object_rules: Any, descriptor_spread: Any) -> Answer:
     """Foundation: would object counts have held with whole fields? (see the module)."""
     if variability is None and object_rules is None and descriptor_spread is None:
@@ -322,11 +328,7 @@ def unit_status(variability: Any, object_rules: Any, descriptor_spread: Any) -> 
         never, phrase = spread_headline(descriptor_spread, group_word(descriptor_spread))
         status = Status.CAUTION if never else status
         parts += [phrase] if phrase else []
-    if (  # no check judged any group: nothing found, never ✅ (#272)
-        variability is None
-        and not (object_rules is not None and rule_held(object_rules)[1])
-        and not (descriptor_spread is not None and len(descriptor_spread.at_threshold))
-    ):
+    if variability is None and not _any_judged(object_rules, descriptor_spread):
         status = Status.NOT_ASSESSED
     return status, "; ".join(parts) or "assessed"
 

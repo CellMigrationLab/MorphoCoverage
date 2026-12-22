@@ -69,7 +69,7 @@ _CONFIDENCE = 0.95
 _TOLERANCE = 1e-9
 
 
-@owned("table", "per_unit", "difficulty", "validation", "settings", "skipped")
+@owned("table", "per_unit", "difficulty", "validation", "settings")
 @dataclass(frozen=True)
 class ProtocolResult:
     """Protocol curves, per-unit shares, sample difficulty and a leave-one-unit-out check.
@@ -87,8 +87,8 @@ class ProtocolResult:
     - ``validation``: per left-out unit, the ``chosen_fovs`` from the other
       units and the left-out unit's adequate / eligible samples there (0 eligible
       for a unit that could not be judged there, or at any depth).
-    - ``skipped``: the samples the reliability curves left out (too few fields), with
-      the reason: they are in none of the counts above.
+    - ``settings["skipped_samples"]``: the samples the reliability curves left out (too few
+      fields), one record each with the reason: they are in none of the counts above.
     """
 
     table: pd.DataFrame
@@ -99,7 +99,6 @@ class ProtocolResult:
     unit_cols: tuple[str, ...]
     strata: tuple[str, ...]
     settings: dict[str, Any] = field(default_factory=dict)
-    skipped: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def summary(self, detail: str = "short") -> str:
         """The protocol answer: ``"short"`` one table across criteria, ``"full"`` every field
@@ -421,6 +420,7 @@ def protocol_reliability(
         "independent_unit": hierarchy.independent_unit,
         "n_boot": n_boot,
         "random_state_protocol": random_state,
+        "skipped_samples": per_sample.skipped.to_dict("records"),
     }
     return ProtocolResult(
         table=pd.DataFrame(table, columns=[*stratum_cols, "fovs", *_TABLE_COLUMNS]),
@@ -433,7 +433,6 @@ def protocol_reliability(
         unit_cols=tuple(unit_cols),
         strata=tuple(strata),
         settings=settings,
-        skipped=per_sample.skipped.copy(),
     )
 
 

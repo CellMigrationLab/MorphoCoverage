@@ -106,7 +106,7 @@ def _left_unjudged(protocol: Any, answers: list[dict[str, Any]], sample: str) ->
     parts = []
     if most := max(never.values(), default=0):
         parts.append(f"; {count(most, sample, plural(sample))} could not be judged")
-    if skipped := len(getattr(protocol, "skipped", ())):
+    if skipped := len(protocol.settings.get("skipped_samples", ())):
         parts.append(f"; {count(skipped, sample, plural(sample))} not assessed (too few fields)")
     return "".join(parts)
 
