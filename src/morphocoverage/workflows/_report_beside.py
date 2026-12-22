@@ -74,20 +74,14 @@ def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, st
                 "each point above is the share of a field"
             )
     compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
-    logs = compared.eq("log ratios")
-    if logs.any():
+    if compared.eq("log ratios").any():  # the feature's scale, so of every pair
         whose = "" if setup.own_references is None else ", between conditions with the same control"
         words["C"] = (
             "compares the log ratios of the repeat means, "
             f"the same for raw and for normalised values{whose}"
         )
-    if len(compared) and not logs.all():
-        differences = f"the differences between the repeat means, {label}"
-        words["C"] += (
-            f"; where a mean is not positive, {differences}"
-            if logs.any()
-            else f"compares {differences}"
-        )
+    elif len(compared):
+        words["C"] = f"compares the differences between the repeat means, {label}"
     return words
 
 

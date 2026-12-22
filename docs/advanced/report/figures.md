@@ -83,8 +83,8 @@ takes the ranking over whole technical repeats instead).
 ## Raw values, and the report's result beside them
 
 Panel B always uses the values the plot draws, and says so: "statistics on raw values", or "on
-normalised values". Panel C compares the log ratios of the repeat means when they are all
-positive. Dividing a repeat by its control does not change those ratios, so its p is the same
+normalised values". Panel C compares the log ratios of the repeat means when every value of
+the feature is positive. Dividing a repeat by its control does not change those ratios, so its p is the same
 in both views, and the panel says so; otherwise it compares the differences of the values
 drawn. For the share of a rare state, the plot draws one point per field while panel B uses
 the cells. The report's findings do not depend on what is plotted: "Do the conditions differ?" reads each feature normalised to its control
