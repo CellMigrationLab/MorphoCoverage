@@ -39,7 +39,7 @@ from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
 from morphocoverage.retrospective import OutcomeCriterion, replay_acquisitions
 from morphocoverage.sequential import _strategy_units
-from morphocoverage.workflows import Setup, _setup_parts
+from morphocoverage.workflows import Setup, _setup_parts, report
 from morphocoverage.workflows._setup_parts import (
     own_workers,
     planning_jobs,
@@ -249,6 +249,29 @@ def test_the_processes_are_chosen_once_for_a_run_and_never_outside_one(machine):
         with own_workers(SETUP, *_table(50_000)) as inner:
             assert inner is outer and report_jobs(SETUP) == outer.n_jobs == 7
     assert report_jobs(SETUP) == 1
+
+
+def test_a_wrong_table_is_refused_in_the_reports_own_words(machine):
+    # Choosing the processes reads the tables first: it leaves what is wrong to the report.
+    machine(8)
+    given = replace(SETUP, n_jobs=1)
+    objects = pd.DataFrame({"condition": ["ctrl"], "image_file": ["a"], "area": [1.0]})
+    fovs = objects[["condition", "image_file"]]
+    for wrong in (
+        {"fovs": None},
+        {"objects": None},
+        {"objects": [1, 2]},
+        {"feature_tables": ["not by name"]},
+        {"feature_tables": {"DINO": None}},
+        {"feature_tables": {"DINO": (None, "explainable")}},
+    ):
+        said = []
+        for setup in (SETUP, given):
+            call = {"objects": objects, "fovs": fovs, "setup": setup, **wrong}
+            with pytest.raises((ValueError, TypeError, AttributeError)) as refused:
+                report(**call)
+            said.append(str(refused.value))
+        assert said[0] == said[1]
 
 
 def _dies_in_a_worker(value):

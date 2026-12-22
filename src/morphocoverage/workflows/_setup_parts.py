@@ -226,8 +226,12 @@ def with_own_workers(run: Callable[..., Any]) -> Callable[..., Any]:
     def chosen(
         objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, *args: Any, **kwargs: Any
     ) -> Any:
-        others = (kwargs.get("feature_tables") or {}).values()
-        tables = [table[0] if isinstance(table, tuple) else table for table in others]
+        others = kwargs.get("feature_tables")
+        others = others.values() if isinstance(others, Mapping) else ()
+        tables = [part for table in others for part in (table if type(table) is tuple else [table])]
+        tables = [table for table in tables if isinstance(table, pd.DataFrame)]
+        if not (isinstance(objects, pd.DataFrame) and isinstance(fovs, pd.DataFrame)):
+            return run(objects, fovs, setup, *args, **kwargs)  # refused there, in its words
         with own_workers(setup, objects, fovs, *tables):
             return run(objects, fovs, setup, *args, **kwargs)
 
