@@ -81,7 +81,9 @@ A field is read only once its manifest line exists.
 
 The watcher remembers its byte offset in the manifest, so each poll reads
 only the new lines. A last line that is not yet terminated waits for the next
-poll. The manifest may only grow: one rewritten, truncated or replaced under
+poll, as does a quoted value that is not yet closed (with a warning); a value
+may hold line breaks, such as a note of two lines, when it is quoted, as
+`write_fov` writes it. The manifest may only grow: one rewritten, truncated or replaced under
 the watcher raises rather than skipping fields. A line identical to one
 already read (an acquisition that retried) is skipped with a warning; a line
 naming an accepted field with another object file raises, naming both lines.
@@ -131,7 +133,13 @@ the FOV row signals that a field is complete:
   raises an error. Accepting it would change a field the rules have already
   judged.
 - **Growth only.** The tables may only grow. Removing rows that have already
-  been read raises an error.
+  been read raises an error, and so does changing a value the session uses in
+  a row of a field already added: the rules have judged that field, so the
+  change would be ignored. The error names the field. Put the value back, or
+  start a new session on the corrected tables. To keep each call fast, only
+  the last 5 million values read are compared (100,000 rows of 50 columns);
+  an earlier change is not noticed. The objects of a field still waiting for
+  its FOV row, or refused with an error, may be corrected in place.
 
 `key` names the columns that link an object row to its field. By default it
 is the field identity, resolved with the validator's own resolvers: the

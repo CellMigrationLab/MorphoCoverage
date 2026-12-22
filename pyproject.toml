@@ -371,6 +371,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._population_text_parts" = "orchestration"
 "morphocoverage.workflows._populations" = "orchestration"
 "morphocoverage.workflows._rare_share" = "orchestration"
+"morphocoverage.workflows._read_rows" = "orchestration"
 "morphocoverage.workflows._report_steps" = "orchestration"
 "morphocoverage.workflows._result_influence" = "orchestration"
 "morphocoverage.workflows._results" = "orchestration"
