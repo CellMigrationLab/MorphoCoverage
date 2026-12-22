@@ -253,6 +253,9 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
         "y": [0.3, 0.4],
         "cond": [0, 0],
         "labels": ["f1", "f2"],
+        "fov": [0, 1],
+        "field_cols": ["field"],
+        "fields": [["f1", '[["f1", "str"]]'], ["f2", '[["f2", "str"]]']],
         "caption": (
             "UMAP of 2 standardised features (raw values), 2 observations (n_neighbors 5, "
             "min_dist 0.1); its axes have no units.\nNeighbours: none."
