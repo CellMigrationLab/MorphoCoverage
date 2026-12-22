@@ -5,13 +5,12 @@ enough?", and the label checks the features."""
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import replace
 
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import FEATURES, _screen, _setup
+from _helpers_rare_fingerprint import FEATURES, _screen, _screen_report, _setup
 from _helpers_sampling_unit import _three
 from _helpers_tables import _labelled_tables
 
@@ -22,17 +21,14 @@ from morphocoverage.feature_tables import mfa_weights
 from morphocoverage.multivariate_outcomes import QuantileError
 from morphocoverage.retrospective import OutcomeCriterion
 from morphocoverage.sampling_unit.distribution import distribution_contrast
-from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows import Setup, html_report
 from morphocoverage.workflows._label_control import _robust, label_answer, label_control
 from morphocoverage.workflows._rare_share import share_by_field, with_share
 
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, _setup())
+    objects, fovs, _, result = _screen_report()
     return objects, fovs, result
 
 

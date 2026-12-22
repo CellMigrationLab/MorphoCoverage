@@ -4,7 +4,6 @@ and no version of the cell-level screen whose control comes from other repeats."
 
 import html
 import re
-import warnings
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import ClassVar
@@ -12,12 +11,12 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import _screen, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen_report
 from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
-from morphocoverage.workflows import html_report, report
+from morphocoverage.workflows import html_report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across, across_frame
 from morphocoverage.workflows._html_render import adjusted_p
@@ -30,11 +29,7 @@ _Q = re.compile(r"(?<![\w-])q(?: ?[<≤=:]| \d| (?:un)?corrected\b|\))|\(q\)")
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
+    objects, fovs, _, result = _screen_report(**PLAIN)
     return objects, fovs, result
 
 
