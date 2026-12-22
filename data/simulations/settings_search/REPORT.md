@@ -12,7 +12,7 @@ with three conditions.
    condition. No other score beat it clearly enough to replace it, and the same score works for named
    features and for AI embeddings.
 2. **Always check the winner on fields the search never saw, against your default settings.** Keep the
-   default if the winner is not better there. LUCK_SUMMARY
+   default if the winner is not better there. (How much data this takes: still computing.)
 3. **Use a smart search, and a short one.** Optuna's usual method found with 20 trials what a random search
    needed 100 for.
 
@@ -97,7 +97,7 @@ With one repeat a search still helps with embeddings (0.45) but hardly with name
 
 ### 5. How much data before the winner is really better?
 
-LUCK_SECTION
+*Still computing; this section will be filled in.*
 
 ### 6. Which Optuna choices matter?
 
