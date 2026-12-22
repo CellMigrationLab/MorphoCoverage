@@ -46,6 +46,7 @@ from ._feature_space import (
     table_columns,
     table_lines,
 )
+from ._missing_features import missing_notes
 from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
@@ -233,7 +234,7 @@ def report_document(
     per_field: bool,
     reasons: dict[str, str],
     gaps: list[dict],
-    objects: pd.DataFrame,
+    tables: tuple[pd.DataFrame, pd.DataFrame],
     fovs_from_observations: bool = False,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
@@ -246,7 +247,9 @@ def report_document(
     document = with_split_folders(document, results.get("contrast"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
-    unlabelled = unlabelled_note(objects, setup)
+    # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
+    document = replace(document, notes=(*document.notes, *missing_notes(*tables, setup)))
+    unlabelled = unlabelled_note(tables[0], setup)
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.
         document = replace(document, notes=(*document.notes, unlabelled))

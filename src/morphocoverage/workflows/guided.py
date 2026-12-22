@@ -209,11 +209,11 @@ class Answers:
         return tuple(criteria)
 
     def setup(self, scan: DesignScan, **fields: Any) -> Setup:
-        """The ``Setup`` these answers make for ``scan`` (``fields`` add or override any
-        ``Setup`` field, e.g. ``n_jobs=4``)."""
+        """The ``Setup`` these answers make for ``scan`` (``fields`` win, e.g. ``n_jobs=4``)."""
         goal = q.AIMS[self.aim]
         values: dict[str, Any] = {
             "features": tuple(self.features),
+            "unnamed_features": scan.taken_whole(self.features),
             "control": self.control,
             "control_parents": self.control_parents,
             "master_control": self.master_control,

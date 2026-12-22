@@ -513,3 +513,149 @@ def test_a_named_pipe_is_refused_never_an_empty_field(tmp_path):
     pipe.unlink()  # removed: the field is not there, never an empty one
     with pytest.raises(FileNotFoundError):
         folder.poll()
+
+
+STAGED = Setup(readout="x", stage_cols=("sx", "sy"), acquisition_order_col="order")
+
+
+def _staged(index: int, sx=1.0, order=None):
+    objects, metadata = _field("A01", index)
+    return objects, {**metadata, "sx": sx, "sy": 0.0, "order": index if order is None else order}
+
+
+@pytest.mark.parametrize("wrong", [{"sx": "bad"}, {"sx": np.inf}, {"sx": True}, {"order": "one"}])
+def test_a_field_with_an_unreadable_position_can_be_added_once_corrected_464(wrong):
+    """A stage position or acquisition order the order check cannot read refuses the field
+    before the session keeps it, so the corrected field is added and counted (#464)."""
+    fields = [_staged(i, sx=float(i)) for i in range(3)]
+    objects = pd.concat([o.assign(image_file=m["image_file"]) for o, m in fields])
+    fovs = pd.DataFrame([m for _, m in fields])
+    mistaken = pd.DataFrame([fields[0][1], {**fields[1][1], **wrong}, fields[2][1]])
+    rules = (FixedFOVStrategy(5),)
+    tables = LiveTables(live_session(STAGED, rules=rules))
+    with pytest.raises((TypeError, ValueError)):
+        tables.update(objects, mistaken)
+    assert len(tables.updates) == 1  # the field before it is kept
+    assert len(tables.update(objects, fovs)) == 2
+    never_wrong = LiveTables(live_session(STAGED, rules=rules))
+    never_wrong.update(objects, fovs)
+    for corrected, clean in zip(tables.updates, never_wrong.updates, strict=True):
+        assert corrected.results[0].n_fovs == clean.results[0].n_fovs
+        assert corrected.order_check == clean.order_check
+
+
+def test_a_corrected_stage_position_in_the_manifest_is_read_464(tmp_path):
+    """The live folder: the manifest line is corrected in place and the next poll adds it."""
+    write_fov(tmp_path, *_staged(0, sx="inf"))
+    live = LiveFolder(tmp_path, live_session(STAGED, rules=(FixedFOVStrategy(5),)))
+    with pytest.raises(ValueError, match="stage coordinates must be finite"):
+        live.poll()
+    assert _fields_in(live) == 0
+    manifest = tmp_path / MANIFEST
+    manifest.write_text(manifest.read_text().replace("inf", "1.0"))
+    assert len(live.poll()) == 1 and _fields_in(live) == 1
+
+
+@pytest.mark.parametrize("note", ["area A\nfield note", 'area "A"\r\n\r\nout of focus', "é, µm"])
+def test_a_note_of_several_lines_is_read_as_written_466(tmp_path, note):
+    """``write_fov`` quotes a value holding a line break; the reader reads the whole record, so
+    the live folder goes on instead of failing on every poll (#466)."""
+    live = _folder_session(tmp_path, rule_fovs=9)
+    for index in range(3):
+        objects, metadata = _field("A01", index)
+        path = write_fov(tmp_path, objects, {**metadata, "note": note if index < 2 else "x"})
+        assert path.stem == f"fov_{index + 1:06d}"  # fields are counted, not lines
+        (update,) = live.poll()
+        assert update.fov_metadata["note"] == (note if index < 2 else "x")
+    with open(tmp_path / MANIFEST, "ab") as handle:  # the acquisition writes the last line again
+        handle.write((tmp_path / MANIFEST).read_bytes().split(b"\n")[-2] + b"\n")
+    third = 2 + 2 * (1 + note.count("\n"))  # the header, then two notes of these lines
+    with pytest.warns(UserWarning, match=f"line {third + 1} repeats line {third} exactly"):
+        assert live.poll() == []
+
+
+def test_a_record_cut_inside_its_quoted_note_waits_466(tmp_path):
+    """A record still being written waits, wherever it is cut: inside the note too (#466)."""
+    objects, metadata = _field("A01", 0)
+    write_fov(tmp_path, objects, {**metadata, "note": "area A\nfield note"})
+    manifest = tmp_path / MANIFEST
+    whole = manifest.read_bytes()
+    header = whole.index(b"\n") + 1
+    live = _folder_session(tmp_path)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for cut in range(header, len(whole)):
+            manifest.write_bytes(whole[:cut])
+            assert live.poll() == []
+    manifest.write_bytes(whole[: whole.index(b"field note")])
+    with pytest.warns(UserWarning, match="a quoted value is not closed"):
+        live.poll()
+    manifest.write_bytes(whole)
+    assert len(live.poll()) == 1
+
+
+def _growing(n: int):
+    """The object and FOV tables of ``n`` fields, with a column the session does not read."""
+    fields = [_field("A01", index) for index in range(n)]
+    objects = [o.assign(image_file=m["image_file"], seen="no") for o, m in fields]
+    return pd.concat(objects, ignore_index=True), pd.DataFrame([m for _, m in fields])
+
+
+@pytest.mark.parametrize("appended", [0, 1])
+def test_a_changed_row_of_a_judged_field_is_refused_and_named_465(appended):
+    """A value corrected in a field the rules have judged cannot reach the session, so it is
+    refused with the field's name, alone or beside new fields, never silently ignored (#465)."""
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    tables.update(*_growing(2))
+    objects, fovs = _growing(2 + appended)
+    changed = objects.assign(x=objects["x"].where(objects.index != 7, 999.0))
+    with pytest.raises(ValueError, match=r"'x' was changed in the object table, row 7 .*A01_f001"):
+        tables.update(changed, fovs)
+    moved = fovs.assign(condition=["DRUG", *["MOCK"] * (1 + appended)])
+    with pytest.raises(ValueError, match="'condition' was changed in the FOV table, row 0 "):
+        tables.update(objects, moved)
+    assert len(tables.update(objects, fovs)) == appended  # put back: the session goes on
+
+
+def test_a_table_stored_differently_is_not_a_changed_table_465():
+    """Growing a table may turn whole numbers into decimals or text into categories, and a
+    column the session does not read may change: none of these is an edit (#465)."""
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    objects, fovs = _growing(3)
+    objects["x"] = objects["x"].astype(int)
+    objects.loc[0, "seen"] = None
+    tables.update(objects.iloc[:5], fovs.iloc[:1])
+    objects["x"], objects["seen"] = objects["x"].astype(float), "yes"
+    tables.update(objects.iloc[:10].astype({"image_file": "category"}), fovs.iloc[:2])
+    assert len(tables.update(objects.set_index(objects.index + 50), fovs)) == 1
+
+
+def test_a_waiting_field_can_be_corrected_in_place_465():
+    """A field refused for an infinite value is read again as it is now, so its corrected
+    objects enter the session as in a table that was never wrong (#465)."""
+    objects, fovs = _growing(2)
+    wrong = objects.assign(x=objects["x"].where(objects.index != 7, np.inf))
+    tables, clean = (LiveTables(live_session(SETUP)) for _ in range(2))
+    with pytest.raises(ValueError, match="infinite"):
+        tables.update(wrong, fovs)
+    tables.update(objects, fovs)
+    clean.update(objects, fovs)
+    kept, expected = (t.updates[-1].results for t in (tables, clean))
+    for one, other in zip(kept, expected, strict=True):
+        assert one.evidence == other.evidence and one.decision == other.decision
+
+
+def test_each_update_compares_a_bounded_number_of_values_465(monkeypatch):
+    """An update compares the last rows read only, so its cost does not grow with the
+    acquisition (#465)."""
+    monkeypatch.setattr(
+        "morphocoverage.workflows._read_rows.CHECKED_VALUES", 15
+    )  # 5 rows of 3 columns: one field
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    objects, fovs = _growing(4)
+    for n in range(1, 4):
+        tables.update(objects.iloc[: 5 * n], fovs.iloc[:n])
+        assert len(tables._read[0]._rows) == 5
+    changed = objects.assign(x=objects["x"].where(objects.index != 12, 999.0))
+    with pytest.raises(ValueError, match="A01_f002"):
+        tables.update(changed, fovs)

@@ -633,3 +633,35 @@ def test_a_sample_key_holding_control_and_treated_cells_is_refused_430():
     assert "'r1'" in str(error.value) and "'r2'" in str(error.value)
     right = _plan(objects, fovs, target_cv=0.05)  # condition and repeat: one kind each
     assert right.required_objects == 1
+
+
+@pytest.mark.parametrize("dates", ["timestamp", "date"])
+def test_a_plan_on_dated_samples_can_be_used_and_recorded_432(dates):
+    """Samples named by real dates: the plan writes its settings as JSON, two pilots of other
+    dates have other settings, and a pilot sample is still never judged by its plan (#432)."""
+
+    def pilot(year):
+        objects, fovs = _two_dishes()
+        for table in (objects, fovs):
+            days = {"dish1": f"{year}-01-01", "dish2": f"{year}-01-02"}
+            day = pd.to_datetime(table["biological_repeat"].map(days))
+            table["biological_repeat"] = day if dates == "timestamp" else day.dt.date
+        return objects, fovs
+
+    objects, fovs = pilot(2026)
+    plan = _plan(objects, fovs)
+    recorded = json.loads(json.dumps(plan.parameters))
+    kind = "Timestamp" if dates == "timestamp" else "date"
+    assert [day[1] for _, day in recorded["pilot_samples"]] == [kind, kind]
+    ids = {PlannedObjectCountStrategy(p).config_id for p in (plan, _plan(*pilot(2025)))}
+    assert len(ids) == 2
+    results = run_strategies(
+        objects,
+        fovs=fovs,
+        feature_cols=["area"],
+        strategies=[PlannedObjectCountStrategy(plan)],
+        objective=POPULATION,
+    )
+    assert len(results) == 2
+    for quantity in (r.evidence.quantities["planned_required_objects"] for r in results):
+        assert "pilot samples" in quantity.reason

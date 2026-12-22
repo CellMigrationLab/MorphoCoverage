@@ -219,6 +219,12 @@ class Setup:
       than its control (different patients), tested by Welch's t-test on the biological-repeat
       means (MorphoBricks-Spec ADR 0017). Declared, never inferred from the tables.
 
+    - ``unnamed_features``: those of ``features`` taken whole, every column offered, not named
+      one by one (set by a scan, explainable tables, ``features_by_prefix``): one missing too often
+      may be left out of what reads every feature at once; a named one never is.
+    - ``left_out_features``: these, each with its share of missing values, set by the
+      workflows from the tables (``_missing_features``), never declared.
+
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
     ``area_z0``, ``area_z1``, ... (objects matched by ``label_id``), and those
@@ -262,6 +268,8 @@ class Setup:
     sampling_objective: SamplingObjective | str | None = None
     calibration: CalibrationSettings | None = None
     design: str = PAIRED
+    unnamed_features: tuple[str, ...] = ()
+    left_out_features: Mapping[str, float] | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         normalise_sequences(self)

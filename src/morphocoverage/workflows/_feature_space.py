@@ -22,7 +22,8 @@ observations, which read the explainable features only (owner, 2026-10-06). Here
   its tables (``blocks``: the explainable features first, each table then divided by its
   first singular value, ``feature_tables.mfa_weights``); without other tables, the
   explainable features alone, as before;
-- ``attached``: the observation table with the tables' columns and the ``Setup`` naming them.
+- ``attached``: the observation table with the tables' columns and the ``Setup`` naming them,
+  with the features often missing left out of what reads all at once (``_missing_features``).
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from ..schema import validate_input_tables
 from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
 from ..transforms import BlockWeights, Chain
+from ._missing_features import dropped_reason, read_together, table_columns, with_left_out
 from ._source import one_label_each
 
 if TYPE_CHECKING:
@@ -106,13 +108,9 @@ def check_feature_tables(setup: Setup) -> None:
     if explainable and not setup.features:
         every = tuple(c for columns in explainable.values() for c in columns)
         object.__setattr__(setup, "features", every)
+        object.__setattr__(setup, "unnamed_features", every)  # taken whole
     object.__setattr__(setup, "feature_tables", tables or None)
     object.__setattr__(setup, "explainable_tables", explainable or None)
-
-
-def table_columns(setup: Setup) -> list[str]:
-    """Every other (non-explainable) table's columns, in the order declared."""
-    return [c for columns in (setup.feature_tables or {}).values() for c in columns]
 
 
 # The tables of a space, by name: the explainable features first, then each other table.
@@ -240,7 +238,7 @@ def attached(
                 "html_report, scan_design or guide, or attach them first: objects = "
                 "attach_feature_tables(objects, fovs, tables).objects"
             )
-        return objects, setup, None
+        return objects, with_left_out(objects, setup), None
     tables = attach_feature_tables(
         objects, fovs, feature_tables, fov_col=setup.fov_col, group_cols=setup.group_cols
     )
@@ -256,7 +254,7 @@ def attached(
     kept = replace(
         setup, feature_tables=tables.other or None, explainable_tables=tables.explainable or None
     )
-    return tables.objects, kept, tables
+    return tables.objects, with_left_out(tables.objects, kept), tables
 
 
 def explainable_line(setup: Setup) -> str:
@@ -376,6 +374,7 @@ def unusual_space(
     2026-10-06, audit 8, seed 2: the other tables never enter unusual observations beside
     explainable features); in an embedding-only report, the MFA-weighted space of the
     tables, each table divided by its first singular value (owner, 2026-10-06)."""
+    setup = read_together(setup)
     if setup.features or not setup.feature_tables:
         columns, blocks = explainable_space(setup, setup.features)
         words = f"the {count(len(columns), 'explainable feature')}"
@@ -410,6 +409,7 @@ def separation_in_report(
     columns."""
     if CONDITION_COLUMN not in fovs or fovs[CONDITION_COLUMN].nunique() < 2:
         return None
+    setup = read_together(setup)
     # Only the spaces with a map (``MIN_FEATURES`` columns), so every score has its map.
     spaces = {n: s for n, s in space_names(setup).items() if len(s[0]) >= MIN_FEATURES}
     if names is not None:
@@ -419,7 +419,7 @@ def separation_in_report(
     reasons = {
         name: why
         for name, (columns, _) in spaces.items()
-        if raw is not None and (why := _dropped_reason(objects, raw, columns, setup))
+        if raw is not None and (why := dropped_reason(objects, raw, columns, setup))
     }
     return separation(
         objects,
@@ -431,22 +431,6 @@ def separation_in_report(
         dropped_reasons=reasons,
         **setup.common,
     )
-
-
-def _dropped_reason(
-    values: pd.DataFrame, raw: pd.DataFrame, columns: Sequence[str], setup: Setup
-) -> str:
-    """Why observations with every raw value of ``columns`` have none in ``values`` (audit 8):
-    an explainable feature normalised without the own control, a table's repeat with no
-    condition to centre on; empty when none is."""
-    reasons = []
-    for part, why in (
-        ([c for c in columns if c in setup.columns], "no own control"),
-        ([c for c in columns if c not in setup.columns], "no condition to centre on"),
-    ):
-        if part and (values[part].isna().any(axis=1) & raw[part].notna().all(axis=1)).any():
-            reasons.append(why)
-    return " or ".join(reasons)
 
 
 @dataclass(frozen=True)
