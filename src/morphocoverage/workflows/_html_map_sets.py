@@ -17,6 +17,11 @@ from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
 from .retrospective import Report
 
+# The column the groups found ride in on the points, and its name when the tables given have a
+# column (a feature) of that name.
+GROUPS_FOUND = "population"
+GROUPS_BESIDE = "population (groups found)"
+
 
 def _extras(
     points: pd.DataFrame, features: list[str], populations: list[str], label: str | None
@@ -27,9 +32,10 @@ def _extras(
     extra: dict[str, Any] = {"obs": _ids(points["observation"])} if "observation" in points else {}
     if "label_id" in points:
         extra["lid"] = _ids(points["label_id"])
-    if populations and "population" in points:
+    column = GROUPS_BESIDE if GROUPS_BESIDE in points else GROUPS_FOUND
+    if populations and column in points:
         index = {name: i for i, name in enumerate(populations)}
-        extra["pop"] = [index.get(v, -1) for v in points["population"]]
+        extra["pop"] = [index.get(v, -1) for v in points[column]]
     if label and label in points:
         extra["lab"] = [int(bool(v)) if pd.notna(v) else 0 for v in points[label]]
     # On another table's map, an observation the explainable map left out (a missing value)
