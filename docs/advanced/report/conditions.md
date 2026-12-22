@@ -85,7 +85,8 @@ tested on the repeat means, with no cell-level test, for every explainable featu
 are corrected over the features and conditions of their sub-experiment, and the discovery
 and the heatmap still read the main verdicts only. "Compared across experiments" gives the
 readout's rows first, each with the biological repeats it used and, for an
-`across_normalised` row, which of the two ratios is the larger in how many repeats; then the
+`across_normalised` row, which of the two ratios (differences, for a feature tested as
+differences) is the larger in how many repeats; then the
 other features' rows at q ≤ 0.05 and a count of them all, and "At a glance" adds
 "across experiments: 1 of 8 significant" when any is. Every row is saved, with its kind,
 label, feature, repeats, change, p and q, as `tests_across_experiments.csv`, with a CSV
@@ -153,7 +154,8 @@ secondary rows:
 - **`across_normalised`**: the same treatment in two experiments, each condition normalised to
   its own control: the paired t-test on each repeat's
   `log(mean(a) / mean(control of a)) - log(mean(b) / mean(control of b))`, in the repeats
-  holding all four (raw differences of differences where a mean is not positive). Shifts the
+  holding all four (raw differences of differences where a value is not positive or the feature's declared
+  scale is the difference). Shifts the
   four conditions of a repeat share cancel, so without a difference of effects it gives
   p <= 0.05 in about 5% of experiments (`tests/test_comparisons.py` simulates it).
 - **`vs_master_raw`**: a control against the master control, not normalised, the paired
@@ -841,7 +843,7 @@ no condition makes a candidate named under it, then the best-ranked features (th
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well
 (with several controls, each condition counted in the repeats holding its own reference,
-owner 2026-10-05), what the points and bars show, the test and its correction family, and per condition
+owner 2026-10-05; for a labelled state's share, the fields, one point each), what the points and bars show, the test and its correction family, and per condition
 the change, the mean per-repeat d, the adjusted p and p, every number the one the
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological
