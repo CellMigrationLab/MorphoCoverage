@@ -1,6 +1,6 @@
 """The words around the page's maps (private; ``_html_maps``): the comparison of the feature
-tables under the maps, what the line under each map says, the centred view, and each table's
-share of the combined map's axes.
+tables under the maps, what the line under each map says, the centred view, each table's
+share of the combined map's axes, and why a page has no map.
 """
 
 from __future__ import annotations
@@ -8,9 +8,12 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from .._style import Status, headline, wrap
 from .._wording import count, percent
+from ..embedding import MIN_FEATURES
 from ..feature_tables import EXPLAINABLE
 from ..separation import K, Separation
+from ._html_sections import TITLES
 
 # The values views, as their buttons name them.
 VALUE_WORDS = {"raw": "Raw", "normalised": "Normalised", "centred": "Centred per repeat"}
@@ -140,6 +143,13 @@ def comparison_table(found: Separation | None) -> str:
     )
 
 
+def no_map_line() -> str:
+    """Why the page has no map, for "What this dataset cannot tell me", as every section
+    left out is explained there: too few of the features vary."""
+    why = f"no PCA or UMAP, as fewer than {MIN_FEATURES} of the features vary."
+    return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)
+
+
 __all__ = [
     "CENTRED",
     "METHOD_NAMES",
@@ -148,5 +158,6 @@ __all__ = [
     "VALUE_WORDS",
     "combined_words",
     "comparison_table",
+    "no_map_line",
     "share_lines",
 ]

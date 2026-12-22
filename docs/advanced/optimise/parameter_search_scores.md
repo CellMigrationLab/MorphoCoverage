@@ -18,7 +18,7 @@ found.repeats   # per pair and biological repeat (neighbour and energy)
 
 The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are ported here
 with one change: the field is the sampling unit, so the neighbour score weighs fields equally
-and the energy score reads field means (cells are not pseudo-replicates).
+and the energy score reads field means.
 
 ## The three scores
 
@@ -65,7 +65,7 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
 - `scored`: every paired pair was scored. With one shared repeat the value is kept and
   `limitation` says it reads the separation within that repeat only, not its reproducibility:
-  cells are not pseudo-replicates, the repeat is the replicate.
+  reproducibility needs biological repeats.
 - `not_assessed`: no pair shares a biological repeat, no feature varies, or a pair could not be
   scored (too few fields or neighbours, or `whole_table` with one repeat).
 - `not_comparable`: a feature column is absent, a field of the FOV table has no row in the

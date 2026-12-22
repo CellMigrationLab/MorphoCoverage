@@ -314,6 +314,16 @@ def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, 
     return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
 
 
+NO_MAP = "The whole dataset at once — no PCA or UMAP, as fewer than 3 of the features vary."
+
+
+def _cannot_tell(page: str) -> str:
+    """The visible text of the card "What this dataset cannot tell me", where the sections
+    left out are explained (without its glossary tips)."""
+    card = page[page.index('<section class="card" id="limits">') :].split("</section>")[0]
+    return re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))
+
+
 def _embedding_data(markup: str) -> dict:
     return json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
 
@@ -327,6 +337,7 @@ def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
     page = html_report(result, objects, fovs, tmp_path).read_text("utf-8")
     assert 'id="embedding-data"' not in page
     assert 'id="dataset"' not in page
+    assert NO_MAP in _cannot_tell(page)
     assert 'id="conditions"' in page
     assert not [*(tmp_path / "figures").glob("pca*"), *(tmp_path / "figures").glob("umap*")]
 
@@ -350,6 +361,7 @@ def test_a_feature_table_of_too_few_varying_columns_has_no_map_and_is_named(
     data = _embedding_data(page)
     assert data.get("tables", ["Combined"]) == mapped
     assert f"No map of {missing}: fewer than 3 features vary there." in page
+    assert NO_MAP not in _cannot_tell(page)
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -361,6 +373,7 @@ def test_no_map_at_all_when_the_combined_space_varies_too_little(tmp_path):
     result = report(objects, fovs, setup, feature_tables=tables)
     page = html_report(result, objects, fovs, tmp_path, feature_tables=tables).read_text("utf-8")
     assert 'id="embedding-data"' not in page
+    assert NO_MAP in _cannot_tell(page)
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
