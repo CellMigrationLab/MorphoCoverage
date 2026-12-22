@@ -274,8 +274,9 @@ def embedding_plots(
 
     The discovery's best-ranked features (``Report.discovery``) are the PCA's arrows.
     ``settings`` go to ``embed`` (``umap=False``, ``max_points``, ``n_neighbors``,
-    ``min_dist``). Needs ``embedding.MIN_FEATURES`` declared features. With ``folder``,
-    saved as ``pca.png`` and ``umap.png``. Returns the figures by name.
+    ``min_dist``). Needs ``embedding.MIN_FEATURES`` features that vary (else
+    ``ValueError``). With ``folder``, saved as ``pca.png`` and ``umap.png``. Returns the
+    figures by name.
     """
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
     objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]

@@ -14,9 +14,9 @@ FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
-`patch`, ...), and the control condition. Each cell is a unique individual, not a replicate of the other
-cells: a difference is shown to be reproducible only across biological repeats, and the paired test on the
-repeat means needs 3 repeats or more.
+`patch`, ...), and the control condition. Each cell is a unique individual, and
+comparing cells describes the cells imaged. Only the claim that a difference is reproducible needs
+biological repeats: the paired test on the repeat means needs 3 repeats or more.
 
 ## Installation
 

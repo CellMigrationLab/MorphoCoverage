@@ -2,7 +2,9 @@
 
 ## Executive aim
 
-MorphoCoverage addresses a practical experimental-design problem in quantitative microscopy:
+**MorphoCoverage gives you a report of your data, tells you whether you imaged enough based on your objective, and what imaging more would add.** (Owner, 22 December 2026. "Enough" is always enough for that objective. The five key aims and the rules for cells, fields and repeats are in section 0 of `AGENTS.md`.)
+
+Behind the second and third parts is a practical experimental-design problem in quantitative microscopy:
 
 > **How can we determine whether an imaging experiment has sampled a biological sample sufficiently and efficiently under a declared phenotype representation, identify what information additional representative imaging would provide, and use completed acquisitions to guide how much and where to image in future experiments?**
 
