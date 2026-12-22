@@ -55,6 +55,9 @@ def chosen(runs: Path) -> pd.DataFrame:
         return {
             "regret": regret(truth, g["mean"].to_numpy()),
             "regret_worst": regret(truth, g["worst"].to_numpy()),
+            # The same two choices judged by the worst condition's truth.
+            "hard_mean": regret(g["truth_worst"].to_numpy(), g["mean"].to_numpy()),
+            "hard_worst": regret(g["truth_worst"].to_numpy(), g["worst"].to_numpy()),
             "best": g["mean"].max(),
             "spread": g["mean"].std(),
             "missing": g["mean"].isna().mean(),
@@ -137,6 +140,9 @@ def traps(per: pd.DataFrame) -> pd.DataFrame:
         row["hard one, ranked by mean"] = mean["hard one"]
         row["all, ranked by worst"] = worst[list(RANKED)].mean()
         row["all, ranked by mean"] = mean[list(RANKED)].mean()
+        for how in ("worst", "mean"):
+            hard = g.groupby("scenario")[f"hard_{how}"].mean()
+            row[f"worst condition, ranked by {how}"] = hard[list(RANKED)].mean()
         rows.append(row)
     return pd.DataFrame(rows)
 
