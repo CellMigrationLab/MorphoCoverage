@@ -57,6 +57,8 @@ The target is a `RareTarget`:
 - `min_fov_occurrences`: required, the number of distinct FOVs a rare state must be seen in before it is considered adequately encountered;
 - `phenotype`: required, how the state is defined, either an externally labelled column or the estimator's resolution in phenotype space. Without it, "a 1% state" is not a testable quantity.
 
+Seeing a rare state is not the same as knowing how often it occurs: the second needs many more cells ([Pfannenstill, Ko and Fritzsche, Nature Methods 2026](https://doi.org/10.1038/s41592-026-03297-2), figure 4, for independent cells). This objective is about seeing the state in enough fields. A target for the precision of its frequency is not offered.
+
 Cell prevalence and FOV incidence are distinct. A phenotype present in 1% of all cells but restricted to a few FOVs can require substantially deeper imaging than a 1% phenotype dispersed across nearly every FOV.
 
 A rare phenotype is also not automatically equivalent to a single outlier. Independent recurrence, coherent feature-space structure, annotation, or other evidence may be required to distinguish biology from segmentation or imaging artifacts.

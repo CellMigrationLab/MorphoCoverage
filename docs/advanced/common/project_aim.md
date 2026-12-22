@@ -25,7 +25,7 @@ The candidate estimators not yet built, with the benchmark prerequisites they mu
 
 ## 1. Why this project is needed
 
-### 1.1 Three different questions are often conflated
+### 1.1 Four different questions are often conflated
 
 The phrase "how many cells are enough?" can refer to several distinct experimental-design questions.
 
@@ -51,9 +51,19 @@ This addresses:
 
 That is a useful problem and MorphoCoverage should reproduce it faithfully as a benchmark rather than caricature it.
 
+#### The shape of a distribution, and how often a rare event occurs
+
+Two further papers ask how many cells other summaries need. Marcotti and colleagues ([J Cell Sci 2026](https://doi.org/10.1242/jcs.264367)) image a whole well and ask when the mean, the median and the spread stop changing as random cells are added. Pfannenstill, Ko and Fritzsche (*More is more: why cell number matters in microscopy*, a Comment, [Nature Methods 2026](https://doi.org/10.1038/s41592-026-03297-2)) show by simulation that a mean can be stable while the tails and the shape of the distribution are still poorly known, and that seeing a rare event needs far fewer cells than estimating how often it occurs (their figure 4: about 1,500 independent cells for a 1% event to within 50% of its value, about 152,300 to within 5%).
+
+These address:
+
+> **How many cells are needed to know the shape of a distribution, or the frequency of a rare event, with a stated precision?**
+
+Their numbers hold for cells drawn independently, under the distributions and thresholds they chose; they are not requirements for every experiment, and the Comment proposes no rule for when to stop imaging fields. A microscope brings cells field by field, so the share of cells in a state is not the share of fields that show it.
+
 #### Sampling a heterogeneous multidimensional population
 
-MorphoCoverage addresses a third question:
+MorphoCoverage addresses a further question:
 
 > **How many FOVs are needed to adequately survey the phenotypic distribution represented in an imaging experiment?**
 
