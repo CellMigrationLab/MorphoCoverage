@@ -72,6 +72,31 @@ def test_the_purity_tells_a_group_from_a_tail_and_the_rule_reads_in_its_units():
     assert rule.recall > 0.95
 
 
+def test_the_purity_of_tied_values_does_not_depend_on_the_order_of_the_rows():
+    """Counts tie many observations at the last neighbour's distance: the ones taken were the
+    first the tree met, so a sorted table read as a pure group and a shuffled one did not."""
+    rng = np.random.default_rng(3)
+    member = np.arange(300) < 30
+    # Every observation alike: the group's are as likely neighbours as any other's.
+    assert _purity(np.zeros((300, 2)), member) == pytest.approx(29 / 299)
+    counts = np.where(member[:, None], 2, 0) + rng.poisson(1.0, size=(300, 2))
+    values = np.column_stack([counts, counts[:, 0]]) / 1.4826
+    first = _purity(values, member)
+    distance = np.linalg.norm(values[:, None] - values[None], axis=2)
+    expected = []
+    for row in np.flatnonzero(member):
+        others = np.delete(distance[row], row)
+        inside = np.delete(member, row)
+        last = np.sort(others)[9]
+        nearer, tied = others < last - 1e-9, np.abs(others - last) <= 1e-9
+        shared = (10 - nearer.sum()) * inside[tied].mean()
+        expected.append((inside[nearer].sum() + shared) / 10)
+    assert first == pytest.approx(np.mean(expected))
+    for seed in range(5):
+        order = np.random.default_rng(seed).permutation(300)
+        assert _purity(values[order], member[order]) == pytest.approx(first, abs=1e-12)
+
+
 def _shifted_fields():
     """10 fields of ordinary cells; the group in fields 0 and 1, sitting lower in field 1 (a
     shift of that field): a threshold fitted with field 1's cells finds them, one fitted
