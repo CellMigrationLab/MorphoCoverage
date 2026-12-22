@@ -76,10 +76,9 @@ from .._seeds import group_rng
 from ..embedding import robust_scale
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, validate_input_tables
-from ..statistics import ALPHA
+from ..statistics import ALPHA, monte_carlo_p
 from ._experiments import corrected, declared, experiments
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
-from ._null_counts import monte_carlo_p
 from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 
 PERMUTATIONS = 999

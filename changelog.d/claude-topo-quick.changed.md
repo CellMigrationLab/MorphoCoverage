@@ -1,0 +1,1 @@
+- The p-value of random draws, `(extreme + 1) / (draws + 1)`, is written once (`statistics.monte_carlo_p`): the acquisition-order check, the redundancy distance, the state clustering, the sign-flip test and the parameter-search reference call it instead of writing it again. Every value is unchanged, and each test keeps its tie rule.

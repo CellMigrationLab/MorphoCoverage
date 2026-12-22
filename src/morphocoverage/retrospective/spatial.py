@@ -45,6 +45,7 @@ from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
 from ..schema import ValidatedInput
 from ..spatial import fov_means, fov_semivariogram
+from ..statistics import monte_carlo_p
 from ..transforms import missing_values_reason
 from ._text import fields as fields_text
 from ._text import median_beyond
@@ -473,10 +474,10 @@ def _measured(
     # The observed assignment is one of the arrangements: counted, so the share is > 0.
     tolerance = 1e-9 * max(1.0, abs(observed) if np.isfinite(observed) else 1.0)
     at_least = int(np.sum(null >= observed - tolerance))
-    null_share = (1 + at_least) / (1 + n_permutations)
+    null_share = monte_carlo_p(at_least, n_permutations)
     return {
-        "null_share": float(null_share),
-        "beyond_chance": bool(null_share < CHANCE_LEVEL),
+        "null_share": null_share,
+        "beyond_chance": null_share < CHANCE_LEVEL,
         "redundancy_distance": distance,
         # The pairs of fields behind the point estimate: those closer than it.
         # Counted pair by pair: the distance is a bin's mean lag, so its own bin

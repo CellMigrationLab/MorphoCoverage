@@ -48,6 +48,7 @@ from .._seeds import group_rng
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import canonical_fields
+from ..statistics import monte_carlo_p
 from ._label_shuffles import (
     MIN_ASSIGNMENTS,
     assignments,
@@ -55,7 +56,6 @@ from ._label_shuffles import (
     every_assignment,
     permuted_within,
 )
-from ._null_counts import monte_carlo_p
 from ._units import FIELD, is_exact
 from .trial_score import (
     NOT_ASSESSED,
@@ -219,10 +219,10 @@ def _limitation(
             f"{distinct} distinct assignments, fewer than {MIN_ASSIGNMENTS}: the shuffles cannot "
             "resolve a difference"
         )
-    elif drawn is not None and 1 / (drawn + 1) > REACHABLE:
+    elif drawn is not None and monte_carlo_p(0, drawn) > REACHABLE:
         notes.append(
             f"too few shuffles: raise n_shuffles ({drawn} random ones give no p below "
-            f"{1 / (drawn + 1):.2g})"
+            f"{monte_carlo_p(0, drawn):.2g})"
         )
     elif smallest > REACHABLE:
         notes.append(

@@ -178,6 +178,12 @@ def benjamini_hochberg(p_values: np.ndarray) -> np.ndarray:
     return q
 
 
+def monte_carlo_p(extreme: int, n_permutations: int) -> float:
+    """``(extreme + 1) / (n_permutations + 1)``: the p of ``n_permutations`` random labellings, the
+    observed one counted among them. The caller counts the ``extreme`` ones, by its own tie rule."""
+    return (extreme + 1) / (n_permutations + 1)
+
+
 def _interval(
     point: float, draws: np.ndarray, units: int, confidence: float
 ) -> tuple[float, float, float]:
@@ -209,15 +215,13 @@ def bootstrap_fields(
 ) -> tuple[float, float, float]:
     """``statistic`` of all objects, and its interval from resampling whole fields.
 
-    Each resample draws as many fields as were acquired, with replacement, and
-    pools their objects. The interval is the ``confidence`` percentile range
-    of the statistic over the ``n_boot`` resamples on which it is defined,
-    widened for the small number of fields holding objects (``_interval``). A
-    resample that drew only empty fields has no objects and is left out, so
-    with many empty fields the interval is conditional on a resample holding
-    at least one object. Fields without objects take part in the resampling
-    (they were acquired) and contribute no value. NaN bounds when fewer than
-    two fields hold objects.
+    Each resample draws as many fields as were acquired, with replacement, and pools their objects.
+    The interval is the ``confidence`` percentile range of the statistic over the ``n_boot``
+    resamples on which it is defined, widened for the small number of fields holding objects
+    (``_interval``). A resample that drew only empty fields has no objects and is left out, so with
+    many empty fields the interval is conditional on a resample holding at least one object. Fields
+    without objects take part in the resampling (they were acquired) and contribute no value. NaN
+    bounds when fewer than two fields hold objects.
     """
     if not 0 < confidence < 1:
         raise ValueError("confidence must be between 0 and 1")
@@ -246,19 +250,16 @@ def bootstrap_nested(
 ) -> tuple[float, float, float]:
     """``statistic`` of all objects, and its interval from resampling whole units.
 
-    ``units`` are the top-level units of one cluster (technical repeats such
-    as wells, or biological repeats), each a list of its fields' values (all
-    the fields of all its lower levels). Each resample draws as many units as
-    hold objects, with replacement, and keeps every drawn unit's fields as
-    they are (Ren et al. 2010, "Nonparametric bootstrapping for hierarchical
-    data": resample the top level with replacement and the lower levels
-    without). Resampling the lower levels again would count their variance
-    twice. A unit whose fields are all empty holds no information about the
-    statistic and is left out; with a single unit holding objects this is
-    ``bootstrap_fields`` on that unit's fields. The interval is widened for the
-    number of units (``_interval``); with two or three units no resampling
-    scheme gives a reliable interval, so a caller should say how many units
-    there are. NaN bounds when fewer than two fields hold objects.
+    ``units`` are the top-level units of one cluster (technical repeats such as wells, or biological
+    repeats), each a list of its fields' values (all the fields of all its lower levels). Each
+    resample draws as many units as hold objects, with replacement, and keeps every drawn unit's
+    fields as they are (Ren et al. 2010, "Nonparametric bootstrapping for hierarchical data":
+    resample the top level with replacement and the lower levels without). Resampling the lower
+    levels again would count their variance twice. A unit whose fields are all empty holds no
+    information about the statistic and is left out; with a single unit holding objects this is
+    ``bootstrap_fields`` on that unit's fields. The interval is widened for the number of units
+    (``_interval``); with two or three units no resampling scheme gives a reliable interval, so a
+    caller should say how many units there are. NaN bounds when fewer than two fields hold objects.
     """
     if not 0 < confidence < 1:
         raise ValueError("confidence must be between 0 and 1")
@@ -525,13 +526,11 @@ def small_sample_widening(units: int, confidence: float = 0.95) -> float:
 def kish_effective_fields(counts: np.ndarray) -> float:
     """Kish's effective number of fields, ``(sum N_j) ** 2 / sum N_j ** 2``.
 
-    ``counts`` are the object counts ``N_j`` of the fields (empty fields add
-    nothing). Equal counts give the number of fields holding objects; one
-    crowded field among sparse ones gives about 1 (1000 and 5 objects: 1.01),
-    since the object-weighted mean is then that field's mean. Below 2 the
-    FOV-unit JCB rule has too little information (its upper bound is a
-    bootstrap of whole fields since 2026-10-05, owner); 0 when no field holds
-    objects.
+    ``counts`` are the object counts ``N_j`` of the fields (empty fields add nothing). Equal counts
+    give the number of fields holding objects; one crowded field among sparse ones gives about 1
+    (1000 and 5 objects: 1.01), since the object-weighted mean is then that field's mean. Below 2
+    the FOV-unit JCB rule has too little information (its upper bound is a bootstrap of whole fields
+    since 2026-10-05, owner); 0 when no field holds objects.
     """
     counts = np.asarray(counts, dtype=float)
     squares = float(np.sum(counts**2))
@@ -583,6 +582,7 @@ __all__ = [
     "mean_is_zero",
     "mean_is_zero_at",
     "median_standard_error",
+    "monte_carlo_p",
     "nested_variance_components",
     "object_weighted_mean_se",
     "paired_t",

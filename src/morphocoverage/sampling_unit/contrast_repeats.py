@@ -57,6 +57,7 @@ from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN as REPEAT
 from ..statistics import (
     contrasts_text,
+    monte_carlo_p,
     paired_t,
     repeat_effect,
     repeat_values,
@@ -156,7 +157,7 @@ def sign_flip_test(
         return p, sign_flip_floor(int(np.count_nonzero(differences))), True
     signs = rng.choice((1.0, -1.0), size=(n_draws, n))
     extreme = int((np.abs((signs * differences).mean(axis=1)) >= observed - tolerance).sum())
-    return (extreme + 1) / (n_draws + 1), 1.0 / (n_draws + 1), False
+    return monte_carlo_p(extreme, n_draws), monte_carlo_p(0, n_draws), False
 
 
 def tested_differences(first: np.ndarray, second: np.ndarray) -> np.ndarray:

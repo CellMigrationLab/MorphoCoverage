@@ -49,7 +49,7 @@ from .._seeds import group_key
 from .._wording import column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
-from ..statistics import cohen_d, mean_is_zero
+from ..statistics import cohen_d, mean_is_zero, monte_carlo_p
 from ._field_means import _scaled_sides, field_means
 from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
     _direct_parts,
@@ -69,7 +69,6 @@ from ._null_counts import (
     UNRESOLVED,
     count_extreme,
     magnitude,
-    monte_carlo_p,
     resolves,
     separations,
     undecided,

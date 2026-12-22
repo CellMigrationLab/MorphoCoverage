@@ -27,7 +27,7 @@ from morphocoverage.sampling_unit._units import (
     separation_d,
 )
 from morphocoverage.sampling_unit.contrast_cells import balanced_draws, cell_randomization
-from morphocoverage.statistics import cohen_d
+from morphocoverage.statistics import cohen_d, monte_carlo_p
 
 
 def _units(rng: np.random.Generator, count: int, shift: float, offset: float) -> list:
@@ -278,7 +278,7 @@ def test_the_shared_rules():
     assert np.isinf(d[0]) and np.isnan(d[1]) and d[2] == pytest.approx(1.0)
     # An undefined pooled variance (inf - inf) is an undefined |d|, never a perfect separation.
     assert np.isnan(_null_counts.separations(np.array([0.2]), np.array([np.nan]), 0.2)[0])
-    assert _null_counts.monte_carlo_p(4, 999) == 0.005
+    assert monte_carlo_p(4, 999) == 0.005
 
 
 def test_the_kept_0_2_0_floor_refuses_a_draw_cohen_d_defines():
