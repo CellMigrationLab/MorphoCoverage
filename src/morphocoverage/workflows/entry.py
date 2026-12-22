@@ -267,7 +267,8 @@ def configured(values: EntrySettings) -> dict[str, Any]:
 
 def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: object) -> Setup:
     """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``)."""
-    fields = configured(values)
+    # The settings name each feature, also when they name every one.
+    fields = {**configured(values), "unnamed_features": ()}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
