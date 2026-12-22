@@ -35,7 +35,8 @@ def typing_error_of(name: str, targets: Mapping[str, str]) -> str | None:
     one, so a longer column (``technicalrepeatid``) is not taken for the shorter name."""
     for target, meant in targets.items():
         allowed = 2 if len(target) >= 12 and abs(len(name) - len(target)) <= 1 else 1
-        if 0 < edits(name, target) <= allowed:
+        # Names whose lengths differ by more than that are further apart: not compared.
+        if abs(len(name) - len(target)) <= allowed and 0 < edits(name, target) <= allowed:
             return meant
     return None
 
