@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import warnings
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,8 +24,6 @@ from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code
-from morphocoverage.workflows._missing_features import read_together, with_left_out
-from morphocoverage.workflows._population_context import compared_values
 from morphocoverage.workflows._source import verify_rows, verify_source
 
 
@@ -430,40 +429,31 @@ def test_two_spellings_of_one_accent_are_two_files():
     assert names == ["\u00e9", "e\u0301_2", "\u00c9_3"]
 
 
-@pytest.mark.parametrize("control", ["ctrl", {"ctrl": ["drug"], "other": ["treated"]}])
-def test_a_feature_left_out_never_decides_whether_values_are_normalised(control, tmp_path):
-    """A feature often missing is not read by the maps nor the populations (#769), but without
-    a control value in one repeat it still took their normalised values away."""
+def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_path):
+    """A feature often missing is not read by the maps (#769), but without a control value in
+    one repeat it still took the normalised maps away. The raw maps and their separation stay."""
     objects, fovs, _ = _grouped_cells()
-    if isinstance(control, dict):
-        renamed = {"ctrl": "other", "drug": "treated"}
-        more = [t.assign(condition=t["condition"].map(renamed)) for t in (objects, fovs)]
-        for frame in more:
-            frame["position_id"] = "o" + frame["position_id"]
-        objects = pd.concat([objects, more[0]], ignore_index=True)
-        fovs = pd.concat([fovs, more[1]], ignore_index=True)
     gone = objects["condition"].eq("ctrl") & objects["biological_repeat"].eq("r1")
-    objects["texture"] = objects["area"].where(~gone)
     every = ("area", "speed", "aspect", "texture")
     setup = Setup(
         readout="area",
         features=every,
         unnamed_features=every,
-        control={"condition": control},
+        control={"condition": "ctrl"},
         observation_unit="cell",
     )
-    setup = with_left_out(objects, setup)
-    assert list(setup.left_out_features) == ["texture"]
-    if isinstance(control, dict):
-        values, read, found = compared_values(objects, fovs, setup, objects)
-        assert found == {"normalised": True, "not_normalised": None}
-        assert "texture" not in read.columns
-        assert values["area"].median() < 5 < objects["area"].median()
-    else:
-        tables, problem = _tables(read_together(setup), objects, fovs)
-        assert problem is None and "normalised" in tables
+    csv, sets = [], []
+    for texture in (objects["area"].where(~gone), objects["area"].where(~gone, 1.0)):
+        folder = tmp_path / str(len(sets))
+        folder.mkdir()
+        given = objects.assign(texture=texture)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            result = report(objects, fovs, setup)
-            markup, _ = embeddings(result, objects, fovs, tmp_path)
-        assert set(_embedding_data(markup)["sets"]) == {"raw", "normalised"}
+            read = setup if not sets else replace(setup, features=every[:3], unnamed_features=())
+            result = report(given, fovs, read)
+            markup, _ = embeddings(result, given, fovs, folder)
+        assert list(result.setup.left_out_features or {}) == (["texture"] if not sets else [])
+        sets.append(set(_embedding_data(markup)["sets"]))
+        csv.append((folder / "separation.csv").read_text())
+    assert sets == [{"raw", "normalised"}] * 2  # as without the feature
+    assert csv[0] == csv[1]

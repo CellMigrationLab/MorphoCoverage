@@ -37,7 +37,6 @@ from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
-from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -98,7 +97,7 @@ def against_controls(table: pd.DataFrame, marked: pd.DataFrame, setup: Setup) ->
     in place in ``table`` (``defining``, ``defined_by``); whether any was redescribed."""
     if CONDITION_COLUMN not in marked:
         return False
-    features = [c for c in read_together(setup).columns if c in marked]
+    features = [c for c in setup.columns if c in marked]
     changed = False
     for index, row in table.iterrows():
         name = row["population"]
@@ -138,8 +137,7 @@ def compared_values(
         return objects, setup, {"normalised": False, "not_normalised": None}
     from ._feature_space import analysed_tables  # the assembly imports this module
 
-    # Without the features often missing, which the populations do not read (owner, 2026-12-22).
-    normalised = replace(read_together(setup), normalize="control_mean")
+    normalised = replace(setup, normalize="control_mean")
     problem = _own_control_problem(raw, fovs, normalised)
     if problem is not None:
         return objects, setup, {"normalised": False, "not_normalised": problem}
