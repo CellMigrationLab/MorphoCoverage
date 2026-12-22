@@ -108,7 +108,11 @@ def _feature_tuple(features: Sequence[str]) -> tuple[str, ...]:
 
 def _matrix(data: ValidatedInput, features: tuple[str, ...]) -> np.ndarray:
     """The selected features of every observation, in the given order."""
-    return np.column_stack([data.feature_values(f) for f in features])
+    if not set(features) <= set(data.feature_cols):
+        return np.column_stack([data.feature_values(f) for f in features])  # names the unknown one
+    columns = [data.feature_cols.index(f) for f in features]
+    # Row by row in memory, as stacked columns are: the sums over it round the same way.
+    return np.ascontiguousarray(data.feature_matrix()[:, columns])
 
 
 def _samples(
