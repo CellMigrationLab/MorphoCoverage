@@ -133,6 +133,21 @@ def _constant_features(data: ValidatedInput, positions: np.ndarray, summary: str
     return found
 
 
+def _flat_axes(values: np.ndarray, positions: np.ndarray) -> list[int]:
+    """The transform's columns that vary, but not between the FOV means: their centroid has a
+    bootstrap SE of 0 whatever the well holds, even where every raw feature varies between the
+    fields (#425). A column without any spread (a weight of 0) adds nothing and is no reason."""
+    counts = np.bincount(positions)
+    filled = counts > 0
+    found = []
+    for j, column in enumerate(values.T):
+        means = np.bincount(positions, weights=column)[filled] / counts[filled]
+        varies = not spread_is_zero(float(np.std(column)), column)
+        if varies and spread_is_zero(float(np.std(means)), column):
+            found.append(j + 1)
+    return found
+
+
 def _never_reason(
     estimator: Any, n_features: int, values: np.ndarray | None, diagnostics: dict[str, Any]
 ) -> str | None:
@@ -177,6 +192,9 @@ def _too_few_reason(
     if constant := _constant_features(data, positions, estimator.summary):
         where = "between the FOV means" if estimator.summary == "centroid" else "among the values"
         return f"no spread {where} of {listing(constant, limit=5)} so far"
+    if estimator.summary == "centroid" and (flat := _flat_axes(values, positions)):
+        axes = listing([str(j) for j in flat], limit=5)
+        return f"no spread between the FOV means on {estimator.transform.name} axis {axes} so far"
     return None
 
 
