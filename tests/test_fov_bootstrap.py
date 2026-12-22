@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import tracemalloc
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ from morphocoverage.strategies import (
     fov_bootstrap,
 )
 from morphocoverage.strategies._fov_bootstrap_checks import _check
+from morphocoverage.strategies._fov_resamples import _per_fov_outer_sums
 from morphocoverage.strategies.fov_bootstrap import (
     centroid_resamples,
     covariance_resamples,
@@ -619,3 +621,19 @@ def test_fov_bootstrap_refuses_a_count_that_is_not_an_integer():
     with pytest.raises(TypeError) as error:
         _check("centroid", 2.5, 0, 2, None, None, None)
     assert str(error.value) == "n_resamples must be an integer"
+
+
+def test_the_outer_products_of_a_wide_table_are_summed_in_blocks() -> None:
+    """One matrix of features x features per observation was held at once: a table of 9,000
+    cells and 384 columns needed 9.9 GiB (#423). The sums are the same, bit for bit."""
+    rng = np.random.default_rng(3)
+    values, positions = rng.normal(1e3, 1, (3000, 60)), rng.integers(0, 7, 3000)
+    whole = np.zeros((7, 60 * 60))
+    np.add.at(whole, positions, np.einsum("ni,nj->nij", values, values).reshape(3000, -1))
+    tracemalloc.start()
+    sums = _per_fov_outer_sums(values, positions, 7)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert np.array_equal(sums, whole)
+    assert peak < 3000 * 60 * 60 * 8 / 2  # half of what every observation's matrix takes
+    assert _per_fov_outer_sums(values[:0], positions[:0], 7).shape == (7, 3600)

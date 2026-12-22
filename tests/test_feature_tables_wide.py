@@ -11,7 +11,7 @@ from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.multivariate_outcomes import ComponentsError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.schema import validate_input_tables
-from morphocoverage.workflows import Setup
+from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import (
     fingerprint_lines,
     fingerprint_precision,
@@ -144,6 +144,39 @@ def test_an_excluded_group_is_matched_by_its_typed_value():
     assert untyped.evaluate(text, text) is None
     with pytest.raises(ValueError, match="one type per pair"):
         ComponentsError(*args, ((("condition", "1"),),), (("int", "str"),))
+
+
+@pytest.mark.parametrize("filled", [1, 2])
+def test_optimise_leaves_out_a_group_with_cells_in_few_fields_429(filled):
+    """A condition with cells in one or two of its fields (a toxic drug) is not judged on a wide
+    table's fingerprint; the other groups still are, and the planning runs (#429)."""
+    rng = np.random.default_rng(0)
+    names = tuple(f"d{i}" for i in range(40))
+    fovs = pd.DataFrame(
+        {"condition": c, "biological_repeat": r, "repeat_group": r, "position_id": f"{c}{r}{i}"}
+        for c in ("ctrl", "drug")
+        for r in ("R1", "R2", "R3")
+        for i in range(8)
+    )
+    emptied = (fovs["condition"] == "drug") & (fovs["biological_repeat"] == "R3")
+    held = fovs[~emptied | (fovs["position_id"].str[-1].astype(int) < filled)]
+    objects = held.loc[held.index.repeat(30)].reset_index(drop=True)
+    objects["area"] = rng.normal(10, 1, len(objects))
+    objects[list(names)] = rng.normal(size=(len(objects), len(names)))
+    metric = CovarianceError(names, True)
+    setup = Setup(
+        readout="area",
+        control={"condition": "ctrl"},
+        feature_tables={"DINO": names},
+        fingerprint=(OutcomeCriterion(metric, 0.5, "lower_is_better"),),
+    )
+    few = {"n_splits": 2, "draws": 3, "permuted_orders": 2, "dispersed_orders": 1}
+    plan = optimise(objects, fovs, setup, fov_counts=(2, 3), reservoir_fraction=0.5, **few)
+    draws = plan.results["reliability"].draws
+    fingerprint = draws[draws["criterion"].str.contains("covariance")]
+    toxic = (fingerprint["condition"] == "drug") & (fingerprint["biological_repeat"] == "R3")
+    assert toxic.any() and fingerprint.loc[toxic, "value"].isna().all()
+    assert fingerprint.loc[~toxic, "value"].notna().all()
 
 
 def test_a_repeat_whose_control_is_small_is_centred_like_the_others():
