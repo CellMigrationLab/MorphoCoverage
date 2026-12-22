@@ -46,8 +46,8 @@ def write_fov(
     metadata = {str(k): v for k, v in fov_metadata.items()}
     if OBJECTS_FILE in metadata:
         raise ValueError(f"{OBJECTS_FILE!r} is written by write_fov; do not pass it")
-    records = _records(manifest.read_bytes()) if manifest.exists() else []
-    header = records[0][0] if records else None
+    records = _written(manifest)
+    header = records[0] if records else None
     if header is None and manifest.exists() and manifest.stat().st_size > 0:
         raise ValueError(f"{manifest} has no complete header line; fix or remove it")
     stem = name if name is not None else f"fov_{max(len(records), 1):06d}"
@@ -110,6 +110,12 @@ def _records(data: bytes) -> list[tuple[list[str], bytes]]:
             stacklevel=2,
         )
     return records
+
+
+def _written(manifest: Path) -> list[list[str]]:
+    """The fields of each complete record in the file, its header first; none without a file."""
+    data = manifest.read_bytes() if manifest.exists() else b""
+    return [fields for fields, _ in _records(data)]
 
 
 def value_kind(values: pd.Series) -> str:
