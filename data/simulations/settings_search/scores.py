@@ -70,10 +70,14 @@ def prepared(table: Table, geometry: str) -> np.ndarray:
     if geometry == "global":
         return x / np.sqrt(np.square(control).sum(axis=1).mean())
     # Principal axes of the control cells, each repeat centred, up to VARIANCE of their variance.
-    _, size, axes = np.linalg.svd(control, full_matrices=False)
-    share = np.cumsum(size**2) / np.sum(size**2)
-    kept = int(np.searchsorted(share, VARIANCE)) + 1
-    return centred @ axes[:kept].T / (size[:kept] / np.sqrt(len(control)))
+    # From the smaller of the two product matrices: the same axes as an SVD, faster.
+    wide = control.shape[1] > len(control)
+    size, axes = eigh(control @ control.T if wide else control.T @ control, driver="evd")
+    size, axes = np.maximum(size[::-1], 0.0), axes[:, ::-1]
+    kept = int(np.searchsorted(np.cumsum(size) / np.sum(size), VARIANCE)) + 1
+    size = np.sqrt(size[:kept])
+    axes = control.T @ axes[:, :kept] / size if wide else axes[:, :kept]
+    return centred @ axes / (size / np.sqrt(len(control)))
 
 
 def _per_condition(values: list[dict[str, float]]) -> np.ndarray:
@@ -257,6 +261,11 @@ def _spread(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def classifier(table: Table, z: np.ndarray) -> np.ndarray:
     """``classifier``: each condition against the control, trained on the other groups."""
+    return _classified(table, z, [table.field])[0]
+
+
+def _classified(table: Table, z: np.ndarray, fields: list[np.ndarray]) -> list[np.ndarray]:
+    """``classifier`` trained once and read with the cells weighed by each of ``fields``."""
     z = z.copy()
     for r in np.unique(table.repeat):
         here = table.repeat == r
@@ -280,9 +289,10 @@ def classifier(table: Table, z: np.ndarray) -> np.ndarray:
             test = ~train & np.isin(table.condition, (0, c))
             moved = spread[c][0] - spread[0][0]
             direction = np.linalg.solve((spread[c][1] + spread[0][1]) / 2, moved)
-            value = _auc(points[test] @ direction, table.condition[test] == c, table.field[test])
-            rows.append({"condition": c, "value": value})
-    return pd.DataFrame(rows).groupby("condition", sort=True)["value"].mean().to_numpy()
+            told, positive = points[test] @ direction, table.condition[test] == c
+            rows.append([c, *(_auc(told, positive, field[test]) for field in fields)])
+    found = pd.DataFrame(rows).groupby(0, sort=True).mean()
+    return [found[i + 1].to_numpy() for i in range(len(fields))]
 
 
 def score(
@@ -316,23 +326,34 @@ def _summary(table: Table, values: np.ndarray, how: str) -> Table:
     return Table(means, condition, repeat, alone, alone)
 
 
-def unit_scores(table: Table, kind: str) -> dict[tuple[str, str, str], np.ndarray]:
+def unit_scores(
+    table: Table, kind: str, scored: dict[tuple[str, str], np.ndarray] | None = None
+) -> dict[tuple[str, str, str], np.ndarray]:
     """``neighbour`` and ``classifier`` on the same cells read several ways: each cell, its own
     field left out and fields weighing equally (``cell``, as the package does); each cell, its field
     unknown (``cell, field ignored``); each field as one row, the mean of its cells (``field``),
     their median, their mean and spread, or the mean of the cells already prepared
-    (``field, prepared first``: for ``l2``, each cell brought to length 1 before averaging)."""
+    (``field, prepared first``: for ``l2``, each cell brought to length 1 before averaging).
+    ``scored``: what ``every_score`` gave for this table, if known, holding ``cell`` already."""
     values = np.asarray(table.values, float)
+    unknown = replace(table, field=np.arange(len(table.field)))
     ways = {
-        "cell": table,
-        "cell, field ignored": replace(table, field=np.arange(len(table.field))),
         "field": _summary(table, values, "mean"),
         "field, median": _summary(table, values, "median"),
         "field, mean and spread": _summary(table, values, "mean and spread"),
     }
     found = {}
     for geometry in ("raw", "l2") if kind == "embedding" else ("column",):
-        first = _summary(table, prepared(table, geometry), "mean")
+        z = prepared(table, geometry)
+        known = None if scored is None else scored["neighbour", geometry]
+        found["cell", "neighbour", geometry] = neighbour(table, z) if known is None else known
+        found["cell, field ignored", "neighbour", geometry] = neighbour(unknown, z)
+        both = _classified(table, z, [table.field, unknown.field])
+        (
+            found["cell", "classifier", geometry],
+            found["cell, field ignored", "classifier", geometry],
+        ) = both
+        first = _summary(table, z, "mean")
         points = {unit: (read, prepared(read, geometry)) for unit, read in ways.items()}
         points["field, prepared first"] = (first, first.values)
         for unit, (read, z) in points.items():

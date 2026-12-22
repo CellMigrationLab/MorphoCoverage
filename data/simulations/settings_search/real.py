@@ -124,7 +124,8 @@ def every_setting(tables: Tables) -> list[Setting]:
         for size in range(1, 6):
             for channels in combinations(CHANNELS, size):
                 found.append({"source": "efficientnet", "channels": list(channels), "edge": edge})
-        found.append({"source": "cpcnn", "channels": ["all"], "edge": edge})
+    # The CPCNN files mark every cell as reaching outside the image, so none can be dropped.
+    found.append({"source": "cpcnn", "channels": ["all"], "edge": "kept"})
     return found
 
 
@@ -181,8 +182,9 @@ def one_setting(job: tuple[int, Setting, str]) -> list[dict[str, Any]]:
     for i, repeats in enumerate(splits()[:n_splits]):
         inside = np.isin(table.repeat, repeats)
         here = table.rows(inside & seen)
-        note("search", str(i), every_score(here, kind))
-        units = unit_scores(here, kind)
+        scored = every_score(here, kind)
+        note("search", str(i), scored)
+        units = unit_scores(here, kind, scored)
         for unit in dict.fromkeys(key[0] for key in units):
             note(unit, str(i), {key[1:]: v for key, v in units.items() if key[0] == unit})
     if conditions == "false":

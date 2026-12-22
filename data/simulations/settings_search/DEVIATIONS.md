@@ -25,6 +25,10 @@
 
 **During the full run:** the neighbour search was compiled with numba. On 40 simulated tables
 (all nine scenarios, 1 to 3 repeats) it gives the same numbers exactly, so no result depends on it.
+The real-data searches were stopped at 51 of 428 jobs, unread, and started again with faster code
+(repeated work removed, principal axes by `eigh`): on real and simulated tables no score differs by
+more than 1e-13. CPCNN with its edge cells dropped is no longer a setting: its files mark every cell as
+reaching outside the image, so no cell was left. That leaves 63 embedding settings.
 
 **Added at the owner's request, 22 December 2026, before any result of the full run was read:**
 
