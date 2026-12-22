@@ -313,6 +313,7 @@ _PLANE_SYNONYMS = {
 _METADATA_PREFIX = re.compile(r"^metadata[\s_.-]*", re.IGNORECASE)
 
 
+@lru_cache(maxsize=65536)  # a report checks each of an embedding's names forty times (#601)
 def canonical_spelling(column: object) -> str | None:
     """The MorphoBricks column or within-field coordinate that ``column`` misspells, or ``None``.
 
@@ -335,13 +336,8 @@ def canonical_spelling(column: object) -> str | None:
     otherwise be ignored: its groups pooled, or its planes counted as fields, without a word.
     The exact name is not a near miss.
     """
-    return _misspelt(column) if isinstance(column, str) else None
-
-
-@lru_cache(maxsize=65536)
-def _misspelt(column: str) -> str | None:
-    """``canonical_spelling`` of a name, remembered: one report checks every column of its
-    tables some forty times, and an embedding has thousands (#601)."""
+    if not isinstance(column, str):
+        return None
     cleaned = column.replace("\ufeff", "").replace("\u200b", "")
     # CellProfiler's Metadata_ prefix is forgiven only before a name that is then a near miss.
     unprefixed = _METADATA_PREFIX.sub("", cleaned) or cleaned
