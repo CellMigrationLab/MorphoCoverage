@@ -410,7 +410,7 @@ def separation_in_report(
     columns."""
     if CONDITION_COLUMN not in fovs or fovs[CONDITION_COLUMN].nunique() < 2:
         return None
-    # Only the spaces with a map (``MIN_FEATURES`` columns), so every score has its map.
+    # Only the spaces large enough for a map; the page names those with one (``names``).
     spaces = {n: s for n, s in space_names(setup).items() if len(s[0]) >= MIN_FEATURES}
     if names is not None:
         spaces = {name: spaces[name] for name in names if name in spaces}

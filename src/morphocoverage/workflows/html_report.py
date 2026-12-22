@@ -10,7 +10,7 @@ that opens in any browser, offline, and can be emailed or archived as it is. It 
   columns dropped as empty; Spec ADR 0007 T5, T7), never derived here;
 - the sections in the order a user acts on them, titled in words (``_html_sections``): the
   data (one row per check, ``_html_cards``), the fields to check and why, with
-  ``embedding.MIN_FEATURES`` or more features the whole dataset at once (an **interactive
+  ``embedding.MIN_FEATURES`` or more features that vary the whole dataset at once (an **interactive
   PCA and UMAP**, ``_html_figures``), the populations, whether the conditions differ,
   whether enough was imaged (one sentence and a table across the features, then a tab per
   feature and declared target, ``_html_enough``), and the rest; a section this design
