@@ -1,7 +1,8 @@
 """The feature-column rule of ``data_check.check_tables`` (private).
 
 The features named, distinct, in one role, present in the observation table, numeric and
-finite; their missing values reported. Like every rule of ``_data_rules``, it records
+finite; their missing values reported; their values compared with the output of common random
+number generators (``_generator_match``). Like every rule of ``_data_rules``, it records
 problems on a ``Collector`` in plain words and never raises for bad data.
 
 Shared-private: ``_check_features``, used by ``data_check``.
@@ -15,10 +16,16 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ._data_problems import Collector, _examples, _names
+from ._data_problems import EXAMPLES, Collector, _examples, _names
+from ._generator_match import MAX_CONDITIONS, Match, match_columns
 from ._wording import count, percent
-from .metadata import repeated_names
-from .schema import PLANE_FEATURE_ADVICE, feature_dtype_problem, plane_features
+from .metadata import CONDITION_COLUMN, repeated_names
+from .schema import (
+    PLANE_FEATURE_ADVICE,
+    feature_dtype_problem,
+    plane_features,
+    unhashable_values,
+)
 
 
 def _check_features(
@@ -38,6 +45,7 @@ def _check_features(
         if feature not in objects.columns:
             continue
         _check_feature_values(c, objects, feature)
+    _check_generators(c, objects, feature_cols)
 
 
 def _check_feature_roles(c: Collector, feature_cols: Sequence[str], taken: set[str]) -> None:
@@ -117,6 +125,61 @@ def _check_feature_values(c: Collector, objects: pd.DataFrame, feature: Any) -> 
             "Missing values are kept and never imputed; check they are expected (for "
             "example, a measurement that failed).",
         )
+
+
+def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequence[str]) -> None:
+    """The features that equal the output of a random number generator: a fact to check, since
+    placeholder or simulated values may have been left in. Finding none is said to prove
+    nothing. No value is changed."""
+    features = [
+        f
+        for f in dict.fromkeys(feature_cols)
+        if f in objects.columns and feature_dtype_problem(objects[f]) is None
+    ]
+    conditions: list[tuple[Any, np.ndarray]] = []
+    if (
+        CONDITION_COLUMN in objects.columns
+        and not unhashable_values(objects[CONDITION_COLUMN]).any()
+    ):
+        codes, labels = pd.factorize(objects[CONDITION_COLUMN])
+        conditions = [
+            (label, np.flatnonzero(codes == k)) for k, label in enumerate(labels[:MAX_CONDITIONS])
+        ]
+
+    def read(feature: Any, rows: slice | np.ndarray) -> np.ndarray:
+        """The values of a feature at some rows, missing ones as NaN."""
+        return objects[feature].iloc[rows].to_numpy(dtype=float, na_value=np.nan)
+
+    compared, matches = match_columns(features, read, len(objects), conditions)
+    if matches:
+        names = list(dict.fromkeys(m.column for m in matches))
+        more = f"; and {len(matches) - EXAMPLES} more" if len(matches) > EXAMPLES else ""
+        c.warning(
+            f"The values of {_names(names)} equal the output of a random number generator.",
+            f"observation table, {'; '.join(_generator_words(m) for m in matches[:EXAMPLES])}"
+            f"{more}.",
+            "Check that they are not placeholder or simulated values left in by mistake. "
+            "In simulated or example data this is expected. No value was removed.",
+        )
+    elif compared:
+        c.understood.append(
+            f"{count(compared, 'feature column')} compared with the output of common random "
+            "number generators: no match. This proves nothing, since sorting or filtering the "
+            "rows hides a match."
+        )
+
+
+def _generator_words(match: Match) -> str:
+    """One match in words: the values, the generator and its seed, and where its draws start."""
+    values = f"{match.compared:,}" + (
+        f" of {match.values:,}" if match.compared < match.values else ""
+    )
+    within = "" if match.condition is None else f" in condition {match.condition!r}"
+    step = "" if match.step == 1 else f", one draw in {match.step}"
+    return (
+        f"{match.column!r}{within}: {values} values equal {match.source} draws from number "
+        f"{match.first:,}{step}, shifted and scaled"
+    )
 
 
 def _report_not_numeric(c: Collector, objects: pd.DataFrame, feature: Any) -> None:

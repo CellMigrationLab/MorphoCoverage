@@ -244,6 +244,10 @@
     "_palette = ('o', 's', '^', 'D', 'v', 'P', 'X', '*')",
     "_style = {status.marker: status for status in Status}"
    ],
+   "MAX_CONDITIONS": [
+    "_generator_match = 10",
+    "plots = 12"
+   ],
    "MAX_POINTS": [
     "embedding = 5000",
     "sampling_unit.populations = 20000",
@@ -495,6 +499,10 @@
     "retrospective._control_rates = 0.95",
     "retrospective.protocol = 0.95"
    ],
+   "_FIRST_ROWS": [
+    "_generator_match = 1000",
+    "workflows._html_enough = 20"
+   ],
    "_KIND_WORDS": [
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",
     "workflows._populations = {'main': 'main (the rest)', 'group': 'group'}"
@@ -549,16 +557,29 @@
    ]
   },
   "literals": {
+   "1.02": [
+    "_generator_match: 1.02",
+    "workflows.notebook_figures: 1.02"
+   ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
     "data.synthetic.make_synthetic: 1.96",
     "sampling_unit.variability: 1.96"
    ],
+   "101": [
+    "_generator_match: 101",
+    "data.simulations.decisions.p1_repeat_inference: 101"
+   ],
    "1024": [
+    "_generator_match: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
+   ],
+   "111": [
+    "_generator_match: 111",
+    "plots: 111"
    ],
    "199": [
     "data.simulations.whole_table: 199",
@@ -586,11 +607,16 @@
     "strategies.support_geometry: 512"
    ],
    "999": [
+    "_generator_match: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",
     "sampling_unit.clustering: 999",
     "sampling_unit.contrast_cells: 999",
     "sampling_unit.whole_table: 999"
+   ],
+   "9999": [
+    "_generator_match: 9999",
+    "sampling_unit.discovery: 9999"
    ]
   }
  }

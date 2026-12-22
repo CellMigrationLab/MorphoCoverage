@@ -316,6 +316,7 @@ Warnings do not stop it but are often mistakes:
 - a plate well named in several conditions of one repeat (a plate-map
   typo, or different plates with the same well names);
 - features with missing values;
+- features that equal the output of a random number generator (below);
 - repeats without the declared control (checked against the fields in the
   observations when there is no FOV table);
 - one row per file with its own `z`, `c` or `t`, or file names that differ
@@ -328,6 +329,32 @@ to see the message each mistake gives.
 
 `validate_input_tables` and every workflow run the same check when they
 refuse tables, so their error carries the full report after its first line.
+
+**Values that equal the output of a random number generator.** Placeholder
+or simulated values are sometimes left in a table by mistake. The check
+compares each feature of the observation table with the normal and uniform
+draws of NumPy (`np.random.seed`, `np.random.default_rng`) and Python
+(`random`), for 45 common seeds: 0 to 13, 21, 42, 69, 99, 100, 101, 111, 123,
+321, 333, 666, 777, 999, 1000, 1024, 1234, 1337, 2020 to 2026, 3407, 4321,
+9999, 12345, 31415, 54321 and 123456. A match means that every value compared
+equals the draws after one shift and one scaling, at the precision of the
+table. It is a fact to check, not a judgment: in simulated or example data it
+is expected. No value is removed and no statistic changes.
+- **Finding nothing proves nothing.** Sorting or filtering the rows hides a
+  match, and so does another seed, another program or another calculation.
+- It finds columns drawn one after another or as one table, values drawn
+  apart for each condition (the first 10 conditions), and columns with missing
+  values. It does not find values drawn with another average per field or repeat.
+- It needs at least 25 values, with at least 100 rounding steps between the
+  smallest and the largest (for example 0.00 to 1.00 in steps of 0.01). Whole
+  numbers, such as counts, are not compared.
+- **Chance of a false match:** below 1 in 10¹² for a table of 500 features.
+  The smallest and the largest value fix the shift and the scaling. Each other
+  value then agrees by chance at most 1 time in 10, so 25 values agree at most
+  1 time in 10²³, and up to 7 × 10¹⁰ comparisons are made.
+- A match may start within the first 5,000 draws. Once one column matches, the
+  others are looked for up to draw 5,000,000 of the same generator, and values
+  beyond that draw are not compared (the message says how many were).
 
 **Features that repeat one measurement** (owner, 2026-10-05). The report's
 "The data" also compares the declared features of the observation table pair
