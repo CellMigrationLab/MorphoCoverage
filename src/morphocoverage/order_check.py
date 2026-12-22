@@ -87,7 +87,8 @@ class OrderCheck:
     ``n_fields`` counts the fields with a mean of ``readout`` (fields without
     objects, or with only missing values, have none); ``positions`` holds the
     stage position of every field seen, empty ones included, in acquisition
-    order. A test that was not run has ``None`` and its reason in ``reasons``.
+    order (``None`` for a field without coordinates). A test that was not run
+    has ``None`` and its reason in ``reasons``.
     ``spearman_smallest_p`` is the smallest p-value the trend test could give for these
     fields in any order: at ``level`` or above, it could not have flagged them.
     """
@@ -100,7 +101,7 @@ class OrderCheck:
     spearman_p: float | None = None
     moran_i: float | None = None
     moran_p: float | None = None
-    positions: tuple[tuple[float, float], ...] = ()
+    positions: tuple[tuple[float, float] | None, ...] = ()
     reasons: tuple[str, ...] = ()
     alpha: float = ALPHA
     spearman_smallest_p: float | None = None
@@ -139,23 +140,28 @@ class OrderCheck:
         The extent is the bounding box of the positions, widened by one field
         spacing (the median nearest-neighbour distance), so that a row of a
         grid covers its share of the rows rather than no area; ``None`` with
-        fewer than two distinct positions.
+        fewer than two distinct positions. A field without coordinates counts among the
+        first ``n_fields`` and covers nothing; ``None`` when none of them has coordinates.
         """
-        every = np.array(self.positions, dtype=float).reshape(-1, 2)
-        if len(np.unique(every, axis=0)) < 2:
+        every, first = self._located(), self._located(max(1, int(n_fields)))
+        if len(np.unique(every, axis=0)) < 2 or not len(first):
             return None
         nearest = spatial.cKDTree(every).query(every, k=2)[0][:, 1]
         spacing = float(np.median(nearest[nearest > 0])) if np.any(nearest > 0) else 0.0
-        first = every[: max(1, int(n_fields))]
         whole = np.ptp(every, axis=0) + spacing
         part = np.ptp(first, axis=0) + spacing
         return float(np.prod(part) / np.prod(whole))
 
+    def _located(self, n_fields: int | None = None) -> np.ndarray:
+        """The positions known among the first ``n_fields`` fields (default all), one a row."""
+        known = [p for p in self.positions[:n_fields] if p is not None]
+        return np.array(known, dtype=float).reshape(-1, 2)
+
     def span(self) -> str | None:
         """The stage region the fields seen cover, in stage units, or ``None`` without positions."""
-        if not self.positions or self.stage_cols is None:
+        every = self._located()
+        if not len(every) or self.stage_cols is None:
             return None
-        every = np.array(self.positions, dtype=float)
         low, high = every.min(axis=0), every.max(axis=0)
         return ", ".join(
             f"{column} {low_to_high(f'{low[i]:g}', f'{high[i]:g}')}"
@@ -390,14 +396,17 @@ def check_acquisition_order(
         found.update(trend)
         if reason:
             reasons.append(reason)
-    positions: tuple[tuple[float, float], ...] = ()
+    positions: tuple[tuple[float, float] | None, ...] = ()
     if stage_cols is not None:
         where = _positions(data.fovs, stage_cols)
         if where is None:
             reasons.append("the stage columns are not in the FOV table")
         else:
-            located = where[np.isfinite(where).all(axis=1)]
-            positions = tuple((float(x), float(y)) for x, y in located)
+            known = np.isfinite(where).all(axis=1)
+            positions = tuple(
+                (float(x), float(y)) if here else None
+                for (x, y), here in zip(where, known, strict=True)
+            )
             moran_i, moran_p, reason = _moran(means, where)
             found.update(moran_i=moran_i, moran_p=moran_p)
             if reason and reason not in reasons:

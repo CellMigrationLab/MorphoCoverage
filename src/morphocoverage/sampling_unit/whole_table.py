@@ -74,6 +74,7 @@ from scipy import stats
 
 from .._checks import as_count, check_seed
 from .._frozen import owned
+from .._identity import is_among
 from .._seeds import group_rng
 from ..embedding import robust_scale
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
@@ -274,7 +275,7 @@ def _pair_row(
     }
     if not both:
         return {**row, "status": "not tested: no repeat holds both"}
-    observed = np.isin(meta[REPEAT_COLUMN].to_numpy(), both) & np.isin(
+    observed = is_among(meta[REPEAT_COLUMN].to_numpy(), both) & is_among(
         meta[CONDITION_COLUMN].to_numpy(), [treated, control]
     )
     codes = meta.loc[observed].groupby([CONDITION_COLUMN, REPEAT_COLUMN]).ngroup().to_numpy()
@@ -284,7 +285,7 @@ def _pair_row(
     # Every field mean of the table; the fields outside the comparison stay at 0.
     means = np.zeros((layout.fields, z.shape[1]))
     means[np.unique(layout.field_codes[observed])] = _mean_by(z, layout.field_codes[observed])[0]
-    chosen = np.isin(repeat, both) & np.isin(condition, [treated, control])
+    chosen = is_among(repeat, both) & is_among(condition, [treated, control])
     side = (condition[chosen] == treated).astype(int)
     deltas = _deltas(means[chosen], repeat[chosen], side, both)
     same, projection, t, p = repeat_test(deltas)

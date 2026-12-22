@@ -42,6 +42,29 @@ def test_an_order_check_that_flags_nothing_names_its_threshold_a21():
     assert "no spatial autocorrelation (" not in said
 
 
+def test_a_field_without_coordinates_keeps_its_place_in_the_extent_covered():
+    """Dropped from the list, it moved every later field one place earlier, so the extent
+    covered up to a stop took in a field imaged after it."""
+    fovs = pd.DataFrame({"position_id": [f"p{i}" for i in range(8)], "order": range(8)})
+    fovs["stage_x"] = np.arange(8.0) * 100
+    fovs["stage_y"] = 0.0
+    cells = pd.DataFrame({"position_id": np.repeat(fovs["position_id"], 3), "area": 1.0})
+
+    def check(missing):
+        table = fovs.copy()
+        table.loc[missing, ["stage_x", "stage_y"]] = np.nan
+        data = validate_input_tables(cells, fovs=table, feature_cols=["area"])
+        return check_acquisition_order(data, "area", stage_cols=("stage_x", "stage_y"))
+
+    complete = check([])
+    assert complete.extent_share(2) == pytest.approx(2 / 8)
+    # The second field lacks its coordinates: the first alone is known to be covered.
+    assert check([1]).extent_share(2) == pytest.approx(1 / 8)
+    assert check([1]).extent_share(3) == complete.extent_share(3)
+    assert check([0]).extent_share(1) is None
+    assert check([0]).span() == "stage_x 100 to 700, stage_y 0"
+
+
 def test_p2_1_live_stops_carry_the_order_caution_and_are_never_vetoed():
     objects, fovs = _raster_well(drift=0.01)
     declared = Setup(

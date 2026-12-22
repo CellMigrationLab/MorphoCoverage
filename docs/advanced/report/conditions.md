@@ -606,7 +606,8 @@ biological repeat against its own control, the spread (the SD ratio) and the 10%
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
 feature's scale, the log of its values when its tests read log ratios, and each tested
 across the repeats (Benjamini-Hochberg within each sub-experiment, a family of its own). A
-condition that only moves its mean, or changes every value by one factor, shifts no
+condition whose values do not vary in a repeat has no spread to compare: "no spread in 3 of
+3 repeats, not tested". A condition that only moves its mean, or changes every value by one factor, shifts no
 quantile beyond it (audit 10, owner, 2026-10-06; before, the quantile shifts held the mean's
 and a pure shift read "differs beyond the mean"). A condition whose distribution differs
 answers the question like a feature reproducible across repeats; nothing significant reads
@@ -637,7 +638,8 @@ bimodality coefficient above 5/9 for the condition without a heavy tail, excess
 kurtosis at most 2, since a skewed single-peaked feature reaches 5/9 too, and
 below 5/9 for the control, in at least half of its repeats that can be assessed),
 the summary says so and points to its figure: described, not tested, on every observation
-pooled. A repeat
+pooled, on the feature's scale (the log of its values when its tests read log ratios), as
+the spread and the quantiles. A repeat
 whose coefficient is undefined, with fewer than 4 cells on a side or no spread,
 leaves the denominator and is named ("1 repeat not assessed: 3 cells"), and a
 condition with no repeat assessed is said not assessed (owner, 2026-10-05).

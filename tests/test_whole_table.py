@@ -137,6 +137,17 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     assert answer.startswith("the whole DINO table shifted across repeats in a (q ")
 
 
+def test_a_condition_named_by_a_number_is_compared_with_a_text_control():
+    """Matched as text, the fields of condition ``5`` were left out: "not tested"."""
+    objects, fovs, names = _images(shift=4.0, conditions=("ctrl", "a"))
+    as_text = _tests(objects, fovs, names, pairs=[("a", "ctrl")], permutations=99).tests
+    for table in (objects, fovs):
+        table["condition"] = table["condition"].astype(object).replace({"a": 5})
+    as_number = _tests(objects, fovs, names, pairs=[(5, "ctrl")], permutations=99).tests
+    assert as_number.loc[0, "status"] == "tested" and as_number.loc[0, "fields"] == 40
+    assert as_number.loc[0, "p_repeats"] == pytest.approx(as_text.loc[0, "p_repeats"])
+
+
 def test_the_shuffle_p_permutes_labels_within_repeats_only():
     rng = np.random.default_rng(0)
     means = rng.normal(size=(12, 4))

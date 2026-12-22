@@ -5,7 +5,8 @@ populations, or narrows them, with the mean unchanged reads as "no effect". With
 phenotypic fingerprint declared, the report also compares the distributions (owner,
 2026-10-02), per biological repeat against the control of the same repeat:
 
-- **the spread**: the condition's SD over the control's (its log is tested);
+- **the spread**: the condition's SD over the control's (its log is tested); a condition
+  whose values do not vary has no spread to compare: said, never tested;
 - **the quantiles**: the shift of the 10%, 50% and 90% quantiles beyond the shift of the
   mean, in control SDs, so a condition that only moves its mean shifts no quantile (audit 10,
   owner, 2026-10-06; before, the quantile shifts held the mean's shift and a pure shift read
@@ -24,10 +25,10 @@ draw when nothing is left out). Pooled cells read the field design as an effect:
 imaged in one field of 60 cells against three fields of 20 has a smaller spread, field to
 field variation left out, and its quantiles shift with the number of cells.
 
-- **a split into two groups**: Sarle's bimodality coefficient of each side, per repeat
-  (``statistics.bimodality_coefficient``); a condition's cells may split in two
-  (``splits``) when its coefficient is above 5/9 without a heavy tail (excess kurtosis at
-  most ``HEAVY_TAIL``: a skewed single-peaked feature reaches 5/9 too) and its control's
+- **a split into two groups**: Sarle's bimodality coefficient of each side, per repeat, on
+  the feature's scale too (``statistics.bimodality_coefficient``); a condition's cells may
+  split in two (``splits``) when its coefficient is above 5/9 without a heavy tail (excess
+  kurtosis at most ``HEAVY_TAIL``: a skewed single-peaked feature reaches 5/9 too) and its control's
   is below 5/9, in at least half of its repeats that can be assessed. Described, not
   tested. A repeat cannot be assessed when a coefficient is undefined (fewer than 4
   observations on a side, or no spread): it leaves the denominator and is named
@@ -73,6 +74,7 @@ from ..statistics import (
     excess_kurtosis,
     log_scale,
     paired_t,
+    spread_is_zero_at,
 )
 from ._common import groups, validated
 from ._experiments import corrected, declared, experiments, family_noun
@@ -272,7 +274,8 @@ def _statistics(
     """The spread (log SD ratio) and the quantile shifts beyond the mean's, in control SDs,
     on field-balanced subsamples of the fields ``treated`` and ``control`` (see the module),
     on the log of the values with ``log``, averaged over the draws; ``None`` without two
-    values a side or spread in the control."""
+    values a side or spread in the control. The spread is NaN when a draw of the condition
+    does not vary: the SD of equal values is rounding noise, not a narrow distribution."""
     if log:
         treated, control = [np.log(f) for f in treated], [np.log(f) for f in control]
     n = min(len(treated), len(control))
@@ -283,14 +286,15 @@ def _statistics(
     draws = 1 if whole and len(treated) == len(control) == n else DRAWS
     t, c = _drawn(treated, n, m, draws, rng), _drawn(control, n, m, draws, rng)
     sd = c.std(axis=1, ddof=1)
-    kept = np.isfinite(sd) & (sd > 0)
+    kept = np.isfinite(sd) & ~spread_is_zero_at(sd, np.abs(c).mean(axis=1))
     if not kept.any():
         return None
     t, c, sd = t[kept], c[kept], sd[kept]
-    ratio = t.std(axis=1, ddof=1) / sd
+    spread = t.std(axis=1, ddof=1)
+    flat = spread_is_zero_at(spread, np.abs(t).mean(axis=1)).any()
     moved = t.mean(axis=1) - c.mean(axis=1)
     shifts = (np.quantile(t, QUANTILES, axis=1) - np.quantile(c, QUANTILES, axis=1) - moved) / sd
-    values = {"spread": float(np.log(ratio).mean()) if (ratio > 0).all() else np.nan}
+    values = {"spread": np.nan if flat else float(np.log(spread / sd).mean())}
     values.update(
         {f"q{round(q * 100)}": float(s.mean()) for q, s in zip(QUANTILES, shifts, strict=True)}
     )
@@ -355,6 +359,29 @@ def _rows(
     return rows
 
 
+def _shapes(feature: str, condition: Any, side: dict[str, Any], log: bool) -> list[dict[str, Any]]:
+    """Per repeat, the shape (``SHAPE_COLUMNS``) of each side's observations of ``feature``,
+    pooled, on the log of the values with ``log``."""
+    rows = []
+    for repeat, fields in side["by_t"].items():
+        cells, controls = np.concatenate(fields), np.concatenate(side["by_c"][repeat])
+        if log:
+            cells, controls = np.log(cells), np.log(controls)
+        rows.append(
+            {
+                "feature": feature,
+                "condition": condition,
+                REPEAT_COLUMN: repeat,
+                "bimodality": bimodality_coefficient(cells),
+                "kurtosis": excess_kurtosis(cells),
+                "control_bimodality": bimodality_coefficient(controls),
+                "observations": len(cells),
+                "control_observations": len(controls),
+            }
+        )
+    return rows
+
+
 def distribution_contrast(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -403,20 +430,7 @@ def distribution_contrast(
             held.setdefault(condition, set()).update(side["by_t"])
             rows.extend(_rows(feature, condition, side, random_state, logs[feature]))
             # The split into two groups reads every observation, pooled.
-            for repeat, fields in side["by_t"].items():
-                cells, controls = np.concatenate(fields), np.concatenate(side["by_c"][repeat])
-                shapes.append(
-                    {
-                        "feature": feature,
-                        "condition": condition,
-                        REPEAT_COLUMN: repeat,
-                        "bimodality": bimodality_coefficient(cells),
-                        "kurtosis": excess_kurtosis(cells),
-                        "control_bimodality": bimodality_coefficient(controls),
-                        "observations": len(cells),
-                        "control_observations": len(controls),
-                    }
-                )
+            shapes.extend(_shapes(feature, condition, side, logs[feature]))
     tests = pd.DataFrame(rows).reindex(columns=list(_DISTRIBUTION_TEST_COLUMNS))
     if len(tests):
         tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
@@ -440,7 +454,11 @@ def distribution_contrast(
 
 
 def spread_words(row: Mapping[str, Any]) -> str:
-    """``SD 0.73x the control (0.70 to 0.78)``: the spread on the ratio scale."""
+    """``SD 0.73x the control (0.70 to 0.78)``: the spread on the ratio scale; ``no spread in
+    1 of 3 repeats, not tested`` when the condition's values do not vary there."""
+    flat = int(np.isnan(row["values"]).sum()) if "values" in row else 0
+    if flat:
+        return f"no spread in {flat} of {len(row['values'])} repeats, not tested"
     mean, low, high = (float(np.exp(row[k])) for k in ("mean", "low", "high"))
     return f"SD {mean:.2f}x the control ({low_to_high(f'{low:.2f}', f'{high:.2f}')})"
 
