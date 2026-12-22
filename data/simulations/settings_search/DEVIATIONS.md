@@ -44,3 +44,14 @@ Neither can change which score wins under the plan's rules.
 10. *Can an embedding be averaged over a field?* (owner's question; added to 8, after its trial on one
     dataset and before its run): the field as the mean of its cells, their median, their mean and
     spread, or the mean of cells first brought to length 1.
+
+**Added after the real-data results were read, so explorative (`results/real_after.csv`):**
+
+11. The CPCNN setting is so far above the 62 EfficientNet settings that nearly every score finds it. The
+    regret is given again among the EfficientNet settings only.
+12. The plan judges each score without the reading of its own family, so the scores meet different
+    references. The regret is given again with one reference for all.
+13. Control wells against control wells: the best score is compared on the same three splits, with the
+    rank correlation between the settings' scores for compounds and for control wells.
+14. A rule that reads no score, "take the setting with the most features", is added as a baseline
+    (`results/most_features.csv`).

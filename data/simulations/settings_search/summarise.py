@@ -291,12 +291,19 @@ def optuna_table(runs: Path) -> pd.DataFrame:
     return _by(frame, ["search", "budget"], one)
 
 
-def real_table(runs: Path) -> tuple[pd.DataFrame, ...] | None:
-    """Per split, each score's regret against the reference on the five unseen repeats."""
+def real_table(
+    runs: Path, source: str | None = None, whole: bool = False
+) -> tuple[pd.DataFrame, ...] | None:
+    """Per split, each score's regret against the reference on the five unseen repeats.
+    ``source``: among the settings of this source only; ``whole``: one reference for every score,
+    its own family's reading included (both added after the results, see DEVIATIONS.md)."""
     path = runs / "real.parquet"
     if not path.exists():
         return None
     frame = pd.read_parquet(path)
+    if source is not None:
+        listed = pd.read_json(runs / "real_settings.json", lines=True)
+        frame = frame[frame["setting"].isin(listed.index[listed["source"] == source])]
     compounds = frame[frame["conditions"] == "compounds"]
     seen = compounds[compounds["read"] == "search"]
     ways = compounds[compounds["read"].isin(UNITS)]
@@ -313,7 +320,7 @@ def real_table(runs: Path) -> tuple[pd.DataFrame, ...] | None:
         here = seen[seen["where"] == str(i)]
         for (kind, name, geometry), g in here.groupby(KEY, sort=False):
             family = "map" if name in EXTRA else name
-            others = [c for c in rank.columns if c != family]
+            others = [c for c in rank.columns if whole or c != family]
             truth = rank.loc[kind].loc[g["setting"], others].mean(axis=1).to_numpy()
             rows.append(
                 {
@@ -334,7 +341,7 @@ def real_table(runs: Path) -> tuple[pd.DataFrame, ...] | None:
             )
         grouped = ways[ways["where"] == str(i)].groupby([*KEY, "read"], sort=False)
         for (kind, name, geometry, unit), g in grouped:
-            others = [c for c in rank.columns if c != name]
+            others = [c for c in rank.columns if whole or c != name]
             truth = rank.loc[kind].loc[g["setting"], others].mean(axis=1).to_numpy()
             row = dict(zip([*KEY, "unit"], (kind, name, geometry, unit), strict=True))
             unit_rows.append(row | {"regret": regret(truth, g["mean"].to_numpy()), "split": i})
@@ -346,12 +353,51 @@ def real_table(runs: Path) -> tuple[pd.DataFrame, ...] | None:
         return {**g[kept].mean().to_dict(), "low": low, "high": high}
 
     table = _by(per, KEY, one)
-    false = frame[frame["conditions"] == "false"]
+    false = frame[(frame["conditions"] == "false") & (frame["read"] == "search")]
     best = false.groupby([*KEY, "where"])["mean"].max().groupby(KEY).mean()
-    true = seen.groupby([*KEY, "where"])["mean"].max().groupby(KEY).mean()
+    same = seen[seen["where"].isin(false["where"].unique())]
+    true = same.groupby([*KEY, "where"])["mean"].max().groupby(KEY).mean()
     table = table.merge(true.rename("best_compounds").reset_index(), on=KEY)
     by_unit = pd.DataFrame(unit_rows).groupby([*KEY, "unit"], sort=False)["regret"].mean()
-    return per, table.merge(best.rename("best_false").reset_index(), on=KEY), by_unit.reset_index()
+    table = table.merge(best.rename("best_false").reset_index(), on=KEY)
+    # Do the settings that separate the compounds also separate control wells from control wells?
+    both = [
+        x.groupby([*KEY, "setting"])["mean"].mean().rename(name)
+        for x, name in ((same, "true"), (false, "false"))
+    ]
+    follow = pd.concat(both, axis=1).groupby(KEY)
+    follow = follow.apply(lambda g: g["true"].corr(g["false"], method="spearman"))
+    table = table.merge(follow.rename("follows_false").reset_index(), on=KEY)
+    return per, table, by_unit.reset_index()
+
+
+def most_features(runs: Path) -> pd.DataFrame:
+    """The regret of a rule that reads no score: take the setting with the most features."""
+    frame = pd.read_parquet(runs / "real.parquet")
+    listed = pd.read_json(runs / "real_settings.json", lines=True)
+    rows = []
+    for source in ("named", "efficientnet"):
+        mine = listed.index[listed["source"] == source]
+        read = frame[(frame["read"] == "reference") & frame["setting"].isin(mine)]
+        found = []
+        for repeats in splits():
+            unseen = {str(r) for r in range(8)} - {str(r) for r in repeats}
+            inside = read[[set(w.split("-")) <= unseen for w in read["where"]]]
+            value = inside.groupby(["score", "geometry", "setting"])["mean"].mean()
+            rank = value.groupby(["score", "geometry"]).rank(pct=True)
+            truth = rank.groupby(["score", "setting"]).mean().groupby("setting").mean()
+            size = inside.groupby("setting")["features"].first()[truth.index]
+            found.append(
+                [
+                    regret(truth.to_numpy(), size.to_numpy(float)),
+                    truth.corr(size, method="spearman"),
+                ]
+            )
+        gone, follow = np.array(found).T
+        low, high = interval(gone)
+        row = {"settings": source, "regret": gone.mean(), "low": low, "high": high}
+        rows.append(row | {"reference_follows_features": follow.mean()})
+    return pd.DataFrame(rows)
 
 
 def main() -> None:
@@ -369,6 +415,19 @@ def main() -> None:
     if real is not None:
         save("real", real[1])
         save("real_units", real[2])
+        parts = []
+        for name, source, whole in (
+            ("named, one reference", "named", True),
+            ("EfficientNet", "efficientnet", False),
+            ("EfficientNet, one reference", "efficientnet", True),
+        ):
+            found = real_table(runs, source, whole)
+            assert found is not None
+            parts += [found[1].assign(settings=name, unit="")]
+            parts += [found[2].assign(settings=name)]
+        after = pd.concat(parts)[["settings", *KEY, "unit", "regret", "low", "high", "agreement"]]
+        save("real_after", after)
+        save("most_features", most_features(runs))
     if (runs / "scores.parquet").exists():
         per = chosen(runs)
         save("verdicts", verdicts(per, runs, None if real is None else real[0]))
