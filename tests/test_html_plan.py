@@ -272,7 +272,8 @@ def test_the_incidence_counts_the_fields_without_observations():
     )
     every = pd.concat([fovs, empty], ignore_index=True)
     result = SimpleNamespace(setup=_setup(fingerprint=(), rare=None, rare_label=None))
-    incidence, where = _incidence(result, objects, every, objects["mitotic"])
+    incidence, where, absent = _incidence(result, objects, every, objects["mitotic"])
+    assert absent == ()
     held = objects.groupby("image_file")["mitotic"].any()
     shares = (
         every.assign(held=every["image_file"].map(held).fillna(False).astype(bool))
@@ -281,6 +282,42 @@ def test_the_incidence_counts_the_fields_without_observations():
     )
     assert where == shares.idxmin() and incidence == pytest.approx(shares.min())
     assert incidence < _incidence(result, objects, fovs, objects["mitotic"])[0]
+
+
+def test_the_plan_names_the_conditions_that_never_show_the_phenotype():
+    """Planned on the rarest condition that shows it: "rarest" alone hid a condition where it
+    was never seen, for which nothing is planned."""
+    from morphocoverage.workflows._html_plan import _incidence, _live_rare
+
+    objects, fovs = _screen()
+    result = SimpleNamespace(setup=_setup(fingerprint=(), rare=None, rare_label=None))
+    shown = _incidence(result, objects, fovs, objects["mitotic"])
+    _, panel = _live_rare(result, fovs, "mitotic", shown, None, "mitotic", None)
+    assert f"as in {shown.condition}, where it is rarest here;" in panel
+    label = objects["mitotic"] & (objects["condition"] != "arrest")
+    found = _incidence(result, objects, fovs, label)
+    _, panel = _live_rare(result, fovs, "mitotic", found, None, "mitotic", None)
+    assert (
+        f"as in {found.condition}, where it is rarest among those that show it here "
+        "(not seen in arrest, so not planned for there);"
+    ) in panel
+
+
+def test_a_live_stop_on_a_mean_promises_what_its_rules_measure():
+    """The default rules bound the estimated standard error, not the error of the mean, and a
+    fixed number of fields says nothing about the mean."""
+    from morphocoverage import FixedFOVStrategy
+    from morphocoverage.workflows._html_plan import _live_mean
+
+    _, fovs = _screen()
+    plain = {"fingerprint": (), "rare": None, "rare_label": None}
+    option, panel = _live_mean(SimpleNamespace(setup=_setup(**plain)), "area", fovs)
+    assert option == "…the mean of area is known"
+    assert "estimate the standard error of the mean of area at no more than 5% of it" in panel
+    fixed = _setup(**plain, rules=(FixedFOVStrategy(5),))
+    option, panel = _live_mean(SimpleNamespace(setup=fixed), "area", fovs)
+    assert "known" not in option and "standard error" not in panel
+    assert "once the stopping rules declared are met: fixed 5 fields." in panel
 
 
 def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table():

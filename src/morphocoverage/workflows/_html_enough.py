@@ -58,7 +58,7 @@ from ._enough_targets import (
 )
 from ._feature_space import table_of
 from ._html_render import text_html
-from ._html_sections import _resolution
+from ._html_sections import _resolution, precision_means
 from ._html_tabs import tabs_html
 
 _MARKS = {ENOUGH: "✅", PARTLY: "⚠️", NOT_YET: "⚠️", NOT_ASSESSABLE: NOT_ASSESSED}
@@ -245,7 +245,8 @@ def own_mean_line(feature: str, tally: dict[str, Any] | None, word: str) -> str:
         f"Enough to pin down each {word}'s own mean of {feature}? The {tally['label']} was met "
         f"in {met_count(tally, word)}"
     )
-    return line + (": enough." if met == groups else ".")
+    verdict = ": enough." if met == groups else "."
+    return line + verdict + precision_means(tally["label"])
 
 
 def _paragraphs(lines: list[str]) -> str:
