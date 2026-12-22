@@ -50,6 +50,7 @@ from ._missing_features import missing_notes
 from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
+from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions
 from ._unpaired_answer import (
     unpaired_in_report,
@@ -156,7 +157,7 @@ def positive_control(
         random_state=setup.random_state,
         fov_col=setup.fov_col,
         observation_unit=setup.observation_unit,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         # Group columns beyond condition and repeat (a well, say) still name the FOV.
         identity_cols=[c for c in (setup.group_cols or ()) if c not in MORPHOBRICKS_GROUP_COLUMNS],
         # The leave-one-field-out rates within the inspection's analysis groups.
@@ -296,7 +297,7 @@ def reliability(
         n_splits=n_splits,
         draws=draws,
         random_state=setup.random_state,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
         **setup.common,
     )
 
