@@ -21,3 +21,9 @@
   break as one quoted record, but the reader took each line for a field and every poll then
   failed. The record is now read as written, and the default file name counts fields, not lines.
   `write_fov` always writes the manifest as UTF-8, the encoding the reader reads.
+- **`LiveTables` refuses a changed value of a field already judged** (#465). A row corrected after
+  its field was added was ignored without a word, and the decision stayed on the old value. The
+  update now stops with an error naming the field, the row and the column; put the value back, or
+  start a new session on the corrected tables. Only columns the session uses count, and only the
+  last 5 million values read are compared, so an update stays fast. The objects of a field that was
+  refused (for example for an infinite value) can now be corrected in place.

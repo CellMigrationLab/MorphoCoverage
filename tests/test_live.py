@@ -592,3 +592,70 @@ def test_a_record_cut_inside_its_quoted_note_waits_466(tmp_path):
         live.poll()
     manifest.write_bytes(whole)
     assert len(live.poll()) == 1
+
+
+def _growing(n: int):
+    """The object and FOV tables of ``n`` fields, with a column the session does not read."""
+    fields = [_field("A01", index) for index in range(n)]
+    objects = [o.assign(image_file=m["image_file"], seen="no") for o, m in fields]
+    return pd.concat(objects, ignore_index=True), pd.DataFrame([m for _, m in fields])
+
+
+@pytest.mark.parametrize("appended", [0, 1])
+def test_a_changed_row_of_a_judged_field_is_refused_and_named_465(appended):
+    """A value corrected in a field the rules have judged cannot reach the session, so it is
+    refused with the field's name, alone or beside new fields, never silently ignored (#465)."""
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    tables.update(*_growing(2))
+    objects, fovs = _growing(2 + appended)
+    changed = objects.assign(x=objects["x"].where(objects.index != 7, 999.0))
+    with pytest.raises(ValueError, match=r"'x' was changed in the object table, row 7 .*A01_f001"):
+        tables.update(changed, fovs)
+    moved = fovs.assign(condition=["DRUG", *["MOCK"] * (1 + appended)])
+    with pytest.raises(ValueError, match="'condition' was changed in the FOV table, row 0 "):
+        tables.update(objects, moved)
+    assert len(tables.update(objects, fovs)) == appended  # put back: the session goes on
+
+
+def test_a_table_stored_differently_is_not_a_changed_table_465():
+    """Growing a table may turn whole numbers into decimals or text into categories, and a
+    column the session does not read may change: none of these is an edit (#465)."""
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    objects, fovs = _growing(3)
+    objects["x"] = objects["x"].astype(int)
+    objects.loc[0, "seen"] = None
+    tables.update(objects.iloc[:5], fovs.iloc[:1])
+    objects["x"], objects["seen"] = objects["x"].astype(float), "yes"
+    tables.update(objects.iloc[:10].astype({"image_file": "category"}), fovs.iloc[:2])
+    assert len(tables.update(objects.set_index(objects.index + 50), fovs)) == 1
+
+
+def test_a_waiting_field_can_be_corrected_in_place_465():
+    """A field refused for an infinite value is read again as it is now, so its corrected
+    objects enter the session as in a table that was never wrong (#465)."""
+    objects, fovs = _growing(2)
+    wrong = objects.assign(x=objects["x"].where(objects.index != 7, np.inf))
+    tables, clean = (LiveTables(live_session(SETUP)) for _ in range(2))
+    with pytest.raises(ValueError, match="infinite"):
+        tables.update(wrong, fovs)
+    tables.update(objects, fovs)
+    clean.update(objects, fovs)
+    kept, expected = (t.updates[-1].results for t in (tables, clean))
+    for one, other in zip(kept, expected, strict=True):
+        assert one.evidence == other.evidence and one.decision == other.decision
+
+
+def test_each_update_compares_a_bounded_number_of_values_465(monkeypatch):
+    """An update compares the last rows read only, so its cost does not grow with the
+    acquisition (#465)."""
+    monkeypatch.setattr(
+        "morphocoverage.workflows._read_rows.CHECKED_VALUES", 15
+    )  # 5 rows of 3 columns: one field
+    tables = LiveTables(live_session(SETUP, rules=(FixedFOVStrategy(9),)))
+    objects, fovs = _growing(4)
+    for n in range(1, 4):
+        tables.update(objects.iloc[: 5 * n], fovs.iloc[:n])
+        assert len(tables._read[0]._rows) == 5
+    changed = objects.assign(x=objects["x"].where(objects.index != 12, 999.0))
+    with pytest.raises(ValueError, match="A01_f002"):
+        tables.update(changed, fovs)

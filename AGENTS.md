@@ -513,6 +513,7 @@ src/morphocoverage/
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
         _live_order.py     # private: the live session that runs the order check of each group's fields so far
+        _read_rows.py      # private: LiveTables' rows already read: refused when a value the session judged was changed (#465), the last 5 million values compared at each update
         _live_watch.py     # private: when LiveFolder.watch stops: its arguments checked, a field's results ending its group
         _live_text.py      # private: the text of one live update (LiveUpdate.summary)
         notebook_steps.py  # the example notebook's steps that are not one workflow call: its boxes read, the positive control, the overview, the CSVs saved, the LIVE replay (S5)
