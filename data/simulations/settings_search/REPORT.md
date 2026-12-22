@@ -12,7 +12,9 @@ with three conditions.
    condition. No other score beat it clearly enough to replace it, and the same score works for named
    features and for AI embeddings.
 2. **Always check the winner on fields the search never saw, against your default settings.** Keep the
-   default if the winner is not better there. (How much data this takes: still computing.)
+   default if the winner is not better there. In simulations the winner of 30 trials was
+   truly better than the default 8 times in 10, and 9 times in 10 once confirmed. Six to twelve fields per
+   condition and repeat are enough to start.
 3. **Use a smart search, and a short one.** Optuna's usual method found with 20 trials what a random search
    needed 100 for.
 
@@ -97,7 +99,27 @@ With one repeat a search still helps with embeddings (0.45) but hardly with name
 
 ### 5. How much data before the winner is really better?
 
-*Still computing; this section will be filled in.*
+Simulated searches with `neighbour` on named features, 20 experiments a line, 30 random trials
+(`results/luck.csv`). "Truly better" means better than the default setting in the simulation's truth.
+
+| Fields per condition and repeat | Error, 1 repeat | Error, 3 repeats | Truly better, 3 repeats | The same, once confirmed on new fields |
+| --- | --- | --- | --- | --- |
+| 3 | 0.55 | 0.42 | 80% | 92% |
+| 6 | 0.39 | 0.32 | 84% | 89% |
+| 12 | 0.37 | 0.25 | 85% | 94% |
+| 24 | 0.32 | 0.24 | 88% | 90% |
+
+- **Fields:** the big gain is from 3 to 6; beyond 12 little is added.
+- **Repeats:** three repeats help more than twice the fields in one repeat.
+- **Conditions:** 2, 5 or 10 made no clear difference.
+- **Trials:** 10 instead of 3 helps most (error 0.54 to 0.35 with 6 fields, 3 repeats); 30 gives 0.32, and 100 no better.
+- **The winner's score is always too high:** by 27% on average against new fields, 38% against
+  new repeats. Report the score on the fields set aside, not the one the search ended with.
+- **Confirming** raises "truly better" from 81% to 90% on new fields, over all lines of the table and the other
+  designs. On three new repeats it was 85%.
+
+The package's comparison of the best trial with chance (`max_over_trials_reference`) is still being checked; the
+result will be added here.
 
 ### 6. Which Optuna choices matter?
 
