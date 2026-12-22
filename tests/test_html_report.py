@@ -17,6 +17,7 @@ import pandas as pd
 import pytest
 from _helpers_embedding import MITOTIC, SEVERAL, _cells, _embedding_only, _several
 from _helpers_html import _tables
+from _helpers_reports import shared_report
 from _helpers_workflows import _report, _scenario_report, make_scenarios
 
 from morphocoverage import FixedFOVStrategy
@@ -74,7 +75,7 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
         control={"condition": "ctrl"},
         observation_unit="cell",
     )
-    result = report(objects, fovs, setup)
+    result = shared_report(objects, fovs, setup)
     path = html_report(result, objects, fovs, tmp_path)
     page = path.read_text()
     assert path.name == "report.html"
@@ -222,7 +223,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
         control={"condition": "ctrl"},
         observation_unit="cell",
     )
-    result = report(objects, fovs, setup)
+    result = shared_report(objects, fovs, setup)
     page = html_report(result, objects, fovs, tmp_path).read_text()
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     # QC first, then the whole dataset, its populations, the conditions, and how far the
@@ -292,7 +293,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
         control={"condition": "ctrl"},
         observation_unit="cell",
     )
-    result = report(objects, fovs, setup)
+    result = shared_report(objects, fovs, setup)
     page = html_report(result, objects, fovs, tmp_path).read_text()
     # plotly.js is inside the page, so it works offline; and only once.
     assert page.count("plotly.js (cartesian - minified)") == 1
@@ -584,18 +585,9 @@ def test_no_declared_target_judged_is_said_among_the_targets():
 
 @pytest.fixture(scope="module")
 def screened():
-    import warnings
+    from _helpers_rare_fingerprint import PLAIN, _screen_report
 
-    from _helpers_rare_fingerprint import _screen, _setup
-
-    from morphocoverage.workflows import report
-
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
-    return objects, fovs, setup, result
+    return _screen_report(**PLAIN)
 
 
 def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screened):

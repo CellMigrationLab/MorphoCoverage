@@ -29,7 +29,9 @@ def _paged_here(name: str) -> bool:
     return truth["outcome"] != "refused" and not truth.get("html")
 
 
-PAGED = [name for name in NAMES if _paged_here(name)]
+# From the last scenario to the first: the matrix, in another process, starts from the first, so
+# each builds half of the reports and reads the other's (``_helpers_reports``).
+PAGED = [name for name in reversed(NAMES) if _paged_here(name)]
 
 
 @pytest.mark.slow

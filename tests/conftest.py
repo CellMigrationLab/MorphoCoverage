@@ -12,10 +12,13 @@ bit for bit comparable with the single-threaded workers; with a multithreaded
 BLAS the two can differ in the last digit (see ``morphocoverage._parallel``).
 
 It also registers the helper modules whose module fixtures the test modules of
-several package modules share (``pytest_plugins``).
+several package modules share (``pytest_plugins``), and gives each run the empty folder of
+the reports its test files share (``_helpers_reports``).
 """
 
 import os
+import shutil
+import tempfile
 
 for _name in (
     "OMP_NUM_THREADS",
@@ -27,3 +30,15 @@ for _name in (
     os.environ.setdefault(_name, "1")
 
 pytest_plugins = ["_helpers_retrospective", "_helpers_sampling_unit"]
+
+_REPORTS = "MORPHOCOVERAGE_TEST_REPORTS"  # _helpers_reports.FOLDER
+
+
+def pytest_configure(config):
+    if not hasattr(config, "workerinput"):  # the main process: its workers inherit the folder
+        os.environ[_REPORTS] = tempfile.mkdtemp(prefix="morphocoverage-reports-")
+
+
+def pytest_unconfigure(config):
+    if not hasattr(config, "workerinput"):
+        shutil.rmtree(os.environ[_REPORTS], ignore_errors=True)
