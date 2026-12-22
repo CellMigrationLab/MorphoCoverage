@@ -56,14 +56,43 @@ def _column_hash(values: pd.Series) -> np.ndarray:
     return pd.util.hash_array(values.to_numpy())
 
 
-def _table_digest(table: pd.DataFrame) -> bytes:
+def _row_hashes(table: pd.DataFrame) -> np.ndarray:
+    """One uint64 per row, whatever the order of the columns."""
     names = sorted(str(c) for c in table.columns)
     by_name = {str(c): table[c] for c in table.columns}
     rows = np.zeros(len(table), dtype=np.uint64)
     with np.errstate(over="ignore"):  # fallback: the hash wraps around on purpose
         for name in names:
             rows = rows * np.uint64(1000003) + _column_hash(by_name[name]) + _text_hash(name)
-    return hashlib.sha256(repr(names).encode() + np.sort(rows).tobytes()).digest()
+    return rows
+
+
+def _table_digest(table: pd.DataFrame) -> bytes:
+    names = sorted(str(c) for c in table.columns)
+    return hashlib.sha256(repr(names).encode() + np.sort(_row_hashes(table)).tobytes()).digest()
+
+
+def rows_identity(objects: pd.DataFrame) -> str:
+    """The digest of which label (the index) names which row of ``objects``: a report keeps
+    each observation's group under its row's label, or under its position when labels repeat
+    (``_identity.one_label_each``). The order of rows whose labels move with them is ignored."""
+    labels = objects.index if objects.index.is_unique else pd.RangeIndex(len(objects))
+    named = _column_hash(pd.Series(labels.to_numpy()))
+    with np.errstate(over="ignore"):  # fallback: the hash wraps around on purpose
+        rows = _row_hashes(objects) * np.uint64(1000003) + named
+    return hashlib.sha256(np.sort(rows).tobytes()).hexdigest()
+
+
+def verify_rows(recorded: str | None, objects: pd.DataFrame) -> None:
+    """Refuse (``ValueError``) the report's own table with its rows under other labels: the page
+    would give the report's groups to other observations (issue 359)."""
+    if recorded != rows_identity(objects):
+        raise ValueError(
+            "objects holds the values the report was run on, but its rows have other labels "
+            "(another index: sorted, filtered or read again since), so the page would give the "
+            "report's groups to other observations. Pass the very table given to report(), or "
+            "run report() again on this one"
+        )
 
 
 def source_identity(objects: pd.DataFrame, fovs: pd.DataFrame) -> str:
@@ -122,9 +151,11 @@ def verify_source(recorded: str | None, objects: pd.DataFrame, fovs: pd.DataFram
 
 __all__ = [
     "labelled_by_position",
+    "rows_identity",
     "same_source",
     "source_identity",
     "tables_source",
+    "verify_rows",
     "verify_source",
     "verify_tables",
 ]
