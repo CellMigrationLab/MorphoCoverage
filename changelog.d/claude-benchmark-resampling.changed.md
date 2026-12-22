@@ -1,1 +1,2 @@
 - A benchmark of the rule families (`benchmark`, `frontier`) scores its runs about three times faster, with identical curves, scores and intervals (#459).
+- `optimise` with normalised values no longer rechecks the fields held back at every step of its two replays: each run's own fingerprint proves it once. About 7 s of 50 s on 72 fields, with an identical report (#475).
