@@ -293,7 +293,8 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
     unchecked, why = rule_unchecked(object_rules)
     apart = f"; {unchecked} more not assessed ({why})" if unchecked and total else ""
     if not total:
-        reason = f" ({why})" if why and why != "not applicable" else ""
+        known = [r for r in why.split("; ") if r and r != "not applicable"]
+        reason = f" ({'; '.join(known)})" if known else ""
         return False, f"mean-precision count rule not applicable{reason}"
     if kept == total:
         held = f"the {count(total, word)} assessed" if apart else among(kept, total, word)

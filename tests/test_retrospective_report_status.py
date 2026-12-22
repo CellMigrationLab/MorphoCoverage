@@ -362,3 +362,17 @@ def test_effort_short_is_one_table_and_full_keeps_every_sentence():
     assert "Allocations compared" in full
     status, headline = effort_status(result)
     assert status is Status.OK and "not established" in headline and "with 3" in headline
+
+
+def test_a_rule_that_does_not_apply_gives_only_its_other_reasons():
+    """One group with too few fields, one where the rule does not apply: the headline said "not
+    applicable (fewer than 5 fields with cells; not applicable)"."""
+    from morphocoverage.retrospective.report_status import _count_rule_part
+
+    few = "fewer than 5 fields with cells"
+    table = pd.DataFrame({"condition": ["a", "b"], "target": 1.0, "status": [few, ""]})
+    table.loc[1, "status"] = "not applicable: the reference mean is 0"
+    rules = SimpleNamespace(table=table, group_cols=("condition",), settings={})
+    assert _count_rule_part(rules)[1] == f"mean-precision count rule not applicable ({few})"
+    table["status"] = "not applicable: the reference mean is 0"
+    assert _count_rule_part(rules)[1] == "mean-precision count rule not applicable"
