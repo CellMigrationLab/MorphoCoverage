@@ -367,6 +367,10 @@
     "strategies.rare_incidence = 'rare_incidence_risk'",
     "strategies.support_novelty = 'lofo_novel_fraction'"
    ],
+   "READERS": [
+    "data.simulations.decisions.manifest = frozenset({'summary.py', 'colab.py', 'manifest.py', 'real_parameters.py'})",
+    "workflows._missing_features = 'the analyses that read every feature at once (the maps, the populations, the se"
+   ],
    "READOUT": [
     "data.crick_idr.benchmark = {'idr0028_screenB': YAPTAZ_RATIO, 'idr0139': FASCIN_RATIO}",
     "data.scenarios.scenario_edges = {'readout': 'area', 'features': list(EXPLAINABLE), 'observation_unit': 'cell'}"

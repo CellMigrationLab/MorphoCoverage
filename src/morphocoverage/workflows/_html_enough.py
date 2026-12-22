@@ -252,7 +252,9 @@ def own_mean_line(feature: str, tally: dict[str, Any] | None, word: str) -> str:
         f"Enough to pin down each {word}'s own mean of {feature}? The {tally['label']} was met "
         f"in {met_count(tally, word)}"
     )
-    return line + (": enough." if met == groups else ".")
+    # A standard error, never a bound on the mean (#550); the card's "?" says what it asks for.
+    precise = ": enough (by the estimated standard error of the mean, not a bound on it)."
+    return line + (precise if met == groups else ".")
 
 
 def _paragraphs(lines: list[str]) -> str:

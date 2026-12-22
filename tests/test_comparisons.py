@@ -481,7 +481,7 @@ def test_the_fingerprint_reads_normalised_values_with_several_controls_too():
     )
 
 
-def _across_fallbacks():
+def _across_fallbacks(**settings):
     from morphocoverage.sampling_unit.across_text import across_parts
 
     base = {
@@ -540,6 +540,7 @@ def _across_fallbacks():
             "acquisition_gaps": [{"controls": ["cB", "M"]}],
             "master_repeats": ("M", ["R1", "R2", "R3"], ["R1", "R2", "R3", "R4"]),
             "family_features": 1,
+            **settings,
         },
     )
     return "\n".join(across_parts(contrast))
@@ -550,11 +551,11 @@ EXPECTED_ACROSS_FALLBACKS = (
     "paired t-test on the biological\n    repeat means, one value per "
     "biological repeat, each family corrected on its own:\n    The same "
     "treatment in two experiments, each condition normalised to its own "
-    "control: in every\n      biological repeat holding all four, the log "
-    "ratio of each to its control, the one minus the\n      other; the "
-    "larger ratio is named.\n      comparison    larger ratio, by "
+    "control: in every\n      biological repeat holding all four, the "
+    "difference of each from its control, the one minus the\n      other; the "
+    "larger difference is named.\n      comparison    larger difference, by "
     "biological repeat  change  paired t: p (q)  biological repeats\n      "
-    "B/cB vs D/cD  B/cB in 3 of 3                      +0.5    0.020 "
+    "B/cB vs D/cD  B/cB in 3 of 3                           +0.5    0.020 "
     "(0.040)    R1, R2 and R3\n    The master control M was imaged in 3 of "
     "the 4 biological repeats, not in R4. The controls\n      against it "
     "on the raw values, not normalised, in the biological repeats holding "
@@ -575,6 +576,16 @@ EXPECTED_ACROSS_FALLBACKS = (
 
 def test_across_fallbacks():
     assert _across_fallbacks() == EXPECTED_ACROSS_FALLBACKS
+
+
+def test_a_declared_difference_is_never_called_a_ratio_nor_a_value_not_positive():
+    """The larger difference is not always the larger ratio (46 - 40 against 24 - 20 is, 1.15
+    against 1.2 is not), and nothing need be non-positive for a scale the user declared."""
+    text = " ".join(_across_fallbacks(scale="difference").split())
+    assert "larger difference, by biological repeat" in text
+    assert "ratio of each to" not in text and "larger ratio" not in text
+    assert "not positive" not in text
+    assert "declared on the difference scale, so the differences of the raw differences" in text
 
 
 def test_a_bridging_condition_is_said_in_the_design_sentence(designs):

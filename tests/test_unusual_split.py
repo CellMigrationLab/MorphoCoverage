@@ -358,3 +358,21 @@ def test_the_fields_not_judged_for_quality_control_are_counted_beside_those_judg
         "9 fields judged in 1 group; 11 fields in 2 groups of fewer than 8 fields counted, "
         "not judged"
     )
+
+
+def test_tied_field_medians_are_not_said_to_be_too_few_fields():
+    """12 fields of a count whose median is 2 everywhere: there is no spread to judge them on,
+    and the line said that no condition and repeat holds 8 fields."""
+    fovs = pd.DataFrame(
+        {"condition": "c", "biological_repeat": "r", "image_file": [f"f{i}" for i in range(12)]}
+    )
+    objects = fovs.merge(pd.DataFrame({"spots": [1.0, 2.0, 2.0, 2.0, 3.0]}), how="cross")
+    many = acquisition_anomalies(objects, fovs, feature_cols=["spots"])
+    assert many.judged == 0
+    assert "as the field medians do not vary within a condition and repeat" in many.line()
+    few = acquisition_anomalies(
+        objects[objects["image_file"].isin(fovs["image_file"][:5])],
+        fovs[:5],
+        feature_cols=["spots"],
+    )
+    assert "as no condition and repeat holds 8 fields" in few.line()

@@ -96,7 +96,8 @@ class Separation:
     mean ``share`` of neighbours sharing the label and its ``chance``); ``spaces``: one row
     per space, the medians over its groups (``share``, ``chance`` and ``repeats`` by
     condition; ``repeat_share``, ``repeat_chance`` and ``conditions`` by repeat; ``left_out``:
-    the observations missing a value, ``single``: the repeats of one condition);
+    the observations missing a value, ``single``: the repeats of one condition,
+    ``one_field``: the repeats whose conditions hold one field each);
     ``settings``."""
 
     table: pd.DataFrame
@@ -122,7 +123,7 @@ class Separation:
         """``space`` in one or two sentences (see the module), or why it was not scored."""
         rows = self.spaces[self.spaces["space"] == space]
         if not len(rows) or not rows.iloc[0]["repeats"]:
-            return f"{space}: not scored, as no biological repeat holds two conditions."
+            return f"{space}: not scored, {self._unscored(rows)}."
         row = rows.iloc[0]
         over = (
             f"median over {count(int(row['repeats']), 'repeat')}"
@@ -151,6 +152,16 @@ class Separation:
             why = self.settings.get("dropped_reasons", {}).get(space, "no value here")
             text += f" {count(int(dropped), unit)} of {where} left out: {why}."
         return text
+
+    @staticmethod
+    def _unscored(rows: pd.DataFrame) -> str:
+        """Why no biological repeat of a space was scored by condition (#493)."""
+        if len(rows) and rows.iloc[0].get("one_field", 0):
+            return (
+                "as no biological repeat with two conditions has a second field of one of them "
+                "(neighbours never come from an observation's own field)"
+            )
+        return "as no biological repeat holds two conditions"
 
     def well_line(self) -> str:
         """With one well per condition and repeat, or wells not given, that a difference
@@ -263,9 +274,9 @@ def _group_rows(
     meta: pd.DataFrame,
     blocks: np.ndarray,
     settings: tuple[int, int, int],
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[dict[str, Any]], int, int]:
     """The rows of one score of one space (``condition``: per repeat; ``repeat``: per
-    condition), and the groups of one label left out."""
+    condition), and the groups left out: of one label, and of one field per label."""
     k, max_points, random_state = settings
     within, label = (
         (REPEAT_COLUMN, CONDITION_COLUMN)
@@ -274,7 +285,7 @@ def _group_rows(
     )
     groups = meta[within] if within in meta else pd.Series("all", index=meta.index)
     labels_all = typed_labels(meta[label])  # 1 and "1" are two labels (#420)
-    rows, single = [], 0
+    rows, single, one_field = [], 0, 0
     for group in pd.unique(groups):
         members = np.flatnonzero((groups == group).to_numpy())
         if len(set(labels_all[members])) < 2:
@@ -284,6 +295,7 @@ def _group_rows(
         chosen = members[_sample(labels_all[members], max_points, rng)]
         found = _scores(z[chosen], labels_all[chosen], blocks[chosen], k)
         if found is None:
+            one_field += 1
             continue
         shares, chance, k_here = found
         rows.append(
@@ -297,7 +309,7 @@ def _group_rows(
                 "chance": float(chance.mean()),
             }
         )
-    return rows, single
+    return rows, single, one_field
 
 
 def _median(rows: pd.DataFrame, column: str) -> float:
@@ -354,11 +366,11 @@ def _score_space(
     unit = unit_words(data.observation_unit, data.observation_unit_declared)[0]
     wells = _wells(data.fovs)
     found: list[dict[str, Any]] = []
-    single = 0
+    single = one_field = 0
     if z.size:
         here = meta.loc[complete].reset_index(drop=True)
         own = _blocks(here, positions[complete])
-        found, single = _group_rows(name, "condition", z, here, own, inputs.settings)
+        found, single, one_field = _group_rows(name, "condition", z, here, own, inputs.settings)
     left_out, dropped, where = int((~complete).sum()), 0, []
     # By repeat, always on the raw values (owner, 2026-10-06, audit 8).
     if inputs.repeat_values is not None and inputs.repeat_values is not objects:
@@ -376,6 +388,7 @@ def _score_space(
         own = _blocks(here, positions[complete])
         found += _group_rows(name, "repeat", z, here, own, inputs.settings)[0]
     counts = {"left_out": left_out, "dropped": dropped, "dropped_where": where, "single": single}
+    counts["one_field"] = one_field
     return found, _space_summary(name, data, found, counts), unit, wells
 
 

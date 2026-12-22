@@ -142,6 +142,8 @@ def enough_intro(
             "alone."
         )
     parts.append(
+        "A mean-precision rule asks that the estimated standard error of the mean be at most the "
+        "share of the mean in its name; a 95% interval reaches about twice as far either side. "
         f"Each {group}'s own mean is a different goal from the comparison: it matters when the "
         f"value of a mean is reported, not for comparing conditions; more fields per {group} "
         "is the lever."
