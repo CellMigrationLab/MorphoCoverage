@@ -309,11 +309,15 @@ def missing_in_one_table() -> Scenario:
     scenario = _scenario(
         "e12_missing_values_in_one_table",
         "edge",
-        "missing values in one table only: counted and kept, each analysis says how many it "
-        "leaves out",
+        "columns of one table often missing: left out of what reads the whole table and named, "
+        "every observation kept",
         Design(("ctrl", "a"), shifts={"a": 0.8}, seed=2012),
         {**READOUT, **CTRL},
-        {"results": ["contrast", "whole_table"], "overview": ["missing value"], "left_out": True},
+        {
+            "results": ["contrast", "whole_table"],
+            "overview": ["missing value"],
+            "left_out_features": ["d0", "d3"],
+        },
         tables={"DINO1": ("dino", None)},
     )
     frame, tag = scenario.tables["DINO1"]

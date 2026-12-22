@@ -40,6 +40,24 @@ def test_the_sign_flip_test_is_exact_and_states_its_floor():
     assert p == pytest.approx(6 / 8)
 
 
+def test_the_sign_flip_test_of_no_differences_is_not_a_p_of_zero():
+    """With no difference there is nothing to test: p is NaN (it read 0.0, as highly
+    significant), the floor NaN too (no test could reach any p), and no warning is raised.
+    Values that are missing, not empty, are still refused."""
+    rng = np.random.default_rng(0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        p, floor, exact = sign_flip_test(np.array([]), rng)
+    assert np.isnan(p) and np.isnan(floor) and exact
+    assert all(np.isnan(v) for v in sign_flip_test([], rng)[:2])
+    with pytest.raises(ValueError, match="finite"):
+        sign_flip_test(np.array([np.nan, np.nan]), rng)
+    with pytest.raises(ValueError, match="finite"):
+        sign_flip_test(np.array([np.nan]), rng)
+    # Neighbours: a test with one value or all zeros still gives its p and floor.
+    assert sign_flip_test(np.array([2.0]), rng) == (1.0, 1.0, True)
+
+
 def test_the_sign_flip_floor_counts_only_differences_that_are_not_zero():
     """A zero difference flips to itself: with 1 of 6 at 0, p can reach 2/32, not 2/64,
     so the test cannot reach 0.05 and is left out (#98)."""

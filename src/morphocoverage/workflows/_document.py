@@ -47,6 +47,7 @@ from ._enough_features import default_precision, with_features
 from ._enough_targets import with_targets
 from ._exploratory import with_exploratory
 from ._label_control import with_label_check
+from ._missing_features import read_together
 from ._populations import with_populations
 from ._whole_table import with_whole_table
 
@@ -334,10 +335,9 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
     "Every question was assessed" is not "everything was checked" (audit 4,
     P1-9): the Foundation, the stopping rules and the inspection read the
     readout only, and without stage coordinates or an acquisition order some
-    checks cannot run at all.
-    """
+    checks cannot run at all."""
     notes = []
-    others = [f for f in setup.features if f != setup.readout]
+    others = [f for f in read_together(setup).features if f != setup.readout]
     if others and "variability" in results:
         # The analyses that ran; rules of the caller's own may read every declared column.
         found = (setup.novelty, *(results.get(k) for k in ("controls", "unusual", "ranking")))

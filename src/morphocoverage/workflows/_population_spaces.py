@@ -33,6 +33,7 @@ from ..sampling_unit.populations import MAX_POINTS, Populations, find_population
 from ..schema import validate_input_tables
 from ..separation import repeat_conditions
 from ._feature_space import explainable_space, features_words, space, table_columns, table_of
+from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -182,6 +183,7 @@ def populations_in_spaces(
     explainable features and no other table. With ``raw`` (the values before normalisation),
     the observations left out for want of their own control, or of a condition to centre
     the tables on, are counted apart from those missing a value (``no_own_control_words``)."""
+    setup = read_together(setup)  # without the features often missing (owner, 2026-12-22)
     spaces = _spaces(setup)
     results = {}
     for name, (columns, blocks, named_by) in spaces.items():
@@ -292,6 +294,7 @@ def spaces_method(populations: Populations, setup: Setup) -> str:
     """How the spaces were clustered, in words: ``in each feature space apart: the 17
     explainable features (720 cells), DINOv2 (384 columns, 595 cells; 125 with a missing
     value left out) and the combined space of all of them (720 cells)``."""
+    setup = read_together(setup)
     spaces = populations.settings.get("spaces") or {}
     unit = setup.unit_word
     parts = []

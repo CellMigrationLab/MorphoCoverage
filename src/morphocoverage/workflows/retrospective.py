@@ -230,7 +230,7 @@ def report(
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, objects, **rebuilt)
+    document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
     return Report(results, document, declared, reasons, settings, source)
 
 

@@ -43,6 +43,7 @@ from ..sampling_unit.whole_table import (
     WholeTable,
     whole_table_tests,
 )
+from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -91,7 +92,8 @@ def whole_table_in_report(
 ) -> WholeTable | None:
     """The whole-table tests of every other table (see the module), on the raw values (a
     table is never divided by a control); ``None`` without tables, repeats or a comparison."""
-    if not setup.feature_tables or REPEAT_COLUMN not in fovs:
+    read = read_together(setup).feature_tables  # without the columns often missing
+    if not read or REPEAT_COLUMN not in fovs:
         return None
     pairs = table_pairs(setup, fovs)
     if not pairs:
@@ -99,7 +101,7 @@ def whole_table_in_report(
     result = whole_table_tests(
         objects,
         fovs,
-        tables=dict(setup.feature_tables),
+        tables=dict(read),
         pairs=pairs,
         random_state=setup.random_state,
         families=setup.families(fovs),
