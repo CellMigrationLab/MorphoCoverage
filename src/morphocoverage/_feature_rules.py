@@ -151,8 +151,8 @@ def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequenc
         return objects[feature].iloc[rows].to_numpy(dtype=float, na_value=np.nan)
 
     compared, matches = match_columns(features, read, len(objects), conditions)
+    names = list(dict.fromkeys(m.column for m in matches))
     if matches:
-        names = list(dict.fromkeys(m.column for m in matches))
         more = f"; and {len(matches) - EXAMPLES} more" if len(matches) > EXAMPLES else ""
         c.warning(
             f"The values of {_names(names)} equal the output of a random number generator.",
@@ -161,11 +161,11 @@ def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequenc
             "Check that they are not placeholder or simulated values left in by mistake. "
             "In simulated or example data this is expected. No value was removed.",
         )
-    elif compared:
+    if compared > len(names):
         c.understood.append(
-            f"{count(compared, 'feature column')} compared with the output of common random "
-            "number generators: no match. This proves nothing, since sorting or filtering the "
-            "rows hides a match."
+            f"{count(compared - len(names), 'feature column')} compared with the output of common "
+            "random number generators without a match. This proves nothing, since sorting or "
+            "filtering the rows hides a match."
         )
 
 

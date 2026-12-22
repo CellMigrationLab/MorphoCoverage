@@ -92,6 +92,13 @@ def test_the_message_is_a_fact_to_check_and_the_analysis_goes_on():
     )
 
 
+def test_the_columns_without_a_match_are_counted_beside_one_that_matches():
+    other = np.random.default_rng(UNLISTED).normal(5, 1, N)
+    check = _check(area=DRAWN["np.random.default_rng(42), normal"](), intensity=other)
+    assert "'intensity'" not in _found(check)[0].title
+    assert any(line.startswith("1 feature column compared") for line in check.understood)
+
+
 def test_columns_drawn_one_after_another_are_all_found():
     rng = np.random.default_rng(7)  # the last columns start far beyond FIRST_DRAWS
     columns = {f"f{i}": rng.normal(i, 1 + i, N).round(4) for i in range(30)}
