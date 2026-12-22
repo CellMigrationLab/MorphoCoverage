@@ -22,8 +22,6 @@ repeat means needs 3 repeats or more.
 
 Install the latest release, v0.4.0, into a new virtual environment:
 
-Upcoming release: v0.4.0 is not tagged yet.
-
 ```bash
 python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
 ```
