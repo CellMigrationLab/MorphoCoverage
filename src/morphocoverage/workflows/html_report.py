@@ -117,8 +117,7 @@ REPORT_FILE = "report.html"
 def _on_page(term: Any, text: str) -> bool:
     """Whether the page's ``text`` (lower case, without tags) uses ``term``: its name or one
     of its phrases, whole."""
-    name = re.sub(r"\s*\(.*\)$", "", term.name)
-    names = (name, *PHRASES.get(term.name, ()))
+    names = (re.sub(r"\s*\(.*\)$", "", term.name), *PHRASES.get(term.name, ()))
     words = {word.lower() for n in names for word in (n, _words(n))}
     # "in" first: it rules most phrases out far sooner than the pattern.
     return any(w in text and re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text) for w in words)
