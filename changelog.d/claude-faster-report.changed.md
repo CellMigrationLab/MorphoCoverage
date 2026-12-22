@@ -1,0 +1,1 @@
+- **Reports are faster, with the same results.** "Did I image enough?" no longer replays the acquisition for every feature: only whether each rule is met with the fields acquired was read (`sufficiency.rules_on_acquired`). The resampling behind the interval of each difference takes about half the time per draw, with the same digits.

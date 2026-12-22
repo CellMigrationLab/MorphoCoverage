@@ -36,9 +36,20 @@ def binary_exponent(values: np.ndarray) -> int:
     of this module gives the same result on it, bit for bit, as on the values, wherever
     neither overflows nor underflows. 0 when there is no nonzero finite value."""
     values = np.asarray(values, dtype=float).ravel()
-    finite = values[np.isfinite(values)]
-    top = float(np.max(np.abs(finite))) if finite.size else 0.0
+    top = float(np.maximum.reduce(np.abs(values))) if values.size else 0.0
+    if not math.isfinite(top):  # an infinite or missing value: the largest of the others
+        finite = values[np.isfinite(values)]
+        top = float(np.max(np.abs(finite))) if finite.size else 0.0
     return 0 if top == 0.0 else -int(np.frexp(top)[1])
+
+
+def mean_and_var(values: np.ndarray) -> tuple[float, float]:
+    """``values.mean()`` and ``values.var(ddof=1)`` of at least two values in one pass, bit
+    for bit as numpy gives them: the d engines take both of every resample."""
+    n = len(values)
+    mean = np.add.reduce(values) / n
+    apart = values - mean
+    return mean, np.add.reduce(apart * apart) / (n - 1)
 
 
 def scaled_by_power_of_two(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -136,6 +147,7 @@ __all__ = [
     "RELATIVE_TOLERANCE",
     "binary_exponent",
     "exact_mean",
+    "mean_and_var",
     "scaled_by_power_of_two",
     "scaled_exactly",
     "stable_mean",

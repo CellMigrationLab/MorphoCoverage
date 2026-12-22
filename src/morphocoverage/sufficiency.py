@@ -94,7 +94,7 @@ from .strategies.support_novelty import (
 )
 from .sufficiency_full import full_summary
 from .sufficiency_short import short_summary
-from .sufficiency_tables import criteria_tables, enough_table, group_major
+from .sufficiency_tables import criteria_tables, enough_table, final_table, group_major
 from .sufficiency_text import (
     novelty_definition,
 )
@@ -315,6 +315,40 @@ def sufficiency_report(
     )
 
 
+def rules_on_acquired(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    *,
+    feature_cols: Sequence[str],
+    strategies: Sequence[SamplingStrategy],
+    objective: ObjectiveConfig,
+    **common: Any,
+) -> SufficiencyReport:
+    """The part of ``sufficiency_report`` that needs no replay: whether each rule is met with
+    the fields acquired, which no acquisition order changes. ``stops`` stays empty, so where a
+    rule was first met, or met and then lost, is not known. ``common``: ``fov_col``,
+    ``group_cols`` and ``observation_unit``."""
+    columns = {"feature_cols": list(feature_cols), **common}
+    data, _, _ = _validated(objects, fovs, columns, None)
+    groups = list(data.group_cols)
+    final = final_table(objects, fovs, strategies, objective, columns, groups)
+    nothing = pd.DataFrame()
+    return SufficiencyReport(
+        enough=enough_table(final, nothing, groups),
+        next_fov=nothing,
+        new_observations=nothing,
+        calibration=nothing,
+        final=final,
+        stops=nothing,
+        group_cols=tuple(groups),
+        novelty_definition=None,
+        observation_unit=data.observation_unit,
+        novelty_target=None,
+        observation_unit_declared=data.observation_unit_declared,
+        acquisition=acquisition_identity(data),
+    )
+
+
 def _acquired_fovs(
     objects: pd.DataFrame,
     fovs: pd.DataFrame | None,
@@ -497,5 +531,6 @@ __all__ = [
     "CalibrationSettings",
     "SufficiencyReport",
     "novelty_definition",
+    "rules_on_acquired",
     "sufficiency_report",
 ]
