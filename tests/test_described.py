@@ -536,7 +536,8 @@ def test_v27_editing_the_target_changes_no_confirmed_grouping() -> None:
     assert changed.target_suggestions.suggested["DrugC"] == "YES1"
     confirmed["DrugA"] = "YES1"
     assert setup.targets == {"DrugA": "SRC", "DrugB": "src", "DrugC": "SRC"}
-    after = shared_report(objects, fovs, setup).results["contrast"].targets
+    # Built again, not shared: the inputs are the same, so the shared report is the one above.
+    after = report(objects, fovs, setup).results["contrast"].targets
     pd.testing.assert_frame_equal(before, after)
 
 
