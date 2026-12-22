@@ -14,6 +14,7 @@ mixed ones are ordered by something other than row order.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Hashable, Sequence
 from typing import Any
 
@@ -142,6 +143,26 @@ def key_labels(table: pd.DataFrame, columns: Sequence[str]) -> list[str]:
     ]
 
 
+def unit_labels(table: pd.DataFrame, columns: Sequence[str], separator: str) -> pd.Series:
+    """One text per row for the unit its values over ``columns`` name: the values joined by
+    ``separator``, and written out by column and type where two distinct units would read alike
+    (wells ``1`` and ``"1"``, or ``A / B`` of ``C`` and ``A`` of ``B / C``), so distinct units
+    never share a label (#216). Equal to the joined text whenever no two units read alike. A
+    missing value is one value, written as its text."""
+    values = [table[c].astype(object).tolist() for c in columns]
+    keys = [
+        tuple(("nan", "missing") if _missing(v) else identity_key(v) for v in row)
+        for row in zip(*values, strict=True)
+    ]
+    texts = {key: separator.join(text for text, _ in key) for key in dict.fromkeys(keys)}
+    shared = Counter(texts.values())
+    for key, text in texts.items():
+        if shared[text] > 1:
+            parts = zip(columns, key, strict=True)
+            texts[key] = separator.join(f"{c}={value!r} ({kind})" for c, (value, kind) in parts)
+    return pd.Series([texts[key] for key in keys], index=table.index, dtype=object)
+
+
 def ambiguous_values(values: Sequence[Any]) -> list[tuple[Any, ...]]:
     """The groups of distinct identity values in ``values`` that Python equality would merge.
 
@@ -242,4 +263,5 @@ __all__ = [
     "row_keys",
     "typed_frame",
     "typed_labels",
+    "unit_labels",
 ]

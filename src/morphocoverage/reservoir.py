@@ -62,6 +62,7 @@ import numpy as np
 import pandas as pd
 
 from ._checks import check_seed, is_integer, is_number
+from ._identity import check_one_type
 from ._seeds import group_rng, split_seed
 from ._stage_coordinates import stage_matrix
 from .evaluator import objects_in_fovs, restrict_input
@@ -143,6 +144,7 @@ class ReservoirSplit:
             raise ValueError(f"block_col {self.block_col!r} is not a column of the FOV table")
         if fovs[self.block_col].isna().any():
             raise ValueError(f"block_col {self.block_col!r} contains missing values")
+        check_one_type([("fovs", fovs)], [self.block_col])  # True is not block 1 (#319)
         return fovs[self.block_col].to_numpy()
 
     def n_blocks(self, data: ValidatedInput) -> int:

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 import numpy as np
 import pandas as pd
 
+from .._identity import unit_labels
 from ..statistics import _interval
 from .criteria import Preservation
 from .frontier_text import BASELINE
@@ -42,7 +43,7 @@ def _from_here_on(risks: np.ndarray, alpha: float) -> int | None:
 def _unit_ids(runs: pd.DataFrame, unit_cols: Sequence[str]) -> pd.Series:
     if not unit_cols:
         return pd.Series("all", index=runs.index)
-    return runs[list(unit_cols)].astype(str).agg(" / ".join, axis=1)
+    return unit_labels(runs, unit_cols, " / ")
 
 
 def _bootstrap(

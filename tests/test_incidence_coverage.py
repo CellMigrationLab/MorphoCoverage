@@ -277,3 +277,10 @@ def test_d2_coverage_uses_the_bias_corrected_unseen_states_when_no_doubleton():
     assert incidence_coverage(np.array([5, 2, 1, 1]), 5) == pytest.approx(1 - (2 / 9) * (8 / 10))
     # One singleton and no doubleton: nothing unseen is estimated, so coverage is 1.
     assert incidence_coverage(np.array([1, 3, 3]), 4) == 1.0
+
+
+def test_states_equal_as_numbers_are_refused_not_merged():
+    # True and 1 were counted as one state, so the coverage read complete (#431).
+    data = _labelled([["common", True], ["common", 1], ["common", 1]])
+    with pytest.raises(ValueError, match="equal as numbers"):
+        IncidenceCoverageEstimator("state", 2).estimate(data, objective=POPULATION)
