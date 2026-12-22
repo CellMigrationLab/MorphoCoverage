@@ -181,12 +181,18 @@ score, its fingerprint).
 separation, unusual observations and the whole-table tests read every feature at once, so an
 observation missing one value is left out of them. A texture that is undefined for objects a
 few pixels wide would take the small objects out and bias the map towards the larger ones. So a
-feature with no value for more than 1% of all the observations (never per condition; at
-exactly 1% it is kept) is left out of these analyses, named with its share in the report's
+feature with no value for more than 1% of the observations measured in its table (never per
+condition; at exactly 1% it is kept) is left out of these analyses, named with its share in the report's
 notes and in `Report.setup.left_out_features`, and the observations stay. It is still tested
 feature by feature. Observations that still miss a value are left out and counted, per
 condition, so a loss mostly in one condition shows.
 
+- The share is read table by table, over the observations with a value of at least one of the
+  table's columns. An observation without any value in a table (no embedding at all) was not
+  measured there: it is left out of the analyses that read this table and counted apart, "12
+  cells without any value of DINO, not measured there", and the table's columns stay. In a
+  table of one column the empty value is the measurement, so the 1% rule is over every
+  observation.
 - The rule applies to features taken whole: the columns of the other tables, every column a
   scan or the guided session offered, an explainable table without `features`.
 - A feature you name (`Setup(features=...)`, `entry.features`, the readout) is never left out:

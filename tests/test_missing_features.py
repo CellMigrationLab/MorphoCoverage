@@ -10,7 +10,13 @@ from _helpers_entry import SETTINGS, certain_identity, feature_output
 from _helpers_feature_tables import _cells, _table
 
 from morphocoverage.workflows import Setup, entry, live_session, report, scan_design
-from morphocoverage.workflows._missing_features import MAX_MISSING, read_together, with_left_out
+from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._missing_features import (
+    MAX_MISSING,
+    missing_notes,
+    read_together,
+    with_left_out,
+)
 from morphocoverage.workflows.figures import embedding_plots
 from morphocoverage.workflows.guided import Answers
 from morphocoverage.workflows.html_report import html_report
@@ -136,8 +142,60 @@ def _with_table(missing: int, every: bool = False):
     objects, fovs = _data(0)
     rng = np.random.default_rng(1)
     table = _table(objects, rng.normal(size=(len(objects), 5)), "d")
-    table.loc[: missing - 1, [f"d{j}" for j in range(5)] if every else ["d4"]] = np.nan
+    if every:  # each column for other cells, so every cell is measured
+        for j in range(5):
+            table.loc[j * missing : (j + 1) * missing - 1, f"d{j}"] = np.nan
+    else:
+        table.loc[: missing - 1, "d4"] = np.nan
     return objects, fovs, {"DINO": table}
+
+
+def _attached(objects, fovs, tables) -> tuple[Setup, list[str]]:
+    """The Setup with ``tables`` attached, and the notes on what is missing."""
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    merged, setup, _ = attached(objects, fovs, setup, tables)
+    return setup, missing_notes(merged, fovs, setup)
+
+
+def test_cells_without_any_embedding_keep_the_table_and_are_left_out_of_it():
+    objects, fovs, tables = _with_table(0)
+    drug = objects.index[objects["condition"] == "drug"][:12]  # 2% of the cells
+    tables["DINO"].loc[drug, [f"d{j}" for j in range(5)]] = np.nan
+    setup = Setup(readout="area", features=FEATURES, control=CONTROL, observation_unit="cell")
+    result = _quiet(report, objects, fovs, setup, feature_tables=tables)
+    assert result.setup.left_out_features is None
+    whole = result.results["whole_table"].settings
+    assert whole["tables"] == {"DINO": 5} and whole["left_out"] == {"DINO": 12}
+    assert (
+        "12 cells without any value of DINO, not measured there, left out of these analyses: "
+        "drug 12 of 300 (4%) and ctrl 0 of 300 (0%)." in _said(result)
+    )
+
+
+def test_a_table_with_both_cases_reads_the_share_over_the_measured_cells():
+    # 100 cells without an embedding; of the 500 others 1% is 5 cells: d0 misses 5, d1 6.
+    objects, fovs, tables = _with_table(0)
+    table = tables["DINO"]
+    table.loc[:99, [f"d{j}" for j in range(5)]] = np.nan
+    table.loc[100:104, "d0"] = np.nan
+    table.loc[200:205, "d1"] = np.nan
+    setup, notes = _attached(objects, fovs, tables)
+    assert setup.left_out_features == {"d1": 6 / 500}
+    assert any(n.startswith("100 cells without any value of DINO") for n in notes)
+    assert any(n.startswith("5 cells with a missing value of DINO") for n in notes)
+
+
+@pytest.mark.parametrize(("missing", "left"), [(6, None), (12, {"d0": 0.02})])
+def test_in_a_table_of_one_column_an_empty_value_is_the_measurement(missing, left):
+    objects, fovs, tables = _with_table(0)
+    table = tables["DINO"].drop(columns=["d1", "d2", "d3", "d4"])
+    table.loc[: missing - 1, "d0"] = np.nan
+    setup, notes = _attached(objects, fovs, {"DINO": table})
+    assert setup.left_out_features == left
+    assert not any("without any value" in n for n in notes)
+    assert any(n.startswith("6 cells with a missing value of DINO") for n in notes) is not bool(
+        left
+    )
 
 
 def test_a_column_of_another_table_is_left_out_of_its_map_and_its_tests(tmp_path):
@@ -182,3 +240,15 @@ def test_a_live_session_keeps_the_columns_it_was_declared_with():
     result = _quiet(report, objects, fovs, _scanned(objects, fovs))
     assert result.setup.left_out_features
     assert list(live_session(result.setup).feature_cols) == list(FEATURES)
+
+
+def test_a_named_feature_costs_only_the_measured_cells():
+    # 10 cells without any feature are lost either way; the 20 without f0 alone are its cost.
+    objects, fovs = _data(0)
+    objects.loc[:9, FEATURES] = np.nan
+    objects.loc[100:119, FEATURES[0]] = np.nan
+    setup = Setup(readout=FEATURES[1], features=FEATURES, control=CONTROL, observation_unit="cell")
+    merged, setup, _ = attached(objects, fovs, setup, None)
+    notes = missing_notes(merged, fovs, setup)
+    assert any("This costs" in n and "20 cells of 600" in n for n in notes)
+    assert any(n.startswith("10 cells without any value of the explainable") for n in notes)

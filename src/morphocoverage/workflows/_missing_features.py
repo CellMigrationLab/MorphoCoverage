@@ -4,10 +4,15 @@ The maps, the populations, the separation, unusual observations and the whole-ta
 need every value of an observation, so one measurement undefined for some of them (a texture
 on an object a few pixels wide) would take those observations out, and bias what is left
 towards the larger ones. The rule (owner, 2026-12-22): a feature with no value for more than
-``MAX_MISSING`` of the observations of the analysis (all of them, never per condition) is left
+``MAX_MISSING`` of the observations measured in its table (never per condition) is left
 out of these analyses and named with its share, and the observations stay. At exactly that
 share it is kept, and an observation still missing a value is left out and counted.
 
+- The share is read table by table (the observation table's own features are one), over the
+  observations with a value of at least one of the table's columns: one with none (no
+  embedding at all) was not measured there, which says nothing of a measurement. It is left
+  out of what reads the table and counted apart (``_unmeasured``). In a table of one column
+  the empty value is the measurement, so the share is over every observation.
 - A feature the user named is never left out: it is kept, and what it costs is said
   (``missing_notes``). Named are the readout and ``Setup.features``, but for
   ``Setup.unnamed_features``: those taken whole, every column a scan or an explainable table
@@ -31,7 +36,8 @@ from .._wording import count, listing, percent, percent_fine, rate
 from ..metadata import CONDITION_COLUMN
 from ..schema import validate_input_tables
 
-# The largest share of the observations a feature may have no value for (owner, 2026-12-22).
+# The largest share of the observations measured in its table that a feature may have no
+# value for (owner, 2026-12-22).
 MAX_MISSING = 0.01
 READERS = (
     "the analyses that read every feature at once (the maps, the populations, the separation, "
@@ -40,11 +46,35 @@ READERS = (
 _NAMED = 12  # the features a sentence names; Setup.left_out_features holds them all
 
 
-def _often_missing(objects: pd.DataFrame, columns: Sequence[str]) -> dict[str, float]:
-    """The share of ``objects`` without a value, of each of ``columns`` above ``MAX_MISSING``."""
-    present = [c for c in dict.fromkeys(columns) if c in objects.columns]
-    shares = objects[present].isna().mean()
-    return {c: float(s) for c, s in shares.items() if s > MAX_MISSING}
+def _tables(setup: Any) -> dict[str, list[str]]:
+    """Every feature table's columns as declared, by the name a sentence gives it: the
+    observation table's own features first, then each explainable and each other table."""
+    explainable = setup.explainable_tables or {}
+    inside = {c for columns in explainable.values() for c in columns}
+    own = "the observation table's features" if explainable else "the explainable features"
+    tables = {own: [c for c in setup.columns if c not in inside]}
+    tables.update({n: list(cols) for n, cols in explainable.items()})
+    tables.update({n: list(cols) for n, cols in (setup.feature_tables or {}).items()})
+    return {name: columns for name, columns in tables.items() if columns}
+
+
+def _unmeasured(objects: pd.DataFrame, columns: Sequence[str]) -> pd.Series:
+    """The observations without any value in a table's ``columns``; none for one column, whose
+    empty value is the measurement."""
+    if len(columns) < 2:
+        return pd.Series(False, index=objects.index)
+    return objects[list(columns)].isna().all(axis=1)
+
+
+def _often_missing(objects: pd.DataFrame, setup: Any) -> dict[str, float]:
+    """Each feature's share of missing values above ``MAX_MISSING``, among the observations
+    measured in its table (see the module)."""
+    found: dict[str, float] = {}
+    for columns in _tables(setup).values():
+        present = [c for c in columns if c in objects.columns]
+        shares = objects.loc[~_unmeasured(objects, present), present].isna().mean()
+        found.update({c: float(s) for c, s in shares.items() if s > MAX_MISSING})
+    return found
 
 
 def table_columns(setup: Any) -> list[str]:
@@ -56,8 +86,9 @@ def with_left_out(objects: pd.DataFrame, setup: Any) -> Any:
     """``setup`` with the features the rule leaves out on ``objects`` (``left_out_features``:
     each with its share; ``None`` without any)."""
     unnamed = set(setup.unnamed_features) - {setup.readout}
-    droppable = [*(c for c in setup.features if c in unnamed), *table_columns(setup)]
-    left = _often_missing(objects, droppable) or None
+    droppable = {*(c for c in setup.features if c in unnamed), *table_columns(setup)}
+    often = _often_missing(objects, setup)
+    left = {c: share for c, share in often.items() if c in droppable} or None
     if left == setup.left_out_features:
         return setup
     kept = copy.copy(setup)
@@ -95,9 +126,8 @@ def refuse_nothing_left(setup: Any) -> None:
     units = setup.unit_words
     raise ValueError(
         f"no feature is left to read: every column of {listing(list(setup.feature_tables or {}))} "
-        f"has no value for more than {rate(MAX_MISSING)} of the {units} "
-        f"({_shares(setup.left_out_features or {})}). When the same {units} miss every column, "
-        f"take these {units} out of the tables; else give a table whose columns have values"
+        f"has no value for more than {rate(MAX_MISSING)} of the {units} measured there "
+        f"({_shares(setup.left_out_features or {})}); give a table whose columns have values"
     )
 
 
@@ -114,7 +144,8 @@ def left_out_line(setup: Any) -> str:
         return ""
     text = (
         f"{count(len(left), 'feature')} left out of {READERS}, with no value for more than "
-        f"{rate(MAX_MISSING)} of the {setup.unit_words}, which stay: {_shares(left)}."
+        f"{rate(MAX_MISSING)} of the {setup.unit_words} measured in their table, which stay: "
+        f"{_shares(left)}."
     )
     remaining = read_together(setup).feature_tables or {}
     gone = [name for name in setup.feature_tables or {} if name not in remaining]
@@ -144,26 +175,39 @@ def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list
     unit, units = setup.unit_word, setup.unit_words
     notes = [left_out_line(setup)] if setup.left_out_features else []
     view = read_together(setup)
-    named = _often_missing(objects, view.columns) if len(view.columns) > 1 else {}
-    if named:
-        cost = int(objects[list(named)].isna().any(axis=1).sum())
+    several = len(view.columns) + len(table_columns(view)) > 1
+    often = _often_missing(objects, setup)
+    named = {c: share for c, share in often.items() if c in view.columns}
+    if named and several:
+        others = [c for c in view.columns if c not in named]
+        lost = objects[list(named)].isna().any(axis=1) & objects[others].notna().all(axis=1)
+        cost = int(lost.sum())
         notes.append(
-            f"Kept although more than {rate(MAX_MISSING)} of the {units} have no value, as the "
+            f"Kept although more than {rate(MAX_MISSING)} of the {units} measured in their table "
+            f"have no value, as the "
             f"Setup names them: {_shares(named)}. This costs {READERS} "
             f"{count(cost, unit, units)} of {len(objects)} ({percent(cost / len(objects))}); "
             f"without these features they would keep them."
         )
-    tables: dict[str, Sequence[Any]] = {"the explainable features": view.columns}
-    tables.update(view.feature_tables or {})
-    for name, columns in tables.items():
-        if len(columns) < 2 or not objects[list(columns)].isna().to_numpy().any():
+    read = {*view.columns, *table_columns(view)}
+    for name, columns in _tables(setup).items():
+        kept = [c for c in columns if c in read]
+        if not several or not kept or not objects[kept].isna().to_numpy().any():
             continue
-        data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
-        lost = data.objects[list(columns)].isna().any(axis=1)
-        notes.append(
-            f"{count(int(lost.sum()), unit, units)} with a missing value of {name} left out of "
-            f"these analyses{_by_condition(data.objects, lost)}."
-        )
+        rows = validate_input_tables(
+            objects, fovs=fovs, feature_cols=columns, **setup.common
+        ).objects
+        unmeasured = _unmeasured(rows, columns)
+        partly = rows[kept].isna().any(axis=1) & ~unmeasured
+        for lost, words in (
+            (unmeasured, f"without any value of {name}, not measured there,"),
+            (partly, f"with a missing value of {name}"),
+        ):
+            if lost.any():
+                notes.append(
+                    f"{count(int(lost.sum()), unit, units)} {words} left out of these analyses"
+                    f"{_by_condition(rows, lost)}."
+                )
     return notes
 
 
