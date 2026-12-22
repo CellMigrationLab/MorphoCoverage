@@ -138,9 +138,13 @@ def _samples(
 
 
 def _subsample(values: np.ndarray, limit: int | None, seed: int) -> np.ndarray:
-    """At most ``limit`` rows, chosen at random without replacement from ``seed``."""
+    """At most ``limit`` rows, chosen at random without replacement from ``seed``.
+
+    The rows are put in the order of their values first, so the same observations give the
+    same subset however the table that held them was sorted (#426)."""
     if limit is None or len(values) <= limit:
         return values
+    values = values[np.lexsort(values.T[::-1])]
     rows = np.random.default_rng(seed).choice(len(values), size=limit, replace=False)
     return values[np.sort(rows)]
 

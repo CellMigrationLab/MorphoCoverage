@@ -101,6 +101,7 @@ from ..schema import ValidatedInput, fov_positions
 from ..statistics import design_effect as _design_effect
 from ..statistics import nested_variance_components
 from .effort_design import (
+    MIN_BOOT_SUCCESS,
     _allocation_rows,
     _check_allocations,
     _contributions,
@@ -109,9 +110,6 @@ from .effort_design import (
 )
 from .effort_text import OBSERVATION, ONE_SAMPLE_PER_REPEAT, SINGLE_REPEAT, effort_summary
 from .hierarchy import SamplingHierarchy
-
-# Share of bootstrap resamples that must be estimable for an interval to be given.
-MIN_BOOT_SUCCESS = 0.9
 
 
 @owned("components", "projections", "comparisons", "settings", "skipped")

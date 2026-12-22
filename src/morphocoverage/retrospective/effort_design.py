@@ -28,6 +28,9 @@ from ..statistics import cluster_size
 from .hierarchy import SamplingHierarchy
 from .protocol import FEW_UNITS
 
+# Share of bootstrap resamples that must be estimable for an interval to be given.
+MIN_BOOT_SUCCESS = 0.9
+
 
 def _se(
     components: np.ndarray, design: dict[str, Any], samples: float, fovs_per_sample: float
@@ -145,10 +148,16 @@ def _interval(
     percentile interval over 3 to 8 units covered 72-93% for a nominal 95%.
     ``floor`` bounds the widened low end (0 for a standard error or a ratio of
     them, which cannot be negative). None without two finite draws, two units
-    or a finite point.
+    or a finite point, and when fewer than ``MIN_BOOT_SUCCESS`` of the draws are finite: a
+    ratio has no value in a resample without the variance it divides by, and the interval
+    of the others alone would look surer than it is (#500).
     """
     finite = draws[np.isfinite(draws)]
-    if len(finite) < 2 or point is None or not np.isfinite(point):
+    if (
+        len(finite) < max(2, MIN_BOOT_SUCCESS * len(draws))
+        or point is None
+        or not np.isfinite(point)
+    ):
         return None, None
     _, low, high = _widened(float(point), finite, int(units), 0.95)
     if not (np.isfinite(low) and np.isfinite(high)):

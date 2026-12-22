@@ -636,3 +636,13 @@ def test_effort_short_parts_says_how_to_answer_a_single_unit_next_time():
         ],
         [],
     )
+
+
+def test_no_interval_from_the_few_resamples_that_have_a_ratio():
+    # 2 of 2,000 resamples were enough for a narrow interval called resolved (#500).
+    draws = np.full(2000, np.nan)
+    draws[:2] = [0.5, 0.51]
+    assert effort_interval(draws, 0.5, 8) == (None, None)
+    draws[:1900] = np.linspace(0.4, 0.6, 1900)
+    low, high = effort_interval(draws, 0.5, 8)
+    assert low < 0.5 < high
