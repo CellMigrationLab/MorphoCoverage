@@ -7,8 +7,10 @@ Shared-private: re-exported by ``workflows.setup``, where they are imported from
 from __future__ import annotations
 
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import wraps
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -16,7 +18,14 @@ import pandas as pd
 
 from .._checks import check_seed, is_integer, is_number
 from .._control import comparison_label
-from .._parallel import check_n_jobs
+from .._machine import available_cpus, available_memory, workers_start_safely
+from .._parallel import (
+    ChosenWorkers,
+    check_n_jobs,
+    choose_workers,
+    chosen_workers,
+    start_method,
+)
 from .._repeat_alias import refuse_repeat_alias
 from ..calibration import check_calibration
 from ..evidence import Component
@@ -32,6 +41,15 @@ if TYPE_CHECKING:
 
 # From this many features on, a radius of sqrt(d) links too few objects of a state.
 MANY_NOVELTY_FEATURES = 8
+# Where each worker starts anew (Windows), a report on fewer values than this (observations times
+# declared features, a field counting as ``FIELD_VALUES`` of them) is done before its workers
+# would have helped; elsewhere workers start fast enough for any table (measured, 3 workers).
+SMALL_TABLE = 30_000
+FIELD_VALUES = 100
+# What a worker needs of its own, and the copies of the tables it was measured to hold, at most
+# (3 on 90,000 observations of 300 features).
+WORKER_MEMORY = 200 * 1024**2
+COPIES_PER_WORKER = 4
 
 
 def default_novelty(features: Sequence[str]) -> SupportNoveltyEstimator:
@@ -154,8 +172,76 @@ def check_presets(setup: Setup) -> None:
         raise ValueError("minimum_detection must be a share in (0, 1], such as 0.9")
     object.__setattr__(setup, "minimum_detection", float(detection))
     object.__setattr__(setup, "random_state", check_seed(setup.random_state))
-    check_n_jobs(setup.n_jobs)
+    if not is_integer(setup.n_jobs) or setup.n_jobs != 0:  # 0: chosen where it is used
+        check_n_jobs(setup.n_jobs)
     object.__setattr__(setup, "n_jobs", int(setup.n_jobs))
+
+
+def report_jobs(setup: Setup) -> int:
+    """The worker processes of a report's step: ``Setup.n_jobs`` when given, else those chosen
+    for the report under way (``own_workers``), one outside a report."""
+    if setup.n_jobs != 0:
+        return check_n_jobs(setup.n_jobs)
+    chosen = chosen_workers()
+    return 1 if chosen is None else chosen.n_jobs
+
+
+def workers_for(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, *tables: pd.DataFrame
+) -> int:
+    """The worker processes of a report on ``objects`` and ``fovs`` with other feature
+    ``tables``: ``Setup.n_jobs`` when given, else every CPU but one, left for the user's other
+    work, and no more than the memory available holds copies of the tables; one process where
+    workers cannot start safely, and for a small table where they start slowly."""
+    if setup.n_jobs != 0:
+        return check_n_jobs(setup.n_jobs)
+    values = len(objects) * len(setup.columns) + FIELD_VALUES * len(fovs)
+    if start_method() == "spawn" and values < SMALL_TABLE or not workers_start_safely(setup):
+        return 1
+    size = sum(int(table.memory_usage().sum()) for table in (objects, fovs, *tables))
+    fit = available_memory() // (WORKER_MEMORY + COPIES_PER_WORKER * size)
+    return check_n_jobs(max(1, min(available_cpus() - 1, fit)))
+
+
+@contextmanager
+def own_workers(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, *tables: pd.DataFrame
+) -> Iterator[ChosenWorkers]:
+    """A report's worker processes (``workers_for``), chosen once for the whole of it; those of
+    the run around it when it chose them already."""
+    chosen = chosen_workers()
+    if chosen is not None:
+        yield chosen
+    elif setup.n_jobs != 0:
+        yield ChosenWorkers(check_n_jobs(setup.n_jobs))
+    else:
+        with choose_workers(workers_for(setup, objects, fovs, *tables)) as chosen:
+            yield chosen
+
+
+def with_own_workers(run: Callable[..., Any]) -> Callable[..., Any]:
+    """``run(objects, fovs, setup, ...)`` with the report's worker processes chosen first."""
+
+    @wraps(run)
+    def chosen(
+        objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, *args: Any, **kwargs: Any
+    ) -> Any:
+        others = kwargs.get("feature_tables")
+        others = others.values() if isinstance(others, Mapping) else ()
+        tables = [part for table in others for part in (table if type(table) is tuple else [table])]
+        tables = [table for table in tables if isinstance(table, pd.DataFrame)]
+        if not (isinstance(objects, pd.DataFrame) and isinstance(fovs, pd.DataFrame)):
+            return run(objects, fovs, setup, *args, **kwargs)  # refused there, in its words
+        with own_workers(setup, objects, fovs, *tables):
+            return run(objects, fovs, setup, *args, **kwargs)
+
+    return chosen
+
+
+def planning_jobs(setup: Setup) -> int:
+    """The worker processes of ``optimise`` and ``benchmark``: ``Setup.n_jobs`` when given, else
+    one, since a benchmark's times are results and its rules may come from a notebook."""
+    return check_n_jobs(setup.n_jobs or 1)
 
 
 class NoveltyDimensionWarning(UserWarning):
