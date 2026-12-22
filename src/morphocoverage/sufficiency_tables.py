@@ -252,6 +252,34 @@ def _with_order_cautions(
     return final.assign(order_caution=cautions, order_flagged=flagged)
 
 
+def final_table(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    strategies: Sequence[SamplingStrategy],
+    objective: ObjectiveConfig,
+    columns: Mapping[str, Any],
+    group_cols: Sequence[str],
+) -> pd.DataFrame:
+    """Each rule's own verdict on the full acquisition of every group, no order replayed."""
+    results = run_strategies(
+        objects, fovs=fovs, strategies=strategies, objective=objective, **columns
+    )
+    effort = {(rule.name, rule.config_id): is_effort_rule(rule) for rule in strategies}
+    unit = resolve_observation_unit(columns["observation_unit"])[0]
+    names = {(rule.name, rule.config_id): rule_label(rule, unit) for rule in strategies}
+    return pd.DataFrame(
+        [
+            _final_row(
+                result,
+                group_cols,
+                effort[(result.strategy, result.config_id)],
+                names[(result.strategy, result.config_id)],
+            )
+            for result in results
+        ]
+    )
+
+
 def criteria_tables(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -278,23 +306,7 @@ def criteria_tables(
     summarised on its own. ``n_jobs`` replays the groups in worker processes
     (``run_benchmark``).
     """
-    results = run_strategies(
-        objects, fovs=fovs, strategies=strategies, objective=objective, **columns
-    )
-    effort = {(rule.name, rule.config_id): is_effort_rule(rule) for rule in strategies}
-    unit = resolve_observation_unit(columns["observation_unit"])[0]
-    names = {(rule.name, rule.config_id): rule_label(rule, unit) for rule in strategies}
-    final = pd.DataFrame(
-        [
-            _final_row(
-                result,
-                group_cols,
-                effort[(result.strategy, result.config_id)],
-                names[(result.strategy, result.config_id)],
-            )
-            for result in results
-        ]
-    )
+    final = final_table(objects, fovs, strategies, objective, columns, group_cols)
     dataset = BenchmarkDataset(
         name="sufficiency_report",
         role="development",
@@ -378,4 +390,4 @@ def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]
     return pd.DataFrame(rows)
 
 
-__all__ = ["criteria_tables", "enough_table", "group_major", "is_effort_rule"]
+__all__ = ["criteria_tables", "enough_table", "final_table", "group_major", "is_effort_rule"]

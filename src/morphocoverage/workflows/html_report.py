@@ -78,6 +78,7 @@ from ._html_data import (
 from ._html_enough import enough_body, enough_help
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, fields_cards
 from ._html_figures import feature_figures
+from ._html_map_text import no_map_line
 from ._html_maps import embeddings, maps_body
 from ._html_next import populations_next
 from ._html_page import (
@@ -105,7 +106,7 @@ from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
-from ._source import verify_source, verify_tables
+from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
@@ -116,10 +117,10 @@ REPORT_FILE = "report.html"
 def _on_page(term: Any, text: str) -> bool:
     """Whether the page's ``text`` (lower case, without tags) uses ``term``: its name or one
     of its phrases, whole."""
-    name = re.sub(r"\s*\(.*\)$", "", term.name)
-    words = (name, *PHRASES.get(term.name, ()))
-    words = (*words, *(_words(w) for w in words))
-    return any(re.search(rf"(?<![\w-]){re.escape(w.lower())}(?![\w-])", text) for w in words)
+    names = (re.sub(r"\s*\(.*\)$", "", term.name), *PHRASES.get(term.name, ()))
+    words = {word.lower() for n in names for word in (n, _words(n))}
+    # "in" first: it rules most phrases out far sooner than the pattern.
+    return any(w in text and re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text) for w in words)
 
 
 def _glossary_drawer(page: str) -> str:
@@ -409,6 +410,7 @@ def html_report(
         raise TypeError("result must be the Report that report() returned")
     # The figures are drawn from these tables, the answers were computed from the report's.
     verify_source(result.source, objects, fovs)
+    verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
     verify_tables(result.settings, feature_tables)
     # The tables as the report read them: a missing condition or repeat is single (82).
@@ -425,7 +427,8 @@ def html_report(
             legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
             feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
             viz, static = ("", [])
-            if len(space(read_together(result.setup))[0]) >= MIN_FEATURES:
+            mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
+            if mappable:
                 viz, static = embeddings(result, objects, fovs, figures)
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)
@@ -435,7 +438,8 @@ def html_report(
         built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
         cards = [*_notes_card(notes), glance]
         cards += [_key_card(result, built, key, shown) for key in shown]
-        cards += _closing_cards(result, objects, fovs)
+        no_map = no_map_line() if mappable and not viz else ""
+        cards += _closing_cards(result, objects, fovs, no_map)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(files_card(files, attach))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
@@ -547,17 +551,23 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     )
 
 
-def _closing_cards(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[str]:
-    """What this dataset cannot tell and the plan of the next experiment."""
+def _closing_cards(
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str
+) -> list[str]:
+    """What this dataset cannot tell (first ``no_map``, why there is no map, when given) and
+    the plan of the next experiment."""
     doc = result.document
     # The page leaves out the sections it cannot answer: their reasons stay here.
-    limits = doc.limits(list(REPORT_QUESTIONS), "short", pointers=False)
+    limits, full = (
+        "\n".join(filter(None, [no_map, doc.limits(list(REPORT_QUESTIONS), d, pointers=False)]))
+        for d in ("short", "full")
+    )
     return [
         _section(
             "limits",
             None,
             limits,
-            doc.limits(list(REPORT_QUESTIONS), "full", pointers=False),
+            full,
             None,
             title=LIMITS_TITLE,
         ),

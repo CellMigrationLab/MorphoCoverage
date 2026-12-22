@@ -32,6 +32,7 @@ from .evaluator import (
     evaluate_strategy,
     iter_analysis_groups,
     restrict_input,
+    with_positions,
 )
 from .metadata import column_names
 from .objectives import ObjectiveConfig
@@ -311,9 +312,10 @@ class _Acquisition:
 
     def prefix(self, step: int) -> ValidatedInput:
         """The first ``step`` FOVs and their observations, in acquisition order."""
-        return restrict_input(
+        prefix = restrict_input(
             self.data, self._by_rank.iloc[: self._bounds[step]], self.ordered.iloc[:step]
         )
+        return with_positions(prefix, np.repeat(np.arange(step), np.diff(self._bounds[: step + 1])))
 
     def new_fov(self, step: int) -> ValidatedInput:
         """Only the FOV revealed at ``step`` and its observations."""

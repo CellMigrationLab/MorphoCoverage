@@ -30,6 +30,7 @@ from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..data_check import validate_input_tables
 from ..retrospective.report_status import group_word
+from ..sampling_unit._population_rule import terms_code
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
 from ._enough_targets import held_back_note
@@ -44,7 +45,6 @@ from ._html_next import (
     _repeats_line,
     fov_counts,
     pilot_conditions,
-    rule_code,
     rule_labels,
 )
 from ._html_plan_repeats import NOT_ASSESSABLE, _plan_rows, _plan_table, _repeat_conditions
@@ -348,7 +348,7 @@ def _group_goals(
         f"{percent_fine(incidence)} of its fields hold it."
     )
     seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
-    labels = f"objects[{name!r}] = {rule_code(terms, 'objects')}\n"
+    labels = f"objects[{name!r}] = {terms_code(terms, 'objects')}\n"
     plan_code = (
         _GUARD + "from dataclasses import replace\n"
         "from morphocoverage import RareTarget\n"
@@ -385,7 +385,7 @@ def _live_rare(
     setup, incidence = result.setup, rarest.incidence
     risk = round(1 - DETECTION, 4)
     label = (
-        f"#   field_objects[{name!r}] = {rule_code(terms, 'field_objects')}\n"
+        f"#   field_objects[{name!r}] = {terms_code(terms, 'field_objects')}\n"
         if terms
         else f"#   field_objects[{name!r}]: each {setup.unit_word}'s label, True or False\n"
     )

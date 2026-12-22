@@ -1,6 +1,8 @@
 # MorphoCoverage
 
-MorphoCoverage is a feature-agnostic Python project for studying whether microscopy experiments have sampled a declared phenotypic representation adequately. It treats **fields of view (FOVs), defined as independently selected spatial acquisition positions, rather than individual observations/cells or z-planes, as the primary operational acquisition units** and asks whether additional representative imaging is likely to provide useful new phenotypic information.
+**MorphoCoverage gives you a report of your data, tells you whether you imaged enough based on your objective, and what imaging more would add.**
+
+It works with features from any tool. It treats **fields of view (FOVs), defined as independently selected spatial acquisition positions, rather than individual observations/cells or z-planes, as the primary operational acquisition units** and asks whether additional representative imaging is likely to provide useful new phenotypic information.
 
 ## What it does
 
@@ -86,10 +88,10 @@ It does **not**:
 
 Keep in mind:
 
-- Each cell is a unique individual, not a replicate of the other cells. A difference is shown to be
-  reproducible only across biological repeats: the paired test on the repeat means needs 3 repeats or
-  more. Cell-level p and q values only check the distribution of the data; they do not make a result
-  reproducible.
+- Each cell is a unique individual, and comparing cells describes the cells imaged, even with one
+  biological repeat. Only the claim that a difference is reproducible needs biological repeats: the
+  paired test on the repeat means needs 3 repeats or more. Cell-level p and q values are exploratory:
+  they check the distribution of the data and are not evidence of reproducibility.
 - Without the FOV table, fields with no observation are missing, so the imaging effort is undercounted
   and every sampling answer is optimistic; the report says so first.
 - A completed dataset tells what its own fields support, not how many fields a new experiment needs:

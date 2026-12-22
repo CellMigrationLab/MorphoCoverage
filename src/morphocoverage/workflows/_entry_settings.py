@@ -35,7 +35,7 @@ from __future__ import annotations
 import json
 import os
 import tomllib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from importlib.resources import files
@@ -181,6 +181,31 @@ def given_values(source: str | os.PathLike | Mapping | None) -> tuple[dict, list
     except brick.SettingsError as error:  # fallback: one ENTRY_SETTING_INVALID item
         return {}, [InvalidSetting("settings", str(error), "Correct the settings file.")]
     return {f"{s}.{k}": v for s, entries in found.items() for k, v in entries.items()}, []
+
+
+def changes_of(items: Sequence[str]) -> dict[str, Any]:
+    """The ``--set`` values shaped like a settings file (``_brick_settings.parse_set``, every
+    brick's one parser); each malformed item, or a key set twice, refused."""
+    try:
+        return brick.parse_set(items)
+    except brick.SetError as error:
+        fix = "Write each once as --set '<section>.<key>=<TOML value>'; quote text."
+        parts = [problem.partition(": ") for problem in error.problems]
+        problems = [InvalidSetting(item, reason, fix) for item, _, reason in parts]
+        raise entry_setting_invalid(problems) from error
+
+
+def with_changes(settings: dict[str, Any], items: Sequence[str]) -> dict[str, Any]:
+    """``settings`` with the ``--set`` items (``changes_of`` accepts them) on top: a whole key is
+    replaced, a deeper path keeps the other keys of its table."""
+    for path, value in map(brick._set_item, items):
+        table = settings
+        for key in path[:-1]:
+            if not isinstance(table.get(key), dict):
+                table[key] = {}
+            table = table[key]
+        table[path[-1]] = value
+    return settings
 
 
 def moved_on_the_command_line(

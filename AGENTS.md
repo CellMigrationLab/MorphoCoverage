@@ -2,12 +2,39 @@
 
 > This file is the authoritative engineering context for any AI agent or contributor working in this repository. Read it completely before taking action, and read `docs/advanced/common/project_aim.md` before changing any estimator, scientific claim, validation design, or stopping rule. Prefer repository evidence, tests, and documented scientific contracts over assumptions.
 
+## 0. Aim and rules for cells, fields and repeats (owner, 22 December 2026)
+
+> **MorphoCoverage gives you a report of your data, tells you whether you imaged enough based on your objective, and what imaging more would add.**
+
+"Enough" is always enough for the user's objective, never enough in general.
+
+Key aims:
+
+1. **Report on the data, from tables of measurements.** Find possible mistakes to check (quality control), look for populations across all features, and see whether features change between conditions. Each feature is first compared with the control using exploratory statistics and Cohen's d; with enough biological repeats, its reproducibility across repeats is then checked.
+   - Limitation of the exploratory statistics: more false positives when the averages change between repeats.
+   - Limitation of the reproducibility statistics: little power with only 2 or 3 repeats.
+2. **Benchmark the statistics.** Once the design is robust, a large benchmark estimates the false positives of the different statistical tests.
+3. **Show that the field of view, not the object, must be taken into account.**
+4. **Say whether enough was imaged for the objective,** using several statistics.
+5. **Provide a complementary statistical toolbox to estimate sampling live,** benchmarked too. The goal is a strategy for smart microscopy that tells the microscope when a sample has been imaged enough.
+
+Rules:
+
+1. **Each cell is a unique individual.** Never call cells (or objects) pseudo-replicates or technical repeats.
+2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects.
+3. **Comparing cells is legitimate.** It describes the cells imaged, even with one biological repeat.
+4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
+5. **Cell-level p and q values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
+6. **One or two biological repeats get useful advice,** not a refusal or a warning.
+
+**Agents and reviewers:** a change to a statistical test, to what counts as n, to a p or q value, an evidence level or a threshold, or to the wording about cells and repeats, needs the owner's explicit yes before it is merged. Check a review finding against these rules before acting on it.
+
 ## 1. Project identity
 
 | Field | Value |
 | --- | --- |
 | Repo | `CellMigrationLab/MorphoCoverage` |
-| Purpose | Quantify FOV-aware phenotypic sampling completeness from precomputed phenotype feature tables. |
+| Purpose | Report on the data, whether enough was imaged for the user's objective, and what imaging more would add (section 0), from precomputed feature tables. |
 | Ecosystem | MorphoBricks |
 | Position | Step 3 of the MorphoBricks pipeline (analysis & applications). It consumes features; it does not extract them. See section 18. |
 | Language | Python 3.11+ |
@@ -585,6 +612,7 @@ tools/                     # the code audits: ast only, import nothing from the 
     gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
                            # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
     gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
+    suite_parts.py         # the whole suite split over GitHub's 4 machines, every fourth test file each, and their reports joined
     gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
@@ -794,7 +822,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs, split over 4 machines (`tools/suite_parts.py`), only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py

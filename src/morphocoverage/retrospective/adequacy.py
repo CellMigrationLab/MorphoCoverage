@@ -187,9 +187,10 @@ def run_decisions(
         for key, rows in _keyed(replay.decisions, [*runs, "strategy", "config_id"])
     }
     empty = replay.decisions.iloc[:0]
+    strategies = replayed_strategies(replay)
     found = []
     for _, stream in replay.streams.iterrows():
-        for strategy, config_id in replayed_strategies(replay):
+        for strategy, config_id in strategies:
             run = {**{k: stream[k] for k in runs}, "strategy": strategy, "config_id": config_id}
             found.append((run, stream, decided.get(tuple(run.values()), empty)))
     return found

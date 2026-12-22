@@ -223,7 +223,8 @@ def _blocks(meta: pd.DataFrame, fields: np.ndarray) -> np.ndarray:
     group = [c for c in (CONDITION_COLUMN, REPEAT_COLUMN) if c in meta]
     # Typed labels (1 and "1" apart, #420); identifiers never hold the separator (validated).
     labels = {c: typed_labels(meta[c]) for c in (*group, TECHNICAL_REPEAT_COLUMN)}
-    keys = pd.DataFrame(labels, index=meta.index).agg("\x1f".join, axis=1)
+    joined = ["\x1f".join(row) for row in zip(*labels.values(), strict=True)]
+    keys = pd.Series(joined, index=meta.index)
     if not group:
         return keys.to_numpy()
     wells = keys.groupby([labels[c] for c in group]).transform("nunique")

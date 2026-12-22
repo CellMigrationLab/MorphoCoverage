@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import sys
-import warnings
-from functools import cache
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from _helpers_reports import shared_report
 from scenarios import FEATURE_COLS, _fov_table, _objects_for
 
 from morphocoverage import ObjectiveConfig, RareTarget, SamplingObjective
@@ -19,7 +18,7 @@ from morphocoverage.retrospective import OutcomeCriterion, dataset_overview, mic
 from morphocoverage.retrospective.frontier import BASELINE, FrontierResult
 from morphocoverage.sampling_unit import fov_variability
 from morphocoverage.sufficiency import sufficiency_report
-from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows import Setup
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "scenarios"))
 import make_scenarios
@@ -108,15 +107,9 @@ def _rare() -> RareTarget:
     )
 
 
-@cache
 def _scenario_report(name: str) -> Any:
     """``report`` on a scenario's tables, as a user runs it, its warnings kept quiet."""
-    loaded = make_scenarios.load(name)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return report(
-            loaded.objects, loaded.fovs, Setup(**loaded.setup), feature_tables=loaded.feature_tables
-        )
+    return _report(name)[1]
 
 
 def _sets(layout: dict[str, list[str]], shifts: dict[str, float]) -> tuple[pd.DataFrame, ...]:
@@ -154,14 +147,9 @@ SCREEN = {
 
 def _report(name: str):
     loaded = make_scenarios.load(name)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(
-            loaded.objects,
-            loaded.fovs,
-            Setup(**loaded.setup),
-            feature_tables=loaded.feature_tables,
-        )
+    result = shared_report(
+        loaded.objects, loaded.fovs, Setup(**loaded.setup), feature_tables=loaded.feature_tables
+    )
     return loaded, result
 
 

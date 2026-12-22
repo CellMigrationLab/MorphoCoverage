@@ -1000,7 +1000,7 @@
    "function": "Plan",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 66,
+   "size": 52,
    "what": "clone ~ src/morphocoverage/workflows/_results.py::Report"
   },
   "G6 src/morphocoverage/retrospective/frontier_text.py::_against literal ALPHA": {

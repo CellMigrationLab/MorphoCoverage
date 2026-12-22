@@ -172,11 +172,11 @@ The sign-flip test is given where it can reach 0.05 once corrected (`_reach`). T
 
 ## The three answers
 
-| | What it asks | What it treats as the replicate | Responds with |
+| | What it asks | What it counts | Responds with |
 | --- | --- | --- | --- |
 | Cohen's d, per repeat | How far apart are the two wells, in observation SDs? | – (an effect size, not a test) | 1 repeat |
-| Cell-level randomization test | Do these wells differ? | the observation | 1 repeat |
-| Paired t on repeat averages | Does the effect repeat? | the biological repeat | 3 repeats |
+| Cell-level randomization test | Do the cells imaged in these wells differ? | each observation | 1 repeat |
+| Paired t on repeat averages | Is the difference reproducible? | each biological repeat | 3 repeats |
 
 **Two roles (owner decisions 67 and 69).** The cell-level screen, and the randomization tests
 within one repeat (over wells, technical repeats or, with `Setup(fields_independent=True)`,

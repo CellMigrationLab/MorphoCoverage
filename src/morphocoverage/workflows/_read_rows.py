@@ -14,6 +14,7 @@ from collections.abc import Sequence
 import numpy as np
 import pandas as pd
 
+from .._wording import listing
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..online import OnlineSession
 
@@ -37,8 +38,9 @@ class ReadRows:
     def check(
         self, table: pd.DataFrame, n_read: int, key: Sequence[str] | None, waiting: Sequence[int]
     ) -> None:
-        """Refuse ``table`` when one of its first ``n_read`` rows was removed, or was changed
-        while its field is in the session (``waiting``: the rows whose field is not)."""
+        """Refuse ``table`` when one of its first ``n_read`` rows was removed, or was changed or
+        lost a column read for it while its field is in the session (``waiting``: the rows whose
+        field is not)."""
         if len(table) < n_read:
             raise ValueError("the tables only grow: rows already read were removed")
         if self._rows is None or n_read <= self._start:
@@ -48,6 +50,12 @@ class ReadRows:
         judged = np.ones(len(old), dtype=bool)
         judged[[row - self._start for row in waiting if row >= self._start]] = False
         judging = {*(key or ()), *_columns_read(self.session)}
+        gone = [c for c in old.columns if c in judging and c not in new.columns]
+        if gone and judged.any():
+            raise ValueError(
+                f"the {self.name} table no longer has {listing(gone)}, read for the fields already "
+                "judged. Put the column back, or start a new live_session and LiveTables"
+            )
         for column in (c for c in old.columns if c in judging and c in new.columns):
             changed = np.flatnonzero(judged & _differ(old[column], new[column]))
             if len(changed):

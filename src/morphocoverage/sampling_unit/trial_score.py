@@ -17,8 +17,8 @@ one repeat (``design``: ``all_pairs``); pairs sharing none are listed as ``not_p
 not scored. ``pairs`` names the pairs explicitly. A pair's score is the median over its
 shared repeats; the trial's is the worst pair's (``aggregate="worst"``) or their mean.
 
-**Repeats.** Cells are not pseudo-replicates: the repeat is the replicate and the field is
-the sampling unit (fields weigh equally in A and B). One shared repeat is scored, with the
+**Repeats.** The field is the sampling unit (fields weigh equally in A and B) and
+reproducibility needs biological repeats. One shared repeat is scored, with the
 limitation stated (``SINGLE_REPEAT``); C needs two and is then not assessed.
 
 **Statuses**, never a silent 0: ``scored``; ``not_comparable`` when a feature column is
