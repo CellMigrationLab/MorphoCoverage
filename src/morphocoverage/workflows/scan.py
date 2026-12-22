@@ -216,10 +216,18 @@ class DesignScan:
             "feature_tables": settings.get("feature_tables"),
             "explainable_tables": settings.get("explainable_tables"),
         }
+        if "features" not in fields:  # taken whole, not named by the user
+            values["unnamed_features"] = self.taken_whole(settings["feature_cols"])
         values.update(fields)
         if described is not None:  # the description's controls by default (MC-2)
             return described_setup(described, readout=readout, **values)
         return Setup(readout=readout, **values)
+
+    def taken_whole(self, features: Sequence[str]) -> tuple[str, ...]:
+        """The ``features`` that were not named one by one (``Setup.unnamed_features``): when
+        they are every column the scan offers, those it found itself; else none."""
+        every = set(self.settings["feature_cols"]) <= set(features)
+        return tuple(self.settings.get("unnamed_features") or ()) if every else ()
 
 
 def _feature_candidates(objects: pd.DataFrame, taken: set[str]) -> list[str]:
@@ -471,9 +479,8 @@ def scan_declared(
     objects, tables, refused = attached
     # An explainable table's columns are features (owner, 2026-10-06).
     explainable, others = tagged_tables(tables)
-    features += [c for cols in explainable.values() for c in cols if c not in features]
-    # Without explainable features, the other tables' columns (owner, 2026-10-06).
-    checked = features or [c for cols in others.values() for c in cols]
+    features, whole = _with_explainable(features, features_declared, explainable)
+    checked = features or [c for cols in others.values() for c in cols]  # else the others'
     data_check = _quiet(
         check_designed_tables,
         objects,
@@ -505,6 +512,7 @@ def scan_declared(
     design["stage"], design["order"] = _stage_and_order(objects, fovs)
     settings = _settings(features, features_declared, known, observation_unit, control)
     settings.update({"feature_tables": others or None, "explainable_tables": explainable or None})
+    settings["unnamed_features"] = whole
     design["feature_tables"] = tables.lines(tags=True) if tables else []  # with their tags
     scan = DesignScan(design, layout, (), (), (), data_check, integrity, objects, fovs, settings)
     return replace(
@@ -513,6 +521,15 @@ def scan_declared(
         suggestions=tuple(rules.suggestions(scan)),
         questions=tuple(rules.questions(scan)),
     )
+
+
+def _with_explainable(
+    features: list[str], declared: bool, explainable: Mapping[str, Sequence[str]]
+) -> tuple[list[str], list[str]]:
+    """The features with the explainable tables' columns, and those taken whole: every one
+    but the ``declared`` features (``Setup.unnamed_features``)."""
+    every = [*features, *(c for cols in explainable.values() for c in cols if c not in features)]
+    return every, every[len(features) :] if declared else list(every)
 
 
 def _copy_checks(

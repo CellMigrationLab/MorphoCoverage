@@ -501,7 +501,8 @@
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
-    "workflows._html_enough = 7"
+    "workflows._html_enough = 7",
+    "workflows._missing_features = 12"
    ],
    "_NAMES": [
     "workflows._distribution = {'spread': 'spread', 'q10': '10% quantile', 'q50': 'median', 'q90': '90% quantil",

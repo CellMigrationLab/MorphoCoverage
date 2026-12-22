@@ -102,6 +102,7 @@ from ._html_sections import (
     what_checked,
 )
 from ._html_tests import figure_legends, page_assumptions, tests_section
+from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
 from ._source import verify_source, verify_tables
@@ -424,7 +425,7 @@ def html_report(
             legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
             feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
             viz, static = ("", [])
-            if len(space(result.setup)[0]) >= MIN_FEATURES:
+            if len(space(read_together(result.setup))[0]) >= MIN_FEATURES:
                 viz, static = embeddings(result, objects, fovs, figures)
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)

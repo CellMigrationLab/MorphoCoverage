@@ -139,13 +139,18 @@ def sign_flip_test(
     scale with them, so p is unchanged, and no mean overflows (four differences of 1e308
     give the exact p 0.125, not 0.75; ChatGPT review bv, B4). A value too small to survive
     that scale moves a mean by far less than the tie tolerance. Differences must be finite
-    (``ValueError``; ``tested_differences`` forms them without overflow).
+    (``ValueError``; ``tested_differences`` forms them without overflow). An empty list has
+    nothing to test: ``(nan, nan, True)``, no p of 0.0 (which would read as highly
+    significant); callers need no check for an empty list first.
     """
     differences = np.asarray(differences, dtype=float)
     if not np.isfinite(differences).all():
         raise ValueError("the sign-flip test needs finite differences")
-    (differences,) = scaled_by_power_of_two(differences)
     n = len(differences)
+    if n == 0:
+        # Nothing to flip: no p (0.0 would read as highly significant), and no floor.
+        return float("nan"), float("nan"), True
+    (differences,) = scaled_by_power_of_two(differences)
     observed = abs(differences.mean())
     # Ties in floating point, relative to the differences' own scale (an absolute floor
     # made every flip a tie for differences near 1e-12, areas in square metres).

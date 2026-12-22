@@ -1,7 +1,7 @@
 {
  "name": "e12_missing_values_in_one_table",
  "kind": "edge",
- "checks": "missing values in one table only: counted and kept, each analysis says how many it leaves out",
+ "checks": "columns of one table often missing: left out of what reads the whole table and named, every observation kept",
  "axes": {},
  "planes": null,
  "setup": {
@@ -31,6 +31,9 @@
   "overview": [
    "missing value"
   ],
-  "left_out": true
+  "left_out_features": [
+   "d0",
+   "d3"
+  ]
  }
 }

@@ -20,6 +20,7 @@ from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._file_names import unique_name
+from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
 from ._shared import check_workflow_inputs
@@ -279,17 +280,19 @@ def embedding_plots(
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
     objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
-    if len(setup.columns) < MIN_FEATURES:
+    columns = read_together(with_left_out(objects, setup)).columns
+    if len(columns) < MIN_FEATURES:
+        left = len(setup.columns) - len(columns)
         raise ValueError(
             f"an embedding needs at least {MIN_FEATURES} declared features; the setup has "
-            f"{len(setup.columns)}"
+            f"{len(columns)}" + (f", {left} others being missing too often" if left else "")
         )
     if discovery is not None and not isinstance(discovery, FeatureDiscovery):
         raise TypeError("discovery must be the report's FeatureDiscovery")
     embedding = embed(
         setup.prepared(objects, fovs),
         fovs,
-        features=setup.columns,
+        features=columns,
         top=discovery.top() if discovery is not None else (),
         random_state=settings.pop("random_state", setup.random_state),
         **settings,

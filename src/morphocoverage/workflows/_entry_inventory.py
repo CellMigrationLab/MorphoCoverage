@@ -140,6 +140,10 @@ SETUP_FIELDS = MappingProxyType(
         "targets": _setting("entry.targets"),
         "sampling_objective": _setting("objective.objective"),
         "calibration": _setting(*_CALIBRATION),
+        "unnamed_features": _fixed((), "entry.features names each feature"),
+        "left_out_features": Inventoried(
+            FROM_EXPORT, (), "read from the tables: the columns missing too often"
+        ),
     }
 )
 
