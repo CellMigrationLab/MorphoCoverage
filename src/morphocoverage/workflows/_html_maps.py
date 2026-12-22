@@ -204,9 +204,8 @@ def _with_groups(
     """``objects`` with each observation's group of question 10 (``None`` without any), and the
     column that holds it: never one the tables have (a feature named ``population``)."""
     found = population_of(result.results.get("populations"), objects)
-    column, held = GROUPS_FOUND, {*objects, *fovs}
-    if column in held:
-        column = unique_name(GROUPS_BESIDE, {str(c).casefold() for c in held})
+    held = {str(c).casefold() for c in (*objects, *fovs)}
+    column = unique_name(GROUPS_BESIDE, held) if GROUPS_FOUND in held else GROUPS_FOUND
     return objects if found is None else objects.assign(**{column: found}), found, column
 
 
@@ -224,7 +223,6 @@ def embeddings(
     paired = paired_inputs(objects, fovs, result.setup)
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
-    # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
     objects, found, column = _with_groups(result, objects, fovs)
     populations = list(result.results["populations"].populations.names) if found is not None else []
     label = setup.rare_label if setup.rare_label in objects else None
