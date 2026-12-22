@@ -118,8 +118,19 @@ Simulated searches with `neighbour` on named features, 20 experiments a line, 30
 - **Confirming** raises "truly better" from 81% to 90% on new fields, over all lines of the table and the other
   designs. On three new repeats it was 85%.
 
-The package's comparison of the best trial with chance (`max_over_trials_reference`) is still being checked; the
-result will be added here.
+**The comparison with chance** (`max_over_trials_reference`; 60 searches a line, 10 trials, p at or below 0.05,
+`results/reference.csv`) is right only when whole wells are shuffled:
+
+| Wells per condition and repeat | What is shuffled | False alarms, nothing differs | Real differences found |
+| --- | --- | --- | --- |
+| 1 | fields | **88%** | 100% |
+| 2 | fields | **48%** | 98% |
+| 2 | whole wells | 2% | 7% |
+
+Two wells always differ a little, and with one well per condition that looks like a treatment. So name the wells,
+and read a small p without them as "these wells differ", nothing more. With two wells per condition the correct
+version almost never finds a real difference: it needs more wells. How often it errs depends on how different the
+simulated wells are; that it errs does not.
 
 ### 6. Which Optuna choices matter?
 
@@ -161,7 +172,7 @@ Simulated searches, named features, 80 per line (`results/optuna.csv`):
    | Embeddings | `neighbour` | raw or standardised | the same |
    | Both | `neighbour`, one table | each column standardised | the same |
 
-5. **Read the control wells.** If wells of the same control separate nearly as well as your conditions, the
+5. **Read the control wells, not the p-value.** The comparison with chance needs named wells, several a condition. If wells of the same control separate nearly as well as your conditions, the
    search is choosing on position, not biology.
 6. **Confirm** the winner against trial 0 on what you set aside. Not better: keep the default.
 7. **Prefer the simpler setting** when two are close: more features usually score a little higher.
