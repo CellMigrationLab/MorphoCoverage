@@ -1,0 +1,7 @@
+- **A condition imaged without any object is named under the plot** ("imaged, but without cells: drug r1 (4 fields)"), instead of being missing without a word.
+- **The guided session keeps a phenotype column out of the features.** Enter took every numeric column, a 0/1 phenotype label among them; the label is now left for the question about the phenotype, and can still be chosen by name. Saved answers keep the type of each condition (a number stays a number, a date a date).
+- **The benchmark scores a rule on every run.** A well with fewer fields than the rule waits for was left out of the rule's score but kept in the fixed rule it is compared with; it now counts as never stopped, all its fields imaged. A family with runs taken out is refused.
+- **Two targets with the same description stay two** in the answer on the next experiment.
+- **The median and range of a metric are given when one draw of fields was too small for it**, and the report states the field-to-field heterogeneity of the effort projection when no single group could be estimated.
+- **Drawing around points on the map counts only the points shown**, not those of a condition hidden in the legend.
+- **`decision_view` refuses results of several groups or moments**, which gave one overall decision for different fields. **A `Setup` keeps its own copy** of the dictionaries it is given. `max_points` holds when there are many very small conditions.

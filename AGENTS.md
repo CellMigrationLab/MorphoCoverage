@@ -357,6 +357,7 @@ src/morphocoverage/
         protocol.py        # protocol-level reliability across samples, by independent unit
         protocol_text.py   # its sentences
         frontier.py        # the benchmark score: fields saved at matched risk, transfer
+        frontier_families.py  # private: the rule families it scores: decisions by rule and setting, on every run of the replay
         frontier_bootstrap.py  # private: its resampling of independent units, interval withheld below 5 units
         frontier_text.py   # its sentences
         inspection.py      # inspect-these-fields: one traceable reason per FOV and line
@@ -460,6 +461,7 @@ src/morphocoverage/
         _source.py         # private: the identity (digest) of the tables a Report or Plan was computed on, checked by html_report and document
         _results.py        # private: Report and Plan, the results of report and optimise, with their summaries (re-exported by retrospective)
         _contrasts.py      # private: one control or several: the contrast table, own controls, the pooled and figure controls
+        _answers_json.py   # private: the guided session's answers as JSON, each condition with its type (a number, a date)
         _acquisition_gap.py  # private: several controls apart in intensity, said where the data and the comparisons are
         _acquisition_block.py  # private: the acquisition block of "What is in the dataset": anomalies and the gap, raw values
         _unusual_values.py   # private: the values biological unusualness reads, relative to each own control in its repeat

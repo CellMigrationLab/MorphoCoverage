@@ -24,6 +24,21 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 
+# The fields a Setup keeps its own read-only copy of (``_frozen.owned``), so changing the
+# dictionary or table the caller passed never changes a declaration already checked (#542).
+OWNED_FIELDS = (
+    "control",
+    "control_parents",
+    "contrasts",
+    "feature_tables",
+    "explainable_tables",
+    "scales",
+    "experiment",
+    "targets",
+    "left_out_features",
+)
+
+
 def normalise_sequences(setup: Setup) -> None:
     """Refuse a readout that is not one column name, and store the sequence fields as
     tuples (a string refused)."""

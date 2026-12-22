@@ -27,6 +27,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._unpaired_declared import PAIRED
 from .._wording import count, rate
@@ -66,6 +67,7 @@ from ._contrasts import (
 from ._declaration import declaration
 from ._feature_space import check_feature_tables
 from ._setup_checks import (
+    OWNED_FIELDS,
     check_declared_columns,
     check_declared_types,
     check_normalize,
@@ -89,6 +91,7 @@ from ._setup_parts import (
 )
 
 
+@owned(*OWNED_FIELDS)
 @dataclass(frozen=True)
 class Setup:
     """The declaration of a dataset shared by the four workflows.

@@ -55,7 +55,6 @@ and read without the questions (``save_answers``, ``load_answers``), and
 from __future__ import annotations
 
 import hashlib
-import json
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -73,6 +72,7 @@ from ..metadata import CONDITION_COLUMN
 from ..multivariate_outcomes import CovarianceError
 from ..objectives import RareTarget
 from ..retrospective.criteria import OutcomeCriterion
+from . import _answers_json
 from . import _guided_ask as q
 from ._entry_report import ANSWERS_FILE, write_report
 from ._feature_space import features_words
@@ -313,7 +313,7 @@ def save_answers(folder: str | Path, answers: Answers) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     answers.saved = datetime.now(UTC).isoformat(timespec="seconds")
     path = folder / ANSWERS_FILE
-    path.write_text(json.dumps(asdict(answers), indent=2, default=str) + "\n")
+    path.write_text(_answers_json.dumps(asdict(answers)))
     return path
 
 
@@ -326,8 +326,8 @@ def load_answers(folder: str | Path) -> Answers | None:
     if not path.exists():
         return None
     try:
-        data = json.loads(path.read_text())
-    except json.JSONDecodeError as error:
+        data = _answers_json.loads(path.read_text())
+    except ValueError as error:
         raise ValueError(f"{path} is not a saved-answers file ({error})") from error
     if not isinstance(data, dict) or data.get("version") != ANSWERS_VERSION:
         raise ValueError(f"{path} was not written by this version of the guided session")
@@ -464,7 +464,7 @@ def _questions(
         aim = q.ask_table_aim(ask, say, rare_label)
     else:
         aim = q.ask_aim(ask, say)
-        features = q.ask_features(ask, say, scan.settings["feature_cols"])
+        features = q.ask_features(ask, say, scan.settings["feature_cols"], labels)
         readout = q.ask_readout(ask, say, features)
         scales = q.ask_scales(ask, say, scan.objects, features)
         rare_label = q.ask_rare_label(ask, say, q.label_columns(scan.objects, [*features, *taken]))

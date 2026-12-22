@@ -732,3 +732,24 @@ def test_a_lapse_is_stated_in_both_forms():
     result = _frontier_rows([_base(0.05), lapse])
     for text in (result.summary(), result.summary(detail="full")):
         assert "met this risk at cheap (risk 0%) but not from there on" in _flat(text)
+
+
+def test_a_family_is_scored_on_every_run_the_fixed_rule_is():
+    # A well with fewer fields than min_fovs has no decision: it was left out of the family
+    # and kept in the fixed rule it is compared with (#230).
+    objects, fovs = _mixed()
+    short = [f"s0_f{f}" for f in range(12, 40)]
+    name = next(c for c in fovs.columns if fovs[c].isin(short).any())
+    objects, fovs = objects[~objects[name].isin(short)], fovs[~fovs[name].isin(short)]
+    replay = _replay(objects, fovs, [_oracle(2, 12)], min_fovs=10)
+    shortest = replay.streams["stream_fovs"].min()
+    assert shortest < 10
+    own = family(replay, "oracle", {_oracle(2, 12).config_id: 12})
+    keys = {"criterion": MEAN.name, "alphas": [0.1], "unit_cols": ["biological_repeat"]}
+    curve = frontier(replay, [own], **keys).curve
+    assert curve.groupby("family")["runs"].first().nunique() == 1
+    assert curve["runs"].iloc[0] == len(replay.streams)
+    silent = own[own["stream_fovs"] == shortest]
+    assert silent["decision"].isna().all() and (silent["fovs"] == shortest).all()
+    with pytest.raises(ValueError, match="of the replay's"):
+        frontier(replay, [own[own["split"] != 0]], **keys)
