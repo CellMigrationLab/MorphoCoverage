@@ -107,6 +107,7 @@ extend-select = ["E501"]
 "morphocoverage._figure_layout" = "pure"
 "morphocoverage._fitted" = "pure"
 "morphocoverage._frozen" = "pure"
+"morphocoverage._generator_match" = "pure"
 "morphocoverage._identity" = "pure"
 "morphocoverage._input_invariants" = "pure"
 "morphocoverage._input_traps" = "pure"
