@@ -80,6 +80,30 @@ gate, largest |d| first, as [question 9](conditions.md#many-features) describes,
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 
+## Raw values, and the report's result beside them
+
+The statistics under a plot always use the values it draws, and say so: "(B) and (C):
+statistics on raw values", or "on normalised values". The report's findings do not depend on
+what is plotted: "Do the conditions differ?" reads each feature normalised to its control
+([Normalised values](conditions.md#normalised-values)). So under a plot of **raw** values a
+small table gives the report's result for that feature beside them (owner, 2026-12-22):
+
+- one row per condition against its control: Cohen's d and the adjusted p of the exploratory
+  screen, the change, and the adjusted p on the repeat means when at least 3 biological repeats
+  hold both. With fewer, one sentence says so;
+- every number is the one of `feature_discovery.csv`, read and not computed again. It differs
+  from panel B because the values are normalised, because the p is adjusted over every feature
+  and condition, and because the screen draws as many observations from each repeat when the
+  repeats are unequal;
+- a pair without the control has no such result, so it has no row. With several controls, each
+  row names its comparison (`siA vs ctrl`);
+- a feature whose control mean is zero, negative or undefined in a repeat cannot be normalised:
+  the report then used raw values too, and the table says so with the reason.
+
+A plot of normalised values gets the label only. `figure.report_result` holds the table of a
+figure made with `ranking=result.discovery` (`None` without it, or on normalised values). In
+`<feature>_pairs.csv` the column `values` says which values each pair was compared on.
+
 ## On the page
 
 The feature figures and the PCA and UMAP are interactive, drawn by plotly.js,

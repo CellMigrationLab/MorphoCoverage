@@ -23,6 +23,7 @@ from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
+from ._report_beside import draw_beside, report_result
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
@@ -58,7 +59,9 @@ def plots(
     values (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default)
     and two or more conditions, every pair of the figure's conditions is drawn under it, as
     Plot&Stats does (``plots_pairwise``): Cohen's d and its randomization test, and
-    each figure carries the table as ``pairwise``.
+    each figure carries the table as ``pairwise``. The panels say whether they use raw or
+    normalised values, those drawn; under raw values, with the report's discovery, the report's
+    own result for the feature is written beside them (``figure.report_result``).
     With ``folder`` each figure is also saved there as
     ``<feature>[_<part>].png``, a path separator in the name written ``_`` and a name
     taken twice given a counter (``_file_name``). Returns the figures by feature.
@@ -158,7 +161,9 @@ def _add_pairwise(
     legend says, and a split figure costs its own pairs only; with the report's discovery
     (``ranking``), the verdict's q beside them (``verdicts``, audit 10, owner, 2026-10-06).
     With several controls, the normalised values compare only the conditions normalised to
-    the same control (owner, 2026-10-05)."""
+    the same control (owner, 2026-10-05). The panels say which values they use, and a figure
+    of raw values has the report's own result beside them (``_report_beside``; owner,
+    2026-12-22)."""
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     own = setup.own_references
     references = own if setup.normalize is not None else None
@@ -194,6 +199,12 @@ def _add_pairwise(
                 several=own is not None,
                 verdicts=figure.pairwise_verdicts,
             )
+            raw = setup.normalize is None
+            tables = (prepared, fovs)
+            figure.report_result = (
+                report_result(ranking, feature, conditions, tables, setup) if raw else None
+            )
+            draw_beside(figure, setup, figure.report_result)
 
 
 def paired_only(

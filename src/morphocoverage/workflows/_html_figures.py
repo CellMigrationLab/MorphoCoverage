@@ -32,6 +32,7 @@ from ._html_data import data_buttons, download, feature_data
 from ._html_plotly import feature_specs, interactive_caption
 from ._pairing import figure_inputs
 from ._rare_share import with_share
+from ._report_beside import report_result, result_markup, values_label
 from ._shared import check_workflow_inputs
 from .figures import highlighted, plots
 from .retrospective import Report
@@ -146,7 +147,12 @@ def feature_figures(
             legend = _legend(figure, paired, explained, pair_note)
             explained = explained or paired
             box = _legend_box(legends.get(feature), index, len(parts))
-            blocks.append(_feature_block(name, label, switch, paired, legend, box, uri, data))
+            drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
+            beside = _result_beside(discovery, feature, drawn_in, prepared, checked_fovs, views)
+            panels = _pair_row(views) if paired else ""
+            blocks.append(
+                _feature_block(name, label, switch, (panels, beside), legend, box, uri, data)
+            )
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
@@ -207,15 +213,25 @@ def _switch(views: list[tuple[str, Any]]) -> str:
     )
 
 
-def _pair_row(paired: bool) -> str:
-    """The pairwise panels B and C under a figure that has them."""
-    if not paired:
-        return ""
+def _of_view(views: list[tuple[str, Any]], key: str) -> str:
+    """The attributes of what belongs to one of the ``views``: shown with it by the page's
+    script, hidden at first unless it is the first."""
+    return f'data-view="{key}"' + ("" if key == views[0][0] else " hidden")
+
+
+def _pair_row(views: list[tuple[str, Any]]) -> str:
+    """The pairwise panels B and C under a figure, each saying which values its statistics
+    use in the view shown."""
+    values = "".join(
+        f'<span class="panel-key" {_of_view(views, key)}>Statistics '
+        f"<strong>{values_label(view)}</strong>, the values drawn above</span>"
+        for key, view in views
+    )
     return (
         '<div class="pair-row">'
         + "".join(
             f'<div class="panel"><p class="panel-title"><b>{letter}</b> {title}'
-            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span></p>'
+            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span>{values}</p>'
             f'<div class="pl-pair" data-panel="{letter.lower()}"></div></div>'
             for letter, title in PANEL_TITLES.items()
         )
@@ -223,25 +239,46 @@ def _pair_row(paired: bool) -> str:
     )
 
 
+def _result_beside(
+    discovery: Any,
+    feature: str,
+    figures: dict[str, Any],
+    prepared: dict[str, Any],
+    fovs: pd.DataFrame,
+    views: list[tuple[str, Any]],
+) -> str:
+    """Under the raw view, the report's own result for the feature (``_report_beside``);
+    empty when the page draws no raw values or the report compared nothing."""
+    setup = dict(views).get("raw")
+    summaries = getattr(figures.get("raw"), "cluster_summaries", None)
+    if setup is None or summaries is None or summaries.empty:
+        return ""
+    conditions = list(dict.fromkeys(summaries["condition"]))
+    tables = (prepared["raw"], fovs)
+    markup = result_markup(report_result(discovery, feature, conditions, tables, setup))
+    return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
+
+
 def _feature_block(
     name: str,
     label: str,
     switch: str,
-    paired: bool,
+    under: tuple[str, str],
     legend: str,
     box: str | None,
     uri: str,
     data: Any,
 ) -> str:
-    """One figure's block: its interactive panels, its legend (and the text for a figure
-    legend, ``box``, folded), its downloads and its static figure folded."""
-    letter_a = '<p class="panel-title"><b>A</b></p>' if paired else ""
+    """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
+    and the report's result beside a raw plot, each empty without), its legend (and the text
+    for a figure legend, ``box``, folded), its downloads and its static figure folded."""
+    letter_a = '<p class="panel-title"><b>A</b></p>' if under[0] else ""
     return (
         f'<div class="feature" data-spec="{html.escape(name)}">'
         f'<div class="feature-head"><h4>{html.escape(label)}</h4><span class="tools">'
         f'{switch}<button type="button" class="dl full">Enlarge</button></span></div>'
         f'<div class="panel">{letter_a}'
-        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{_pair_row(paired)}'
+        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{"".join(under)}'
         f'<div class="figure-legend"><p><strong>Legend:</strong></p>{legend}</div>'
         + (
             "<details><summary>For a figure legend</summary>"
