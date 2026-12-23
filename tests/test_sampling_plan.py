@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import warnings
 from dataclasses import replace
 
@@ -28,6 +29,8 @@ from morphocoverage.workflows import (
 from morphocoverage.workflows.sampling_plan import PlanVersionWarning
 from morphocoverage.workflows.setup import default_novelty
 
+# The package exports the function under the module's name.
+plan_module = sys.modules["morphocoverage.workflows.sampling_plan"]
 COLUMNS = {"fov_col": "image_file", "group_cols": ("condition", "biological_repeat")}
 
 
@@ -145,14 +148,24 @@ def test_a_foreign_file_is_refused():
             SamplingPlan.from_json(text)
 
 
-def test_a_plan_made_with_another_version_is_read_with_a_warning():
-    text = sampling_plan(_setup()).to_json()
+def test_a_plan_of_other_code_is_read_with_a_warning(monkeypatch):
+    """Another version, or a development copy, whose code changes under one number."""
+
+    def read(made: str, here: str) -> None:
+        monkeypatch.setattr(plan_module, "version_text", lambda: made)
+        text = sampling_plan(_setup()).to_json()
+        monkeypatch.setattr(plan_module, "version_text", lambda: here)
+        SamplingPlan.from_json(text)
+
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        SamplingPlan.from_json(text)
-    older = _changed(text, sealed=True, made_with="MorphoCoverage 0.1.0")
-    with pytest.warns(PlanVersionWarning, match="made with MorphoCoverage 0.1.0"):
-        SamplingPlan.from_json(older)
+        read("MorphoCoverage 1.0", "MorphoCoverage 1.0")
+    for made, here, says in (
+        ("MorphoCoverage 1.0", "MorphoCoverage 1.1", "made with MorphoCoverage 1.0, and this is"),
+        *[("MorphoCoverage 1.0 (development copy)",) * 2 + ("made with a development copy",)],
+    ):
+        with pytest.warns(PlanVersionWarning, match=says):
+            read(made, here)
 
 
 def test_another_column_in_the_tables_does_not_change_the_groups_of_a_plan():

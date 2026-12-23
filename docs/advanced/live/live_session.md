@@ -65,7 +65,9 @@ later version of MorphoCoverage, or another column in the incoming tables, does 
 
 - **A file with any value changed is refused.**
 - **A plan made with another version is read with a warning**, because a method may count differently in
-  another version. Run the experiment with the version that made the plan.
+  another version. A development copy gives the warning too. Use one released version to make the plan and to
+  run the experiment.
+- An observation unit you did not declare stays undeclared: the rows are read as objects, in every version so far.
 
 `optimise(...).sampling_plan()` makes the plan of the rules it replayed, with the columns of its
 tables, and writes how often each rule stopped too early on held-back fields. A plan has one of

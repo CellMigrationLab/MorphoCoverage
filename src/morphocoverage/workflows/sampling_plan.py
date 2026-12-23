@@ -19,9 +19,9 @@ result would repeat in another biological repeat (``NOT_SAID``).
 **The file** is the plan's values as JSON, its keys sorted, with the SHA-256 of all of them
 (``checksum``): a file with any value changed is refused. Each rule is its class and settings
 beside its ``config_id``, and is refused when this version builds another rule from them. A number
-fixed inside a method is not in the file, so a plan made with another version is read with a
-warning (``PlanVersionWarning``). Only the packaged rules (``morphocoverage.strategies``) can be
-saved.
+fixed inside a method is not in the file, so a plan made with another version, or with a
+development copy, is read with a warning (``PlanVersionWarning``). Only the packaged rules
+(``morphocoverage.strategies``) can be saved.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ import numpy as np
 from .. import strategies, transforms
 from .._input_traps import caller_stacklevel
 from .._style import rule_label, wrap
-from .._version import version_text
+from .._version import DEVELOPMENT_COPY, version_text
 from .._wording import listing, percent, rate
 from ..objectives import ObjectiveConfig, RareTarget
 from ..retrospective.adequacy_text import ALL_CRITERIA
@@ -173,13 +173,9 @@ class SamplingPlan:
                 "this sampling plan is not the one that was saved: a value in the file was "
                 "changed. Make the plan again, or take the file you saved"
             )
-        if record["made_with"] != version_text():
-            message = (
-                f"this sampling plan was made with {record['made_with']}, and this is "
-                f"{version_text()}: a rule may decide otherwise. Install the version that made "
-                "it, or make the plan again"
-            )
-            warnings.warn(message, PlanVersionWarning, stacklevel=caller_stacklevel())
+        doubt = _other_code(record["made_with"], version_text())
+        if doubt:
+            warnings.warn(doubt, PlanVersionWarning, stacklevel=caller_stacklevel())
         setup = Setup(
             **{name: _loaded(value) for name, value in record["setup"].items()},
             rules=tuple(_rule(saved) for saved in record["rules"]),
@@ -201,6 +197,20 @@ class SamplingPlan:
     def load(cls, path: str | Path) -> SamplingPlan:
         """The plan saved at ``path``."""
         return cls.from_json(Path(path).read_text(encoding="utf-8"))
+
+
+def _other_code(made: str, here: str) -> str:
+    """Why the code that reads a plan may count otherwise than the code that made it, or ``""``."""
+    if made != here:
+        why = f"this sampling plan was made with {made}, and this is {here}"
+    elif DEVELOPMENT_COPY in here:
+        why = f"this sampling plan was made with a development copy, as this one is ({here})"
+    else:
+        return ""
+    return (
+        f"{why}: a rule may decide otherwise. For an experiment, use one released version to make "
+        "the plan and to run it"
+    )
 
 
 def _text(record: Mapping[str, Any]) -> str:
