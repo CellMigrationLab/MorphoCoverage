@@ -93,9 +93,13 @@ def page_texts(result: Report) -> dict[str, str]:
         "report_full.txt": result.summary(detail="full") + "\n",
     }
     if result.discovery is not None and len(result.discovery.tests):
-        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(index=False)
+        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(
+            index=False, lineterminator="\n"
+        )
     if result.setup.contrast_table is not None:  # one row per test (owner, 2026-10-05)
-        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(index=False)
+        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(
+            index=False, lineterminator="\n"
+        )
     return texts
 
 

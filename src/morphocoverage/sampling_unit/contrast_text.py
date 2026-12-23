@@ -52,12 +52,13 @@ from .._wording import (
 from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
+from ._groups import lacks_control
 from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
 from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
-from .reading_text import NO_CONTROL, readings_parts
+from .reading_text import readings_parts
 from .reagents_text import reagents_parts
 from .repeat_plan_text import plan_parts
 from .repeats_text import _range, _repeat_head, _repeat_rows, _repeats, repeat_cautions
@@ -126,7 +127,7 @@ def _head(contrast: Any, short: bool) -> str:
 
 
 def _test_cell(row: dict[str, Any]) -> str:
-    if str(row["status"]).startswith(NO_CONTROL):
+    if lacks_control(row["status"]):
         return "no control fields"
     if row["status"] != "ok":
         return "no test"
@@ -164,7 +165,7 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
     columns += [f"over control SD, every {unit}"] if full else ["p (Bonferroni)"]
     rows = []
     for row in contrast.table.to_dict("records"):
-        if str(row["status"]).startswith(NO_CONTROL):
+        if lacks_control(row["status"]):
             # Nothing was counted without a control: never "0 vs 0" (audit 10, B6 and C7).
             blank = ["–"] * (len(columns) - 2)
             rows.append([_name(row, repeat_col), "no own control in this repeat", *blank])
@@ -211,7 +212,7 @@ def _untested(contrast: Any) -> list[str]:
     table_ = contrast.table
     # A repeat without the control is said once, in the readings ("left out", "Not
     # compared"), with the conditions it concerns; the others are counted among the rest.
-    table_ = table_[~table_["status"].astype(str).str.startswith(NO_CONTROL)]
+    table_ = table_[~table_["status"].map(lacks_control).astype(bool)]
     n = len(table_)
     lines: list[str] = []
     untested = table_[table_["status"] != "ok"]
@@ -355,9 +356,9 @@ def _no_within_test(contrast: Any) -> str:
             reasons.append("no well recorded, so treated as one well per condition and repeat")
         elif status.startswith("too few technical repeats"):
             reasons.append("too few wells a side for the test to reach p ≤ 0.05")
-        elif not status.startswith(NO_CONTROL):
+        elif not lacks_control(status):
             reasons.append(status)
-    if any(s.startswith(NO_CONTROL) for s in others):
+    if any(map(lacks_control, others)):
         reasons.append("some repeats hold no own control")
     return "; ".join(reasons)
 
@@ -589,7 +590,6 @@ def contrast_summary(contrast: Any, detail: str = "short") -> str:
 
 __all__ = [
     "FEW_UNITS_D",
-    "NO_CONTROL",
     "P_ALPHA",
     "SHORT_CONTRASTS",
     "across_tested",

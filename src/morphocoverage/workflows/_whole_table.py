@@ -270,7 +270,7 @@ def whole_table_html(
     if result is None or not len(result.tests):
         return ""
     path = folder / WHOLE_CSV
-    result.tests.to_csv(path, index=False, float_format="%.6g")
+    result.tests.to_csv(path, index=False, float_format="%.6g", lineterminator="\n")
     files = buttons([(f"figures/{WHOLE_CSV}", "Data (CSV)")])
     return (
         "<h3>The whole tables</h3>"

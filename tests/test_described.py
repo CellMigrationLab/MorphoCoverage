@@ -24,6 +24,7 @@ import pandas as pd
 import pytest
 from _helpers_morphofeature_exports import EFFECT, EXPORTS, NAMES, SPEC, with_feature
 from _helpers_reports import shared_report
+from morphobricks_preprocessing.description_warnings import check_warnings
 
 from morphocoverage._repeat_groups import FOLDER_CONTROL, PairingRefused
 from morphocoverage.described import (
@@ -268,6 +269,17 @@ def test_a_condition_sharing_no_repeat_with_its_control_is_not_paired_and_said()
     assert experiment.pairs == ()
     (note,) = experiment.notes
     assert "DrugA: not paired with its control CTRL" in note and UNPAIRED in note
+
+
+@pytest.mark.parametrize("fixture", sorted(p.name for p in (SPEC / "fixtures/valid").iterdir()))
+def test_the_unpaired_warning_is_preprocessings_own(fixture) -> None:
+    # Worked out here from the exported fields, there from the description's text (#658).
+    data = tomllib.loads((SPEC / "fixtures" / "valid" / fixture).read_text(encoding="utf-8"))
+    theirs = [str(w) for w in check_warnings(data).items if UNPAIRED in str(w)]
+    _, fovs, record = _described_tables(fixture)
+    described = read_experiment(parse_coverage(record, fixture), fovs)
+    ours = [note for note in described.notes if UNPAIRED in note]
+    assert len(ours) == len(theirs) and (fixture != "v19_warnings_unpaired.toml" or ours)
 
 
 def test_a_condition_without_a_reference_is_said_not_compared() -> None:
