@@ -433,8 +433,8 @@ def test_such_a_feature_leaves_the_normalised_maps_and_is_said(value, why):
     objects, fovs = _data(0)
     objects["texture"] = value
     setup = replace(_scanned(objects, fovs), features=("shape", "length", "texture"))
-    tables, why = _quiet(_tables, setup, objects, fovs)
-    assert why is None and "normalised" in tables
+    tables, refused = _quiet(_tables, setup, objects, fovs)
+    assert refused is None and "normalised" in tables
     said = _said(_quiet(report, objects, fovs, setup))
     assert f"Not assessed by the maps and the populations: texture ({why})." in said
 
