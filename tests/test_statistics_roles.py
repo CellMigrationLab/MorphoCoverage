@@ -208,22 +208,26 @@ def test_the_owners_words_of_23_december_on_comparing_cells(reported):
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
-def test_only_patches_are_not_called_individuals(reported, tmp_path):
-    """Owner, 23 December 2026: square pieces of an image are no unique individuals."""
+@pytest.mark.parametrize("unit", ["patch", "tile"])
+def test_only_pieces_of_images_are_not_called_individuals(reported, tmp_path, unit):
+    """Owner, 23 December 2026: patches and tiles are no unique individuals."""
+    units = {"patch": "patches", "tile": "tiles"}[unit]
     individual = "is a unique individual"
-    pieces = "atches are pieces of the images, not individuals"
+    pieces = f"{units[1:]} are pieces of the images, not individuals"
     result, page = reported
     for text in (_flat(result.summary(detail="full")), _flat(page)):
         assert "ach of the cells is a unique individual, but the cells of one field" in text
         assert pieces not in text
-    for units in ("nuclei", "spheroids", "animals"):
-        assert f"Each of the {units} {individual}" in roles.comparing_observations_meaning(units)
+    for others in ("cells", "nuclei", "spheroids", "mice", "textiles"):
+        assert f"Each of the {others} {individual}" in roles.comparing_observations_meaning(others)
+    named = roles.comparing_observations_meaning(f"image_{units}")  # as "image tile" is kept
+    assert named.startswith(f"{units.capitalize()} are pieces of the images, not individuals;")
     objects, fovs = _tables()
     fields = {"readout": "area", "features": ("area", "speed", "aspect")}
-    setup = Setup(**fields, control={"condition": "ctrl"}, observation_unit="patch")
+    setup = Setup(**fields, control={"condition": "ctrl"}, observation_unit=unit)
     patches = report(objects, fovs, setup)
     page = html_report(patches, objects, fovs, tmp_path).read_text()
-    begins = f"{pieces}; comparing them is exploratory. The patches of one field, and the fields"
+    begins = f"{pieces}; comparing them is exploratory. The {units} of one field, and the fields"
     for text in (_flat(patches.summary(detail="full")), _flat(page)):
         assert begins in text and individual not in text
     # The page's glossary too, and no number moves.

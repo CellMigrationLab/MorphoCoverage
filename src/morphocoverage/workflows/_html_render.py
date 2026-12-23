@@ -30,7 +30,8 @@ _NUMBER = re.compile(r"^[−+-]?[<>≤≥]?\d[\d.,]*%?$")
 def in_units(text: str, units: str, one: str) -> str:
     """``text``, written of cells, in the words of the report's observations (``units``,
     ``one``: ``patches``, ``patch``), capitals kept; "cell-level" names the test for them
-    (``patch-level``), and patches are not called individuals (``said_of_individuals``)."""
+    (``patch-level``), and patches and tiles are not called individuals
+    (``said_of_individuals``)."""
 
     def word(match: re.Match) -> str:
         found = match.group(0)

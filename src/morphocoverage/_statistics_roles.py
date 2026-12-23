@@ -119,19 +119,22 @@ def exploratory_sentences(units: str = "observations") -> str:
     )
 
 
-# What one observation is, as the sentence on comparing them begins: square pieces of an image
-# are no individuals (owner, 23 December 2026); every other unit keeps the owner's sentence.
+# What one observation is, as the sentence on comparing them begins: patches and tiles, pieces
+# of an image, are no individuals (owner, 23 December 2026); every other unit keeps the
+# owner's sentence.
 _INDIVIDUALS = "Each of the {units} is a unique individual, but the"
-_PATCHES = "Patches are pieces of the images, not individuals; comparing them is exploratory. The"
+_PIECES = "{units} are pieces of the images, not individuals; comparing them is exploratory. The"
 
 
 def said_of_individuals(text: str, units: str) -> str:
     """``text``, written in ``units`` (the observations' plural word), with the sentence on
-    individuals right for them: image patches (the declared unit ``patch``, or one whose name
-    ends so, such as ``image patch``) are none."""
-    if not units.endswith("patches"):
+    individuals right for them: image patches and tiles (the declared unit ``patch`` or
+    ``tile``, or one whose last word is, such as ``image tile``) are none."""
+    last = units.replace("_", " ").split(" ")[-1]
+    if last not in ("patches", "tiles"):
         return text
-    return text.replace(_INDIVIDUALS.format(units=units), _PATCHES)
+    pieces = _PIECES.format(units=last.capitalize())
+    return text.replace(_INDIVIDUALS.format(units=units), pieces)
 
 
 def comparing_observations_meaning(units: str = "cells") -> str:
