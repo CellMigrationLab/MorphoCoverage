@@ -48,6 +48,7 @@ from morphocoverage.sampling_unit import (
     fov_clustering,
     object_rule_check,
 )
+from morphocoverage.sampling_unit._contrast_rows import _unit_sample
 from morphocoverage.sampling_unit._groups import contrasts_of
 from morphocoverage.sampling_unit._units import (
     ENUMERATION_BUDGET,
@@ -916,3 +917,20 @@ def test_a_contrast_the_design_cannot_test_is_left_out_said_once_not_flagged():
     short = result.summary()
     assert " ".join(short.split()).count("only one technical repeat") == 1
     assert "no test" in short and CAUTION not in short
+
+
+def test_whole_fields_taken_count_those_of_a_well_without_a_cell():
+    # 3 wells of 4 fields of 10 cells: 60 cells take 6 fields. With 3 more wells whose 4 fields
+    # hold no cell, half of the wells drawn give 4 empty fields: they took 6 fields too (#289).
+    values = np.random.default_rng(0).normal(size=(3, 4, 10))
+    filled = [list(well) for well in values]
+    empty = [[np.empty(0)] * 4 for _ in range(3)]
+
+    def taken(units):
+        draws = [_unit_sample(units, 60, np.random.default_rng(seed)) for seed in range(400)]
+        assert all(len(cells) == 60 for cells, _ in draws)
+        return np.mean([fields for _, fields in draws])
+
+    assert taken(filled) == 6
+    # Two filled wells are needed, so on average two empty ones come before the second.
+    assert taken(filled + empty) == pytest.approx(6 + 2 * 4, abs=1)

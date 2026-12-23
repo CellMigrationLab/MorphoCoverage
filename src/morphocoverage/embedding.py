@@ -168,15 +168,26 @@ def _pca(z: np.ndarray) -> tuple[np.ndarray, np.ndarray, tuple[float, float]]:
 
 
 def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -> np.ndarray:
-    """Indices of a sample of the same share of every condition, ``max_points`` in all."""
+    """Indices of a sample of the same share of every condition, at least one observation of
+    each, ``max_points`` in all but for the rounding (half an observation per condition).
+
+    When keeping one of each of many small conditions would take it further, the largest
+    conditions give way (#173); more conditions than ``max_points`` cannot be sampled
+    (``ValueError``)."""
     if len(conditions) <= max_points:
         return np.arange(len(conditions))
     share = max_points / len(conditions)
-    chosen = []
-    for value in pd.unique(conditions):
-        members = np.flatnonzero(conditions == value)
-        take = max(1, round(share * len(members)))
-        chosen.append(rng.choice(members, take, replace=False))
+    members = [np.flatnonzero(conditions == value) for value in pd.unique(conditions)]
+    if len(members) > max_points:
+        raise ValueError(
+            f"max_points={max_points} is fewer than the {len(members)} conditions to sample: "
+            "raise it to at least one point per condition"
+        )
+    takes = [max(1, round(share * len(rows))) for rows in members]
+    if sum(takes) > max_points + len(members) / 2:
+        while sum(takes) > max_points:
+            takes[int(np.argmax(takes))] -= 1
+    chosen = [rng.choice(rows, take, replace=False) for rows, take in zip(members, takes)]
     return np.sort(np.concatenate(chosen))
 
 

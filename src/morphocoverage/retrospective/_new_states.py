@@ -5,7 +5,9 @@ The count chance gives comes from the declared reference's false-alarm rate when
 control is declared and judged as ``inspect_fovs`` judges a field (``reference_lofo``), from
 its point estimate to its one-sided upper bound; without one, from the definition of new's
 own null rate at each judged group's size (``strategies.novelty_null``), its expected count
-and the 95th percentile of a binomial count at that rate. The sentence says whether the
+and the 95th percentile of the count over all groups, each group's fields a binomial at its
+own rate (fields taken as independent; one pooled rate gave too high a limit when the rates
+differ, #533). The sentence says whether the
 fields found are compatible with chance (owner, 2026-10-06, audit 10: "New states come from
 4 fields; false alarms alone would give about 8, up to 25, so these are compatible with
 chance"; before, "8 to 24.5 of the 336 fields judged expected by chance", and nothing
@@ -19,10 +21,8 @@ from __future__ import annotations
 from math import ceil
 from typing import Any
 
-from scipy import stats
-
 from .._wording import percent
-from ..bounds import upper_bound
+from ..bounds import most_by_chance, upper_bound
 from ._control_rates import _CONFIDENCE, _false_alarm_rate, _mismatch
 from .controls import ControlResult
 from .controls_text import pooled_over
@@ -69,8 +69,9 @@ def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
     fields = sum(int(g["fields"]) for g in rated)
     if not fields:
         return None
-    expected = sum(float(g["rate"]) * int(g["fields"]) for g in rated)
-    most = float(stats.binom.ppf(_CONFIDENCE, fields, expected / fields))
+    rates = [(float(g["rate"]), int(g["fields"])) for g in rated]
+    expected = sum(rate * n for rate, n in rates)
+    most = float(most_by_chance(rates, _CONFIDENCE))
     source = (
         "this definition of new on a homogeneous population of the same sizes, the features "
         "independent and Gaussian"

@@ -116,8 +116,15 @@ def test_next_time_status_without_answers_and_with_a_target_not_judged(monkeypat
         "not assessed",
     )
     answers = [
-        {"label": "the mean", "served": None, "unreached": True, "never": True, "units": 5},
-        {"label": "the spread", "served": 3, "units": 5},
+        {
+            "criterion": "mean",
+            "label": "the mean",
+            "served": None,
+            "unreached": True,
+            "never": True,
+            "units": 5,
+        },
+        {"criterion": "spread", "label": "the spread", "served": 3, "units": 5},
     ]
     monkeypatch.setattr(report_status_plan, "protocol_answers", lambda protocol: answers)
     assert report_status_plan.next_time_status(None, protocol) == (

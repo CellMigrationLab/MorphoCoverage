@@ -27,6 +27,7 @@ from _helpers_retrospective import (
 from _helpers_sampling_unit import CONTROL_CONDITION, _five_wells, _flat_text, _widths
 from _helpers_strategies import _flat, _named_scenario_report
 from _helpers_workflows import _setup
+from _helpers_workflows import _tables as _well_table
 from scenarios import FEATURE_COLS, SCENARIOS
 
 from morphocoverage import ScalarPrecisionStrategy
@@ -61,9 +62,11 @@ from morphocoverage.retrospective.report_profile import (
     _redundancy_rows,
     sampling_profile,
 )
+from morphocoverage.retrospective.report_sampling import _fields_line
 from morphocoverage.retrospective.report_status import controls_status, profile_status
+from morphocoverage.retrospective.report_status_plan import next_time_status
 from morphocoverage.retrospective.spatial import RedundancyResult
-from morphocoverage.sampling_unit import condition_contrast
+from morphocoverage.sampling_unit import condition_contrast, fov_variability
 from morphocoverage.strategies import SupportNoveltyEstimator
 from tests.one_acquisition import TEST_ACQUISITION, stamped
 
@@ -857,3 +860,46 @@ def test_detection_adjusted_lines_name_groups_whose_column_is_not_an_identifier_
     lines = _adjusted_lines(frame, ["plate id", "class"], 0.5)
     assert len(lines) == 1 and lines[0].startswith("  plate id=A, class=1: up to 40")
     assert _adjusted_lines(frame, [], 0.5)[0].startswith("  all FOVs (pooled): up to 40")
+
+
+def test_the_pooled_design_effect_is_said_when_no_group_can_be_estimated_alone():
+    # One field per group: the fields' own analysis has no estimate, and it hid the one of
+    # the effort projection (#509).
+    spec = [
+        (c, r, w, 1, 10.0 + i, 1.0)
+        for i, (c, r, w) in enumerate(
+            (c, r, w) for c in ("ctrl", "drug") for r in ("r1", "r2", "r3") for w in ("A", "B", "C")
+        )
+    ]
+    objects, fovs = _well_table(spec)
+    groups = ["condition", "biological_repeat", "technical_repeat"]
+    pooled = [table.drop(columns="technical_repeat") for table in (objects, fovs)]
+    variability = fov_variability(objects, fovs, feature="x", group_cols=groups)
+    assert not (variability.groups["status"] == "ok").any()
+    effort = effort_projection(
+        *pooled,
+        feature="x",
+        hierarchy=SamplingHierarchy("position_id", "biological_repeat"),
+        strata=[],
+        n_boot=20,
+    )
+    rows = report_profile._effort_rows(effort, variability, "objects")
+    assert [r["item"] for r in rows].count("field-to-field heterogeneity") == 1
+    assert "Fields (" in _fields_line(pd.DataFrame(rows), variability, "objects")[0]
+
+
+def test_two_targets_with_one_description_stay_two_in_the_next_experiment():
+    # Counted by their printed description, one reached and one not were a single target
+    # not reached (#507).
+    protocol = _plate_protocol(_well_values(("P1", "P2"), 0.95, 0.99))
+    first = protocol.table["criterion"].iloc[0]
+    one = protocol.table[protocol.table["criterion"] == first]
+    units = protocol.per_unit[protocol.per_unit["criterion"] == first]
+    labels = {first: "cell phenotype", "other": "cell phenotype"}
+    both = replace(
+        protocol,
+        table=pd.concat([one, one.assign(criterion="other")], ignore_index=True),
+        per_unit=pd.concat([units, units.assign(criterion="other")], ignore_index=True),
+        settings={**protocol.settings, "labels": labels},
+    )
+    assert "both targets" in next_time_status(None, both)[1]
