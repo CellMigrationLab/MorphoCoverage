@@ -4,9 +4,9 @@ Usage::
 
     python data/morphobricks/make_made_up.py
 
-Three biological repeats of a control and a treated condition, 4 images each, 4 patches an
-image, with every column of ``fiberfeatures_patches.csv`` in its order. Known by
-construction: ``treated`` has a higher ``nematic_order``, no other feature differs, and the
+Three biological repeats of two conditions, named made up so that a report on them says so,
+4 images each, 4 patches an image, with every column of ``fiberfeatures_patches.csv`` in its order. Known by
+construction: ``made_up_treated`` has a higher ``nematic_order``, no other feature differs, and the
 last image of the control in ``rep2`` holds no patch, so only the FOV table lists it.
 """
 
@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-EMPTY = "control_rep2_4.tif"
+CONDITIONS = ("made_up_control", "made_up_treated")
+EMPTY = "made_up_control_rep2_4.tif"
 SIDE = 512
 # Mean, SD between images and SD between the patches of an image.
 FEATURES = {
@@ -37,7 +38,7 @@ def tables() -> tuple[pd.DataFrame, pd.DataFrame]:
     columns = pd.read_csv(HERE / "fiberfeatures_patches.csv", nrows=0).columns
     patches, images = [], []
     for repeat in ("rep1", "rep2", "rep3"):
-        for condition in ("control", "treated"):
+        for condition in CONDITIONS:
             for number in range(1, 5):
                 image = {
                     "image_file": f"{condition}_{repeat}_{number}.tif",
@@ -48,7 +49,7 @@ def tables() -> tuple[pd.DataFrame, pd.DataFrame]:
                 }
                 images.append(image)
                 means = {
-                    name: rng.normal(mean + (condition == "treated") * SHIFT.get(name, 0), sd)
+                    name: rng.normal(mean + (condition == CONDITIONS[1]) * SHIFT.get(name, 0), sd)
                     for name, (mean, sd, _) in FEATURES.items()
                 }
                 values = {

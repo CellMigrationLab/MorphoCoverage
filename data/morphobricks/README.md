@@ -13,11 +13,17 @@ Small tables as the other MorphoBricks tools write them, for MorphoCoverage's te
   `technical_repeat` are `single`. The `patch_*` columns say where each patch was cut, not what
   it shows.
 - `made_up_patches.csv`, `made_up_fovs.csv` and `made_up_settings.toml`: **made-up values, no real
-  image**, written by `make_made_up.py`. The patches have the columns of `fiberfeatures_patches.csv`;
-  the FOV table lists all 24 images imaged, one of them without a patch, in 3 biological repeats of
-  `control` and `treated`. `treated` was given a higher `nematic_order`; nothing else differs. It is
-  an example of the whole route:
+  image**, written by `make_made_up.py`. The patches have the columns of `fiberfeatures_patches.csv`.
+  A patch is a square of the image, not a cell; the image is the field. The FOV table lists all 24
+  images imaged, one of them without a patch, in 3 biological repeats of `made_up_control` and
+  `made_up_treated`. `made_up_treated` was given a higher `nematic_order`; nothing else differs. It
+  is an example of the whole route, run from the repository's folder; the report goes to
+  `morphocoverage_output`, which git ignores:
 
   ```bash
-  morphocoverage run made_up_patches.csv --settings made_up_settings.toml
+  cd data/morphobricks
+  ```
+
+  ```bash
+  morphocoverage run made_up_patches.csv --settings made_up_settings.toml --output ../../morphocoverage_output/made_up
   ```

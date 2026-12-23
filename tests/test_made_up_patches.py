@@ -40,5 +40,8 @@ def test_the_example_is_checked_and_reported_by_the_command(tmp_path, capsys):
     assert "1 without patches" in short
     # The one difference built in is found, and no other.
     assert "1 of 5 features reproducible across repeats (nematic_order)" in " ".join(short.split())
-    assert (output / "report.html").is_file()
+    # A reader of the report alone sees that the data are made up, in every text and the page.
+    for name in ("report_short.txt", "report_full.txt", "report.html"):
+        text = (output / name).read_text(encoding="utf-8")
+        assert "made_up_control" in text and "made_up_treated" in text
     assert json.loads((output / "morphobricks_entry.json").read_text(encoding="utf-8"))
