@@ -323,9 +323,10 @@ def _many_candidates():
         for c in ("siCTRL", "siA"):
             for k in range(12):
                 treated = c == "siA"
-                wide = 14 if r > 1 else 1
-                values = {f"wide{i}": 50 + treated * (wide + i) + rng.normal() for i in range(6)}
-                values["small"] = 50 + treated * 2 + rng.normal(0, 1)
+                wide = (1, 5, 14, 30)[r - 1]
+                values = {f"wide{i}": 50 + treated * wide + rng.normal() for i in range(6)}
+                # The same spread of cells in every group: a small d, the same in each repeat.
+                values["small"] = 50 + treated + (k - 5.5) / 4 + rng.normal(0, 0.05)
                 values["ratio"] = 100 * (0.5 if treated else 1) * rng.lognormal(0, 0.03)
                 if k:
                     values["ratio"] = np.nan
@@ -349,7 +350,8 @@ def test_reproducible_features_are_ranked_before_every_other_candidate():
     assert found.confirmed() == ["small", "ratio"] == found.top(2)
     ranking = found.ranking.set_index("feature")
     assert (ranking.loc[wide, "score"] > ranking.at["small", "score"]).all()
-    assert found.top(8)[2:] == wide[::-1]  # the other candidates, still by |d|
+    others = ranking.loc[found.top(8)[2:], "score"]
+    assert set(others.index) == set(wide) and others.is_monotonic_decreasing  # still by |d|
     said = _flat(found.summary())
     assert "Ranked with the features reproducible across repeats first, by the largest" in said
     assert "then the other candidates, by |d|" in said
