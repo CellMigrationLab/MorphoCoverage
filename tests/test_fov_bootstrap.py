@@ -197,15 +197,15 @@ def test_strategy_stops_once_the_standard_error_is_within_tolerance(aggregate, n
 @pytest.mark.parametrize(
     "build",
     [
-        lambda: FOVBootstrapEstimator("median", None, 10, 0, 2),
-        lambda: FOVBootstrapEstimator("centroid", None, 1, 0, 2),
-        lambda: FOVBootstrapEstimator("centroid", None, 10, 0, 1),
-        lambda: FOVBootstrapEstimator("centroid", None, 10, 0.5, 2),
-        lambda: FOVBootstrapEstimator("quantiles", None, 10, 0, 2),
-        lambda: FOVBootstrapEstimator("centroid", None, 10, 0, 2, (0.5,)),
-        lambda: FOVBootstrapEstimator("quantiles", None, 10, 0, 2, (1.5,)),
-        lambda: FOVBootstrapEstimator("centroid", "standardize", 10, 0, 2),
-        lambda: FOVBootstrapStrategy("centroid", 0.0, None, 10, 0, 2),
+        lambda: FOVBootstrapEstimator("median", None, 100, 0, 2),
+        lambda: FOVBootstrapEstimator("centroid", None, 99, 0, 2),
+        lambda: FOVBootstrapEstimator("centroid", None, 100, 0, 1),
+        lambda: FOVBootstrapEstimator("centroid", None, 100, 0.5, 2),
+        lambda: FOVBootstrapEstimator("quantiles", None, 100, 0, 2),
+        lambda: FOVBootstrapEstimator("centroid", None, 100, 0, 2, (0.5,)),
+        lambda: FOVBootstrapEstimator("quantiles", None, 100, 0, 2, (1.5,)),
+        lambda: FOVBootstrapEstimator("centroid", "standardize", 100, 0, 2),
+        lambda: FOVBootstrapStrategy("centroid", 0.0, None, 100, 0, 2),
     ],
 )
 def test_invalid_settings_are_refused(build):
@@ -277,9 +277,9 @@ def test_pca_summaries_need_several_features_and_fewer_components():
 @pytest.mark.parametrize(
     "build",
     [
-        lambda: FOVBootstrapEstimator("subspace", None, 10, 0, 2),
-        lambda: FOVBootstrapEstimator("centroid", None, 10, 0, 2, None, 1),
-        lambda: FOVBootstrapEstimator("subspace", None, 10, 0, 2, None, 0),
+        lambda: FOVBootstrapEstimator("subspace", None, 100, 0, 2),
+        lambda: FOVBootstrapEstimator("centroid", None, 100, 0, 2, None, 1),
+        lambda: FOVBootstrapEstimator("subspace", None, 100, 0, 2, None, 0),
     ],
 )
 def test_n_components_belongs_to_the_subspace_summary(build):
@@ -346,7 +346,7 @@ def test_block_column_must_exist_and_be_complete():
     gaps = _with_blocks("neighbour_correlation", lambda fovs: [np.nan] + [1.0] * (len(fovs) - 1))
     with pytest.raises(ValueError, match="missing values"):
         _block_se(gaps)
-    strategy = FOVBootstrapStrategy("centroid", 0.1, None, 10, 0, 2, None, None, "block")
+    strategy = FOVBootstrapStrategy("centroid", 0.1, None, 100, 0, 2, None, None, "block")
     assert strategy.parameters["block_col"] == "block"
 
 
@@ -386,10 +386,10 @@ def test_a_subspace_needs_spread_in_every_leading_direction():
     rows = [(f"f{j}", x, 0.0, 0.0) for j in range(6) for x in rng.normal(size=10)]
     objects = pd.DataFrame(rows, columns=["image_file", "a", "b", "d"])
     data = validate_input_tables(objects, feature_cols=["a", "b", "d"])
-    one = FOVBootstrapEstimator("subspace", None, 50, 0, 2, None, 1).estimate(
+    one = FOVBootstrapEstimator("subspace", None, 100, 0, 2, None, 1).estimate(
         data, objective=POPULATION
     )
-    two = FOVBootstrapEstimator("subspace", None, 50, 0, 2, None, 2).estimate(
+    two = FOVBootstrapEstimator("subspace", None, 100, 0, 2, None, 2).estimate(
         data, objective=POPULATION
     )
     assert one.quantities["fov_bootstrap_subspace_angle"].availability.value == "available"
@@ -464,7 +464,7 @@ def test_stable_features_do_not_make_the_strategy_stop_earlier(n_stable):
 
 def test_aggregate_must_be_max_or_rms():
     with pytest.raises(ValueError, match="aggregate"):
-        FOVBootstrapStrategy("centroid", 0.1, None, 10, 0, 2, aggregate="mean")
+        FOVBootstrapStrategy("centroid", 0.1, None, 100, 0, 2, aggregate="mean")
 
 
 def test_pca_availability_does_not_depend_on_the_number_of_resamples():
@@ -480,7 +480,7 @@ def test_pca_availability_does_not_depend_on_the_number_of_resamples():
         }
     )
     data = validate_input_tables(objects, feature_cols=["a", "b"])
-    for n in (20, 200, 2000, 20000):
+    for n in (100, 200, 2000, 20000):
         evidence = FOVBootstrapEstimator("eigenspectrum", None, n, 0, 2).estimate(
             data, objective=POPULATION
         )
@@ -496,7 +496,7 @@ def test_the_bootstrap_draws_the_same_blocks_whatever_the_row_order():
         estimator = FOVBootstrapEstimator(
             summary="centroid",
             transform=None,
-            n_resamples=20,
+            n_resamples=100,
             random_state=3,
             min_fovs=2,
             block_col="block",
@@ -524,14 +524,14 @@ def test_c6_a_transform_that_can_never_be_fitted_is_not_applicable_from_the_firs
             fov_col="position_id",
         )
 
-    never = replay(FOVBootstrapStrategy("centroid", 0.05, PCA(3), 50, 0, 2))
+    never = replay(FOVBootstrapStrategy("centroid", 0.05, PCA(3), 100, 0, 2))
     for step in never:
         quantity = step.result.evidence.quantities["fov_bootstrap_centroid_max_se"]
         assert quantity.availability == "not_applicable"
         assert "can never be fitted on 2 features" in quantity.reason
         assert step.result.decision is None
     # A transform that can be fitted once more FOVs arrive is not yet enough data.
-    later = replay(FOVBootstrapStrategy("centroid", 5.0, PCA(2), 50, 0, 2))
+    later = replay(FOVBootstrapStrategy("centroid", 5.0, PCA(2), 100, 0, 2))
     first = later[0].result.evidence.quantities["fov_bootstrap_centroid_max_se"]
     assert first.availability == "insufficient_data"
     assert later[-1].result.evidence.quantities["fov_bootstrap_centroid_max_se"].value > 0
@@ -580,7 +580,7 @@ def test_p4_11_the_fov_table_order_does_not_change_the_resampled_rules():
     rules = [
         DescriptorSpreadStrategy("x", 1.0, "fov", 100, 0),
         FOVBootstrapStrategy("centroid", 0.3, None, 200, 0, 3, features=("x",)),
-        FOVBootstrapStrategy("quantiles", 0.3, None, 50, 0, 3, (0.25, 0.75), features=("x",)),
+        FOVBootstrapStrategy("quantiles", 0.3, None, 100, 0, 3, (0.25, 0.75), features=("x",)),
     ]
     base = _x_run(objects, fovs, rules)
     for seed in range(4):
@@ -670,3 +670,21 @@ def test_blocks_equal_as_numbers_are_refused_not_counted_as_one():
     )
     with pytest.raises(ValueError, match="equal as numbers"):
         _block_se(data)
+
+
+def test_a_rule_cannot_rest_on_resamples_that_agree_by_chance():
+    # Three fields with means 0, 5 and 20: two resamples drew the same fields in one seed of
+    # seven, a standard error of exactly 0, and the rule stopped on it (#315).
+    with pytest.raises(ValueError, match="at least 100, not 2: fewer resamples can agree"):
+        FOVBootstrapStrategy("centroid", 0.01, None, 2, 3, 2)
+    objects = pd.DataFrame({"image_file": ["a", "b", "c"], "x": [0.0, 5.0, 20.0]})
+    data = validate_input_tables(objects, feature_cols=["x"])
+    values = [
+        FOVBootstrapEstimator("centroid", None, 100, seed, 2)
+        .estimate(data, objective=POPULATION)
+        .value("fov_bootstrap_centroid_se")
+        for seed in range(100)
+    ]
+    exact = FOVBootstrapEstimator("centroid", None, 20000, 0, 2)
+    exact = exact.estimate(data, objective=POPULATION).value("fov_bootstrap_centroid_se")
+    assert min(values) > 0.7 * exact and max(values) < 1.3 * exact
