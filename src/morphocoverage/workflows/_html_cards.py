@@ -29,6 +29,7 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
+from ..retrospective.report_status_conditions import screened_alone
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit._reading_cells import too_few_words
@@ -455,14 +456,17 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
 def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
     mislead: "Not yet" when no feature has enough fields to compare with the control, "The
-    declared label" when the only group found is the rare label's."""
+    declared label" when the only group found is the rare label's, "No conclusion" when the
+    conditions were screened with no repeat paired."""
     words = {}
-    features = (getattr(result, "results", {}) or {}).get("enough_features")
-    table = getattr(features, "table", None)
+    results = getattr(result, "results", {}) or {}
+    if screened_alone(results.get("contrast")):
+        words["conditions"] = "No conclusion"
+    table = getattr(results.get("enough_features"), "table", None)
     if table is not None and len(table) and (table["verdict"] == NOT_YET).all():
         words["enough"] = "Not yet"
     # The only group is the declared label's, compared as its share: nothing enriched here.
-    if only_labelled((getattr(result, "results", {}) or {}).get("populations")):
+    if only_labelled(results.get("populations")):
         words["populations"] = "The declared label"
     return words
 

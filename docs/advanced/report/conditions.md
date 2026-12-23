@@ -818,7 +818,8 @@ draw, its false-positive chance beside it) and, where it can reach 0.05, the ran
 over whole units: the technical repeats (wells) when the table has them, else each repeat
 folder as a unit of its own, called a "repeat folder" in every text (never a technical
 repeat or a well: it is a whole repeat's folder). The verdict of each condition reads
-"no repeats paired". The paired t across repeats, the test of whether the effect is
+"no repeats paired", and question 9 is marked ➖ "No conclusion", whatever the screen finds:
+no test across biological repeats ran. The paired t across repeats, the test of whether the effect is
 reproducible, is skipped, and question 9 says why, with the code (for example
 `repeat_group_absent`) and the correction; `feature_discovery.csv` gives it in
 `evidence_note` (`t test not assessed: repeat_group_absent`), and the page's plan says to
