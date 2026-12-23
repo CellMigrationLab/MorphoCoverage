@@ -307,6 +307,22 @@ one condition. Both defaults are kept: this 10% suggestion, and with several con
 no `normalize` the groups found on values normalised to each own control (owner,
 2026-10-06).
 
+**Would other fields have shown the same groups?** The report does not answer this apart, because in simulations
+the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,
+on two sets of 5, 10 or 20 fields with none in common:
+
+- Nearly every group found was a real state, and came back in the other fields: in all cases from 20
+  fields, less often for a state of 6% of the cells or one in a fifth of the fields.
+- **A group can come back and still be an artefact.** Half of the fields stained otherwise gave a group
+  every time, in both sets. Coming back therefore did not tell real groups from false ones. In how many
+  fields a group lies, which the report prints, did better.
+- An even cloud and a bent gradient gave no group. A single field shifted as a whole gave one nearly every time;
+  it lay in that field only, as the report says of such a group.
+- Finding no group does not show that there is none: with 10 fields, a state of 6% of the
+  cells was missed by one of the two sets in 43% of the runs.
+
+So look at the images of a group, and check that it does not follow the staining, the plate or the day.
+
 ### Do the conditions differ?
 
 Question 9, each condition against its control: [Do the conditions

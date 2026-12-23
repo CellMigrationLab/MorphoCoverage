@@ -90,6 +90,29 @@ same prefix gives the same check (`order_check.check_acquisition_order`).
 `report` prints the same caution beside each rule's stop ("Did each
 criterion say enough?"), computed on the group's acquired fields.
 
+## Enough for the average is not enough for the shape
+
+A rule that watches the mean stops when the mean is known. In simulations of eight distributions
+(`data/simulations/shapes.py`, #615, suggested by [Pfannenstill and colleagues](https://doi.org/10.1038/s41592-026-03297-2)),
+with fields in random positions and a tolerance of 0.15 SD, resampling whole fields:
+
+| | Stop on the mean | Stop on the 10%, 50% and 90% quantiles |
+|---|---|---|
+| Stopped too early for its own target | 4 to 8% of the samples | 0 to 4% |
+| Stopped within 60 fields | almost always, after about 41 fields | 1 to 45% of the samples |
+| Quantiles still wrong at the stop | 11 to 42% of the stops | |
+
+- **Say what you need.** If the spread or the extremes matter, declare the fingerprint (`Setup(fingerprint=...)`): a stop on the
+  mean does not cover them. The share of extreme cells was still off by 20 to 32% of its value at
+  that stop.
+- **Positions matter more than the rule.** With neighbouring fields alike and imaged side by side, the rule on the mean
+  stopped too early in 51 to 68% of the samples.
+- Among samples of the same number of fields, the rule's number said almost nothing about which
+  one was wrong. The number of fields did most of the work.
+
+No new measure was added for the shape: the package already has the quantiles, the spread and whole-distribution
+distances, and none was missing here.
+
 ## Does this stopping rule work? Calibration and adequacy points
 
 A stopping rule can depend on the order in which FOVs arrive, so it is checked sequentially, separately from sampling reliability (P6 for the calibration; R2 and P4 for the adequacy points). `morphocoverage.retrospective.replay_acquisitions` holds back the same fixed reservoir per split as `sampling_reliability` and replays the stream in the recorded order (when an acquisition-order column is given) and in seeded random orders (10 by default). After every FOV it records each strategy's decision, computed from the visible prefix only, and, separately, whether the prefix preserves each `OutcomeCriterion` against the reservoir. Outcomes never depend on a strategy.

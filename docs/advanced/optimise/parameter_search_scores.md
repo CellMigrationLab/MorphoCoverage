@@ -32,20 +32,31 @@ pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
 | `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
 | `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
 
-## Which score when (to be benchmarked)
+## Which score when
 
-The three have not been benchmarked against each other yet, so `neighbour` is the default only
-for now. What is known from their construction:
+Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
+of five scores, none was clearly better at finding the best settings, for named features or for
+embeddings.
 
 - `neighbour` reads any difference in the distribution, not only a shift of the centre, and is
   bounded (0 at chance, 1 when perfect), so trials compare on one scale; it saturates at 1 when
   the conditions are far apart.
-- `energy` reads the field means: it sees a shift of whole fields, not a change within them,
-  and is unbounded, so it keeps ranking trials that `neighbour` scores alike at 1.
+- `energy` reads the field means: it sees a shift of whole fields, not a change within them. It
+  chose worse settings than `neighbour` with named features.
 - `whole_table` rewards a shift that repeats the same way in every repeat, the question the
-  report asks; it says nothing with one repeat, and ignores feature weights.
+  report asks; it says nothing with one repeat, and ignores feature weights. It did as well as
+  `neighbour` in the simulations.
 
-The benchmark (planned) will say which one to use when.
+**Mean or worst condition?** The default, `aggregate="worst"`, protects one hard condition among easy
+ones, but it is noisier: over a whole search the mean over the conditions found better settings
+(error 0.42 against 0.50; 0 is the best setting, 1 is no better than picking at random). Read both.
+
+**Many conditions** cost little more, since each is compared with the control only: 100 conditions of 18
+fields and 540 cells each took 3 seconds and 220 MB, and one condition hidden among 98 easy ones still scored
+0 by itself in `found.pairs`.
+
+**No score sees through a bad layout.** When each condition sits on its own plate, every score rewards
+the plate. Check the winning setting on fields the search never saw, against your default setting.
 
 ## Pairs
 
