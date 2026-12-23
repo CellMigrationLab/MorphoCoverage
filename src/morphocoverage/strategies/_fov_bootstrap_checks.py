@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from .._checks import check_seed, is_integer
+from .._checks import check_resamples, check_seed, is_integer
 from .._identity import check_labels
 from .._wording import listing
 from ..metadata import column_names
@@ -41,12 +41,13 @@ def _check(
 
 
 def _check_counts(n_resamples: int, min_fovs: int, random_state: int) -> None:
-    """The resamples and the fewest fields: integers of at least 2; the seed an integer."""
-    for value, label, minimum in ((n_resamples, "n_resamples", 2), (min_fovs, "min_fovs", 2)):
-        if not is_integer(value):  # numpy integers too
-            raise TypeError(f"{label} must be an integer")
-        if value < minimum:
-            raise ValueError(f"{label} must be at least {minimum}")
+    """The resamples (``check_resamples``), the fewest fields (an integer of at least 2) and
+    the seed (an integer)."""
+    check_resamples(n_resamples)
+    if not is_integer(min_fovs):  # numpy integers too
+        raise TypeError("min_fovs must be an integer")
+    if min_fovs < 2:
+        raise ValueError("min_fovs must be at least 2")
     if not is_integer(random_state):
         raise TypeError("random_state must be an integer seed")
     check_seed(random_state)

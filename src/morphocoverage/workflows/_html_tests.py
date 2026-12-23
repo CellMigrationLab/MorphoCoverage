@@ -291,6 +291,14 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     return caption
 
 
+def ranking_note(discovery: Any) -> str:
+    """The order of the ranking, as the text report says it (owner, 23 December 2026), under the
+    best-ranked features and in the heatmap's key; empty when no feature ranks."""
+    if discovery is None or not discovery.top():
+        return ""
+    return f'<p class="note">{html.escape(discovery._ranked_by())}.</p>'
+
+
 def _not_run_caption(result: Any, frame: pd.DataFrame, many: bool) -> str:
     """The conditions the screen was not run for, and why: the readout's, or with several
     features how many tests; empty without."""

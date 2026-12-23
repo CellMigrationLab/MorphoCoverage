@@ -3,3 +3,4 @@
 - With one animal per row and the design not declared, the report says why the randomization over whole repeat folders still runs when the exploratory test does not.
 - `contrast.cells` has a new column `too_few_values`. In a figure's pairs table and `feature_discovery.csv` the status "too few values for the exploratory test, ..." replaces "fewer than 2 observations ...". The d per repeat of such a condition is left empty.
 - The plural of the observation "mouse" is "mice" in the reports.
+- Where too few values leave the exploratory screen not run, no sentence says that it ran or names its candidates: the data check says that it "can run" for the features with enough values, and the report says "Described only" with how to declare `design = "unpaired"` when each row is its own animal. The page says the order of the ranking under the best-ranked features and in the heatmap's key.

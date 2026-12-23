@@ -311,7 +311,7 @@ def test_the_check_warns_of_repeats_it_cannot_pair():
     check = _checked(objects, fovs, control=CONTROL)
     assert check.ok and not check.errors
     (warning,) = [p for p in check.warnings if TITLE in p.title]
-    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen runs."
+    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen can run."
     assert "has no 'repeat_group' column" in warning.fix
     assert "exploratory screen still runs" in warning.fix and "is skipped" in warning.fix
     assert roles.screen_role("observation") in warning.fix  # with its false-positive caveat
@@ -336,7 +336,7 @@ def test_a_repeat_group_in_the_observations_alone_that_misses_a_folder_is_screen
     check = _checked(objects, fovs, control=CONTROL)
     assert check.ok
     assert [p.title for p in check.warnings if TITLE in p.title] == [
-        f"{TITLE} ({rg.INCOMPLETE}): only the exploratory screen runs."
+        f"{TITLE} ({rg.INCOMPLETE}): only the exploratory screen can run."
     ]
     result = _report(objects, fovs)
     assert result.not_assessed["conditions"].startswith(

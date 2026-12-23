@@ -162,7 +162,7 @@ its condition, `biological_repeat`, `technical_repeat` and field), `<feature>_re
 (each biological repeat's median and interval, under `biological_repeat`) and `<feature>_pairs.csv` (every pair of
 conditions, none imaged in different repeats when nothing is paired, and no file when no
 pair is left); for the maps `embedding_<values>.csv` (the PCA and UMAP coordinates
-of every point, with its condition, repeat, field, `observation` (its index in the
+of every point, with its condition, repeat, field and `technical_repeat`, `observation` (its index in the
 observation table), `label_id` when the table has one, population and standardised
 features) and `pca_loadings_<values>.csv` (with other feature tables
 `embedding_<values>_<table>.csv`, the combined space's table named `Combined`), and

@@ -227,6 +227,8 @@ def _embedding(points: pd.DataFrame) -> Embedding:
         "umap_points": len(points),
         "n_neighbors": 5,
         "min_dist": 0.1,
+        "fov_col": "field",
+        "fov_key": [c for c in ("condition", "biological_repeat", "field") if c in points],
     }
     loadings = pd.DataFrame({"feature": ["a", "b"], "pc1": [0.6, -0.8], "pc2": [0.8, 0.6]})
     return Embedding(points, loadings.assign(top=False), (0.7, 0.3), settings)
@@ -251,6 +253,9 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
         "y": [0.3, 0.4],
         "cond": [0, 0],
         "labels": ["f1", "f2"],
+        "fov": [0, 1],
+        "field_cols": ["field"],
+        "fields": [["f1", '[["f1", "str"]]'], ["f2", '[["f2", "str"]]']],
         "caption": (
             "UMAP of 2 standardised features (raw values), 2 observations (n_neighbors 5, "
             "min_dist 0.1); its axes have no units.\nNeighbours: none."

@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ._statistics_roles import screen_role
+from ._too_few import WHERE_ENOUGH
 from ._wording import count, listing
 
 # The Spec's warning code (``described`` reads it from here for the described export).
@@ -151,16 +152,16 @@ def unpaired_check(lacking: int) -> tuple[str, str]:
     issue = (
         f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
         f"control, and {count(lacking, 'repeat')} {have} no control field; only the "
-        "exploratory screen runs."
+        "exploratory screen can run."
     )
     fix = (
         "MorphoCoverage tests a condition across repeats only against the control of the same "
         "biological repeat, so with these tables (an unpaired design, for example different "
         "patients per condition) the paired t-test on the repeat means, which assesses whether "
         "a difference is reproducible across biological repeats, is not run, and the report "
-        f"says so. The exploratory screen still runs ({SCREEN_WORDS}), and the values per "
-        "repeat are reported, descriptive only. If folders of different conditions are in "
-        "fact one biological repeat, give them the same repeat_group."
+        f"says so. The exploratory screen still runs {WHERE_ENOUGH}: {SCREEN_WORDS}. The "
+        "values per repeat are reported, descriptive only. If folders of different conditions are "
+        "in fact one biological repeat, give them the same repeat_group."
     )
     return issue, fix
 
@@ -184,21 +185,32 @@ def unpaired_screen_reason(readout: Any, word: str = "biological repeat") -> str
         f"no {word} holds both a condition and its control, as when each condition comes "
         f"from different patients (an unpaired design). A condition is tested across "
         f"{word}s only against the control of the same {word}, so the paired t-test cannot "
-        f"run on these tables. Beyond the screen, the values per {word} may be reported, "
+        f"run on these tables. Beside these tests, the values per {word} may be reported, "
         f"descriptive only (with the HTML page, panel A of the figure of {readout} and its "
         f"table figures/{readout}_repeats.csv)"
     )
 
 
-def unpaired_plan(unit: str) -> str:
+def features_to_watch(unit: str, screened: bool) -> str:
+    """The sentence that ends a plan on repeats: the screen's candidates, when it was run
+    (``screened``); empty when too few values left it run for no feature."""
+    if not screened:
+        return ""
+    return (
+        f" The candidates of the {unit}-level screen, in “Do the conditions differ?”, are "
+        "exploratory: they say which features to watch."
+    )
+
+
+def unpaired_plan(unit: str, screened: bool = True) -> str:
     """The plan's line on repeats for an unpaired design (``unit``: what an observation is
-    called): no repeat to declare, unlike repeats that could not be paired."""
+    called; ``screened``: the screen was run, so its candidates are named): no repeat to
+    declare, unlike repeats that could not be paired."""
     return (
         f"No biological repeat holds both a condition and its control ({UNPAIRED}, an "
         "unpaired design), so no difference can be called reproducible across repeats: the "
         "paired t-test on the repeat means needs a condition and its control in the same "
-        f"biological repeat. The candidates of the {unit}-level screen, in “Do the conditions "
-        "differ?”, are exploratory: they say which features to watch."
+        "biological repeat." + features_to_watch(unit, screened)
     )
 
 
@@ -211,6 +223,7 @@ __all__ = [
     "UNPAIRED",
     "UNPAIRED_GROUP",
     "UNPAIRED_WHY",
+    "features_to_watch",
     "influence_note",
     "one_repeat_group",
     "unpaired_check",

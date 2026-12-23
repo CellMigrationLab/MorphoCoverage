@@ -92,7 +92,7 @@ def _score(result):
     return result.evidence.quantities[name].value
 
 
-def _spread(tolerance, unit, n_resamples=50, seed=0):
+def _spread(tolerance, unit, n_resamples=100, seed=0):
     return DescriptorSpreadStrategy("area", tolerance, unit, n_resamples, seed)
 
 
@@ -234,10 +234,10 @@ def test_fov_spread_counts_empty_fovs_as_sampled_units():
         lambda: DescriptorPlateauStrategy("area", 0.1, 0, "order"),
         lambda: DescriptorPlateauStrategy("area", 0.1, 3, "order", descriptors=()),
         lambda: DescriptorPlateauStrategy("area", 0.1, 3, "order", descriptors=("mode",)),
-        lambda: DescriptorSpreadStrategy("area", 0.1, "cell", 10, 0),
-        lambda: DescriptorSpreadStrategy("area", 0.1, "object", 1, 0),
-        lambda: DescriptorSpreadStrategy("area", -1.0, "object", 10, 0),
-        lambda: DescriptorSpreadStrategy("area", float("inf"), "object", 10, 0),
+        lambda: DescriptorSpreadStrategy("area", 0.1, "cell", 100, 0),
+        lambda: DescriptorSpreadStrategy("area", 0.1, "object", 99, 0),
+        lambda: DescriptorSpreadStrategy("area", -1.0, "object", 100, 0),
+        lambda: DescriptorSpreadStrategy("area", float("inf"), "object", 100, 0),
     ],
 )
 def test_invalid_configuration_is_rejected(factory):
@@ -249,7 +249,7 @@ def test_feature_must_be_explicit():
     objects, fovs = _tables([[1.0, 2.0]])
     objects["stage_x"] = 1.0
     with pytest.raises(ValueError, match="explicitly selected"):
-        _evaluate(objects, fovs, DescriptorSpreadStrategy("stage_x", 0.1, "object", 10, 0))
+        _evaluate(objects, fovs, DescriptorSpreadStrategy("stage_x", 0.1, "object", 100, 0))
 
 
 def test_evidence_states_its_meaning():
@@ -262,7 +262,7 @@ def test_evidence_states_its_meaning():
         assert (quantity.direction, quantity.component) == ("lower_is_better", "distribution")
         assert quantity.units == "units of 'area'"
     location_only = _evaluate(
-        objects, fovs, DescriptorSpreadStrategy("area", 0.1, "object", 10, 0, ("mean", "median"))
+        objects, fovs, DescriptorSpreadStrategy("area", 0.1, "object", 100, 0, ("mean", "median"))
     )
     assert location_only.evidence.quantities["max_descriptor_spread"].component == "population"
     ranges = plateau.diagnostics["window_ranges"]
@@ -349,7 +349,7 @@ def test_current_practice_rules_are_unsupported_for_rare_discovery():
     "strategy",
     [
         DescriptorPlateauStrategy("area", 0.1, 2, "order"),
-        DescriptorSpreadStrategy("area", 0.1, "object", 20, 0),
+        DescriptorSpreadStrategy("area", 0.1, "object", 100, 0),
     ],
 )
 def test_descriptor_rules_do_not_silently_drop_missing_values(strategy):
@@ -365,7 +365,7 @@ def test_descriptor_rules_do_not_silently_drop_missing_values(strategy):
     "strategy",
     [
         DescriptorPlateauStrategy("area", 0.1, 2, "order"),
-        DescriptorSpreadStrategy("area", 0.1, "object", 20, 0),
+        DescriptorSpreadStrategy("area", 0.1, "object", 100, 0),
     ],
 )
 def test_cell_stabilization_rules_are_not_applicable_to_slice_observations(strategy):
@@ -406,7 +406,7 @@ def test_fov_spread_variant_applies_to_any_observation_unit():
 def test_b2_replay_prefixes_equal_the_live_arrival_order():
     # Object-drawing estimators see the same rows in a replay (full
     # recomputation) and live, also when the table is not sorted by FOV.
-    strategy = DescriptorSpreadStrategy("feature_a", 0.3, "object", 20, 0)
+    strategy = DescriptorSpreadStrategy("feature_a", 0.3, "object", 100, 0)
     built = SCENARIOS["duplicated_objects"]()
     assert not built.objects.image_file.is_monotonic_increasing
     replayed = evaluate_acquisition_prefixes(
@@ -471,8 +471,8 @@ def test_c3_the_object_unit_jcs_rule_states_its_random_object_assumption():
         objects,
         fovs,
         [
-            DescriptorSpreadStrategy("area", 5.0, "object", 50, 0),
-            DescriptorSpreadStrategy("area", 5.0, "fov", 50, 0),
+            DescriptorSpreadStrategy("area", 5.0, "object", 100, 0),
+            DescriptorSpreadStrategy("area", 5.0, "fov", 100, 0),
         ],
         objective=DISTRIBUTION,
     )
@@ -509,8 +509,8 @@ def test_c14_marcotti_rules_answer_population_and_distribution_with_two_quantiti
     objects, fovs = _acquisition([list(np.abs(rng.normal(10, 2, 15))) for _ in range(12)])
     rules = [
         DescriptorPlateauStrategy("area", 5.0, 2, "acq"),
-        DescriptorSpreadStrategy("area", 5.0, "fov", 50, 0),
-        DescriptorSpreadStrategy("area", 5.0, "object", 50, 0),
+        DescriptorSpreadStrategy("area", 5.0, "fov", 100, 0),
+        DescriptorSpreadStrategy("area", 5.0, "object", 100, 0),
     ]
     for objective in (POPULATION, DISTRIBUTION, PHENOTYPE):
         for result in _area_run(objects, fovs, rules, objective=objective):
@@ -528,12 +528,12 @@ def test_c14_marcotti_rules_answer_population_and_distribution_with_two_quantiti
         )
     # The rule's own verdict is unchanged: stop when every descriptor is within tolerance.
     for tolerance in (0.01, 0.2, 0.5, 1.0, 5.0):
-        rule = DescriptorSpreadStrategy("area", tolerance, "fov", 50, 0)
+        rule = DescriptorSpreadStrategy("area", tolerance, "fov", 100, 0)
         [result] = _area_run(objects, fovs, [rule])
         expected = result.evidence.value("max_descriptor_spread") <= tolerance
         assert (result.rule_decision == "stop") == expected
     # Location descriptors alone answer the population summary only, as before.
-    location = DescriptorSpreadStrategy("area", 5.0, "fov", 50, 0, ("mean", "median"))
+    location = DescriptorSpreadStrategy("area", 5.0, "fov", 100, 0, ("mean", "median"))
     [result] = _area_run(objects, fovs, [location], objective=DISTRIBUTION)
     assert result.decision == "unsupported"
     assert set(result.evidence.quantities) == {"max_descriptor_spread", "max_location_spread"}
@@ -551,7 +551,7 @@ def test_c16_the_plateau_window_counts_fovs_with_objects_and_missing_values_are_
     objects.loc[objects.index[3], "area"] = np.nan
     rules = [
         DescriptorPlateauStrategy("area", 1.0, 2, "acq"),
-        DescriptorSpreadStrategy("area", 1.0, "fov", 20, 0),
+        DescriptorSpreadStrategy("area", 1.0, "fov", 100, 0),
     ]
     for result, estimator in zip(
         _area_run(objects, fovs, rules), (r.estimators[0] for r in rules), strict=True
@@ -566,8 +566,8 @@ def test_p4_1_a_readout_constant_so_far_is_not_enough_data_for_the_jcs_rules_and
     varied = [list(np.minimum(4095.0, rng.normal(3000, 600, 12))) for _ in range(3)]
     objects, fovs = _ordered_acquisition(saturated + varied)
     rules = [
-        DescriptorSpreadStrategy("x", 50.0, "object", 50, 0),
-        DescriptorSpreadStrategy("x", 50.0, "fov", 50, 0),
+        DescriptorSpreadStrategy("x", 50.0, "object", 100, 0),
+        DescriptorSpreadStrategy("x", 50.0, "fov", 100, 0),
         DescriptorPlateauStrategy("x", 50.0, 2, "acq"),
         FOVBootstrapStrategy("centroid", 50.0, None, 100, 0, 2, features=("x",)),
         FOVBootstrapStrategy("quantiles", 50.0, None, 100, 0, 2, (0.5,), features=("x",)),
@@ -634,7 +634,7 @@ def test_p4_5_a_plateau_stop_is_worded_as_change_over_the_window():
 def test_p4_6_the_per_field_spread_needs_five_fields_with_objects():
     rng = np.random.default_rng(4)
     objects, fovs = _ordered_acquisition([list(rng.normal(10, 1, 10)) for _ in range(6)] + [[]])
-    results = _x_replay(objects, fovs, [DescriptorSpreadStrategy("x", 1.0, "fov", 50, 0)])
+    results = _x_replay(objects, fovs, [DescriptorSpreadStrategy("x", 1.0, "fov", 100, 0)])
     reasons = {r.step: _quantity(r.result, "max_location_spread").reason for r in results}
     for step in (2, 3, 4):
         assert reasons[step].startswith("fewer than 5 acquired FOVs with objects")

@@ -462,12 +462,12 @@ def _label(x: float, y: float, name: Any, css: str, extra: str = "") -> str:
     )
 
 
-def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
+def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str = "") -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
     rows, or the conditions when there are more of them than features (owner, 2026-10-05);
     ● a candidate of the screen on every observation (``one``: the observation unit's word),
-    ✓ also confirmed across repeats. Empty without tests."""
+    ✓ also confirmed across repeats; ``order``: the key's line on it. Empty without tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -496,7 +496,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
     few = f", alone where the {one}-level screen was not run (–: too few values)"
     few = few if (tests["status"] == TOO_FEW).any() else ""
-    return f'{_heatmap_key(one, unpaired, few)}<div class="heatmap-scroll">{"".join(parts)}</div>'
+    key = _heatmap_key(one, unpaired, few) + order
+    return f'{key}<div class="heatmap-scroll">{"".join(parts)}</div>'
 
 
 # A heatmap square's width and height.

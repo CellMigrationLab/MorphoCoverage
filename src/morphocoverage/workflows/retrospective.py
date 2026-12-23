@@ -90,6 +90,7 @@ from ._report_steps import (
     reliability,
     replay_results,
     report_document,
+    said_as_run,
     unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
@@ -237,6 +238,7 @@ def report(
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
+    said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
     document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
     return Report(results, document, declared, reasons, settings, source, rows)

@@ -509,6 +509,7 @@ src/morphocoverage/
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
         entry.py           # run_folder: the entry on a feature output or any feature table (Spec ADR 0007 J2, E8, T1-T13): settings, structure checks, output, reuse or refusal, the guided report, the record
+        plan_entry.py      # plan_folder: optimise on a feature output or a feature table in one call, with run_folder's settings; the fields to judge and the share held back asked for by name; one new folder of texts and tables
         _table_read.py     # private: the one reader of a CSV or TSV on every entry route (decision 33): header and row widths checked, identity columns as text (only an empty cell missing), other columns with pandas' missing tokens
         table_input.py     # check_table, load_table: a feature table from any brick (CSV, TSV, Parquet; [entry] settings: format, fovs, columns, group_cols, select), checked by check_tables (Spec ADR 0007 T2-T9, T11)
         _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts and report notes
@@ -618,7 +619,7 @@ tools/                     # the code audits: ast only, import nothing from the 
     gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
                            # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
     gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
-    suite_parts.py         # the whole suite split over GitHub's 4 machines, every fourth test file each, and their reports joined
+    suite_parts.py         # the whole suite split over GitHub's 4 machines, shared out by how long the test files take, and their reports joined
     gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
@@ -828,7 +829,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs, split over 4 machines (`tools/suite_parts.py`), only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1), and, in the job `notebooks` beside `check`, the example notebooks (G9): a pull request is green when both are; the whole suite runs, split over 4 machines (`tools/suite_parts.py`), only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py

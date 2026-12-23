@@ -19,6 +19,7 @@ from morphocoverage._statistics_roles import (
     SCREEN_NOT_RUN,
 )
 from morphocoverage._too_few import TOO_FEW
+from morphocoverage._unpaired_declared import DECLARE_UNPAIRED
 from morphocoverage.plots_pairwise import (
     DIFFERENT_REPEATS,
     FEW_NOTE,
@@ -55,7 +56,7 @@ def _blot(repeats, conditions=CONDITIONS, each=lambda condition, repeat: 1, unpa
 
 def _fields(table):
     keys = ["condition", "biological_repeat", "repeat_group", "image_file"]
-    return table[keys].drop_duplicates()
+    return table[[k for k in keys if k in table]].drop_duplicates()
 
 
 def _pairs(table):
@@ -64,11 +65,9 @@ def _pairs(table):
 
 def _report(table, folder=None, control="siCTRL", **fields):
     setup = Setup(
-        features=list(FEATURES),
-        readout="band",
+        **{"features": list(FEATURES), "readout": "band", **fields},
         observation_unit="blot",
         control={"condition": control},
-        **fields,
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -308,6 +307,37 @@ def test_the_report_says_why_the_randomization_over_repeats_still_runs(tmp_path)
     assert STILL_RUN not in _flat(_report(_blot(2, unpaired=True))[0].summary())
     declared = _report(_blot(5, unpaired=True), design="unpaired")[0]
     assert STILL_RUN not in _flat(declared.summary())
+
+
+def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
+    result, page = _report(_blot(5, unpaired=True), tmp_path / "few")
+    for shown in (_flat(result.summary()), _flat(result.summary(detail="full")), page):
+        assert "only the exploratory screen runs" not in shown
+        assert "Exploratory screen only" not in shown and "The screen is exploratory" not in shown
+        assert "The candidates of the" not in shown
+    assert "Described only (W_REFERENCE_UNPAIRED): the exploratory screen was not run" in page
+    assert "which features to watch" not in page
+    # How to declare that each row is its own animal; nothing was declared.
+    for shown in (_flat(result.summary()), _flat(result.summary(detail="full")), page):
+        assert DECLARE_UNPAIRED in shown and "You declared" not in shown
+    # With enough values the screen runs, and its candidates are named.
+    more = _blot(5, each=lambda c, r: 6, unpaired=True)
+    result, page = _report(more, tmp_path / "enough")
+    assert "Exploratory screen only (W_REFERENCE_UNPAIRED)" in page
+    assert "they say which features to watch" in page
+    # Without repeat_group too.
+    absent = _report(_blot(5).drop(columns="repeat_group"))[0]
+    assert "Described only (repeat_group_absent)" in _flat(absent.summary(detail="full"))
+
+
+def test_the_page_says_the_order_of_the_ranking(tmp_path):
+    table = _many_candidates()
+    features = [c for c in table if c.startswith("wide") or c in ("small", "ratio")]
+    result, page = _report(table, tmp_path, readout="small", features=features)
+    order = f"{result.discovery._ranked_by()}."
+    assert order.startswith("Ranked with the features reproducible across repeats first")
+    assert page.count("Ranked with the features reproducible across repeats first") >= 2
+    assert "The best-ranked features Ranked with the features reproducible" in page
 
 
 def test_a_paired_blot_has_no_randomization_to_explain(blot):

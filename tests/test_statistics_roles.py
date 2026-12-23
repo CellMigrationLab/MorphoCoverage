@@ -210,7 +210,8 @@ def test_the_owners_words_of_23_december_on_comparing_cells(reported):
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_only_patches_are_not_called_individuals(reported, tmp_path):
     """Owner, 23 December 2026: square pieces of an image are no unique individuals."""
-    individual, pieces = (
+    individual = "is a unique individual"
+    pieces = "atches are pieces of the images, not individuals"
         "is a unique individual",
         "atches are pieces of the images, not individuals",
     )
