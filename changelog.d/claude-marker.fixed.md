@@ -1,0 +1,1 @@
+- "Do the conditions differ?" is marked ➖ "No conclusion", no longer ✅ "Differs", when the biological repeats could not be paired with the control's and only the exploratory comparison ran. No number changes.
