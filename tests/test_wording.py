@@ -7,7 +7,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import _plate_curve
+from _helpers_replays import _plate_curve
 from _helpers_sampling_unit import _signed
 from _helpers_tables import _error_titles
 

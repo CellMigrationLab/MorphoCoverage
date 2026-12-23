@@ -17,7 +17,7 @@ from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN
 from ..schema import ValidatedInput
 from ..statistics import cohen_d, field_sample, fields_holding, jcs_effect_size
-from ._groups import Described
+from ._groups import NO_CONTROL, Described
 from ._units import (
     FIELD,
     control_label,
@@ -30,7 +30,7 @@ from ._units import (
     values_per_repeat,
 )
 from .contrast_sampling import NOT_SAMPLED, sampling_row
-from .contrast_text import FEW_UNITS_D, NO_CONTROL
+from .contrast_text import FEW_UNITS_D
 from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 
 

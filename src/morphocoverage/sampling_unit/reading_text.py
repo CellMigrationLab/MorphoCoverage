@@ -56,6 +56,7 @@ from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import repeat_values
 from ._experiments import bridges, left_out, not_compared
+from ._groups import lacks_control
 from ._reading_cells import (
     ONE_REPEAT_SCREEN,
     WHOLE_TABLE_CHANCE,
@@ -98,8 +99,6 @@ VERDICTS = (
     ONE_REPEAT,
     WHOLE_TABLE,
 )
-# The status of a contrast whose repeat holds no control field (``condition_contrast``).
-NO_CONTROL = "no control group in"
 
 
 def _by_condition(frame: Any) -> pd.DataFrame:
@@ -118,7 +117,7 @@ def _repeats_held(contrast: Any) -> tuple[dict[Any, list[Any]], dict[Any, list[A
     held: dict[Any, list[Any]] = {}
     without: dict[Any, list[Any]] = {}
     for row in table.to_dict("records"):
-        mine = without if str(row["status"]).startswith(NO_CONTROL) else held
+        mine = without if lacks_control(row["status"]) else held
         mine.setdefault(row["condition"], []).append(row[repeat] if repeat else 0)
     return held, without
 
@@ -392,7 +391,7 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
 
 def none_compared(table: Any) -> bool:
     """Whether every contrast lacks its control in its repeat (``NO_CONTROL``)."""
-    return bool(table["status"].astype(str).str.startswith(NO_CONTROL).all())
+    return bool(table["status"].map(lacks_control).all())
 
 
 def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
@@ -585,12 +584,12 @@ __all__ = [
     "NOT_ASSESSED",
     "NOT_SIGNIFICANT",
     "NOT_TESTED",
-    "NO_CONTROL",
     "ONE_REPEAT",
     "VERDICTS",
     "WHOLE_TABLE",
     "change_words",
     "condition_readings",
+    "lacks_control",
     "limited_words",
     "none_compared",
     "readings_headline",

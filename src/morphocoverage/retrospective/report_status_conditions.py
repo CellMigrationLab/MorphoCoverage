@@ -321,8 +321,20 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         status = Status.NOT_ASSESSED
         parts.append("no condition to compare with the control")
     if discovery is not None and len(discovery.ranking):
-        return _discovery_answer(contrast, discovery, status, parts)
-    return _ranking_answer(contrast, ranking, status, parts, limited, trend)
+        status, headline = _discovery_answer(contrast, discovery, status, parts)
+    else:
+        status, headline = _ranking_answer(contrast, ranking, status, parts, limited, trend)
+    if screened_alone(contrast):
+        status = Status.NOT_ASSESSED
+    return status, headline
 
 
-__all__ = ["NOTHING_COMPARED", "conditions_status"]
+def screened_alone(contrast: Any) -> bool:
+    """Whether the conditions were compared by the exploratory screen alone, over the whole
+    table, since no repeat could be paired with the control's: no conclusion is possible across
+    repeats, whatever the screen finds (owner, 2026-12-23)."""
+    code = unpaired_code(getattr(contrast, "settings", None))
+    return code is not None and not declared_unpaired(code)
+
+
+__all__ = ["NOTHING_COMPARED", "conditions_status", "screened_alone"]

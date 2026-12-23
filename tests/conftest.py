@@ -32,7 +32,7 @@ for _name in (
 ):
     os.environ.setdefault(_name, "1")
 
-pytest_plugins = ["_helpers_retrospective", "_helpers_sampling_unit"]
+pytest_plugins = ["_helpers_retrospective", "_helpers_replays", "_helpers_sampling_unit"]
 
 
 @pytest.fixture(scope="session", autouse=True)

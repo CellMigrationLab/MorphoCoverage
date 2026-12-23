@@ -176,7 +176,7 @@ def save_results(folder: Path, report: Report, plan: Plan, bench: Benchmark) -> 
         tables[f"benchmark_{safe}.csv"] = frontier.scores
     paths = []
     for name, table in tables.items():
-        table.to_csv(Path(folder) / name, index=False)
+        table.to_csv(Path(folder) / name, index=False, lineterminator="\n")
         paths.append(Path(folder) / name)
     return paths
 
