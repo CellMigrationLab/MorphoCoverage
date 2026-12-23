@@ -47,6 +47,7 @@ from .._control import (
     across_label,
     check_contrast_table,
     comparison_label,
+    cycle_in,
     own_pairs,
     raw_label,
     table_conditions,
@@ -117,7 +118,8 @@ def check_controls(setup: Setup) -> None:
     twice = [k for i, k in enumerate(keyed) if k in keyed[:i]]
     if twice:
         raise ValueError(f"treatment {twice[0][1]!r} names two conditions of {twice[0][0]!r}")
-    _check_cycles(reference)
+    if (node := cycle_in(reference)) is not None:
+        raise ValueError(f"the controls form a cycle through {node!r}")
     master = setup.master_control
     if master is not None and master not in spec:
         raise ValueError(f"master_control {master!r} is not one of the declared controls")
@@ -169,17 +171,6 @@ def _references(found: list[Link], parents: Mapping[Any, Any]) -> dict[Any, Any]
             raise ValueError(_twice(child, reference[child], target, parents))
         reference[child] = target
     return reference
-
-
-def _check_cycles(reference: Mapping[Any, Any]) -> None:
-    """Refuse references that lead back to a condition already met."""
-    for start, first in reference.items():
-        seen, node = {start}, first
-        while node in reference:
-            if node in seen:
-                raise ValueError(f"the controls form a cycle through {node!r}")
-            seen.add(node)
-            node = reference[node]
 
 
 def _check_table_controls(contrasts: pd.DataFrame, reference: Mapping[Any, Any]) -> None:

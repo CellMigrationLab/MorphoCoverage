@@ -74,11 +74,12 @@ import numpy as np
 import pandas as pd
 
 from ._acquisition import acquisition_identity
+from ._acquisition_scope import REBUILT_LIMIT
 from ._checks import is_integer
 from ._frozen import owned
 from ._next_fov import _next_fov_part, _NoveltyQuestion
 from ._parallel import check_n_jobs
-from ._style import check_detail
+from ._style import check_detail, wrap
 from .benchmark import (
     AcquisitionOrder,
 )
@@ -130,6 +131,8 @@ class SufficiencyReport:
     - ``final``: every criterion's decision and evidence (``q.<name>``) on the
       full acquisition. ``stops``: the stop-FOV distribution over orders, one
       row per group, criterion and ``order_kind`` (recorded, permuted).
+    - ``fovs_from_observations``: whether the FOV table was rebuilt from the observations, so
+      every count is of fields with observations and the fields acquired empty are unknown.
     """
 
     enough: pd.DataFrame
@@ -144,15 +147,16 @@ class SufficiencyReport:
     novelty_target: float | None = None
     observation_unit_declared: bool = True
     acquisition: str | None = None
+    fovs_from_observations: bool = False
 
     def summary(self, detail: str = "short") -> str:
         """Both answers: ``"short"``, one table of the rules across groups, the novelty answers
         in a few lines and each caveat once (``sufficiency_short``); ``"full"``, every number,
         one block per analysis group, each caveat once (``sufficiency_full``). The sentences
-        per group and rule are the ``answer`` columns of ``enough`` and ``next_fov``."""
-        if check_detail(detail) == "short":
-            return short_summary(self)
-        return full_summary(self)
+        per group and rule are the ``answer`` columns of ``enough`` and ``next_fov``. A FOV
+        table rebuilt from the observations is said first (``REBUILT_LIMIT``)."""
+        text = short_summary(self) if check_detail(detail) == "short" else full_summary(self)
+        return f"{wrap(REBUILT_LIMIT, 0)}\n\n{text}" if self.fovs_from_observations else text
 
 
 def _check_distinct(strategies: Sequence[SamplingStrategy], added: bool) -> None:
@@ -288,7 +292,7 @@ def sufficiency_report(
     replay = _Replay(
         objective, orders, acquisition_order_col, readout, declared_order, stage_cols, n_jobs
     )
-    final, stops, enough = _enough_tables(objects, fovs, runs, replay, resolved_groups)
+    final, stops, enough = _enough_tables(objects, fovs, runs, replay, resolved_groups, rebuilt)
     next_fov, new_observations, calibrated = pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
     if novelty is not None:
         question = _NoveltyQuestion(novelty, novelty_target, few_fovs, calibration)
@@ -312,6 +316,7 @@ def sufficiency_report(
         novelty_target=novelty_target,
         observation_unit_declared=data.observation_unit_declared,
         acquisition=acquisition_identity(data),
+        fovs_from_observations=rebuilt,
     )
 
 
@@ -494,9 +499,10 @@ def _enough_tables(
     runs: list[tuple[list[SamplingStrategy], dict[str, Any]]],
     replay: _Replay,
     resolved_groups: list[str],
+    rebuilt: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Question 1: every rule on the full acquisition (``final``), its stops over the
-    orders and the "enough" table; empty without a rule."""
+    orders and the "enough" table (``rebuilt``: as ``enough_table``); empty without a rule."""
     final, stops, enough = pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
     parts = [
         criteria_tables(
@@ -523,7 +529,7 @@ def _enough_tables(
             pd.concat([part[0] for part in parts], ignore_index=True), resolved_groups
         ).infer_objects()
         stops = pd.concat([part[1] for part in parts], ignore_index=True).infer_objects()
-        enough = enough_table(final, stops, resolved_groups)
+        enough = enough_table(final, stops, resolved_groups, rebuilt)
     return final, stops, enough
 
 

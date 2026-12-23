@@ -330,6 +330,31 @@ def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
     assert "Described only (repeat_group_absent)" in _flat(absent.summary(detail="full"))
 
 
+def test_several_controls_one_with_too_few_values(tmp_path):
+    # Four groups of repeats: siA and its control hold 6 values each, siB and its own hold 1.
+    controls = {"ctrlA": ["siA"], "ctrlB": ["siB"]}
+    said = (
+        "no repeat holds both a condition and its control, and 8 repeats lack the control "
+        "declared for a condition they hold; only the exploratory screen can run."
+    )
+    for name, values in (("one", 6), ("both", 1)):
+        table = _blot(
+            4,
+            conditions=("ctrlA", "siA", "ctrlB", "siB"),
+            each=lambda c, r, values=values: values if c.endswith("A") else 1,
+            unpaired=True,
+        )
+        result, page = _report(table, tmp_path / name, control=controls)
+        cells = result.results["contrast"].cells.set_index("control_condition")
+        assert cells["too_few_values"].to_dict() == {"ctrlA": values == 1, "ctrlB": True}
+        assert cells["d_cells"].notna().to_dict() == {"ctrlA": values == 6, "ctrlB": False}
+        # The data check names each condition's own control, and never says that it ran.
+        assert said in _flat(result.summary(detail="full")) and said in page
+        # One comparison was screened: the screen ran. None was: described only.
+        assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in page) == (values == 6)
+        assert ("Described only (W_REFERENCE_UNPAIRED)" in page) == (values == 1)
+
+
 def test_the_page_says_the_order_of_the_ranking(tmp_path):
     table = _many_candidates()
     features = [c for c in table if c.startswith("wide") or c in ("small", "ratio")]
