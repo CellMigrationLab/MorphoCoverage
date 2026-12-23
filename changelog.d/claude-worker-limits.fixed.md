@@ -1,0 +1,1 @@
+- A report started from a background thread uses one process: with several it stopped with "cannot schedule new futures after interpreter shutdown" once the script's last line had run. The memory of text columns is counted in full when the number of processes is chosen.
