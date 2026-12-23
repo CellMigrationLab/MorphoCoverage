@@ -44,9 +44,11 @@ from test_paired_identity import (
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
+from morphocoverage._style import Status
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.sampling_unit.reading_text import WHOLE_TABLE, condition_readings
 from morphocoverage.workflows import entry, optimise, report, scan_design
+from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
@@ -104,6 +106,34 @@ def test_the_report_screens_the_conditions_it_cannot_pair():
     assert 0.05 < cells.loc["drug_a", "chance_low"] < cells.loc["drug_a", "chance_high"] < 1
     assert set(discovery.tests["feature"]) == set(FEATURES)
     assert discovery.tests["p_cells"].notna().all()
+
+
+@pytest.mark.parametrize("features", [("area", "load"), ("area",)])
+@pytest.mark.parametrize("cells", [1, 6])
+@pytest.mark.parametrize("held", ["1234", "5678"])
+def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cells, held, tmp_path):
+    """The marker was a green "Differs" when no test across repeats could run: no
+    ``repeat_group`` (``1234``), or no repeat that holds both conditions (``5678``)."""
+    rng = np.random.default_rng(0)
+    rows = [
+        {"condition": c, "biological_repeat": f"r{r}", "position_id": f"{c}{r}", "label_id": k}
+        | {"area": mean + rng.normal(), "load": 5 + rng.normal()}
+        for c, repeats, mean in (("ctrl", "1234", 30), ("KD", held, 10))
+        for r in repeats
+        for k in range(cells)
+    ]
+    objects = pd.DataFrame(rows)
+    if held == "5678":
+        objects["repeat_group"] = objects["biological_repeat"]
+    fovs = objects.drop(columns=["label_id", "area", "load"]).drop_duplicates()
+    setup = Setup("area", features=features, observation_unit="cell", control={"condition": "ctrl"})
+    result = report(objects, fovs, setup)
+    assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
+    assert "➖ 9. Do the conditions differ" in result.summary()
+    assert chip_words(result)["conditions"] == "No conclusion"
+    if cells == 1 and len(features) == 1:
+        html_report(result, objects, fovs, tmp_path)
+        assert "➖ No conclusion" in _page_text(tmp_path / "report.html")
 
 
 def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said():

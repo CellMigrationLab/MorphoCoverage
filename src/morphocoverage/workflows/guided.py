@@ -54,7 +54,6 @@ and read without the questions (``save_answers``, ``load_answers``), and
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -69,6 +68,7 @@ from ..described import DescribedExperiment, targets_line
 from ..metadata import CONDITION_COLUMN
 from ..multivariate_outcomes import CovarianceError
 from ..objectives import RareTarget
+from ..provenance import table_checksum
 from ..retrospective.criteria import OutcomeCriterion
 from . import _answers_json
 from . import _guided_ask as q
@@ -97,21 +97,14 @@ from .retrospective import Report
 from .scan import DesignScan, scan_design
 from .setup import PositiveControl, Setup, default_novelty
 
-ANSWERS_VERSION = 2  # 2: the FOV table's checksum (owner, 2026-10-05)
+# 2: the FOV table's checksum (owner, 2026-10-05); 3: whole SHA-256 checksums (#661).
+ANSWERS_VERSION = 3
 DEFAULT_FOLDER = "morphocoverage_results"
 # The reference fields seen before a positive-control field is judged (PositiveControl).
 POSITIVE_FIELDS = 10
 # The rare target of a phenotype column (presets, as the page's suggested code uses them).
 RARE_DETECTION = 0.95
 RARE_FIELDS = 3
-
-
-def table_checksum(table: pd.DataFrame) -> str:
-    """A short checksum of a table's columns and values, so saved answers are reused only for
-    the tables they were given for."""
-    digest = hashlib.sha256("\x1f".join(map(str, table.columns)).encode())
-    digest.update(pd.util.hash_pandas_object(table, index=False).to_numpy().tobytes())
-    return digest.hexdigest()[:16]
 
 
 @dataclass
@@ -592,5 +585,4 @@ __all__ = [
     "guide",
     "load_answers",
     "save_answers",
-    "table_checksum",
 ]

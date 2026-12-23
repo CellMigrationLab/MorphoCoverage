@@ -5,14 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import (
-    _adequacy,
-    _f_replay,
-    _plate_protocol,
-    _scenario_reliability,
-    _tables,
-    _well_values,
-)
+from _helpers_replays import _f_replay, _tables
+from _helpers_retrospective import _adequacy, _plate_protocol, _scenario_reliability, _well_values
 
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError

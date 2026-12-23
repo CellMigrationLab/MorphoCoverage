@@ -85,6 +85,7 @@ from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
 from ..moved_settings import ENTRY, renamed
 from ..objectives import RareTarget
+from ..provenance import table_checksum
 from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
 from ._entry_errors import InvalidSetting, entry_setting_invalid
 from ._entry_export import (
@@ -124,7 +125,7 @@ from ._entry_settings import (
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
 from ._setup_parts import own_workers, workers_for
-from .guided import Answers, save_answers, table_checksum
+from .guided import Answers, save_answers
 from .scan import Declared, DesignScan, scan_declared
 from .setup import Setup
 from .table_input import LoadedTable, check_table, load_table

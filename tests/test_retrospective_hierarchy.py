@@ -5,7 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import _plate_curve, _wells
+from _helpers_replays import _plate_curve
+from _helpers_retrospective import _wells
 from _helpers_tables import FOVS, OBJECTS, _quiet
 from _helpers_workflows import QUICK, _setup, _tables, _well_acquisition
 

@@ -8,6 +8,7 @@ import re
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_replays import _homogeneous_tables
 from _helpers_retrospective import (
     DENSE,
     EMPTY,
@@ -17,7 +18,6 @@ from _helpers_retrospective import (
     TAIL,
     _acquisition,
     _grid_well,
-    _homogeneous_tables,
     _inspect,
     _plate,
     _pooled,
