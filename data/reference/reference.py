@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import os
 import re
 import shutil
@@ -224,8 +225,22 @@ def run_jobs(
         f"wall clock, --parallel {parallel}, {os.cpu_count()} CPUs"
     )
     print(summary, flush=True)
-    (out / "reference_run.log").write_text("\n".join([*lines, summary]) + "\n")
+    (out / "reference_run.log").write_text(
+        "\n".join([*lines, summary, *_job_definitions(tree)]) + "\n"
+    )
     return failed
+
+
+def _job_definitions(tree: Path) -> list[str]:
+    """Which job definitions ran: this checkout's, for every commit compared, by their SHA-256;
+    and whether the tree's own differ, a change no comparison shows (#584)."""
+    used = hashlib.sha256(JOB_SCRIPT.read_bytes()).hexdigest()
+    lines = [f"job definitions: this checkout's reference_job.py, sha256 {used}"]
+    own = tree / JOB_SCRIPT.relative_to(REPOSITORY)
+    if not own.is_file() or own.read_bytes() != JOB_SCRIPT.read_bytes():
+        lines.append("note: the tree's own reference_job.py differs, and was not used")
+        print(lines[-1], flush=True)
+    return lines
 
 
 def _outside_repository(path: Path) -> Path:

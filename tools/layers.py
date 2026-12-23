@@ -121,7 +121,7 @@ def _is_type_checking(test: ast.expr) -> bool:
 def _visit(node: ast.AST, kind: str, found: list[tuple[ast.AST, str]]) -> None:
     for child in ast.iter_child_nodes(node):
         if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
-            _visit(child, LOCAL if kind == RUNTIME else kind, found)
+            _visit_function(child, kind, found)
         elif isinstance(child, ast.If) and _is_type_checking(child.test):
             _visit(ast.Module(body=child.body, type_ignores=[]), TYPING, found)
             _visit(ast.Module(body=child.orelse, type_ignores=[]), kind, found)
@@ -129,6 +129,19 @@ def _visit(node: ast.AST, kind: str, found: list[tuple[ast.AST, str]]) -> None:
             if isinstance(child, ast.Import | ast.ImportFrom | ast.Call):
                 found.append((child, kind))
             _visit(child, kind, found)
+
+
+def _visit_function(
+    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda, kind: str, found: list
+) -> None:
+    """The decorators and default values run where the function is defined, so they keep
+    ``kind`` (#590); the body runs when it is called."""
+    arguments = node.args
+    now = [*arguments.defaults, *(d for d in arguments.kw_defaults if d is not None)]
+    now += getattr(node, "decorator_list", [])
+    _visit(ast.Module(body=now, type_ignores=[]), kind, found)
+    body = node.body if isinstance(node.body, list) else [node.body]
+    _visit(ast.Module(body=body, type_ignores=[]), LOCAL if kind == RUNTIME else kind, found)
 
 
 def edges(source: Path = SOURCE) -> Edges:

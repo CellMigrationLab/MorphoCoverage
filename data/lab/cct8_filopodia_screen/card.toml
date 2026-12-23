@@ -129,7 +129,7 @@ items = [
 [[caveats]]
 text = "One cell per field is the owner's statement; the images and their names are not in the deposit, so field identities are synthetic."
 [[caveats]]
-text = "One coverslip per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells are not independent replicates."
+text = "One coverslip per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells of one coverslip share its conditions."
 [[caveats]]
 text = "Cells were chosen by the operator and counted manually (the paper states no selection rule): a chosen, not random, sample of cells."
 [[caveats]]

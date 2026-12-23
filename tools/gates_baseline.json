@@ -824,7 +824,7 @@
    "function": "_balance",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 76,
+   "size": 75,
    "what": "clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test"
   },
   "G5 src/morphocoverage/sampling_unit/discovery.py::FeatureDiscovery.short_parts clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts": {

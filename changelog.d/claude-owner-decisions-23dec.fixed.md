@@ -1,0 +1,3 @@
+- "Fields to inspect" is shown only when a field is named; when no field stands out but some reasons could not be judged, the page says "Partly checked".
+- The caption of the combined PCA and UMAP counts the explainable features of every explainable table; before, with several, it said "0 explainable features".
+- The Files card no longer says that the page's files are in the results folder and its zip: the figures and their data are in the figures folder, and `feature_discovery.csv` is saved from the page.

@@ -66,10 +66,6 @@
    "retrospective.effort_text:effort_summary"
   ],
   [
-   "retrospective.calibration:StoppingCalibration.summary",
-   "sufficiency:SufficiencyReport.summary"
-  ],
-  [
    "retrospective.controls_text:control_summary",
    "retrospective.inspection_text:inspection_summary",
    "retrospective.order_text:efficiency_summary",
@@ -149,6 +145,10 @@
     "_brick_settings = 'common'",
     "settings = brick.COMMON"
    ],
+   "CONDITIONS": [
+    "data.morphobricks.make_made_up = ('made_up_control', 'made_up_treated')",
+    "data.synthetic.make_synthetic = ('control', 'drug')"
+   ],
    "CRITERIA": [
     "data.crick_idr.heldout_idr0139 = [OutcomeCriterion(RelativeMeanError(FASCIN_RATIO), 0.05, 'lower_is_better', 'the",
     "data.crick_idr.reliability_idr0028 = (OutcomeCriterion(RelativeMeanError(RATIO), 0.05, 'lower_is_better', 'the well m",
@@ -180,6 +180,10 @@
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
+   "EMPTY": [
+    "_repeat_checks = 'repeat_group_empty'",
+    "data.morphobricks.make_made_up = 'made_up_control_rep2_4.tif'"
+   ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"
@@ -193,8 +197,13 @@
     "data.simulations.decisions.p2_contrasts = 'x0'"
    ],
    "FEATURES": [
+    "data.morphobricks.make_made_up = {'linearity_mean': (0.55, 0.01, 0.02), 'entropy_mean': (0.84, 0.005, 0.01), 'bun",
     "data.simulations.beyond_the_mean = 5",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
+   ],
+   "FEW_NOTE": [
+    "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
+    "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
    ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
@@ -227,6 +236,7 @@
     "data.lab.cct8_cdm_morphology.convert = Path(__file__).resolve().parent",
     "data.lab.cct8_filopodia_screen.convert = Path(__file__).resolve().parent",
     "data.lab.run_lab = Path(__file__).resolve().parent",
+    "data.morphobricks.make_made_up = Path(__file__).resolve().parent",
     "data.reference.reference = Path(__file__).resolve().parent",
     "data.scenarios.make_scenarios = Path(__file__).resolve().parent",
     "data.simulations.decisions.real_parameters = Path(__file__).resolve().parent",
@@ -329,6 +339,10 @@
     "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
+   ],
+   "NOT_RUN": [
+    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
+    "workflows._html_tests = 'not run: too few values'"
    ],
    "NOVELTY": [
     "_robust_sd = 'novelty'",
@@ -495,10 +509,6 @@
     "data.simulations.decisions.p4_sequential = 0.05",
     "retrospective._feature_relations = 0.0001"
    ],
-   "TOO_FEW": [
-    "plots_pairwise = 'fewer than 2 observations of a condition'",
-    "sampling_unit._discovery_tests = 'fewer than 2 observations of the condition or of the control'"
-   ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",
     "workflows._enough_targets = 0.1"
@@ -632,6 +642,7 @@
     "data.crick_idr.objects_vs_fields: 501"
    ],
    "512": [
+    "data.morphobricks.make_made_up: 512",
     "data.simulations.settings_search.run_simulations: 512",
     "strategies.novelty_null: 512",
     "strategies.support_geometry: 512"

@@ -196,7 +196,7 @@ def test_an_empty_field_of_an_unnamed_folder_never_takes_its_label_as_its_repeat
     check = _checked(objects, fovs, control=CONTROL)
     title = "The biological repeats cannot be paired to their control (repeat_group_incomplete)"
     assert check.ok and [p.title for p in check.warnings if "paired" in p.title] == [
-        f"{title}: only the exploratory screen runs."
+        f"{title}: only the exploratory screen can run."
     ]
     result = _report(objects, fovs, _setup(control=CONTROL))
     assert result.not_assessed["unit"].startswith("not compared (repeat_group_incomplete)")
@@ -234,7 +234,7 @@ def test_a_repeat_group_without_its_control_is_named_whatever_its_folder():
     # No repeat group holds both: the design pairs nothing (an unpaired design).
     assert warning.title == (
         "The design pairs nothing (W_REFERENCE_UNPAIRED): no repeat holds both a condition "
-        "and its control, and 1 repeat has no control field; only the exploratory screen runs."
+        "and its control, and 1 repeat has no control field; only the exploratory screen can run."
     )
     assert "leave them out" not in warning.fix
     assert "'G2'" in warning.where and "G2: DrugA/rep1" in warning.where
