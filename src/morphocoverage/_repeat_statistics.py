@@ -11,7 +11,8 @@
 - ``repeat_effect`` and ``contrasts_text``: the per-repeat contrasts on that scale and the
   t-based 95% interval of their mean (plan v2, owner, 2026-10-06);
 - ``bimodality_coefficient``: Sarle's coefficient, above ``BIMODAL`` (5/9) when the values
-  may form two groups; ``excess_kurtosis`` tells a heavy tail apart from two groups.
+  may form two groups; ``excess_kurtosis`` tells a heavy tail apart from two groups;
+- ``clustered_median_se``: the standard error of a median whose values come in clusters.
 """
 
 from __future__ import annotations
@@ -205,10 +206,44 @@ def excess_kurtosis(values: np.ndarray) -> float:
     return float(stats.kurtosis(values, bias=False))
 
 
+# Resamples behind ``clustered_median_se`` (itself known to about 2%).
+_SE_RESAMPLES = 2000
+
+
+def clustered_median_se(
+    values: np.ndarray, clusters: np.ndarray, n_clusters: int, random_state: int
+) -> float | None:
+    """The standard error of the median of ``values``, whose clusters (codes from 0) are the
+    independent unit.
+
+    A bootstrap of that very median: each resample draws ``n_clusters`` clusters with
+    replacement, each with all its values, times ``sqrt(n / (n - 1))`` for the ``n`` clusters,
+    as a cluster-robust variance has. A cluster may hold no value (it counts among
+    ``n_clusters``); a resample without a value has no median and is left out. ``None`` when
+    fewer than two clusters hold a value.
+    """
+    if len(np.unique(clusters)) < 2:
+        return None
+    order = np.argsort(values, kind="stable")
+    values, own = values[order], clusters[order]
+    rng = np.random.default_rng(random_state)
+    drawn = rng.multinomial(n_clusters, np.full(n_clusters, 1 / n_clusters), size=_SE_RESAMPLES)
+    reached = np.cumsum(drawn[:, own], axis=1)  # each value as often as its cluster was drawn
+    total = reached[:, -1]
+    reached, total = reached[total > 0], total[total > 0]
+    low, high = (
+        values[np.sum(reached <= place[:, None], axis=1)]
+        for place in ((total - 1) // 2, total // 2)
+    )
+    spread = np.std((low + high) / 2, ddof=1)
+    return float(spread * np.sqrt(n_clusters / (n_clusters - 1)))
+
+
 __all__ = [
     "BIMODAL",
     "SCALES",
     "bimodality_coefficient",
+    "clustered_median_se",
     "contrasts_text",
     "excess_kurtosis",
     "log_scale",

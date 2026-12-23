@@ -22,7 +22,8 @@ features. Per analysis group and state it reports:
   reach as few fields as observed, and its q, Benjamini-Hochberg over every
   group and state of the analysis (the tests shown); a state is called
   clustered at q <= 0.05 (owner, 2026-10-05). A group and state whose smallest possible p
-  (``p_floor``: the share of shuffles reaching the fewest fields its objects could fill)
+  (``p_floor``: the p expected of a state in the fewest fields its objects could fill, from
+  the exact chance of a shuffle reaching so few, so it does not depend on the seed)
   cannot reach 0.05 after Bonferroni over the tests kept is left out, its p and q missing
   and ``tested`` false, as every test the design cannot make informative (``_reach``; owner,
   2026-10-06, audit 10: 14 of 18 groups that could not reach 0.05 diluted a planted
@@ -78,7 +79,7 @@ from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import named_by_id
 from .._seeds import group_key, group_rng
 from .._style import check_detail
-from ..bounds import interval
+from ..bounds import chance_of_fewest, interval
 from ..schema import ValidatedInput, canonical_fields, fov_positions, technical_repeat_columns
 from ..statistics import benjamini_hochberg, fovs_to_detect, monte_carlo_p
 from ._common import groups, matching_groups, validated
@@ -371,14 +372,15 @@ def _state_row(
     for i in range(n_permutations):
         shuffled = rng.permutation(is_state)
         null[i] = np.count_nonzero(np.bincount(positions[shuffled], minlength=len(sizes)))
-    # The fewest fields its objects could fill: the largest fields first.
-    fewest = int(np.searchsorted(np.cumsum(np.sort(sizes)[::-1]), c) + 1)
+    # The p to expect of a state in the fewest fields it can fill: that of the exact chance,
+    # not of the shuffles drawn, whose share moved with the seed and with it the family (#535).
+    attainable = (1 + n_permutations * chance_of_fewest(sizes, c)) / (1 + n_permutations)
     row.update(
         {
             "expected_fovs_if_random": expected,
             "clustering_ratio": expected / observed,
             "p_clustered": monte_carlo_p(int(np.sum(null <= observed)), n_permutations),
-            "p_floor": monte_carlo_p(int(np.sum(null <= fewest)), n_permutations),
+            "p_floor": attainable,
             "largest_fov_share": float(per_fov.max() / c),
         }
     )

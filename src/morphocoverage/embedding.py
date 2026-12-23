@@ -73,7 +73,8 @@ class TooFewFeatures(ValueError):
 @dataclass(frozen=True)
 class Embedding:
     """``points``: one row per observation kept (its condition and biological repeat when
-    the tables have them, its ``field``, its ``observation``, which is its index in the
+    the tables have them, its ``field`` and the other columns that name a field, such as its
+    technical repeat (``settings["fov_key"]``), its ``observation``, which is its index in the
     observation table, its ``label_id`` when the table has one, ``pc1``, ``pc2``, ``umap1``
     and ``umap2``; UMAP NaN for observations outside its sample); ``loadings``: one row per
     feature (``pc1``, ``pc2``, ``top``); ``explained``: the share of the variance on each PCA
@@ -168,15 +169,26 @@ def _pca(z: np.ndarray) -> tuple[np.ndarray, np.ndarray, tuple[float, float]]:
 
 
 def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -> np.ndarray:
-    """Indices of a sample of the same share of every condition, ``max_points`` in all."""
+    """Indices of a sample of the same share of every condition, at least one observation of
+    each, ``max_points`` in all but for the rounding (half an observation per condition).
+
+    When keeping one of each of many small conditions would take it further, the largest
+    conditions give way (#173); more conditions than ``max_points`` cannot be sampled
+    (``ValueError``)."""
     if len(conditions) <= max_points:
         return np.arange(len(conditions))
     share = max_points / len(conditions)
-    chosen = []
-    for value in pd.unique(conditions):
-        members = np.flatnonzero(conditions == value)
-        take = max(1, round(share * len(members)))
-        chosen.append(rng.choice(members, take, replace=False))
+    members = [np.flatnonzero(conditions == value) for value in pd.unique(conditions)]
+    if len(members) > max_points:
+        raise ValueError(
+            f"max_points={max_points} is fewer than the {len(members)} conditions to sample: "
+            "raise it to at least one point per condition"
+        )
+    takes = [max(1, round(share * len(rows))) for rows in members]
+    if sum(takes) > max_points + len(members) / 2:
+        while sum(takes) > max_points:
+            takes[int(np.argmax(takes))] -= 1
+    chosen = [rng.choice(rows, take, replace=False) for rows, take in zip(members, takes)]
     return np.sort(np.concatenate(chosen))
 
 
@@ -251,6 +263,8 @@ def embed(
         "min_dist": float(min_dist),
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "random_state": random_state,
+        "fov_col": data.fov_col,
+        "fov_key": list(data.fov_key),
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
         "weights": dict(weights) if weights else None,
@@ -275,7 +289,8 @@ def _points(
     carry: Sequence[str],
     standardised: Sequence[str] | None,
 ) -> pd.DataFrame:
-    """One row per complete observation: its condition, repeat and field, where it came
+    """One row per complete observation: its condition, repeat, field and the other columns
+    that name its field (``fov_key``: two wells may each have a field 1), where it came
     from, the ``carry`` columns, the standardised features, the PCA scores and UMAP columns
     still empty."""
     meta = data.fovs.iloc[positions[complete]].reset_index(drop=True)
@@ -284,6 +299,9 @@ def _points(
     built: dict[str, Any] = {c: meta[c].to_numpy() for c in columns}
     if data.fov_col in meta and data.fov_col not in columns:
         built["field"] = meta[data.fov_col].to_numpy()
+    for column in data.fov_key:
+        if column not in columns and column != data.fov_col:
+            built[column] = meta[column].to_numpy()
     kept_rows = data.objects.loc[complete]
     # Where each point came from, to find the observation again (#74).
     built["observation"] = kept_rows.index.to_numpy()

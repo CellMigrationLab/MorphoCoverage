@@ -5,14 +5,16 @@ its label, its standardised values, its identifiers).
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from .._identity import row_keys
 from .._wording import percent
 from ..embedding import Embedding
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
 from .retrospective import Report
@@ -51,6 +53,26 @@ def _extras(
         if f"z:{f}" in points
     }
     return extra
+
+
+def _fields(points: pd.DataFrame, settings: dict[str, Any]) -> dict[str, Any]:
+    """The field of each point: its place (``fov``) among the map's distinct fields
+    (``fields``), each with the text of every column that names it (``field_cols``) and one
+    key that keeps their types, so field ``1`` of two wells, or ``1`` and ``"1"``, stay apart
+    (#398)."""
+    columns = [
+        "field" if c == settings["fov_col"] and "field" in points else c
+        for c in settings["fov_key"]
+    ]
+    keys = row_keys(points, columns)
+    place = {key: i for i, key in enumerate(dict.fromkeys(keys))}
+    return {
+        "fov": [place[key] for key in keys],
+        "field_cols": columns,
+        "fields": [
+            [*(text for text, _ in key), json.dumps([list(part) for part in key])] for key in place
+        ],
+    }
 
 
 def _ids(values: pd.Series) -> list[Any]:
@@ -117,7 +139,8 @@ def _set(
     if points.empty:
         return None
     points, cond = _drawing_order(points, order)
-    named = [c for c in (REPEAT_COLUMN, "field") if c in points]
+    fields = _fields(points, embedding.settings)
+    named = [c for c in fields["field_cols"] if c != CONDITION_COLUMN]
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
     n = _space_words(embedding.settings)
     if method == "pc":
@@ -130,6 +153,7 @@ def _set(
         "y": [round(float(v), 4) for v in points[y]],
         "cond": cond,
         "labels": labels,
+        **fields,
         "caption": caption,
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],

@@ -20,11 +20,23 @@ import pandas as pd
 from .._identity import identity_key, row_keys
 
 RUN_FINGERPRINT = "run_fingerprint"
+HOLDOUT = "holdout"
 
 
 def _field_keys(fovs: pd.DataFrame, fov_key: Sequence[str]) -> list[list[list[str]]]:
     """The typed key of each field over the FOV key columns, as JSON-ready lists."""
     return [[list(part) for part in key] for key in row_keys(fovs, list(fov_key))]
+
+
+def _digest(payload: Any) -> str:
+    text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def holdout_identity(reservoir: pd.DataFrame, fov_key: Sequence[str]) -> str:
+    """Which fields were held back, whatever the split or the order: two splits with the same
+    digest judged against the same reference (few fields or blocks repeat a hold-out)."""
+    return _digest(sorted(_field_keys(reservoir, fov_key)))
 
 
 def run_fingerprint(
@@ -37,5 +49,4 @@ def run_fingerprint(
     labels = [[name, list(identity_key(value))] for name, value in where.items()]
     held = sorted(_field_keys(reservoir, fov_key))
     payload = {"where": labels, "stream": _field_keys(stream, fov_key), "reservoir": held}
-    text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return _digest(payload)

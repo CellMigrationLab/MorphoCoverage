@@ -72,6 +72,7 @@ from ._setup_checks import (
     check_tolerances_and_control,
     check_unpaired,
     normalise_sequences,
+    own_setup_fields,
 )
 from ._setup_parts import (
     PositiveControl,
@@ -89,6 +90,7 @@ from ._setup_parts import (
 )
 
 
+@own_setup_fields
 @dataclass(frozen=True)
 class Setup:
     """The declaration of a dataset shared by the four workflows.

@@ -182,6 +182,6 @@ def test_live_accepts_rules_on_the_tables_and_refuses_without_them():
     setup = Setup(observation_unit="cell", feature_tables={"DINO": names})
     with pytest.raises(ValueError, match="live_session needs stopping rules"):
         live_session(setup)
-    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 20, 0, 3)
+    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 100, 0, 3)
     session = live_session(setup, rules=(rule,))
     assert list(session.feature_cols) == list(names)
