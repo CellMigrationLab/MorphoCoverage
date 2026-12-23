@@ -1,5 +1,5 @@
-"""The rare phenotype's sentences of a ``Setup``'s declaration (private; split out of
-``_declaration`` to keep it under 600 lines, no behaviour change).
+"""The rare phenotype's and the novelty rule's sentences of a ``Setup``'s declaration
+(private; split out of ``_declaration`` to keep it under 600 lines, no behaviour change).
 
 Shared-private: used by ``_declaration``.
 """
@@ -10,27 +10,41 @@ from typing import TYPE_CHECKING
 
 from .._caveats import assumption
 from .._wording import count, rate
+from ..retrospective.report import NO_FIELD
 from ..statistics import fovs_to_detect
 
 if TYPE_CHECKING:
+    from ..objectives import RareTarget
     from .setup import Setup
 
 
-def rare_line(setup: Setup) -> str:
-    """The rare phenotype declared, in the full declaration's sentences."""
-    target = setup.rare
-    assert target is not None
+# In place of the stopping rules, the order check and the live decision (owner, 2026-12-23).
+NO_RULES = f"Stopping rules and live decision: {NO_FIELD}."
+
+
+def _shares(setup: Setup, target: RareTarget) -> str:
+    """Where the phenotype is present: its share of the observations, of the fields, or both."""
     parts = []
     if target.object_prevalence is not None:
         parts.append(f"{rate(target.object_prevalence)} of {setup.unit_words}")
     if target.fov_incidence is not None:
         parts.append(f"{rate(target.fov_incidence)} of fields")
+    return " and ".join(parts)
+
+
+def rare_line(setup: Setup, in_fields: bool = True) -> str:
+    """The rare phenotype declared, in the full declaration's sentences (``in_fields=False``: no
+    field was recorded, so none is planned)."""
+    target = setup.rare
+    assert target is not None
     fields = target.min_fov_occurrences
     line = (
-        f"Rare phenotype: {target.phenotype}, present in {' and '.join(parts)}, to be seen "
+        f"Rare phenotype: {target.phenotype}, present in {_shares(setup, target)}, to be seen "
         f"in at least {count(fields, 'field')} with "
         f"{rate(target.detection_probability)} probability."
     )
+    if not in_fields:
+        return f"{line} The fields to see it are not assessed: no field recorded."
     if target.fov_incidence is not None:
         needed = fovs_to_detect(target.fov_incidence, target.detection_probability, fields)
         line += (
@@ -59,8 +73,8 @@ def rare_line(setup: Setup) -> str:
     return line
 
 
-def rare_short(setup: Setup) -> tuple[str | None, list[str]]:
-    """The rare phenotype in one line, and its caveats."""
+def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[str]]:
+    """The rare phenotype in one line, and its caveats (``in_fields`` as for ``rare_line``)."""
     target = setup.rare
     if target is None:
         # An option left at its default is a standing note, not a caution about the data.
@@ -70,16 +84,13 @@ def rare_short(setup: Setup) -> tuple[str | None, list[str]]:
                 "sampled enough"
             )
         ]
-    parts = []
-    if target.object_prevalence is not None:
-        parts.append(f"{rate(target.object_prevalence)} of {setup.unit_words}")
-    if target.fov_incidence is not None:
-        parts.append(f"{rate(target.fov_incidence)} of fields")
     line = (
-        f"Rare phenotype: {target.phenotype} in {' and '.join(parts)}, to be seen in at least "
+        f"Rare phenotype: {target.phenotype} in {_shares(setup, target)}, to be seen in at least "
         f"{count(target.min_fov_occurrences, 'field')} with "
         f"{rate(target.detection_probability)} probability"
     )
+    if not in_fields:
+        return f"{line}; the fields to see it are not assessed: no field recorded.", []
     cautions = []
     if target.fov_incidence is not None:
         needed = fovs_to_detect(
@@ -97,4 +108,56 @@ def rare_short(setup: Setup) -> tuple[str | None, list[str]]:
     return f"{line}.", cautions
 
 
-__all__ = ["rare_line", "rare_short"]
+def novelty_line(setup: Setup, in_fields: bool = True) -> str:
+    """The novelty-bound rule the report judges, and the "seen in few fields" count."""
+    few = (
+        f"A state that fewer than {setup.resolved_few_fovs} other fields show is counted as "
+        "seen in few fields (few_fovs)."
+    )
+    if not in_fields:
+        return f"Novelty: new as defined above. {few}"
+    if setup.novelty_target is None:
+        return (
+            "Novelty: 'Would one more field show something new?' is answered without a "
+            "target (novelty_target=None), and no novelty rule is added to 'Did I image "
+            f"enough?'. {few}"
+        )
+    target = rate(setup.novelty_target)
+    if setup.novelty_rule_declared:
+        judged = (
+            "judged once in the report"
+            if set(setup.features) == set(setup.columns)
+            else "judged in the report on the readout and the features, as live, so the "
+            "next-field answer states no target"
+        )
+        return (
+            "Novelty rule: the upper bound of the chance that one more field shows something "
+            f"new at most {target} (novelty_target) is one of the stopping rules (rules): run "
+            f"live, calibrated by optimise and benchmark, and {judged}. {few}"
+        )
+    return (
+        "Report-only rule: with this definition of new, 'Did I image enough?' also "
+        "judges whether the chance that one more field shows something new is at most "
+        f"{target} (its upper bound; novelty_target). It is not one of "
+        "the stopping rules (rules): the live decision does not run it, and optimise "
+        f"and benchmark do not calibrate it. {few}"
+    )
+
+
+def novelty_short(setup: Setup, in_fields: bool = True) -> str:
+    """The novelty rule in one line."""
+    few = f"; seen in few fields: fewer than {setup.resolved_few_fovs} other fields"
+    if not in_fields:
+        return f"Novelty: as defined{few}."
+    if setup.novelty_target is None:
+        return f"Novelty: answered without a target (novelty_target=None){few}."
+    target = rate(setup.novelty_target)
+    if setup.novelty_rule_declared:
+        return f"Novelty rule: nothing new ≤{target} is one of the stopping rules{few}."
+    return (
+        f"Report-only rule: nothing new ≤{target}, judged by the report only (not live, not "
+        f"calibrated by optimise and benchmark){few}."
+    )
+
+
+__all__ = ["NO_RULES", "novelty_line", "novelty_short", "rare_line", "rare_short"]

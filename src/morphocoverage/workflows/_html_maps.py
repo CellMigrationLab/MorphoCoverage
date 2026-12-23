@@ -582,7 +582,7 @@ def _batch_words(
             "but the report reads no control, so none are shown.</p></div>"
         )
     if unnormalisable is None:
-        divided = divided_words(setup, fovs)
+        divided = html.escape(divided_words(setup, fovs), quote=False)
         return f"repeats, which the normalised values ({divided}) take out.</p></div>"
     return (
         "repeats; values normalised to each repeat's control mean would take it out, "

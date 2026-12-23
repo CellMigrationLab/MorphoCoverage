@@ -494,7 +494,7 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    few = f", alone where the {one}-level screen was not run (–: too few values)"
+    few = f", alone where the {html.escape(one)}-level screen was not run (–: too few values)"
     few = few if (tests["status"] == TOO_FEW).any() else ""
     key = _heatmap_key(one, unpaired, few) + order
     return f'{key}<div class="heatmap-scroll">{"".join(parts)}</div>'
@@ -572,6 +572,7 @@ def _heatmap_key(one: str, unpaired: bool = False, few: str = "") -> str:
         else "the paired t-test on the repeat means"
     )
     said = DIFFERS if unpaired else "reproducible across repeats"
+    one = html.escape(one)
     return (
         '<p class="note hm-legend">Each square: Cohen\'s d of the condition against the '
         f"control on every {one}, as the {one}-level screen computes it "

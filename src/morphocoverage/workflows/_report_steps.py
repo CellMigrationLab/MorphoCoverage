@@ -59,6 +59,7 @@ from ._normalised import not_assessed_note
 from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
+from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions, pooled_columns
 from ._unpaired_answer import (
@@ -137,6 +138,7 @@ def rebuilt_embedding_report(
         **report.settings,
         "fovs_from_observations": bool(fovs_from_observations),
     }
+    report = replace(report, document=with_unit_note(report.document, settings.get(UNIT_KEY)))
     if not fovs_from_observations:
         return replace(report, settings=settings)
     results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
@@ -287,14 +289,14 @@ def report_document(
     per_field: bool,
     reasons: dict[str, str],
     gaps: list[dict],
-    tables: tuple[pd.DataFrame, pd.DataFrame],
-    fovs_from_observations: bool = False,
+    tables: SampledTables,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
     the note on unlabelled observations; with a FOV table rebuilt from the observations, the
     note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
-    document = assemble(results, setup, per_field)
-    if fovs_from_observations:  # said where the answers are, as the data check says it
+    without_field_results(results, tables.said)
+    document = assemble(results, setup, per_field, not no_field(tables.said))
+    if tables.rebuilt:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
@@ -302,15 +304,15 @@ def report_document(
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
-    document = replace(document, notes=(*document.notes, *missing_notes(*tables, setup)))
-    lost = not_assessed_note(setup, *tables)
+    document = replace(document, notes=(*document.notes, *missing_notes(*tables[:2], setup)))
+    lost = not_assessed_note(setup, *tables[:2])
     if lost:
         document = replace(document, notes=(*document.notes, lost))
     unlabelled = unlabelled_note(tables[0], setup)
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.
         document = replace(document, notes=(*document.notes, unlabelled))
-    return document
+    return with_unit_note(document, tables.said)
 
 
 def check_criteria(space: Any) -> list[Any]:
