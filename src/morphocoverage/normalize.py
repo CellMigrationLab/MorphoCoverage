@@ -230,8 +230,43 @@ def control_mean_problem(
     label, refused = problem
     if not refused:
         return f"{label} has no control objects"
+    return _refused_text(label, refused)
+
+
+def _refused_text(label: str, refused: Sequence[tuple[str, str]]) -> str:
     listed = listing([f"{column!r} is {reason}" for column, reason in refused])
     return f"in {label}, the control mean of {listed}"
+
+
+def undivided_features(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    *,
+    feature_cols: Sequence[str],
+    control: Mapping[str, Any],
+    repeat_col: str | None = REPEAT_GROUP_COLUMN,
+    fov_col: str | None = None,
+    group_cols: Sequence[str] | None = None,
+    observation_unit: str | None = None,
+) -> dict[str, str]:
+    """Every feature whose control mean cannot divide its values in some repeat, with why
+    (``control_mean_problem``'s words), from one reading of the tables. A repeat without
+    control objects is not looked at: it stops every feature, not these."""
+    found: dict[str, str] = {}
+    _control_rows(
+        objects,
+        fovs,
+        feature_cols,
+        control,
+        MORPHOBRICKS_GROUP_COLUMNS[0],
+        repeat_col,
+        fov_col,
+        group_cols,
+        observation_unit,
+        leave_out_missing=True,
+        every=found,
+    )
+    return found
 
 
 def _control_rows(
@@ -245,9 +280,11 @@ def _control_rows(
     group_cols: Sequence[str] | None,
     observation_unit: str | None,
     leave_out_missing: bool = False,
+    every: dict[str, str] | None = None,
 ) -> tuple[list[dict[str, Any]], tuple[str, list] | None]:
     """The rows of ``control_means``, and the first repeat that cannot be normalised (its
-    label, and the refused means: none when it has no control objects), or ``None``."""
+    label, and the refused means: none when it has no control objects), or ``None``. With
+    ``every``, a refused mean is no problem: each feature is noted there with its first one."""
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     refuse_repeat_alias(
         objects=objects,
@@ -293,7 +330,10 @@ def _control_rows(
         for column in means.index[~np.isfinite(means.to_numpy(dtype=float))]:
             means[column] = stable_mean(chosen[column].dropna().to_numpy(dtype=float))
         refused = _refused_means(means, chosen, feature_cols)
-        if refused:
+        if every is not None:
+            for column, reason in refused:
+                every.setdefault(column, _refused_text(label, [(column, reason)]))
+        elif refused:
             return rows, (label, refused)
         with_values = int(chosen.notna().sum(axis=0).min())
         negative = tuple(column for column in feature_cols if (chosen[column] < 0).any())
@@ -462,4 +502,5 @@ __all__ = [
     "negative_values_sentence",
     "normalize_to_control",
     "normalize_to_own",
+    "undivided_features",
 ]

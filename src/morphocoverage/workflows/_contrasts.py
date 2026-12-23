@@ -53,9 +53,14 @@ from .._control import (
 )
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..normalize import control_mean_problem, control_means, negative_values_sentence
+from ..normalize import (
+    control_mean_problem,
+    control_means,
+    negative_values_sentence,
+    undivided_features,
+)
 from ..retrospective.overview import normalized_sentence
-from ._missing_features import read_together
+from ._missing_features import not_read
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -432,29 +437,36 @@ def controls_sentence(setup: Setup) -> str | None:
     return text
 
 
+def _dividing_controls(setup: Setup) -> list[Mapping[str, Any]]:
+    """The controls whose means divide the values: the one control, or each own control."""
+    own = setup.own_references
+    if own is None:
+        assert setup.control is not None
+        return [setup.control]
+    return [{CONDITION_COLUMN: r} for r in dict.fromkeys(own.values())]
+
+
 def normalisation_problem(
     setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, features: Sequence[str] | None = None
 ) -> str | None:
     """Why the values cannot be normalised (``normalize.control_mean_problem``): to the one
     control, or to any own control (a repeat without it is left out, not a problem). Asked of
-    ``features``, else of every declared one that is not left out for its missing values: such
-    a feature never decides how the others are read (owner, 23 December 2026)."""
-    columns = list(read_together(setup).columns if features is None else features)
+    ``features``, else of every declared one but those ``not_read``: such a feature never
+    decides how the others are read (owner, 23 December 2026)."""
+    if features is None:
+        aside = not_read(objects, setup)
+        features = [c for c in setup.columns if c not in aside]
+    columns = list(features)
     if not columns:
         return None
-    own = setup.own_references
-    if own is None:
-        controls, leave = [setup.control], False
-    else:
-        controls, leave = [{CONDITION_COLUMN: r} for r in dict.fromkeys(own.values())], True
-    for control in controls:
+    for control in _dividing_controls(setup):
         problem = control_mean_problem(
             objects,
             fovs,
             feature_cols=columns,
             control=control,
             repeat_col=setup.pairing_col(fovs),
-            leave_out_missing=leave,
+            leave_out_missing=setup.own_references is not None,
             **setup.common,
         )
         if problem is not None:
@@ -465,13 +477,22 @@ def normalisation_problem(
 def not_divided(
     setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, among: Iterable[str]
 ) -> dict[str, str]:
-    """The explainable features of ``among`` that their control mean cannot divide, each with
-    why (``normalisation_problem``)."""
-    asked = [c for c in setup.columns if c in set(among)]
-    if normalisation_problem(setup, objects, fovs, asked) is None:
-        return {}
-    found = {c: normalisation_problem(setup, objects, fovs, [c]) for c in asked}
-    return {c: why for c, why in found.items() if why is not None}
+    """The explainable features of ``among`` that a control mean cannot divide, each with why
+    (``normalize.undivided_features``: all of them from one reading of each control)."""
+    chosen = set(among)
+    asked = [c for c in setup.columns if c in chosen]
+    found: dict[str, str] = {}
+    for control in _dividing_controls(setup) if asked else ():
+        why = undivided_features(
+            objects,
+            fovs,
+            feature_cols=asked,
+            control=control,
+            repeat_col=setup.pairing_col(fovs),
+            **setup.common,
+        )
+        found = {**why, **found}
+    return found
 
 
 # Biological unusualness and the definition of new where it judges the positive control and
@@ -518,7 +539,7 @@ def normalized_text(
             f"{normalised_readers()}"
         )
         if objects is not None:
-            lost = not_divided(setup, objects, fovs, setup.left_out_features or ())
+            lost = not_divided(setup, objects, fovs, not_read(objects, setup))
             means = control_means(
                 objects,
                 fovs,

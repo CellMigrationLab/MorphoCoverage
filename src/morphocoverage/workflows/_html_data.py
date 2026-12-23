@@ -10,10 +10,10 @@
 - ``heatmap_data``: Cohen's d and the q-values of every feature and condition.
 - ``across_data``: with several controls, the secondary rows of every feature.
 
-Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so the page
-carries it (``page_files``, up to ``EMBED_BUDGET``; past it the page links to it) and the
-results folder and its zip hold it; ``download`` is the button that saves a file the page
-carries or opens one it links to, ``data_buttons`` one per file.
+Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so that
+folder holds it and the page carries it (``page_files``, up to ``EMBED_BUDGET``; past it the
+page links to it); ``download`` is the button that saves a file the page carries or opens
+one it links to, ``data_buttons`` one per file.
 """
 
 from __future__ import annotations

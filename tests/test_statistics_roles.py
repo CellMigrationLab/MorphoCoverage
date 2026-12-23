@@ -205,3 +205,29 @@ def test_the_owners_words_of_23_december_on_comparing_cells(reported):
             assert old not in text
         assert "treating cells as replicates" not in text.lower()
         assert "not independent replicates" not in text
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_only_patches_are_not_called_individuals(reported, tmp_path):
+    """Owner, 23 December 2026: square pieces of an image are no unique individuals."""
+    individual, pieces = (
+        "is a unique individual",
+        "atches are pieces of the images, not individuals",
+    )
+    result, page = reported
+    for text in (_flat(result.summary(detail="full")), _flat(page)):
+        assert "ach of the cells is a unique individual, but the cells of one field" in text
+        assert pieces not in text
+    for units in ("nuclei", "spheroids", "animals"):
+        assert f"Each of the {units} {individual}" in roles.comparing_observations_meaning(units)
+    objects, fovs = _tables()
+    fields = {"readout": "area", "features": ("area", "speed", "aspect")}
+    setup = Setup(**fields, control={"condition": "ctrl"}, observation_unit="patch")
+    patches = report(objects, fovs, setup)
+    page = html_report(patches, objects, fovs, tmp_path).read_text()
+    begins = f"{pieces}; comparing them is exploratory. The patches of one field, and the fields"
+    for text in (_flat(patches.summary(detail="full")), _flat(page)):
+        assert begins in text and individual not in text
+    # The page's glossary too, and no number moves.
+    assert _flat(page).count(begins) >= 2
+    pd.testing.assert_frame_equal(patches.discovery.tests, result.discovery.tests)

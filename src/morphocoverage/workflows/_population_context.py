@@ -38,7 +38,7 @@ from ..retrospective._value_checks import has_few_values
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
 from ._contrasts import not_divided
-from ._missing_features import read_together
+from ._missing_features import not_read, read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -145,10 +145,7 @@ def compared_values(
     # A feature the groups do not read, left out (#783) or with one value in every observation
     # (0 in each; owner, 23 December 2026), never decides how the others are read; one that
     # can be normalised stays, to describe them.
-    unread = {
-        **dict.fromkeys((c for c in setup.columns if raw[c].nunique() < 2), 0.0),
-        **(setup.left_out_features or {}),
-    }
+    unread = not_read(raw, setup)
     if problem is not None and unread:
         problem = _own_control_problem(raw, fovs, read_together(normalised, unread))
         lost = not_divided(normalised, raw, fovs, unread)

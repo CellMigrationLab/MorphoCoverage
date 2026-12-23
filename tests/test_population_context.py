@@ -24,6 +24,7 @@ from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._html_next import populations_next
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._missing_features import read_together, with_left_out
+from morphocoverage.workflows._normalised import not_assessed_note
 from morphocoverage.workflows._population_context import (
     EXPERIMENTS_DIFFER,
     NOT_NORMALISED,
@@ -232,6 +233,8 @@ def test_a_feature_with_one_value_everywhere_never_decides_how_the_values_are_re
     assert found.normalised and found.not_normalised is None
     pd.testing.assert_frame_equal(found.enrichment, without.enrichment)
     pd.testing.assert_series_equal(found.populations.labels, without.populations.labels)
+    note = _quiet(not_assessed_note, setup, objects, loaded.fovs)
+    assert note == "Not assessed by the maps and the populations: texture (0 in every cell)."
     # One cell off 0 and it varies: the groups read it, so it decides as any feature.
     objects.loc[objects.index[objects["condition"].eq("a1")][0], "texture"] = 1.0
     read = _quiet(compared_values, objects, loaded.fovs, setup, objects)[2]

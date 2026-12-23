@@ -226,8 +226,10 @@ class Setup:
     - ``unnamed_features``: those of ``features`` taken whole, every column offered, not named
       one by one (set by a scan, explainable tables, ``features_by_prefix``): one missing too often
       may be left out of what reads every feature at once; a named one never is.
-    - ``left_out_features``: these, each with its share of missing values, set by the
-      workflows from the tables (``_missing_features``), never declared.
+    - ``left_out_features``: these, each with its share of missing values, and with
+      ``normalize`` any feature but the readout with one value, never above 0, in every
+      observation (share 0), set by the workflows from the tables (``_missing_features``),
+      never declared.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into

@@ -12,6 +12,7 @@ import pytest
 from _helpers_entry import SETTINGS, certain_identity, feature_output
 from _helpers_feature_tables import _cells, _table
 
+from morphocoverage import normalize
 from morphocoverage.workflows import (
     Setup,
     default_novelty,
@@ -21,8 +22,9 @@ from morphocoverage.workflows import (
     report,
     scan_design,
 )
+from morphocoverage.workflows._contrasts import not_divided
 from morphocoverage.workflows._feature_space import attached
-from morphocoverage.workflows._html_maps import embeddings
+from morphocoverage.workflows._html_maps import _tables, embeddings
 from morphocoverage.workflows._missing_features import (
     MAX_MISSING,
     missing_notes,
@@ -390,6 +392,69 @@ def test_the_figures_read_the_same_normalised_values():
     objects, fovs, setup = _without_a_control_mean()
     assert list(_quiet(plots, objects, fovs, setup, features=["area"])) == ["area"]
     assert "pca" in _quiet(embedding_plots, objects, fovs, setup)
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_feature_that_is_0_in_every_cell_never_stops_the_report(tmp_path, named):
+    objects, fovs = _data(0)
+    objects["texture"] = 0.0
+    setup = _scanned(objects, fovs, normalize="control_mean")
+    features = ("shape", "length", "texture")  # a scan would not offer it
+    setup = replace(setup, features=features, unnamed_features=() if named else ("texture",))
+    result = _quiet(report, objects, fovs, setup)
+    said = _said(result)
+    assert said.count("Not assessed: texture (0 in every cell).") == 1
+    assert "left out of the analyses" not in said  # nothing is missing
+    page = _quiet(html_report, result, objects, fovs, tmp_path).read_text()
+    assert "Not assessed: texture (0 in every cell)." in page
+    # The rest reads as without the feature.
+    alone = replace(setup, features=("shape", "length"), unnamed_features=())
+    without = _quiet(report, objects, fovs, alone)
+    tests = result.discovery.tests.set_index("feature")
+    assert tests.loc["texture", ["d", "p_cells"]].isna().all()
+    plain = without.discovery.tests.set_index("feature")
+    pd.testing.assert_series_equal(
+        tests["d"].drop("texture"), plain["d"].drop("texture", errors="ignore")
+    )
+    groups = [r.results["populations"].populations.labels for r in (result, without)]
+    pd.testing.assert_series_equal(*groups)
+    assert "pca" in _quiet(embedding_plots, objects, fovs, setup)
+    assert list(_quiet(plots, objects, fovs, setup, features=["area"])) == ["area"]
+
+
+def test_a_feature_0_in_every_cell_leaves_the_normalised_maps_and_is_said():
+    objects, fovs = _data(0)
+    objects["texture"] = 0.0
+    setup = replace(_scanned(objects, fovs), features=("shape", "length", "texture"))
+    tables, why = _quiet(_tables, setup, objects, fovs)
+    assert why is None and "normalised" in tables
+    said = _said(_quiet(report, objects, fovs, setup))
+    assert "Not assessed by the maps and the populations: texture (0 in every cell)." in said
+
+
+def test_a_constant_readout_and_a_varying_feature_with_a_zero_control_still_stop():
+    objects, fovs = _data(0)
+    setup = replace(_scanned(objects, fovs, normalize="control_mean"), unnamed_features=())
+    with pytest.raises(ValueError, match="'area' is zero"):
+        _quiet(report, objects.assign(area=0.0), fovs, setup)
+    drug = objects["condition"].eq("drug")
+    for control, word in ((0.0, "zero"), (-1.0, "negative")):
+        varying = objects.assign(texture=objects["texture"].where(drug, control))
+        with pytest.raises(ValueError, match=f"'texture' is {word}"):
+            _quiet(report, varying, fovs, setup)
+
+
+def test_the_features_that_cannot_be_divided_are_found_in_one_reading(monkeypatch):
+    objects, fovs, setup = _without_a_control_mean()
+    many = [f"empty{i}" for i in range(5)]
+    objects = objects.assign(**{name: objects["texture"] for name in many})
+    setup = replace(setup, features=(*setup.features, *many), unnamed_features=("texture", *many))
+    setup = with_left_out(objects, setup)
+    read = []
+    real = normalize._control_rows
+    monkeypatch.setattr(normalize, "_control_rows", lambda *a, **k: read.append(1) or real(*a, **k))
+    assert set(not_divided(setup, objects, fovs, setup.left_out_features)) == {"texture", *many}
+    assert len(read) == 1
 
 
 def test_a_named_feature_without_a_control_mean_is_still_refused():

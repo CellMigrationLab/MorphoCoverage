@@ -119,17 +119,33 @@ def exploratory_sentences(units: str = "observations") -> str:
     )
 
 
+# What one observation is, as the sentence on comparing them begins: square pieces of an image
+# are no individuals (owner, 23 December 2026); every other unit keeps the owner's sentence.
+_INDIVIDUALS = "Each of the {units} is a unique individual, but the"
+_PATCHES = "Patches are pieces of the images, not individuals; comparing them is exploratory. The"
+
+
+def said_of_individuals(text: str, units: str) -> str:
+    """``text``, written in ``units`` (the observations' plural word), with the sentence on
+    individuals right for them: image patches (the declared unit ``patch``, or one whose name
+    ends so, such as ``image patch``) are none."""
+    if not units.endswith("patches"):
+        return text
+    return text.replace(_INDIVIDUALS.format(units=units), _PATCHES)
+
+
 def comparing_observations_meaning(units: str = "cells") -> str:
     """What comparing the observations themselves means, in plain words (``units``: the
     observations' plural word; the glossary's meaning)."""
     sentences = exploratory_sentences(units)
-    return (
-        f"Each of the {units} is a unique individual, but the {units} of one field, and the "
+    meaning = (
+        f"{_INDIVIDUALS.format(units=units)} {units} of one field, and the "
         "fields of one well or repeat, share that repeat's culture, staining and imaging, so "
         f"they are not biological repeats. A test on the {units} is "
         f"{sentences[0].lower()}{sentences[1:]} Its p and q are a check of the data's "
         "distribution, not of reproducibility."
     )
+    return said_of_individuals(meaning, units)
 
 
 def comparing_observations(units: str = "cells") -> str:
@@ -371,6 +387,7 @@ __all__ = [
     "exploratory_reading",
     "exploratory_sentences",
     "ranking_name",
+    "said_of_individuals",
     "screen_caution",
     "screen_role",
     "unpaired_evidence",

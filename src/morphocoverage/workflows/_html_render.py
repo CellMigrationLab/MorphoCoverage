@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 import re
 
+from .._statistics_roles import said_of_individuals
 from .._style import MARKER_LINE, MARKERS, Status, indent_width, without_provenance
 from ..glossary import PHRASES, Term, glossary_terms, slug
 
@@ -29,14 +30,14 @@ _NUMBER = re.compile(r"^[−+-]?[<>≤≥]?\d[\d.,]*%?$")
 def in_units(text: str, units: str, one: str) -> str:
     """``text``, written of cells, in the words of the report's observations (``units``,
     ``one``: ``patches``, ``patch``), capitals kept; "cell-level" names the test for them
-    (``patch-level``)."""
+    (``patch-level``), and patches are not called individuals (``said_of_individuals``)."""
 
     def word(match: re.Match) -> str:
         found = match.group(0)
         written = units if found.lower() == "cells" else one
         return written[:1].upper() + written[1:] if found[:1].isupper() else written
 
-    return re.sub(r"\b[Cc]ells?\b", word, text)
+    return said_of_individuals(re.sub(r"\b[Cc]ells?\b", word, text), units)
 
 
 class Terms:

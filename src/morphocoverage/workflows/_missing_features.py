@@ -99,16 +99,41 @@ def table_columns(setup: Any) -> list[str]:
 
 def with_left_out(objects: pd.DataFrame, setup: Any) -> Any:
     """``setup`` with the features the rule leaves out on ``objects`` (``left_out_features``:
-    each with its share; ``None`` without any)."""
+    each with its share; ``None`` without any). With ``normalize``, those no control mean can
+    divide (``constant_features``) are left out too, named or not (owner, 23 December 2026)."""
     unnamed = set(setup.unnamed_features) - {setup.readout}
     droppable = {*(c for c in setup.features if c in unnamed), *table_columns(setup)}
     often = _often_missing(objects, setup)
-    left = {c: share for c, share in often.items() if c in droppable} or None
+    left = {c: share for c, share in often.items() if c in droppable}
+    if setup.normalize is not None:
+        left = {**dict.fromkeys(constant_features(objects, setup), 0.0), **left}
+    left = left or None
     if left == setup.left_out_features:
         return setup
     kept = copy.copy(setup)
     object.__setattr__(kept, "left_out_features", left)
     return kept
+
+
+def constant_features(objects: pd.DataFrame, setup: Any) -> dict[str, str]:
+    """The explainable features with one value, 0 or negative, in every observation, each in
+    words: no control mean divides them and no grouping reads them. The readout never counts
+    (it is what the report answers with), nor a positive value, which divides."""
+    columns = [c for c in setup.columns if c != setup.readout and c in objects.columns]
+    low, high = objects[columns].min(), objects[columns].max()
+    unit = setup.unit_word
+    found = {}
+    for column in low.index[(low == high) & (high <= 0)]:
+        empty = " with a value" if objects[column].isna().any() else ""
+        found[column] = f"{low[column]:.3g} in every {unit}{empty}"
+    return found
+
+
+def not_read(objects: pd.DataFrame, setup: Any) -> dict[str, float]:
+    """The features that never decide how the others are read (owner, 23 December 2026), as
+    ``left_out_features`` holds them: those left out, and the ``constant_features``."""
+    constant = dict.fromkeys(constant_features(objects, setup), 0.0)
+    return {**constant, **(setup.left_out_features or {})}
 
 
 def _without(
@@ -155,7 +180,7 @@ def _shares(left: Mapping[str, float]) -> str:
 
 def left_out_line(setup: Any) -> str:
     """The features left out, with their shares, in one sentence; empty without any."""
-    left = setup.left_out_features
+    left = {c: share for c, share in (setup.left_out_features or {}).items() if share > 0}
     if not left:
         return ""
     text = (
@@ -189,7 +214,8 @@ def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list
     and kept above the share with what they cost, and the observations still left out, per
     table and condition."""
     unit, units = setup.unit_word, setup.unit_words
-    notes = [left_out_line(setup)] if setup.left_out_features else []
+    left = left_out_line(setup)
+    notes = [left] if left else []
     view = read_together(setup)
     several = len(view.columns) + len(table_columns(view)) > 1
     often = _often_missing(objects, setup)
@@ -246,9 +272,11 @@ def dropped_reason(
 __all__ = [
     "MAX_MISSING",
     "TakenByPrefix",
+    "constant_features",
     "dropped_reason",
     "left_out_line",
     "missing_notes",
+    "not_read",
     "read_together",
     "refuse_nothing_left",
     "table_columns",
