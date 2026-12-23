@@ -169,8 +169,9 @@ def check_tables(
     ``fovs_from_observations`` says that ``fovs`` was rebuilt from the observations, no
     acquisition's FOV table (``schema.fov_table_from_observations``): it is checked as given,
     and the check warns as without one ("No FOV table was given.") and says the fields
-    acquired empty are unknown. Never raises for bad data: the problems are in the result. Beyond the validator's rules (and
-    its warnings) it warns about what is often a mistake: no FOV table, no
+    acquired empty are unknown. Never raises for bad data: the problems are in the result.
+    Beyond the validator's rules (and its warnings) it warns about what is often a mistake: no
+    FOV table, no
     declared unit, exact copies of rows, a ``label_id`` twice in one field,
     fields without observations, wells without an observation in any field,
     missing feature values, group labels that differ only in spaces, case,
