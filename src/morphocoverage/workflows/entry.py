@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -152,6 +153,10 @@ ANSWER_SETTINGS = (
 )
 # The answers' fields that are not settings: the dataset they were given for and the file's own.
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
+
+
+class ProducerRecordWarning(UserWarning):
+    """The feature output's own run record is there but cannot be used (information only)."""
 
 
 @dataclass(frozen=True)
@@ -329,7 +334,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    return Prepared(values, answers, scan, setup, run_folder, source)
+    return Prepared(values, answers, scan, setup, run_folder, source, exported.output.notes)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -428,6 +433,9 @@ def run_folder(
         return _check_table(source, output, settings)
     values = resolve_settings(source, settings)
     prepared = prepare(source, values)
+    if isinstance(source, FeatureOutput):  # said of these features, an output reused too
+        for note in source.notes:
+            warnings.warn(note, ProducerRecordWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})

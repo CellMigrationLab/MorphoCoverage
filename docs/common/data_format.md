@@ -243,7 +243,10 @@ A feature output's own `morphobricks_entry.json` is optional and is information 
 run record's `source` gives its `feature_output_identity`, or `null` when the feature output
 has none. One that is there but cannot be read, is not JSON or has no `identity` is not
 refused: its identity is `null` and `source` also gives `feature_output_record_invalid`, the
-reason, so a missing record and a broken one are told apart.
+reason, so a missing record and a broken one are told apart. The report says so first, and
+every `run` and `check` warns of it. `source` describes the features as they were when the
+output was made: when an equal output is reused, it is not refreshed, even if that record has
+changed or gone since. The warning is always about the record there now.
 
 ## Checking your tables
 
