@@ -277,6 +277,9 @@ def test_a_repeat_without_any_shift_does_not_lower_the_smallest_possible_p() -> 
     result = whole_table_tests(objects, loaded.fovs, tables={"D": columns}, pairs=[("a", "ctrl")])
     [row] = result.tests.to_dict("records")
     assert row["sign_floor"] == sign_floor(row["repeats"] - 1)
+    line = " ".join(" ".join(whole_table_lines(result)).split())
+    n = row["repeats"] - 1
+    assert f"no p below {row['sign_floor']:g} with the {n} repeats that show a shift" in line
 
 
 def test_the_whole_table_verdict_names_thin_controls_and_the_sign_flip_floor() -> None:
