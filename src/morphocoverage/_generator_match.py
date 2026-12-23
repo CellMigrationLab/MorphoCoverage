@@ -25,7 +25,8 @@ whole table, at the coarsest rounding accepted. (``docs/common/data_format.md`` 
 The idea (standard draws, compared up to a shift and a scale) is that of the tools
 ``verifymeasured`` (MIT) and ``rngdetect`` (Apache-2.0); no code of theirs is used.
 
-Shared-private: ``match_columns``, ``Match``, ``MAX_COLUMNS`` and ``MAX_CONDITIONS``, used by ``_feature_rules``.
+Shared-private: ``match_columns``, ``Match``, ``MAX_COLUMNS`` and ``MAX_CONDITIONS``, used by
+``_feature_rules``.
 """
 
 from __future__ import annotations
