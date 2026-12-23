@@ -13,10 +13,10 @@ import pandas as pd
 import pytest
 from scipy import stats
 
+from morphocoverage.bounds import chance_of_fewest
 from morphocoverage.retrospective._new_states import _null
 from morphocoverage.retrospective.report_sampling import profile_answer
 from morphocoverage.sampling_unit import fov_clustering
-from morphocoverage.sampling_unit.clustering import _chance_of_fewest
 
 
 def _labelled(planted: bool, seed: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -77,7 +77,7 @@ def test_the_chance_of_the_fewest_fields_is_the_exact_one(sizes, c):
     field_of = np.repeat(np.arange(len(sizes)), sizes)
     filled = [len(set(field_of[list(chosen)])) for chosen in combinations(range(len(field_of)), c)]
     exact = np.mean(np.array(filled) == min(filled))
-    assert _chance_of_fewest(np.array(sizes), c) == pytest.approx(exact, rel=1e-9)
+    assert chance_of_fewest(np.array(sizes), c) == pytest.approx(exact, rel=1e-9)
 
 
 def test_the_tests_kept_do_not_depend_on_the_seed():

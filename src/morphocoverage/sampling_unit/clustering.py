@@ -69,7 +69,6 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 from scipy import stats
-from scipy.special import gammaln
 
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import caveat_lines
@@ -80,7 +79,7 @@ from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import named_by_id
 from .._seeds import group_key, group_rng
 from .._style import check_detail
-from ..bounds import interval
+from ..bounds import chance_of_fewest, interval
 from ..schema import ValidatedInput, canonical_fields, fov_positions, technical_repeat_columns
 from ..statistics import benjamini_hochberg, fovs_to_detect, monte_carlo_p
 from ._common import groups, matching_groups, validated
@@ -89,8 +88,6 @@ from ._state_text import clustering_parts
 from .unusual import UnusualObjects, unusual_objects
 
 _LABEL_CODE = "_morphocoverage_state_code"
-# A chance below this adds nothing to a p from at most a million shuffles.
-_NEGLIGIBLE = 1e-9
 
 
 @owned("table", "settings")
@@ -377,7 +374,7 @@ def _state_row(
         null[i] = np.count_nonzero(np.bincount(positions[shuffled], minlength=len(sizes)))
     # The p to expect of a state in the fewest fields it can fill: that of the exact chance,
     # not of the shuffles drawn, whose share moved with the seed and with it the family (#535).
-    attainable = (1 + n_permutations * _chance_of_fewest(sizes, c)) / (1 + n_permutations)
+    attainable = (1 + n_permutations * chance_of_fewest(sizes, c)) / (1 + n_permutations)
     row.update(
         {
             "expected_fovs_if_random": expected,
@@ -388,43 +385,6 @@ def _state_row(
         }
     )
     return row
-
-
-# Above this many multiplications the exact chance is replaced by its lower bound, below.
-_TAIL_WORK = 2e9
-
-
-def _chance_of_fewest(sizes: np.ndarray, c: int) -> float:
-    """The chance that ``c`` of the objects drawn at random fill no more fields than the fewest
-    that can hold them (``sizes``: the objects per field), exactly.
-
-    The count of ways, field by field, as products of binomials at the rate ``c / N``, whose
-    sum given ``c`` in total is the hypergeometric: ``ways[f, x]`` is the chance that the fields
-    so far hold ``x`` of them in ``f`` fields. Where that chance is negligible (its union bound
-    over the sets of fields) the bound is returned, and where the sum is too long the chance of
-    the fullest fields alone, a lower bound, so no test that could reach is left out.
-    """
-    sizes = np.sort(sizes[sizes > 0])[::-1].astype(int)
-    held, total = np.cumsum(sizes), int(sizes.sum())
-    fewest = int(np.searchsorted(held, c) + 1)
-    if fewest >= len(sizes):
-        return 1.0
-    fullest = stats.hypergeom(total, int(held[fewest - 1]), c).logpmf(c)
-    sets = gammaln(len(sizes) + 1) - gammaln(fewest + 1) - gammaln(len(sizes) - fewest + 1)
-    if fullest + sets < np.log(_NEGLIGIBLE):
-        return float(np.exp(fullest + sets))
-    if float(len(sizes)) * fewest * c * min(c, int(sizes[0])) > _TAIL_WORK:
-        return float(np.exp(fullest))
-    rate = c / total
-    ways = np.zeros((fewest + 1, c + 1))
-    ways[0, 0] = 1.0
-    for size in sizes:
-        chances = stats.binom.pmf(np.arange(min(size, c) + 1), size, rate)
-        some = np.r_[0.0, chances[1:]]
-        filled = [np.convolve(row, some)[: c + 1] for row in ways[:-1]]
-        ways *= chances[0]
-        ways[1:] += filled
-    return float(min(1.0, ways[:, c].sum() / stats.binom.pmf(c, total, rate)))
 
 
 def _plan(

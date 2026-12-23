@@ -21,11 +21,8 @@ from __future__ import annotations
 from math import ceil
 from typing import Any
 
-import numpy as np
-from scipy import stats
-
 from .._wording import percent
-from ..bounds import upper_bound
+from ..bounds import most_by_chance, upper_bound
 from ._control_rates import _CONFIDENCE, _false_alarm_rate, _mismatch
 from .controls import ControlResult
 from .controls_text import pooled_over
@@ -65,16 +62,6 @@ def _reference(
     )
 
 
-def _most_by_chance(rates: list[tuple[float, int]], confidence: float) -> int:
-    """The ``confidence`` quantile of the total count over groups of ``(rate, fields)``: the
-    sum of independent binomials, by convolution of their exact distributions."""
-    total = np.ones(1)
-    for rate, fields in rates:
-        total = np.convolve(total, stats.binom.pmf(np.arange(fields + 1), fields, rate))
-    # The largest count of 0 to n is reached at 1, whatever the rounding of the sum.
-    return min(int(np.searchsorted(np.cumsum(total), confidence)), len(total) - 1)
-
-
 def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
     """``(expected, at most, where it comes from, fields)`` from the definition's own null
     rate at each judged group's size, or ``None`` when no group has one."""
@@ -84,7 +71,7 @@ def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
         return None
     rates = [(float(g["rate"]), int(g["fields"])) for g in rated]
     expected = sum(rate * n for rate, n in rates)
-    most = float(_most_by_chance(rates, _CONFIDENCE))
+    most = float(most_by_chance(rates, _CONFIDENCE))
     source = (
         "this definition of new on a homogeneous population of the same sizes, the features "
         "independent and Gaussian"
