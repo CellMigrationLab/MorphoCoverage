@@ -385,7 +385,6 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
     if across and within_untested:
-        # Nothing tested within a repeat: question 2 and the table above hold the per-repeat d.
         unit, units = observation_words(contrast.settings)
         text = f"No test within a single repeat: {_no_within_test(contrast)}. "
         text += (

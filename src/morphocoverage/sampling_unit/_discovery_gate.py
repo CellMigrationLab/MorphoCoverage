@@ -79,7 +79,9 @@ def _gated(
     not_run = status == TOO_FEW
     reproducible = (tests["q_paired"] <= alpha).fillna(False)
     tests["confirmed"] = (tests["passes"] | not_run) & reproducible
-    tests[EVIDENCE_COLUMN] = evidence_level(tests["passes"], tests["confirmed"], not_run)
+    tests[EVIDENCE_COLUMN] = evidence_level(
+        tests["passes"], tests["confirmed"], not_run, tests["repeats"] >= MIN_REPEATS
+    )
     tests["near_identical"], tests["family_sd"] = near_identical(tests)
     tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS, not_run)
     tests["q_screen"] = screen_wide(

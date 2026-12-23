@@ -12,7 +12,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage._statistics_roles import NOT_A_CANDIDATE, REPRODUCIBLE, SCREEN_NOT_RUN
+from morphocoverage._statistics_roles import (
+    DESCRIBED_ONLY,
+    NOT_REPRODUCIBLE,
+    REPRODUCIBLE,
+    SCREEN_NOT_RUN,
+)
 from morphocoverage._too_few import TOO_FEW
 from morphocoverage.plots_pairwise import (
     DIFFERENT_REPEATS,
@@ -91,7 +96,7 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
     assert tests[["d", "p_cells", "q_cells", "d_repeat_mean"]].isna().all(axis=None)
     level = tests["evidence_level"]
     assert level[("band", "siA")] == level[("ratio", "siA")] == REPRODUCIBLE
-    assert (level.drop([("band", "siA"), ("ratio", "siA")]) == NOT_A_CANDIDATE).all()
+    assert (level.drop([("band", "siA"), ("ratio", "siA")]) == NOT_REPRODUCIBLE).all()
     notes = tests["evidence_note"]
     assert notes[("band", "siA")] == SCREEN_NOT_RUN
     assert notes[("loading", "siA")] == f"{SCREEN_NOT_RUN}; t test not significant"
@@ -128,6 +133,7 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
 def test_one_or_two_repeats_are_described_with_what_would_allow_a_test(repeats):
     result, _ = _report(_blot(repeats))
     assert not result.discovery.tests["confirmed"].any() and result.discovery.top() == []
+    assert result.discovery.tests["evidence_level"].eq(DESCRIBED_ONLY).all()
     text = _flat(result.summary())
     assert "The values are described. With 3 biological repeats, a test on the repeat" in text
     assert not re.search(r"Cohen's d [+-]\d", text)
@@ -155,11 +161,14 @@ def test_a_mouse_per_row_is_decided_by_welchs_test_when_declared_unpaired():
     tests = declared.tests.set_index(["feature", "condition"])
     assert tests["status"].eq(TOO_FEW).all() and tests["d"].isna().all()
     assert tests.loc[("band", "siA"), "evidence_level"] == REPRODUCIBLE
-    assert tests.loc[("loading", "siA"), "evidence_level"] == NOT_A_CANDIDATE
+    assert tests.loc[("loading", "siA"), "evidence_level"] == NOT_REPRODUCIBLE
     reproducible = declared.tests[declared.tests["confirmed"]]
     assert declared.top() == list(dict.fromkeys(reproducible.sort_values("q_unpaired")["feature"]))
     undeclared = _report(mice)[0].discovery
     assert undeclared.tests["status"].eq(TOO_FEW).all() and undeclared.top() == []
+    assert undeclared.tests["evidence_level"].eq(DESCRIBED_ONLY).all()
+    two = _report(_blot(2, unpaired=True), design="unpaired")[0].discovery.tests
+    assert two["evidence_level"].eq(DESCRIBED_ONLY).all()
 
 
 def test_each_control_is_counted_with_its_own_conditions():
@@ -285,6 +294,65 @@ def test_features_without_a_d_are_said_to_follow_the_candidates():
     table.loc[~table["image_file"].str.endswith("_0"), "ratio"] = np.nan
     result = _report(table)[0]
     assert result.discovery.top() == ["band", "ratio"] and follow in _flat(result.summary())
+
+
+STILL_RUN = "The randomization test over whole repeat folders still runs, because it shuffles"
+
+
+def test_the_report_says_why_the_randomization_over_repeats_still_runs(tmp_path):
+    result, page = _report(_blot(5, unpaired=True), tmp_path)
+    assert result.results["contrast"].table["p_value"].notna().any()
+    for shown in (_flat(result.summary()), _flat(result.summary(detail="full")), page):
+        assert shown.count(STILL_RUN) == 1
+    # Nothing to explain: too few repeats for that randomization, or Welch's test alone.
+    assert STILL_RUN not in _flat(_report(_blot(2, unpaired=True))[0].summary())
+    declared = _report(_blot(5, unpaired=True), design="unpaired")[0]
+    assert STILL_RUN not in _flat(declared.summary())
+
+
+def test_a_paired_blot_has_no_randomization_to_explain(blot):
+    assert STILL_RUN not in _flat(blot[0].summary()) and STILL_RUN not in blot[1]
+
+
+def _many_candidates():
+    """Six features with a large d that changes between repeats, one (``ratio``) reproducible
+    with one value a repeat, and one (``small``) reproducible with a smaller d."""
+    rng = np.random.default_rng(8)
+    rows = []
+    for r in range(1, 5):
+        for c in ("siCTRL", "siA"):
+            for k in range(12):
+                treated = c == "siA"
+                wide = 14 if r > 1 else 1
+                values = {f"wide{i}": 50 + treated * (wide + i) + rng.normal() for i in range(6)}
+                values["small"] = 50 + treated * 2 + rng.normal(0, 1)
+                values["ratio"] = 100 * (0.5 if treated else 1) * rng.lognormal(0, 0.03)
+                if k:
+                    values["ratio"] = np.nan
+                where = {"condition": c, "biological_repeat": f"R{r}", "repeat_group": f"R{r}"}
+                rows.append({**where, "image_file": f"{c}_{r}_{k}", "label_id": 1, **values})
+    return pd.DataFrame(rows)
+
+
+def test_reproducible_features_are_ranked_before_every_other_candidate():
+    table = _many_candidates()
+    wide = [f"wide{i}" for i in range(6)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        found = feature_discovery(
+            table,
+            _fields(table),
+            features=[*wide, "small", "ratio"],
+            control={"condition": "siCTRL"},
+            n_permutations=499,
+        )
+    assert found.confirmed() == ["small", "ratio"] == found.top(2)
+    ranking = found.ranking.set_index("feature")
+    assert (ranking.loc[wide, "score"] > ranking.at["small", "score"]).all()
+    assert found.top(8)[2:] == wide[::-1]  # the other candidates, still by |d|
+    said = _flat(found.summary())
+    assert "Ranked with the features reproducible across repeats first, by the largest" in said
+    assert "then the other candidates, by |d|" in said
 
 
 def test_a_dash_first_seen_in_a_later_figure_is_explained_there():

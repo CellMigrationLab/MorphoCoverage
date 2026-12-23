@@ -42,6 +42,21 @@ def test_evidence_level_follows_the_two_gates():
     ]
 
 
+def test_a_test_not_run_is_named_by_the_repeats_it_holds():
+    """Never "not a candidate" where the screen was not run (owner, 23 December 2026)."""
+    passes = pd.Series([False, False, False, False])
+    confirmed = pd.Series([True, False, False, False])
+    not_run, enough = pd.Series([True, True, True, False]), pd.Series([True, True, False, True])
+    assert roles.evidence_level(passes, confirmed, not_run, enough).tolist() == [
+        roles.REPRODUCIBLE,
+        "not reproducible (exploratory test not run)",
+        "described only",
+        roles.NOT_A_CANDIDATE,
+    ]
+    for note in (roles.EVIDENCE_NOTE, roles.UNPAIRED_EVIDENCE_NOTE):
+        assert roles.NOT_REPRODUCIBLE in note and roles.DESCRIBED_ONLY in note
+
+
 def test_evidence_note_says_why_a_label_is_not_stronger():
     """The four notes: the t test not assessed (with its reason code), not significant, and
     a reproducible verdict on near-identical repeats, or whose screen and repeat means point

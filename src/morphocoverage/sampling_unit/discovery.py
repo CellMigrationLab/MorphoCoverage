@@ -33,8 +33,8 @@ but needs ``MIN_REPEATS`` repeats and, with three, has little power. A feature w
 value everywhere is not tested. Where the condition or its control holds too few values
 (``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level test
 is not run, has no d, p or q and leaves its family, and the paired test alone says whether the
-feature is reproducible (owner, 2026-12-22, #788). Such a feature is ranked after the
-candidates, by its paired q, then its p, since it has no d.
+feature is reproducible (owner, 2026-12-22, #788). The features reproducible across repeats are
+ranked first (owner, 2026-12-23), by |d|, then those without a d by their paired q and p.
 """
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ TEST_COLUMNS = [
     "family_sd",
     "near_identical",
     "q_screen",
-    # Each test's role label (decision 69): reproducible, exploratory or not a candidate.
+    # Each test's role label (decision 69): ``EVIDENCE_LEVELS``.
     EVIDENCE_COLUMN,
     EVIDENCE_NOTE_COLUMN,
 ]
@@ -181,8 +181,8 @@ class FeatureDiscovery:
     settings: dict[str, Any]
 
     def top(self, k: int = TOP_FEATURES) -> list[str]:
-        """The ``k`` best-ranked features (``ranked``), best first: the candidates, then those
-        reproducible where the cell-level test was not run."""
+        """The ``k`` best-ranked features (``ranked``), best first: those reproducible across
+        repeats, then the other candidates."""
         return self._ranked()["feature"].head(k).tolist()
 
     def _ranked(self) -> pd.DataFrame:
@@ -263,21 +263,26 @@ class FeatureDiscovery:
             + f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
             f"{family_noun(self.settings)}: {family}{self._shuffles()})."
             f"{self._partly()}{self._unpaired()} "
-            "Ranked by the "
-            "largest difference "
-            f"(|d|){self._then()}; "
+            f"{self._ranked_by()}; "
             f"change: the condition's mean over the control's, {self._compared_by()} "
             "(the difference of the means for a feature with a value "
             f"that is not positive, the same scale for every condition{self._declared()}); a "
             + self._reproducible_when(alpha)
         )
 
-    def _then(self) -> str:
-        """That the ranked features without a d come after the candidates; empty without."""
-        if self._ranked()["score"].notna().all():
-            return ""
+    def _ranked_by(self) -> str:
+        """The order of the ranking: by |d|, the features reproducible across repeats first
+        when others are ranked too, and where those without a d come."""
+        size, mine = "by the largest difference (|d|)", self._ranked()
         test = "Welch's t-test" if self._declared_unpaired() else "the paired t-test"
-        return f", then the features without a d, by the q of {test} on the repeat means"
+        without = f", then the features without a d, by the q of {test} on the repeat means"
+        without = "" if mine["score"].notna().all() else without
+        if mine["confirmed"].astype(bool).nunique() < 2:
+            return f"Ranked {size}{without}"
+        return (
+            f"Ranked with the features {self._across_word()} first, {size}{without}; then the "
+            "other candidates, by |d|"
+        )
 
     def _partly(self) -> str:
         """The tests not run for too few values beside others that were; empty without."""

@@ -34,15 +34,31 @@ EXPLORATORY_SCREEN = "exploratory"
 REPRODUCIBLE = "reproducible"
 # The label of a test that is not a candidate of the screen.
 NOT_A_CANDIDATE = "not a candidate"
+# The labels where too few values left the screen not run and the test across biological repeats
+# does not pass (owner, 23 December 2026): from MIN_REPEATS repeats, and with 1 or 2.
+NOT_REPRODUCIBLE = f"not {REPRODUCIBLE} ({EXPLORATORY_SCREEN} test not run)"
+DESCRIBED_ONLY = "described only"
 # The column of ``feature_discovery.csv`` that carries the label, per feature and condition.
 EVIDENCE_COLUMN = "evidence_level"
-EVIDENCE_LEVELS = (REPRODUCIBLE, EXPLORATORY_SCREEN, NOT_A_CANDIDATE)
+EVIDENCE_LEVELS = (
+    REPRODUCIBLE,
+    EXPLORATORY_SCREEN,
+    NOT_A_CANDIDATE,
+    NOT_REPRODUCIBLE,
+    DESCRIBED_ONLY,
+)
+_LEVELS_NOT_RUN = (
+    f"where too few values left the screen not run, a feature that is not {REPRODUCIBLE} is "
+    f'"{NOT_REPRODUCIBLE}" from {{repeats}}, "{DESCRIBED_ONLY}" with fewer'
+)
 # The column, said once in the report and on the page.
 EVIDENCE_NOTE = (
     f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: "
     f"{REPRODUCIBLE} (the screen and the paired t-test both pass; the paired t-test alone where "
     f"too few values left the screen not run), {EXPLORATORY_SCREEN} "
-    f"(the screen only) or {NOT_A_CANDIDATE}; its column evidence_note says why a candidate "
+    f"(the screen only) or {NOT_A_CANDIDATE}; "
+    f"{_LEVELS_NOT_RUN.format(repeats='3 biological repeats that hold both sides')}; "
+    "its column evidence_note says why a candidate "
     "is not reproducible (the t test not assessed, with a reason code, or not significant) "
     "or that a reproducible one rests on near-identical repeats or has the screen and the "
     "repeat means in opposite directions."
@@ -52,7 +68,8 @@ UNPAIRED_EVIDENCE_NOTE = (
     f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: {REPRODUCIBLE} "
     f"(the screen and the unpaired test both pass, or the unpaired test alone where too few "
     f"values left the screen not run: the feature differs between these "
-    f"biological repeats), {EXPLORATORY_SCREEN} (the screen only) or {NOT_A_CANDIDATE}; its "
+    f"biological repeats), {EXPLORATORY_SCREEN} (the screen only) or {NOT_A_CANDIDATE}; "
+    f"{_LEVELS_NOT_RUN.format(repeats='3 biological repeats on each side')}; its "
     "column evidence_note says why a candidate does not reach it, or that the screen and the "
     "repeat means are in opposite directions."
 )
@@ -172,13 +189,19 @@ def screen_caution(
     )
 
 
-def evidence_level(passes: pd.Series, confirmed: pd.Series, not_run: Any = False) -> pd.Series:
+def evidence_level(
+    passes: pd.Series, confirmed: pd.Series, not_run: Any = False, enough: Any = False
+) -> pd.Series:
     """Per test, ``REPRODUCIBLE`` when the screen and the paired t-test both pass, or the
     paired t-test alone where the screen was ``not_run`` for too few values (#788);
-    ``EXPLORATORY_SCREEN`` when only the screen does, else ``NOT_A_CANDIDATE``."""
+    ``EXPLORATORY_SCREEN`` when only the screen does, else ``NOT_A_CANDIDATE``; where the
+    screen was ``not_run``, ``NOT_REPRODUCIBLE`` with ``enough`` biological repeats for the test
+    across them, else ``DESCRIBED_ONLY`` (owner, 23 December 2026)."""
     passes = passes.fillna(False).astype(bool)
     confirmed = confirmed.fillna(False).astype(bool) & (passes | not_run)
     level = pd.Series(NOT_A_CANDIDATE, index=passes.index, dtype=object)
+    level = level.mask(pd.Series(not_run, index=passes.index), DESCRIBED_ONLY)
+    level = level.mask(pd.Series(enough, index=passes.index) & not_run, NOT_REPRODUCIBLE)
     level[passes] = EXPLORATORY_SCREEN
     level[confirmed] = REPRODUCIBLE
     return level
@@ -238,8 +261,9 @@ def unpaired_note(tests: pd.DataFrame, code: str) -> pd.DataFrame:
 
 def _unpaired_read(
     tests: pd.DataFrame, unpaired: pd.DataFrame, refused: str | None
-) -> list[tuple[float, str, float, str]]:
-    """Per row of ``tests``, its unpaired test's ``(q, code, effect, values)``: ``refused`` (or
+) -> list[tuple[float, str, float, str, int]]:
+    """Per row of ``tests``, its unpaired test's ``(q, code, effect, values, repeats)``, the
+    last the biological repeats of the side that holds fewer: ``refused`` (or
     ``NO_UNPAIRED_ROW``) as the code where none was run. The screen names a comparison by its
     condition, or with several controls by its label (``tumour vs healthy``): both are read,
     the first with its control."""
@@ -251,8 +275,9 @@ def _unpaired_read(
             r.code,
             r.effect,
             r.values,
+            min(r.n_condition, r.n_control),
         )
-    absent = (float("nan"), refused or NO_UNPAIRED_ROW, float("nan"), "")
+    absent = (float("nan"), refused or NO_UNPAIRED_ROW, float("nan"), "", 0)
     keys = zip(tests["feature"], tests["condition"], strict=True)
     return [found.get(key, absent) for key in keys]
 
@@ -274,7 +299,11 @@ def across_column(
 
 
 def unpaired_evidence(
-    tests: pd.DataFrame, unpaired: pd.DataFrame, refused: str | None = None, not_run: Any = False
+    tests: pd.DataFrame,
+    unpaired: pd.DataFrame,
+    min_repeats: int,
+    refused: str | None = None,
+    not_run: Any = False,
 ) -> pd.DataFrame:
     """``tests`` of the exploratory screen under a declared unpaired design (Spec ADR 0017,
     UD8), its evidence read from the screen and ``unpaired``, the tests of the biological-repeat
@@ -282,10 +311,12 @@ def unpaired_evidence(
     alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
     ``unpaired test not significant``); two tests that pass in opposite directions say so.
     ``confirmed`` and ``q_unpaired`` agree with it. Where the screen was ``not_run`` for too few
-    values (#788), the unpaired test decides alone."""
+    values (#788), the unpaired test decides alone, with ``min_repeats`` biological repeats on
+    each side."""
     read = _unpaired_read(tests, unpaired, refused)
     q = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
-    level = evidence_level(tests["passes"], q <= ALPHA, not_run)
+    enough = pd.Series([r[4] for r in read], index=tests.index) >= min_repeats
+    level = evidence_level(tests["passes"], q <= ALPHA, not_run, enough)
     note = pd.Series(
         [
             UNPAIRED_NOT_SIGNIFICANT if pd.notna(v) else f"{UNPAIRED_NOT_ASSESSED}: {code}"
@@ -301,6 +332,7 @@ def unpaired_evidence(
 
 
 __all__ = [
+    "DESCRIBED_ONLY",
     "DIFFERS",
     "EVIDENCE_COLUMN",
     "EVIDENCE_LEVELS",
@@ -311,6 +343,7 @@ __all__ = [
     "NEAR_IDENTICAL_NOTE",
     "NOT_ASSESSED",
     "NOT_A_CANDIDATE",
+    "NOT_REPRODUCIBLE",
     "NOT_SIGNIFICANT_NOTE",
     "NOT_YET_BENCHMARKED",
     "NO_UNPAIRED_ROW",

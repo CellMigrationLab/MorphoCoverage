@@ -206,7 +206,9 @@ effect sizes and the repeat-level test.
 `reproducible` (the screen and the paired t-test both give q ≤ 0.05, or the paired t-test alone
 where [too few values](#too-few-values-for-the-exploratory-test) left the screen not run),
 `exploratory` (the
-screen only) or `not a candidate`. Beside it, `evidence_note` is short and
+screen only) or `not a candidate`. Where the screen was not run and the feature is not
+reproducible, the label is `not reproducible (exploratory test not run)` from 3 biological
+repeats that hold both sides, and `described only` with fewer (owner, 23 December 2026). Beside it, `evidence_note` is short and
 machine-readable: `t test not assessed: few_repeats` (fewer than 3 repeats hold both sides) or
 `t test not assessed: no_variance` (the paired test has no variance to test with), `t test
 not significant`, or, for a reproducible test on 3 near-identical repeats, `near-identical
@@ -236,19 +238,21 @@ values" (`too_few_values` in `contrast.cells`, the `status` of `feature_discover
 figure's pairs table). The same rule leaves out the d of a pair in panel B and the d per repeat.
 
 - **From 3 biological repeats** the reproducibility test alone gives the label: `reproducible`
-  at q ≤ 0.05, else `not a candidate`. A feature is never held back for lacking the
+  at q ≤ 0.05, else `not reproducible (exploratory test not run)`. A feature is never held back for lacking the
   exploratory test.
-- **With 1 or 2 repeats** the values are described, and the report says that 3 biological
+- **With 1 or 2 repeats** the values are described (`described only`), and the report says that 3 biological
   repeats allow a test on the repeat means.
 - **One small repeat among larger ones** still counts: that is why the first limit is on the
   median.
-- **Ranking.** The candidates come first, by |d|. Then come the features reproducible without the
-  exploratory test, which have no d, by the q of the test across repeats, then its p. The report
-  says so when both are ranked.
+- **Ranking.** The features reproducible across repeats come first (owner, 23 December 2026), so
+  none falls off the page: by |d|, then those without a d, by the q of the test across repeats,
+  then its p. The other candidates follow, by |d|. The report says so.
 - **Unpaired designs.** The comparison is over the whole table, and the values are counted per
   biological repeat (or repeat folder) of each side. One animal per row is one value per repeat,
   so the exploratory test is not run: under `design = "unpaired"` Welch's t-test decides alone,
-  and without the declaration the values are described.
+  and without the declaration the values are described only. The randomization test over whole
+  repeat folders still runs then, because it shuffles whole repeat folders, not cells; the report
+  says so, and that it is exploratory.
 
 The limits are `MIN_PER_REPEAT` and `MIN_VALUES`, and the rule is `too_few_values`, in
 `_too_few.py`; every reader follows it. The benchmark may refine them.
@@ -596,7 +600,8 @@ the paired test kept as the second gate):
 - **The discovery gate**: the cell-level test of every feature and condition, in
   the version the readings trust most (normalised, balanced when unbalanced),
   Benjamini-Hochberg over all of them within each sub-experiment, a feature passing at q ≤ 0.05; passing
-  features are ranked by |d| and the plots draw the best-ranked.
+  features are ranked by |d|, those reproducible across repeats first, and the plots draw the
+  best-ranked.
 - **The second gate**: the paired t on the repeat means (the scale declared in
   `Setup(scales=...)`, plan v2, owner, 2026-10-06; undeclared, log ratios when every
   observation of the feature is positive, else differences: the scale is chosen once per

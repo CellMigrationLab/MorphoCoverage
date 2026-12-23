@@ -44,6 +44,7 @@ from .._unpaired_declared import (
 )
 from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
 from ..sampling_unit._discovery_ranking import RANKING_COLUMNS, rank_features
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
@@ -119,13 +120,12 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
         return
     not_run = discovery.tests["status"] == TOO_FEW
     refused = unpaired.settings.get("refused")
-    tests = unpaired_evidence(discovery.tests, unpaired.tests, refused, not_run)
+    tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
     q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
-    ranking = discovery.ranking
-    if not_run.any():  # Welch's test alone ranks the features the screen was not run for
-        order = rank_features(tests, list(discovery.settings["features"]))
-        named = ranking.set_index("feature")[_named(ranking)]
-        ranking = order.join(named, on="feature")[list(ranking.columns)]
+    # Ranked again: the features Welch's test finds different come first.
+    order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking
+    named = ranking.set_index("feature")[_named(ranking)]
+    ranking = order.join(named, on="feature")[list(ranking.columns)]
     ranked = zip(ranking["feature"], ranking["condition"], strict=True)
     marks = {
         "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),

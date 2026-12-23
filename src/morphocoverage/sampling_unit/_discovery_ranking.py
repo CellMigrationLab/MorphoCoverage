@@ -1,8 +1,9 @@
 """The ranking of the features the conditions separate (private; ``discovery``).
 
-The candidates of the cell-level screen come first, by |d|; then the features reproducible
-where too few values left the screen not run, which have no d, by the q of the test across
-biological repeats, then its p (#788).
+The features reproducible across repeats come first (owner, 23 December 2026), so they are never
+off the page: by |d|, then those without a d, where too few values left the screen not run, by
+the q of the test across biological repeats, then its p (#788). Then the other candidates of the
+cell-level screen, by |d|.
 """
 
 from __future__ import annotations
@@ -56,9 +57,10 @@ def _direction(best: pd.Series) -> str:
 
 
 def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
-    """One row per feature, best first: the score and the passing contrast it comes from; then
-    the features reproducible without the cell-level test, by the q, then the p, of the test
-    across repeats (Welch's under a declared unpaired design)."""
+    """One row per feature, best first: the features reproducible across repeats, by the score
+    of the passing contrast each comes from, then, without the cell-level test, by the q and
+    the p of the test across repeats (Welch's under a declared unpaired design); then the other
+    candidates, by their score."""
     across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
     rows = []
     for order, feature in enumerate(features):
@@ -111,7 +113,9 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
         rows.append(row)
     ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "q", "p", "order"])
     ranking = ranking.sort_values(
-        ["score", "q", "p", "order"], ascending=[False, True, True, True], na_position="last"
+        ["confirmed", "score", "q", "p", "order"],
+        ascending=[False, False, True, True, True],
+        na_position="last",
     )
     return ranking.drop(columns=["q", "p", "order"]).reset_index(drop=True)
 

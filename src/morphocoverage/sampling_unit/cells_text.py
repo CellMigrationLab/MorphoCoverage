@@ -29,6 +29,7 @@ from .._wording import (
     column_word,
     count,
     features_counted,
+    folder_unit,
     listing,
     p_value,
     percent,
@@ -68,6 +69,23 @@ def not_run_lines(contrast: Any) -> list[str]:
             decided = decided_by(int(rows["repeats"].max()), code)
             lines.append(f"{too_few_words(words, named)}. {decided}")
     return lines
+
+
+def still_run(contrast: Any) -> str:
+    """Why the randomization over whole repeat folders is run for conditions with too few values
+    for the cell-level test (owner, 23 December 2026: one animal a row, the unpaired design not
+    declared); empty when it was not."""
+    few, table = not_run(getattr(contrast, "cells", None)), contrast.table
+    if not few or contrast.settings.get("repeat_col") is not None:
+        return ""
+    tested = table[table["condition"].isin(few) & table["p_value"].notna()]
+    if not tested["permutation_unit"].map(folder_unit).any():
+        return ""
+    units = observation_words(contrast.settings)[1]
+    return (
+        "The randomization test over whole repeat folders still runs, because it shuffles whole "
+        f"repeat folders, not {units}; it is exploratory."
+    )
 
 
 def _unit(contrast: Any) -> str:
@@ -350,6 +368,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     the conditions it was not run for, last."""
     cells = _cells(contrast)
     left = [wrap(line, indent, hang=indent + 2) for line in not_run_lines(contrast)]
+    left += [wrap(still, indent, hang=indent + 2)] if (still := still_run(contrast)) else []
     if cells.empty or contrast.settings.get("repeat_col") is None:
         return left, []
     words = observation_words(contrast.settings)[1]
@@ -486,4 +505,4 @@ def cells_headline(contrast: Any) -> str | None:
     return text
 
 
-__all__ = ["balance_lines", "cells_headline", "cells_parts", "not_run_lines"]
+__all__ = ["balance_lines", "cells_headline", "cells_parts", "not_run_lines", "still_run"]

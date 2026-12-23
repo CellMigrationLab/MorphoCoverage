@@ -84,9 +84,7 @@ def _order(features: list[str], discovery: Any) -> list[str]:
     candidates by |d|), the rest after them as declared."""
     if discovery is None or not len(getattr(discovery, "ranking", ())):
         return features
-    significant = [f for f in discovery.confirmed() if f in features]
-    ranked = [f for f in discovery.ranking["feature"] if f in features]
-    first = list(dict.fromkeys([*significant, *ranked]))
+    first = [f for f in discovery.ranking["feature"] if f in features]
     return first + [f for f in features if f not in first]
 
 
