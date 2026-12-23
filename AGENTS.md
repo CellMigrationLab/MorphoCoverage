@@ -596,6 +596,7 @@ tests/
     test_crick_idr.py      # real-data integrity and end-to-end tests
     test_morphobricks_tables.py  # a fiberfeatures table as written: read as it is, geometry not offered, typos refused
     test_unshared_repeats.py  # a condition sharing no repeat with its control in a paired design: its exploratory screen, apart from the other tests
+    test_undeclared_conditions.py  # with several controls, a condition under none of them is said not compared, in the report and on its page
     test_made_up_patches.py  # the made-up patch table and its FOV table, by the command line, to the report
     spec_fixtures/         # MorphoBricks-Spec test material, a byte-exact copy pinned in PIN.toml (the Spec's tools/vendor.py; never edited here)
     test_spec_pin.py       # the Spec's brick-template pin test, copied as it is: the copy hashes to PIN.toml
