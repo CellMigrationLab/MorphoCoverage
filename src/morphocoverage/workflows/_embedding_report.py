@@ -131,6 +131,19 @@ def _other_reasons(setup: Setup, fovs: pd.DataFrame | None, per_field: bool) -> 
     return found
 
 
+def _tables_checked(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Any:
+    """``check_tables`` on the tables' columns, once attached."""
+    return check_designed_tables(
+        objects,
+        fovs,
+        setup.design,
+        own=own_references(setup),
+        feature_cols=table_columns(setup),
+        control=setup.reference_control,
+        **setup.common,
+    )
+
+
 def embedding_report(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -151,15 +164,7 @@ def embedding_report(
     refuse_nothing_left(setup)
     common = setup.common
     if data_check is None:  # the tables were attached after the inputs were checked
-        data_check = check_designed_tables(
-            objects,
-            fovs,
-            setup.design,
-            own=own_references(setup),
-            feature_cols=table_columns(setup),
-            control=setup.reference_control,
-            **common,
-        )
+        data_check = _tables_checked(objects, fovs, setup)
     per_field = not one_per_field(objects, fovs, setup)
     side, checks = {}, {}  # the reasons and the results of the checks against the control
     # With normalize, the tables centred per repeat (never for a test, owner 2026-10-06).

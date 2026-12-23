@@ -364,6 +364,16 @@ def _sentence(refused: PairingRefused) -> str:
     return f"{str(refused)[:1].upper()}{str(refused)[1:]}"
 
 
+def _pairs_nothing(
+    fovs: pd.DataFrame, control: Mapping[str, Any], own: Mapping[Any, Any] | None
+) -> bool:
+    """Whether no repeat of the paired table holds a condition and its control: its own
+    (``own``) with several controls, else ``control``."""
+    if own is None:
+        return pairs_nothing(fovs, control)
+    return pairs_nothing_declared(fovs, None, dict(own))
+
+
 def _check_pairing(
     c: Collector,
     given: tuple[pd.DataFrame, pd.DataFrame | None],
@@ -394,14 +404,7 @@ def _check_pairing(
         return
     refused = paired[4]
     declared = design == UNPAIRED_DESIGN
-    unpaired = declared or (
-        refused is None
-        and (
-            pairs_nothing(paired[1], control)
-            if own is None
-            else pairs_nothing_declared(paired[1], None, dict(own))
-        )
-    )
+    unpaired = declared or (refused is None and _pairs_nothing(paired[1], control, own))
     if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)
             refuse_screen_column(objects, fovs)
