@@ -20,11 +20,14 @@ import numpy as np
 # 2026-12-22, #788): in a typical repeat (the median over the repeats compared) and in total.
 MIN_PER_REPEAT = 2
 MIN_VALUES = 5
-# The status of a test not run below either limit (``too_few_values``).
-TOO_FEW = (
-    f"too few values for the exploratory test, which needs {MIN_PER_REPEAT} in a typical repeat "
-    f"(the median) and {MIN_VALUES} in total, for the condition and for its control"
+ENOUGH_VALUES = (
+    f"{MIN_PER_REPEAT} in a typical repeat (the median) and {MIN_VALUES} in total, for the "
+    "condition and for its control"
 )
+# The status of a test not run below either limit (``too_few_values``).
+TOO_FEW = f"too few values for the exploratory test, which needs {ENOUGH_VALUES}"
+# What the data check says of the screen, before it is known whether the values allow it.
+WHERE_ENOUGH = f"for the features with enough values ({ENOUGH_VALUES})"
 
 
 def repeats_compared(by_t: Mapping[Any, Any], by_c: Mapping[Any, Any]) -> list[Any]:
@@ -78,9 +81,11 @@ def none_run(cells: Any) -> bool:
 
 
 __all__ = [
+    "ENOUGH_VALUES",
     "MIN_PER_REPEAT",
     "MIN_VALUES",
     "TOO_FEW",
+    "WHERE_ENOUGH",
     "none_run",
     "not_run",
     "repeats_compared",

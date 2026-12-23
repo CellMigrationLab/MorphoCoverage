@@ -125,7 +125,8 @@ GLOSSARY: tuple[Term, ...] = (
         "fields). A condition is tested across repeats only against the control of the same "
         "biological repeat, so the paired t-test cannot run: the answer names the design "
         "(W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the "
-        "control over the whole table, which describes these data and confirms nothing; the "
+        "control over the whole table, which describes these data and confirms nothing. The "
+        'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
         "Do the conditions differ?, Which fields should I look at?, the data check",
@@ -133,13 +134,14 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "The design",
         "Unpaired design, declared",
-        'You declared design = "unpaired": each condition comes from different biological '
-        "repeats than its control. Each biological repeat counts once, by its mean, and "
+        'The setting design = "unpaired" declares that each condition comes from different '
+        "biological repeats than its control. Each biological repeat counts once, by its mean, and "
         "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
         "repeats on each side. The differences between individuals stay in the comparison, so it "
         "needs larger effects or more biological repeats than a paired test. A feature then "
         "differs between these biological repeats when the exploratory cell-level screen and "
-        "Welch's t-test both give q ≤ 0.05.",
+        "Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left "
+        "the screen not run.",
         "Do the conditions differ?",
     ),
     Term(

@@ -349,7 +349,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   image-level screen ... (the paired test across repeats was not run: no biological repeat
   holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with
   "Exploratory screen only (W_REFERENCE_UNPAIRED): ...", naming the design and what may be
-  reported beyond the screen: the values per biological repeat, descriptive only (with the
+  reported beside it (or "Described only (W_REFERENCE_UNPAIRED): ..." when too few values, as
+  with one animal per row, left the screen not run): the values per biological repeat, descriptive only (with the
   HTML page, panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`).
   `feature_discovery.csv` gives `t test not assessed: W_REFERENCE_UNPAIRED` in
   `evidence_note`, and the page's plan says that the paired test needs a condition and its
@@ -363,7 +364,7 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     difference between the repeats is in it, so it describes these data and confirms nothing.
   - The cells and the fields are never counted as replicates to confirm a difference.
     `morphocoverage check` warns that the design pairs nothing and that only the exploratory
-    screen runs. Question 6 judges a field's influence on its group's field-weighted mean, as
+    screen can run. Question 6 judges a field's influence on its group's field-weighted mean, as
     without biological repeats, since the screen has no result across repeats to sway.
   - When the screen does not run (a library call on the paired analyses alone), question 9
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,

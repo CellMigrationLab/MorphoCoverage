@@ -488,7 +488,7 @@ def check_unpaired_design(
         c.understood.append(understood_design(False, refused=why.code))
         c.warning(
             f"The biological repeats cannot be counted ({why.code}): Welch's t-test is not run, "
-            "only the exploratory screen.",
+            "only the exploratory screen can run.",
             f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.",
             f"{str(why)[0].upper()}{str(why)[1:]}.",
         )

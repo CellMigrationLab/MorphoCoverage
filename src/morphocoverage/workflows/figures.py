@@ -47,8 +47,9 @@ def plots(
 
     Without ``features``, the readout is plotted or, given a ranking from the report
     (``Report.discovery``, the cell-level gate, or ``Report.ranking``, the test over whole
-    technical repeats), the ``top`` best-ranked features: those that pass its gate, largest
-    |d| first, the readout among them only when it ranks (and alone when none does).
+    technical repeats), the ``top`` best-ranked features, those reproducible across
+    repeats first, then the other candidates, by |d|; the readout among them only when it
+    ranks (and alone when none does).
 
     Within each condition the biological repeats sit side by side; every
     object is a point in its condition's colour, shaped by technical repeat (a

@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from .._acquisition_scope import with_scope
+from .._condition_ids import PairingRefused
 from .._too_few import none_run
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
@@ -49,7 +50,7 @@ from ._feature_space import (
     table_lines,
 )
 from ._missing_features import missing_notes
-from ._pairing import Paired, screen_inputs, screen_recorded
+from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._setup_parts import planning_jobs, report_jobs
@@ -62,7 +63,7 @@ from ._unpaired_answer import (
     with_unpaired,
     with_unpaired_evidence,
 )
-from ._unpaired_screen import unpaired_design, unpaired_screen
+from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -176,6 +177,17 @@ def _screen_run(results: Mapping[str, Any]) -> bool:
     return not none_run(results["contrast"].cells)
 
 
+def said_as_run(
+    reasons: dict[str, str], refused: PairingRefused | None, results: Mapping[str, Any]
+) -> None:
+    """The conditions' reason in place: never "exploratory screen only" (``screen_reason`` of
+    ``refused``) where too few values left the screen run for no feature."""
+    if refused is None or "contrast" not in results or _screen_run(results):
+        return
+    if reasons.get("conditions") == screen_reason(refused):
+        reasons["conditions"] = described_only(refused)
+
+
 def comparisons(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -208,6 +220,7 @@ def comparisons(
             found = conditions(*read, reasons)
     compared = read[0]
     results.update(found)
+    said_as_run(reasons, design, results)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
@@ -362,4 +375,5 @@ __all__ = [
     "reliability",
     "replay_results",
     "report_document",
+    "said_as_run",
 ]

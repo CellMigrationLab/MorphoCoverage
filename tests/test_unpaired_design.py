@@ -89,8 +89,9 @@ def test_the_check_says_an_unpaired_design_pairs_nothing_and_why():
     assert "tests a condition across repeats only against the control of the same biological" in (
         text
     )
-    assert "only the exploratory screen runs" in text and "The exploratory screen still runs" in (
-        text
+    assert (
+        "only the exploratory screen can run" in text
+        and "The exploratory screen still runs" in (text)
     )
     assert LEAVE_OUT not in text  # wrong advice for this design
 

@@ -15,7 +15,7 @@ from contextlib import contextmanager
 
 from ._condition_ids import PairingRefused
 from ._repeat_checks import ABSENT, MERGED, ONE_FOLDER
-from ._unpaired import UNPAIRED
+from ._unpaired import UNPAIRED, features_to_watch
 from ._wording import NEEDS_PAIRED_DESIGN, count, listing
 from .metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN
 
@@ -132,13 +132,13 @@ def not_paired(code: str) -> str:
     return f"the biological repeats could not be paired with the control ({code})"
 
 
-def declared_plan(unit: str) -> str:
-    """The plan's line on repeats under the declared design (``unit``: one observation)."""
+def declared_plan(unit: str, screened: bool = True) -> str:
+    """The plan's line on repeats under the declared design (``unit``: one observation;
+    ``screened``: the screen was run)."""
     return (
         "Unpaired design, declared: each comparison needs at least 3 biological repeats of the "
         "condition and 3 of its control, and more for smaller changes; more fields or "
-        f"observations of the same repeats do not replace them. The candidates of the {unit}-level "
-        "screen, in “Do the conditions differ?”, say which features to watch."
+        f"observations of the same repeats do not replace them.{features_to_watch(unit, screened)}"
     )
 
 

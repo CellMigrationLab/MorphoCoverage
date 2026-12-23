@@ -356,7 +356,7 @@ def _check_pairing(
         check_unpaired_design(c, paired[1], control, refused)
         return
     if refused is not None:  # the run screens the conditions without the paired test (68)
-        said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
+        said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen can run."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
         return
     _check_control_repeats(c, paired[1], control, paired[3])
