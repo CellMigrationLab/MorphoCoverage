@@ -4,6 +4,7 @@
 import json
 import os
 import time
+import warnings
 import zipfile
 from dataclasses import replace
 
@@ -343,14 +344,32 @@ def test_saved_answers_are_reused_for_a_table_in_another_row_order(tmp_path):
     assert "were found for this table" in script.text and result.setup.feature_tables
 
 
-def test_the_answers_setup_gives_the_warnings_the_setup_gives():
-    """The session silenced every warning while it made the Setup, that small states are often
-    missed on many features among them (#658)."""
-    objects = _cells()
+MANY = "With 8 features, small groups of unusual cells are often missed; choose fewer features."
+
+
+def _eight_features():
+    """The guided cells with 8 features, enough for small states to be missed."""
+    objects = _cells()[["image_file", "condition", "biological_repeat"]]
+    values = np.random.default_rng(0).normal(5, 1, size=(len(objects), 8))
+    return objects.assign(**{f"f{i}": values[:, i] for i in range(8)})
+
+
+def test_many_features_are_said_once_in_the_session_s_own_words(tmp_path):
+    """The session silenced the warning; then it was printed twice, with a file name and advice
+    on a Setup that the session never asks for (#658)."""
+    answers = ["y", "", "", "", "", "both", "all", "", "", ""]
+    with warnings.catch_warnings(record=True) as given:
+        warnings.simplefilter("always")
+        result, script = _run(_eight_features(), tmp_path, answers, n_jobs=1)
+    assert result.report is not None and result.setup.novelty is not None
+    assert script.said.count(f"Note: {MANY}") == 1
+    assert [w for w in given if issubclass(w.category, NoveltyDimensionWarning)] == []
+
+
+def test_the_answers_setup_warns_in_the_same_words():
+    """As the entry makes its Setup, from settings that take no transform either."""
+    objects = _eight_features()
     many = [f"f{i}" for i in range(8)]
-    rng = np.random.default_rng(0)
-    objects = objects.assign(**{name: rng.normal(size=len(objects)) for name in many})
-    scan = scan_design(objects, feature_cols=many)
     answers = Answers(
         loaded_correctly=True,
         control=None,
@@ -360,8 +379,9 @@ def test_the_answers_setup_gives_the_warnings_the_setup_gives():
         observation_unit="cell",
         fingerprint_tolerance=0.2,
     )
-    with pytest.warns(NoveltyDimensionWarning, match="8 standardized features"):
-        answers.setup(scan)
+    with pytest.warns(NoveltyDimensionWarning) as given:
+        answers.setup(scan_design(objects, feature_cols=many))
+    assert [str(w.message) for w in given] == [MANY]
 
 
 def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():

@@ -1,1 +1,1 @@
-- The guided session and the entry show the warnings the `Setup` gives, such as that small states are often missed when "new" is judged on 8 features or more. They were silenced (#658).
+- The guided session says the warnings of the `Setup`, which it silenced, once and in its own messages. With 8 features or more and a definition of new, for example: "With 10 features, small groups of unusual cells are often missed; choose fewer features." The entry warns in the same words, once (#658).

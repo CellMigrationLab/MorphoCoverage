@@ -5,6 +5,7 @@ default, and how an answer is read. ``ask`` is any ``prompt -> text`` function
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -350,6 +351,16 @@ def ask_tolerance(ask: Ask, say: Say, features: Sequence[str]) -> float:
     return number(ask, say, "Within what share (0.10 = 10%)?", 0.10, 0.0, 1.0)
 
 
+def noted(say: Say, make: Callable[..., Any], *args: Any, **fields: Any) -> Any:
+    """``make(*args, **fields)``, with each warning it gives said once in the session."""
+    with warnings.catch_warnings(record=True) as given:
+        warnings.simplefilter("always")
+        made = make(*args, **fields)
+    for text in dict.fromkeys(str(w.message) for w in given):
+        say(f"Note: {text}")
+    return made
+
+
 __all__ = [
     "AIMS",
     "AIM_LABELS",
@@ -373,6 +384,7 @@ __all__ = [
     "choose",
     "choose_many",
     "label_columns",
+    "noted",
     "number",
     "scale_lines",
     "text",

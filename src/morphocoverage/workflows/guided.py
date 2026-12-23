@@ -91,7 +91,7 @@ from ._guided_tables import (
     text_identity,
 )
 from ._html_data import EMBED_BUDGET
-from ._setup_parts import workers_for
+from ._setup_parts import from_answers, workers_for
 from .html_report import REPORT_FILE
 from .retrospective import Report
 from .scan import DesignScan, scan_design
@@ -234,7 +234,7 @@ class Answers:
         values["experiment"] = self.experiment or None
         values["targets"] = dict(self.targets) if self.targets else None  # confirmed (#631)
         values.update(fields)
-        return scan.setup(self.readout, goal=goal, **values)
+        return from_answers(scan.setup, self.readout, goal=goal, **values)
 
     def rare_target(self, scan: DesignScan) -> RareTarget:
         """The rare target of ``rare_label``: its share of the labelled observations as the
@@ -548,7 +548,7 @@ def guide(
             return GuidedResult(folder, scan, None, None, None, "the dataset did not load")
         path = save_answers(folder, answers)
         say(f"Answers saved to {path}; a later session in this folder can continue from them.")
-    setup = answers.setup(scan, **setup_fields)
+    setup = q.noted(say, answers.setup, scan, **setup_fields)
     # Run now (the default), or stop with the answers saved, as run_report=False does.
     if run_report and not q.ask_run(ask, say):
         say(f"Stopped with the answers saved; guide() in {folder} continues from them.")
