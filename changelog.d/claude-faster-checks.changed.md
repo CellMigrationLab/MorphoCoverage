@@ -1,0 +1,1 @@
+- GitHub shares the whole suite's test files out by how long they take, not alphabetically, and runs the example notebooks beside the other checks of a pull request: the same tests and checks, in less time.

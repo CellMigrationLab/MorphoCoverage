@@ -614,7 +614,7 @@ tools/                     # the code audits: ast only, import nothing from the 
     gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
                            # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
     gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
-    suite_parts.py         # the whole suite split over GitHub's 4 machines, every fourth test file each, and their reports joined
+    suite_parts.py         # the whole suite split over GitHub's 4 machines, shared out by how long the test files take, and their reports joined
     gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
