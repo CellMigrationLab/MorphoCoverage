@@ -160,7 +160,7 @@ def test_every_default_rule_family_has_a_readable_name():
         "mean-precision rule, per nucleus, 5%"
     )
     assert rule_label(FixedFOVStrategy(8)) == "fixed 8 fields"
-    assert rule_label(DescriptorSpreadStrategy("x", 0.3, "fov", 20, 0)) == (
+    assert rule_label(DescriptorSpreadStrategy("x", 0.3, "fov", 100, 0)) == (
         "JCS spread, per field, ≤0.3"
     )
 
@@ -191,7 +191,7 @@ def test_the_style_names_every_quantity_of_the_strategies():
 
 
 def test_an_unknown_rule_keeps_the_strategys_own_name():
-    fixed, spread = FixedFOVStrategy(3), FOVBootstrapStrategy("centroid", 0.1, None, 5, 0, 2)
+    fixed, spread = FixedFOVStrategy(3), FOVBootstrapStrategy("centroid", 0.1, None, 100, 0, 2)
     combined = SamplingStrategy([*fixed.estimators, *spread.estimators], fixed.policies)
     assert rule_label(combined) == combined.name
     assert rule_label({"criterion": "my_rule", "settings": "q <= 1"}) == "my_rule"

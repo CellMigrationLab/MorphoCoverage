@@ -89,7 +89,7 @@ from typing import Any
 import numpy as np
 
 from .._caveats import assumption
-from .._checks import check_seed, is_integer, is_number
+from .._checks import check_resamples, check_seed, is_integer, is_number
 from .._wording import plural
 from ..evidence import Component, Direction, Evidence, Quantity
 from ..objectives import ObjectiveConfig
@@ -160,13 +160,11 @@ def _check_plateau(window: int, order_col: str) -> None:
 
 
 def _check_spread(resampling_unit: str, n_resamples: int, random_state: int) -> None:
-    """A known resampling unit, at least 2 resamples and a non-negative integer seed."""
+    """A known resampling unit, enough resamples (``check_resamples``) and a non-negative
+    integer seed."""
     if resampling_unit not in _UNITS:
         raise ValueError(f"resampling_unit must be one of {_UNITS}")
-    if not is_integer(n_resamples):
-        raise TypeError("n_resamples must be an integer")
-    if n_resamples < 2:
-        raise ValueError("n_resamples must be at least 2")
+    check_resamples(n_resamples)
     if not is_integer(random_state):
         raise TypeError("random_state must be an integer seed")
     check_seed(random_state)
@@ -369,7 +367,8 @@ class DescriptorSpreadEstimator(Estimator):
     ``max_scale_spread`` (distribution), and over all chosen descriptors as
     ``max_descriptor_spread`` (see the module docstring). Because a range grows
     with the number of resamples, ``n_resamples`` is part of the estimate and
-    has no default.
+    has no default; below ``_checks.MIN_RESAMPLES`` (the paper's 100) it is refused, as few
+    resamples understate the spread and stop too early.
 
     Fewer than 2 objects (object unit), fewer than ``MIN_SPREAD_FOVS`` (5)
     acquired FOVs with objects (FOV unit), or no spread among the visible
