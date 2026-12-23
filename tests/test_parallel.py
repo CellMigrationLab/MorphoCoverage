@@ -241,6 +241,14 @@ def test_the_processes_fit_in_the_memory_and_a_small_table_gets_one(machine):
     assert [workers_for(SETUP, *table) for table in tables] == [1, 7, 1, 7]
 
 
+def test_text_columns_count_with_their_letters(machine):
+    objects, fovs = _table(90_000, 10)
+    named = objects.assign(image=pd.Series(["plate_1/" + "x" * 992] * 90_000, dtype=object))
+    machine(32, 8 * GIB)
+    assert workers_for(SETUP, objects, fovs) > 15
+    assert workers_for(SETUP, named, fovs) == 13  # 90 MiB of names, four times: 8 GiB / 590 MiB
+
+
 def test_the_processes_are_chosen_once_for_a_run_and_never_outside_one(machine):
     machine(8)
     assert report_jobs(SETUP) == 1
@@ -327,8 +335,17 @@ CALL = "print(workers_start_safely('area'), map_units(abs, [(-1,), (-2,)], 1))"
         (['if __name__ == "__main__":', "    pass", CALL], False),
         (['if __name__ != "__main__":', "    pass", "else:", f"    {CALL}"], False),
         ([f"def main():\n    {CALL}", 'if __name__ == "__main__":', "    main()"], True),
+        (
+            [
+                f"def go():\n    {CALL}",
+                'if __name__ == "__main__":',
+                "    import threading",
+                "    threading.Thread(target=go).start()",
+            ],
+            False,
+        ),
     ],
-    ids=["guarded", "reversed", "none", "comment", "outside", "other test", "function"],
+    ids=["guarded", "reversed", "none", "comment", "outside", "other test", "function", "thread"],
 )
 def test_a_script_gets_workers_only_from_under_its_guard(tmp_path, lines, safe):
     script = tmp_path / "script.py"

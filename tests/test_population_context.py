@@ -13,6 +13,7 @@ import sys
 import warnings
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -184,6 +185,30 @@ def test_a_left_out_feature_never_decides_how_the_groups_values_are_read(e16):
     pd.testing.assert_frame_equal(found.populations.table, without.populations.table)
     pd.testing.assert_series_equal(found.populations.labels, without.populations.labels)
     assert found.context == without.context
+
+
+def test_a_left_out_feature_that_can_be_normalised_still_describes_the_groups(e16):
+    # Beside texture, which cannot be: the result is that of the table without texture alone.
+    loaded, _ = e16
+    grain = np.random.default_rng(9).normal(10, 1, len(loaded.objects))
+    grain += 6 * loaded.objects["condition"].eq("a1").to_numpy()
+    grain[::20] = np.nan
+    given = SimpleNamespace(objects=loaded.objects.assign(grain=grain), setup=dict(loaded.setup))
+    given.setup["features"] = (*given.setup["features"], "grain")
+    objects, setup = _with_texture(given, _first_repeat_of_cB(loaded))
+    fields = {**given.setup, "unnamed_features": ("texture", "grain")}
+    alone = with_left_out(given.objects, Setup(**fields | {"unnamed_features": ("grain",)}))
+    fields["features"] = setup.features
+    setup = with_left_out(objects, Setup(**fields))
+    assert set(setup.left_out_features) == {"texture", "grain"}
+    assert set(alone.left_out_features) == {"grain"}
+    found = _quiet(populations_in_report, objects, loaded.fovs, setup, objects)
+    without = _quiet(populations_in_report, given.objects, loaded.fovs, alone, given.objects)
+    assert found.normalised and without.normalised
+    pd.testing.assert_frame_equal(found.populations.table, without.populations.table)
+    pd.testing.assert_frame_equal(found.enrichment, without.enrichment)
+    described = " ".join(found.populations.table["defined_by"])
+    assert "grain" in described and "texture" not in described
 
 
 def test_a_kept_feature_without_a_control_mean_still_leaves_the_values_as_given(e16):

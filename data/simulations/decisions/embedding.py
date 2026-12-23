@@ -38,7 +38,7 @@ from scipy.linalg import expm
 
 from morphocoverage.metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
-from .design import Design, Layout, layout, tables
+from .design import Design, Layout, check_range, layout, tables
 
 SHIFTS = ("dense", "sparse", "aligned", "covariance")
 BATCHES = ("none", "additive", "scale", "rotation", "nonlinear")
@@ -68,6 +68,7 @@ class EmbeddingSpec:
             raise ValueError(f"batch must be one of {BATCHES}")
         if self.icc_repeat + self.icc_well + self.icc_field >= 1:
             raise ValueError("the variance shares of the levels must sum to less than 1")
+        check_range(self, ("icc_repeat", "icc_well", "icc_field"))
 
     @property
     def latent_rank(self) -> int:
@@ -113,8 +114,13 @@ def rotate(objects: pd.DataFrame, columns: list[str], rotation: np.ndarray) -> p
 @dataclass(frozen=True)
 class EmbeddingData:
     """One simulated dataset: the tables, the embedding's columns, the truth (``shift``: the
-    biology's mean shift vector of a treated condition; ``mean_null``, ``distribution_null``)
-    and the layout."""
+    biology's mean shift vector of a treated condition; ``mean_null``, ``distribution_null``:
+    whether the biology shifts the mean, or anything) and the layout.
+
+    The truth is what was planted, never what the batch adds: a batch can move the centres of
+    the values too, and one confounded with the treatment moves them apart although
+    ``mean_null`` is true. ``truth["batch"]`` names it, so such a data set is read as a test
+    of the method against that batch, not as a plain null (#523)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
@@ -223,6 +229,7 @@ def generate(design: Design, spec: EmbeddingSpec, rng: np.random.Generator) -> E
         "shift_norm": float(np.linalg.norm(vector)),
         "mean_null": not np.any(vector),
         "distribution_null": spec.shift == 0,
+        "batch": spec.batch,
     }
     return EmbeddingData(objects, fovs, columns, truth, lay)
 

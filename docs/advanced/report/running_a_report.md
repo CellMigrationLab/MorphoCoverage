@@ -293,7 +293,7 @@ every CPU but one, so the computer stays usable, and fewer when the memory avail
 not hold a copy of the data for each; `n_jobs=1` keeps it to one. It also stays in one
 process for a small table on Windows, where starting others takes longer than they save, and
 wherever they cannot start safely: a script that calls the report outside its
-`if __name__ == "__main__":` guard, or a rule defined in a notebook cell. If one of these
+`if __name__ == "__main__":` guard, a background thread, or a rule defined in a notebook cell. If one of these
 processes stops all the same, the report warns and goes on in one process. A number you give
 is used as it is. `optimise` and
 `benchmark` use one process unless `n_jobs` is given. With a novelty definition

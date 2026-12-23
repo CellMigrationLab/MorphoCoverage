@@ -21,6 +21,7 @@ from morphocoverage.retrospective.adequacy import (
     _median_point,
     _tail_point,
     last_judged_step,
+    realized_points,
     replayed_strategies,
     run_decisions,
     sustained_realized_adequacy,
@@ -140,3 +141,11 @@ def test_the_replayed_strategies_are_listed_once_for_all_runs(gradient_replay, m
     runs = run_decisions(gradient_replay)
     assert len(runs) == len(gradient_replay.streams) * len(replayed_strategies(gradient_replay)) > 1
     assert len(listed) == 1
+
+
+def test_one_criterions_points_are_its_rows_of_the_whole_table(gradient_replay):
+    realized = adequacy_points(gradient_replay).realized
+    for criterion in gradient_replay.outcomes["criterion"].unique():
+        own = realized[realized["criterion"] == criterion].reset_index(drop=True)
+        assert len(own)
+        pd.testing.assert_frame_equal(realized_points(gradient_replay, criterion), own)

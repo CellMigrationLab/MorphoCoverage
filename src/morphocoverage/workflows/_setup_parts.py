@@ -199,7 +199,8 @@ def workers_for(
     values = len(objects) * len(setup.columns) + FIELD_VALUES * len(fovs)
     if start_method() == "spawn" and values < SMALL_TABLE or not workers_start_safely(setup):
         return 1
-    size = sum(int(table.memory_usage().sum()) for table in (objects, fovs, *tables))
+    # ``deep`` counts the letters of text columns, often ten times their references' size.
+    size = sum(int(table.memory_usage(deep=True).sum()) for table in (objects, fovs, *tables))
     fit = available_memory() // (WORKER_MEMORY + COPIES_PER_WORKER * size)
     return check_n_jobs(max(1, min(available_cpus() - 1, fit)))
 

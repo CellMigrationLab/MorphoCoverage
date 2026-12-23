@@ -32,7 +32,7 @@ from scipy.special import expit, logit
 
 from morphocoverage.metadata import REPEAT_COLUMN
 
-from .design import Design, Layout, layout, tables
+from .design import Design, Layout, check_range, layout, tables
 
 STRUCTURES = ("none", "clear", "weak", "rare", "split", "batch")
 
@@ -59,6 +59,11 @@ class PopulationSpec:
             raise ValueError("prevalence must be between 0 and 1")
         if self.features < 2:
             raise ValueError("populations need at least 2 features")
+        check_range(self, ("icc_repeat", "icc_field"))
+        check_range(self, ("prevalence_sd_repeat", "prevalence_sd_field"))
+        check_range(self, ("enrichment",), above=True)
+        if self.icc_repeat + self.icc_field > 1:
+            raise ValueError("the variance shares of the levels must sum to at most 1")
 
 
 def population_from(params: dict[str, Any]) -> PopulationSpec:
