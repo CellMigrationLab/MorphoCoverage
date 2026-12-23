@@ -49,7 +49,6 @@ re-exported here. The summary names the groups the replay skipped
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -58,6 +57,7 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._frozen import owned
+from .._repeat_statistics import clustered_median_se
 from .._style import check_detail, group_columns, group_label, low_to_high, span, table, wrap
 from .._wording import listing, number
 from ..calibration import calibrate_next_fov_novelty, pool_calibration
@@ -194,35 +194,14 @@ def _share(mask: pd.Series) -> float:
     return float(mask.mean())
 
 
-# Resamples of the hold-outs behind the Monte Carlo SE of a median stop (known to about 2%).
-_SE_RESAMPLES = 2000
-
-
 def _median_stop_se(block: pd.DataFrame, random_state: int) -> float | None:
-    """The Monte Carlo standard error of the median stop over a block's runs that stopped.
-
-    A bootstrap of that very median over the distinct hold-outs (#228): each resample draws
-    as many hold-outs as there are, with replacement, each with all its runs, so their orders
-    vary with them, times ``sqrt(H / (H - 1))`` for the ``H`` hold-outs (as
-    ``reliability._clustered_se``). A resample in which no run stopped has no median and is
-    left out. ``None`` when fewer than two hold-outs have a stop.
-    """
+    """The Monte Carlo standard error of the median stop over a block's runs that stopped,
+    the distinct hold-outs resampled, each with all its runs (``clustered_median_se``, #228);
+    ``None`` when fewer than two hold-outs have a stop."""
     stopped = block["stopped"].astype(bool).to_numpy()
     codes, names = pd.factorize(block[HOLDOUT])
-    if len(np.unique(codes[stopped])) < 2:
-        return None
     stops = block.loc[stopped, "stop_fovs"].to_numpy(dtype=float)
-    order = np.argsort(stops, kind="stable")
-    stops, own, n = stops[order], codes[stopped][order], len(names)
-    rng = np.random.default_rng(random_state)
-    drawn = rng.multinomial(n, np.full(n, 1 / n), size=_SE_RESAMPLES)
-    reached = np.cumsum(drawn[:, own], axis=1)  # each run as often as its hold-out was drawn
-    total = reached[:, -1]
-    reached, total = reached[total > 0], total[total > 0]
-    low, high = (
-        stops[np.sum(reached <= place[:, None], axis=1)] for place in ((total - 1) // 2, total // 2)
-    )
-    return float(np.std((low + high) / 2, ddof=1) * math.sqrt(n / (n - 1)))
+    return clustered_median_se(stops, codes[stopped], len(names), random_state)
 
 
 def _table(runs: pd.DataFrame, groups: list[str], random_state: int = 0) -> pd.DataFrame:
