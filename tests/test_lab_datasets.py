@@ -23,6 +23,48 @@ def test_the_card_is_complete_and_follows_the_rules(dataset_id):
     assert catalog.check_card(catalog.read_card(dataset_id)) == []
 
 
+def test_a_readout_that_is_no_feature_is_a_problem_of_the_card(tmp_path, monkeypatch):
+    # The card passed, and DATASET.md printed an empty description of the readout (#572).
+    card = {**catalog.read_card("cct8_cdm_morphology"), "readout": "does_not_exist"}
+    assert ["readout 'does_not_exist'" in p for p in catalog.check_card(card)] == [True]
+    text = (LAB / "cct8_cdm_morphology" / "card.toml").read_text()
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "card.toml").write_text(text)
+    monkeypatch.setattr(catalog, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="the card of 'cct8_cdm_morphology', not 'other'"):
+        catalog.read_card("other")
+
+
+def test_a_lab_run_that_fails_leaves_the_earlier_results(tmp_path, monkeypatch):
+    # The scan and the check were replaced first, the report of an earlier run kept (#575).
+    import run_lab
+
+    monkeypatch.setattr(catalog, "RESULTS", tmp_path)
+
+    def written(text, fails=False):
+        def write(dataset_id, out):
+            (out / "scan.txt").write_text(text)
+            if fails:
+                raise RuntimeError("the report failed")
+            (out / "run.txt").write_text(text)
+            return 0.0
+
+        return write
+
+    def found():
+        return {str(p.relative_to(tmp_path)): p.read_text() for p in tmp_path.rglob("*.txt")}
+
+    for text in ("first", "second"):
+        monkeypatch.setattr(run_lab, "_write", written(text))
+        run_lab.run("a")
+        assert found() == {"a/scan.txt": text, "a/run.txt": text}
+    monkeypatch.setattr(run_lab, "_write", written("third", fails=True))
+    with pytest.raises(RuntimeError, match="the report failed"):
+        run_lab.run("a")
+    assert found() == {"a/scan.txt": "second", "a/run.txt": "second"}
+    assert [p.name for p in tmp_path.iterdir()] == ["a"]
+
+
 @pytest.mark.parametrize("dataset_id", IDS)
 def test_the_tables_pass_check_tables_without_errors(dataset_id):
     data = catalog.load(dataset_id)
@@ -65,6 +107,42 @@ def test_hierarchy_placeholders_are_the_agreed_words(dataset_id):
 def _cohen_d(a: np.ndarray, b: np.ndarray) -> float:
     pooled = ((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2)
     return abs(a.mean() - b.mean()) / np.sqrt(pooled)
+
+
+def _randomization_p(a: np.ndarray, b: np.ndarray, pairs: int) -> float:
+    """The papers' test: Cohen's d against 10,000 random relabellings of the pooled cells,
+    corrected (Bonferroni) for every pair of conditions in the figure."""
+    x = np.concatenate([a, b])
+    x -= x.mean()  # the centred sums of one side give the other's, and the pooled variance
+    total, n, m = (x**2).sum(), len(a), len(b)
+    rng = np.random.default_rng(0)
+    sums = np.array([x[:n].sum(), *(rng.permutation(x)[:n].sum() for _ in range(10_000))])
+    within = total - sums**2 / n - sums**2 / m
+    d = np.abs(sums) * (1 / n + 1 / m) / np.sqrt(within / (n + m - 2))
+    assert d[0] == pytest.approx(_cohen_d(a, b))
+    return min(1.0, pairs * np.mean(d >= d[0] * (1 - 1e-12)))
+
+
+def _against_control(objects: pd.DataFrame, feature: str) -> dict[str, float]:
+    values = {c: g.to_numpy(float) for c, g in objects.groupby("condition")[feature]}
+    pairs = len(values) * (len(values) - 1) // 2
+    control = values.pop("siCTRL")
+    return {c: _randomization_p(control, v, pairs) for c, v in values.items()}
+
+
+def test_the_papers_p_values_are_reproduced():
+    """The cards' corrected p-values, to their order of magnitude, and which changes count as
+    significant (#573): the cell-level test of the papers, not the report's own verdict."""
+    objects = catalog.load("cct8_cdm_morphology").objects
+    area, ratio = _against_control(objects, "Area"), _against_control(objects, "AR")
+    assert area["siCCT8#5"] == pytest.approx(0.061, abs=0.01) and area["siCCT8#5"] > 0.05
+    assert area["siCCT8#8"] == pytest.approx(0.0084, abs=0.004)
+    assert max(ratio.values()) <= 3 * 2e-4  # printed as 0.0003, the smallest it can be
+    screen = _against_control(catalog.load("cct8_filopodia_screen").objects, "Filopodia number")
+    unchanged = {"siMAP4K4#5", "siNF2#7", "siNF2#17"}
+    assert {c for c, p in screen.items() if p > 0.05} == unchanged
+    assert all(screen[c] == 1.0 for c in unchanged)
+    assert screen["siMAP4K4#6"] <= 78 * 2e-4  # printed as 0.0078, the smallest it can be
 
 
 def test_cct8_screen_reproduces_the_papers_counts_means_and_effect_sizes():
