@@ -539,6 +539,10 @@
     "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows.html_report = {'words': 'cells', 'one': 'cell'}"
    ],
+   "_UNJUDGED": [
+    "retrospective.controls_text = 'some fields could not be judged (missing feature values or too few fields)'",
+    "workflows._shared = OutcomeCriterion(_Unjudged(), 0.0, 'lower_is_better')"
+   ],
    "_UNTESTED": [
     "retrospective.report_status_conditions = {'only one technical repeat': 'one well on a side', 'too few technical repeats':",
     "sampling_unit.contrast_unpaired = dict.fromkeys(('effect', 'ci_low', 'ci_high', 't', 'df', 'p'), np.nan)"
@@ -575,7 +579,6 @@
     "data.simulations.whole_table: 384"
    ],
    "4096": [
-    "_spelling: 4096",
     "sampling_unit._units: 4096",
     "statistics: 4096"
    ],

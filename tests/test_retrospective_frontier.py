@@ -40,6 +40,7 @@ from morphocoverage.retrospective.frontier import (
     sweep,
     transfer,
 )
+from morphocoverage.retrospective.frontier_bootstrap import _by_effort, _least_effort
 from morphocoverage.retrospective.frontier_text import (
     _interval,
     _setting,
@@ -732,3 +733,30 @@ def test_a_lapse_is_stated_in_both_forms():
     result = _frontier_rows([_base(0.05), lapse])
     for text in (result.summary(), result.summary(detail="full")):
         assert "met this risk at cheap (risk 0%) but not from there on" in _flat(text)
+
+
+def _first_safe_setting(effort: np.ndarray, risk: np.ndarray, alpha: float) -> float:
+    """The rule read setting by setting, by effort: the effort of the first setting from which
+    no judged risk is above ``alpha``."""
+    order = sorted(range(len(effort)), key=lambda i: (np.isnan(effort[i]), effort[i]))
+    chosen = np.nan
+    for i in order:
+        if np.isnan(risk[i]):
+            continue
+        if risk[i] > alpha + 1e-12:
+            chosen = np.nan
+        elif np.isnan(chosen):
+            chosen = effort[i]
+    return chosen
+
+
+@pytest.mark.parametrize("alpha", [0.0, 0.2, 0.5])
+def test_every_resample_chooses_the_setting_the_rule_chooses(alpha):
+    rng = np.random.default_rng(3)
+    effort = rng.integers(1, 6, (300, 7)).astype(float)  # ties included
+    risk = rng.choice([np.nan, 0.0, 0.1, 0.2, 0.4, 0.8], (300, 7))
+    risk[:5] = np.nan  # no setting judged
+    chosen = _least_effort(*_by_effort(effort, risk), alpha)
+    expected = [_first_safe_setting(e, r, alpha) for e, r in zip(effort, risk)]
+    np.testing.assert_array_equal(chosen, expected)
+    assert np.isnan(chosen).any() and np.isfinite(chosen).any()
