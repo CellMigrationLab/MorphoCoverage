@@ -43,7 +43,7 @@ def test_the_condition_alone_is_compared_and_said_exploratory(lone):
     assert set(tests["condition"]) == {"B"} and set(tests["control_condition"]) == {"ctrl"}
     area = tests.set_index("feature").loc["area"]
     assert area["d"] > 2 and area["q_cells"] <= 0.05 and area["evidence_level"] == "exploratory"
-    assert (area["repeats"], area["control_repeats"]) == (3, 3)
+    assert (area["repeats"], area["control_repeats"], area["repeats_shared"]) == (3, 3, 0)
     assert tests.set_index("feature").loc["speed", "evidence_level"] == "not a candidate"
     for detail in ("short", "full"):
         said = " ".join(lone.summary(detail=detail).split())

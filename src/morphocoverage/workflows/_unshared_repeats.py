@@ -123,6 +123,7 @@ def unshared_in_report(
             "control_observations": tests["control_observations"],
             "repeats": [held.get(of[c][0]) for c in tests["condition"]],
             "control_repeats": [held.get(of[c][1]) for c in tests["condition"]],
+            "repeats_shared": 0,  # by definition of the screen, said beside each p
             "d": tests["d"],
             "p_cells": tests["p_cells"],
             "q_cells": q,
