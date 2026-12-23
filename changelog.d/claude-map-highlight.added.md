@@ -1,0 +1,1 @@
+- The maps of the report page have a *Highlight* control (#402): keep one or more biological repeats, technical repeats, conditions or populations in view and dim the other points. It counts the points and the fields they come from, and computes nothing again.
