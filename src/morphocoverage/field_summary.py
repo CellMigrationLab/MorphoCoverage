@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from ._acquisition import ACQUISITION, acquisition_identity
+from ._binary_scale import mean_and_var
 from ._checks import is_positive_finite
 from ._frozen import owned
 from ._identity import row_keys
@@ -66,7 +67,7 @@ def _linear(values: np.ndarray, _: float) -> dict[str, float | str]:
     """The mean, median and SD of defined values."""
     if not len(values):
         return dict.fromkeys(STATISTICS["linear"], NO_VALUE)
-    sd = float(values.std(ddof=1)) if len(values) > 1 else TOO_FEW
+    sd = float(np.sqrt(mean_and_var(values)[1])) if len(values) > 1 else TOO_FEW
     return {"mean": float(values.mean()), "median": float(np.median(values)), "sd": sd}
 
 
