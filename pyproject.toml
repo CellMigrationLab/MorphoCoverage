@@ -323,6 +323,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._described" = "orchestration"
 "morphocoverage.workflows._distribution" = "orchestration"
 "morphocoverage.workflows._document" = "orchestration"
+"morphocoverage.workflows._effect_plan" = "orchestration"
 "morphocoverage.workflows._embedding_report" = "orchestration"
 "morphocoverage.workflows._enough_features" = "orchestration"
 "morphocoverage.workflows._enough_targets" = "orchestration"

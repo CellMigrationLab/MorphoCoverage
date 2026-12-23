@@ -1,0 +1,1 @@
+- `optimise` with a control also says how many fields per side keep the difference from the control: how often random fields kept its direction and its size, in each condition's weakest biological repeat (#81). `effect_preservation` gives the share of draws that kept the direction (`same_direction`).

@@ -84,6 +84,7 @@ from ._pairing import paired_inputs, pairing_said, with_folder_labels
 from ._report_steps import (
     check_criteria,
     comparisons,
+    effect_in_plan,
     overview,
     positive_control,
     rebuilt_embedding_report,
@@ -345,7 +346,8 @@ def optimise(
     tolerance of the readout's mean, each fingerprint criterion, the labelled
     rare state) (P1), ``protocol_reliability`` across samples when a hierarchy
     is declared or derived from a ``technical_repeat`` column and every sample
-    and stratum is an analysis group (P2), a replay of the setup's rules
+    and stratum is an analysis group (P2), with a control ``effect_preservation``: how many
+    fields a side keep the readout's difference from it (P1), a replay of the setup's rules
     against the same held-back fields for their calibration and adequacy points
     (P3 to P6), ``order_efficiency`` and, with ``redundancy_bins``,
     ``redundancy_distance`` when stage coordinates are set (P7, P8), and
@@ -378,9 +380,9 @@ def optimise(
     criteria = check_criteria(space)
     reasons: dict[str, str] = {}
     results: dict[str, Any] = {}
-    results["reliability"] = reliability(
-        prepared, fovs, setup, criteria, fov_counts, reservoir_fraction, n_splits, draws
-    )
+    judged = (fov_counts, reservoir_fraction, n_splits, draws)
+    results["reliability"] = reliability(prepared, fovs, setup, criteria, *judged)
+    results.update(effect_in_plan(objects, fovs, setup, *judged))
     _protocol(fovs, setup, hierarchy, strata, protocol_threshold, results, reasons)
     if not setup.stopping_rules():  # no readout, no rule (owner, 2026-10-06)
         return replace(embedding_plan(objects, fovs, setup, results, reasons, space), source=source)

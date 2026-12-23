@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from _helpers_retrospective import EMPTY
 
+from morphocoverage._wording import percent
 from morphocoverage.retrospective import EffectPreservation, effect_preservation
 from morphocoverage.retrospective.effect_preservation import (
     BEYOND,
@@ -15,6 +16,7 @@ from morphocoverage.retrospective.effect_preservation import (
     SHALLOW,
     UNCLEAR,
 )
+from morphocoverage.workflows import Setup, optimise
 
 CONTROL = {"condition": "ctrl"}
 
@@ -188,3 +190,56 @@ def test_effect_preservation_checks_the_control_before_the_tables():
     # Valid comparisons replace the control: the tables are read next.
     with pytest.raises(ValueError, match="^Could not resolve a spatial FOV/position identifier"):
         effect_preservation(EMPTY, EMPTY, feature="x", comparisons=[("a", "b")])
+
+
+# --- In the plan of the next experiment -------------------------------------------------------
+
+
+def _plan(objects: pd.DataFrame, fovs: pd.DataFrame, **changes: object):
+    given = {"readout": "x", "control": {"condition": "ctrl"}, "observation_unit": "cell"}
+    return optimise(
+        objects,
+        fovs,
+        Setup(**{**given, **changes}),
+        fov_counts=[2, 5],
+        reservoir_fraction=0.5,
+        n_splits=2,
+        draws=20,
+        permuted_orders=2,
+    )
+
+
+def test_the_direction_is_kept_at_least_as_often_as_the_size():
+    objects, fovs = _tables(effect=1.0)
+    table = _run(objects, fovs).table
+    judged = table[table["status"] == "ok"]
+    assert len(judged) and (judged["same_direction"] >= judged["share"]).all()
+    assert (judged["same_direction"] > judged["share"]).any()
+
+
+def test_the_plan_says_how_many_fields_keep_the_difference_from_the_control():
+    objects, fovs = _tables(effect=1.5)
+    plan = _plan(objects, fovs)
+    found = plan.results["effect"]
+    assert list(found.settings["fov_counts"]) == [2, 5]
+    text = " ".join(plan.summary().split())
+    assert "Fields that keep the difference from the control (x)" in text
+    judged = found.table[(found.table["fovs"] == 5) & (found.table["status"] == "ok")]
+    weakest = f"{percent(judged['same_direction'].min())} / {percent(judged['share'].min())}"
+    assert weakest in text  # the weakest repeat, never the best
+    assert "do not replace biological repeats" in text
+
+
+def test_the_plan_says_when_the_difference_cannot_be_judged():
+    objects, fovs = _tables(effect=0.0)
+    plan = _plan(objects, fovs)
+    assert not (plan.results["effect"].table["status"] == "ok").any()
+    assert "cannot be judged here" in " ".join(plan.summary().split())
+
+
+def test_a_plan_without_a_control_or_a_feature_compares_nothing():
+    objects, fovs = _tables(effect=1.5, repeats=("r1", "r2"))
+    for changes in ({"control": None}, {"group_cols": ("condition",)}):
+        plan = _plan(objects, fovs, **changes)
+        assert "effect" not in plan.results
+        assert "keep the difference from the control" not in plan.summary()
