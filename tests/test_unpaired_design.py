@@ -127,7 +127,7 @@ def test_question_9_screens_an_unpaired_design_and_names_it(reports):
     assert "repeat_group" not in headline  # nothing to declare in this design
     section = " ".join(document.sections["conditions"].split())
     assert f"Exploratory screen only ({UNPAIRED}): " in section
-    assert "every observation is treated as a replicate, which it is not" in section
+    assert "it describes the observations imaged and is good for finding candidates" in section
     assert "an unpaired design" in section
     assert "the values per biological repeat may be reported, descriptive only" in section
     assert "panel A of the figure of f1 and its table figures/f1_repeats.csv" in section
