@@ -318,10 +318,12 @@ def _first_of(values):
 def test_work_beside_the_caller_gives_its_result_warnings_and_errors(n_jobs):
     values = [1, 2]
     with work_beside(n_jobs) as start:
-        with pytest.warns(UserWarning, match="said by the work"):
+        with warnings.catch_warnings(record=True) as given:
+            warnings.simplefilter("always")
             wait = start(_first_of, values)
             values[0] = 99  # the caller goes on: the work has its own copy
             assert wait() == (1, n_jobs > 1)
+        assert [str(w.message) for w in given] == ["said by the work"]
         with pytest.raises(IndexError), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             start(_first_of, [])()

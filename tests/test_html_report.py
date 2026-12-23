@@ -319,11 +319,12 @@ def test_the_page_is_the_same_drawn_in_worker_processes(tmp_path):
     pages, files = [], []
     for n_jobs in (1, 2):
         run = replace(result, setup=replace(result.setup, n_jobs=n_jobs))
-        page = html_report(run, objects, fovs, tmp_path / str(n_jobs)).read_text()
-        # The minute it was made, there and in the PDFs, is all that may differ.
-        page = re.sub(r"Generated [-0-9: ]+ UTC", "", page)
-        pages.append(re.sub(r"data:application/pdf;base64,[A-Za-z0-9+/=]+", "", page))
         folder = tmp_path / str(n_jobs) / "figures"
+        page = html_report(run, objects, fovs, tmp_path / str(n_jobs)).read_text()
+        # The minute it was made, there and in the PDFs it carries, is all that may differ.
+        for pdf in folder.glob("*.pdf"):
+            page = page.replace(base64.b64encode(pdf.read_bytes()).decode(), pdf.name)
+        pages.append(re.sub(r"Generated [-0-9: ]+ UTC", "", page))
         files.append({f.name: f.read_bytes() for f in folder.iterdir() if f.suffix != ".pdf"})
         assert any(f.suffix == ".pdf" for f in folder.iterdir())
     assert len(files[0]) > 5 and files[0] == files[1]
