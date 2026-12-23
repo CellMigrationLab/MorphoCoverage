@@ -326,6 +326,7 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
                 "condition": ["a", "b", "c"],
                 "repeats": [3, 3, 3],
                 "confirmed": [True, False, False],
+                "status": "ok",
             }
         ),
         ranking=pd.DataFrame({"feature": ["area"]}),
