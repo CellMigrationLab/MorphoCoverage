@@ -1,0 +1,37 @@
+kind,score,geometry,unit,regret
+named,neighbour,column,cell,0.29
+named,classifier,column,cell,0.273
+named,neighbour,column,"cell, field ignored",0.3593
+named,classifier,column,"cell, field ignored",0.273
+named,neighbour,column,field,0.4613
+named,classifier,column,field,0.2701
+named,neighbour,column,"field, median",0.6029
+named,classifier,column,"field, median",0.3529
+named,neighbour,column,"field, mean and spread",0.4592
+named,classifier,column,"field, mean and spread",0.3891
+named,neighbour,column,"field, prepared first",0.1289
+named,classifier,column,"field, prepared first",0.3873
+embedding,neighbour,raw,cell,0
+embedding,classifier,raw,cell,0
+embedding,neighbour,l2,cell,0
+embedding,classifier,l2,cell,0
+embedding,neighbour,raw,"cell, field ignored",0
+embedding,classifier,raw,"cell, field ignored",0
+embedding,neighbour,l2,"cell, field ignored",0
+embedding,classifier,l2,"cell, field ignored",0
+embedding,neighbour,raw,field,0
+embedding,classifier,raw,field,0
+embedding,neighbour,l2,field,0
+embedding,classifier,l2,field,0
+embedding,neighbour,raw,"field, median",0
+embedding,classifier,raw,"field, median",0
+embedding,neighbour,l2,"field, median",0
+embedding,classifier,l2,"field, median",0
+embedding,neighbour,raw,"field, mean and spread",0
+embedding,classifier,raw,"field, mean and spread",0
+embedding,neighbour,l2,"field, mean and spread",0
+embedding,classifier,l2,"field, mean and spread",0
+embedding,neighbour,raw,"field, prepared first",0
+embedding,classifier,raw,"field, prepared first",0
+embedding,neighbour,l2,"field, prepared first",0
+embedding,classifier,l2,"field, prepared first",0
