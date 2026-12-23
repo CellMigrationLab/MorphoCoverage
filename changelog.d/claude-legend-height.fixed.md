@@ -1,1 +1,1 @@
-- A figure's legend, and the report's result beside it, get the height of the font this computer draws them with: with the Inter font installed, the last lines were cut off in the saved PNG and PDF. Figures drawn in other fonts are unchanged.
+- A figure's legend, and the report's result beside it, get the height of the font they are drawn with: when matplotlib is set to a font with taller lines, such as Inter, the last lines were cut off in the saved PNG and PDF. Figures in matplotlib's default font are unchanged.
