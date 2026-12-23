@@ -25,6 +25,15 @@ from .._identity import identity_key
 from ..schema import ValidatedInput
 from ._common import no_match_message
 
+# The status of a contrast whose repeat holds no control field (``condition_contrast``).
+NO_CONTROL = "no control group in"
+
+
+def lacks_control(status: Any) -> bool:
+    """Whether a contrast's ``status`` says that its repeat holds no control (``NO_CONTROL``):
+    the one place that reads it, for every table and sentence that leaves such a row out."""
+    return str(status).startswith(NO_CONTROL)
+
 
 class Described(list):
     """The described groups (a list of dicts), with the declared comparisons by label
@@ -141,10 +150,12 @@ def reference_of(
 
 
 __all__ = [
+    "NO_CONTROL",
     "Described",
     "contrasts_of",
     "control_label",
     "describe_groups",
+    "lacks_control",
     "reference_of",
     "sides",
 ]

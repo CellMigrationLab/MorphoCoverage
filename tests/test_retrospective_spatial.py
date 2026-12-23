@@ -8,20 +8,17 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import (
+from _helpers_replays import (
     FIXED,
     MEAN_OF_FEATURE_A,
-    POPULATION,
-    STAGE,
-    _efficiency,
     _f_reliability,
     _f_replay,
-    _gradient,
     _homogeneous_replay,
     _homogeneous_tables,
     _make,
     _tables,
 )
+from _helpers_retrospective import POPULATION, STAGE, _efficiency, _gradient
 from scenarios import FEATURE_COLS, SCENARIOS
 
 from morphocoverage import FixedFOVStrategy, ObjectiveConfig

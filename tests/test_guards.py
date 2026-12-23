@@ -201,10 +201,9 @@ def test_every_module_stays_under_600_lines():
 
 
 # Files over 600 lines when the limit was extended to them (#580); each leaves the list once it
-# is split (#477, #546, #593), and no file is added.
+# is split, and no file is added.
 ROOT = SOURCE.parents[1]
 LONG_FILES = {
-    "tests/_helpers_retrospective.py",
     "tests/test_benchmark.py",
     "tests/test_biological_repeat.py",
     "tests/test_contrast.py",
@@ -227,11 +226,8 @@ LONG_FILES = {
     "tests/test_sampling_unit.py",
     "tests/test_scalar_precision.py",
     "tests/test_single_levels.py",
-    "tests/test_stabilization.py",
-    "tests/test_sufficiency.py",
     "tests/test_support_novelty.py",
     "tests/test_unpaired_screen.py",
-    "tests/test_workflows.py",
     "tools/compare_statistics_0_2_0.py",
 }
 
