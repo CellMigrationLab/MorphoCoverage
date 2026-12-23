@@ -584,7 +584,6 @@ __all__ = [
     "NOT_ASSESSED",
     "NOT_SIGNIFICANT",
     "NOT_TESTED",
-    "NO_CONTROL",
     "ONE_REPEAT",
     "VERDICTS",
     "WHOLE_TABLE",
