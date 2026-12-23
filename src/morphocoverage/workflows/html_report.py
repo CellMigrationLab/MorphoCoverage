@@ -103,6 +103,7 @@ from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
 from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
+from ._unshared_repeats import unshared_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -342,11 +343,11 @@ def _conditions_card(
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)
     rest = short[len(reading) :].lstrip("\n") if reading and short.startswith(reading) else short
-    whole = result.results.get("whole_table")
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + split_folders_html(contrast) + extras
+    body = (summary or _html(reading)) + split_folders_html(contrast)
+    body += unshared_html(result.results.get("unshared"), folder) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
         body += "<h3>The tests behind the reading</h3>" + tests_section(result, rest, _html, folder)

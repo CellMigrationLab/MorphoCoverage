@@ -61,6 +61,7 @@ from ._unpaired_answer import (
     with_unpaired_evidence,
 )
 from ._unpaired_screen import unpaired_design, unpaired_screen
+from ._unshared_repeats import unshared_in_report, with_unshared
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -216,6 +217,8 @@ def comparisons(
         with_unpaired_evidence(results)
         with_one_test(results)
         with_split_folders_recorded(results, paired)
+    elif found:  # the conditions sharing no repeat with their control (owner, 2026-12-23)
+        results["unshared"] = unshared_in_report(paired, found["contrast"], *read)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
@@ -246,6 +249,7 @@ def report_document(
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
+    document = with_unshared(document, results.get("unshared"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).

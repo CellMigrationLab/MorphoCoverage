@@ -413,9 +413,11 @@ def test_not_compared_names_the_comparison_s_own_reference():
     from morphocoverage.sampling_unit._experiments import not_compared
 
     text = not_compared(["THBS5_SiFBN2 vs THBS5_SiNC"], "THBS5, THBS5_SiNC, VEC and 1 more")
-    assert text == "Not compared: THBS5_SiFBN2 vs THBS5_SiNC (no biological repeat holds both)."
+    assert text == (
+        "Not tested across repeats: THBS5_SiFBN2 vs THBS5_SiNC (no biological repeat holds both)."
+    )
     assert not_compared(["a"], "ctrl") == (
-        "Not compared: a (no biological repeat holds both it and ctrl)."
+        "Not tested across repeats: a (no biological repeat holds both it and ctrl)."
     )
 
 

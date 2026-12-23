@@ -527,6 +527,7 @@ src/morphocoverage/
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)
+        _unshared_repeats.py  # private: the conditions sharing no repeat with their control, in a paired design, compared on the observations as an exploratory screen of its own (owner, 2026-12-23)
         benchmarks.py      # benchmark, Family, default_families: the rule families at matched risk
         _document.py       # private: the assembled report of the workflows, its parts and settings
         _enough_features.py  # private: "Did I image enough?" for every feature alike (light contrasts, precision)
@@ -589,6 +590,7 @@ tests/
     test_human_errors.py   # the mistakes people make with the tables, and the message each gives
     test_crick_idr.py      # real-data integrity and end-to-end tests
     test_morphobricks_tables.py  # a fiberfeatures table as written: read as it is, geometry not offered, typos refused
+    test_unshared_repeats.py  # a condition sharing no repeat with its control in a paired design: its exploratory screen, apart from the other tests
     spec_fixtures/         # MorphoBricks-Spec test material, a byte-exact copy pinned in PIN.toml (the Spec's tools/vendor.py; never edited here)
     test_spec_pin.py       # the Spec's brick-template pin test, copied as it is: the copy hashes to PIN.toml
     morphofeature_exports/ # golden MorphoFeature exports of Spec fixtures v03, v10, v27, v30, v33, each with its provenance.json (README.md)

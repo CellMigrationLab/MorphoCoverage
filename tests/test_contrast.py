@@ -824,13 +824,13 @@ def test_the_plan_gives_the_verdicts_change_over_every_paired_repeat():
 
 def test_a_condition_without_the_control_is_named_once(designs):
     contrast, discovery = designs["E4"]
-    line = "Not compared: cond3 (no biological repeat holds both it and ctrl)."
+    line = "Not tested across repeats: cond3 (no biological repeat holds both it and ctrl)."
     reading = _flat(readings_parts(contrast))
     assert reading.count(line) == 1
     assert " ".join(discovery.summary().split()).count(line) == 1
     summary = " ".join(contrast_summary(contrast, "full").split())
     assert "No well-level test within a repeat" not in summary
-    assert summary.count("Not compared: cond3") == 1
+    assert summary.count("Not tested across repeats: cond3") == 1
 
     class Result:
         pass
