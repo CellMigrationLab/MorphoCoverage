@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._control import under_none
 from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
 from .._unpaired_declared import declared_unpaired, not_paired
@@ -357,7 +358,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     tests = getattr(discovery, "tests", None)
     if tests is None or not len(tests):
         return ""
-    distribution = (getattr(result, "results", {}) or {}).get("distribution")
+    results = getattr(result, "results", {}) or {}
+    distribution, contrast = results.get("distribution"), results.get("contrast")
     differing = distribution.differing() if distribution is not None else None
     controls = list(dict.fromkeys(tests["control_condition"].astype(str)))
     unit = observation_words(getattr(discovery, "settings", {}))[0]
@@ -399,16 +401,19 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     return (
         f'<div class="summary"><p>{annotate(html.escape(head))}</p>'
         f'<ul class="significant">{annotate("".join(bullets))}</ul>'
-        + _not_compared(unpaired, listing(controls, 8), annotate)
+        + _not_compared(unpaired, listing(controls, 8), annotate, contrast)
         + "</div>"
     )
 
 
-def _not_compared(unpaired: list[str], control: str, annotate: Callable[[str], str]) -> str:
-    """The conditions no biological repeat holds beside the control, once (empty without)."""
-    if not unpaired:
-        return ""
-    return f"<p>{annotate(html.escape(not_compared(unpaired, control)))}</p>"
+def _not_compared(
+    unpaired: list[str], control: str, annotate: Callable[[str], str], contrast: Any
+) -> str:
+    """The conditions no biological repeat holds beside the control, once, and those of the
+    ``contrast`` under none of several controls (empty without)."""
+    said = [not_compared(unpaired, control)] if unpaired else []
+    said += under_none(getattr(contrast, "settings", {}))
+    return "".join(f"<p>{annotate(html.escape(text))}</p>" for text in said)
 
 
 def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
@@ -419,7 +424,8 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
     if readings is None or readings.empty:
         return ""
     controls = list(dict.fromkeys(readings["control_condition"].astype(str)))
-    unpaired = _not_compared(unpaired_conditions(contrast), listing(controls, 8), annotate)
+    alone = unpaired_conditions(contrast)
+    unpaired = _not_compared(alone, listing(controls, 8), annotate, contrast)
     bullets = []
     for verdict in VERDICTS:
         rows = readings[readings["verdict"] == verdict]

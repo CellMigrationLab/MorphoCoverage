@@ -10,6 +10,7 @@ One control behaves exactly as before.
 
 from __future__ import annotations
 
+import re
 import warnings
 from types import SimpleNamespace
 
@@ -34,7 +35,7 @@ from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.ranking import feature_ranking
 from morphocoverage.sampling_unit.reading_text import readings_parts
 from morphocoverage.statistics import benjamini_hochberg
-from morphocoverage.workflows import Setup, plots, report
+from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._contrasts import normalised_readers
 from morphocoverage.workflows._declaration import declaration_short
 
@@ -433,6 +434,29 @@ def test_a_condition_under_none_of_the_controls_is_said_not_compared(ecm):
     every = condition_contrast(objects, fovs, feature="area", comparisons=OWN, **FAST)
     assert every.settings["undeclared"] == []
     assert "Described, not compared" not in _flat(readings_parts(every))
+
+
+@pytest.mark.parametrize("features", [("area",), ("area", "order")])
+def test_the_page_names_them_too_and_never_a_control_that_lists_none(ecm, tmp_path, features):
+    """The page left the sentence out, and a control with an empty list was named as if it
+    were under none of the controls."""
+    objects, fovs = ecm
+    kept = fovs["condition"].isin(["VEC", "THBS5", "THBS5_SiNC", "VEC_SiNC"])
+    fovs = fovs[kept]
+    objects = objects[objects["condition"].isin(fovs["condition"])]
+    setup = Setup(
+        readout="area",
+        features=features,
+        control={"condition": {"VEC": ["THBS5"], "VEC_SiNC": []}},
+        observation_unit="cell",
+    )
+    found = report(objects, fovs, setup)
+    assert found.results["contrast"].settings["undeclared"] == ["THBS5_SiNC"]
+    said = "Described, not compared (under none of the controls declared): THBS5_SiNC."
+    page = html_report(found, objects, fovs, tmp_path).read_text(encoding="utf-8")
+    section = page[page.index('id="conditions"') :]
+    assert said in " ".join(re.sub(r"<[^>]+>", "", section).split())
+    assert said in " ".join(found.summary(detail="short").split())
 
 
 def test_the_unusual_cells_are_said_against_each_own_control(ecm_report):
