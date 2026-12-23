@@ -16,6 +16,7 @@ import pytest
 from _helpers_html import _tables
 
 from morphocoverage import _statistics_roles as roles
+from morphocoverage.glossary import glossary_markdown
 from morphocoverage.plots_pairwise import PAIR_READING, PAIRED_READING, PANEL_TITLES
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._exploratory import exploratory_line, exploratory_names
@@ -132,7 +133,7 @@ def reported(tmp_path_factory):
 def test_the_library_report_names_both_roles_and_as_replicates_once(reported):
     result, _ = reported
     full = _flat(result.summary(detail="full"))
-    assert full.count(roles.treating_as_replicates("cells")) == 1
+    assert full.count(roles.comparing_observations("cells")) == 1
     assert roles.REPRODUCIBILITY_ROLE in full
     assert roles.EVIDENCE_NOTE in full
     assert "decides significance" not in full
@@ -149,7 +150,7 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
     body = _flat(re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL))
     assert "Paired t-test on the biological repeat means: reproducibility" in body
     assert "Cell-level screen: exploratory" in body
-    assert roles.REPRODUCIBILITY_ROLE in body and "Treating cells as replicates" in body
+    assert roles.REPRODUCIBILITY_ROLE in body and "Comparing cells" in body
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
     table = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
     assert table.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
@@ -170,7 +171,7 @@ def test_the_owners_words_replace_a_replicate_which_it_is_not():
         "It gives more false positives when the averages change between repeats. Whether a "
         "difference is reproducible is tested on the biological repeats."
     )
-    assert roles.exploratory_sentences("cells")[1:] in roles.treating_as_replicates("cells")
+    assert roles.exploratory_sentences("cells")[1:] in roles.comparing_observations("cells")
     texts = [*ROOT.glob("src/**/*.py"), *ROOT.glob("docs/**/*.md"), NOTEBOOK]
     for path in texts:
         text = _flat(re.sub(r'["\n]', " ", path.read_text(encoding="utf-8")))
@@ -180,8 +181,27 @@ def test_the_owners_words_replace_a_replicate_which_it_is_not():
 def test_the_notebook_explains_the_two_levels_in_the_same_words():
     cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
     text = _flat(" ".join("".join(c["source"]) for c in cells if c["cell_type"] == "markdown"))
-    assert "treating cells as replicates" in text.lower()
+    assert "comparing cells" in text.lower()
     assert roles.REPRODUCIBILITY_ROLE in text
     assert f"`{roles.EVIDENCE_COLUMN}`" in text and f"`{roles.EVIDENCE_NOTE_COLUMN}`" in text
     for level in roles.EVIDENCE_LEVELS:
         assert f"`{level}`" in text
+
+
+def test_the_owners_words_of_23_december_on_comparing_cells(reported):
+    result, page = reported
+    texts = [_flat(result.summary()), _flat(result.summary(detail="full")), _flat(page)]
+    shows = "compares the cells themselves; it does not show that the difference is reproducible"
+    assert all(shows in text for text in texts)
+    assert roles.WITHIN_REPEAT_ROLE.endswith(
+        "are compared within one repeat: this describes that repeat"
+    )
+    glossary = glossary_markdown()
+    assert (
+        "**Comparing cells.**" in glossary and "Cells of one well share its conditions" in glossary
+    )
+    for text in (*texts, _flat(glossary)):
+        for old in ("as replicates, which", "every cell as independent", "its p is too small"):
+            assert old not in text
+        assert "treating cells as replicates" not in text.lower()
+        assert "not independent replicates" not in text

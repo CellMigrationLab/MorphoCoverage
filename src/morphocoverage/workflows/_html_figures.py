@@ -17,7 +17,6 @@ import pandas as pd
 
 from .._palette import COLOURS, condition_palette
 from ..metadata import CONDITION_COLUMN, sorted_labels
-from ..normalize import control_mean_problem
 from ..plots_pairwise import (
     PAIRED_NOTE,
     PANEL_KEYS,
@@ -333,7 +332,7 @@ def _specs(
 def _views(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[tuple[str, Any]]:
     """The values the feature figures can show: those the setup declares first, and, when a
     control condition is declared, the others (raw or normalised to each repeat's control,
-    unless ``control_mean_problem`` says why not: ``objects`` and ``fovs`` are checked, as
+    unless ``normalisation_problem`` says why not: ``objects`` and ``fovs`` are checked, as
     ``plots`` prepares them)."""
     declared = "normalised" if setup.normalize is not None else "raw"
     views = [(declared, setup)]
@@ -349,16 +348,7 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
     """Why ``setup.prepared`` cannot normalise these checked tables to the control (a repeat
     without control objects, a control mean zero, negative or undefined), or ``None``; any
     other error raises."""
-    if setup.own_references is not None:  # several controls: each to its own
-        return normalisation_problem(setup, objects, fovs)
-    return control_mean_problem(
-        objects,
-        fovs,
-        feature_cols=list(setup.columns),
-        control=setup.control,
-        repeat_col=setup.pairing_col(fovs),
-        **setup.common,
-    )
+    return normalisation_problem(setup, objects, fovs)
 
 
 __all__ = [

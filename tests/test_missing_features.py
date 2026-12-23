@@ -361,3 +361,38 @@ def test_a_column_typed_in_full_stays_named():
         assert replace(setup, n_jobs=1).unnamed_features == ("shape",)
         assert with_left_out(objects, setup).left_out_features is None
     assert Setup(readout="shape", features=tuple(taken)).unnamed_features == ()
+
+
+def _without_a_control_mean() -> tuple[pd.DataFrame, pd.DataFrame, Setup]:
+    """The control of R1 has no value of ``texture``, which the 1% rule leaves out."""
+    objects, fovs = _data(0)
+    first = objects["biological_repeat"].eq(objects["biological_repeat"].iloc[0])
+    objects.loc[first & objects["condition"].eq("ctrl"), "texture"] = np.nan
+    return objects, fovs, _scanned(objects, fovs, normalize="control_mean")
+
+
+def test_a_left_out_feature_without_a_control_mean_never_stops_the_report(tmp_path):
+    objects, fovs, setup = _without_a_control_mean()
+    result = _quiet(report, objects, fovs, setup)
+    assert list(result.setup.left_out_features) == ["texture"]
+    said = _said(result)
+    assert said.count("Not assessed on the values normalised to the control: texture (in") == 1
+    assert "the control mean of 'texture' is undefined" in said
+    assert _quiet(html_report, result, objects, fovs, tmp_path).exists()
+    values = _quiet(result.setup.prepared, objects, fovs)
+    assert values["texture"].isna().all()
+    alone = replace(setup, features=("shape", "length"), unnamed_features=())
+    others = ["area", "shape", "length"]
+    pd.testing.assert_frame_equal(values[others], _quiet(alone.prepared, objects, fovs)[others])
+
+
+def test_the_figures_read_the_same_normalised_values():
+    objects, fovs, setup = _without_a_control_mean()
+    assert list(_quiet(plots, objects, fovs, setup, features=["area"])) == ["area"]
+    assert "pca" in _quiet(embedding_plots, objects, fovs, setup)
+
+
+def test_a_named_feature_without_a_control_mean_is_still_refused():
+    objects, fovs, setup = _without_a_control_mean()
+    with pytest.raises(ValueError, match="'texture' is undefined"):
+        _quiet(report, objects, fovs, replace(setup, unnamed_features=()))

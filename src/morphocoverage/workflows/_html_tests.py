@@ -4,7 +4,7 @@ from the results rather than cut from the text report.
 
 - **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
-  across biological repeats, the screen is exploratory), what treating cells as replicates
+  across biological repeats, the screen is exploratory), what comparing cells
   means, Cohen's d in each table, p and the adjusted p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
@@ -40,7 +40,8 @@ from .._statistics_roles import (
     UNPAIRED_EVIDENCE_NOTE,
     UNPAIRED_ROLE,
     across_column,
-    treating_as_replicates,
+    compares_the,
+    comparing_observations,
 )
 from .._style import low_to_high
 from .._too_few import TOO_FEW
@@ -283,8 +284,9 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
         rates = "; ".join(f"{condition}: {c}" for condition, c in known)
         caption += (
             f"<p>How often this test gives p ≤ 0.05 when there is no effect at all, computed "
-            f"for the readout ({html.escape(readout)}): {html.escape(rates)}. With independent "
-            f"{result.setup.unit_words} it would be 5%; above it, its p is too small.</p>"
+            f"for the readout ({html.escape(readout)}): {html.escape(rates)}. It is "
+            "5% where the averages do not change between repeats; above it, more false "
+            "positives.</p>"
         )
     return caption
 
@@ -462,10 +464,9 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
     screen = (
         f"Cohen's d of every {one} against the control's, and a randomization test that "
-        f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
-        "independent, so when the repeats or wells differ its p is too small: it finds "
-        "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{treating_as_replicates(unit)} {_versions(result)} {evidence}"
+        f"shuffles the condition labels over them (as Plot&Stats). It {compares_the(unit)}. "
+        "It finds candidates, and runs with one or two repeats. "
+        f"{comparing_observations(unit)} {_versions(result)} {evidence}"
     )
     parts = [
         _across_explained(unit, unpaired),

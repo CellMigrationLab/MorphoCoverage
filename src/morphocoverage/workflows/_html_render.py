@@ -194,10 +194,15 @@ def _found_word(status: Status, key: str, answer: str, default: str) -> str:
 
 
 def _answer_word(status: Status, key: str, answer: str) -> str | None:
-    """The word the answer itself decides for the conditions and the populations, or None
+    """The word the answer itself decides for the conditions, the populations and
+    the fields to inspect, or None
     when the question's word stands."""
     if key == "conditions" and answer.startswith("nothing compared"):
         return "Nothing compared"  # audit 10 (F12): never "No consistent difference"
+    if key == "inspect" and answer.startswith("no field stands out;"):
+        # A caution on what was not judged, never "Fields to inspect" without a field; one the
+        # integrity checks name is a field to inspect (``_document``).
+        return None if "integrity names" in answer else "Partly checked"
     if key == "populations" and answer.startswith("no group:"):
         return "No group"
     if key == "conditions" and status is Status.OK and answer.startswith("beyond the mean"):

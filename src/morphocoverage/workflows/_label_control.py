@@ -28,7 +28,9 @@ A declared label always gets an answer (owner, 2026-10-05): when the check canno
 answer is "declared, not assessable" (➖) with its ``reason`` (too few labelled cells, no
 unlabelled cell to compare, a missing feature value, no labelled cell with a cell of another
 field) and the denominator it assessed (``assessed``: the labelled cells with a cell of
-another field, every one of them when the check runs).
+another field, every one of them when the check runs). A feature left out for its missing
+values (``_missing_features``) does not stop the check: it reads the others, and that one is
+said "not assessed" (owner, 23 December 2026).
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ from ..metadata import CONDITION_COLUMN
 from ..schema import fov_positions, validate_input_tables
 from ..statistics import cohen_d
 from ._feature_space import explainable_space
+from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -77,6 +80,7 @@ class LabelControl:
     minimum: float
     assessed: int = 0
     reason: str = ""
+    left_out: tuple[str, ...] = ()  # the features the check does not read, "not assessed"
 
 
 def _robust(matrix: np.ndarray, setup: Setup) -> np.ndarray:
@@ -90,6 +94,8 @@ def _robust(matrix: np.ndarray, setup: Setup) -> np.ndarray:
 
 def _reason(matrix: np.ndarray, marked: np.ndarray, label: str, unit: str) -> str:
     """Why the check cannot run on these observations, or empty."""
+    if not matrix.shape[1]:
+        return "every explainable feature is left out for its missing values"
     missing = int(np.isnan(matrix).any(axis=1).sum())
     if missing:
         return f"{count(missing, unit)} with a missing feature value, which has no nearest one"
@@ -106,6 +112,7 @@ def label_control(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> La
     label = setup.rare_label
     if label is None or label not in objects.columns or setup.rare is None:
         return None
+    declared_features, setup = setup.columns, read_together(setup)
     features = list(setup.columns)
     unit = setup.observation_unit or "observation"
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **setup.common)
@@ -123,6 +130,7 @@ def label_control(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> La
         "unit": unit,
         "features": len(features),
         "minimum": float(setup.minimum_detection),
+        "left_out": tuple(c for c in declared_features if c not in features),
     }
     reason = _reason(matrix, marked, label, unit)
     if reason:
@@ -228,7 +236,7 @@ def label_answer(check: LabelControl) -> tuple[Status, str, str]:
             f"{check.phenotype}: declared, but not assessable: {check.reason}. Assessed: "
             f"{check.assessed} of {count(check.labelled, 'labelled ' + unit)}, among "
             f"{check.observations} with a label. No other positive control was declared, so "
-            "the representation is not checked."
+            f"the representation is not checked.{_not_read(check)}"
         )
         headline = f"{check.label} declared, not assessable: {check.reason}"
         return Status.NOT_ASSESSED, headline, text
@@ -253,9 +261,16 @@ def label_answer(check: LabelControl) -> tuple[Status, str, str]:
         f"against {percent(check.chance)} labelled within their conditions; "
         f"{percent(check.minimum)} is asked (minimum_detection): {verdict}. The features that "
         f"separate it most within its conditions: {listing(named, 3)}. No other positive "
-        "control was declared, so this is the check of the representation."
+        f"control was declared, so this is the check of the representation.{_not_read(check)}"
     )
     return status, headline, text
+
+
+def _not_read(check: LabelControl) -> str:
+    """The features left out of the check, as a sentence; empty without any."""
+    if not check.left_out:
+        return ""
+    return f" Not assessed: {listing(check.left_out, 6)}, left out for missing values."
 
 
 def _assessed(check: LabelControl) -> str:

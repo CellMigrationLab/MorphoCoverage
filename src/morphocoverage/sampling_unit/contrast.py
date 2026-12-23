@@ -2,7 +2,8 @@
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
 randomization test that shuffles condition labels over the observations, with a Bonferroni
-correction over the comparisons. That treats every object as independent. The Foundation
+correction over the comparisons. That compares the objects themselves; it does
+not show that a difference is reproducible. The Foundation
 of the report says a microscope acquires objects through fields, and objects of one field enter
 together, so this check computes the effect size and the test both ways: as Plot&Stats does, on
 the objects, and with the field (or the technical repeat) as the unit.

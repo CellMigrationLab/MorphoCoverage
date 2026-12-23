@@ -119,8 +119,8 @@ def exploratory_sentences(units: str = "observations") -> str:
     )
 
 
-def treating_as_replicates_meaning(units: str = "cells") -> str:
-    """What treating the observations as replicates means, in plain words (``units``: the
+def comparing_observations_meaning(units: str = "cells") -> str:
+    """What comparing the observations themselves means, in plain words (``units``: the
     observations' plural word; the glossary's meaning)."""
     sentences = exploratory_sentences(units)
     return (
@@ -132,11 +132,11 @@ def treating_as_replicates_meaning(units: str = "cells") -> str:
     )
 
 
-def treating_as_replicates(units: str = "cells") -> str:
-    """Treating the observations as replicates, named and explained once in the report and on
+def comparing_observations(units: str = "cells") -> str:
+    """Comparing the observations themselves, named and explained once in the report and on
     the page."""
-    meaning = treating_as_replicates_meaning(units)
-    return f"Treating {units} as replicates: {meaning[0].lower()}{meaning[1:]}"
+    meaning = comparing_observations_meaning(units)
+    return f"Comparing {units}: {meaning[0].lower()}{meaning[1:]}"
 
 
 REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
@@ -153,8 +153,8 @@ def screen_role(unit: str) -> str:
 
 
 WITHIN_REPEAT_ROLE = (
-    f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are treated "
-    "as replicates, which they are not: they are not biological repeats"
+    f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are compared "
+    "within one repeat: this describes that repeat"
 )
 
 # The head of the tests within one repeat in the report (over wells, technical repeats or
@@ -167,10 +167,16 @@ def ranking_name(units: str) -> str:
     return f"Ranking within repeats ({units} as the unit, {EXPLORATORY_SCREEN})"
 
 
+def compares_the(units: str) -> str:
+    """What a test on the observations does and does not show, as a clause (owner, 23 December
+    2026; ``units``: the observations' plural word)."""
+    return f"compares the {units} themselves; it does not show that the difference is reproducible"
+
+
 def screen_caution(
     unit: str, units: str, min_repeats: int, *, unpaired: bool = False, screened: bool = True
 ) -> str:
-    """The discovery's assumption: the two roles, treating observations as replicates and the
+    """The discovery's assumption: the two roles, what comparing observations means and the
     CSV's label, said once in the report (``unit``, ``units``: the words for one and several
     observations; ``unpaired``: the design is declared unpaired, so its test is Welch's;
     ``screened``: False when the screen was run for no test, so nothing is said of it)."""
@@ -184,8 +190,7 @@ def screen_caution(
         return decides
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
-        "treats every observation as independent and so finds differences that may "
-        f"not repeat. {treating_as_replicates(units)} {decides}"
+        f"{compares_the(units)}. {comparing_observations(units)} {decides}"
     )
 
 
@@ -358,6 +363,9 @@ __all__ = [
     "WITHIN_REPEAT_HEAD",
     "WITHIN_REPEAT_ROLE",
     "across_column",
+    "compares_the",
+    "comparing_observations",
+    "comparing_observations_meaning",
     "evidence_level",
     "evidence_note",
     "exploratory_reading",
@@ -365,8 +373,6 @@ __all__ = [
     "ranking_name",
     "screen_caution",
     "screen_role",
-    "treating_as_replicates",
-    "treating_as_replicates_meaning",
     "unpaired_evidence",
     "unpaired_note",
 ]

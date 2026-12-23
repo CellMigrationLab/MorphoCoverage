@@ -189,7 +189,7 @@ candidates, with one or two biological repeats too. They give more false positiv
 averages change between repeats. The paired t-test on the repeat averages **assesses whether the difference is
 reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
 
-**Treating cells as replicates.** Each cell is a unique individual, and a cell-level
+**Comparing cells.** Each cell is a unique individual, and a cell-level
 comparison describes the cells imaged. The cells of one field, and the fields of one well or
 repeat, share that repeat's culture, staining and imaging, so they are not biological
 repeats. A cell-level test is good for finding candidates. It gives more false positives when
@@ -315,8 +315,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **Cohen's d** compares means in units of the pooled observation SD. It says
   nothing about a difference confined to a subpopulation or to the shape of the
   distribution (see the unusual objects and the rare label).
-- **The cell-level test** assumes the observations are independent. Its p
-  is therefore about these wells, not about the treatment: a well's own offset
+- **The cell-level test** compares the observations themselves; it does not show that the
+  difference is reproducible. Its p is about these wells, not about the treatment: a well's own offset
   (its plating, its focus, the day) is shared by every observation in it.
 - **The paired t** assumes the per-repeat differences (raw) or log ratios
   (normalised) are normally distributed and the repeats are independent. It
@@ -901,7 +901,7 @@ the change, the mean per-repeat d, the adjusted p and p, every number the one th
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological
 repeat means (it assesses whether the difference is reproducible across biological
-repeats), the cell-level screen (exploratory: it treats every cell as independent), and, when they are on the page, beyond the mean and the reagents; what
+repeats), the cell-level screen (exploratory: it compares the cells themselves; it does not show that the difference is reproducible), and, when they are on the page, beyond the mean and the reagents; what
 Cohen's d is in each table (per repeat or on the cells); and what p and the adjusted p
 are, with the family they allow for (the features and conditions, in each
 sub-experiment). Then one table per test as tabs, each with p and the adjusted p

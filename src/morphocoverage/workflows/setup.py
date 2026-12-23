@@ -40,7 +40,6 @@ from ..metadata import (
     drop_empty_optional_columns,
     resolve_fov_col,
 )
-from ..normalize import normalize_to_control, normalize_to_own
 from ..objectives import ObjectiveConfig, RareTarget, SamplingObjective
 from ..outcomes import RareStateDetected, RelativeMeanError
 from ..retrospective.criteria import OutcomeCriterion
@@ -65,6 +64,7 @@ from ._contrasts import (
 )
 from ._declaration import declaration
 from ._feature_space import check_feature_tables
+from ._normalised import normalised_values
 from ._setup_checks import (
     check_declared_columns,
     check_declared_types,
@@ -373,22 +373,12 @@ class Setup:
         With ``normalize="control_mean"`` every declared column is divided by
         its repeat's control mean; otherwise ``objects`` is returned unchanged.
         A repeat without a control raises (``normalize_to_control``). With several
-        controls, each condition over its own control (``normalize_to_own``).
+        controls, each condition over its own control (``normalize_to_own``). A feature in
+        ``left_out_features`` without a usable control mean has no value there.
         """
         if self.normalize is None or not self.columns:  # embedding-only: nothing divided
             return objects
-        if (own := self.own_references) is not None:
-            kept = {"repeat_col": self.pairing_col(fovs), "own": own, **self.common}
-            return normalize_to_own(objects, fovs, feature_cols=self.columns, **kept)
-        assert self.control is not None
-        return normalize_to_control(
-            objects,
-            fovs,
-            feature_cols=self.columns,
-            control=self.control,
-            repeat_col=self.pairing_col(fovs),
-            **self.common,
-        )
+        return normalised_values(self, objects, fovs)
 
     def compared_values(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
         """What the fingerprint and the outcomes judged on held-back fields read:

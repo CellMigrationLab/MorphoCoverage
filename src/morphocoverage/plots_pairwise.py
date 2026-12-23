@@ -23,7 +23,7 @@ under each plot: the effect size and the test, in one matrix.
   darker the smaller; grey above it), and † where the two conditions were imaged in
   different repeats.
 
-The randomization test treats every observation as independent: it finds
+The randomization test compares the observations themselves: it finds
 differences between these cells, and when the difference varies between repeats it passes
 more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives that chance
 for the readout); the paired test holds its rate but needs the repeats.

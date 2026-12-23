@@ -49,6 +49,7 @@ from ._feature_space import (
     table_lines,
 )
 from ._missing_features import missing_notes
+from ._normalised import not_divided_note
 from ._pairing import Paired, screen_inputs, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
@@ -262,6 +263,9 @@ def report_document(
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
     document = replace(document, notes=(*document.notes, *missing_notes(*tables, setup)))
+    lost = not_divided_note(setup, *tables)
+    if lost:
+        document = replace(document, notes=(*document.notes, lost))
     unlabelled = unlabelled_note(tables[0], setup)
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.

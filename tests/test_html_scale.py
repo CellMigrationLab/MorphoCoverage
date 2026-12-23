@@ -295,6 +295,11 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     everything, _ = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     assert "inside this page" in files_card(everything)
+    # Only what is true of every folder: no zip, and the tests' table is in the page alone.
+    for given in (files, everything):
+        assert "zip" not in files_card(given) and "results folder" not in files_card(given)
+        listed = files_card({**given, "feature_discovery.csv": ("text/csv", "eA==", 1)})
+        assert "feature_discovery.csv is not written beside the page" in listed
 
 
 def test_plotly_strings_escape_only_what_html_reads():

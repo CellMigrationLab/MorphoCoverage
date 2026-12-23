@@ -390,7 +390,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         text += (
             "Every number is in the full report (report_full.txt)."
             if none_run(contrast.cells)  # no screen above, no d
-            else f"The {units} of one well are not independent of each other: the {unit}-level "
+            else f"The {units} of one well share its conditions: the {unit}-level "
             "screen above is exploratory, and whether a difference is reproducible is tested on "
             "the biological repeats. The per-repeat d are in question 2, and every number in "
             "the full report (report_full.txt)."

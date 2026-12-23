@@ -66,7 +66,7 @@ labellings, its observed statistic kept (``balanced_draws``, ``refined``).
 
 It is not run with too few values (``_too_few``; owner, 2026-12-22, #788).
 
-It treats observations as independent. When the difference varies
+It compares the observations themselves. When the difference varies
 between repeats by ``s`` observation SDs (the variation between repeats that
 ``repeat_plan`` estimates, ``between_sd``), the variance of the mean difference
 is ``k = 1 + n s^2 / 2`` times what the test assumes (``n`` observations per
