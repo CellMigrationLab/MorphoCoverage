@@ -21,7 +21,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._control import compared_name, comparison_pairs
-from .._figure_layout import CHARS_PER_INCH, LEGEND_FONT, LINE_INCHES, MARGIN, grow_bottom
+from .._figure_layout import CHARS_PER_INCH, LEGEND_TEXT, MARGIN, grow_bottom, line_inches
 from .._palette import INK, MUTED
 from .._statistics_roles import EXPLORATORY_SCREEN, Q_UNPAIRED, REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._unpaired_declared import declared_unpaired
@@ -276,17 +276,18 @@ def draw_beside(
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
     said = [f"({panel}): {text}" for panel, text in words.items() if text]
-    lines = [line for text in said for line in textwrap.wrap(text, int(0.9 * chars))]
+    lines = [part for text in said for part in textwrap.wrap(text, int(0.9 * chars))]
+    line = line_inches(figure)
     if panels and lines:
         titles = max(ax.get_title(loc="left").count("\n") + 1 for ax in panels)
-        room = len(lines) * LINE_INCHES + LABEL_GAP
+        room = len(lines) * line + LABEL_GAP
         y = _open_band(figure, room, panels, 0.16 * titles + 0.2)
         _write(figure, MARGIN, y, "\n".join(lines), color=INK, weight="bold")
     if result is not None:
         _draw_table(figure, result)
     elif pointer:
         lines = textwrap.wrap(pointer, int(0.94 * chars))
-        y = _open_band(figure, (len(lines) + 1) * LINE_INCHES + MARGIN)
+        y = _open_band(figure, (len(lines) + 1) * line + MARGIN)
         _write(figure, MARGIN, y, "\n".join(lines), color=INK)
 
 
@@ -318,16 +319,17 @@ def _draw_table(figure: Figure, result: ReportResult) -> None:
     lefts, room = _column_lefts(result.columns, result.rows, width)
     cells = [result.columns, *([shortened(row[0], room), *row[1:]] for row in result.rows)]
     lines = len(title) + len(notes) + ROW_LINES * len(cells) + 1
-    y = _open_band(figure, lines * LINE_INCHES + MARGIN)
+    line = line_inches(figure)
+    y = _open_band(figure, lines * line + MARGIN)
     _write(figure, MARGIN, y, "\n".join(title), color=INK, weight="bold")
-    y -= (len(title) + 0.4) * LINE_INCHES
+    y -= (len(title) + 0.4) * line
     for number, row in enumerate(cells):
         for left, text in zip(lefts, row, strict=True):
             # On one baseline: a header without a descender would otherwise sit lower.
             colour = INK if number else MUTED
-            _write(figure, left, y - LINE_INCHES, text, color=colour, va="baseline")
-        y -= ROW_LINES * LINE_INCHES
-    _write(figure, MARGIN, y - 0.3 * LINE_INCHES, "\n".join(notes), color=MUTED)
+            _write(figure, left, y - line, text, color=colour, va="baseline")
+        y -= ROW_LINES * line
+    _write(figure, MARGIN, y - 0.3 * line, "\n".join(notes), color=MUTED)
 
 
 def _open_band(figure: Figure, inches: float, below: Any = (), above: float = 0.0) -> float:
@@ -354,7 +356,7 @@ def _write(figure: Figure, left: float, y: float, text: str, **style: Any) -> No
     """``text`` with its top left corner (its line with ``va``) ``left`` and ``y`` inches from the
     bottom left of the figure."""
     width, height = figure.get_size_inches()
-    style = {"va": "top", "fontsize": LEGEND_FONT, "linespacing": 1.3, **style}
+    style = {"va": "top", **LEGEND_TEXT, **style}
     figure.text(left / width, y / height, text, **style)
 
 
