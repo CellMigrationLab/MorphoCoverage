@@ -140,6 +140,13 @@ def worker_pool(n_jobs: int) -> Iterator[Executor | None]:
     if workers <= 1:
         yield None
         return
+    with _pool_of(workers) as pool:
+        yield pool
+
+
+@contextmanager
+def _pool_of(workers: int) -> Iterator[Executor]:
+    """A pool of ``workers`` single-threaded worker processes, one or more."""
     context = _context()
     if context.get_start_method() == "forkserver":
         with _one_thread_each():
@@ -238,10 +245,14 @@ def map_units(
 def work_beside(n_jobs: int) -> Iterator[Callable[..., Callable[[], Any]]]:
     """A function ``start(function, *args)`` that runs one piece of work in a worker process
     while the caller goes on, and returns how to wait for its result, which raises what the
-    work raised and gives the warnings the work gave. With ``n_jobs=1`` the work is done in
-    this process, at once."""
-    with worker_pool(n_jobs) as pool:
-        yield at_once if pool is None else partial(_start, pool)
+    work raised and gives the warnings the work gave. This process works too, so it is one of
+    the ``n_jobs``; with ``n_jobs=1`` the work is done in it, at once."""
+    workers = check_n_jobs(n_jobs) - 1
+    if workers < 1:
+        yield at_once
+        return
+    with _pool_of(workers) as pool:
+        yield partial(_start, pool)
 
 
 # The worker processes held by work under way beside the caller's own steps.
@@ -260,7 +271,6 @@ def one_beside(n_jobs: int) -> Iterator[Callable[..., Callable[[], Any]]]:
     held = check_n_jobs(n_jobs) > 1
     token = _BUSY.set(_BUSY.get() + held)
     try:
-        # Two allowed, one started: a pool of one would run the work in this process.
         with work_beside(2 if held else 1) as start:
             yield start
     finally:

@@ -329,6 +329,19 @@ def test_work_beside_the_caller_gives_its_result_warnings_and_errors(n_jobs):
             start(_first_of, [])()
 
 
+def _worker(_):
+    time.sleep(0.2)  # long enough for every worker there is to take one
+    return os.getpid()
+
+
+def test_work_beside_counts_this_process_among_those_asked_for():
+    """This process works too: with one worker more, a number the user set was exceeded."""
+    with work_beside(3) as start:
+        waits = [start(_worker, i) for i in range(8)]
+        workers = {wait() for wait in waits}
+    assert os.getpid() not in workers and len(workers) <= 2
+
+
 def test_work_beside_is_done_here_when_its_worker_dies():
     with work_beside(2) as start, pytest.raises(RuntimeError, match="out of memory"):
         start(_dies_in_a_worker, 1)()  # processes asked for: said, never replaced
