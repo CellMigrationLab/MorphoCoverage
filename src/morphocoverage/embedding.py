@@ -343,8 +343,6 @@ def _umap(
 ) -> np.ndarray:
     """UMAP coordinates of ``z`` in ``n_components`` dimensions, on one thread for the seed
     to hold (imported here: loading umap-learn takes seconds)."""
-    import warnings
-
     import umap
 
     neighbours = min(n_neighbors, max(2, len(z) - 1))
@@ -356,10 +354,7 @@ def _umap(
         n_jobs=1,
         compatibility_layout=COMPATIBILITY_LAYOUT,
     )
-    with warnings.catch_warnings():
-        # fallback: umap-learn warns that a seed disables its parallelism: the point here
-        warnings.simplefilter("ignore", UserWarning)
-        return reducer.fit_transform(z)
+    return reducer.fit_transform(z)
 
 
 __all__ = [

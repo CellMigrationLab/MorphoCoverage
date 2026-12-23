@@ -36,8 +36,8 @@ from .._style import table, wrap
 from .._unpaired import UNPAIRED, UNPAIRED_WHY
 from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.discovery import feature_discovery
-from ..sampling_unit.reading_text import NO_CONTROL
 from ..statistics import ALPHA, benjamini_hochberg
 from ._document import with_text
 from ._feature_space import with_table
@@ -72,7 +72,7 @@ def unshared_pairs(contrast: Any) -> dict[Any, tuple[Any, Any]]:
     rows = getattr(contrast, "table", None)
     if rows is None or not len(rows) or REPEAT_COLUMN not in rows:
         return {}
-    alone = rows["status"].astype(str).str.startswith(NO_CONTROL)
+    alone = rows["status"].map(lacks_control).astype(bool)
     held = set(rows.loc[~alone, "condition"])
     labels = [c for c in rows["condition"].drop_duplicates() if c not in held]
     if not held or not labels:
