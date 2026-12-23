@@ -436,6 +436,16 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **Leaving out a very small repeat changes what is balanced.** The balanced
   test then describes the other repeats; whether the small repeat agrees is
   in the across-repeat table, where it counts as one repeat like the others.
+- **A repeat with very few observations still counts in full** (owner, 2026-12-22). Its average
+  weighs as much as those of the other repeats in the test across repeats and in the plan of
+  repeats, although it is uncertain. The report counts it and says so in both places, by the
+  same rule as above: "siCCT8#8 has 2 cells in biological repeat 3: its average there is
+  uncertain, but counted in full, like every other repeat, in the test across repeats." In the
+  plan, a repeat too small to give an interval counts in the change shown but not in the number
+  of repeats needed: both the effect and the variation that number is computed from come from
+  the repeats with an interval. The condition still counts among those the plan corrects over. A
+  condition whose every repeat is that small (one value per repeat, such as one per mouse or
+  per blot) gets no such sentence.
 - **Alternatives were tried and not adopted.** A mixed model with a z test is
   inflated at 2-3 repeats, and with a t test it almost never rejects there. A
   hierarchical bootstrap is inflated with few repeats (22%, 12%, 5% at

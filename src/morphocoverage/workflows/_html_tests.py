@@ -50,7 +50,13 @@ from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit._reading_cells import decided_for, too_few_words
-from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines, not_run_lines, still_run
+from ..sampling_unit.cells_text import (
+    ONE_REPEAT_CHANCE,
+    balance_lines,
+    few_not_run,
+    not_run_lines,
+    still_run,
+)
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
@@ -315,6 +321,7 @@ def _not_run_caption(result: Any, frame: pd.DataFrame, many: bool) -> str:
         lines = [
             f"{too_few_words(words, some)}. {decided_for(tests[tests['status'] == TOO_FEW], code)}"
         ]
+        lines += [few] if (few := few_not_run(result.results.get("contrast"))) else []
     lines += [still] if (still := still_run(result.results.get("contrast"))) else []
     return "".join(f"<p>{html.escape(line)}</p>" for line in lines)
 

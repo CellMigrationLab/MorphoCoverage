@@ -565,6 +565,7 @@
    ],
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
+    "sampling_unit._few_observations = 4",
     "sampling_unit.acquisition = 4",
     "workflows._html_enough = 7",
     "workflows._missing_features = 12",
