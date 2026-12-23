@@ -6,17 +6,16 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F
-from _helpers_retrospective import (
-    MEAN,
+from _helpers_replays import (
     _curve_with_ceiling,
     _f_reliability,
     _full,
     _make,
     _ninety_percent_result,
     _repeat_curve,
-    _scenario_reliability,
     _tables,
 )
+from _helpers_retrospective import MEAN, _scenario_reliability
 from _helpers_strategies import _flat
 from scenarios import FEATURE_COLS, SCENARIOS
 

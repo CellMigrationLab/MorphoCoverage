@@ -472,10 +472,11 @@ def read_tables(exported: ExportedSet) -> ExportTables:
             exported, entry["file"], f"feature table {name!r}", identity
         )
         tables[name] = (table, entry["file"], entry["tag"])
-    rows = None
-    if exported.record.get(ROWS):  # none: nothing to read, and no other identity
-        name = f"applicability.{fmt}"
-        rows, digests[f"{base}/{name}"] = _read(exported, name, "applicability table", ())
+    rows, name = None, f"applicability.{fmt}"
+    if exported.record.get(ROWS) or (exported.folder / name).is_file():
+        given, digest = _read(exported, name, "applicability table", ())
+        if len(checked_rows(given, exported.record)):  # none: no other identity
+            rows, digests[f"{base}/{name}"] = given, digest
     same_generation(exported)  # the manifest, the producer's record and coverage.json unchanged
     found = ExportTables(objects, fovs, tables, dict(sorted(digests.items())))
     return _measured(found, rows, exported.record)
@@ -492,7 +493,7 @@ def _measured(
             measured = measured_only(
                 found.objects,
                 plain,
-                checked_rows(rows, record),
+                rows,
                 fovs=found.fovs,
                 removed=removed_features(record),
             )

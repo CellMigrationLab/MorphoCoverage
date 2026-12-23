@@ -10,9 +10,10 @@ reason (``Measured.reasons``). A value without a row is kept to the last bit; no
 
 Refused (``ValueError``, every problem at once): a row that matches no observation, or an
 identity that several observations share; a ``feature`` no table holds (``removed`` names those
-the brick itself left out for having no value) or that two tables hold; two rows for one value; an
-empty ``state``. A column left without any value is dropped and listed (``Measured.dropped``),
-since no analysis can read it, and a feature table left without a column with it.
+the brick itself left out for having no value) or that two tables hold; two rows for one value;
+an empty ``state``; a marked feature table that does not hold every observation once. A column
+left without any value is dropped and listed (``Measured.dropped``), since no analysis can read
+it, and a feature table left without a column with it.
 """
 
 from __future__ import annotations
@@ -25,11 +26,14 @@ import pandas as pd
 
 from ._observation_keys import (
     IDENTITY_METADATA,
+    match_problems,
     missing_identity,
     observation_identity,
     observation_keys,
+    observed_keys,
     shown_keys,
 )
+from ._within_identity import absent_identity_text, duplicate_identity_text
 from ._wording import count, listing
 from .metadata import empty_values
 
@@ -134,6 +138,26 @@ def _left_out(
     return table, was_number
 
 
+def _check_marked(
+    objects: pd.DataFrame,
+    tables: Mapping[str, pd.DataFrame],
+    identity: Sequence[str],
+    marked: Collection[str],
+) -> None:
+    """Refuse a marked feature table that does not hold every observation once, as
+    ``attach_feature_tables`` does."""
+    observed = observed_keys(objects, identity, duplicate_identity_text())
+    problems = []
+    for name in (n for n in tables if n in marked):
+        absent = [c for c in identity if c not in tables[name].columns]
+        if absent:
+            problems.append(absent_identity_text(name, absent, identity))
+        else:
+            problems += match_problems(name, tables[name], identity, observed)[0]
+    if problems:
+        raise ValueError("the feature tables cannot be used: " + "; ".join(problems))
+
+
 def measured_only(
     objects: pd.DataFrame,
     tables: Mapping[str, pd.DataFrame],
@@ -166,6 +190,7 @@ def measured_only(
     if problems:
         raise ValueError(f"the applicability table cannot be read: {'; '.join(problems)}")
     rows["table"] = rows[FEATURE].map(holders)
+    _check_marked(objects, tables, identity, set(rows["table"].dropna()))
     rows["number"] = False
     for name, own in rows.groupby("table", sort=False):
         table = held[name]
@@ -174,12 +199,24 @@ def measured_only(
     return _measured(held, columns, rows)
 
 
+def _holds_numbers(column: pd.Series) -> bool:
+    """Whether a column can be a feature: numbers, at least one of them (an empty column, such as
+    a file name nobody filled in, is read as numbers too)."""
+    numbers = pd.api.types.is_numeric_dtype(column) and not pd.api.types.is_bool_dtype(column)
+    return bool(numbers and column.notna().any())
+
+
 def _measured(
     held: dict[str, pd.DataFrame], columns: Mapping[str, Sequence[str]], rows: pd.DataFrame
 ) -> Measured:
     """The result: columns the rows emptied dropped, the reasons counted."""
     named = set(rows.loc[rows["table"].notna(), FEATURE])
-    missing = sum(int(held[name][columns[name]].isna().sum().sum()) for name in held)
+    missing = sum(
+        int(table[c].isna().sum())
+        for name, table in held.items()
+        for c in columns[name]
+        if c in named or _holds_numbers(table[c])
+    )
     unexplained = missing - int(rows["table"].notna().sum())
     dropped = []
     for name, table in list(held.items()):

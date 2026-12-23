@@ -3,10 +3,11 @@ reason in the set's ``applicability`` table, left out of the analysis (``applica
 2026-11-03), and the observations the feature brick left out before, per field.
 
 ``coverage.json`` gives the number of ``applicability`` rows (``applicability_rows``; the table
-is read only when there are some), the features removed for having no value
-(``removed_all_missing``), and the observations kept and left out of every field with the reason
-(``observations_per_fov``, ``dropped_by``; ``left_out_fovs``: fields whose observations were all
-left out, which are not in the FOV table and so never read as empty fields). A key that is
+is read when there are some, and refused when it holds another number), the features removed for
+having no value (``removed_all_missing``), and the observations kept and left out of every field
+with the reason (``observations_per_fov``, ``dropped_by``; ``left_out_fovs``: fields whose
+observations were all left out, which are not in the FOV table and so never read as empty
+fields). A key that is
 absent says nothing; one of another shape is ``EXPORT_MALFORMED``. The report says both first
 (``Prepared.notes``).
 """
@@ -71,12 +72,14 @@ def removed_features(record: Mapping[str, Any]) -> set[str]:
 
 
 def checked_rows(rows: pd.DataFrame, record: Mapping[str, Any]) -> pd.DataFrame:
-    """The applicability table, refused when it has not the number of rows recorded."""
-    if len(rows) != record[ROWS]:
+    """The applicability table, refused when it has not the number of rows recorded (none
+    recorded reads as 0, so marks are never ignored without a word)."""
+    recorded = record.get(ROWS, 0)
+    if len(rows) != recorded:
         raise DescriptionRefused(
             EXPORT_MALFORMED,
             f"the applicability table has {count(len(rows), 'row')}, and coverage.json records "
-            f"{record[ROWS]}; re-export the set with MorphoFeature",
+            f"{recorded}; re-export the set with MorphoFeature",
         )
     return rows
 
@@ -132,8 +135,8 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
         )
     if lost:
         parts.append(
-            f"{count(len(lost), 'more field')} held {plural}, none of them measured: left out, "
-            "not counted as empty."
+            f"{count(len(lost), 'more field')} held {plural}, all of them left out by the "
+            "feature extraction: not analysed, and not counted as empty."
         )
     return " ".join(parts) or None
 

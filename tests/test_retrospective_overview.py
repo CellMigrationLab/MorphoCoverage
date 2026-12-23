@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 from _helpers_embedding import _several
-from _helpers_retrospective import _homogeneous_tables
+from _helpers_replays import _homogeneous_tables
 from _helpers_sampling_unit import _three
 from _helpers_tables import FOVS, OBJECTS, _plate_tables, _quiet
 from scenarios import FEATURE_COLS

@@ -96,7 +96,7 @@ def test_several_controls_are_proposed_confirmed_and_saved(tmp_path):
     save_answers(tmp_path, answers)
     again = load_answers(tmp_path)
     assert again.control_parents == answers.control_parents
-    assert again.version == 2
+    assert again.version == 3
     assert "VEC_SiNC under VEC" in " ".join(again.lines())
 
 

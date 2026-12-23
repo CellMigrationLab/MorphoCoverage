@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F, _two_groups
-from _helpers_retrospective import (
+from _helpers_replays import (
     FIXED,
     MEAN_OF_FEATURE_A,
     _f_replay,

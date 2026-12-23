@@ -109,6 +109,29 @@ def test_a_table_that_cannot_be_read_is_refused_with_why(change, says) -> None:
     assert says in str(refused.value)
 
 
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        (lambda t: t.iloc[1:], "1 observation"),
+        (lambda t: t.assign(label_id=["", *t["label_id"][1:]]), "label_id"),
+        (lambda t: pd.concat([t, t.iloc[:1]]), "more than once"),
+        (lambda t: t.drop(columns="label_id"), "label_id"),
+    ],
+)
+def test_a_marked_table_that_does_not_hold_each_observation_once_is_refused(change, says) -> None:
+    objects, table = _tables()
+    with pytest.raises(ValueError, match="feature tables cannot be used: 'fibres'") as refused:
+        measured_only(objects, {"fibres": change(table)}, _rows(objects, [0]))
+    assert says in str(refused.value)
+
+
+def test_an_empty_column_that_is_no_feature_is_not_counted_as_missing_values() -> None:
+    objects, table = _tables()
+    objects = objects.assign(mask_file=np.nan)
+    found = measured_only(objects, {"fibres": table.assign(note="x")}, _rows(objects, [0]))
+    assert found.unexplained == 1  # the angle missing without a row
+
+
 def test_a_feature_two_tables_hold_is_refused() -> None:
     objects, table = _tables()
     with pytest.raises(ValueError, match="'area' is a column of"):
@@ -156,7 +179,6 @@ def test_an_output_that_marks_nothing_is_read_as_before(tmp_path: Path) -> None:
 
 
 def test_masked_by_the_brick_or_by_the_entry_the_values_are_the_same(tmp_path: Path) -> None:
-    # What lets the feature brick export its numbers unmasked: the analysis does not change.
     here, there = feature_output(tmp_path / "a"), feature_output(tmp_path / "b")
     _marked(here)
     path = there / "coverage" / SET / "tables" / "shape.csv"
@@ -199,6 +221,16 @@ def test_a_malformed_or_missing_table_is_refused(tmp_path: Path) -> None:
     with pytest.raises(DescriptionRefused, match="applicability_rows") as refused:
         _read(folder)
     assert refused.value.code == EXPORT_MALFORMED
+    for record in ({"applicability_rows": 0}, {"applicability_rows": None}):
+        _marked(folder, **record)
+        if record["applicability_rows"] is None:  # no number recorded at all
+            path = folder / "coverage" / SET
+            known = {k: v for k, v in coverage_record(folder).items() if k != "applicability_rows"}
+            write_coverage(path, known)
+            write_manifest(folder)
+        with pytest.raises(DescriptionRefused, match="has 3 rows, and .* records 0") as refused:
+            _read(folder)
+        assert refused.value.code == EXPORT_MALFORMED
     _marked(folder, feature="volume")
     with pytest.raises(DescriptionRefused, match="volume") as refused:
         _read(folder)
