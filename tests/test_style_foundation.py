@@ -347,7 +347,7 @@ def test_a_calibration_alone_with_no_premature_stop_says_so():
     )
     some = SimpleNamespace(table=pd.DataFrame({"not_preserved_at_stop": [0.3, 0.0]}))
     status, text = enough_status(None, some)
-    assert status is Status.CAUTION and "some rules stopped too early (up to 30%)" in text
+    assert status is Status.CAUTION and "before the target was confirmed (up to 30% of" in text
 
 
 def test_the_short_answer_has_the_verdicts_and_each_caveat_once():

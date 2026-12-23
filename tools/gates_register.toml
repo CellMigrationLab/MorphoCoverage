@@ -82,6 +82,12 @@ what = "the standard error of the median"
 edge_rules = "too few values: None"
 
 [[math]]
+name = "clustered_median_se"
+home = "morphocoverage._repeat_statistics"
+what = "the standard error of a median whose values come in clusters: the clusters bootstrapped"
+edge_rules = "fewer than two clusters with a value: None; a resample without a value is left out"
+
+[[math]]
 name = "robust_sd"
 home = "morphocoverage._robust_sd"
 what = "MAD times MAD_TO_SD, with the rule's fallback (detector, geometry, novelty)"

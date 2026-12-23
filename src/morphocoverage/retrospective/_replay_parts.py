@@ -16,7 +16,7 @@ from ..objectives import ObjectiveConfig
 from ..schema import ValidatedInput
 from ..sequential import REPLAY_ARGUMENT, REPLAY_PURPOSE, _Acquisition, _replay_strategies
 from ..strategies.base import SamplingStrategy, check_order_col
-from ._run_identity import RUN_FINGERPRINT, run_fingerprint
+from ._run_identity import HOLDOUT, RUN_FINGERPRINT, holdout_identity, run_fingerprint
 from .criteria import OutcomeCriterion
 from .reliability import _skip_reason
 from .stage import stage_travel
@@ -81,6 +81,7 @@ def _score(
             "stream_fovs": acquisition.n_fovs,
             "reservoir_fovs": len(reservoir.fovs),
             RUN_FINGERPRINT: fingerprint,
+            HOLDOUT: holdout_identity(reservoir.fovs, acquisition.data.fov_key),
         }
     ]
     paths = []
