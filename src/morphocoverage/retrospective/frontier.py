@@ -84,7 +84,7 @@ from .._repeat_alias import refuse_repeat_alias
 from ..metadata import column_names
 from ..policies import ThresholdPolicy, redecide
 from ._run_identity import RUN_FINGERPRINT
-from .adequacy import adequacy_points
+from .adequacy import realized_points
 from .criteria import Preservation
 from .effort import MIN_BOOT_SUCCESS
 from .frontier_bootstrap import (
@@ -213,16 +213,23 @@ def _family_runs(
     """One row per run and setting: where the family stopped and the status there."""
     rows = []
     group_keys = [*keys, "family", "setting"]
-    for key, own in decisions.groupby(group_keys, sort=False, dropna=False):
+    # The first field count at which each run and setting stopped (missing: it never did).
+    per_setting = (
+        decisions.assign(_stop=decisions["fovs"].where(decisions["decision"] == "stop"))
+        .groupby(group_keys, sort=False, dropna=False)
+        .agg({"_stop": "min", "stream_fovs": "first"})
+    )
+    for key, stop, own_stream in zip(
+        per_setting.index, per_setting["_stop"], per_setting["stream_fovs"], strict=True
+    ):
         run = tuple(key[: len(keys)])
         if run not in streams:
             raise ValueError(f"run {run} is not a run of the scored replay")
         stream, order = streams[run]
-        if int(own["stream_fovs"].iloc[0]) != stream:
+        if int(own_stream) != stream:
             raise ValueError("families come from replays with different streams")
-        stops = own.loc[own["decision"] == "stop", "fovs"]
-        stopped = len(stops) > 0
-        effort = int(stops.min()) if stopped else stream
+        stopped = bool(pd.notna(stop))
+        effort = int(stop) if stopped else stream
         rows.append(
             {
                 **dict(zip(group_keys, key, strict=True)),
@@ -379,8 +386,7 @@ def _family_rows(
 
 def _realized_needed(replay: ReplayResult, criterion: str, keys: list[str]) -> pd.DataFrame:
     """Per run, the fields its sustained realized adequacy of ``criterion`` needed."""
-    realized = adequacy_points(replay).realized
-    realized = realized[realized["criterion"] == criterion]
+    realized = realized_points(replay, criterion)
     # Not reached within the stream counts as one field beyond it.
     needed = realized["sustained_realized"].astype("Float64")
     fill = realized["stream_fovs"].astype(float) + 1

@@ -21,7 +21,6 @@ Shared-private: every name in ``__all__`` is used by ``workflows.retrospective``
 from __future__ import annotations
 
 import warnings
-import zlib
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
@@ -212,26 +211,17 @@ def _states_the_design(problem: Problem) -> bool:
     return problem.where == "observation_unit=None." or empty_fields
 
 
-class _RevealedFields(OutcomeMetric):
-    """A fingerprint of which fields a prefix and its reservoir hold (never reported).
+class _Unjudged(OutcomeMetric):
+    """No outcome: the replay of the raw values decides, and the other one is judged."""
 
-    ``replay_rules`` judges it in both of its replays: equal values at every
-    prefix of every run mean both replays held back the same reservoir and
-    revealed the same fields in the same order, whatever the values.
-    """
-
-    name = "revealed_fields"
+    name = "unjudged"
 
     def evaluate(self, full: ValidatedInput, stopped: ValidatedInput) -> float | None:
-        """A 32-bit hash of the reservoir's and the prefix's sorted FOV keys."""
-        keys = [
-            sorted(map(str, table[list(data.fov_key)].itertuples(index=False, name=None)))
-            for table, data in ((full.fovs, full), (stopped.fovs, stopped))
-        ]
-        return float(zlib.crc32(repr(keys).encode()))
+        """Nothing to score."""
+        return None
 
 
-_REVEALED = OutcomeCriterion(_RevealedFields(), 0.0, "lower_is_better")
+_UNJUDGED = OutcomeCriterion(_Unjudged(), 0.0, "lower_is_better")
 
 
 def replay_rules(
@@ -251,12 +241,11 @@ def replay_rules(
     replay of the prepared ones. Hold-outs and orders depend only on the FOV
     table, the groups and the seeds, never on the values, so both replays
     hold back the same fields and reveal the same fields in the same order:
-    checked at every prefix of every run with a fingerprint of the reservoir
-    and the revealed fields' keys (``_RevealedFields``), besides the stream
-    sizes and stage travel. The first replay judges only that fingerprint and
-    the second runs only a fixed-count rule, whose decisions are discarded. So it is when a
-    criterion reads columns the rules do not (another table's fingerprint): the second replay
-    reads them too, the rules never.
+    checked on every run's fingerprint, which covers its fields in order and its reservoir's
+    (``_run_identity.run_fingerprint``), besides the stream sizes and stage travel. The first
+    replay judges nothing (``_Unjudged``) and the second runs only a fixed-count rule, whose
+    decisions are discarded. So it is when a criterion reads columns the rules do not
+    (another table's fingerprint): the second replay reads them too, the rules never.
     """
     common = {"feature_cols": setup.columns, "objective": setup.objective(), **setup.common}
     judged = [*setup.columns, *(c for c in setup.judged_columns if c not in setup.columns)]
@@ -265,34 +254,24 @@ def replay_rules(
             raw, fovs, strategies=strategies, criteria=criteria, **common, **settings
         )
     decided = replay_acquisitions(
-        raw, fovs, strategies=strategies, criteria=[_REVEALED], **common, **settings
+        raw, fovs, strategies=strategies, criteria=[_UNJUDGED], **common, **settings
     )
     scored = replay_acquisitions(
         prepared,
         fovs,
         strategies=[FixedFOVStrategy(1)],
-        criteria=[*criteria, _REVEALED],
+        criteria=criteria,
         **{**common, "feature_cols": judged},
         **{**settings, "keep_results": False},
     )
-    revealed = scored.outcomes["criterion"] == _REVEALED.name
-    same_fields = (
-        decided.outcomes.reset_index(drop=True)
-        .drop(columns="status")
-        .equals(scored.outcomes.loc[revealed].reset_index(drop=True).drop(columns="status"))
-    )
-    if (
-        not same_fields
-        or not decided.streams.equals(scored.streams)
-        or not decided.paths.equals(scored.paths)
-    ):
+    if not decided.streams.equals(scored.streams) or not decided.paths.equals(scored.paths):
         raise RuntimeError(
             "the replays of the raw and the normalised values revealed different fields; "
             "please report this as a bug"
         )
     return replace(
         decided,
-        outcomes=scored.outcomes.loc[~revealed].reset_index(drop=True),
+        outcomes=scored.outcomes,
         settings={
             **decided.settings,
             "criteria": [c.parameters for c in criteria],
