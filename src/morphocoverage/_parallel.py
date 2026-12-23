@@ -280,7 +280,7 @@ def _start(pool: Executor, function: Callable[..., Any], *args: Any) -> Callable
     copied = pickle.dumps((function, args))
     try:
         future = pool.submit(_call_copied, copied)
-    except BrokenProcessPool:
+    except BrokenProcessPool:  # fallback: done here instead, and said (_alone)
         return partial(_alone, function, args)
     return partial(_waited, future, function, args)
 
@@ -297,7 +297,7 @@ def _call_copied(copied: bytes) -> tuple[Any, list[Warning | str]]:
 def _waited(future: Future, function: Callable[..., Any], args: tuple) -> Any:
     try:
         result, given = future.result()
-    except BrokenProcessPool:
+    except BrokenProcessPool:  # fallback: done here instead, and said (_alone)
         return _alone(function, args)
     for message in given:
         warnings.warn(message, stacklevel=2)
