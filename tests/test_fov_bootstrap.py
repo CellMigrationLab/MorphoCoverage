@@ -637,3 +637,12 @@ def test_the_outer_products_of_a_wide_table_are_summed_in_blocks() -> None:
     assert np.array_equal(sums, whole)
     assert peak < 3000 * 60 * 60 * 8 / 2  # half of what every observation's matrix takes
     assert _per_fov_outer_sums(values[:0], positions[:0], 7).shape == (7, 3600)
+
+
+def test_blocks_equal_as_numbers_are_refused_not_counted_as_one():
+    # True and 1 were drawn as two blocks and counted as one (#319).
+    data = _with_blocks(
+        "homogeneous", lambda fovs: np.resize(np.array([True, 1], dtype=object), len(fovs))
+    )
+    with pytest.raises(ValueError, match="equal as numbers"):
+        _block_se(data)

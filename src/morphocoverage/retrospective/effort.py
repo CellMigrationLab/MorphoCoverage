@@ -92,6 +92,7 @@ import pandas as pd
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import check_seed, is_integer
 from .._frozen import owned
+from .._identity import unit_labels
 from .._repeat_alias import refuse_repeat_alias
 from .._seeds import group_rng
 from .._wording import rows_of
@@ -180,7 +181,7 @@ def _qualified(
     table = cells[["value"]].copy()
     for level in levels:
         columns = _unit_columns(hierarchy, level, identity)
-        table[level] = cells[columns].astype(str).agg("|".join, axis=1)
+        table[level] = unit_labels(cells, columns, "|")
     return table
 
 
