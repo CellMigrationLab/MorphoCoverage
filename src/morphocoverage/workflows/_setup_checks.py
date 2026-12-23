@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from .._frozen import owned
 from .._unpaired_declared import PAIRED, check_design
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
@@ -22,6 +23,21 @@ from ._missing_features import TakenByPrefix
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+
+# The fields a Setup keeps its own read-only copy of (``_frozen.owned``), so changing the
+# dictionary or table the caller passed never changes a declaration already checked (#542).
+own_setup_fields = owned(
+    "control",
+    "control_parents",
+    "contrasts",
+    "feature_tables",
+    "explainable_tables",
+    "scales",
+    "experiment",
+    "targets",
+    "left_out_features",
+)
 
 
 def normalise_sequences(setup: Setup) -> None:

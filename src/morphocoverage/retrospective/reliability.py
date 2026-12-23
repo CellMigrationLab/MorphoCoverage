@@ -313,7 +313,10 @@ def _curve_row(runs: pd.DataFrame) -> dict[str, Any]:
         .groupby("split")["ok"]
         .mean()
     )
+    # A draw too small for the metric is judged not preserved without a value: it counts in
+    # the share, and the metric's median and range are those of the draws that have one.
     values = defined["value"].to_numpy(dtype=float)
+    values = values[np.isfinite(values)]
     spread = round(float(per_split.std(ddof=1)), _DIGITS) if len(per_split) > 1 else None
     # The Monte Carlo error of the printed mean over splits, clustered on the hold-out:
     # another random_state draws other hold-outs and draws, but no more references.

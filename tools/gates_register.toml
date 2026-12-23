@@ -138,6 +138,18 @@ what = "exact (Clopper-Pearson) binomial bounds"
 edge_rules = "0 and n successes give the one-sided bound"
 
 [[math]]
+name = "chance_of_fewest"
+home = "morphocoverage.bounds"
+what = "the exact chance that objects scattered at random fill as few fields as can hold them"
+edge_rules = "every field needed: 1; a negligible chance is its union bound; a sum too long is the chance of the fullest fields alone, a lower bound"
+
+[[math]]
+name = "most_by_chance"
+home = "morphocoverage.bounds"
+what = "a quantile of a sum of independent binomial counts, each group at its own rate"
+edge_rules = "one rate for all groups is the binomial quantile; a rate of 0 gives 0, of 1 every field"
+
+[[math]]
 name = "sliced_wasserstein"
 home = "morphocoverage.distances"
 what = "the sliced Wasserstein distance over random directions"

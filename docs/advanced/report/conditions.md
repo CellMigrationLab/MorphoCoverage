@@ -620,7 +620,8 @@ only from 6 repeats, and with 2 repeats "lower (higher) in both repeats", not te
 10, owner, 2026-10-06).
 
 Both sides are read on **field-balanced subsamples** (owner, 2026-10-06): per repeat, the
-same number of fields a side, the smaller side's, drawn at random among each side's fields,
+same number of fields a side, the smaller side's, drawn at random among each side's fields
+that hold cells (a field without cells has no distribution and is left out),
 and the same number of cells in each field, the smallest field's of either side (at most
 100), drawn at random; the statistics are averaged over 50 such draws, seeded as every
 draw of the package (one draw when nothing is left out). On the cells pooled, the field

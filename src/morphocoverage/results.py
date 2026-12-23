@@ -27,6 +27,7 @@ from enum import Enum
 from typing import Any
 
 from ._frozen import own
+from ._seeds import group_key
 from ._wording import count, listing, rate
 from .evidence import Component, Evidence
 from .objectives import ObjectiveConfig
@@ -410,6 +411,23 @@ class _TargetDecision:
     text: str
 
 
+def _check_one_state(results: Sequence[StrategyResult]) -> None:
+    """Refuse results of several groups, or of several moments of one acquisition: their
+    decisions are about different fields, so no overall decision covers them (#474)."""
+    groups = {group_key(r.group): dict(r.group) for r in results}
+    if len(groups) > 1:
+        raise ValueError(
+            f"decision_view reads one analysis group at a time, not {len(groups)} "
+            f"({', '.join(map(str, list(groups.values())[:3]))}): call it once per group"
+        )
+    if len({(r.n_fovs, r.n_observations, r.fov_key) for r in results}) > 1:
+        fields = sorted({r.n_fovs for r in results if r.n_fovs is not None})
+        raise ValueError(
+            "decision_view reads the rules at one moment of one acquisition; these results were "
+            f"computed on different fields or observations (numbers of fields: {fields})"
+        )
+
+
 def _target_decisions(
     results: Sequence[StrategyResult], order_check: OrderCheck | None = None
 ) -> list[_TargetDecision]:
@@ -421,6 +439,7 @@ def _target_decisions(
     objectives = {r.objective for r in results}
     if len(objectives) != 1:
         raise ValueError("decision_view needs results of one objective")
+    _check_one_state(results)
     objective = results[0].objective
     required = objective.required_components
     entries, overall = [], []
