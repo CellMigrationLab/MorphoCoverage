@@ -617,3 +617,31 @@ def test_an_outlier_field_over_a_small_control_mean_is_not_drawn_for_minutes() -
         assert asked > RULE_DRAW_LIMIT * row.observations
     drawn = table[table["status"] == "ok"]
     assert (drawn["rule_objects"] <= RULE_DRAW_LIMIT * drawn["observations"]).all()
+
+
+def test_a_control_group_over_two_repeats_gives_each_repeat_its_own_mean():
+    # One control plate held both repeats: each was divided by the mean of the two (#499).
+    rows = [
+        {"condition": c, "plate": p, "biological_repeat": r, "position_id": f"{p}{r}{i}"}
+        for c, p, repeats in (("ctrl", "P0", "12"), ("drug", "P1", "1"), ("drug", "P2", "2"))
+        for r in repeats
+        for i in range(6)
+    ]
+    fovs = pd.DataFrame(rows)
+    fovs["repeat_group"] = fovs["biological_repeat"]
+    objects = fovs.loc[np.repeat(fovs.index, 5)].reset_index(drop=True)
+    level = objects["biological_repeat"].map({"1": 2.0, "2": 20.0})
+    objects["area"] = level * np.tile([0.9, 0.95, 1.0, 1.05, 1.1], len(fovs))
+    check = object_rule_check(
+        objects,
+        fovs,
+        feature="area",
+        control={"condition": "ctrl"},
+        group_cols=["condition", "plate"],
+        n_draws=50,
+    )
+    # The spread of a cell, as a share of the control mean: 7.2% on both plates.
+    spread = check.table.drop_duplicates("plate").set_index("plate")["object_sd"]
+    assert spread["P1"] == pytest.approx(spread["P2"])
+    assert spread["P1"] == pytest.approx(np.std([0.9, 0.95, 1, 1.05, 1.1] * 6, ddof=1))
+    assert "10" in str(check.settings["reference_shift"])
