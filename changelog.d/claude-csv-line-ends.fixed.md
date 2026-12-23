@@ -1,0 +1,1 @@
+- CSV files end their lines with `\n` on every system: the object files of `write_fov`, the tables of a report, a plan and a notebook. On Windows they had Windows line ends, so the same table was another file there. No value changes; Excel opens both kinds.
