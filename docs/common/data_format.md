@@ -600,6 +600,41 @@ then split by `channel_id`. IDs made per image: drop the column,
 `objects.drop(columns="channel_id")`, then split by `c`, only if every image has
 the same channel order.
 
+## One row per image: how many cells, how dense, how they are on average
+
+`summarise_fields` makes a table of images from a table of cells. Use it to look at the images, for
+example at one that lost most of its cells:
+
+```python
+import pandas as pd
+
+from morphocoverage.field_summary import summarise_fields
+
+fovs = pd.DataFrame({"position_id": ["p1", "p2"], "analysed_um2": [2000.0, 2000.0], "cut": [1, 0]})
+cells = pd.DataFrame({"position_id": ["p1"] * 3, "label_id": [1, 2, 3],
+                      "area": [210.0, 250.0, 200.0], "axis_deg": [170.0, 10.0, 0.0]})
+images = summarise_fields(cells, fovs, kinds={"area": "linear", "axis_deg": ("angle", 180)},
+                          area_col="analysed_um2", border_col="cut")
+print(images.table[["position_id", "n_objects", "density", "area_mean", "area_n"]].to_string())
+print(images.reasons["reason"].unique())
+```
+
+```text
+  position_id  n_objects  density  area_mean  area_n
+0          p1          4    0.002      220.0       3
+1          p2          0    0.000        NaN       0
+['no_objects']
+```
+
+- **Each image is a row**, those without cells too. When cells lie in several planes, pass `planes`, a table
+  of every plane acquired.
+- **Cells cut by the border count** in the number and the density (`border_col`). They are not in the
+  averages, which rest on the complete cells of the table (`area_n`).
+- **You say what each feature is.** An angle is averaged as an angle: axes at 170 and 10 degrees give 0,
+  not 90. A position or an embedding is never averaged: declare it `"position"` or `"embedding"`.
+- **Cells of one image are not independent**, and neither is an image a biological repeat. This table
+  describes the images; the comparison of conditions stays with `report`.
+
 ## From a CellPatcher export
 
 CellPatcher's `patches.csv` carries the shared columns: `condition`,

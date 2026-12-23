@@ -271,6 +271,7 @@
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
     "data.simulations.settings_search.run_simulations = ('named', 'embedding')",
+    "field_summary = ('linear', 'angle', 'position', 'embedding')",
     "sampling_unit.populations = ('main', 'group')",
     "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
@@ -507,6 +508,10 @@
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = [*IDENTIFIERS, *METRICS]",
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
     "data.lab.cct8_filopodia_screen.convert = ['Condition', 'Filopodia number', 'Repeat', 'dataset']"
+   ],
+   "STATISTICS": [
+    "field_summary = {'linear': ('mean', 'median', 'sd'), 'angle': ('circular_mean', 'circular_spread",
+    "sampling_unit.distribution = ('spread', 'q10', 'q50', 'q90')"
    ],
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",

@@ -252,6 +252,7 @@ src/morphocoverage/
     _input_invariants.py   # private: the invariants of a ValidatedInput (checked when built by hand) and its trusted construction for the framework's own subsets
     _observation_units.py  # private: the observation unit: normalised labels, the words for observations (re-exported by schema)
     _plane_rules.py        # private: the plane rule (z/c/t planes are not fields, never features)
+    field_summary.py       # summarise_fields: one row per image (count, density, each feature by its declared kind), a table of its own (#602)
     planes.py              # planes_as_features: one feature per plane, objects matched by label_id
     integrity.py           # exact data-integrity checks: copied, reordered or scaled fields, repeated blocks and summaries
     _integrity_match.py    # private: its matching at a stated precision, by sorting, with no loop over pairs of fields
