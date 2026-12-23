@@ -94,7 +94,7 @@ def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
 
 def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():
     row = {
-        "condition": "drug",
+        "condition": "<b>drug",
         "other_control_repeats": 3,
         **{
             f"{k}_{s}": v
@@ -107,10 +107,10 @@ def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():
         "p_balanced_normalised": np.nan,
     }
     frame = pd.DataFrame(
-        {"feature": ["x"], "condition": ["drug"], "version": ["balanced, normalised"]}
+        {"feature": ["x"], "condition": ["<b>drug"], "version": ["balanced, normalised"]}
     )
-    markup = _other_versions({"drug": pd.Series(row)}, frame, "x")
-    assert "Not shown as provided for drug" in markup
+    markup = _other_versions({"<b>drug": pd.Series(row)}, frame, "x")
+    assert "Not shown as provided for &lt;b&gt;drug" in markup and "<b>" not in markup
     assert "as provided, raw" not in markup and "balanced, raw" in markup
 
 

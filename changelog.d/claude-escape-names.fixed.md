@@ -1,0 +1,1 @@
+- The report page: a condition's name is shown as text also in the sentence "Not shown as provided for ...". A name that holds HTML, such as `<script>`, could run there when the page was opened.

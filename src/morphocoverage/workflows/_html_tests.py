@@ -369,8 +369,9 @@ def _other_versions(
             )
     if not rows and not skipped:
         return ""
+    names = html.escape(listing(sorted(set(skipped)), 4))
     note = (
-        f"<p>Not shown as provided for {listing(sorted(set(skipped)), 4)}: its control "
+        f"<p>Not shown as provided for {names}: its control "
         "would include repeats the condition was not imaged in.</p>"
         if skipped
         else ""
