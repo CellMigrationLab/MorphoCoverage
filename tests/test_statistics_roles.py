@@ -83,7 +83,12 @@ def test_the_role_label_is_not_the_benchmark_note():
     """The screen is exploratory by design: its label is not the benchmark-pending note, which
     a benchmark removes, and the benchmark's list never holds the screen."""
     assert roles.NOT_YET_BENCHMARKED not in roles.screen_role("cell")
-    assert "every cell is treated as a replicate, which it is not, so" in roles.screen_role("cell")
+    assert roles.screen_role("cell") == (
+        "exploratory: it describes the cells imaged and is good for finding candidates; it gives "
+        "more false positives when the averages change between repeats; whether a difference is "
+        "reproducible is tested on the biological repeats"
+    )
+    assert "it describes the nuclei imaged" in roles.screen_role("nucleus")
     assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
     assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
     assert "decides" not in PANEL_TITLES["C"] + PAIRED_READING
@@ -140,6 +145,21 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
     notes = roles.evidence_note(table, 3).tolist()
     assert table[roles.EVIDENCE_NOTE_COLUMN].fillna("").tolist() == notes
     assert result.discovery.tests.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
+
+
+def test_the_owners_words_replace_a_replicate_which_it_is_not():
+    """Owner, 22 December 2026: each cell is a unique individual and comparing cells is
+    legitimate, so no text of the package says that a cell is wrongly counted."""
+    assert PAIR_READING == (
+        "Exploratory: it describes the observations imaged and is good for finding candidates. "
+        "It gives more false positives when the averages change between repeats. Whether a "
+        "difference is reproducible is tested on the biological repeats."
+    )
+    assert roles.exploratory_sentences("cells")[1:] in roles.treating_as_replicates("cells")
+    texts = [*ROOT.glob("src/**/*.py"), *ROOT.glob("docs/**/*.md"), NOTEBOOK]
+    for path in texts:
+        text = _flat(re.sub(r'["\n]', " ", path.read_text(encoding="utf-8")))
+        assert "replicate, which it is not" not in text, path
 
 
 def test_the_notebook_explains_the_two_levels_in_the_same_words():

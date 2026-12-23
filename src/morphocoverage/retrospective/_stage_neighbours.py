@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.distance import cdist
 
+from .._identity import canonical_order
 from .._stage_coordinates import stage_matrix
 from .._wording import count
 from ..schema import ValidatedInput, fov_positions
@@ -45,25 +46,26 @@ def _nearest(
 
     On a regular grid several fields sit at the same distance; taking them in
     row order made which were compared depend on the order of the FOV table.
-    Distances equal to 1e-9 of the largest are ties, broken by the canonical
-    order of the FOV key. Returns the distances and positions of the
+    Distances within 1e-9 of each other, relative to themselves, are ties, broken by the
+    canonical order of the FOV key: a field far away on the stage never makes two near ones
+    a tie (#461). Returns the distances and positions of the
     neighbours, and whether a tie at the k-th distance was broken.
     """
     n = len(fovs)
-    keys = fovs[list(fov_key)].astype(str).reset_index(drop=True)
     rank = np.empty(n, dtype=np.int64)
-    rank[keys.sort_values(list(keys.columns), kind="stable").index.to_numpy()] = np.arange(n)
+    rank[canonical_order(fovs, fov_key)] = np.arange(n)
     distance = cdist(xy, xy)
-    scale = float(distance.max()) or 1.0
-    rounded = np.round(distance / scale, 9)
     near = np.empty((n, k), dtype=np.int64)
     tied = np.zeros(n, dtype=bool)
     for fov in range(n):
         # Never the FOV itself, even when another field shares its stage position.
         others = np.delete(np.arange(n), fov)
-        order = others[np.lexsort((rank[others], rounded[fov, others]))]
+        others = others[np.argsort(distance[fov, others], kind="stable")]
+        away = distance[fov, others]
+        step = np.concatenate([[0], np.cumsum(np.diff(away) > 1e-9 * away[1:])])
+        order = others[np.lexsort((rank[others], step))]
         near[fov] = order[:k]
-        tied[fov] = len(order) > k and rounded[fov, order[k]] == rounded[fov, order[k - 1]]
+        tied[fov] = len(order) > k and step[k] == step[k - 1]
     return np.take_along_axis(distance, near, axis=1), near, tied
 
 
