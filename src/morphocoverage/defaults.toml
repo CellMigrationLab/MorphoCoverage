@@ -79,9 +79,9 @@ unit = ""
 help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."
 
 [entry.n_jobs]
-default = 1
+default = 0
 unit = "1"
-help = "Worker processes for the report (-1: every CPU); the results do not depend on it."
+help = "Worker processes for the report (0: every CPU but one, -1: every CPU); same results."
 
 [objective.objective]
 unit = ""

@@ -661,3 +661,12 @@ def test_a_projection_flat_between_fields_is_not_a_reason_to_stop():
     assert worst.availability is Availability.INSUFFICIENT_DATA
     assert worst.reason == "no spread between the FOV means on pca1 axis 1 so far"
     assert result.decision is not Decision.STOP
+
+
+def test_blocks_equal_as_numbers_are_refused_not_counted_as_one():
+    # True and 1 were drawn as two blocks and counted as one (#319).
+    data = _with_blocks(
+        "homogeneous", lambda fovs: np.resize(np.array([True, 1], dtype=object), len(fovs))
+    )
+    with pytest.raises(ValueError, match="equal as numbers"):
+        _block_se(data)

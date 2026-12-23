@@ -36,7 +36,7 @@ from .evaluator import (
 )
 from .metadata import column_names
 from .objectives import ObjectiveConfig
-from .results import StrategyResult
+from .results import Decision, StrategyResult
 from .schema import ValidatedInput, fov_positions
 from .strategies.base import SamplingStrategy, check_order_col
 
@@ -133,8 +133,13 @@ def _evaluate_prefixes(
     observation_unit: str | None,
     n_jobs: int,
     pool: Any = None,
+    stops_only: str | None = None,
 ) -> list[SequentialResult]:
-    """``evaluate_acquisition_prefixes``, optionally on running workers (``pool``)."""
+    """``evaluate_acquisition_prefixes``, optionally on running workers (``pool``).
+
+    ``stops_only``, for a caller that reads each strategy's first stop and nothing else, names
+    the decision it reads (``read_decision``): a full recomputation then leaves out the steps
+    that cannot change it (``_replay_full``)."""
     check_n_jobs(n_jobs)
     # Read once, so a generator of names is not consumed by the order check.
     feature_cols = column_names(feature_cols, "feature_cols")
@@ -157,7 +162,7 @@ def _evaluate_prefixes(
     ordered = [_in_acquisition_order(g, g_data, acquisition_order_col) for g, g_data in groups]
     units = _strategy_units(strategy_list, n_jobs, len(groups))
     jobs = [
-        (part, group, group_data, order, objective, min_fovs, incremental)
+        (part, group, group_data, order, objective, min_fovs, incremental, stops_only)
         for (group, group_data), order in zip(groups, ordered, strict=True)
         for part in units
     ]
@@ -204,10 +209,20 @@ def _replay_strategies(
     objective: ObjectiveConfig,
     min_fovs: int,
     incremental: bool,
+    stops_only: str | None = None,
 ) -> list[tuple[int, StrategyResult]]:
-    """``(step, result)`` of every strategy after every prefix of ``acquisition``."""
-    replay = _replay_incremental if incremental else _replay_full
-    return list(replay(strategies, group, acquisition, objective=objective, min_fovs=min_fovs))
+    """``(step, result)`` of every strategy after every prefix of ``acquisition``, or after
+    those its first stop needs (``stops_only``)."""
+    settings: dict[str, Any] = {"objective": objective, "min_fovs": min_fovs}
+    if incremental:
+        return list(_replay_incremental(strategies, group, acquisition, **settings))
+    return list(_replay_full(strategies, group, acquisition, **settings, stops_only=stops_only))
+
+
+def read_decision(result: StrategyResult, stop_on: str) -> Decision | None:
+    """The decision a replay reads: the objective's (``"decision"``) or the rule's own
+    verdict (``"rule"``)."""
+    return result.decision if stop_on == "decision" else result.rule_decision
 
 
 def _replay_unit(
@@ -218,6 +233,7 @@ def _replay_unit(
     objective: ObjectiveConfig,
     min_fovs: int,
     incremental: bool,
+    stops_only: str | None = None,
 ) -> list[tuple[int, tuple, StrategyResult]]:
     acquisition = _Acquisition(group_data, ordered)
     return [
@@ -229,6 +245,7 @@ def _replay_unit(
             objective=objective,
             min_fovs=min_fovs,
             incremental=incremental,
+            stops_only=stops_only,
         )
     ]
 
@@ -315,19 +332,30 @@ def _replay_full(
     *,
     objective: ObjectiveConfig,
     min_fovs: int,
+    stops_only: str | None = None,
 ) -> Iterator[tuple[int, StrategyResult]]:
-    """Full recomputation of every strategy on every prefix (the reference)."""
+    """Full recomputation of every strategy on every prefix (the reference).
+
+    With ``stops_only`` a strategy is evaluated from the fewest FOVs it could stop with,
+    whatever the data (``fewest_fovs_to_stop``), to its first stop; without one, always on the
+    whole acquisition, whose verdict is the run's."""
+    waiting = list(strategies)
     for step in range(min_fovs, acquisition.n_fovs + 1):
+        due = waiting
+        if stops_only is not None and step < acquisition.n_fovs:
+            due = [s for s in waiting if (s.fewest_fovs_to_stop or np.inf) <= step]
+        if not due:
+            continue
         started = perf_counter()
         prefix = acquisition.prefix(step)
         setup_seconds = perf_counter() - started
-        for strategy in strategies:
-            yield (
-                step,
-                evaluate_strategy(
-                    strategy, prefix, objective=objective, group=group, setup_seconds=setup_seconds
-                ),
+        for strategy in due:
+            result = evaluate_strategy(
+                strategy, prefix, objective=objective, group=group, setup_seconds=setup_seconds
             )
+            yield step, result
+            if stops_only is not None and read_decision(result, stops_only) is Decision.STOP:
+                waiting = [s for s in waiting if s is not strategy]
 
 
 class _LazyPrefix:

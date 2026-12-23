@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 
 from .._checks import check_seed, is_integer
+from .._identity import check_labels
 from .._wording import listing
 from ..metadata import column_names
 from ..schema import ValidatedInput
@@ -74,6 +75,7 @@ def _visible_blocks(data: ValidatedInput, block_col: str | None) -> int | None:
         raise ValueError(f"block_col {block_col!r} is not a column of the FOV table")
     if data.fovs[block_col].isna().any():
         raise ValueError(f"block_col {block_col!r} contains missing values")
+    check_labels("fovs", data.fovs, block_col)  # True is not block 1 (#319)
     return int(data.fovs[block_col].nunique())
 
 

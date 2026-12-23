@@ -16,7 +16,7 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import RELATIVE_TOLERANCE, scaled_by_power_of_two, stable_mean
+from ._binary_scale import RELATIVE_TOLERANCE, mean_and_var, scaled_by_power_of_two, stable_mean
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -93,18 +93,19 @@ def describe(
 def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     """Cohen's d with the pooled sample variance, as the lab's Plot&Stats notebook computes it.
 
-    ``(mean(first) - mean(second)) / sqrt(pooled variance)``; NaN when a side
-    has fewer than two values or the pooled variance is zero (up to rounding:
-    a constant feature is not given a d from its rounding noise); see ``_binary_scale``.
+    ``(mean(first) - mean(second)) / sqrt(pooled variance)``; NaN when a side has fewer than two
+    values or the pooled variance is zero, up to rounding (a constant feature). Values are scaled
+    below 1 (``_binary_scale``), so an SD above the tolerance is not zero.
     """
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:
         return float("nan")
     first, second = scaled_by_power_of_two(first, second)
-    pooled = ((n1 - 1) * first.var(ddof=1) + (n2 - 1) * second.var(ddof=1)) / (n1 + n2 - 2)
-    if spread_is_zero(math.sqrt(max(pooled, 0.0)), np.concatenate([first, second])):
+    (mean1, var1), (mean2, var2) = mean_and_var(first), mean_and_var(second)
+    sd = math.sqrt(max(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2), 0.0))
+    if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, np.concatenate([first, second])):
         return float("nan")
-    return float((first.mean() - second.mean()) / np.sqrt(pooled))
+    return float((mean1 - mean2) / sd)
 
 
 def jcs_effect_size(treated: np.ndarray, control: np.ndarray) -> float:

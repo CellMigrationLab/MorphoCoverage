@@ -141,6 +141,13 @@ class SamplingStrategy:
         return self._policies
 
     @property
+    def fewest_fovs_to_stop(self) -> int | None:
+        """The fewest FOVs with which the strategy could say stop, whatever the data, or
+        ``None`` when no number would do: its settings alone, so a replay that reads only
+        the stops needs no evaluation before it (``sequential``). 1 unless a strategy knows."""
+        return 1
+
+    @property
     def configuration(self) -> dict[str, Any]:
         """Name, type, config_id and parameters of every estimator and policy."""
         return {

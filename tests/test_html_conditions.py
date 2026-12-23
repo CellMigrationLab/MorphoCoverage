@@ -10,11 +10,11 @@ from types import SimpleNamespace
 
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import _screen, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
 
 from morphocoverage._wording import change, p_value
 from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
-from morphocoverage.workflows import html_report, report
+from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_tests import _family, across_frame, d_per_repeat
 
 
@@ -26,10 +26,9 @@ def card_tables():
 @pytest.fixture(scope="module")
 def card(tmp_path_factory, card_tables):
     objects, fovs = card_tables
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
+    *_, result = _screen_report(**PLAIN)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
         page = html_report(result, objects, fovs, tmp_path_factory.mktemp("page")).read_text()
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     section = body[body.index('id="conditions"') : body.index('id="enough"')]
