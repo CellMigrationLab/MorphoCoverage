@@ -250,13 +250,43 @@ class NoveltyDimensionWarning(UserWarning):
     """A standardization alone defines "new" on many features, so states may be missed."""
 
 
+def many_novelty_features(setup: Setup) -> bool:
+    """Whether a standardization alone defines "new" on many features (P6-3)."""
+    if setup.novelty is None or len(setup.features) < MANY_NOVELTY_FEATURES:
+        return False
+    return isinstance(setup.novelty.transform, (Standardize, RobustStandardize))
+
+
+@contextmanager
+def many_features_said() -> Iterator[None]:
+    """Without ``NoveltyDimensionWarning``: a Setup made from answers has said it once, and
+    the steps of a report make that Setup again."""
+    with warnings.catch_warnings():
+        # fallback: said by from_answers, in words the answers can act on
+        warnings.simplefilter("ignore", NoveltyDimensionWarning)
+        yield
+
+
+def from_answers(make: Callable[..., Setup], *args: Any, **fields: Any) -> Setup:
+    """``make(*args, **fields)``, the Setup of a session's answers or an entry's settings,
+    which take features and no transform: on many features it says what they can change."""
+    with many_features_said():
+        setup = make(*args, **fields)
+    if many_novelty_features(setup):
+        warnings.warn(
+            f"With {len(setup.features)} features, small groups of unusual {setup.unit_words} "
+            "are often missed; choose fewer features.",
+            NoveltyDimensionWarning,
+            stacklevel=3,
+        )
+    return setup
+
+
 def warn_novelty_dimension(setup: Setup) -> None:
     """Warn when a standardization alone defines "new" on many features (P6-3)."""
     d = len(setup.features)
     novelty = setup.novelty
-    if novelty is None or d < MANY_NOVELTY_FEATURES:
-        return
-    if isinstance(novelty.transform, (Standardize, RobustStandardize)):
+    if many_novelty_features(setup):
         warnings.warn(
             f"novelty is judged on {d} standardized features at distance "
             f"{novelty.epsilon:g}, but two observations of a state varying by one SD per "
@@ -438,6 +468,9 @@ __all__ = [
     "check_scales",
     "default_novelty",
     "experiment_families",
+    "from_answers",
+    "many_features_said",
+    "many_novelty_features",
     "setup_objective",
     "warn_novelty_dimension",
 ]
