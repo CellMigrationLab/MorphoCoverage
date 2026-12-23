@@ -196,7 +196,7 @@ candidates, with one or two biological repeats too. They give more false positiv
 averages change between repeats. The paired t-test on the repeat averages **assesses whether the difference is
 reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
 
-**Treating cells as replicates.** Each cell is a unique individual, and a cell-level
+**Comparing cells.** Each cell is a unique individual, and a cell-level
 comparison describes the cells imaged. The cells of one field, and the fields of one well or
 repeat, share that repeat's culture, staining and imaging, so they are not biological
 repeats. A cell-level test is good for finding candidates. It gives more false positives when
@@ -210,17 +210,59 @@ whole fields, never single cells, and the cell-level screen is read beside the f
 effect sizes and the repeat-level test.
 
 `feature_discovery.csv` labels each feature and condition in its column `evidence_level`:
-`reproducible` (the screen and the paired t-test both give q ≤ 0.05), `exploratory` (the
-screen only) or `not a candidate`. Beside it, `evidence_note` is short and
+`reproducible` (the screen and the paired t-test both give q ≤ 0.05, or the paired t-test alone
+where [too few values](#too-few-values-for-the-exploratory-test) left the screen not run),
+`exploratory` (the
+screen only) or `not a candidate`. Where the screen was not run and the feature is not
+reproducible, the label is `not reproducible (exploratory test not run)` from 3 biological
+repeats that hold both sides, and `described only` with fewer (owner, 23 December 2026). Beside it, `evidence_note` is short and
 machine-readable: `t test not assessed: few_repeats` (fewer than 3 repeats hold both sides) or
 `t test not assessed: no_variance` (the paired test has no variance to test with), `t test
 not significant`, or, for a reproducible test on 3 near-identical repeats, `near-identical
 repeats`, or, when both tests pass but the screen's d and the change across repeats have opposite
 signs, `screen and repeat means in opposite directions` (the report then gives a caution: the
 test on the repeat means counts each biological repeat once, so read its direction); empty
-otherwise. The column `repeats` gives the number of repeats. The words come from one place
+otherwise. A test whose screen was not run opens with `exploratory test not run:
+too_few_values`, then says why it is not reproducible, if it is not. The column `repeats` gives the number of repeats. The words come from one place
 (`morphocoverage._statistics_roles`), shared by the report, the page, the CSV and the
 notebook.
+
+### Too few values for the exploratory test
+
+The exploratory test runs only when it can mean something (owner, 2026-12-22, #788): for each
+feature and condition against its control, on the condition's side **and** on the control's, at
+least
+
+- **2 values in a typical repeat**, the median over the repeats compared, those where the
+  condition and its control both hold a value of the feature: with one value per
+  repeat, as a western blot gives, every control value normalised to its repeat's control is
+  exactly 1, so Cohen's d means nothing (one example gave -21);
+- **5 values in total**: with 3 values a side, p cannot reach 0.05.
+
+Below either limit there is no exploratory d, p or q. The test leaves its correction family, as
+every test that is not run does, and the report, the page and the tables say "not run: too few
+values" (`too_few_values` in `contrast.cells`, the `status` of `feature_discovery.csv` and of a
+figure's pairs table). The same rule leaves out the d of a pair in panel B and the d per repeat.
+
+- **From 3 biological repeats** the reproducibility test alone gives the label: `reproducible`
+  at q ≤ 0.05, else `not reproducible (exploratory test not run)`. A feature is never held back for lacking the
+  exploratory test.
+- **With 1 or 2 repeats** the values are described (`described only`), and the report says that 3 biological
+  repeats allow a test on the repeat means.
+- **One small repeat among larger ones** still counts: that is why the first limit is on the
+  median.
+- **Ranking.** The features reproducible across repeats come first (owner, 23 December 2026), so
+  none falls off the page: by |d|, then those without a d, by the q of the test across repeats,
+  then its p. The other candidates follow, by |d|. The report says so.
+- **Unpaired designs.** The comparison is over the whole table, and the values are counted per
+  biological repeat (or repeat folder) of each side. One animal per row is one value per repeat,
+  so the exploratory test is not run: under `design = "unpaired"` Welch's t-test decides alone,
+  and without the declaration the values are described only. The randomization test over whole
+  repeat folders still runs then, because it shuffles whole repeat folders, not cells; the report
+  says so, and that it is exploratory.
+
+The limits are `MIN_PER_REPEAT` and `MIN_VALUES`, and the rule is `too_few_values`, in
+`_too_few.py`; every reader follows it. The benchmark may refine them.
 
 **Balance check.** Before the cell-level test the report checks whether the
 repeats weigh the same. The data count as unbalanced when one repeat holds more
@@ -280,8 +322,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **Cohen's d** compares means in units of the pooled observation SD. It says
   nothing about a difference confined to a subpopulation or to the shape of the
   distribution (see the unusual objects and the rare label).
-- **The cell-level test** assumes the observations are independent. Its p
-  is therefore about these wells, not about the treatment: a well's own offset
+- **The cell-level test** compares the observations themselves; it does not show that the
+  difference is reproducible. Its p is about these wells, not about the treatment: a well's own offset
   (its plating, its focus, the day) is shared by every observation in it.
 - **The paired t** assumes the per-repeat differences (raw) or log ratios
   (normalised) are normally distributed and the repeats are independent. It
@@ -314,7 +356,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   image-level screen ... (the paired test across repeats was not run: no biological repeat
   holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with
   "Exploratory screen only (W_REFERENCE_UNPAIRED): ...", naming the design and what may be
-  reported beyond the screen: the values per biological repeat, descriptive only (with the
+  reported beside it (or "Described only (W_REFERENCE_UNPAIRED): ..." when too few values, as
+  with one animal per row, left the screen not run): the values per biological repeat, descriptive only (with the
   HTML page, panel A of the readout's figure and its table, `figures/<readout>_repeats.csv`).
   `feature_discovery.csv` gives `t test not assessed: W_REFERENCE_UNPAIRED` in
   `evidence_note`, and the page's plan says that the paired test needs a condition and its
@@ -328,7 +371,7 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     difference between the repeats is in it, so it describes these data and confirms nothing.
   - The cells and the fields are never counted as replicates to confirm a difference.
     `morphocoverage check` warns that the design pairs nothing and that only the exploratory
-    screen runs. Question 6 judges a field's influence on its group's field-weighted mean, as
+    screen can run. Question 6 judges a field's influence on its group's field-weighted mean, as
     without biological repeats, since the screen has no result across repeats to sway.
   - When the screen does not run (a library call on the paired analyses alone), question 9
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,
@@ -565,7 +608,8 @@ the paired test kept as the second gate):
 - **The discovery gate**: the cell-level test of every feature and condition, in
   the version the readings trust most (normalised, balanced when unbalanced),
   Benjamini-Hochberg over all of them within each sub-experiment, a feature passing at q ≤ 0.05; passing
-  features are ranked by |d| and the plots draw the best-ranked.
+  features are ranked by |d|, those reproducible across repeats first, and the plots draw the
+  best-ranked.
 - **The second gate**: the paired t on the repeat means (the scale declared in
   `Setup(scales=...)`, plan v2, owner, 2026-10-06; undeclared, log ratios when every
   observation of the feature is positive, else differences: the scale is chosen once per
@@ -855,7 +899,8 @@ its d. With fewer than 3 biological repeats nothing can be called reproducible
 exploratory cell-level screen that go the same way in both repeats, with 1 every
 candidate, said as exploratory. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also
-reproducible across repeats; hover a cell for its adjusted p-values), with the features
+reproducible across repeats, or reproducible alone where too few values left the screen not
+run; hover a cell for its adjusted p-values), with the features
 no condition makes a candidate named under it, then the best-ranked features (the
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well
@@ -865,7 +910,7 @@ the change, the mean per-repeat d, the adjusted p and p, every number the one th
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological
 repeat means (it assesses whether the difference is reproducible across biological
-repeats), the cell-level screen (exploratory: it treats every cell as independent), and, when they are on the page, beyond the mean and the reagents; what
+repeats), the cell-level screen (exploratory: it compares the cells themselves; it does not show that the difference is reproducible), and, when they are on the page, beyond the mean and the reagents; what
 Cohen's d is in each table (per repeat or on the cells); and what p and the adjusted p
 are, with the family they allow for (the features and conditions, in each
 sub-experiment). Then one table per test as tabs, each with p and the adjusted p

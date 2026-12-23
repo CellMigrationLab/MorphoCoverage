@@ -114,3 +114,16 @@ def test_a_comparison_that_was_not_run_says_why(tmp_path):
     assert f"Not tested: {reason} (B, speed)." in said and "over this test alone" in said
     html_report(found, flat, fovs, tmp_path)
     assert f"Not tested: {reason} (B, speed)." in (tmp_path / "report.html").read_text("utf-8")
+
+
+def test_too_few_values_are_described_only_with_the_reason():
+    """One value per repeat (a western blot): no d, p or q, and the reason said once."""
+    objects, fovs = _tables({"ctrl": "1234", "A": "1234", "B": "5678"}, {"B": 3})
+    one = ["condition", "biological_repeat"]
+    found = report(objects.drop_duplicates(one), fovs.drop_duplicates(one), _setup(ONE))
+    tests = found.results["unshared"].tests
+    assert tests[["d", "p_cells", "q_cells"]].isna().all().all()
+    assert set(tests["evidence_level"]) == {"described only"}
+    said = " ".join(found.summary().split())
+    assert f"{HEAD}: B was imaged" in said and "could not be compared with it" in said
+    assert "Not tested: too few values for the exploratory test" in said

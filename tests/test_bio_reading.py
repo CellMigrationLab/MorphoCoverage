@@ -174,3 +174,11 @@ def test_a_caution_in_the_section_does_not_turn_differs_into_a_caution():
     headline = result.document.headlines["conditions"]
     assert status is Status.OK and headline.startswith("4 of 10 features reproducible")
     assert "⚠️" in result.document.short["conditions"]
+
+
+def test_fields_to_inspect_only_where_a_field_is_named():
+    judged = "no field stands out; some reasons not judged in some groups"
+    assert "Partly checked" in chip(Status.CAUTION, "inspect", judged)
+    named = f"{judged}; integrity names 2 fields"
+    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", named)
+    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", "3 fields to look at")

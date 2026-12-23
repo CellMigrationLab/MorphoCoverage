@@ -224,7 +224,7 @@ def map_units(
             return list(pool.map(_call, tasks, chunksize=chunksize))
         with worker_pool(workers) as own:
             return list(own.map(_call, tasks, chunksize=chunksize))
-    except BrokenProcessPool as error:
+    except BrokenProcessPool as error:  # fallback: warned, then run in this process
         if chosen is None:
             raise RuntimeError(_BROKEN) from error
         warnings.warn(_ALONE, RuntimeWarning, stacklevel=2)

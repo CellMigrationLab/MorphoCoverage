@@ -34,8 +34,14 @@ The committed tier, [`jobs.txt`](jobs.txt), one job per line:
 | `morphobricks fiberfeatures` | the same for `data/morphobricks/fiberfeatures_patches.csv` |
 | `scenario <name>` | the same for each of the 50 report scenarios of `data/scenarios`, the user mistakes failing as they should |
 
+The jobs' declarations (features, control, rules) are always those of the checkout `run` is
+called from, for both commits compared, so a difference is one of the package. The log gives the
+SHA-256 of `reference_job.py` and says when the commit's own copy differs.
+
 A failure is an output like any other: `record.json` holds the stage, the error's type and
-message. `tests/test_reference.py` checks that `jobs.txt` lists every scenario and lab dataset.
+message. A job that fails where its `scenario.json` says it runs (or the reverse), or a failing
+job of another committed kind, exits with 1 and is counted in the last line; an owner's job may
+fail. `tests/test_reference.py` checks that `jobs.txt` lists every scenario and lab dataset.
 
 Subsets: `--only` and `--skip` take a kind (`--skip idr`) or a `kind/name` pattern (`--only
 'scenario/e*'`), and may be repeated; `--jobs FILE` reads another job list. `--parallel N` runs

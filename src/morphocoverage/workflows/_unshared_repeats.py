@@ -26,7 +26,12 @@ import pandas as pd
 from .._condition_ids import PairingRefused
 from .._control import comparison_pairs
 from .._observation_units import observation_words
-from .._statistics_roles import EVIDENCE_COLUMN, EXPLORATORY_SCREEN, NOT_A_CANDIDATE
+from .._statistics_roles import (
+    DESCRIBED_ONLY,
+    EVIDENCE_COLUMN,
+    EXPLORATORY_SCREEN,
+    NOT_A_CANDIDATE,
+)
 from .._style import table, wrap
 from .._unpaired import UNPAIRED, UNPAIRED_WHY
 from .._wording import count, listing, p_value
@@ -47,7 +52,6 @@ if TYPE_CHECKING:
 
 CSV = "tests_without_shared_repeats.csv"
 HEAD = "Compared without a shared repeat (exploratory)"
-DESCRIBED_ONLY = "described only"  # a row without a test
 SHOWN = 12  # the rows the report prints; the page's CSV holds every one
 
 

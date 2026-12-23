@@ -6,6 +6,7 @@ its label, its standardised values, its identifiers).
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -131,9 +132,11 @@ def _set(
     extras: Extras = ([], [], None, GROUPS_FOUND),
     held: str = "",
     line: str = "",
+    explainable: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
-    it, last), axis titles, arrows and what rides on each point (``_extras``)."""
+    it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
+    the names of the tables of explainable features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -142,7 +145,7 @@ def _set(
     fields = _fields(points, embedding.settings)
     named = [c for c in fields["field_cols"] if c != CONDITION_COLUMN]
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
-    n = _space_words(embedding.settings)
+    n = _space_words(embedding.settings, explainable)
     if method == "pc":
         arrows, caption, labels_xy = _pca(embedding, points, n, values, held)
     else:
@@ -174,12 +177,13 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
     return points, points["_rank"].astype(int).tolist()
 
 
-def _space_words(settings: dict[str, Any]) -> str:
-    """What a map is of: its standardised features, or the feature tables combined."""
+def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
+    """What a map is of: its standardised features, or the feature tables combined
+    (``explainable``: the names of those of explainable features)."""
     n = f"{len(settings['features'])} standardised features"
     shares = settings.get("table_shares")
     if shares:  # the combined space of several feature tables (owner, 2026-10-06)
-        n = combined_words(settings["table_columns"])
+        n = combined_words(settings["table_columns"], explainable)
     return n
 
 

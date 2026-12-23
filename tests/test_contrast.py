@@ -168,7 +168,7 @@ def test_h3_one_technical_repeat_on_a_side_gets_no_test():
     )
     row = contrast.table.iloc[0]
     assert np.isnan(row["p_value"]) and "only one technical repeat" in row["status"]
-    assert "the fields of one well are not independent replicates" in " ".join(
+    assert "the fields of one well share its conditions, so there is no test" in " ".join(
         contrast.summary().split()
     )
     objects["y"] = objects["x"] * 2

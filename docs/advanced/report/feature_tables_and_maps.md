@@ -184,7 +184,11 @@ few pixels wide would take the small objects out and bias the map towards the la
 feature with no value for more than 1% of the observations measured in its table (never per
 condition; at exactly 1% it is kept) is left out of these analyses, named with its share in the report's
 notes and in `Report.setup.left_out_features`, and the observations stay. It is still tested
-feature by feature. Observations that still miss a value are left out and counted, per
+feature by feature. With `normalize="control_mean"`, such a feature without a usable control
+mean does not stop the report: it is "not assessed" on the normalised values, and the notes say
+why. The same holds for a feature that is 0 in every cell, even one you
+named: "Not assessed: ... (0 in every cell)". The report still stops for such a readout, and for
+a feature you named that varies while its control mean is zero or negative. Observations that still miss a value are left out and counted, per
 condition, so a loss mostly in one condition shows.
 
 - The share is read table by table, over the observations with a value of at least one of the
@@ -199,7 +203,8 @@ condition, so a loss mostly in one condition shows.
 - A feature you name (`Setup(features=...)`, `entry.features`, the readout) is never left out:
   the report says how many observations it costs.
 - A table with no column left is not read; when it is all there is, the report is refused.
-- Novelty, the fingerprint, the labelled control and the live session read the columns declared.
+- The check of the rare label reads the other features and says this one is "not assessed".
+- Novelty, the fingerprint and the live session read the columns declared.
 
 An other table is never divided by a control (an embedding has no ratio scale), so its map is
 the same in raw and normalised values. **Batch normalisation** (owner, 2026-10-06): beside
@@ -254,7 +259,7 @@ it happens.
 | The fingerprint in `optimise` and `benchmark` | is kept, and every draw of fields that holds it is not judged, so few missing values can leave few draws; the share not judged is printed |
 | The definition of new: new states, "would one more field show something new?", the stopping rule on it | makes the answer undefined for its condition and repeat, with the reason |
 | The mean-precision rule and the JCS rules | makes the rule undefined, when the value missing is the rule's own feature |
-| The rare label checked against the features | stops the check: it is "not assessable", with the number of such cells |
+| The rare label checked against the features | stops the check: it is "not assessable", with the number of such cells; a feature left out (above) is "not assessed" and does not stop it |
 | The parameter-search score (`trial_score`) | is left out, and counted |
 | The live session | follows the rules it runs, as above, on the columns it was declared with |
 

@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
+from ._control import split_controls
 from ._data_check_steps import (
     _check_as_validator,
     _check_fields,
@@ -51,6 +52,7 @@ from ._repeat_groups import (
     named_by_id,
     paired_or_named,
     pairs_nothing,
+    pairs_nothing_declared,
     refuse_not_labels,
     refuse_screen_column,
 )
@@ -161,13 +163,15 @@ def check_tables(
 
     Arguments are those of ``validate_input_tables`` (``fovs`` may be passed
     by position here); ``control`` (for example ``{"condition": "MOCK"}``)
-    also checks that the control exists in every repeat. ``fovs_from_observations``
-    says that ``fovs`` was rebuilt from the observations, no acquisition's FOV table
-    (``schema.fov_table_from_observations``): it is checked as given, and the check warns
-    as without one ("No FOV table was given.") and says the fields acquired empty are
-    unknown. Never raises for bad
-    data: the problems are in the result. Beyond the validator's rules (and
-    its warnings) it warns about what is often a mistake: no FOV table, no
+    also checks that the control exists in every repeat; several controls with their
+    conditions (``{"condition": {"ctrlA": ["drug1"], "ctrlB": ["drug2"]}}``, as ``Setup``
+    declares them) are each looked for in the repeats of their own conditions.
+    ``fovs_from_observations`` says that ``fovs`` was rebuilt from the observations, no
+    acquisition's FOV table (``schema.fov_table_from_observations``): it is checked as given,
+    and the check warns as without one ("No FOV table was given.") and says the fields
+    acquired empty are unknown. Never raises for bad data: the problems are in the result.
+    Beyond the validator's rules (and its warnings) it warns about what is often a mistake: no
+    FOV table, no
     declared unit, exact copies of rows, a ``label_id`` twice in one field,
     fields without observations, wells without an observation in any field,
     missing feature values, group labels that differ only in spaces, case,
@@ -192,12 +196,17 @@ def check_tables(
 
 
 def check_designed_tables(
-    objects: pd.DataFrame, fovs: pd.DataFrame | None, design: str, **arguments: Any
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    design: str,
+    own: Mapping[Any, Any] | None = None,
+    **arguments: Any,
 ) -> DataCheck:
     """``check_tables`` with its ``arguments`` under the declared ``design`` (``Setup.design``,
     Spec ADR 0017): ``"unpaired"``, the biological repeats are not paired with the control, and
-    the check says so."""
-    return _checked(objects, fovs, _Asked(**arguments), design)
+    the check says so. ``own``: with several controls (``control`` then pools them), each
+    condition's own control (``Setup.own_references``), which its repeats must hold."""
+    return _checked(objects, fovs, _Asked(**arguments), design, own)
 
 
 class _Asked(NamedTuple):
@@ -212,7 +221,11 @@ class _Asked(NamedTuple):
 
 
 def _checked(
-    objects: pd.DataFrame, fovs: pd.DataFrame | None, asked: _Asked, design: str
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    asked: _Asked,
+    design: str,
+    own: Mapping[Any, Any] | None = None,
 ) -> DataCheck:
     """Every check of ``check_tables``, the repeats read as the ``design`` says."""
     feature_cols, fov_col, group_cols, observation_unit, control, rebuilt = asked
@@ -256,19 +269,58 @@ def _checked(
         if feature_cols
         else "No feature column."
     )
+    # Several controls: pooled where one reference is read, each condition's own beside them.
+    control, own = _several_controls(c, control, own)
     # The condition IDs are read as the analyses read them, control or not (by B2).
     named = _named_by_id(c, objects, fovs, control)
     if control is not None and named is not None:
         # Without a FOV table, the fields seen in the observations are all that is known.
         _check_control(c, named, control, fovs is None)
+        _check_named_conditions(c, named, own)
     if not c.has_errors():
         _check_as_validator(c, objects, fovs, arguments, fov_col)
     if control is not None and not c.has_errors():
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
-        _check_pairing(c, given, control, (fov_col, arguments.group_cols), design)
+        _check_pairing(c, given, control, (fov_col, arguments.group_cols), design, own)
     _understand_uncompared(c, control, design)
     return _found(c)
+
+
+def _several_controls(
+    c: Collector, control: Any, own: Mapping[Any, Any] | None
+) -> tuple[Any, Mapping[Any, Any] | None]:
+    """The control as one reference population and each condition's own control
+    (``split_controls``), a declaration that cannot be read so recorded as an error."""
+    pooled, declared, wrong = split_controls(control)
+    if wrong is not None:
+        c.error(
+            f"The controls cannot be read: {wrong}.",
+            f"control={control!r}.",
+            "Name each control with its conditions, e.g. control={'condition': {'ctrlA': "
+            "['drug1'], 'ctrlB': ['drug2']}}.",
+        )
+    return pooled, own if declared is None else declared
+
+
+def _check_named_conditions(
+    c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any] | None
+) -> None:
+    """With several controls, every condition declared must be in the tables: the report
+    refuses one that is not."""
+    if not own or CONDITION_COLUMN not in fovs.columns:
+        return
+    held = fovs[CONDITION_COLUMN]
+    if unhashable_values(held).any():
+        return  # reported with the field identity
+    absent = [name for name in dict.fromkeys([*own, *own.values()]) if name not in set(held)]
+    if absent:
+        c.error(
+            f"{count(len(absent), 'condition')} declared with the controls "
+            f"{'is' if len(absent) == 1 else 'are'} not in the tables.",
+            f"declared: {_names(absent)}; conditions present: {_names(list(held.unique()))}.",
+            "Check the spelling, or leave out what was not imaged.",
+        )
 
 
 def _understand_uncompared(c: Collector, control: Mapping[str, Any] | None, design: str) -> None:
@@ -313,12 +365,23 @@ def _sentence(refused: PairingRefused) -> str:
     return f"{str(refused)[:1].upper()}{str(refused)[1:]}"
 
 
+def _pairs_nothing(
+    fovs: pd.DataFrame, control: Mapping[str, Any], own: Mapping[Any, Any] | None
+) -> bool:
+    """Whether no repeat of the paired table holds a condition and its control: its own
+    (``own``) with several controls, else ``control``."""
+    if own is None:
+        return pairs_nothing(fovs, control)
+    return pairs_nothing_declared(fovs, None, dict(own))
+
+
 def _check_pairing(
     c: Collector,
     given: tuple[pd.DataFrame, pd.DataFrame | None],
     control: Mapping[str, Any],
     columns: tuple[Any, Any],
     design: str = PAIRED,
+    own: Mapping[Any, Any] | None = None,
 ) -> None:
     """Record why the repeats cannot be paired, as the report pairs them
     (``_repeat_groups.paired_or_named``, #617): a control is read in the control of each
@@ -329,12 +392,12 @@ def _check_pairing(
     an error, as the run refuses them. The tables are paired as ``given`` (a lean
     observation table's identity attached by the pairing itself), by the one routine, with
     no rule of this check's own. Paired, the control is looked for in every repeat group
-    (``_check_control_repeats``)."""
+    (``_check_control_repeats``), each condition's own (``own``) with several controls."""
     objects, fovs = given
     table = objects if fovs is None else fovs
     title = "The biological repeats cannot be paired to their control"
     where = f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table."
-    names = declared_conditions(control, CONDITION_COLUMN)
+    names = [*declared_conditions(control, CONDITION_COLUMN), *(own or {})]
     try:
         paired = paired_or_named(objects, table, names=names, field=columns)
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check
@@ -342,7 +405,7 @@ def _check_pairing(
         return
     refused = paired[4]
     declared = design == UNPAIRED_DESIGN
-    unpaired = declared or (refused is None and pairs_nothing(paired[1], control))
+    unpaired = declared or (refused is None and _pairs_nothing(paired[1], control, own))
     if (refused is not None or unpaired) and CONDITION_COLUMN in control:
         try:  # the screen's column, refused as the run refuses it (cd B4)
             refuse_screen_column(objects, fovs)
@@ -356,10 +419,10 @@ def _check_pairing(
         check_unpaired_design(c, paired[1], control, refused)
         return
     if refused is not None:  # the run screens the conditions without the paired test (68)
-        said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen runs."
+        said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen can run."
         c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
         return
-    _check_control_repeats(c, paired[1], control, paired[3])
+    _check_control_repeats(c, paired[1], control, paired[3], own)
 
 
 def _found(c: Collector) -> DataCheck:

@@ -2,9 +2,9 @@
 
 Found (``ast`` only, names resolved through each module's imports, aliases included):
 
-- ``swallowed error``: an ``except`` handler that does not raise (a ``raise`` inside a nested
-  function does not count): it returns or assigns a value, or does ``pass``/``continue``/
-  ``...``, or anything else and goes on;
+- ``swallowed error``: an ``except`` handler that does not raise on every path (a ``raise``
+  inside a nested function, or in one branch only, does not count): it returns or assigns a
+  value, or does ``pass``/``continue``/``...``, or anything else and goes on;
 - ``reported fallback``: the same, when the handler calls a reporter (``warnings.warn``,
   ``logging``, a ``warning``/``error``/``say`` call: the person is told);
 - ``errors='ignore'`` and ``errors=<expression>`` (a mode that is not a constant);
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -48,23 +49,58 @@ class Fallback(NamedTuple):
         return f"{self.module}:{self.owner}"
 
 
-def _target(package: callgraph.Package, module: str, call: ast.Call) -> str:
-    found = package.expression(call.func, module, "")
+def _target(package: callgraph.Package, module: str, owner: str, call: ast.Call) -> str:
+    found = package.expression(call.func, module, "" if owner == fi.MODULE_ROW else owner)
     if found and found[0] in ("external", "builtin", "def"):
         return found[1]
     func = call.func
     return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
 
 
-def _raises(handler: ast.ExceptHandler) -> bool:
-    nodes = fi.own_nodes(handler)  # type: ignore[arg-type]
-    return any(isinstance(n, ast.Raise) for n in nodes)
+def _raises(statements: list[ast.stmt]) -> bool:
+    """Whether every path through ``statements`` ends in a ``raise`` (#586): an ``if`` counts
+    when both its branches raise, a ``with`` when its body does; anything else that may leave
+    or fall through first counts as not raising, so the handler has to give its reason."""
+    for statement in statements:
+        if isinstance(statement, ast.Raise):
+            return True
+        if isinstance(statement, ast.If) and _raises(statement.body) and _raises(statement.orelse):
+            return True
+        if isinstance(statement, ast.With | ast.AsyncWith) and _raises(statement.body):
+            return True
+        if any(isinstance(n, ast.Return | ast.Continue | ast.Break) for n in _own(statement)):
+            return False
+    return False
 
 
-def _reports(package: callgraph.Package, module: str, handler: ast.ExceptHandler) -> bool:
-    for node in fi.own_nodes(handler):  # type: ignore[arg-type]
+def _own(statement: ast.stmt) -> Iterator[ast.AST]:
+    """``statement`` and the nodes below it, nested functions and classes left out."""
+    yield from fi.own_nodes(ast.Module(body=[statement], type_ignores=[]))  # type: ignore[arg-type]
+
+
+def _reports(
+    package: callgraph.Package, module: str, owner: str, statements: list[ast.stmt]
+) -> bool:
+    """Whether every path that does not raise reports: an ``if`` counts when both its branches
+    report or raise."""
+    for statement in statements:
+        if isinstance(statement, ast.If):
+            branches = (statement.body, statement.orelse)
+            if all(_raises(b) or _reports(package, module, owner, b) for b in branches):
+                return True
+            if any(isinstance(n, ast.Return | ast.Continue | ast.Break) for n in _own(statement)):
+                return False
+        elif _calls_reporter(package, module, owner, statement):
+            return True
+    return False
+
+
+def _calls_reporter(
+    package: callgraph.Package, module: str, owner: str, statement: ast.stmt
+) -> bool:
+    for node in _own(statement):
         if isinstance(node, ast.Call):
-            target = _target(package, module, node)
+            target = _target(package, module, owner, node)
             last = target.rsplit(".", 1)[-1].rsplit(":", 1)[-1]
             if target.startswith("logging.") or last.lstrip("_") in REPORTERS:
                 return True
@@ -76,8 +112,8 @@ def _ignores(call: ast.Call) -> bool:
     return any(isinstance(v, ast.Constant) and v.value == "ignore" for v in values)
 
 
-def _call_kind(package: callgraph.Package, module: str, call: ast.Call) -> str | None:
-    target = _target(package, module, call)
+def _call_kind(package: callgraph.Package, module: str, owner: str, call: ast.Call) -> str | None:
+    target = _target(package, module, owner, call)
     if target in ("contextlib.suppress", "suppress"):
         return "contextlib.suppress"
     if target.endswith("errstate") and any(
@@ -120,11 +156,12 @@ def module_fallbacks(
     found: list[Fallback] = []
     for node in ast.walk(tree):
         where = owner.get(id(node), fi.MODULE_ROW)
-        if isinstance(node, ast.ExceptHandler) and not _raises(node):
-            kind = "reported fallback" if _reports(package, module, node) else "swallowed error"
+        if isinstance(node, ast.ExceptHandler) and not _raises(node.body):
+            reported = _reports(package, module, where, node.body)
+            kind = "reported fallback" if reported else "swallowed error"
             found.append(Fallback(module, where, node.lineno, kind, _reason(lines, node.lineno)))
         elif isinstance(node, ast.Call):
-            kind = _call_kind(package, module, node)
+            kind = _call_kind(package, module, where, node)
             if kind:
                 found.append(
                     Fallback(module, where, node.lineno, kind, _reason(lines, node.lineno))

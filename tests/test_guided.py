@@ -4,6 +4,7 @@
 import json
 import os
 import time
+import warnings
 import zipfile
 from dataclasses import replace
 
@@ -16,9 +17,10 @@ from _helpers_guided import Script, _cells
 from _helpers_guided import Script as GuidedScript
 from _helpers_guided import _cells as guided_cells
 
-from morphocoverage.workflows import Answers, guide, load_answers, save_answers
+from morphocoverage.workflows import Answers, guide, load_answers, save_answers, scan_design
 from morphocoverage.workflows._guided_ask import _selection, ask_scales
 from morphocoverage.workflows._guided_tables import changed, entries
+from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 from morphocoverage.workflows.guided import ANSWERS_FILE, rough_runtime, table_checksum
 
 
@@ -340,6 +342,46 @@ def test_saved_answers_are_reused_for_a_table_in_another_row_order(tmp_path):
     shuffled = {"DINOv2": first["DINOv2"].sample(frac=1, random_state=0)}
     result, script = _run(cells, tmp_path, [""], run_report=False, feature_tables=shuffled)
     assert "were found for this table" in script.text and result.setup.feature_tables
+
+
+MANY = "With 8 features, small groups of unusual cells are often missed; choose fewer features."
+
+
+def _eight_features():
+    """The guided cells with 8 features, enough for small states to be missed."""
+    objects = _cells()[["image_file", "condition", "biological_repeat"]]
+    values = np.random.default_rng(0).normal(5, 1, size=(len(objects), 8))
+    return objects.assign(**{f"f{i}": values[:, i] for i in range(8)})
+
+
+def test_many_features_are_said_once_in_the_session_s_own_words(tmp_path):
+    """The session silenced the warning; then it was printed twice, with a file name and advice
+    on a Setup that the session never asks for (#658)."""
+    answers = ["y", "", "", "", "", "both", "all", "", "", ""]
+    with warnings.catch_warnings(record=True) as given:
+        warnings.simplefilter("always")
+        result, script = _run(_eight_features(), tmp_path, answers, n_jobs=1)
+    assert result.report is not None and result.setup.novelty is not None
+    assert script.said.count(f"Note: {MANY}") == 1
+    assert [w for w in given if issubclass(w.category, NoveltyDimensionWarning)] == []
+
+
+def test_the_answers_setup_warns_in_the_same_words():
+    """As the entry makes its Setup, from settings that take no transform either."""
+    objects = _eight_features()
+    many = [f"f{i}" for i in range(8)]
+    answers = Answers(
+        loaded_correctly=True,
+        control=None,
+        aim="fingerprint",
+        features=many,
+        readout="f0",
+        observation_unit="cell",
+        fingerprint_tolerance=0.2,
+    )
+    with pytest.warns(NoveltyDimensionWarning) as given:
+        answers.setup(scan_design(objects, feature_cols=many))
+    assert [str(w.message) for w in given] == [MANY]
 
 
 def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():

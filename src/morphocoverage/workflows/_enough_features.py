@@ -73,8 +73,9 @@ class FeatureEnough:
     table: pd.DataFrame
     contrasts: dict[str, Any]
     precision: dict[str, dict[str, Any]]
-    # The code under which the conditions were screened over the whole table (decision 68,
-    # or an unpaired design), so the answer says the comparison is the exploratory screen.
+    # The code under which the conditions were screened over the whole table (decision 68, or
+    # an unpaired design), so the answer says the comparison is the exploratory screen; ``None``
+    # too when that screen was not run, for too few values.
     screened: str | None = None
 
 
@@ -83,9 +84,7 @@ def _order(features: list[str], discovery: Any) -> list[str]:
     candidates by |d|), the rest after them as declared."""
     if discovery is None or not len(getattr(discovery, "ranking", ())):
         return features
-    significant = [f for f in discovery.confirmed() if f in features]
-    ranked = [f for f in discovery.ranking["feature"] if f in features]
-    first = list(dict.fromkeys([*significant, *ranked]))
+    first = [f for f in discovery.ranking["feature"] if f in features]
     return first + [f for f in features if f not in first]
 
 
