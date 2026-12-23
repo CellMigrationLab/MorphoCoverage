@@ -227,8 +227,7 @@ def report(
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
     sufficiency = _sufficiency(objects, fovs, setup, space)
     if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
-        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
-        results["sufficiency"] = report_only(sufficiency, setup)
+        results["sufficiency"] = report_only(unknown_empty_sufficiency(sufficiency, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
