@@ -1,0 +1,1 @@
+- "Whole fields took", the fields a microscope would image to reach a number of cells, now counts the fields of wells without any cell; they were skipped, so the number was too low (6 fields instead of about 14 for 60 cells with 3 filled and 3 empty wells of 4 fields). "Beyond the mean" says that it leaves out fields without cells (#289).

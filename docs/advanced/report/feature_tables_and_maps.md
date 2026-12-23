@@ -281,12 +281,18 @@ five largest loadings.
 
 ## On the page
 
-On the PCA and UMAP, hover a point for its condition, repeat and field, and its observation and `label_id` to
+On the PCA and UMAP, hover a point for its condition, repeat, well and field, and its observation and `label_id` to
 find it again in the table and the image, click a condition in the legend to
 hide it, switch between PCA and UMAP and between raw values and values
 normalised to each repeat's control, and draw around points (the lasso is on) to
 see which conditions they come from: their number, their share of the selection,
-the share chance would give and the ratio of the two. Under each map, one line says
+the share chance would give and the ratio of the two. *Save these points (CSV)* writes the
+points drawn around, one row each: the map, the `observation` (its index in the observation
+table) and `label_id`, every column that names its field, a `field_key` that also keeps their
+types apart, and where the point is drawn. Only points the map shows are saved: a UMAP shows a
+sample of a large table. A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
+a formula: import that column as text. The selection is for looking at the images; it is not a
+group the report found, nor a test. Under each map, one line says
 how far the conditions, and the repeats, separate in it (owner, 2026-10-05 and 2026-10-06),
 a description with no p-value; with one condition the page says there is nothing to separate
 instead of explaining the line (audit 10, owner, 2026-10-06):

@@ -82,6 +82,12 @@ what = "the standard error of the median"
 edge_rules = "too few values: None"
 
 [[math]]
+name = "clustered_median_se"
+home = "morphocoverage._repeat_statistics"
+what = "the standard error of a median whose values come in clusters: the clusters bootstrapped"
+edge_rules = "fewer than two clusters with a value: None; a resample without a value is left out"
+
+[[math]]
 name = "robust_sd"
 home = "morphocoverage._robust_sd"
 what = "MAD times MAD_TO_SD, with the rule's fallback (detector, geometry, novelty)"
@@ -130,6 +136,18 @@ name = "interval"
 home = "morphocoverage.bounds"
 what = "exact (Clopper-Pearson) binomial bounds"
 edge_rules = "0 and n successes give the one-sided bound"
+
+[[math]]
+name = "chance_of_fewest"
+home = "morphocoverage.bounds"
+what = "the exact chance that objects scattered at random fill as few fields as can hold them"
+edge_rules = "every field needed: 1; a negligible chance is its union bound; a sum too long is the chance of the fullest fields alone, a lower bound"
+
+[[math]]
+name = "most_by_chance"
+home = "morphocoverage.bounds"
+what = "a quantile of a sum of independent binomial counts, each group at its own rate"
+edge_rules = "one rate for all groups is the binomial quantile; a rate of 0 gives 0, of 1 every field"
 
 [[math]]
 name = "sliced_wasserstein"

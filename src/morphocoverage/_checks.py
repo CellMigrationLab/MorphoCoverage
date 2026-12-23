@@ -29,6 +29,23 @@ def as_count(value: object, name: str, minimum: int = 1) -> int:
     return int(value)
 
 
+# The fewest resamples a stopping rule may rest on: Marcotti et al.'s 100. An SD from 100 draws
+# is known to about 7%, and draws that agree by chance, which read as no spread, do not occur.
+MIN_RESAMPLES = 100
+
+
+def check_resamples(value: object, name: str = "n_resamples") -> None:
+    """An integer of at least ``MIN_RESAMPLES`` (#315: with 2 resamples, one estimate in seven
+    was exactly 0 because both drew the same fields, and the rule stopped on it)."""
+    if not is_integer(value):  # numpy integers too
+        raise TypeError(f"{name} must be an integer")
+    if value < MIN_RESAMPLES:
+        raise ValueError(
+            f"{name} must be at least {MIN_RESAMPLES}, not {value}: fewer resamples can agree by "
+            "chance, which would read as precision and stop the acquisition too early"
+        )
+
+
 def check_seed(value: object, name: str = "random_state") -> int:
     """A random seed: an integer of at least 0 (numpy integers accepted), as a Python ``int``."""
     if not is_integer(value) or int(value) < 0:
@@ -65,9 +82,11 @@ def check_column(value: object, name: str) -> str | None:
 
 
 __all__ = [
+    "MIN_RESAMPLES",
     "as_count",
     "check_column",
     "check_flag",
+    "check_resamples",
     "check_seed",
     "is_integer",
     "is_number",

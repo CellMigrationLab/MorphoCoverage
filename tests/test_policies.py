@@ -414,8 +414,8 @@ def test_config_id_is_stable_and_ignores_names():
 
 
 def test_config_id_depends_on_the_seed_and_the_class():
-    a = DescriptorSpreadStrategy("area", 0.1, "object", 10, 0)
-    b = DescriptorSpreadStrategy("area", 0.1, "object", 10, 1)
+    a = DescriptorSpreadStrategy("area", 0.1, "object", 100, 0)
+    b = DescriptorSpreadStrategy("area", 0.1, "object", 100, 1)
     assert a.config_id != b.config_id
     assert EffortPolicy("n_fovs", 3).config_id != EffortPolicy("n_observations", 3).config_id
 
