@@ -416,21 +416,19 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         # Every control named, never one hidden behind "and 1 more" (owner, 2026-10-05).
         control = f"its own control, {listing(controls, len(controls))}"
     unit, units = observation_words(contrast.settings)
-    held = int(_direction_rows(contrast)["repeats"].max())
+    held = _direction_rows(contrast)["repeats"]
     screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
     if not none_run(contrast.cells):
         screen = f"{unit}-level screen (as Plot&Stats) is exploratory: it {compares_the(units)}:"
-    head = reading_head(contrast, control, screen, held, word)
-    several = bool(contrast.settings.get("comparisons"))
-    design = _design(contrast, "control" if several else control)
+    head = reading_head(contrast, control, screen, int(held.max()), word)
+    design = _design(contrast, "control" if contrast.settings.get("comparisons") else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [
         wrap(f"- {text}", indent + 2, hang=indent + 4) for text in readings["reading"]
     ]
-    if (_direction_rows(contrast)["repeats"] == MIN_REPEATS).any():
+    if (held == MIN_REPEATS).any():
         lines.append(wrap(LIMITED_REPLICATION, indent + 2, hang=indent + 2))
-    if unpaired:
-        lines.append(wrap(not_compared(unpaired, control, word), indent + 2, hang=indent + 4))
-    lines += [wrap(t, indent + 2, hang=indent + 4) for t in under_none(contrast.settings)]
+    apart = [not_compared(unpaired, control, word)] if unpaired else []
+    lines += [wrap(t, indent + 2, hang=indent + 4) for t in apart + under_none(contrast.settings)]
     # Main verdicts joining two controls apart in intensity (owner, 2026-10-05).
     return lines + own_gap_lines(contrast, indent + 2)
 
