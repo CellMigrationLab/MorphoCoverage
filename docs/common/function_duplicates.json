@@ -561,7 +561,7 @@
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
    "_RUN": [
-    "retrospective.frontier = ['split', 'order_id']",
+    "retrospective.frontier_families = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [

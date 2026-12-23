@@ -82,7 +82,8 @@ def _served_targets(
     """The count that served every sample of each target that has one, and the targets not
     shown (capped by the held-back fields), not judged and not reached."""
     reached, shown, unjudged, short = [], [], [], []
-    for label, own in by_criterion.items():
+    for own in by_criterion.values():
+        label = own[0]["label"]
         served = [answer["served"] for answer in own]
         cells = {served_cell(a) for a in own if a["served"] is None}
         if all(point is not None for point in served):
@@ -102,7 +103,7 @@ def _left_unjudged(protocol: Any, answers: list[dict[str, Any]], sample: str) ->
     never: dict[str, int] = {}
     for answer in answers:
         if answer["served"] is not None:  # a target served nowhere is said apart
-            never[answer["label"]] = never.get(answer["label"], 0) + answer.get("never", 0)
+            never[answer["criterion"]] = never.get(answer["criterion"], 0) + answer.get("never", 0)
     parts = []
     if most := max(never.values(), default=0):
         parts.append(f"; {count(most, sample, plural(sample))} could not be judged")
@@ -125,7 +126,7 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
     unit = column_word(protocol.settings.get("independent_unit", "unit"))
     by_criterion: dict[str, list[dict[str, Any]]] = {}
     for answer in answers:
-        by_criterion.setdefault(answer["label"], []).append(answer)
+        by_criterion.setdefault(answer["criterion"], []).append(answer)
     reached, shown, unjudged, short = _served_targets(by_criterion)
     units = min(answer["units"] for answer in answers)
     total = len(by_criterion)

@@ -18,7 +18,8 @@ positive): on the log of the values, a change by a factor moves the mean alone.
 
 Both are read on **field-balanced subsamples** (owner, 2026-10-06, audit 8): per repeat,
 each side keeps the same number of fields, the smaller side's (drawn at random among its
-fields, its technical repeats pooled), and the same number of cells in each field, the
+fields, its technical repeats pooled; a field without observations has no distribution and is
+left out), and the same number of cells in each field, the
 smallest field's of either side, at most ``CELLS_CAP`` (drawn at random in each field); the
 statistics are averaged over ``DRAWS`` such draws, seeded from the package's seeds (one
 draw when nothing is left out). Pooled cells read the field design as an effect: a control
