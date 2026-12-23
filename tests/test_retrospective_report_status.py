@@ -141,7 +141,7 @@ def test_enough_status_with_late_stops_and_nothing_new_not_shown(monkeypatch):
         report_status.Status.CAUTION,
         (
             "1 of 2 rules said enough in every group; 'nothing new' not yet shown; held-back "
-            "fields: some rules stopped too early (up to 50%)"
+            "fields: some rules stopped before the target was confirmed (up to 50% of their stops)"
         ),
     )
 

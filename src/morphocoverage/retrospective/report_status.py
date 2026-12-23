@@ -372,9 +372,13 @@ def calibration_status(calibration: Any) -> Answer:
     return Status.OK, text
 
 
-def _too_early(premature: float) -> str:
-    """``held-back fields: some rules stopped too early (up to 12%)``."""
-    return f"held-back fields: some rules stopped too early (up to {percent(premature)})"
+def _unconfirmed(premature: float) -> str:
+    """The stops not confirmed by the held-back fields; whether later fields fixed them, so
+    that they came too early, may be unknown (#455)."""
+    return (
+        "held-back fields: some rules stopped before the target was confirmed (up to "
+        f"{percent(premature)} of their stops)"
+    )
 
 
 def _resolved_status(
@@ -387,7 +391,7 @@ def _resolved_status(
     premature = _premature(calibration)
     if premature is not None and premature > PREMATURE_CAUTION:
         status = Status.CAUTION
-        precision = "; ".join(p for p in (precision, _too_early(premature)) if p)
+        precision = "; ".join(p for p in (precision, _unconfirmed(premature)) if p)
     return status, text + (f"; {precision}" if precision else "")
 
 
@@ -435,7 +439,7 @@ def _held_words(premature: float | None) -> str:
         if premature is None
         else "held-back fields: no rule stopped too early"
         if premature == 0
-        else _too_early(premature)
+        else _unconfirmed(premature)
     )
 
 
