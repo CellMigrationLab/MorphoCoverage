@@ -261,7 +261,8 @@ src/morphocoverage/
     data_check.py          # check_tables: every data problem at once, where and how to fix it
     _data_check_steps.py   # private: the steps of check_tables in order: tables, arguments, sizes, fields, the validator's own rules
     _data_rules.py         # private: the rules behind check_tables, one function per kind of problem
-    _feature_rules.py      # private: its feature-column rule: named once, one role, present, numeric, finite
+    _feature_rules.py      # private: its feature-column rule: named once, one role, present, numeric, finite, no generator's output
+    _generator_match.py    # private: whether a column equals the draws of a common random number generator, shifted and scaled
     _copy_rules.py         # private: its copy rule: repeated rows, observations repeated within a field, labels twice in a field
     _data_problems.py      # private: the problems a data check reports (Problem, Collector) and their wording
     _input_traps.py        # private: tables that validate but are probably not meant: invalid rows, undeclared groups, unimaged wells; `caller_stacklevel`
@@ -425,6 +426,7 @@ src/morphocoverage/
         contrast_sampling.py  # question 2 with a control: do the fields acquired resolve the difference per repeat?
         legend_text.py     # what to write in a figure legend for each plotted feature (n, unit, test, correction family, change, d, adjusted p)
         _experiments.py    # private: sub-experiments (conditions linked by shared repeats) and Benjamini-Hochberg within each
+        _few_observations.py  # private: the repeats that rest on very few observations, said where the conditions are compared and in the plan
         _reach.py          # private: run a test only when the design lets its smallest p reach 0.05 after Bonferroni
         ranking.py         # which features separate the conditions: BH-gated |d| ranking over whole technical repeats
         discovery.py       # the same question by the cell-level gate (BH), the paired t on repeat means beside it
