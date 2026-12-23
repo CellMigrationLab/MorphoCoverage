@@ -21,7 +21,7 @@ Shared-private: every name in ``__all__`` is used by ``workflows.retrospective``
 from __future__ import annotations
 
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -45,6 +45,7 @@ from ..retrospective import replay_acquisitions
 from ..retrospective.criteria import OutcomeCriterion
 from ..retrospective.replay import ReplayResult
 from ..sampling_unit import (
+    ConditionContrast,
     FOVClustering,
     condition_contrast,
     fov_clustering,
@@ -454,28 +455,34 @@ def conditions(
             "the condition contrast and the feature ranking are", setup, pooled
         )
         return {}
-    results = {
-        "contrast": condition_contrast(
-            objects,
-            with_targets(fovs, setup),  # the reagent grouping the user confirmed (MC-2)
-            feature=setup.readout,
-            random_state=setup.random_state,
-            fields_independent=setup.fields_independent,
-            scale=setup.scale_of(setup.readout),
-            families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
-            # One control, or the contrast table: its main verdicts and its secondary rows.
-            **(
-                {"control": setup.control}
-                if setup.contrast_table is None
-                else {"contrasts": setup.contrast_table}
-            ),
-            **setup.common,
-        )
-    }
+    results = {"contrast": _readout_contrast(objects, fovs, setup)}
     compared = compared_columns(setup)
     if len(compared) > 1:
         results.update(feature_results(objects, fovs, setup, results["contrast"], compared))
     return results
+
+
+def _readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:
+    """The readout's contrasts: against one control, or the contrast table's main verdicts
+    and its secondary rows."""
+    table = setup.contrast_table
+    contrast = condition_contrast(
+        objects,
+        with_targets(fovs, setup),  # the reagent grouping the user confirmed (MC-2)
+        feature=setup.readout,
+        random_state=setup.random_state,
+        fields_independent=setup.fields_independent,
+        scale=setup.scale_of(setup.readout),
+        families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
+        **({"control": setup.control} if table is None else {"contrasts": table}),
+        **setup.common,
+    )
+    declared = (setup.control or {}).get(CONDITION_COLUMN)
+    if not isinstance(declared, Mapping):
+        return contrast
+    # A control that lists no condition is in no row of the table, and is declared all the same.
+    alone = [c for c in contrast.settings["undeclared"] if c not in declared]
+    return replace(contrast, settings={**contrast.settings, "undeclared": alone})
 
 
 def reservoir_sizes(replay: ReplayResult) -> tuple[int, int] | None:

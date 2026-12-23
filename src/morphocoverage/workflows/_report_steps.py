@@ -18,6 +18,7 @@ import pandas as pd
 
 from .._acquisition_scope import REBUILT_LIMIT, with_scope
 from .._condition_ids import PairingRefused
+from .._parallel import one_beside
 from .._too_few import none_run
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
@@ -66,6 +67,7 @@ from ._unpaired_answer import (
     with_unpaired_evidence,
 )
 from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
+from ._unshared_repeats import unshared_in_report, with_unshared
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -202,7 +204,30 @@ def comparisons(
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity. When the repeats could not be paired (``paired``, the
+    the controls apart in intensity. The populations, often the longest step, are found
+    beside the others, in a worker process when the report has several."""
+    # Question 10: populations on every condition pooled, then their enrichment.
+    # The tables centred per repeat with normalize, as the features are divided.
+    analysed = analysed_tables(prepared, fovs, setup)
+    with one_beside(report_jobs(setup)) as start:
+        populations = start(populations_in_report, analysed, fovs, setup, objects)
+        gaps = _compared(objects, fovs, setup, reasons, results, paired)
+        results["populations"] = populations()
+    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
+    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    return gaps
+
+
+def _compared(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    reasons: dict[str, str],
+    results: dict[str, Any],
+    paired: Paired | None,
+) -> list[dict]:
+    """``comparisons`` but the populations and the separation. When the repeats could not be
+    paired (``paired``, the
     workflow's inputs), the conditions and each feature's answers read the tables and the
     Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
     the tables as run; so do they when the repeats were paired but none holds a condition and
@@ -244,16 +269,12 @@ def comparisons(
         with_unpaired_evidence(results)
         with_one_test(results)
         with_split_folders_recorded(results, paired)
+    elif found:  # the conditions sharing no repeat with their control (owner, 2026-12-23)
+        results["unshared"] = unshared_in_report(paired, found["contrast"], *read)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
-    # Question 10: populations on every condition pooled, then their enrichment.
-    # The tables centred per repeat with normalize, as the features are divided.
-    analysed = analysed_tables(prepared, fovs, setup)
-    results["populations"] = populations_in_report(analysed, fovs, setup, objects)
-    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
-    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     return gaps
 
 
@@ -274,6 +295,7 @@ def report_document(
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
+    document = with_unshared(document, results.get("unshared"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).

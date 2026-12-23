@@ -41,6 +41,10 @@
    "data.scenarios.make_scenarios:names"
   ],
   [
+   "data.reference.reference_compare:_without_pdf_stamp",
+   "data.reference.reference_compare:_without_version"
+  ],
+  [
    "data.simulations.decisions.embedding:embedding_from",
    "data.simulations.decisions.populations:population_from"
   ],
@@ -139,7 +143,8 @@
    ],
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
-    "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',"
+    "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
    ],
    "COMMON": [
     "_brick_settings = 'common'",
@@ -170,6 +175,10 @@
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
     "_repeat_checks = 'repeat_group_disagrees'"
+   ],
+   "DISTRIBUTION": [
+    "_version = 'morphocoverage'",
+    "workflows.entry = 'morphocoverage'"
    ],
    "DRAWS": [
     "data.crick_idr.jcs_effect_fovs = 1000",
@@ -227,6 +236,10 @@
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
     "data.crick_idr.datasets = ('condition', 'biological_repeat', 'technical_repeat')",
     "data.crick_idr.report_steps_idr0028 = ['condition', 'biological_repeat', 'technical_repeat']"
+   ],
+   "HEAD": [
+    "workflows._distribution = 'Beyond the mean'",
+    "workflows._unshared_repeats = 'Compared without a shared repeat (exploratory)'"
    ],
    "HERE": [
     "data.crick_idr.datasets = Path(__file__).resolve().parent",

@@ -25,6 +25,7 @@ from .._parallel import (
     check_n_jobs,
     choose_workers,
     chosen_workers,
+    free_workers,
     start_method,
 )
 from .._repeat_alias import refuse_repeat_alias
@@ -180,11 +181,12 @@ def check_presets(setup: Setup) -> None:
 
 def report_jobs(setup: Setup) -> int:
     """The worker processes of a report's step: ``Setup.n_jobs`` when given, else those chosen
-    for the report under way (``own_workers``), one outside a report."""
+    for the report under way (``own_workers``), one outside a report; less one while a step
+    runs beside the others (``_parallel.one_beside``)."""
     if setup.n_jobs != 0:
-        return check_n_jobs(setup.n_jobs)
+        return free_workers(check_n_jobs(setup.n_jobs))
     chosen = chosen_workers()
-    return 1 if chosen is None else chosen.n_jobs
+    return 1 if chosen is None else free_workers(chosen.n_jobs)
 
 
 def workers_for(

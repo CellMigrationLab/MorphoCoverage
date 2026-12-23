@@ -38,7 +38,6 @@ import html
 import os
 import re
 import tempfile
-import warnings
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -52,7 +51,6 @@ from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
 from .._wording import listing, unpaired_code
-from ..embedding import MIN_FEATURES
 from ..glossary import PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
@@ -60,7 +58,7 @@ from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
-from ._feature_space import attached, space
+from ._feature_space import attached
 from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
 from ._html_data import (
     across_data,
@@ -70,11 +68,11 @@ from ._html_data import (
     inline_images,
     page_files,
 )
+from ._html_drawings import drawings
 from ._html_enough import enough_body, enough_help
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, fields_cards
-from ._html_figures import feature_figures
 from ._html_map_text import no_map_line
-from ._html_maps import embeddings, maps_body
+from ._html_maps import maps_body
 from ._html_next import populations_next
 from ._html_page import (
     navigation,
@@ -97,12 +95,11 @@ from ._html_sections import (
     unnumbered,
     what_checked,
 )
-from ._html_tests import figure_legends, page_assumptions, ranking_note, tests_section
-from ._missing_features import read_together
+from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._results import PLAN_TITLE
-from ._shared import DataCheckWarning
 from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
+from ._unshared_repeats import unshared_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -342,11 +339,11 @@ def _conditions_card(
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)
     rest = short[len(reading) :].lstrip("\n") if reading and short.startswith(reading) else short
-    whole = result.results.get("whole_table")
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + split_folders_html(contrast) + extras
+    body = (summary or _html(reading)) + split_folders_html(contrast)
+    body += unshared_html(result.results.get("unshared"), folder) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
         body += "<h3>The tests behind the reading</h3>" + tests_section(result, rest, _html, folder)
@@ -415,16 +412,8 @@ def html_report(
     with _staged(folder) as staged:
         figures = staged / "figures"
         doc = result.document
-        with warnings.catch_warnings():
-            # fallback: the data check is said once, in its own section
-            warnings.simplefilter("ignore", DataCheckWarning)
-            legends = figure_legends(result, objects, fovs)
-            legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
-            feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
-            viz, static = ("", [])
-            mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
-            if mappable:
-                viz, static = embeddings(result, objects, fovs, figures)
+        drawn = drawings(result, objects, fovs, figures, _TERMS.annotate)
+        feature_blocks, specs, viz, static, mappable = drawn
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)
         shown = shown_sections(doc, bool(viz))
@@ -442,7 +431,7 @@ def html_report(
     cards = [inline_images(adjusted_p(card, units, one), images) for card in cards]
     footer = settings_line(result)
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
-    ends = (footer, drawer, plotly_scripts(specs, bool(viz)))
+    ends = (footer, drawer, plotly_scripts(specs, bool(viz)), result.version)
     page = page_markup(title, nav, subtitle, cards, files, ends)
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
     return write_atomic(folder / REPORT_FILE, page)

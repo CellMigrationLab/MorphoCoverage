@@ -17,6 +17,7 @@ from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._shared import DataCheckWarning
 
 PAGE = importlib.import_module("morphocoverage.workflows.html_report")
+DRAWINGS = importlib.import_module("morphocoverage.workflows._html_drawings")
 
 
 @pytest.fixture(scope="module")
@@ -35,13 +36,13 @@ def built():
 
 def _page(built, tmp_path, monkeypatch, message, category=UserWarning):
     scenario, result = built
-    original = PAGE.figure_legends
+    original = DRAWINGS.figure_legends
 
     def legends(*args, **kwargs):
         warnings.warn(message, category, stacklevel=2)
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(PAGE, "figure_legends", legends)
+    monkeypatch.setattr(DRAWINGS, "figure_legends", legends)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         PAGE.html_report(
