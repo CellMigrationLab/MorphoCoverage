@@ -361,3 +361,16 @@ def test_a_sign_flip_test_reads_the_same_at_any_scale():
     for scale in (1.0, 1e-12, 1e-13):
         p, floor, exact = sign_flip_test(scale * np.arange(1.0, 8.0), np.random.default_rng(0))
         assert exact and p == pytest.approx(2 / 2**7) and floor == pytest.approx(2 / 2**7)
+
+
+def test_repeats_without_a_difference_do_not_lower_the_smallest_possible_p():
+    # 17 repeats, 12 of them without any difference: the floor printed was 0.00005, while the
+    # 5 that differ allow no p below 2 / 2^5 = 0.0625 (#98).
+    from morphocoverage.sampling_unit.contrast_repeats import sign_flip_test
+
+    differences = np.r_[np.ones(5), np.zeros(12)]
+    assert sign_flip_test(differences, np.random.default_rng(0)) == (0.0625, 0.0625, True)
+    few = np.r_[np.ones(5), np.zeros(3)]
+    assert sign_flip_test(few, np.random.default_rng(0)) == (0.0625, 0.0625, True)
+    _, floor, exact = sign_flip_test(np.arange(1.0, 18.0), np.random.default_rng(0))
+    assert floor == pytest.approx(1 / 20001) and not exact

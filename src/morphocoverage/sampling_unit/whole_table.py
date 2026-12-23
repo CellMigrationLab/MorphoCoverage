@@ -310,7 +310,8 @@ def _pair_row(
         "permutations": permutations,
         "fields": int(chosen.sum()),
         "observations": int(observed.sum()),
-        "sign_floor": sign_floor(len(both)),
+        # A repeat without any shift flips to itself (#98).
+        "sign_floor": sign_floor(int(deltas.any(axis=1).sum())),
         "few_control": _few_control(repeat[chosen], side, both),
         "status": status,
     }
