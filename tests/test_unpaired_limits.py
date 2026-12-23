@@ -345,7 +345,7 @@ def test_the_glossary_of_a_paired_page_is_unchanged():
     assert changed == {
         "Unpaired design",
         "Paired t-test on the repeat means",
-        "Treating cells as replicates",
+        "Comparing cells",
         "Candidate and reproducible across repeats",
     }
     for term in glossary_terms(unpaired=True):

@@ -90,6 +90,7 @@ from ._report_steps import (
     reliability,
     replay_results,
     report_document,
+    said_as_run,
     unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
@@ -229,10 +230,9 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
-        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
-        results["sufficiency"] = report_only(sufficiency, setup)
+    enough = _sufficiency(objects, fovs, setup, space)
+    if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
+        results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
@@ -242,6 +242,7 @@ def report(
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
+    said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
     document = report_document(results, setup, per_field, reasons, gaps, sampled.now(objects, fovs))
     return Report(results, document, declared, reasons, settings, source, rows)

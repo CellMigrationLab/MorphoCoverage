@@ -3,6 +3,7 @@ negative, left out of every share's numerator and denominator, and counted once 
 report's notes."""
 
 import warnings
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,7 +13,8 @@ from _helpers_rare_fingerprint import FEATURES, _screen, _setup
 
 from morphocoverage.workflows import report
 from morphocoverage.workflows._html_plan import _incidence
-from morphocoverage.workflows._label_control import label_control
+from morphocoverage.workflows._label_control import label_answer, label_control
+from morphocoverage.workflows._missing_features import with_left_out
 from morphocoverage.workflows._populations import populations_in_report
 from morphocoverage.workflows._rare_share import share_by_field, unlabelled_note, with_share
 from morphocoverage.workflows._shared import rare_clustering
@@ -46,6 +48,22 @@ def test_the_label_check_leaves_the_unlabelled_cells_out(tables):
     weights = known.groupby(condition).sum()
     assert check.chance == pytest.approx(float((share * weights).sum() / weights.sum()))
     assert check.recognized >= 0.9
+
+
+def test_a_left_out_feature_does_not_stop_the_label_check(tables):
+    objects, fovs, _, _ = tables
+    setup = _setup()
+    extra = objects.assign(texture=np.where(np.arange(len(objects)) % 10 == 0, np.nan, 1.0))
+    fields = {"features": (*setup.features, "texture")}
+    kept = label_control(extra, fovs, replace(setup, **fields))
+    assert "missing feature value" in kept.reason  # named: it still stops the check
+    left = with_left_out(extra, replace(setup, **fields, unnamed_features=("texture",)))
+    assert list(left.left_out_features) == ["texture"]
+    check, without = label_control(extra, fovs, left), label_control(objects, fovs, setup)
+    assert not check.reason and check.recognized == without.recognized
+    pd.testing.assert_series_equal(check.separation, without.separation)
+    said = "Not assessed: texture, left out for missing values."
+    assert said in label_answer(check)[2] and "Not assessed" not in label_answer(without)[2]
 
 
 def test_the_share_and_its_field_shares_leave_the_unlabelled_cells_out(tables):

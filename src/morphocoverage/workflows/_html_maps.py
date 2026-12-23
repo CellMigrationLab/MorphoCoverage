@@ -34,6 +34,7 @@ from ._feature_space import (
     analysed_tables,
     centred_tables,
     centring_line,
+    explainable_blocks,
     features_words,
     separation_in_report,
     space_names,
@@ -52,7 +53,7 @@ from ._html_map_text import (
     centred_note,
     comparison_table,
 )
-from ._missing_features import left_out_line, read_together
+from ._missing_features import left_out_line, read_together, zero_features
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
@@ -76,7 +77,9 @@ def _tables(
     # The explainable features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
-            arguments = {"feature_cols": list(setup.columns), "control": control, **setup.common}
+            aside = zero_features(objects, setup)  # no map reads them
+            columns = [c for c in setup.columns if c not in aside]
+            arguments = {"feature_cols": columns, "control": control, **setup.common}
             unnormalisable = control_mean_problem(objects, fovs, **arguments)
             if unnormalisable is None:
                 tables["normalised"] = normalize_to_control(objects, fovs, **arguments)
@@ -188,7 +191,7 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points and the conditions' order."""
+    on the points, the conditions' order and the names of the explainable tables."""
 
     separations: dict[str, Any]
     declared: str
@@ -196,6 +199,7 @@ class _Sets:
     held: str
     extras: Extras
     order: dict[Any, int]
+    explainable: tuple[str, ...]
 
 
 def _with_groups(
@@ -257,13 +261,9 @@ def embeddings(
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
     declared = _declared(setup, maps)
+    extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations,
-        declared,
-        spaces[0],
-        _held(result),
-        (features, populations, label, column),
-        legend.order,
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
@@ -344,8 +344,9 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     scored = shared.separations[values]
     line = scored.line(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
+    given = (shared.order, values, shared.extras, here, line, shared.explainable)
     return {
-        method: _set(maps[values][space], short, shared.order, values, shared.extras, here, line)
+        method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
 

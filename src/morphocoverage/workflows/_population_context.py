@@ -37,7 +37,8 @@ from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
-from ._missing_features import read_together
+from ._contrasts import not_divided
+from ._missing_features import not_read, read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -134,36 +135,32 @@ def compared_values(
     ``normalised`` (whether they are normalised because the experiments differ, see the
     module) and ``not_normalised`` (why not when they cannot be: the values as given when a
     control mean is not positive, said in the report; a feature left out for its missing
-    values is not asked, #783). Any other problem raises."""
+    values, #783, or 0 in every observation, is not asked). Any other problem raises."""
     if setup.normalize is not None or setup.comparisons is None or raw is None:
         return objects, setup, {"normalised": False, "not_normalised": None}
     from ._feature_space import analysed_tables  # the assembly imports this module
 
     normalised = replace(setup, normalize="control_mean")
     problem = _own_control_problem(raw, fovs, normalised)
-    if problem is not None and setup.left_out_features:
-        # A feature the groups do not read never decides how the others are read (#783); one
-        # that can be normalised stays, to describe them.
-        problem = _own_control_problem(raw, fovs, read_together(normalised))
-        lost = {
-            feature: share
-            for feature, share in setup.left_out_features.items()
-            if feature in setup.columns and _own_control_problem(raw, fovs, normalised, [feature])
-        }
-        normalised = read_together(normalised, lost)
+    # A feature the groups do not read, left out (#783) or 0 in every observation
+    # (owner, 23 December 2026), never decides how the others are read; one that
+    # can be normalised stays, to describe them.
+    unread = not_read(raw, setup)
+    if problem is not None and unread:
+        problem = _own_control_problem(raw, fovs, read_together(normalised, unread))
+        lost = not_divided(normalised, raw, fovs, unread)
+        normalised = read_together(normalised, dict.fromkeys(lost, 0.0))
     if problem is not None:
         return objects, setup, {"normalised": False, "not_normalised": problem}
     values = analysed_tables(normalised.prepared(raw, fovs), fovs, normalised)
     return values, normalised, {"normalised": True, "not_normalised": None}
 
 
-def _own_control_problem(
-    raw: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str] | None = None
-) -> str | None:
+def _own_control_problem(raw: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> str | None:
     """``for the control MOCK, in biological_repeat=R1, the control mean of 'x' is negative
     (-0.3)``: the first own control whose mean cannot divide the values (zero, negative or
     undefined; ``normalize.control_mean_problem``, the case ``normalize_to_own`` refuses),
-    or ``None``; of ``features``, else of every declared one."""
+    or ``None``."""
     own = setup.own_references
     if own is None or not setup.columns:
         return None
@@ -171,7 +168,7 @@ def _own_control_problem(
         problem = control_mean_problem(
             raw,
             fovs,
-            feature_cols=setup.columns if features is None else features,
+            feature_cols=setup.columns,
             control={CONDITION_COLUMN: reference},
             repeat_col=setup.pairing_col(fovs),
             leave_out_missing=True,

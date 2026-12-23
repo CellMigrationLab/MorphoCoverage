@@ -97,7 +97,7 @@ from ._html_sections import (
     unnumbered,
     what_checked,
 )
-from ._html_tests import figure_legends, page_assumptions, tests_section
+from ._html_tests import figure_legends, page_assumptions, ranking_note, tests_section
 from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._sampling_unit import UNIT_KEY, with_sampling_unit
@@ -285,8 +285,8 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         conditions = list(dict.fromkeys(contrast.table["condition"]))
-    extra = ""
-    grid = heatmap(result.discovery, conditions, result.setup.unit_word)
+    order, extra = ranking_note(result.discovery), ""
+    grid = heatmap(result.discovery, conditions, result.setup.unit_word, order)
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
@@ -307,7 +307,7 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         extra += (
-            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>"
+            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>{order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
         )
     return extra
