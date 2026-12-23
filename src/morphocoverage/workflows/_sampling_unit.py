@@ -110,8 +110,8 @@ def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
 
 
 def refuse_rows(objects: Any, fovs: Any, workflow: str) -> tuple[Any, Any]:
-    """The tables, refused to plan in fields (``optimise``, ``benchmark``) when no field was recorded, as
-    with the tables the design scan completes."""
+    """The tables, refused to plan in fields (``optimise``, ``benchmark``) when no field was
+    recorded, as with the tables the design scan completes."""
     tables = isinstance(objects, pd.DataFrame) and isinstance(fovs, pd.DataFrame)
     if tables and rows_are_units(objects, fovs):
         raise ValueError(
