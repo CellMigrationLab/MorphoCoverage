@@ -16,9 +16,10 @@ from _helpers_guided import Script, _cells
 from _helpers_guided import Script as GuidedScript
 from _helpers_guided import _cells as guided_cells
 
-from morphocoverage.workflows import Answers, guide, load_answers, save_answers
+from morphocoverage.workflows import Answers, guide, load_answers, save_answers, scan_design
 from morphocoverage.workflows._guided_ask import _selection, ask_scales
 from morphocoverage.workflows._guided_tables import changed, entries
+from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 from morphocoverage.workflows.guided import ANSWERS_FILE, rough_runtime, table_checksum
 
 
@@ -340,6 +341,27 @@ def test_saved_answers_are_reused_for_a_table_in_another_row_order(tmp_path):
     shuffled = {"DINOv2": first["DINOv2"].sample(frac=1, random_state=0)}
     result, script = _run(cells, tmp_path, [""], run_report=False, feature_tables=shuffled)
     assert "were found for this table" in script.text and result.setup.feature_tables
+
+
+def test_the_answers_setup_gives_the_warnings_the_setup_gives():
+    """The session silenced every warning while it made the Setup, that small states are often
+    missed on many features among them (#658)."""
+    objects = _cells()
+    many = [f"f{i}" for i in range(8)]
+    rng = np.random.default_rng(0)
+    objects = objects.assign(**{name: rng.normal(size=len(objects)) for name in many})
+    scan = scan_design(objects, feature_cols=many)
+    answers = Answers(
+        loaded_correctly=True,
+        control=None,
+        aim="fingerprint",
+        features=many,
+        readout="f0",
+        observation_unit="cell",
+        fingerprint_tolerance=0.2,
+    )
+    with pytest.warns(NoveltyDimensionWarning, match="8 standardized features"):
+        answers.setup(scan)
 
 
 def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():

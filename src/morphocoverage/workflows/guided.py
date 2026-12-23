@@ -55,7 +55,6 @@ and read without the questions (``save_answers``, ``load_answers``), and
 from __future__ import annotations
 
 import hashlib
-import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -235,10 +234,7 @@ class Answers:
         values["experiment"] = self.experiment or None
         values["targets"] = dict(self.targets) if self.targets else None  # confirmed (#631)
         values.update(fields)
-        with warnings.catch_warnings():
-            # fallback: a control the user chose to leave out is an answer, not a guess to warn
-            warnings.simplefilter("ignore", UserWarning)
-            return scan.setup(self.readout, goal=goal, **values)
+        return scan.setup(self.readout, goal=goal, **values)
 
     def rare_target(self, scan: DesignScan) -> RareTarget:
         """The rare target of ``rare_label``: its share of the labelled observations as the

@@ -1,0 +1,1 @@
+- The guided session and the entry show the warnings the `Setup` gives, such as that small states are often missed when "new" is judged on 8 features or more. They were silenced (#658).
