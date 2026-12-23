@@ -749,13 +749,13 @@ def test_f13_dispersed_seeds_beyond_the_stream_are_replayed_once():
 
 
 def test_h3_the_benchmark_bootstrap_of_the_mean_reads_the_readout_only():
-    family = default_families(READOUT, n_resamples=20)[-1]
+    family = default_families(READOUT, n_resamples=100)[-1]
     assert family.strategy.estimators[0].features == (READOUT,)
     objects, fovs = _acquisition(n_fovs=8, n_objects=6)
     everything = validate_input_tables(objects, fovs=fovs, feature_cols=list(FEATURE_COLS))
     alone = validate_input_tables(objects, fovs=fovs, feature_cols=[READOUT])
-    selected = FOVBootstrapEstimator("centroid", None, 50, 0, 2, features=(READOUT,))
-    plain = FOVBootstrapEstimator("centroid", None, 50, 0, 2)
+    selected = FOVBootstrapEstimator("centroid", None, 100, 0, 2, features=(READOUT,))
+    plain = FOVBootstrapEstimator("centroid", None, 100, 0, 2)
     name = "fov_bootstrap_centroid_max_se"
     assert selected.estimate(everything, objective=POPULATION).value(name) == pytest.approx(
         plain.estimate(alone, objective=POPULATION).value(name)

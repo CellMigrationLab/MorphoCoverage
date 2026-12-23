@@ -257,7 +257,7 @@ def test_optimise_and_document_merge_report_and_plan():
 
 def test_benchmark_runs_on_the_given_families():
     objects, fovs = _acquisition()
-    families = default_families(READOUT, n_resamples=20)[:2]
+    families = default_families(READOUT, n_resamples=100)[:2]
     result = benchmark(
         objects,
         fovs,
@@ -747,7 +747,7 @@ def test_optimise_refuses_string_bool_and_non_finite_shares(argument, bad):
 # Absolute spread of the readout's mean over resamples: about 0.3 on the raw
 # values (near 10) and 0.03 once divided by the control mean (near 1), so the
 # rule stops at other fields on the two scales.
-SPREAD = DescriptorSpreadStrategy(READOUT, 0.1, "fov", 20, 0)
+SPREAD = DescriptorSpreadStrategy(READOUT, 0.1, "fov", 100, 0)
 
 
 RULES = (FixedFOVStrategy(3), SPREAD)
@@ -963,7 +963,7 @@ def test_i5_every_preset_is_printed_and_minimum_detection_reaches_the_report(mon
 
     def quick_families(readout, n_resamples=200, random_state=0):
         captured["random_state"] = random_state
-        return families(readout, 10, random_state)[:1]
+        return families(readout, 100, random_state)[:1]
 
     monkeypatch.setattr(benchmarks_module, "default_families", quick_families)
     text = benchmark(

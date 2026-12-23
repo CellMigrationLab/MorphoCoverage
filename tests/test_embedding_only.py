@@ -24,6 +24,7 @@ from morphocoverage.workflows import (
     report,
     scan_design,
 )
+from morphocoverage.workflows.plan_entry import _with_scope
 
 
 @pytest.fixture(scope="module")
@@ -170,6 +171,10 @@ def test_optimise_judges_the_tables_fingerprint_and_refuses_without_a_target():
     criteria = set(plan.results["reliability"].curve["criterion"])
     assert len(criteria) == 2  # DINO on its components, and the label
     assert "not applicable: no stopping rule, as there is no readout" in plan.summary()
+    # A plan without a replay has no settings of its own: a rebuilt FOV table is still said.
+    said = _with_scope(plan, True)
+    assert "The FOV table was rebuilt from the observations" in said.summary()
+    assert said.settings == {"fovs_from_observations": True}
     bare = Setup(
         control={"condition": "ctrl"}, observation_unit="cell", feature_tables={"DINO": names}
     )
@@ -182,6 +187,6 @@ def test_live_accepts_rules_on_the_tables_and_refuses_without_them():
     setup = Setup(observation_unit="cell", feature_tables={"DINO": names})
     with pytest.raises(ValueError, match="live_session needs stopping rules"):
         live_session(setup)
-    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 20, 0, 3)
+    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 100, 0, 3)
     session = live_session(setup, rules=(rule,))
     assert list(session.feature_cols) == list(names)

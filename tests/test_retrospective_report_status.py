@@ -116,8 +116,15 @@ def test_next_time_status_without_answers_and_with_a_target_not_judged(monkeypat
         "not assessed",
     )
     answers = [
-        {"label": "the mean", "served": None, "unreached": True, "never": True, "units": 5},
-        {"label": "the spread", "served": 3, "units": 5},
+        {
+            "criterion": "mean",
+            "label": "the mean",
+            "served": None,
+            "unreached": True,
+            "never": True,
+            "units": 5,
+        },
+        {"criterion": "spread", "label": "the spread", "served": 3, "units": 5},
     ]
     monkeypatch.setattr(report_status_plan, "protocol_answers", lambda protocol: answers)
     assert report_status_plan.next_time_status(None, protocol) == (
@@ -141,7 +148,7 @@ def test_enough_status_with_late_stops_and_nothing_new_not_shown(monkeypatch):
         report_status.Status.CAUTION,
         (
             "1 of 2 rules said enough in every group; 'nothing new' not yet shown; held-back "
-            "fields: some rules stopped too early (up to 50%)"
+            "fields: some rules stopped before the target was confirmed (up to 50% of their stops)"
         ),
     )
 

@@ -72,7 +72,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from ._checks import is_integer
+from ._checks import as_count, is_integer
 from ._figure_layout import sentences, set_legend
 from ._identity import canonical_order
 from ._palette import (
@@ -84,7 +84,7 @@ from ._palette import (
     style_axes,
 )
 from ._plots_clusters import _cluster_units, _draw_cluster, _mask
-from ._plots_text import legend, title
+from ._plots_text import legend, title, without_objects
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
@@ -297,6 +297,7 @@ def plots_of_data(
     refuse_repeat_alias(repeat_col=repeat_col)
     if not (features := list(column_names(features, "features"))):
         raise ValueError("features must name at least one column")
+    max_features = as_count(max_features, "max_features")
     if len(features) > max_features:
         raise ValueError(
             f"{len(features)} features asked for, more than max_features={max_features}: "
@@ -467,6 +468,7 @@ def _figure(
         words += (
             f"\nin colour the control and the highlighted conditions; the other {greyed} in grey"
         )
+    words += without_objects(plot, chunk)
     figure.cluster_summaries = pd.DataFrame(summaries)
     figure.caption = words
     figure.colours = colours
