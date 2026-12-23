@@ -102,6 +102,7 @@ from ._results import (
     Plan,
     Report,
 )
+from ._sampling_unit import with_sampling_unit
 from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
@@ -128,7 +129,7 @@ from .setup import Setup
 @with_own_workers
 def report(
     objects: pd.DataFrame,
-    fovs: pd.DataFrame,
+    fovs: pd.DataFrame | None,
     setup: Setup,
     *,
     integrity: bool = False,
@@ -176,25 +177,29 @@ def report(
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
 
+    ``fovs=None``: the tables have no list of fields. The sampling unit is then the field or
+    the column ``Setup(fov_col=...)`` names, and each row when there is neither (a western
+    blot): ``settings["sampling_unit"]`` and the notes say so (``_sampling_unit``).
+
     When row labels (the index) of ``objects`` repeat, the results aligned with its rows (the
     populations, the unusual observations) are labelled by position, as
     ``objects.reset_index(drop=True)`` is, and ``settings["rows_by_position"]`` says so.
     """
-    given_tables, given = (objects, fovs), feature_tables
+    objects, fovs, *_ = sampled = with_sampling_unit(objects, fovs, setup, fovs_from_observations)
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
-    objects, fovs, feature_tables, setup = paired[:4]
+    objects, fovs, given, setup = paired[:4]
     # Explainable tables hold declared features: the data are checked once they are attached.
-    explainable = any_explainable(feature_tables)
-    rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
+    now, first = not any_explainable(given), sampled.objects
+    rebuilt = {"fovs_from_observations": True} if sampled.rebuilt else {}
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
-    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
-    source, rows = source_identity(*given_tables), rows_identity(given_tables[0])
-    objects, setup, tables = attached(objects, fovs, setup, feature_tables)
-    if explainable:
+    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=feature_tables, check=now)
+    source, rows = source_identity(*sampled[:2]), rows_identity(first)
+    objects, setup, tables = attached(objects, fovs, setup, given)
+    if not now:
         data_check = vet(objects, fovs, setup)[2]
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
-    single = single | labelled_by_position(given_tables[0]) | tables_source(given)  # (#480, #359)
+    single |= sampled.settings | labelled_by_position(first) | tables_source(feature_tables)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
@@ -233,12 +238,12 @@ def report(
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
-        "fovs_from_observations": bool(fovs_from_observations),
+        "fovs_from_observations": sampled.rebuilt,
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
+    document = report_document(results, setup, per_field, reasons, gaps, sampled.now(objects, fovs))
     return Report(results, document, declared, reasons, settings, source, rows)
 
 

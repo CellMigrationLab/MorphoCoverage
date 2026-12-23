@@ -127,7 +127,8 @@ def _resolve_fov_col(
         "No column identifies the acquired fields.",
         f"observation table columns: {_names(list(objects.columns))}.",
         "Add 'position_id' (one value per stage position), or 'image_file' when one file is "
-        "one field, or name your column with fov_col=...",
+        "one field, or name your column (a field, a well, an animal) with fov_col=... Without any, "
+        "report(objects, None, setup) reads each row as its own sampling unit.",
     )
     return None
 

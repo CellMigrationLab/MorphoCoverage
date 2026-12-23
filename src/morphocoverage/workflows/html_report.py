@@ -100,6 +100,7 @@ from ._html_sections import (
 from ._html_tests import figure_legends, page_assumptions, tests_section
 from ._missing_features import read_together
 from ._results import PLAN_TITLE
+from ._sampling_unit import UNIT_KEY, with_sampling_unit
 from ._shared import DataCheckWarning
 from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
@@ -260,13 +261,10 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     rows = check_rows(short, _TERMS.annotate, fields_named)
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
     # A missing condition or repeat column read as one level, single (decision 82).
-    single = (result.settings or {}).get("single_levels")
-    note += f'<p class="note">{html.escape(single)}</p>' if single else ""
-    pairing = (result.settings or {}).get("repeat_pairing")
-    note += f'<p class="note">{html.escape(pairing)}</p>' if pairing else ""
     # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
-    folders = (result.settings or {}).get("folder_repeats")
-    note += f'<p class="note">{html.escape(folders)}</p>' if folders else ""
+    for key in (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats"):
+        said = (result.settings or {}).get(key)
+        note += f'<p class="note">{html.escape(said)}</p>' if said else ""
     return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
 
 
@@ -382,7 +380,7 @@ def _staged(folder: Path) -> Iterator[Path]:
 def html_report(
     result: Report,
     objects: pd.DataFrame,
-    fovs: pd.DataFrame,
+    fovs: pd.DataFrame | None,
     folder: str | Path,
     *,
     title: str = "MorphoCoverage report",
@@ -403,7 +401,8 @@ def html_report(
     """
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
-    # The figures are drawn from these tables, the answers were computed from the report's.
+    # The figures are drawn from these tables, completed as the report completed them.
+    objects, fovs = with_sampling_unit(objects, fovs, result.setup)[:2]
     verify_source(result.source, objects, fovs)
     verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]

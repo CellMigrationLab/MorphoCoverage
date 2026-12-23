@@ -467,6 +467,7 @@ src/morphocoverage/
         _acquisition_block.py  # private: the acquisition block of "What is in the dataset": anomalies and the gap, raw values
         _unusual_values.py   # private: the values biological unusualness reads, relative to each own control in its repeat
         _one_per_field.py    # private: one observation per field: the field questions on the rows, new judged across fields
+        _sampling_unit.py    # private: the sampling unit of tables without a FOV table: the field, the column the Setup names, or each row (owner, 2026-12-23)
         _pairing.py          # private: the workflows' tables paired by repeat group; without, the report runs what needs no pairing and says why, the planning workflows refuse (#617)
         _described.py        # private: `described_setup` (controls default to the description's references, a user override stated), the scan's described design, the confirmed targets for the contrast (MC-2)
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis
