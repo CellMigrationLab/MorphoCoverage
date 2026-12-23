@@ -80,6 +80,38 @@ gate, largest |d| first, as [question 9](conditions.md#many-features) describes,
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 
+## Raw values, and the report's result beside them
+
+Panel B always uses the values the plot draws, and says so: "statistics on raw values", or "on
+normalised values". Panel C compares the log ratios of the repeat means when every value of
+the feature is positive. Dividing a repeat by its control does not change those ratios, so its p is the same
+in both views, and the panel says so; otherwise it compares the differences of the values
+drawn. For the share of a rare state, the plot draws one point per field while panel B uses
+the cells. The report's findings do not depend on what is plotted: "Do the conditions differ?" reads each feature normalised to its control
+([Normalised values](conditions.md#normalised-values)). So under a plot of **raw** values a
+small table gives the report's result for that feature beside them (owner, 2026-12-22):
+
+- one row per condition against its control: Cohen's d and the adjusted p of the exploratory
+  screen, the change, and the adjusted p on the repeat means when at least 3 biological repeats
+  hold both. With fewer, one sentence says so. Both adjusted p are over every feature and
+  condition of the sub-experiment, those of panels B and C over the pairs of the figure only;
+- every number is the one of `feature_discovery.csv`, read and not computed again. It differs
+  from panel B because the values are normalised, because the p is adjusted over other tests,
+  and because the screen draws as many observations from each repeat when the
+  repeats are unequal;
+- a pair without the control has no such result, so it has no row. With several controls, each
+  row names its comparison (`siA vs ctrl`);
+- a feature whose control mean is zero, negative or undefined in a repeat cannot be normalised:
+  the report then used raw values too, and the table says so with the reason, for the
+  conditions concerned. A condition without an exploratory test is named with its reason, and
+  no values are given for it;
+- with one feature the report makes no such table: a sentence points to its result in "Do the
+  conditions differ?".
+
+A plot of normalised values gets the labels only. `figure.report_result` holds the table of a
+figure made with `ranking=result.discovery` (`None` without it, or on normalised values). In
+`<feature>_pairs.csv` the column `values` says which values each pair was compared on.
+
 ## On the page
 
 The feature figures and the PCA and UMAP are interactive, drawn by plotly.js,
