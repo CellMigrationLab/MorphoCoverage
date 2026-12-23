@@ -571,3 +571,17 @@ def test_a_legend_in_a_font_of_tall_lines_is_not_cut_off(monkeypatch):
     _figure_layout.set_legend(figure, ["The interval resamples whole fields. " * 20] * 3)
     legend = figure.legend_artist.get_window_extent()
     assert legend.y0 >= 0 and legend.y1 <= axes.get_window_extent().y0
+
+
+def test_a_condition_imaged_without_any_object_is_named_under_the_figure():
+    """#200: its fields were acquired, so it is said, not dropped without a word."""
+    objects, fovs = _tables(n_conditions=3)
+    without = objects[objects["condition"] != "c2"]
+    without = without[~((without["condition"] == "c1") & (without["biological_repeat"] == "r1"))]
+    feature = next(c for c in objects.columns if c not in fovs.columns)
+    figure = plots_of_data(without, fovs, features=[feature])[feature][0]
+    said = "imaged, but without cells: c1 r1 (4 fields), c2 r0 (4 fields) and c2 r1 (4 fields)"
+    assert said in figure.caption
+    assert "imaged, but" not in plots_of_data(objects, fovs, features=[feature])[feature][0].caption
+    with pytest.raises(ValueError, match="max_features"):
+        plots_of_data(objects, fovs, features=[feature], max_features=True)
