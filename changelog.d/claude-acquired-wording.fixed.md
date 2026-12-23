@@ -1,3 +1,5 @@
 - `sufficiency_report` without a FOV table says so first, and its answers count "FOVs with observations", never "acquired FOVs", since the fields acquired empty are unknown; `SufficiencyReport.fovs_from_observations` and the columns `fovs_from_observations` and `acquisition_scope` of `enough` record it (#731).
 - `report(..., fovs_from_observations=True)` with a FOV table that lists fields without observations is refused: such a table was not rebuilt from the observations (#731).
 - `check_tables` accepts several controls with their conditions, as `Setup` declares them, and looks for each condition's own control in its repeats. A design in which every repeat holds a control, but never the condition's own, was read as paired by the check and as unpaired by the report (#732). With several controls, a condition listed under none of them no longer draws a warning for its repeats without a control.
+
+- A feature table whose settings declare several controls with their conditions is checked and run (`check_table`, `run_folder`, `morphocoverage check` and `run`), as documented; it was refused ("The control gives a column several values") (#833).
