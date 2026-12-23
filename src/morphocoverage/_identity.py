@@ -14,6 +14,7 @@ mixed ones are ordered by something other than row order.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Hashable, Sequence
 from typing import Any
 
@@ -145,6 +146,40 @@ def key_labels(table: pd.DataFrame, columns: Sequence[str]) -> list[str]:
     ]
 
 
+def unit_labels(table: pd.DataFrame, columns: Sequence[str], separator: str) -> pd.Series:
+    """One text per row for the unit its values over ``columns`` name: the values joined by
+    ``separator``, and written out by column and type where two distinct units would read alike
+    (wells ``1`` and ``"1"``, or ``A / B`` of ``C`` and ``A`` of ``B / C``), so distinct units
+    never share a label (#216). Equal to the joined text of the columns, as pandas writes it (a
+    date without its midnight), whenever no two units read alike. A missing value is one value,
+    written as its text."""
+    values = [table[c].astype(object).tolist() for c in columns]
+    keys = [
+        tuple(("nan", "missing") if _missing(v) else identity_key(v) for v in row)
+        for row in zip(*values, strict=True)
+    ]
+    written = zip(*(table[c].astype(str).tolist() for c in columns), strict=True)
+    texts = {}
+    for key, row in zip(keys, written, strict=True):
+        if key not in texts:
+            shown = zip(key, row, strict=True)
+            texts[key] = separator.join(k[0] if k[1] == "missing" else text for k, text in shown)
+    shared = Counter(texts.values())
+    for key, text in texts.items():
+        if shared[text] > 1:
+            parts = zip(columns, key, strict=True)
+            texts[key] = separator.join(f"{c}={value!r} ({kind})" for c, (value, kind) in parts)
+    return pd.Series([texts[key] for key in keys], index=table.index, dtype=object)
+
+
+def check_labels(name: str, table: pd.DataFrame, column: str) -> None:
+    """``check_one_type`` for a column of labels (states, spatial blocks) of the table called
+    ``name``: ``True`` and ``1`` are refused, not ``0.0`` and ``-0.0``, which are one number and
+    one label (a rounded ``-0.3`` is ``-0.0``)."""
+    if not pd.api.types.is_float_dtype(table[column]):
+        check_one_type([(name, table)], [column])
+
+
 def ambiguous_values(values: Sequence[Any]) -> list[tuple[Any, ...]]:
     """The groups of distinct identity values in ``values`` that Python equality would merge.
 
@@ -236,6 +271,7 @@ __all__ = [
     "canonical_codes",
     "canonical_order",
     "canonical_row_codes",
+    "check_labels",
     "check_one_type",
     "display",
     "identity_key",
@@ -245,4 +281,5 @@ __all__ = [
     "row_keys",
     "typed_frame",
     "typed_labels",
+    "unit_labels",
 ]
