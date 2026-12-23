@@ -212,9 +212,6 @@ def test_only_patches_are_not_called_individuals(reported, tmp_path):
     """Owner, 23 December 2026: square pieces of an image are no unique individuals."""
     individual = "is a unique individual"
     pieces = "atches are pieces of the images, not individuals"
-        "is a unique individual",
-        "atches are pieces of the images, not individuals",
-    )
     result, page = reported
     for text in (_flat(result.summary(detail="full")), _flat(page)):
         assert "ach of the cells is a unique individual, but the cells of one field" in text
