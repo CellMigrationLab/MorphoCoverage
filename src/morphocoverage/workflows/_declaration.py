@@ -39,11 +39,12 @@ if TYPE_CHECKING:
 
 
 def declaration(
-    setup: Setup, per_field: bool = True, unassessed: Sequence[str] = ()
+    setup: Setup, per_field: bool = True, unassessed: Sequence[str] = (), in_fields: bool = True
 ) -> tuple[str, ...]:
     """What ``setup`` asks the acquisition to preserve, in sentences (see the module);
     ``per_field=False`` (one observation per field) leaves out what then does not run;
-    ``unassessed``: the fingerprint criteria the report could not judge, by label."""
+    ``unassessed``: the fingerprint criteria the report could not judge, by label;
+    ``in_fields=False``: none was recorded."""
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
     units = setup.unit_words
     lines = [
@@ -56,7 +57,7 @@ def declaration(
         _fingerprint(setup, unassessed),
     ]
     if setup.rare is not None:
-        lines.append(rare_line(setup))
+        lines.append(rare_line(setup, in_fields))
     else:
         lines.append(
             "Rare phenotype: not declared (no RareTarget in rare), so no answer below "
@@ -456,13 +457,11 @@ def _order_short(setup: Setup) -> tuple[str | None, list[str]]:
 
 
 def declaration_short(
-    setup: Setup, indent: int = 2, per_field: bool = True, unassessed: Sequence[str] = ()
+    setup: Setup, per_field: bool = True, unassessed: Sequence[str] = (), in_fields: bool = True
 ) -> str:
     """The declaration in a line per target and setting, each caveat once (a missing
-    declaration as a ⚠️ line, a standing assumption under "Assumptions:"); ``per_field`` as
-    for ``declaration``.
-
-    The report's short form of "What this acquisition was asked to preserve";
+    declaration as a ⚠️ line, a standing assumption under "Assumptions:"), with the arguments
+    of ``declaration``: the report's "What this acquisition was asked to preserve";
     ``declaration(setup)`` keeps every sentence.
     """
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
@@ -479,7 +478,7 @@ def declaration_short(
         lines.append(fingerprint_line(setup, unassessed, short=True))
     else:
         cautions.append(_no_fingerprint_short(setup))
-    rare, rare_cautions = rare_short(setup)
+    rare, rare_cautions = rare_short(setup, in_fields)
     lines += [rare] if rare else []
     cautions += rare_cautions
     lines.append(_representation_line(setup, per_field))
@@ -501,8 +500,8 @@ def declaration_short(
     values = _values_short(setup, per_field, controls)
     lines += [values] if values else []
     lines.append(_live_decision_short(setup))
-    text = [wrap(line, indent, hang=indent + 2) for line in lines]
-    return "\n".join([*text, *caveat_lines(cautions, indent=indent)])
+    text = [wrap(line, 2, hang=4) for line in lines]
+    return "\n".join([*text, *caveat_lines(cautions, indent=2)])
 
 
 def _no_fingerprint_short(setup: Setup) -> str:

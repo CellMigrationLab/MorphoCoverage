@@ -103,7 +103,7 @@ from ._results import (
     Plan,
     Report,
 )
-from ._sampling_unit import with_sampling_unit
+from ._sampling_unit import refuse_rows, with_sampling_unit
 from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
@@ -364,6 +364,7 @@ def optimise(
     only once it holds on samples it was not chosen on.
     """
     given_tables = (objects, fovs)
+    refuse_rows(objects, fovs, "optimise")
     # Paired by repeat group; a declared target that needs pairing is refused without (#617).
     objects, fovs = paired_inputs(objects, fovs, setup, strict=True)[:2]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)

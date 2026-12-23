@@ -50,6 +50,7 @@ from ._pairing import Paired, said_alone
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
+from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
 from ._whole_table import whole_table_in_report
 
@@ -206,7 +207,8 @@ def embedding_report(
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
-    document = with_reasons(assemble(results, setup, per_field), reasons)
+    in_fields = not rows_are_units(objects, fovs)
+    document = with_reasons(assemble(results, setup, per_field, in_fields), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
     return Report(results, document, declared, reasons, settings)

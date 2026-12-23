@@ -7,9 +7,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage import run_folder
+from morphocoverage import RareTarget, run_folder
 from morphocoverage._style import Status
-from morphocoverage.workflows import Setup, html_report, plots, report
+from morphocoverage.workflows import (
+    Setup,
+    benchmark,
+    html_report,
+    optimise,
+    plots,
+    report,
+    scan_design,
+)
+from morphocoverage.workflows._declaration_rare import rare_line, rare_short
 from morphocoverage.workflows._sampling_unit import UNIT_KEY, rows_are_units, with_sampling_unit
 
 CONTROL = {"condition": "ctrl"}
@@ -95,8 +104,57 @@ def test_the_page_says_no_field_was_recorded_too(cells, tmp_path):
     assert "Enough cells to compare" not in page
 
 
+def test_the_page_plans_repeats_only(cells, tmp_path):
+    """No number of fields and no rule to stop on is offered where no field was recorded."""
+    page = html_report(cells, _cells(), None, tmp_path).read_text("utf-8")
+    assert f"when the microscope should stop: {NO_FIELD}" in page
+    assert "A difference from the control" in page
+    for offered in ("optimise(objects", "live_session", "Want to optimise your imaging?"):
+        assert offered not in page
+    assert "replays each rule" not in page and "replays each rule" not in cells.summary("full")
+
+
+def test_planning_in_fields_is_refused_on_the_rows_the_scan_names():
+    setup = _setup(observation_unit="cell")
+    scan = scan_design(_cells(), None, feature_cols=["signal", "loading"], observation_unit="cell")
+    with pytest.raises(ValueError, match=f"optimise plans.*{NO_FIELD}"):
+        optimise(scan.objects, scan.fovs, setup, fov_counts=[2, 3], reservoir_fraction=0.3)
+    with pytest.raises(ValueError, match=f"benchmark plans.*{NO_FIELD}"):
+        benchmark(scan.objects, scan.fovs, setup, reservoir_fraction=0.3)
+    # The report of the scan's tables is the report of the table alone.
+    found = report(scan.objects, scan.fovs, setup)
+    assert found.document.headlines["enough"] == NO_FIELD
+
+
+def test_the_scan_of_named_rows_does_not_speak_of_missing_fields():
+    named = with_sampling_unit(_cells(), None, _setup()).objects
+    said = scan_design(named, None, feature_cols=["signal", "loading"]).summary()
+    assert "optimistic" not in said and "one per row" in said
+
+
+def test_a_rare_target_asks_for_no_number_of_fields_without_fields():
+    rare = RareTarget(
+        phenotype="bright", fov_incidence=0.1, min_fov_occurrences=3, detection_probability=0.95
+    )
+    setup = _setup(observation_unit="cell", rare=rare)
+    for said in (rare_line(setup, False), rare_short(setup, False)[0]):
+        assert "representative fields" not in said and NO_FIELD in said
+    assert "representative fields" in rare_line(setup)
+    document = report(_cells(), None, setup).document
+    assert "representative fields" not in document.summary() + document.summary(detail="full")
+
+
+def test_a_column_that_looks_like_the_field_is_named():
+    setup = _setup()
+    said = with_sampling_unit(_blot(FOV=1), None, setup).said
+    assert "The table has 'FOV'" in said and "Setup(fov_col='FOV')" in said
+    said = with_sampling_unit(_blot(position_id=None), None, setup).said
+    assert "'position_id' is empty" in said
+    assert "The table" not in with_sampling_unit(_blot(gel="a"), None, setup).said
+
+
 def test_the_conditions_are_compared_as_with_each_row_named(cells):
-    table = _cells().assign(position_id=[f"row {i + 1}" for i in range(96)])
+    table = _cells().assign(position_id=[f"site {i + 1}" for i in range(96)])
     fovs = table.drop(columns=["signal", "loading"])
     named = report(table, fovs, _setup(observation_unit="cell"))
     pd.testing.assert_frame_equal(cells.discovery.tests, named.discovery.tests)

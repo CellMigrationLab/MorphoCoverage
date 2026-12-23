@@ -67,7 +67,8 @@ and `morphocoverage run` on a table then use:
 
 The report says which unit it used. When it is each row, no field was recorded: a row counts as one
 field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
-assessed: no field recorded". `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
+assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
+`benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
 fields, still need the FOV table in Python.
 
 ## A level with one member: `single`

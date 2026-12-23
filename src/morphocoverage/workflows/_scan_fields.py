@@ -19,6 +19,21 @@ from ._scan_parts import groups_with_values, with_fov_groups
 ADDED_FOV_COLUMN = "position_id"
 
 
+def row_names(rows: int) -> list[str]:
+    """The names given to ``rows`` rows when no field was recorded."""
+    return [f"row {i + 1}" for i in range(rows)]
+
+
+def rows_are_units(objects: pd.DataFrame, fovs: pd.DataFrame | None = None) -> bool:
+    """Whether the tables record no field: ``objects`` names each row as its own sampling unit
+    (``row_names``), and ``fovs``, when given, lists no other."""
+    if ADDED_FOV_COLUMN not in objects.columns or not len(objects):
+        return False
+    if fovs is not None and len(fovs) != len(objects):
+        return False
+    return objects[ADDED_FOV_COLUMN].tolist() == row_names(len(objects))
+
+
 def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
     """The field identifier: ``fov_col``, else the first MorphoBricks candidate with values in
     the observations (the column that links them to the FOV table)."""
@@ -65,10 +80,10 @@ def fields(
     if fov_col is not None and fov_col not in objects.columns:
         return Fields(fov_col, True, [], [], fovs, given, objects, declared or None)
     found_fov = fov_column(objects, fov_col)
-    added_fov = found_fov is None
+    added_fov = found_fov is None or (not given and rows_are_units(objects))
     if added_fov:
         found_fov = ADDED_FOV_COLUMN
-        objects[found_fov] = [f"row {i + 1}" for i in range(len(objects))]
+        objects[found_fov] = row_names(len(objects))
     named = list(dict.fromkeys([*groups_with_values(objects, fovs), *declared]))
     observations = objects if added_fov else with_fov_groups(objects, fovs, found_fov, named)
     groups = [c for c in named if c in observations.columns]
@@ -79,4 +94,4 @@ def fields(
     return Fields(found_fov, added_fov, groups, fov_key, fovs, given, observations, checked)
 
 
-__all__ = ["ADDED_FOV_COLUMN", "Fields", "fields", "fov_column"]
+__all__ = ["ADDED_FOV_COLUMN", "Fields", "fields", "fov_column", "row_names", "rows_are_units"]

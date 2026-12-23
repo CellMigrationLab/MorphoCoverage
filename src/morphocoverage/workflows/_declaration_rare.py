@@ -16,8 +16,9 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 
-def rare_line(setup: Setup) -> str:
-    """The rare phenotype declared, in the full declaration's sentences."""
+def rare_line(setup: Setup, in_fields: bool = True) -> str:
+    """The rare phenotype declared, in the full declaration's sentences (``in_fields=False``: no
+    field was recorded, so none is planned)."""
     target = setup.rare
     assert target is not None
     parts = []
@@ -31,6 +32,8 @@ def rare_line(setup: Setup) -> str:
         f"in at least {count(fields, 'field')} with "
         f"{rate(target.detection_probability)} probability."
     )
+    if not in_fields:
+        return f"{line} The fields to see it are not assessed: no field recorded."
     if target.fov_incidence is not None:
         needed = fovs_to_detect(target.fov_incidence, target.detection_probability, fields)
         line += (
@@ -59,8 +62,8 @@ def rare_line(setup: Setup) -> str:
     return line
 
 
-def rare_short(setup: Setup) -> tuple[str | None, list[str]]:
-    """The rare phenotype in one line, and its caveats."""
+def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[str]]:
+    """The rare phenotype in one line, and its caveats (``in_fields`` as for ``rare_line``)."""
     target = setup.rare
     if target is None:
         # An option left at its default is a standing note, not a caution about the data.
@@ -80,6 +83,8 @@ def rare_short(setup: Setup) -> tuple[str | None, list[str]]:
         f"{count(target.min_fov_occurrences, 'field')} with "
         f"{rate(target.detection_probability)} probability"
     )
+    if not in_fields:
+        return f"{line}; the fields to see it are not assessed: no field recorded.", []
     cautions = []
     if target.fov_incidence is not None:
         needed = fovs_to_detect(

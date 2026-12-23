@@ -14,6 +14,7 @@ returned as they are. The rows are named as the design scan names them (``ADDED_
 
 from __future__ import annotations
 
+import re
 import warnings
 from collections.abc import Mapping
 from dataclasses import replace
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import pandas as pd
 
 from .._style import Status, wrap
+from .._wording import listing
 from ..metadata import (
     CANONICAL_ID_COLUMNS,
     MORPHOBRICKS_FOV_CANDIDATES,
@@ -29,7 +31,7 @@ from ..metadata import (
     column_has_values,
 )
 from ..schema import fov_table_from_observations
-from ._scan_fields import ADDED_FOV_COLUMN, fov_column
+from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
 
 if TYPE_CHECKING:
@@ -49,6 +51,14 @@ NO_FIELD_TEXT = (
     "Not assessed: no field recorded. Each row counts as one field for comparing the conditions "
     "only."
 )
+
+
+# Names that are likely a field's, though not read as one ("FOV", "image name", ...).
+_FIELD_WORDS = ("fov", "field", "position", "image", "site")
+FIELD_LIKE = frozenset(w + end for w in _FIELD_WORDS for end in ("", "id", "name", "file")) | {
+    "fieldofview",
+    "filename",
+}
 
 
 class SampledTables(NamedTuple):
@@ -73,24 +83,48 @@ class SampledTables(NamedTuple):
 
 def each_row(objects: pd.DataFrame) -> pd.DataFrame:
     """``objects`` with each row named as its own sampling unit."""
-    return objects.assign(**{ADDED_FOV_COLUMN: _row_names(len(objects))})
+    return objects.assign(**{ADDED_FOV_COLUMN: row_names(len(objects))})
 
 
-def _row_names(rows: int) -> list[str]:
-    return [f"row {i + 1}" for i in range(rows)]
+def no_field(said: str | None) -> bool:
+    """Whether what the report says of the unit is that each row is one: no field recorded."""
+    return said is not None and said.startswith(ROWS)
 
 
-def rows_are_units(objects: pd.DataFrame) -> bool:
-    """Whether ``objects`` names each row as its own sampling unit (``each_row``, the scan)."""
-    if ADDED_FOV_COLUMN not in objects.columns or not len(objects):
-        return False
-    return objects[ADDED_FOV_COLUMN].tolist() == _row_names(len(objects))
+def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
+    """``ROWS``, naming the columns that look like a field's, not read as one."""
+    declared = {*setup.columns, *(setup.group_cols or ())}
+    names = [c for c in objects.columns if c != ADDED_FOV_COLUMN and c not in declared]
+    like = [c for c in names if re.sub("[^a-z]", "", str(c).lower()) in FIELD_LIKE]
+    empty = [c for c in MORPHOBRICKS_FOV_CANDIDATES if c in objects and objects[c].isna().all()]
+    found = ""
+    if like:
+        named = listing([repr(c) for c in like], 3)
+        found += (
+            f" The table has {named}: if it names the field, choose it as the sampling unit "
+            f"(in Python, Setup(fov_col={like[0]!r}))."
+        )
+    if empty:
+        found += f" The table's {listing([repr(c) for c in empty], 3)} is empty."
+    return ROWS + found
+
+
+def refuse_rows(objects: Any, fovs: Any, workflow: str) -> None:
+    """Refuse to plan in fields (``optimise``, ``benchmark``) when no field was recorded, as
+    with the tables the design scan completes."""
+    tables = isinstance(objects, pd.DataFrame) and isinstance(fovs, pd.DataFrame)
+    if tables and rows_are_units(objects, fovs):
+        raise ValueError(
+            f"{workflow} plans the number of fields: {NO_FIELD} (each row is its own sampling "
+            "unit). Give the tables a column that names the field, such as 'position_id', or "
+            "name yours with Setup(fov_col=...)"
+        )
 
 
 def without_field_results(results: dict[str, Any], said: str | None) -> None:
     """Leave out of ``results`` (in place) what was measured on rows read as fields, when no
-    field was recorded (``said`` is ``ROWS``)."""
-    for key in FIELD_RESULTS if said == ROWS else ():
+    field was recorded (``no_field``)."""
+    for key in FIELD_RESULTS if no_field(said) else ():
         results.pop(key, None)
 
 
@@ -102,7 +136,7 @@ def with_unit_note(document: MicroscopistReport, said: str | None) -> Microscopi
     if said is None:
         return document
     document = replace(document, notes=(said, *document.notes))
-    if said != ROWS:
+    if not no_field(said):
         return document
     text = wrap(NO_FIELD_TEXT, 2, hang=2)
     return replace(
@@ -123,18 +157,19 @@ def with_sampling_unit(
     if not isinstance(objects, pd.DataFrame):  # refused by the workflow's own check
         return SampledTables(objects, fovs, rebuilt, None)
     if fovs is not None:
-        if rebuilt and rows_are_units(objects):
-            return SampledTables(objects, fovs, False, ROWS)
+        if isinstance(fovs, pd.DataFrame) and rows_are_units(objects, fovs):
+            return SampledTables(objects, fovs, False, _rows_said(objects, setup))
         return SampledTables(objects, fovs, rebuilt, None)
     column = fov_column(objects, setup.fov_col)
     if column is not None and column not in objects.columns:
         raise ValueError(f"the sampling unit fov_col={column!r} is not a column of the table")
     rows = column is None
     if rows:
+        said = _rows_said(objects, setup)
         column, objects = ADDED_FOV_COLUMN, each_row(objects)
     fovs = _units_table(objects, column, setup)
     if rows:
-        return SampledTables(objects, fovs, False, ROWS)
+        return SampledTables(objects, fovs, False, said)
     said = None
     if column not in MORPHOBRICKS_FOV_CANDIDATES:
         said = f"Sampling unit: {column!r}. Where this report says field, read {column}."
@@ -166,6 +201,8 @@ __all__ = [
     "UNIT_KEY",
     "SampledTables",
     "each_row",
+    "no_field",
+    "refuse_rows",
     "rows_are_units",
     "with_sampling_unit",
     "with_unit_note",

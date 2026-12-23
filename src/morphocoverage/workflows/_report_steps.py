@@ -56,7 +56,7 @@ from ._normalised import not_assessed_note
 from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
-from ._sampling_unit import UNIT_KEY, SampledTables, with_unit_note, without_field_results
+from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions
 from ._unpaired_answer import (
@@ -292,7 +292,7 @@ def report_document(
     the note on unlabelled observations; with a FOV table rebuilt from the observations, the
     note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
     without_field_results(results, tables.said)
-    document = assemble(results, setup, per_field)
+    document = assemble(results, setup, per_field, not no_field(tables.said))
     if tables.rebuilt:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
