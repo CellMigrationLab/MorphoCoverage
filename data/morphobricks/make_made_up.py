@@ -5,9 +5,10 @@ Usage::
     python data/morphobricks/make_made_up.py
 
 Three biological repeats of two conditions, named made up so that a report on them says so,
-4 images each, 4 patches an image, with every column of ``fiberfeatures_patches.csv`` in its order. Known by
-construction: ``made_up_treated`` has a higher ``nematic_order``, no other feature differs, and the
-last image of the control in ``rep2`` holds no patch, so only the FOV table lists it.
+4 images each, 4 patches an image, with every column of ``fiberfeatures_patches.csv`` in its
+order. Known by construction: ``made_up_treated`` has a higher ``nematic_order``, no other
+feature differs, and the last image of the control in ``rep2`` holds no patch, so only the FOV
+table lists it.
 """
 
 from __future__ import annotations
