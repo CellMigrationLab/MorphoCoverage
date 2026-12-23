@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F, _two_groups
-from _helpers_retrospective import RARE, _f_reliability, _f_replay, _tables
+from _helpers_replays import RARE, _f_reliability, _f_replay, _tables
 from _helpers_sampling_unit import _orders
 from _helpers_strategies import _report_both_orders
 from _helpers_tables import _four_cell_tables
