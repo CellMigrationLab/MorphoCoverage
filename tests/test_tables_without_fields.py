@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage import run_folder
+from morphocoverage._style import Status
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._sampling_unit import UNIT_KEY, rows_are_units, with_sampling_unit
 
@@ -58,10 +59,57 @@ def test_the_test_across_repeats_is_the_one_of_a_named_lane(blot):
     assert UNIT_KEY not in named.settings
 
 
-def test_single_cells_as_rows_are_warned_of_and_blots_are_not():
-    for unit, warned in (("cell", True), (None, True), ("band", False), ("mouse", False)):
-        said = with_sampling_unit(_blot(), None, _setup(observation_unit=unit)).said
-        assert ("resemble each other" in said) is warned, unit
+NO_FIELD = "not assessed: no field recorded"
+
+
+def _cells() -> pd.DataFrame:
+    """Four repeats of 12 cells per condition, whose fields were not recorded."""
+    rng = np.random.default_rng(4)
+    table = _blot()
+    cells = table.loc[table.index.repeat(12)].reset_index(drop=True)
+    noise = np.exp(rng.normal(0, 0.2, (len(cells), 2)))
+    return cells.assign(**(cells[["signal", "loading"]] * noise))
+
+
+@pytest.fixture(scope="module")
+def cells():
+    return report(_cells(), None, _setup(observation_unit="cell"))
+
+
+@pytest.mark.parametrize("key", ["enough", "unit"])
+def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
+    """Each row counts as a field for comparing the conditions only (owner, 2026-12-23): the
+    report answered "Did I image enough?" and the Foundation was a green check."""
+    for found in (blot, cells):
+        document = found.document
+        assert document.statuses[key] is Status.NOT_ASSESSED
+        assert document.headlines[key] == NO_FIELD
+        for text in (document.short[key], document.sections[key]):
+            assert "Not assessed: no field recorded." in text and "coincide" not in text
+    assert not {"variability", "object_rules", "sufficiency"} & set(cells.results)
+
+
+def test_the_page_says_no_field_was_recorded_too(cells, tmp_path):
+    page = html_report(cells, _cells(), None, tmp_path).read_text("utf-8")
+    assert NO_FIELD in page and "run sufficiency_report" not in page
+    assert "Enough cells to compare" not in page
+
+
+def test_the_conditions_are_compared_as_with_each_row_named(cells):
+    table = _cells().assign(position_id=[f"row {i + 1}" for i in range(96)])
+    fovs = table.drop(columns=["signal", "loading"])
+    named = report(table, fovs, _setup(observation_unit="cell"))
+    pd.testing.assert_frame_equal(cells.discovery.tests, named.discovery.tests)
+    assert named.document.headlines["enough"] != NO_FIELD
+
+
+def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
+    """The report's own sentence, and no other beside it."""
+    said, blots = (" ".join(r.summary().split()) for r in (cells, blot))
+    sentence = "It describes the cells imaged and is good for finding candidates"
+    assert sentence.lower() in said.lower()
+    assert "good for finding candidates" not in blots
+    assert "resemble each other" not in said + blots
 
 
 def test_a_chosen_column_is_the_unit():

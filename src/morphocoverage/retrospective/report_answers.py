@@ -133,7 +133,11 @@ def limits_text(
                 if full
                 else headline(Status.NOT_ASSESSED, short_titles[key], pointer)
             )
-        elif full and answer and not answer.startswith("not assessed"):
+        elif (
+            full
+            and answer
+            and (not answer.startswith("not assessed") or answer.startswith("not assessed: "))
+        ):
             # Its own reason, never what to run (audit, 2026-10-02; audit 10, C13).
             line = f"{NOT_ASSESSED} {title}: {answer}."
         elif full and report.inputs.get(key) == "not assessed":

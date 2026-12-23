@@ -65,10 +65,9 @@ and `morphocoverage run` on a table then use:
    `position_id = "well"` in `[entry.columns]` of the settings file;
 3. else each row.
 
-The report says which unit it used. When each row is a single cell, it also warns that cells of one
-field, well or animal resemble each other: counting each one as independent can show a difference
-within one repeat that is not there. The test across biological repeats compares repeat means and is
-not affected. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
+The report says which unit it used. When it is each row, no field was recorded: a row counts as one
+field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
+assessed: no field recorded". `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
 fields, still need the FOV table in Python.
 
 ## A level with one member: `single`

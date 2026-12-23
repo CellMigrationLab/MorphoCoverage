@@ -515,8 +515,9 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     doc = result.document
     extra, answer, after = "", doc.headlines.get(key), ""
     # One sentence and a table, then one feature at a time (_html_enough).
-    body = enough_body(result, _TERMS.annotate) if key == "enough" else None
-    reading = enough_reading(result) if key == "enough" and body is None else []
+    enough = key == "enough" and doc.inputs.get(key) != "not assessed"
+    body = enough_body(result, _TERMS.annotate) if enough else None
+    reading = enough_reading(result) if enough and body is None else []
     if body is not None:  # the section's text is not printed: its exploratory line is
         body += split_folders_html(result.results.get("contrast"))
         extra, answer = body + exploratory_html(result, key), None

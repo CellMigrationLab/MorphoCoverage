@@ -55,7 +55,7 @@ from ._normalised import not_assessed_note
 from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
-from ._sampling_unit import UNIT_KEY, SampledTables
+from ._sampling_unit import UNIT_KEY, SampledTables, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions
 from ._unpaired_answer import (
@@ -116,12 +116,6 @@ def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = F
             sufficiency.final, sufficiency.stops, list(sufficiency.group_cols), rebuilt=True
         )
     return replace(sufficiency, next_fov=frame, enough=enough, fovs_from_observations=True)
-
-
-def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:
-    """``document`` with what its sampling unit is, first among the notes every answer is read
-    with; unchanged when its fields are fields of view (``said`` is ``None``)."""
-    return document if said is None else replace(document, notes=(said, *document.notes))
 
 
 def rebuilt_embedding_report(
@@ -276,6 +270,7 @@ def report_document(
     """The report's document: the assembled answers, the reasons, the acquisition block and
     the note on unlabelled observations; with a FOV table rebuilt from the observations, the
     note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
+    without_field_results(results, tables.said)
     document = assemble(results, setup, per_field)
     if tables.rebuilt:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
