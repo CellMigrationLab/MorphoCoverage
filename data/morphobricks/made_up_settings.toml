@@ -1,0 +1,8 @@
+# Settings for made_up_patches.csv: made-up values, no real image (README.md).
+[entry]
+aim = "population"
+features = ["nematic_order", "linearity_mean", "entropy_mean", "bundle_evidence_mean", "pixel_category_network_fraction"]
+readout = "nematic_order"
+observation_unit = "patch"
+control = {condition = "made_up_control"}
+fovs = "made_up_fovs.csv"

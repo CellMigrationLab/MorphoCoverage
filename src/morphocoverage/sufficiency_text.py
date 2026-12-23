@@ -76,29 +76,33 @@ def _stops_clause(stops: Mapping[str, Any]) -> str:
     return f"in {where or share}, {first}"
 
 
-def _enough_answer(final: Mapping[str, Any], stops: Sequence[Mapping[str, Any]]) -> str:
+def _enough_answer(
+    final: Mapping[str, Any], stops: Sequence[Mapping[str, Any]], rebuilt: bool = False
+) -> str:
     """One criterion's answer to 'did we sample enough?' as a sentence.
 
     ``stops`` holds one row per kind of replayed order (the recorded order, the
     random orders), each given in its own clause: pooled, a recorded order that
-    drifts would hide among the random ones.
+    drifts would hide among the random ones. ``rebuilt``: the FOV table was rebuilt from the
+    observations, so the fields counted are those with observations, not those acquired.
     """
     criterion = rule_label(final, detail="full")
-    acquired = final["n_fovs"]
+    n = final["n_fovs"]
+    acquired = f"{n} FOVs with observations" if rebuilt else f"{n} acquired FOVs"
     if pd.isna(final["verdict"]):
         return f"{criterion}: undefined for these data ({final['undefined_reason']})."
     # A fixed amount of effort says its target was reached, not that the sample was
     # enough; read from the rule's structure (sufficiency_tables.is_effort_rule).
     effort_rule = bool(final.get("effort_rule", False))
     if final["verdict"] == "continue":
-        head = f"{criterion}: no, not met by the {acquired} acquired FOVs"
+        head = f"{criterion}: no, not met by the {acquired}"
         reason = final.get("insufficient_reason")
         if isinstance(reason, str) and reason:
             head += f" (it cannot be judged yet: {reason})"
     elif effort_rule:
-        head = f"{criterion}: its target was reached by the {acquired} acquired FOVs"
+        head = f"{criterion}: its target was reached by the {acquired}"
     else:
-        head = f"{criterion}: yes, its threshold was met by the {acquired} acquired FOVs"
+        head = f"{criterion}: yes, its threshold was met by the {acquired}"
     if final.get("assumes_spatial_uniformity"):
         head += " (treats observations as independent: assumes a spatially uniform sample)"
     # The rule's own caveats (FOV size related to FOV mean, SD above 50% CV) follow its answer;

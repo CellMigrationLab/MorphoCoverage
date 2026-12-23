@@ -55,7 +55,7 @@ from ..statistics import log_scale
 from ..strategies import FixedFOVStrategy
 from ..strategies.base import SamplingStrategy
 from ..sufficiency import SufficiencyReport
-from ._contrasts import declared_conditions
+from ._contrasts import declared_conditions, own_references
 from ._described import with_targets
 from ._document import pooling_reason
 from ._feature_space import attached, table_columns, unusual_space
@@ -139,6 +139,7 @@ def check_workflow_inputs(
         objects,
         fovs,
         setup.design,
+        own=own_references(setup),
         feature_cols=columns,
         control=setup.reference_control,
         fovs_from_observations=fovs_from_observations,

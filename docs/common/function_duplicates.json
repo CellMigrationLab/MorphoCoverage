@@ -66,10 +66,6 @@
    "retrospective.effort_text:effort_summary"
   ],
   [
-   "retrospective.calibration:StoppingCalibration.summary",
-   "sufficiency:SufficiencyReport.summary"
-  ],
-  [
    "retrospective.controls_text:control_summary",
    "retrospective.inspection_text:inspection_summary",
    "retrospective.order_text:efficiency_summary",
@@ -149,6 +145,10 @@
     "_brick_settings = 'common'",
     "settings = brick.COMMON"
    ],
+   "CONDITIONS": [
+    "data.morphobricks.make_made_up = ('made_up_control', 'made_up_treated')",
+    "data.synthetic.make_synthetic = ('control', 'drug')"
+   ],
    "CRITERIA": [
     "data.crick_idr.heldout_idr0139 = [OutcomeCriterion(RelativeMeanError(FASCIN_RATIO), 0.05, 'lower_is_better', 'the",
     "data.crick_idr.reliability_idr0028 = (OutcomeCriterion(RelativeMeanError(RATIO), 0.05, 'lower_is_better', 'the well m",
@@ -180,6 +180,10 @@
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
+   "EMPTY": [
+    "_repeat_checks = 'repeat_group_empty'",
+    "data.morphobricks.make_made_up = 'made_up_control_rep2_4.tif'"
+   ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"
@@ -193,6 +197,7 @@
     "data.simulations.decisions.p2_contrasts = 'x0'"
    ],
    "FEATURES": [
+    "data.morphobricks.make_made_up = {'linearity_mean': (0.55, 0.01, 0.02), 'entropy_mean': (0.84, 0.005, 0.01), 'bun",
     "data.simulations.beyond_the_mean = 5",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
    ],
@@ -231,6 +236,7 @@
     "data.lab.cct8_cdm_morphology.convert = Path(__file__).resolve().parent",
     "data.lab.cct8_filopodia_screen.convert = Path(__file__).resolve().parent",
     "data.lab.run_lab = Path(__file__).resolve().parent",
+    "data.morphobricks.make_made_up = Path(__file__).resolve().parent",
     "data.reference.reference = Path(__file__).resolve().parent",
     "data.scenarios.make_scenarios = Path(__file__).resolve().parent",
     "data.simulations.decisions.real_parameters = Path(__file__).resolve().parent",
@@ -636,6 +642,7 @@
     "data.crick_idr.objects_vs_fields: 501"
    ],
    "512": [
+    "data.morphobricks.make_made_up: 512",
     "data.simulations.settings_search.run_simulations: 512",
     "strategies.novelty_null: 512",
     "strategies.support_geometry: 512"

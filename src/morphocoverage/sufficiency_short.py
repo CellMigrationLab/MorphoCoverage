@@ -194,7 +194,9 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
     kinds = [k for k in ("recorded", "permuted") if k in set(report.stops.get("order_kind", []))]
     header = [
         "rule",
-        "met with the fields acquired",
+        "met with the fields that hold observations"
+        if report.fovs_from_observations
+        else "met with the fields acquired",
         *(("fields when first met",) if "recorded" in kinds else ()),
     ]
     if "permuted" in kinds:

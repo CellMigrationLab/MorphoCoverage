@@ -899,3 +899,40 @@ def test_the_page_of_a_report_whose_repeats_cannot_be_paired_is_written(tmp_path
     assert "repeat_group_absent" in result.summary(detail="full")
     html_report(result, scan.objects, scan.fovs, tmp_path / "page")
     assert (tmp_path / "page" / "report.html").is_file()
+
+
+def test_several_controls_in_the_settings_are_checked_and_run_on_a_table(tmp_path) -> None:
+    """The check refused the forms of several controls the ``Setup`` takes ("gives a column
+    several values"), and the run with it (#833)."""
+    rng = np.random.default_rng(0)
+    rows = [
+        {
+            "condition": condition,
+            "biological_repeat": repeat,
+            "repeat_group": repeat,
+            "position_id": f"p{field}",
+            "score": 10.0 + number + rng.normal(),
+        }
+        for number, condition in enumerate(["ctrl_a", "drug_a", "ctrl_b", "drug_b"])
+        for repeat in ("r1", "r2", "r3")
+        for field in range(4)
+    ]
+    table = tmp_path / "features.csv"
+    pd.DataFrame(rows).to_csv(table, index=False)
+    given = {"aim": "population", "features": ["score"], "readout": "score"}
+    forms = (
+        {"ctrl_a": {"one": "drug_a"}, "ctrl_b": {"two": "drug_b"}},
+        {"ctrl_a": ["drug_a"], "ctrl_b": ["drug_b"]},
+    )
+    for form in forms:
+        settings = {"entry": {**given, "observation_unit": "image", "control": {"condition": form}}}
+        check = check_table(table, settings)
+        assert check.ok, check.summary()
+    output = entry.run_folder(table, settings=settings).output
+    rows = pd.read_csv(output / "figures" / "tests_across_repeats.csv")
+    text = (output / "report_full.txt").read_text(encoding="utf-8")
+    assert len(rows) and "drug_a vs ctrl_a" in text and "drug_b vs ctrl_b" in text
+    spelled = {"ctrl_a": ["drug_x"], "ctrl_b": ["drug_b"]}
+    wrong = {"entry": {**settings["entry"], "control": {"condition": spelled}}}
+    (error,) = check_table(table, wrong).errors
+    assert "not in the tables" in error.title and "drug_x" in error.where

@@ -393,7 +393,8 @@ def _group_block(
     keys = list(report.group_cols)
     acquired = rows_of(report.enough, group) if len(report.enough) and keys else report.enough
     fields = int(acquired["fovs_acquired"].iloc[0]) if len(acquired) else None
-    title = group_label(group) + (f" — {count(fields, 'field')} acquired" if fields else "")
+    held = "with observations" if report.fovs_from_observations else "acquired"
+    title = group_label(group) + (f" — {count(fields, 'field')} {held}" if fields else "")
     lines = [f"{title}:", *_group_table(report, group, 2)]
     notes = _group_notes(report, group, varying, shared)
     if notes:
