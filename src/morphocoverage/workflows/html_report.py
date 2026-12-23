@@ -47,6 +47,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._brick_settings import write_atomic, write_via_temp
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
@@ -60,13 +61,7 @@ from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
 from ._feature_space import attached, space
-from ._html_cards import (
-    check_rows,
-    chip_words,
-    help_icon,
-    readout_summary,
-    significant_summary,
-)
+from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
 from ._html_data import (
     across_data,
     data_buttons,
@@ -449,9 +444,8 @@ def html_report(
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
     ends = (footer, drawer, plotly_scripts(specs, bool(viz)))
     page = page_markup(title, nav, subtitle, cards, files, ends)
-    path = folder / REPORT_FILE
-    path.write_text(page, encoding="utf-8")
-    return path
+    # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
+    return write_atomic(folder / REPORT_FILE, page)
 
 
 def _notes_card(notes: Sequence[str]) -> list[str]:
@@ -581,20 +575,25 @@ def zip_results(folder: str | Path, *, since: float | None = None) -> Path:
     archiving or sending as one file; that zip, when already there, is replaced, never
     included, and any other zip (an attachment) is included. With
     ``since`` (a ``time.time()``), the figures modified before it are an earlier run's,
-    left out as the page leaves them out."""
-    import zipfile
-
+    left out as the page leaves them out. Hidden files and folders, those a run is writing
+    among them, are left out; the zip is written whole or not at all."""
     folder = Path(folder)
     target = folder / f"{folder.name}.zip"
-    figures = folder / "figures"
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+    return write_via_temp(target, lambda temporary: _zip(folder, target, temporary, since))
+
+
+def _zip(folder: Path, target: Path, temporary: Path, since: float | None) -> None:
+    import zipfile
+
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(folder.rglob("*")):
-            if not path.is_file() or path == target:
+            inside = path.relative_to(folder)
+            hidden = any(part.startswith(".") for part in inside.parts)
+            if hidden or not path.is_file() or path == target:
                 continue
-            if since is not None and path.parent == figures and path.stat().st_mtime < since:
-                continue
-            archive.write(path, Path(folder.name) / path.relative_to(folder))
-    return target
+            earlier = since is not None and path.parent == folder / "figures"
+            if not (earlier and path.stat().st_mtime < since):
+                archive.write(path, Path(folder.name) / inside)
 
 
 __all__ = ["REPORT_FILE", "html_report", "zip_results"]
