@@ -296,7 +296,10 @@ points drawn around, one row each: the map, the `observation` (its index in the 
 table) and `label_id`, every column that names its field, a `field_key` that also keeps their
 types apart, and where the point is drawn. Only points the map shows are saved: a UMAP shows a
 sample of a large table. A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
-a formula: import that column as text. The selection is for looking at the images; it is not a
+a formula: import that column as text. *Highlight* keeps one or more biological repeats,
+technical repeats, conditions or populations in view and dims the other points, for example to
+see whether a group appears in every repeat. It computes nothing again. The line under it counts
+the points and the fields they come from: many points of one field are not many fields. The selection is for looking at the images; it is not a
 group the report found, nor a test. Under each map, one line says
 how far the conditions, and the repeats, separate in it (owner, 2026-10-05 and 2026-10-06),
 a description with no p-value; with one condition the page says there is nothing to separate

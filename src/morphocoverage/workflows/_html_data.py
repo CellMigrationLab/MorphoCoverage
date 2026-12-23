@@ -46,7 +46,7 @@ def write_csv(frame: pd.DataFrame, folder: Path, name: str) -> str:
     path as the page carries it."""
     wanted = Path(name)
     name = unique_name(wanted.stem, names_in(folder, wanted.suffix)) + wanted.suffix
-    frame.to_csv(folder / name, index=False, float_format="%.6g")
+    frame.to_csv(folder / name, index=False, float_format="%.6g", lineterminator="\n")
     return f"figures/{name}"
 
 

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import ast
 import dataclasses
+import inspect
 import os
 import shutil
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -714,3 +717,19 @@ def test_a_judged_column_that_disappears_is_refused_465():
     with pytest.raises(ValueError, match="the FOV table no longer has condition"):
         tables.update(objects, fovs.drop(columns="condition"))
     assert tables.update(objects.drop(columns="seen"), fovs) == []  # never read
+
+
+def test_every_csv_file_has_the_same_line_ends_on_every_system(tmp_path, monkeypatch):
+    # owner, 23 December 2026: "\n" everywhere; pandas takes os.linesep when nothing is said
+    monkeypatch.setattr(os, "linesep", "\r\n")
+    objects = pd.DataFrame({"area": [1.5, 2.5]})
+    written = write_fov(tmp_path, objects, {"image_file": "a.tif"})
+    assert written.read_bytes() == b"area\n1.5\n2.5\n"
+    source = Path(inspect.getfile(write_fov)).parents[1]
+    calls = [
+        (path.name, node.lineno, {word.arg for word in node.keywords})
+        for path in source.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "to_csv"
+    ]
+    assert calls and [c for c in calls if "lineterminator" not in c[2]] == []

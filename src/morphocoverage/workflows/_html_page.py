@@ -12,6 +12,7 @@ from typing import Any
 from ._document import report_settings
 from ._html_data import LINKED, json_island
 from ._html_fields import NEW_STATES, has_new_states
+from ._html_map_highlight import HIGHLIGHT_SCRIPT
 from ._html_plotly import plotly_js
 from ._html_plotly_script import PLOTLY_SCRIPT
 from ._html_render import chip
@@ -92,9 +93,13 @@ def page_texts(result: Report) -> dict[str, str]:
         "report_full.txt": result.summary(detail="full") + "\n",
     }
     if result.discovery is not None and len(result.discovery.tests):
-        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(index=False)
+        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(
+            index=False, lineterminator="\n"
+        )
     if result.setup.contrast_table is not None:  # one row per test (owner, 2026-10-05)
-        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(index=False)
+        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(
+            index=False, lineterminator="\n"
+        )
     return texts
 
 
@@ -146,7 +151,7 @@ def plotly_scripts(specs: list[dict], embedding: bool) -> str:
     data = json_island(specs)
     return (
         f'<script type="application/json" id="feature-data">{data}</script>'
-        f"<script>{plotly_js()}</script><script>{PLOTLY_SCRIPT}</script>"
+        f"<script>{plotly_js()}</script><script>{HIGHLIGHT_SCRIPT}{PLOTLY_SCRIPT}</script>"
     )
 
 

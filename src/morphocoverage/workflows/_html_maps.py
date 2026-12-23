@@ -22,14 +22,14 @@ from typing import Any, NamedTuple
 import pandas as pd
 
 from .._palette import GREY, condition_palette
-from .._wording import listing
+from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES, Embedding, TooFewFeatures, embed
 from ..feature_tables import COMBINED
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..normalize import control_mean_problem, normalize_to_control
 from ..plots_embedding import embedding_figures
 from ._acquisition_gap import gap_maps_line
-from ._contrasts import left_out_sentence, normalisation_problem
+from ._contrasts import normalisation_problem
 from ._feature_space import (
     analysed_tables,
     centred_tables,
@@ -43,6 +43,7 @@ from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
+from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
 from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set
 from ._html_map_text import (
     METHOD_WORDS,
@@ -52,6 +53,7 @@ from ._html_map_text import (
     VIEW_ORDER,
     centred_note,
     comparison_table,
+    divided_words,
 )
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
@@ -267,6 +269,7 @@ def embeddings(
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
+    data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)
     comparison = comparison_table(separations[declared]) if several else ""
     static = _static(shown, spaces, control, legend, folder)
@@ -496,6 +499,7 @@ def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:
         "it alone; draw around points (the lasso is on) to see which conditions and "
         "populations they come from; colour the map by a "
         "feature to see where its high and low values sit; ◯ rings a population.</span></div>"
+        + HIGHLIGHT_CONTROL
     )
 
 
@@ -578,22 +582,11 @@ def _batch_words(
             "but the report reads no control, so none are shown.</p></div>"
         )
     if unnormalisable is None:
-        return f"repeats, which the normalised values ({_divided(setup, fovs)}) take out.</p></div>"
+        divided = divided_words(setup, fovs)
+        return f"repeats, which the normalised values ({divided}) take out.</p></div>"
     return (
         "repeats; values normalised to each repeat's control mean would take it out, "
         f"but they are not shown: {html.escape(unnormalisable)}.</p></div>"
-    )
-
-
-def _divided(setup: Any, fovs: pd.DataFrame) -> str:
-    """How the normalised values are divided; with several controls, each condition by its
-    own control, the conditions left out named once (owner, 2026-10-05)."""
-    if setup.own_references is None:
-        return "each divided by its repeat's control mean"
-    left = left_out_sentence(setup, fovs)
-    return (
-        "each condition divided by its own control's mean in its repeat, the raw values being "
-        f"where levels across experiments are read{'; ' + left if left else ''}"
     )
 
 

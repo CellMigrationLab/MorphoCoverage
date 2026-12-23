@@ -44,6 +44,7 @@ from .._unpaired_declared import (
 )
 from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
 from ..sampling_unit._discovery_ranking import RANKING_COLUMNS, rank_features
+from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
@@ -51,7 +52,6 @@ from ..sampling_unit.contrast_unpaired import (
     UnpairedContrast,
     unpaired_contrast,
 )
-from ..sampling_unit.reading_text import NO_CONTROL
 from ..sampling_unit.unpaired_text import (
     head,
     said_lines,
@@ -157,7 +157,7 @@ def with_one_test(results: MutableMapping[str, Any]) -> None:
 def _without_p(contrast: Any) -> Any:
     """``contrast`` without its randomization test, its status saying why (``ONE_TEST``)."""
     table = contrast.table.copy()
-    tested = ~table["status"].astype(str).str.startswith(NO_CONTROL)
+    tested = ~table["status"].map(lacks_control).astype(bool)
     table.loc[tested, ["p_value", "p_bonferroni", "distinct_assignments", "p_floor"]] = np.nan
     table["p_exact"] = False
     table["status"] = table["status"].where(~tested, ONE_TEST)

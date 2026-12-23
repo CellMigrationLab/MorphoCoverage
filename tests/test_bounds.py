@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from _helpers_retrospective import BY_WELL, _repeat_curve
+from _helpers_replays import _repeat_curve
+from _helpers_retrospective import BY_WELL
 from scipy import stats
 
 from morphocoverage.bounds import (
