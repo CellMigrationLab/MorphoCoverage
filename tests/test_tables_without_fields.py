@@ -1,7 +1,9 @@
 """Tables without a list of fields: the sampling unit is the field, a named column, or each row
 (owner, 2026-12-23). The report refused them, so a western blot could not be read."""
 
+import html
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -9,6 +11,7 @@ import pytest
 
 from morphocoverage import RareTarget, run_folder
 from morphocoverage._style import Status
+from morphocoverage.schema import fov_table_from_observations
 from morphocoverage.workflows import (
     Setup,
     benchmark,
@@ -211,3 +214,85 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     assert "each row is read as its own sampling unit" in said
     assert "undercounted" not in said and "8 bands in 8 fields" in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
+
+
+def _without(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The table without one row, and with its rows in another order."""
+    return {"dropped": table[table["position_id"] != "row 61"], "shuffled": table.sample(frac=1)}
+
+
+@pytest.mark.parametrize("change", ["dropped", "shuffled"])
+@pytest.mark.parametrize("listed", [True, False])
+def test_the_rows_stay_the_unit_when_one_is_left_out_or_they_are_shuffled(change, listed):
+    """The page's own code drops a row: the report then answered "Did I image enough?"."""
+    setup = _setup(observation_unit="cell")
+    scan = scan_design(_cells(), None, feature_cols=["signal", "loading"], observation_unit="cell")
+    objects = _without(scan.objects)[change]
+    fovs = _without(scan.fovs)[change] if listed else None
+    found = report(objects, fovs, setup)
+    assert found.settings[UNIT_KEY].startswith("Sampling unit: each row")
+    assert found.document.headlines["enough"] == NO_FIELD
+    names = set(with_sampling_unit(objects, fovs, setup).objects["position_id"])
+    assert names == set(objects["position_id"])  # each row keeps its name
+    with pytest.raises(ValueError, match=NO_FIELD):
+        optimise(objects, scan.fovs, setup, fov_counts=[2, 3], reservoir_fraction=0.3)
+
+
+def test_named_fields_are_never_read_as_rows():
+    fields = _blot().assign(position_id=["row 1", "row 1", *(f"row {i}" for i in range(2, 8))])
+    assert not rows_are_units(fields)
+    assert not rows_are_units(fields.assign(position_id=[f"row {i}" for i in range(8)]))
+
+
+def _artefact() -> pd.DataFrame:
+    """The cells, one of them far from the others: the fields to check name it."""
+    cells = _cells()
+    cells.loc[60, "signal"] *= 1e4
+    return cells
+
+
+@pytest.mark.parametrize("column", [None, "well"])
+def test_the_pages_code_runs_without_a_fov_table(column, tmp_path):
+    table = _artefact()
+    if column:
+        table[column] = [f"w{i // 2}" for i in range(len(table))]
+    setup = _setup(observation_unit="cell", fov_col=column)
+    result = report(table, None, setup)
+    page = html.unescape(html_report(result, table, None, tmp_path).read_text("utf-8"))
+    code = page[page.index("artefacts = [") :].split("</code>")[0]
+    left = "'row 61'" if column is None else "'w30'"
+    assert left in code and "fovs" not in code
+    code = page[: page.index("artefacts = [")].rsplit("<code", 1)[1].split(">", 1)[1] + code
+    scope = {"result": result, "objects": table, "fovs": None}
+    exec(code.replace("    # (", "    ("), scope)  # noqa: S102 - the page's own code
+    again = scope["result"]
+    assert again.results["overview"].counts["objects"] == len(table) - (1 if column is None else 2)
+    assert again.document.headlines["enough"] == result.document.headlines["enough"]
+
+
+def test_the_plan_of_a_table_without_a_list_of_fields_says_how_to_make_one(tmp_path):
+    """The page offers ``optimise(objects, fovs, ...)``, which needs the list."""
+    table, setup = _cells(), _setup(observation_unit="cell", fov_col="well")
+    table["well"] = [f"w{i // 2}" for i in range(len(table))]
+    result = report(table, None, setup)
+    page = html.unescape(html_report(result, table, None, tmp_path).read_text("utf-8"))
+    line = re.search(r"fovs = fov_table_from_observations\([^)]*\)", page).group(0)
+    scope = {"objects": table, "fov_table_from_observations": fov_table_from_observations}
+    with pytest.warns(UserWarning, match="undercounted"):
+        exec(line, scope)  # noqa: S102 - the page's own code
+    plan = optimise(table, scope["fovs"], setup, fov_counts=[2, 3], reservoir_fraction=0.3)
+    assert plan.source == result.source
+    listed = html_report(result, table, scope["fovs"], tmp_path / "listed").read_text("utf-8")
+    assert "fov_table_from_observations" not in listed
+
+
+def test_a_column_of_empty_texts_is_called_empty():
+    said = with_sampling_unit(_blot(position_id=" "), None, _setup()).said
+    assert "'position_id' is empty" in said
+
+
+def test_no_text_sends_to_optimise_where_no_field_was_recorded(cells):
+    for detail in ("short", "full"):
+        said = " ".join(cells.summary(detail).split())
+        assert "optimise" not in said and "run live" not in said
+        assert "Stopping rules and live decision: not assessed: no field recorded." in said

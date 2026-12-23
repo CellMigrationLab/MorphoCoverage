@@ -73,7 +73,7 @@ from ._html_enough import enough_body, enough_help
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, fields_cards
 from ._html_map_text import no_map_line
 from ._html_maps import maps_body
-from ._html_next import populations_next
+from ._html_next import list_fields, populations_next
 from ._html_page import (
     navigation,
     page_markup,
@@ -265,10 +265,13 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
 
 
-def _fields_card(result: Report, status: Status | None, short: str, full: str) -> str:
+def _fields_card(
+    result: Report, status: Status | None, short: str, full: str, unnamed: bool | None
+) -> str:
     """The fields to check, and why, and the new states apart (``_html_fields``)."""
     chip_html, title = chip(status, "inspect", short), TITLES["inspect"]
-    return fields_cards(result, chip_html, _html(short), _html(full), _card, _TERMS.annotate, title)
+    texts = (chip_html, _html(short), _html(full))
+    return fields_cards(result, *texts, _card, _TERMS.annotate, title, unnamed)
 
 
 def _dataset_card(result: Report, viz: str, static: list[str]) -> str:
@@ -399,7 +402,9 @@ def html_report(
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
     # The figures are drawn from these tables, completed as the report completed them.
+    given, unnamed = objects, None if fovs is not None else False
     objects, fovs = with_sampling_unit(objects, fovs, result.setup)[:2]
+    unnamed = unnamed if objects is given else True
     verify_source(result.source, objects, fovs)
     verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
@@ -418,11 +423,11 @@ def html_report(
         shown = shown_sections(doc, bool(viz))
         nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
         subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
-        built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
+        built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles, unnamed)
         cards = [*_notes_card(notes), glance]
         cards += [_key_card(result, built, key, shown) for key in shown]
         no_map = no_map_line() if mappable and not viz else ""
-        cards += _closing_cards(result, objects, fovs, no_map)
+        cards += _closing_cards(result, objects, fovs, no_map, unnamed is not None)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(files_card(files, attach))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
@@ -469,6 +474,7 @@ class _Built:
     viz: str
     static: list[str]
     titles: dict[str, str]
+    unnamed: bool | None  # _html_next.fields_next
 
 
 def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
@@ -483,7 +489,7 @@ def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
         return _dataset_card(result, built.viz, built.static)
     short = doc.short.get(key, doc.sections[key])
     if key == "inspect":
-        return _fields_card(result, statuses.get(key), short, doc.sections[key])
+        return _fields_card(result, statuses.get(key), short, doc.sections[key], built.unnamed)
     if key == "conditions":
         extras = _condition_extras(result, built.feature_blocks, built.figures)
         return _conditions_card(
@@ -535,27 +541,23 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
 
 
 def _closing_cards(
-    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str, unlisted: bool
 ) -> list[str]:
     """What this dataset cannot tell (first ``no_map``, why there is no map, when given) and
-    the plan of the next experiment."""
+    the plan of the next experiment (``unlisted``: the page was given no FOV table)."""
     doc = result.document
     # The page leaves out the sections it cannot answer: their reasons stay here.
     limits, full = (
         "\n".join(filter(None, [no_map, doc.limits(list(REPORT_QUESTIONS), d, pointers=False)]))
         for d in ("short", "full")
     )
+    plan = plan_card(result, objects, fovs, _TERMS.annotate)
+    if unlisted and result.settings.get("fovs_from_observations"):
+        plan = list_fields([c for c in fovs.columns if c in objects.columns]) + plan
     return [
-        _section(
-            "limits",
-            None,
-            limits,
-            full,
-            None,
-            title=LIMITS_TITLE,
-        ),
+        _section("limits", None, limits, full, None, title=LIMITS_TITLE),
         # The next experiment, planned with optimise and live (_html_plan; owner, 2026-10-02).
-        _card("plan", PLAN_TITLE, "", plan_card(result, objects, fovs, _TERMS.annotate)),
+        _card("plan", PLAN_TITLE, "", plan),
     ]
 
 

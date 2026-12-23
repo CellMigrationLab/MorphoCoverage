@@ -7,6 +7,7 @@ Shared-private: used by ``workflows.scan`` (``scan_declared``).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -17,6 +18,7 @@ from ._scan_parts import groups_with_values, with_fov_groups
 
 # The image identifier the scan adds when the tables have none: one image per row.
 ADDED_FOV_COLUMN = "position_id"
+_ROW_NAME = re.compile("row [1-9][0-9]*")
 
 
 def row_names(rows: int) -> list[str]:
@@ -26,12 +28,19 @@ def row_names(rows: int) -> list[str]:
 
 def rows_are_units(objects: pd.DataFrame, fovs: pd.DataFrame | None = None) -> bool:
     """Whether the tables record no field: ``objects`` names each row as its own sampling unit
-    (``row_names``), and ``fovs``, when given, lists no other."""
-    if ADDED_FOV_COLUMN not in objects.columns or not len(objects):
+    (``row_names``), some of them left out or in another order too, and ``fovs``, when given,
+    lists only such rows."""
+    tables = [objects] if fovs is None else [objects, fovs]
+    return bool(len(objects)) and all(_each_a_row(table) for table in tables)
+
+
+def _each_a_row(table: pd.DataFrame) -> bool:
+    """Whether every row of ``table`` has a row's name of its own."""
+    if ADDED_FOV_COLUMN not in table.columns:
         return False
-    if fovs is not None and len(fovs) != len(objects):
-        return False
-    return objects[ADDED_FOV_COLUMN].tolist() == row_names(len(objects))
+    names = table[ADDED_FOV_COLUMN]
+    named = all(isinstance(n, str) and _ROW_NAME.fullmatch(n) for n in names)
+    return named and names.is_unique
 
 
 def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
@@ -81,7 +90,7 @@ def fields(
         return Fields(fov_col, True, [], [], fovs, given, objects, declared or None)
     found_fov = fov_column(objects, fov_col)
     added_fov = found_fov is None or (not given and rows_are_units(objects))
-    if added_fov:
+    if found_fov is None:
         found_fov = ADDED_FOV_COLUMN
         objects[found_fov] = row_names(len(objects))
     named = list(dict.fromkeys([*groups_with_values(objects, fovs), *declared]))

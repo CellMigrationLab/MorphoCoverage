@@ -30,7 +30,7 @@ from ..retrospective.replay import strategy_label
 from ..schema import resolve_observation_unit
 from ..strategies import ScalarPrecisionStrategy
 from ._contrasts import controls_sentence, normalised_readers
-from ._declaration_rare import rare_line, rare_short
+from ._declaration_rare import NO_RULES, novelty_line, novelty_short, rare_line, rare_short
 from ._fingerprint_space import fingerprint_line
 from ._one_per_field import field_unit
 
@@ -49,8 +49,8 @@ def declaration(
     units = setup.unit_words
     lines = [
         (
-            f"Population summary: the mean of {setup.readout} over all {units}, within "
-            f"{tolerances} of its value on held-back fields."
+            f"Population summary: the mean of {setup.readout} over all {units}"
+            + (f", within {tolerances} of its value on held-back fields." if in_fields else ".")
             if setup.mean_target
             else _no_mean(setup)
         ),
@@ -75,14 +75,14 @@ def declaration(
         how = f"by the column {name!r}" if isinstance(name, str) else "condition by condition"
         lines.append(f"Experiments: declared {how}, each corrected on its own.")
     if novelty_runs(setup, per_field):  # the positive control is judged by it
-        lines.append(_novelty(setup))
+        lines.append(novelty_line(setup, in_fields))
         lines += [_positive(setup)] if setup.positive is not None else []
-    if setup.stopping_rules():  # an embedding-only Setup has none (NO_READOUT says why)
+    if setup.stopping_rules() and in_fields:  # none without a readout (NO_READOUT says why)
         lines.append(_rules(setup))
-    lines.append(_order(setup))
+    lines.append(_order(setup) if in_fields else NO_RULES)
     values = _values(setup, per_field, controls)
     lines += [values] if values else []
-    lines.append(_live_decision(setup))
+    lines += [_live_decision(setup)] if in_fields else []
     return tuple(lines)
 
 
@@ -289,40 +289,6 @@ def _new_words(setup: Setup) -> str:
     return f"{similar} that fewer than {count(others, 'other field')} show"
 
 
-def _novelty(setup: Setup) -> str:
-    """The novelty-bound rule the report judges, and the "seen in few fields" count."""
-    few = (
-        f"A state that fewer than {setup.resolved_few_fovs} other fields show is counted as "
-        "seen in few fields (few_fovs)."
-    )
-    if setup.novelty_target is None:
-        return (
-            "Novelty: 'Would one more field show something new?' is answered without a "
-            "target (novelty_target=None), and no novelty rule is added to 'Did I image "
-            f"enough?'. {few}"
-        )
-    target = rate(setup.novelty_target)
-    if setup.novelty_rule_declared:
-        judged = (
-            "judged once in the report"
-            if set(setup.features) == set(setup.columns)
-            else "judged in the report on the readout and the features, as live, so the "
-            "next-field answer states no target"
-        )
-        return (
-            "Novelty rule: the upper bound of the chance that one more field shows something "
-            f"new at most {target} (novelty_target) is one of the stopping rules (rules): run "
-            f"live, calibrated by optimise and benchmark, and {judged}. {few}"
-        )
-    return (
-        "Report-only rule: with this definition of new, 'Did I image enough?' also "
-        "judges whether the chance that one more field shows something new is at most "
-        f"{target} (its upper bound; novelty_target). It is not one of "
-        "the stopping rules (rules): the live decision does not run it, and optimise "
-        f"and benchmark do not calibrate it. {few}"
-    )
-
-
 def _positive(setup: Setup) -> str:
     """The positive control: what is checked, how fields are paired, the preset it must meet."""
     positive = setup.positive
@@ -417,20 +383,6 @@ def _order(setup: Setup) -> str:
     )
 
 
-def _novelty_short(setup: Setup) -> str:
-    """The novelty rule in one line."""
-    few = f"; seen in few fields: fewer than {setup.resolved_few_fovs} other fields"
-    if setup.novelty_target is None:
-        return f"Novelty: answered without a target (novelty_target=None){few}."
-    target = rate(setup.novelty_target)
-    if setup.novelty_rule_declared:
-        return f"Novelty rule: nothing new ≤{target} is one of the stopping rules{few}."
-    return (
-        f"Report-only rule: nothing new ≤{target}, judged by the report only (not live, not "
-        f"calibrated by optimise and benchmark){few}."
-    )
-
-
 def _order_short(setup: Setup) -> tuple[str | None, list[str]]:
     """The order check in one line, and its caveat."""
     order, stage = setup.acquisition_order_col, setup.stage_cols
@@ -467,8 +419,12 @@ def declaration_short(
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
     lines = [
         (
-            f"Population summary: the mean of {setup.readout} over all {setup.unit_words}, within "
-            f"{tolerances} (judged on held-back fields by optimise)."
+            f"Population summary: the mean of {setup.readout} over all {setup.unit_words}"
+            + (
+                f", within {tolerances} (judged on held-back fields by optimise)."
+                if in_fields
+                else "."
+            )
             if setup.mean_target
             else _no_mean(setup)
         )
@@ -486,20 +442,18 @@ def declaration_short(
     lines += [f"{controls}."] if controls else []
     lines += _described(setup)
     if novelty_runs(setup, per_field):
-        lines.append(_novelty_short(setup))
+        lines.append(novelty_short(setup, in_fields))
     if setup.positive is not None and novelty_runs(setup, per_field):
         positive, pooled = _positive_short(setup)
         lines.append(positive)
         cautions += pooled
-    rules, rule_cautions = _rules_short(setup, tolerances)
-    lines += [rules] if rules else []
-    cautions += rule_cautions
-    order, order_cautions = _order_short(setup)
-    lines += [order] if order else []
-    cautions += order_cautions
+    in_field_lines = (_rules_short(setup, tolerances), _order_short(setup))
+    for line, assumed in in_field_lines if in_fields else ((NO_RULES, []),):
+        lines += [line] if line else []
+        cautions += assumed
     values = _values_short(setup, per_field, controls)
     lines += [values] if values else []
-    lines.append(_live_decision_short(setup))
+    lines += [_live_decision_short(setup)] if in_fields else []
     text = [wrap(line, 2, hang=4) for line in lines]
     return "\n".join([*text, *caveat_lines(cautions, indent=2)])
 

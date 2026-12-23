@@ -30,6 +30,7 @@ from ..metadata import (
     TARGET_COLUMN,
     column_has_values,
 )
+from ..retrospective.report import NO_FIELD
 from ..schema import fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
@@ -46,7 +47,6 @@ ROWS = (
 # The answers on the fields themselves, by question, and what the report says in their place.
 FIELD_ANSWERS = ("unit", "enough")
 FIELD_RESULTS = ("variability", "object_rules", "sufficiency")
-NO_FIELD = "not assessed: no field recorded"
 NO_FIELD_TEXT = (
     "Not assessed: no field recorded. Each row counts as one field for comparing the conditions "
     "only."
@@ -82,7 +82,9 @@ class SampledTables(NamedTuple):
 
 
 def each_row(objects: pd.DataFrame) -> pd.DataFrame:
-    """``objects`` with each row named as its own sampling unit."""
+    """``objects`` with each row named as its own sampling unit (kept when they are)."""
+    if rows_are_units(objects):
+        return objects
     return objects.assign(**{ADDED_FOV_COLUMN: row_names(len(objects))})
 
 
@@ -96,7 +98,9 @@ def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
     declared = {*setup.columns, *(setup.group_cols or ())}
     names = [c for c in objects.columns if c != ADDED_FOV_COLUMN and c not in declared]
     like = [c for c in names if re.sub("[^a-z]", "", str(c).lower()) in FIELD_LIKE]
-    empty = [c for c in MORPHOBRICKS_FOV_CANDIDATES if c in objects and objects[c].isna().all()]
+    empty = [
+        c for c in MORPHOBRICKS_FOV_CANDIDATES if c in objects and not column_has_values(objects, c)
+    ]
     found = ""
     if like:
         named = listing([repr(c) for c in like], 3)
@@ -164,7 +168,7 @@ def with_sampling_unit(
     column = fov_column(objects, setup.fov_col)
     if column is not None and column not in objects.columns:
         raise ValueError(f"the sampling unit fov_col={column!r} is not a column of the table")
-    rows = column is None
+    rows = column is None or rows_are_units(objects)
     if rows:
         said = _rows_said(objects, setup)
         column, objects = ADDED_FOV_COLUMN, each_row(objects)
@@ -198,6 +202,7 @@ def _declared(setup: Setup) -> list[str]:
 
 
 __all__ = [
+    "NO_FIELD",
     "ROWS",
     "UNIT_KEY",
     "SampledTables",

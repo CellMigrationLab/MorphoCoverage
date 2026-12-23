@@ -350,17 +350,31 @@ def _written(field: Sequence[Any]) -> str:
     return f"({', '.join(values)}{',' if len(values) == 1 else ''})"
 
 
-def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
+# The rows named as the report names them when no field was recorded (``_sampling_unit``).
+_NAME_ROWS = (
+    "# No field was recorded: each row is named, as the report named it.\n"
+    'objects = objects.assign(position_id=[f"row {i + 1}" for i in range(len(objects))])\n'
+)
+
+
+def fields_next(
+    fields: Sequence[Sequence[Any]], key: Sequence[str], unnamed: bool | None = None
+) -> str:
     """What to do after "Fields to check": once the images confirm a field is an artefact,
     the report again without it (``fields``: the flagged fields' values of ``key``, the
     field's identity, one copy of each pair the integrity checks name). The code lists them
     all commented out, to uncomment the line of each one the images show to be an artefact:
     removing a field is opt-in (owner, 2026-10-06, audit 10), and the new states, listed
-    apart, are never among them."""
+    apart, are never among them. ``unnamed``: ``None`` when the report was given a FOV
+    table; without one the code reads none, and names the rows as the report did (``True``)
+    unless the table names its fields (``False``)."""
     if not fields or not key:
         return ""
     shown = list(dict.fromkeys(tuple(fields_value(v) for v in field) for field in fields))
     listed = "".join(f"    # {_written(f)},\n" for f in shown)
+    fovs, kept = "None", _NAME_ROWS if unnamed else ""
+    if unnamed is None:
+        fovs, kept = "fovs[keep]", "keep = ~pd.MultiIndex.from_frame(fovs[key]).isin(artefacts)\n"
     code = (
         _GUARD + "import pandas as pd\n"
         "from morphocoverage.workflows import report\n\n"
@@ -369,9 +383,9 @@ def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
         "# line of each field the images show to be an artefact.\n"
         f"artefacts = [\n{listed}]\n"
         "# Matched on the typed values: 1 and '1' are two fields.\n"
-        "keep = ~pd.MultiIndex.from_frame(fovs[key]).isin(artefacts)\n"
-        "inside = pd.MultiIndex.from_frame(objects[key]).isin(artefacts)\n"
-        "result = report(objects[~inside], fovs[keep], result.setup, integrity=True)"
+        f"{kept}inside = pd.MultiIndex.from_frame(objects[key]).isin(artefacts)\n"
+        f"result = report(objects[~inside], {fovs}, "
+        "result.setup, integrity=True)"
     )
     line = (
         "Open the images of the fields above: keep those that show biology. If you confirm "
@@ -381,4 +395,19 @@ def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
     return _block([(line, code)])
 
 
-__all__ = ["fields_next", "fov_counts", "populations_next", "rule_labels"]
+def list_fields(columns: Sequence[str]) -> str:
+    """Before the plan of a report given no FOV table: its code needs one, from ``columns`` of
+    the observations when the fields imaged were not listed."""
+    code = (
+        "from morphocoverage.schema import fov_table_from_observations\n\n"
+        f"fovs = fov_table_from_observations(objects, {list(columns)!r})"
+    )
+    return (
+        "<p>The report was given no list of the fields, and the plan needs one: a table with a "
+        "row per field imaged, the empty ones too. If you have none, make it from the "
+        "observations first. The empty fields are then left out, so the plan counts too few.</p>"
+        f"<pre><code>{html.escape(code)}</code></pre>"
+    )
+
+
+__all__ = ["fields_next", "fov_counts", "list_fields", "populations_next", "rule_labels"]

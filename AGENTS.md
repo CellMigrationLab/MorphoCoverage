@@ -529,7 +529,7 @@ src/morphocoverage/
         _entry_report.py   # private: write_report, the one writer of a report's files (scan, text, page, figures, the zip as an option) that run_folder and guide both call (owner decision 101)
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
-        _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)
+        _declaration_rare.py  # private: the rare phenotype's and the novelty rule's sentences of the declaration (split out of _declaration)
         retrospective.py   # report, optimise, document: the analyses in question order
         _report_beside.py  # private: the values a figure's statistics use, and the report's result beside a raw plot
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses

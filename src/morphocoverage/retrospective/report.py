@@ -109,6 +109,8 @@ LIMITS_TITLE = "What this dataset cannot tell me"
 REPORT_TITLE = "Microscopist's report"
 GLANCE_TITLE = "At a glance"
 # The planning questions, answered by workflows.optimise rather than by report.
+# The answers on the fields of tables that record none (``workflows._sampling_unit``).
+NO_FIELD = "not assessed: no field recorded"
 _PLANNING = ("next_time", "bought", "effort", "order")
 # What the markers mean: what each answer found (owner, 2026-10-01).
 GLANCE_KEY = (
@@ -246,6 +248,8 @@ class MicroscopistReport:
                 else (f"Question {missing[0]}")
             )
             note = f"{subject}, planning the next experiment, come from workflows.optimise."
+            if self.headlines.get("enough") == NO_FIELD:
+                note = f"{subject}, planning the number of fields: {NO_FIELD}."
             lines.append(wrap(note, "  ", hang=4))
         return "\n".join(lines)
 
