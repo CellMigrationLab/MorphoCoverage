@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._acquisition_scope import refuse_result_names, with_scope
 from ._caveats import assumption, is_assumption
 from ._identity import typed_labels
 from ._seeds import group_key
@@ -343,7 +344,9 @@ def criteria_tables(
     return _with_order_cautions(final, stops, checks, group_cols), stops
 
 
-def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
+def enough_table(
+    final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str], rebuilt: bool = False
+) -> pd.DataFrame:
     """Question 1, one row per group and criterion.
 
     ``sampled_enough`` is ``"yes"`` when a rule on the data met its threshold,
@@ -351,8 +354,10 @@ def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]
     its target, ``"no"`` or ``"undefined"``. The stop columns summarise the
     random orders when any were replayed, otherwise the recorded order
     (``order_kind`` says which); ``answer`` states each kind apart, and the
-    stops table holds both.
+    stops table holds both. ``fovs_acquired`` counts the fields its ``acquisition_scope``
+    names: the fields acquired, or, ``rebuilt`` from the observations, those with observations.
     """
+    refuse_result_names(group_cols, (), "table of answers")
     keys = [*group_cols, "strategy", "config_id"]
     rows = []
     for _, row in final.iterrows():
@@ -384,10 +389,10 @@ def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]
                 "order_kind": stop.get("order_kind"),
                 "orders": stop.get("orders", np.nan),
                 "orders_never_enough": stop.get("never_stopped", np.nan),
-                "answer": _enough_answer(row, kinds),
+                "answer": _enough_answer(row, kinds, rebuilt),
             }
         )
-    return pd.DataFrame(rows)
+    return with_scope(pd.DataFrame(rows), rebuilt, "fovs_without_observations")
 
 
 __all__ = ["criteria_tables", "enough_table", "final_table", "group_major", "is_effort_rule"]

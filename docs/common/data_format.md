@@ -248,6 +248,9 @@ reason, so a missing record and a broken one are told apart.
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.
+With several controls, give them with their conditions, as `Setup` takes them
+(`control={"condition": {"ctrlA": ["drug1"], "ctrlB": ["drug2"]}}`): each condition is
+then looked for beside its own control, repeat by repeat.
 It says what it understood, then lists each error and each warning with
 how to fix it; `summary(detail="full")` also says where each one is (the
 table, the column, how many rows and the first few), as does the error
