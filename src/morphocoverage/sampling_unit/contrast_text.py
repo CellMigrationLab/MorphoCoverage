@@ -391,9 +391,10 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         text += (
             "Every number is in the full report (report_full.txt)."
             if none_run(contrast.cells)  # no screen above, no d
-            else f"The {units} of one well are not independent replicates (the {unit}-level "
-            "screen above treats them as such, and is exploratory). The per-repeat d are in "
-            "question 2, and every number in the full report (report_full.txt)."
+            else f"The {units} of one well are not independent of each other: the {unit}-level "
+            "screen above is exploratory, and whether a difference is reproducible is tested on "
+            "the biological repeats. The per-repeat d are in question 2, and every number in "
+            "the full report (report_full.txt)."
         )
         lines[-1] = wrap(text, indent, hang=indent + 2)
     elif across and len(rows) > SHORT_CONTRASTS:

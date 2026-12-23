@@ -356,8 +356,8 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         words = observation_words(getattr(discovery, "settings", {}))
         return f"Compared with {controls}: {why}. {too_few_words(words)}:"
     return (
-        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
-        f"{screen_role(unit)}:"
+        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen "
+        f"({screen_role(unit)}):"
     )
 
 

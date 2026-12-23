@@ -8,6 +8,7 @@ import html
 from typing import Any
 
 from .._palette import GREY
+from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND
 from ._html_map_text import METHOD_NAMES, METHOD_WORDS, VALUE_HELP
 
 
@@ -16,7 +17,9 @@ def colour_menu(data: dict[str, Any], n_features: int) -> str:
     the ``n_features`` it offers when it cannot offer them all (``MAP_FEATURES``)."""
     options = ['<option value="condition">condition</option>']
     if data["populations"]:
-        options.append('<option value="population">population</option>')
+        # Its value is no feature's name: a feature named population has its own entry.
+        name = GROUPS_BESIDE if GROUPS_FOUND in data["features"] else GROUPS_FOUND
+        options.append(f'<option value="@population">{name}</option>')
     options += [
         f'<option value="{html.escape(f)}">{html.escape(f)}</option>' for f in data["features"]
     ]

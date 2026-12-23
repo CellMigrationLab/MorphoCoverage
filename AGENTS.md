@@ -21,7 +21,7 @@ Key aims:
 Rules:
 
 1. **Each cell is a unique individual.** Never call cells (or objects) pseudo-replicates or technical repeats.
-2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects.
+2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects. The object is the measurement, the field of view is the sampling.
 3. **Comparing cells is legitimate.** It describes the cells imaged, even with one biological repeat.
 4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
 5. **Cell-level p and q values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
@@ -285,6 +285,7 @@ src/morphocoverage/
     bounds.py              # Clopper-Pearson bounds and intervals for probabilities from few FOVs
     framework.py           # run_strategies convenience entry point
     _areas.py              # private: the one check of an imaged-area column (benchmark, fixed-area rule)
+    _machine.py            # private: the CPUs and memory this process may use (affinity, control groups), and whether workers can start here safely
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups
     _style.py              # private: the one text style: markers and Status, rule and group labels, tables, wrapping
@@ -521,6 +522,7 @@ src/morphocoverage/
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)
         retrospective.py   # report, optimise, document: the analyses in question order
+        _report_beside.py  # private: the values a figure's statistics use, and the report's result beside a raw plot
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)

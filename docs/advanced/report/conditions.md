@@ -30,6 +30,10 @@ unchanged; pooled over repeats it does not. The paired t on normalised values
 is run on the log of each repeat's ratio of the condition's mean to the
 control's.
 
+The findings of the report use normalised values whichever values a figure shows. Under a plot
+of raw values the exploratory statistics use raw values, and the report's result is written beside them
+([Raw values, and the report's result beside them](figures.md#raw-values-and-the-reports-result-beside-them)).
+
 ## Several controls
 
 One control is declared as `control={"condition": "siCTRL"}`, and every condition is
@@ -180,18 +184,17 @@ The sign-flip test is given where it can reach 0.05 once corrected (`_reach`). T
 
 **Two roles (owner decisions 67 and 69).** The cell-level screen, and the randomization tests
 within one repeat (over wells, technical repeats or, with `Setup(fields_independent=True)`,
-whole fields), are **exploratory**: they treat cells or fields as replicates, so they respond
-with one or two biological repeats, but they give more false positives when the repeats
-differ. The paired t-test on the repeat averages **assesses whether the difference is
+whole fields), are **exploratory**: they describe the cells imaged and are good for finding
+candidates, with one or two biological repeats too. They give more false positives when the
+averages change between repeats. The paired t-test on the repeat averages **assesses whether the difference is
 reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
 
 **Treating cells as replicates.** Each cell is a unique individual, and a cell-level
 comparison describes the cells imaged. The cells of one field, and the fields of one well or
 repeat, share that repeat's culture, staining and imaging, so they are not biological
-repeats: whether a difference is reproducible needs biological repeats. A test that counts
-each cell or field as a replicate leaves out the variance between repeats and between
-fields, so when they differ it finds differences that do not repeat more often than its p
-says: its p and q values check the data distribution, not reproducibility. This is why the screen is exploratory, whatever a benchmark
+repeats. A cell-level test is good for finding candidates. It gives more false positives when
+the averages change between repeats. Whether a difference is reproducible is tested on the
+biological repeats: the p and q values of a cell-level test check the data distribution, not reproducibility. This is why the screen is exploratory, whatever a benchmark
 later finds (the label is the test's role, not a pending validation; see
 [validation.md](../../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
 also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
@@ -335,8 +338,9 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   (`W_REFERENCE_UNPAIRED`). MorphoCoverage tests a condition across repeats only against the
   control of the same biological repeat, so the paired t-test cannot run. As when the repeats
   cannot be paired at all (below), the exploratory screen runs: each condition against the
-  control over the whole table, labelled exploratory, since it treats every observation as a
-  replicate, which it is not, so it describes these data and is no test of the conditions
+  control over the whole table, labelled exploratory: it describes the observations imaged and
+  is good for finding candidates. It gives more false positives when the averages change
+  between repeats. Whether a difference is reproducible is tested on the biological repeats
   (owner decision of 12 December 2026). Question 9 reads "... candidates in the exploratory
   image-level screen ... (the paired test across repeats was not run: no biological repeat
   holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with

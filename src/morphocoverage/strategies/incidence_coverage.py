@@ -75,7 +75,9 @@ recurrence across positions, not objects. Assumptions and limits:
 - the labels must be fixed without looking at the evaluated acquisition; a
   partition fitted to it breaks the meaning of singletons and doubletons;
 - FOVs are treated as independent sampling units, which spatially correlated
-  neighbours are not;
+  neighbours are not: with rare states each living in one patch, 60 fields imaged side by
+  side gave an estimated coverage of 1.00 where the true one was 0.79; 60 fields spread at
+  random over the same sample gave 0.96 for 0.96 (``tests/test_incidence_coverage.py``);
 - coverage refers to the declared label system only, never to phenotypes the
   labels cannot express;
 - detection within an FOV is taken as certain.
@@ -94,6 +96,7 @@ import numpy as np
 import pandas as pd
 
 from .._checks import is_integer
+from .._identity import check_labels
 from ..bounds import check_confidence, upper_bound
 from ..evidence import Component, Direction, Evidence, Quantity
 from ..objectives import ObjectiveConfig
@@ -266,6 +269,7 @@ class IncidenceCoverageEstimator(Estimator):
         if labels.isna().any():
             reason = f"missing labels in {self.label_col!r}"
             return Evidence(_quantities(not_applicable=reason), {"undefined_reason": reason})
+        check_labels("the observations", data.objects, self.label_col)
         n_units = len(data.fovs)
         if n_units < self.min_fovs or len(labels) == 0:
             reason = f"fewer than {self.min_fovs} visible FOVs, or no labelled observations"

@@ -85,6 +85,10 @@ PLOTLY_SCRIPT = r"""
     function draw() {
       var spec = entry.views[state], points = spec.points, many = spec.conditions.length > 5;
       block.querySelector('.caption').textContent = spec.caption;
+      // What belongs to one kind of values: the panels' label, the report's result.
+      block.querySelectorAll('[data-view]').forEach(function (node) {
+        node.hidden = node.dataset.view !== state;
+      });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
         points.shown + ' of ' + points.total + ' observations drawn (a seeded sample of ' +
         'each cluster); the summaries, intervals and tests use every one.' : '';
@@ -347,7 +351,7 @@ PLOTLY_SCRIPT = r"""
     function rings(set) {
       var traces = [];
       // In population colours the populations are the colours: no rings over them.
-      if (set.pop && state.colour !== 'population') {
+      if (set.pop && state.colour !== '@population') {
         data.populations.forEach(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
@@ -366,7 +370,7 @@ PLOTLY_SCRIPT = r"""
       return traces;
     }
     function base_traces(set) {
-      if (state.colour === 'population' && set.pop) {
+      if (state.colour === '@population' && set.pop) {
         var groups = data.populations.map(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });

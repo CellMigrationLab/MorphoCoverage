@@ -1,0 +1,1 @@
+- **The coverage of labelled states and the semivariogram are checked against outside programs** (iNEXT, SciKit-GStat, GSTools): equal to rounding. The documentation of the coverage estimate now says how far off it can be when fields are imaged side by side and a state lives in one patch (1.00 estimated, 0.79 true).

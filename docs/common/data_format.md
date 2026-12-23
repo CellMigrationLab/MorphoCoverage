@@ -207,7 +207,13 @@ export, the guided session, its notebook and `guide`, and a live folder's object
   the manifest is filled in every row: an empty cell there is refused, never read as "nan";
 - the guided session, its notebook, `guide` and a live folder read a table compressed as its
   name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
-  `zstandard`): its bytes on disk are hashed, its text within is read.
+  `zstandard`): its bytes on disk are hashed, its text within is read. The feature-table
+  entry and a feature output's files are not read compressed;
+- `label_id`, `patch_id`, `z`, `c` and `t` are never read as text: they keep the number pandas
+  reads, unless you declare one in `group_cols`;
+- a live folder given its own `reader` leaves all of this to that reader, and a column named in
+  `metadata_dtypes` gets the type given there instead of text;
+- a Parquet file keeps the types it was written with.
 
 What a file read by the entry (a feature table, its FOV table, a feature output's files)
 guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed, and only a

@@ -277,3 +277,10 @@ def test_clustering_short_answers_per_state_and_full_keeps_every_number(states):
             f"{int(row['fovs_with_state'])} of {int(row['fovs'])}",
         ):
             assert value in full
+
+
+def test_states_equal_as_numbers_are_refused_not_merged():
+    objects, fovs = _well_tables([("ctrl", "r1", "w1", 6, 0, 0)], per_field=4)
+    objects["label"] = pd.Series([True, 1, "other", 1] * (len(objects) // 4), dtype=object)
+    with pytest.raises(ValueError, match="equal as numbers"):
+        fov_clustering(objects, fovs, label_col="label", n_permutations=9)

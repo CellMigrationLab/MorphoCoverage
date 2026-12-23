@@ -397,3 +397,9 @@ def test_a_fully_shared_design_names_no_repeat_as_left_out():
     assert result.settings["uncompared_repeats"] == []
     assert result.settings["control_only_repeats"] == []
     assert "left out" not in result.summary() and "no comparison" not in result.summary()
+
+
+def test_declared_experiments_equal_as_numbers_are_refused():
+    # Experiments True and 1 shared one correction family (#283).
+    with pytest.raises(ValueError, match="equal as numbers"):
+        Setup(readout="area", control={"condition": "VEC"}, experiment={"A": 1, "B": True})

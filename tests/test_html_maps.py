@@ -475,12 +475,13 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
 def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
     """The page wrote the groups found over the feature, then refused it as not numeric."""
     objects, fovs, _ = _grouped_cells()
-    drawn = {}
-    for name in ("speed", "population"):
-        given = objects.rename(columns={"speed": name})
+    drawn, menus = {}, {}
+    both = {"speed": "population", "aspect": "population (groups found)"}
+    for name, names in (("speed", {}), ("population", {"speed": "population"}), ("both", both)):
+        given = objects.rename(columns=names)
         setup = Setup(
             readout="area",
-            features=("area", name, "aspect"),
+            features=tuple(names.get(f, f) for f in ("area", "speed", "aspect")),
             control={"condition": "ctrl"},
             observation_unit="cell",
         )
@@ -492,6 +493,13 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
             markup, _ = embeddings(result, given, fovs, folder)
         assert result.results["populations"].populations.names
         drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
-    assert drawn["population"]["pop"] == drawn["speed"]["pop"]
+        menu = markup.split('class="colour-by">')[1].split("</select>")[0]
+        menus[name] = re.findall(r'<option value="([^"]*)">([^<]*)<', menu)
+        assert len({value for value, _ in menus[name]}) == len(menus[name]) == 5
+    assert drawn["population"]["pop"] == drawn["speed"]["pop"] == drawn["both"]["pop"]
+    # The groups and the feature are two entries of the menu, with a value each.
+    assert ("@population", "population") in menus["speed"]
+    assert ("@population", "population (groups found)") in menus["population"]
+    assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]
