@@ -372,13 +372,10 @@ def calibration_status(calibration: Any) -> Answer:
     return Status.OK, text
 
 
-def _unconfirmed(premature: float) -> str:
-    """The stops not confirmed by the held-back fields; whether later fields fixed them, so
-    that they came too early, may be unknown (#455)."""
-    return (
-        "held-back fields: some rules stopped before the target was confirmed (up to "
-        f"{percent(premature)} of their stops)"
-    )
+def _unconfirmed(share: float) -> str:
+    """The stops the held-back fields did not confirm (too early, or not judged later, #455)."""
+    stops = f"(up to {percent(share)} of their stops)"
+    return f"held-back fields: some rules stopped before the target was confirmed {stops}"
 
 
 def _resolved_status(
