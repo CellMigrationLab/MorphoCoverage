@@ -16,7 +16,8 @@ run every workflow in seconds and large enough for each answer to be clear:
   normal effects of variance 9, 16, 25 and 100, and ``+15`` in ``drug``
   (1.5 cell standard deviations).
 - ``intensity`` and ``eccentricity`` have field and cell variation but no
-  effect of condition: null features.
+  effect of condition: null features. (The rare cells below are the one exception: they are
+  brighter, 15 cells of one drug well.)
 - ``label_id`` numbers the cells of each field from 1.
 - ``rare``: 5 cells of a rare state (large, bright) were added to 3 of the 6
   fields of one drug well (repeat ``2026_01_05``, well ``D02``). The label

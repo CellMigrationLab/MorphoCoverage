@@ -127,7 +127,7 @@ def test_question_9_screens_an_unpaired_design_and_names_it(reports):
     assert "repeat_group" not in headline  # nothing to declare in this design
     section = " ".join(document.sections["conditions"].split())
     assert f"Exploratory screen only ({UNPAIRED}): " in section
-    assert "every observation is treated as a replicate, which it is not" in section
+    assert "it describes the observations imaged and is good for finding candidates" in section
     assert "an unpaired design" in section
     assert "the values per biological repeat may be reported, descriptive only" in section
     assert "panel A of the figure of f1 and its table figures/f1_repeats.csv" in section
@@ -140,13 +140,29 @@ def test_question_9_screens_an_unpaired_design_and_names_it(reports):
 
 def test_the_screen_of_an_unpaired_design_matches_the_screen_without_repeat_group(reports):
     # The same tables, read the same way: each condition against the control, whole table.
+    # Every number and flag is the same, not only the direction (#732); only the note, which
+    # says why no paired test was run, names another reason.
     unpaired = reports["unpaired"].results["discovery"].tests
     absent = reports["no_group"].results["discovery"].tests
-    columns = ["feature", "condition", "d"]
-    paired_rows = unpaired[columns].sort_values(["feature", "condition"]).reset_index(drop=True)
-    absent_rows = absent[columns].sort_values(["feature", "condition"]).reset_index(drop=True)
-    assert np.sign(paired_rows["d"]).tolist() == np.sign(absent_rows["d"]).tolist()
-    assert len(paired_rows) == len(absent_rows) == 2
+    assert len(unpaired) == 2
+    note = "evidence_note"
+    pd.testing.assert_frame_equal(
+        unpaired.drop(columns=note), absent.drop(columns=note), check_exact=True
+    )
+    assert not unpaired[note].equals(absent[note])
+
+
+def test_the_screen_reads_repeat_groups_named_otherwise_than_their_folders(reports):
+    # A folder's name is not its repeat group's (#732): the screen gives the same numbers.
+    objects, fovs = _tables("unpaired")
+    named = {name: f"group_{i}" for i, name in enumerate(sorted(set(fovs["biological_repeat"])))}
+    tables = [t.assign(repeat_group=t["biological_repeat"].map(named)) for t in (objects, fovs)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        renamed = report(*tables, SETUP).results["discovery"].tests
+    pd.testing.assert_frame_equal(
+        renamed, reports["unpaired"].results["discovery"].tests, check_exact=True
+    )
 
 
 def test_the_page_plan_never_asks_to_declare_repeat_groups_for_an_unpaired_design(

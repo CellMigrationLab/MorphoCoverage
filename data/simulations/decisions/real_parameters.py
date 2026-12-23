@@ -8,10 +8,12 @@ field over the control's). For each declared feature, on the control's observati
 variance shares of the biological repeat, the well (when the table names wells), the field
 and the observation (``statistics.nested_variance_components``, method of moments, a
 negative component reported as 0; with one observation per field the field holds the
-residual), the CV, skewness, excess kurtosis and the share of positive values. For the
-declared features together: the correlation spectrum's effective rank (participation ratio)
-and its first eigenvalue's share. For an embedding table: the effective rank and anisotropy
-of its covariance and the repeat centroid shifts (each repeat's control centroid from the
+residual), the CV, skewness, excess kurtosis and the share of positive values, with the
+number of values they rest on (``control_values``) and ``not_assessed`` for a feature with
+fewer than 3 or without spread. For the declared features together: the correlation
+spectrum's effective rank (participation ratio) and its first eigenvalue's share, with the
+complete rows and the features they rest on. For an embedding table: the effective rank and
+anisotropy of its covariance and the repeat centroid shifts (each repeat's control centroid from the
 mean of them, in within-group SDs).
 
 Only summaries are written, never a row of the tables. The owner's tables outside the
@@ -150,7 +152,10 @@ def feature_rows(
     for feature in features:
         frame = mine.dropna(subset=[feature])
         values = frame[feature].to_numpy(dtype=float)
+        rows.append(_row(dataset, "feature", feature, "control_values", len(values)))
         if len(values) < 3 or np.ptp(values) == 0:
+            # Said, not skipped without a word: too few values, or all the same (#521).
+            rows.append(_row(dataset, "feature", feature, "not_assessed", 1))
             continue
         # A level with as many units as the one above it (one well per repeat) is that level;
         # one with as many units as observations (one observation per field) is the residual:
@@ -168,11 +173,7 @@ def feature_rows(
             elif labels:
                 labels[-1] = f"{labels[-1]}_and_{label}"
         names = [*labels, residual]
-        try:
-            parts = nested_variance_components(values, _codes(frame, columns))
-            parts = np.clip(parts, 0, None)
-        except ValueError:
-            parts = np.full(len(names), np.nan)
+        parts = np.clip(nested_variance_components(values, _codes(frame, columns)), 0, None)
         total = parts.sum()
         for label, part in zip(names, parts, strict=True):
             rows.append(
@@ -204,6 +205,10 @@ def feature_rows(
             eigen = np.clip(
                 np.linalg.eigvalsh(np.corrcoef(varies.to_numpy(dtype=float).T)), 0, None
             )
+            rows += [
+                _row(dataset, "features", "", "correlation_complete_rows", len(varies)),
+                _row(dataset, "features", "", "correlation_features", varies.shape[1]),
+            ]
             rows.append(
                 _row(
                     dataset,

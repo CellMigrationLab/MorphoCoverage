@@ -522,3 +522,57 @@ def test_the_exact_sign_flip_tests_refuse_more_repeats_than_they_can_enumerate_5
     with pytest.raises(ValueError, match="16"):
         hd_tests.shrinkage_hotelling(deltas, deltas)
     assert 0 < hd_tests.sign_flip_u(deltas[:16]) <= 1  # up to 16, enumerated as before
+
+
+@pytest.mark.parametrize(
+    ("spec", "values", "match"),
+    [
+        (Design, {"cells": -5.0}, "cells must be a finite number at least 0"),
+        (Design, {"empty_fields": 1.5}, "empty_fields"),
+        (Design, {"count_effect": float("nan")}, "count_effect"),
+        (Scalar, {"icc_field": -0.1}, "icc_field"),
+        (Scalar, {"cv": 0.0}, "cv must be a finite number above 0"),
+        (Scalar, {"zero_share": 2.0}, "zero_share"),
+        (PopulationSpec, {"icc_repeat": 0.8, "icc_field": 0.4}, "at most 1"),
+        (EmbeddingSpec, {"icc_repeat": -0.2}, "icc_repeat"),
+    ],
+)
+def test_a_setting_no_experiment_could_have_is_refused(spec, values, match):
+    # They gave NaN, or an error deep in the generator (#515).
+    with pytest.raises(ValueError, match=match):
+        spec(**values)
+    assert Design(cells=0.0).cells == 0.0  # fields without cells are a design
+
+
+def test_a_feature_that_could_not_be_assessed_is_said_in_the_real_data_summary():
+    # A constant feature was skipped without a word (#521).
+    from decisions.real_parameters import feature_rows
+
+    objects = pd.DataFrame(
+        {
+            "condition": "ctrl",
+            "biological_repeat": np.repeat(["r1", "r2"], 20),
+            "position_id": np.repeat([f"f{i}" for i in range(8)], 5),
+            "varies": np.random.default_rng(0).normal(size=40),
+            "constant": 1.0,
+        }
+    )
+    rows = pd.DataFrame(feature_rows("d", objects, "ctrl", ["varies", "constant"]))
+    said = rows[rows["name"] == "constant"].set_index("statistic")["value"]
+    assert dict(said) == {"control_values": 40, "not_assessed": 1}
+    assert "not_assessed" not in set(rows.loc[rows["name"] == "varies", "statistic"])
+
+
+def test_a_mixed_model_that_fails_is_no_test_that_found_nothing(monkeypatch):
+    # A failed fit was p = 1, counted as a test without a finding (#526).
+    pytest.importorskip("statsmodels")
+    choice = importlib.import_module("test_choice")
+
+    def fails(*args, **kwargs):
+        raise np.linalg.LinAlgError("singular")
+
+    monkeypatch.setattr(choice.smf, "mixedlm", fails)
+    monkeypatch.setattr(choice, "N_SIMS", 2)
+    values = np.random.default_rng(0).normal(size=(2, 3, 10))
+    assert np.isnan(choice.mixed_model(*values)).all()
+    assert choice.run((3, 10, 0.0, 0.0, 1))["lmm_failed"] == 1.0

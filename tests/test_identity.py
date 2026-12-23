@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -11,12 +13,15 @@ from morphocoverage import validate_input_tables
 from morphocoverage._identity import (
     ambiguous_values,
     canonical_codes,
+    check_labels,
     check_one_type,
     display,
     identity_key,
     typed_frame,
     typed_labels,
+    unit_labels,
 )
+from morphocoverage._seeds import group_key
 from morphocoverage.sampling_unit._units import resolve_unit
 
 
@@ -127,3 +132,33 @@ def test_float_identifiers_are_refused_only_when_both_zeros_appear(dtype: str) -
     fovs.loc[2, "fov_id"] = -0.0
     with pytest.raises(ValueError, match=r"\(0.0 \(float\), -0.0 \(float\)\)"):
         check_one_type([("objects", objects), ("fovs", fovs)], ["fov_id"])
+
+
+def test_units_that_read_alike_keep_their_own_label():
+    # Joined text made one unit of two: "A / B" of "C" and "A" of "B / C" (#216).
+    table = pd.DataFrame({"plate": ["A / B", "A", "X"], "batch": ["C", "B / C", "Y"]})
+    labels = unit_labels(table, ["plate", "batch"], " / ")
+    assert labels.nunique() == 3 and labels[2] == "X / Y"
+    wells = pd.DataFrame({"well": pd.Series([1, "1", 2], dtype=object)})
+    assert unit_labels(wells, ["well"], "|").nunique() == 3
+    # Ordinary labels are written as before, so no seeded draw of theirs moves.
+    plain = pd.DataFrame({"well": ["A1", "B1"], "day": [1, 2]})
+    assert unit_labels(plain, ["well", "day"], "|").tolist() == ["A1|1", "B1|2"]
+    # A column of dates as pandas writes it, without midnight; missing as "nan".
+    days = pd.DataFrame({"well": ["A1", None], "day": pd.to_datetime(["2024-01-05", None])})
+    assert unit_labels(days, ["well", "day"], " / ").tolist() == ["A1 / 2024-01-05", "nan / nan"]
+
+
+def test_a_negative_zero_label_is_the_label_zero():
+    # np.round(-0.3) is -0.0: one block with 0.0, not two kinds of label.
+    fovs = pd.DataFrame({"tile": [0.0, -0.0, 1.0]})
+    check_labels("fovs", fovs, "tile")
+    with pytest.raises(ValueError, match="True"):
+        check_labels("fovs", pd.DataFrame({"tile": pd.Series([True, 1], dtype=object)}), "tile")
+
+
+def test_a_date_and_its_text_are_two_groups():
+    # One lookup key for both made two repeats read the same fields (#164).
+    day = date(2024, 1, 5)
+    assert group_key({"repeat": day}) != group_key({"repeat": "2024-01-05"})
+    assert group_key({"repeat": day}) == group_key({"repeat": date(2024, 1, 5)})

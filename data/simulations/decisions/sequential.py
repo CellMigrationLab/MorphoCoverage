@@ -17,6 +17,8 @@ the tolerance.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -40,12 +42,17 @@ class Sequence:
     truth_field: float
     feature: str = "x0"
 
+    @cached_property
+    def _by_field(self) -> dict[Any, np.ndarray]:
+        """Each field's values, looked up once: every rule asks for them at every step."""
+        grouped = self.objects.groupby(FIELD_COLUMN)[self.feature]
+        return {name: values.to_numpy(dtype=float) for name, values in grouped}
+
     def field_values(self, k: int | None = None) -> list[np.ndarray]:
         """The values of the first ``k`` fields (all by default), in order; empty arrays for
         empty fields."""
         chosen = self.order if k is None else self.order[:k]
-        grouped = self.objects.groupby(FIELD_COLUMN)[self.feature]
-        found = {name: values.to_numpy(dtype=float) for name, values in grouped}
+        found = self._by_field
         return [found.get(name, np.array([])) for name in chosen]
 
     def recorded_wells(self, k: int | None = None) -> tuple[str, ...] | None:

@@ -43,6 +43,20 @@ ORDER_COLUMN = "acquisition_order"
 FIELD_COLUMN = "position_id"
 
 
+def check_range(
+    spec: Any, names: tuple[str, ...], low: float = 0.0, high: float = np.inf, above: bool = False
+) -> None:
+    """Refuse (``ValueError``, naming the parameter) a setting of ``spec`` that is not a finite
+    number from ``low`` (strictly ``above`` it, if asked) to ``high``: it would give NaN or an
+    error deep in the generator, or a scenario nobody meant (#515)."""
+    for name in names:
+        value = getattr(spec, name)
+        if not (np.isfinite(value) and low <= value <= high) or (above and value == low):
+            what = f"above {low:g}" if above else f"at least {low:g}"
+            limit = "" if high == np.inf else f" and at most {high:g}"
+            raise ValueError(f"{name} must be a finite number {what}{limit}, not {value!r}")
+
+
 @dataclass(frozen=True)
 class Design:
     """One experimental design (see the module); every field has the reference design's
@@ -78,6 +92,9 @@ class Design:
             raise ValueError("presence must list the conditions of every repeat")
         if not 0 <= self.autocorrelation < 1 or not 0 <= self.missing_rate < 1:
             raise ValueError("autocorrelation and missing_rate must be in [0, 1)")
+        check_range(self, ("cells", "cell_dispersion", "count_effect", "field_imbalance"))
+        check_range(self, ("empty_fields",), high=1.0)
+        check_range(self, ("informative_size",), low=-np.inf)
 
     def held(self, repeat: int) -> tuple[str, ...]:
         """The conditions imaged in repeat ``repeat`` (0-based)."""

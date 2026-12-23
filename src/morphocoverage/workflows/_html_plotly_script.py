@@ -351,7 +351,7 @@ PLOTLY_SCRIPT = r"""
     function rings(set) {
       var traces = [];
       // In population colours the populations are the colours: no rings over them.
-      if (set.pop && state.colour !== 'population') {
+      if (set.pop && state.colour !== '@population') {
         data.populations.forEach(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
@@ -370,7 +370,7 @@ PLOTLY_SCRIPT = r"""
       return traces;
     }
     function base_traces(set) {
-      if (state.colour === 'population' && set.pop) {
+      if (state.colour === '@population' && set.pop) {
         var groups = data.populations.map(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });

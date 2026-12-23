@@ -282,6 +282,8 @@ def _scores(
     the ``k`` used (see the module). ``None`` when no observation has one. Without
     ``share_ties`` (the parameter-search score, whose values it keeps), the neighbours tied at
     the last place are taken as they come."""
+    # Compared as whole numbers: comparing the names of every pair took most of the time (#489).
+    labels, blocks = pd.factorize(labels)[0], pd.factorize(blocks)[0]
     candidates = blocks[:, None] != blocks[None, :]
     same = labels[:, None] == labels[None, :]
     own = (candidates & same).sum(axis=1)

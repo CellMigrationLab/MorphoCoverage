@@ -389,8 +389,9 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
         unit, units = observation_words(contrast.settings)
         lines[-1] = wrap(
             f"No test within a single repeat: {_no_within_test(contrast)}. The {units} of one "
-            f"well are not independent replicates (the {unit}-level screen above treats them "
-            "as such, and is exploratory). The per-repeat d are in question 2, and every "
+            f"well are not independent of each other: the {unit}-level screen above is "
+            "exploratory, and whether a difference is reproducible is tested on the biological "
+            "repeats. The per-repeat d are in question 2, and every "
             "number in the full report (report_full.txt).",
             indent,
             hang=indent + 2,

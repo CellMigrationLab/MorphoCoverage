@@ -325,8 +325,10 @@ def embedding_plots(
         for feature in compared_columns(setup):
             _file_name(feature, features)
         for name, figure in figures.items():
-            stem = name if unique_name(name, set(features)) == name else f"{name}_embedding"
-            figure.savefig(target / f"{unique_name(stem, features)}.png", dpi=150)
+            # Never a counter: a feature split into several figures has numbered names.
+            while unique_name(name, set(features)) != name:
+                name = f"{name}_embedding"
+            figure.savefig(target / f"{name}.png", dpi=150)
     return figures
 
 

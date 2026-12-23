@@ -42,10 +42,11 @@ def group_key(group: Mapping[str, Any]) -> str:
 
     Unlike ``group_identity`` (a 32-bit hash, fine for seeding), two different
     groups never share a key: ``{'plate': 1}`` and ``{'plate': '1'}`` differ,
-    and a numpy value keys like the Python value it holds.
+    a date and the text of that date differ too, and a numpy value keys like the
+    Python value it holds.
     """
     items = sorted(((str(k), plain(v)) for k, v in group.items()), key=lambda kv: kv[0])
-    return json.dumps(items, default=str)
+    return json.dumps(items, default=lambda value: {type(value).__name__: str(value)})
 
 
 def _seed_label(value: Any) -> str:
