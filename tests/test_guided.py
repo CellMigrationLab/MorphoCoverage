@@ -17,11 +17,12 @@ from _helpers_guided import Script, _cells
 from _helpers_guided import Script as GuidedScript
 from _helpers_guided import _cells as guided_cells
 
+from morphocoverage.provenance import table_checksum
 from morphocoverage.workflows import Answers, guide, load_answers, save_answers, scan_design
 from morphocoverage.workflows._guided_ask import _selection, ask_scales
 from morphocoverage.workflows._guided_tables import changed, entries
 from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
-from morphocoverage.workflows.guided import ANSWERS_FILE, rough_runtime, table_checksum
+from morphocoverage.workflows.guided import ANSWERS_FILE, rough_runtime
 
 
 def _run(objects, folder, answers, **kwargs):
@@ -215,7 +216,7 @@ def test_357_saved_answers_need_the_same_fov_table_too(tmp_path):
     fovs = _fields(cells)
     _guided(cells, fovs, tmp_path, POPULATION)
     saved = json.loads((tmp_path / ANSWERS_FILE).read_text())
-    assert saved["version"] == 2 and saved["dataset"]["fovs_checksum"] == table_checksum(fovs)
+    assert saved["version"] == 3 and saved["dataset"]["fovs_checksum"] == table_checksum(fovs)
     _, script = _guided(cells, fovs.copy(), tmp_path, [""])
     assert "were found for this table" in script.text
     moved = fovs.copy()
@@ -262,7 +263,7 @@ def test_answers_of_another_version_are_not_read_and_are_offered_for_deletion(tm
     result, script = _guided(cells, None, tmp_path, ["y", *POPULATION])
     assert "was not written by this version of the guided session" in script.text
     assert "saved by an earlier version" not in script.text
-    assert result.answers is not None and load_answers(tmp_path).version == 2
+    assert result.answers is not None and load_answers(tmp_path).version == 3
     _, script = _guided(cells, None, tmp_path, [""])
     assert "were found for this table" in script.text
 

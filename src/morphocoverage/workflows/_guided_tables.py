@@ -35,6 +35,7 @@ from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     column_names,
 )
+from ..provenance import table_checksum
 from . import _guided_ask as q
 from ._snapshot import snapshot
 from ._table_read import read_delimited
@@ -183,8 +184,6 @@ def _sorted(table: pd.DataFrame, objects: pd.DataFrame) -> pd.DataFrame:
 def entries(tables: Tables, objects: pd.DataFrame) -> list[dict[str, Any]]:
     """The tables as the saved answers record them: name, path, tag and checksum, of the rows
     sorted by their identity."""
-    from .guided import table_checksum  # guided imports this module
-
     return [
         {
             "name": name,

@@ -1,4 +1,4 @@
-"""Stable configuration identifiers for estimators, policies and strategies."""
+"""Stable identifiers: of estimators, policies and strategies, and of a table's values."""
 
 from __future__ import annotations
 
@@ -6,6 +6,9 @@ import hashlib
 import json
 from collections.abc import Mapping
 from typing import Any
+
+import numpy as np
+import pandas as pd
 
 # Keys that tag what JSON cannot tell apart (see ``_canonical``); a parameter
 # mapping may not use them itself, so a tagged value never equals a real one.
@@ -80,4 +83,38 @@ def describe(component: Any) -> dict[str, Any]:
     }
 
 
-__all__ = ["class_identity", "config_hash", "describe"]
+def _column_bytes(column: pd.Series) -> bytes:
+    """A column's values as bytes that depend on the values alone: numbers in one fixed
+    layout (a missing one always the same bits), anything else as ``type:text``, a missing
+    value apart from every text, each with its length so that no two columns read alike."""
+    kind = column.dtype.kind if isinstance(column.dtype, np.dtype) else "O"
+    if kind in "biuf":
+        values = column.to_numpy()
+        if kind == "f":
+            values = np.where(np.isnan(values), np.nan, values)
+        return (
+            kind.encode()
+            + values.astype("<u8" if kind == "u" else f"<{'f' if kind == 'f' else 'i'}8").tobytes()
+        )
+    parts = []
+    for value, missing in zip(column.tolist(), column.isna().tolist(), strict=True):
+        item = value.item() if isinstance(value, np.generic) else value
+        text = b"" if missing else f"{type(item).__name__}:{item}".encode("utf-8", "surrogatepass")
+        parts.append(b"-;" if missing else b"%d;" % len(text) + text)
+    return b"O" + b"".join(parts)
+
+
+def table_checksum(table: pd.DataFrame) -> str:
+    """The SHA-256 of a table's columns and values, in their order: the same in every version
+    of pandas and on every computer, whatever the index and however text is stored."""
+    digest = hashlib.sha256(b"%d;%d;" % table.shape)
+    for position, name in enumerate(table.columns):
+        for part in (
+            str(name).encode("utf-8", "surrogatepass"),
+            _column_bytes(table.iloc[:, position]),
+        ):
+            digest.update(b"%d;" % len(part) + part)
+    return digest.hexdigest()
+
+
+__all__ = ["class_identity", "config_hash", "describe", "table_checksum"]

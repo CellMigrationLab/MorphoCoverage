@@ -72,8 +72,8 @@ from ..retrospective.inspection import (
     field_rows,
     stands_out,
 )
+from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.reading_text import NO_CONTROL
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
 
@@ -290,7 +290,7 @@ def _unjudged(
     unavailable, #473's own case), else no comparison holds it (``skipped_unpaired``; a row
     without its control in the repeat, ``NO_CONTROL``, is no comparison)."""
     condition, repeat = group.get(CONDITION_COLUMN), group.get(REPEAT_COLUMN)
-    compared = ~full["status"].astype(str).str.startswith(NO_CONTROL)
+    compared = ~full["status"].map(lacks_control).astype(bool)
     in_repeat = full[compared & (full[REPEAT_COLUMN] == repeat)]
     rows, _ = _sides(group_data, condition, in_repeat, setup)
     if rows.empty:
