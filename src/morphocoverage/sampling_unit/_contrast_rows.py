@@ -164,12 +164,13 @@ def _unit_sample(
     A unit is drawn at random (with replacement, as from a population of wells
     like these), its fields are taken whole in random order, with a random
     part of the last one, until ``n`` objects; fields without observations
-    count as acquired.
+    count as acquired, those of a repeat without any observation too (#289:
+    a microscope stopping at ``n`` objects images its empty wells as well).
+    ``units`` hold at least one observation together.
     """
-    filled = [u for u in units if sum(len(f) for f in u)]
     taken, total, fields = [], 0, 0
     while total < n:
-        unit = filled[int(rng.integers(len(filled)))]
+        unit = units[int(rng.integers(len(units)))]
         for i in rng.permutation(len(unit)):
             field, need = unit[i], n - total
             fields += 1
