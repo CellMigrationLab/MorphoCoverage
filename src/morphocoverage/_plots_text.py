@@ -1,6 +1,6 @@
 """The words of a ``plots.plots_of_data`` figure (private): its title, which says what is
 plotted, what a point is and what the interval resamples, and its legend of technical
-repeats."""
+repeats; and the conditions and repeats imaged without any observation."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ from typing import Any
 
 from matplotlib.axes import Axes
 
+from ._identity import identity_key, row_keys
 from ._palette import MUTED
 from ._repeat_groups import REPEAT_LEVEL_COLUMNS
-from ._wording import ordinal, rate
+from ._wording import fields, listing, ordinal, rate
 from .metadata import TECHNICAL_REPEAT_COLUMN
+from .schema import observation_words
 
 
 def legend(ax: Axes, layout: Any, shapes: Sequence[str], n_technical: int) -> None:
@@ -196,4 +198,29 @@ def _technical_resampled(
     return caveat
 
 
-__all__ = ["legend", "title"]
+def without_objects(plot: Any, chunk: Sequence[Any]) -> str:
+    """The clusters that were imaged but hold no observation, and so have nothing to draw,
+    named with their fields: an empty condition is a finding, not a missing one (#200)."""
+    layout, meta, observed = plot.layout, plot.meta, plot.observed
+    columns = [c for c in (layout.condition_col, layout.repeat_col) if c is not None]
+    if not columns or len(observed) == len(meta) == 0:
+        return ""
+    held = set(row_keys(observed, columns))
+    drawn = set(row_keys(observed, columns[:1]))
+    last = plot.layout.conditions[-1] in chunk  # an empty condition is said once, at the end
+    empty: dict[Any, int] = {}
+    shown = {identity_key(c) for c in chunk} if layout.condition_col is not None else set()
+    for key in row_keys(meta, columns):
+        mine = layout.condition_col is None or key[0] in shown
+        if key not in held and (mine or (last and key[:1] not in drawn)):
+            empty[key] = empty.get(key, 0) + 1
+    if not empty:
+        return ""
+    word = observation_words(plot.data)[1]
+    names = [
+        f"{' '.join(text for text, _ in key)} ({fields(number)})" for key, number in empty.items()
+    ]
+    return f"\nimaged, but without {word}: {listing(names, 6)}"
+
+
+__all__ = ["legend", "title", "without_objects"]

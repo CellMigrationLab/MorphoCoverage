@@ -221,7 +221,7 @@ def _oracle(easy, hard):
     return SamplingStrategy([_Oracle(easy, hard)], [ThresholdPolicy("fields_short", 0)])
 
 
-def _replay(objects, fovs, strategies, *, orders=4, splits=3, seed=0, criteria=(MEAN,)):
+def _replay(objects, fovs, strategies, *, orders=4, splits=3, seed=0, criteria=(MEAN,), min_fovs=1):
     return replay_acquisitions(
         objects,
         fovs,
@@ -233,6 +233,7 @@ def _replay(objects, fovs, strategies, *, orders=4, splits=3, seed=0, criteria=(
         orders=[AcquisitionOrder.permuted(s) for s in range(orders)],
         n_splits=splits,
         random_state=seed,
+        min_fovs=min_fovs,
         keep_results=True,
         group_cols=["condition", "biological_repeat"],
     )
