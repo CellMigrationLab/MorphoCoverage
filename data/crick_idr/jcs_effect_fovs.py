@@ -110,6 +110,10 @@ def effects(name: str, rng: np.random.Generator) -> pd.DataFrame:
                     t = _sample(fields, n, how, rng)
                     draws[c].append(jcs_effect_size(t, ctrl))
             for c, values in draws.items():
+                # Random objects come from every imaged field of the well: all of them were
+                # acquired, whatever the number of objects drawn (#567).
+                whole = fields_holding(treated[c], n, rng, draws=200)
+                acquired = whole if how == "whole FOVs" else float(len(treated[c]))
                 v = np.array(values)
                 rows.append(
                     {
@@ -120,7 +124,7 @@ def effects(name: str, rng: np.random.Generator) -> pd.DataFrame:
                         "median": float(np.median(v)),
                         "q25": float(np.percentile(v, 25)),
                         "q75": float(np.percentile(v, 75)),
-                        "fields_treated": fields_holding(treated[c], n, rng, draws=200),
+                        "fields_treated": acquired,
                         "values": v,
                     }
                 )
