@@ -9,6 +9,7 @@ and embedded (``save``); the maps are in ``_html_maps``.
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from .._palette import COLOURS, condition_palette
+from .._parallel import at_once
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
     PAIRED_NOTE,
@@ -45,13 +47,18 @@ from .retrospective import Report
 PNG_PIXELS = 2400
 
 
+def figure_uri(name: str) -> str:
+    """The path of the figure ``name``'s PNG as the page refers to it."""
+    return f"figures/{name}.png"
+
+
 def save(figure: Any, folder: Path, name: str) -> str:
     """``name``.png and .pdf in ``folder``; the PNG's path as the page refers to it (given
     its data when the page carries it, ``_html_data.inline_images``)."""
     width = max(figure.get_size_inches())
     figure.savefig(folder / f"{name}.png", dpi=min(150, PNG_PIXELS / width))
     figure.savefig(folder / f"{name}.pdf")
-    return f"figures/{name}.png"
+    return figure_uri(name)
 
 
 def _verdict_paragraph(figure: Any) -> str:
@@ -98,10 +105,12 @@ def feature_figures(
     fovs: pd.DataFrame,
     folder: Path,
     legends: dict[str, str] | None = None,
+    start: Callable[..., Any] = at_once,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """The best-ranked features: each figure's block (interactive, with its static PNG and
     PDF and its data as CSV, and the feature's text for a figure legend folded, ``legends``
-    as markup by feature) and the specs the page's script draws (``_html_plotly``)."""
+    as markup by feature) and the specs the page's script draws (``_html_plotly``). ``start``
+    saves the figures (``_parallel.work_beside``): in worker processes, or here."""
     legends = legends or {}
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
@@ -122,6 +131,7 @@ def feature_figures(
     explained: list[str] = []  # panel B's notes the figures above give
     switch = _switch(views)
     taken: set[str] = set()
+    saved = []
     for feature, parts in drawn.items():
         stem = file_stem(feature, taken)
         # The data each figure draws, to draw it again outside (owner, 2026-10-02).
@@ -138,7 +148,8 @@ def feature_figures(
             name = file_stem(f"{stem}_{index}", taken) if len(parts) > 1 else stem
             names[f"{feature}#{index}"] = name
             role = _role(feature, top, result.setup.readout, index, len(parts))
-            uri = save(figure, folder, name)
+            uri = figure_uri(name)
+            saved.append(start(save, figure, folder, name))
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
@@ -155,6 +166,8 @@ def feature_figures(
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
+    for wait in saved:  # each figure on disk, or what went wrong raised
+        wait()
     return blocks, specs
 
 

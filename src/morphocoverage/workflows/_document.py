@@ -66,6 +66,7 @@ _EXTRA_RESULTS = (
     "populations",
     "separation",
     "unpaired",
+    "unshared",
     "whole_table",
 )
 
@@ -131,8 +132,7 @@ def assemble(
     data-integrity checks name (in the overview, among the fields to look at
     and in the limits).
     """
-    precision = results.get("fingerprint_precision")
-    unassessed = _unassessed(precision)
+    unassessed = _unassessed(results.get("fingerprint_precision"))
     document = microscopist_report(
         **{k: v for k, v in results.items() if k not in _EXTRA_RESULTS},
         # One observation per field: what does not run is not declared (audit 8B).

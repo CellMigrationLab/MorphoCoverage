@@ -119,17 +119,19 @@ def repeat_experiments(
 
 
 def not_compared(conditions: list[str], control: str, word: str = "biological repeat") -> str:
-    """``Not compared: cond3 (no biological repeat holds both it and ctrl).``: the conditions
-    imaged in no repeat beside the control, which no test of question 9 can include. A
-    comparison's label names its own reference (``THBS5_SiFBN2 vs THBS5_SiNC``), so it is
-    said alone: ``(no biological repeat holds both)`` (owner, 2026-10-05)."""
+    """``Not tested across repeats: cond3 (no biological repeat holds both it and ctrl).``: the
+    conditions imaged in no repeat beside the control, which no test of question 9 across
+    repeats can include. A comparison's label names its own reference (``THBS5_SiFBN2 vs
+    THBS5_SiNC``), so it is said alone: ``(no biological repeat holds both)`` (owner,
+    2026-10-05)."""
+    names, one = listing(conditions, 4), len(conditions) == 1
     if conditions and all(VS in str(c) for c in conditions):
-        if len(conditions) == 1:
-            return f"Not compared: {conditions[0]} (no {word} holds both)."
-        return f"Not compared: {listing(conditions, 4)} (for each, no {word} holds both)."
-    if len(conditions) == 1:
-        return f"Not compared: {conditions[0]} (no {word} holds both it and {control})."
-    return f"Not compared: {listing(conditions, 4)} (none shares a {word} with {control})."
+        why = f"no {word} holds both" if one else f"for each, no {word} holds both"
+    elif one:
+        why = f"no {word} holds both it and {control}"
+    else:
+        why = f"none shares a {word} with {control}"
+    return f"Not tested across repeats: {names} ({why})."
 
 
 def left_out(held: list[str], missing: list[str], control: str, word: str) -> str:

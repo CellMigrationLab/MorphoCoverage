@@ -85,13 +85,14 @@ def write_fov(
     return target
 
 
-def _records(data: bytes) -> list[tuple[list[str], bytes]]:
+def _records(data: bytes, *, say_open: bool = True) -> list[tuple[list[str], bytes]]:
     """The complete records of a manifest (or of its unread end), each with its raw bytes.
 
     A quoted value may hold a line break, as ``write_fov`` writes a note of two lines, so a
     record may take several lines (#466). A record still being written waits: its last line is
     not terminated, or its quoted value is not closed yet (said in a warning, since a quote
-    left open for good would hold back every field after it)."""
+    left open for good would hold back every field after it; not with ``say_open=False``, for
+    ``write_fov``, which refuses it with what to do)."""
     lines = [line + b"\n" for line in data.split(b"\n")[:-1]]
     # The empty line at the end is read as a record of its own, or into the one left open.
     reader = csv.reader([*(line.decode("utf-8") for line in lines), "\n"])
@@ -101,7 +102,7 @@ def _records(data: bytes) -> list[tuple[list[str], bytes]]:
             break
         records.append((fields, b"".join(lines[start : reader.line_num])))
         start = reader.line_num
-    if start < len(lines):
+    if start < len(lines) and say_open:
         warnings.warn(
             f"{MANIFEST}: a quoted value is not closed in {lines[start].decode('utf-8')!r}; this "
             "field and every line after it wait until it is",
@@ -145,10 +146,7 @@ def _written(manifest: Path) -> tuple[list[list[str]], str]:
     """The fields of each complete record in the file, its header first, and the text after
     them (a record cut short; empty for a sound file); nothing without a file."""
     data = manifest.read_bytes() if manifest.exists() else b""
-    with warnings.catch_warnings():
-        # fallback: write_fov refuses an open quote, with what to do
-        warnings.simplefilter("ignore", UserWarning)
-        records = _records(data)
+    records = _records(data, say_open=False)
     end = sum(len(raw) for _, raw in records)
     return [fields for fields, _ in records], data[end:].decode("utf-8", errors="replace")
 

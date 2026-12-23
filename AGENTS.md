@@ -286,6 +286,7 @@ src/morphocoverage/
     bounds.py              # Clopper-Pearson bounds and intervals for probabilities from few FOVs
     framework.py           # run_strategies convenience entry point
     _areas.py              # private: the one check of an imaged-area column (benchmark, fixed-area rule)
+    _version.py            # private: which MorphoCoverage computed a result, in words (version, commit), closing every report and plan
     _machine.py            # private: the CPUs and memory this process may use (affinity, control groups), and whether workers can start here safely
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups
@@ -502,6 +503,7 @@ src/morphocoverage/
         _html_plan.py      # private: "Plan the next experiment": what to optimise or watch for live, with the code filled in
         _html_plan_repeats.py  # private: its difference from the control: the repeats each condition would need, as rows and a table
         _html_data.py      # private: each figure's and table's data as CSV, and the download links
+        _html_drawings.py  # private: the page's figures and maps drawn side by side, in worker processes when the report has them
         _html_tests.py     # private: "The tests behind the reading": the tests explained, then one table per test (p, adjusted p)
         _html_across.py    # private: its table across repeats (with exactly 3 repeats, each repeat's change and the 95% t interval) and tests_across_repeats.csv
         _families.py       # private: one correction family: the readout's tests take the feature discovery's p and q
@@ -532,6 +534,7 @@ src/morphocoverage/
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)
+        _unshared_repeats.py  # private: the conditions sharing no repeat with their control, in a paired design, compared on the observations as an exploratory screen of its own (owner, 2026-12-23)
         benchmarks.py      # benchmark, Family, default_families: the rule families at matched risk
         _document.py       # private: the assembled report of the workflows, its parts and settings
         _enough_features.py  # private: "Did I image enough?" for every feature alike (light contrasts, precision)
@@ -594,6 +597,8 @@ tests/
     test_human_errors.py   # the mistakes people make with the tables, and the message each gives
     test_crick_idr.py      # real-data integrity and end-to-end tests
     test_morphobricks_tables.py  # a fiberfeatures table as written: read as it is, geometry not offered, typos refused
+    test_unshared_repeats.py  # a condition sharing no repeat with its control in a paired design: its exploratory screen, apart from the other tests
+    test_undeclared_conditions.py  # with several controls, a condition under none of them is said not compared, in the report and on its page
     test_made_up_patches.py  # the made-up patch table and its FOV table, by the command line, to the report
     spec_fixtures/         # MorphoBricks-Spec test material, a byte-exact copy pinned in PIN.toml (the Spec's tools/vendor.py; never edited here)
     test_spec_pin.py       # the Spec's brick-template pin test, copied as it is: the copy hashes to PIN.toml

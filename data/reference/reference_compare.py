@@ -2,7 +2,8 @@
 
 What is removed, and nothing else:
 
-- the page's ``Generated <date> UTC`` line (``*.html``);
+- the page's ``Generated <date> UTC by MorphoCoverage <version>`` (``*.html``), and the
+  ``Made with MorphoCoverage <version>.`` line that closes a text report or plan;
 - each PDF's ``/CreationDate``, also in the PDFs the page carries (base64 inside ``*.html``);
 - the run time and package lines of a ``run.txt`` (``run time: ...``, ``morphocoverage: ...``);
 - the replay seconds ``benchmark_summary.txt`` prints (``replay 870 s)``, ``replays 12 s)``).
@@ -19,8 +20,12 @@ from pathlib import Path
 
 # A PDF date ends in Z (UTC) or in the local offset, +03'00' (matplotlib writes either).
 PDF_STAMP = re.compile(rb"/CreationDate \(D:\d+(?:Z|[+-]\d\d'\d\d'?)?\)")
-PAGE_STAMP = re.compile(rb"Generated \d{4}-\d\d-\d\d \d\d:\d\d UTC")
+PAGE_STAMP = re.compile(rb"Generated \d{4}-\d\d-\d\d \d\d:\d\d UTC(?: by [^<]*?(?=\. The same))?")
+# The version a report or plan names on its last line, also in the texts the page
+# carries (base64).
+VERSION = re.compile(rb"\n*Made with MorphoCoverage [^\n]*")
 EMBEDDED_PDF = re.compile(rb'"application/pdf","([A-Za-z0-9+/=]+)"')
+EMBEDDED_TEXT = re.compile(rb'"text/plain","([A-Za-z0-9+/=]+)",\d+')
 REPLAY_TIME = re.compile(rb"(replays?) \d+ s\)")
 RUN_STAMPS = (b"run time", b"morphocoverage:")
 SKIPPED_SUFFIXES = frozenset({".log"})
@@ -33,13 +38,23 @@ def _without_pdf_stamp(match: re.Match[bytes]) -> bytes:
     return b'"application/pdf","' + base64.b64encode(pdf) + b'"'
 
 
+def _without_version(match: re.Match[bytes]) -> bytes:
+    """An embedded text report, decoded, its version line removed, encoded again (its size,
+    which moves with the version's length, left out)."""
+    text = VERSION.sub(b"", base64.b64decode(match.group(1)))
+    return b'"text/plain","' + base64.b64encode(text) + b'"'
+
+
 def normalised(path: Path) -> bytes:
     """The bytes of ``path`` with the stamps of its kind of file removed."""
     data = path.read_bytes()
     if path.suffix == ".pdf":
         return PDF_STAMP.sub(b"", data)
     if path.suffix == ".html":
-        return EMBEDDED_PDF.sub(_without_pdf_stamp, PAGE_STAMP.sub(b"", data))
+        data = EMBEDDED_TEXT.sub(_without_version, PAGE_STAMP.sub(b"", data))
+        return EMBEDDED_PDF.sub(_without_pdf_stamp, data)
+    if path.suffix == ".txt":
+        data = VERSION.sub(b"", data)
     if path.name == "benchmark_summary.txt":
         return REPLAY_TIME.sub(rb"\1 <time>)", data)
     if path.name == "run.txt":

@@ -238,3 +238,21 @@ def test_a_job_listed_twice_is_refused_583(tmp_path):
     jobs.write_text("scenario e01\nscenario e01\n")
     with pytest.raises(ValueError, match="twice"):
         reference.read_jobs(jobs)
+
+
+def test_the_version_a_report_names_is_a_stamp(tmp_path):
+    """Two versions with the same answers compare equal, in the text and inside the page; a
+    changed answer is still found."""
+
+    def tree(name, version, answer="the report"):
+        text = f"{answer}\n\nMade with MorphoCoverage {version}.\n".encode()
+        carried = base64.b64encode(text).decode()
+        page = (
+            f"<p>Generated 2026-12-23 10:00 UTC by MorphoCoverage {version}. The same answers</p>"
+            f'["report.txt","text/plain","{carried}",{len(text)}]'
+        ).encode()
+        return _write(tmp_path / name, {"job/report_short.txt": text, "job/report.html": page})
+
+    old = tree("old", "0.4.0")
+    assert reference_compare.differences(old, tree("new", "0.10.0 (commit abc)")) == []
+    assert len(reference_compare.differences(old, tree("other", "0.4.0", "another"))) == 2
