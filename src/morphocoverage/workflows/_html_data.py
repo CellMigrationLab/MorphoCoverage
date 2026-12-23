@@ -10,10 +10,10 @@
 - ``heatmap_data``: Cohen's d and the q-values of every feature and condition.
 - ``across_data``: with several controls, the secondary rows of every feature.
 
-Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so the page
-carries it (``page_files``, up to ``EMBED_BUDGET``; past it the page links to it) and the
-results folder and its zip hold it; ``download`` is the button that saves a file the page
-carries or opens one it links to, ``data_buttons`` one per file.
+Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so that
+folder holds it and the page carries it (``page_files``, up to ``EMBED_BUDGET``; past it the
+page links to it); ``download`` is the button that saves a file the page carries or opens
+one it links to, ``data_buttons`` one per file.
 """
 
 from __future__ import annotations
@@ -137,13 +137,15 @@ def files_card(files: dict[str, list[Any]], attach: Sequence[str | Path] = ()) -
     linked = [entry[2] for entry in files.values() if entry[1] == LINKED]
     note = (
         "Everything this report was made with and from is inside this page: save any file "
-        "with its button, no folder needed. The same files are in the results folder and "
-        "its zip."
+        "with its button, no folder needed. The figures and their data are also in the "
+        "figures folder beside it."
         if not linked
         else f"The page carries its files up to {EMBED_BUDGET // 1024**2} MB in all; the "
         f"{len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures folder "
-        "beside it, which the zip holds too, so keep the page with its folder."
+        "beside it, so keep the page with its folder."
     )
+    if (tests := "feature_discovery.csv") in files:  # carried by the page alone
+        note += f" {tests} is not written beside the page: save it from here."
     missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
     if missing:
         names = html.escape(", ".join(missing))

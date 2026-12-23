@@ -137,6 +137,7 @@ def features_counted(
 # Plurals that do not follow the English rules below, for the words this package prints.
 _PLURALS = {
     "nucleus": "nuclei",
+    "mouse": "mice",
     "fov_summary": "field summaries",
     "field summary": "field summaries",
     "index": "indices",

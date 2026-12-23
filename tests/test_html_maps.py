@@ -21,7 +21,7 @@ from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._file_names import unique_name
 from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
-from morphocoverage.workflows._html_map_text import share_lines
+from morphocoverage.workflows._html_map_text import combined_words, share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code
 from morphocoverage.workflows._source import verify_rows, verify_source
@@ -191,7 +191,7 @@ def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_re
 def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path, monkeypatch):
     result, objects, fovs = signed_report
     monkeypatch.setattr(_html_maps, "control_mean_problem", lambda *a, **k: None)
-    monkeypatch.setattr(_html_figures, "control_mean_problem", lambda *a, **k: None)
+    monkeypatch.setattr(_html_figures, "normalisation_problem", lambda *a, **k: None)
 
     def broken(*args, **kwargs):
         raise ValueError("an unrelated error")
@@ -508,3 +508,13 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
     assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]
+
+
+def test_the_combined_caption_counts_the_features_of_every_explainable_table():
+    # Before, "0 explainable features and 798 columns of 4 other tables".
+    columns = {"shape": 20, "texture": 10, "DINOv2": 768}
+    words = combined_words(columns, ("shape", "texture"))
+    assert words.startswith("30 explainable features and 768 columns of the table DINOv2,")
+    alone = combined_words({"shape": 20, "texture": 10}, ("shape", "texture"))
+    assert alone.startswith("30 explainable features of 2 tables, standardised")
+    assert combined_words({"explainable": 17, "DINOv2": 768}).startswith("17 explainable")

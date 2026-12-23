@@ -16,8 +16,10 @@ from typing import Any
 
 import pandas as pd
 
-from .._acquisition_scope import with_scope
+from .._acquisition_scope import REBUILT_LIMIT, with_scope
+from .._condition_ids import PairingRefused
 from .._parallel import one_beside
+from .._too_few import none_run
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -33,6 +35,8 @@ from ..retrospective import (
 )
 from ..retrospective.hierarchy import SamplingHierarchy
 from ..retrospective.overview import with_unknown_empty
+from ..sampling_unit._discovery_ranking import none_screened
+from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -48,7 +52,8 @@ from ._feature_space import (
     table_lines,
 )
 from ._missing_features import missing_notes
-from ._pairing import Paired, screen_inputs, screen_recorded
+from ._normalised import not_assessed_note
+from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._setup_parts import planning_jobs, report_jobs
@@ -61,18 +66,12 @@ from ._unpaired_answer import (
     with_unpaired,
     with_unpaired_evidence,
 )
-from ._unpaired_screen import unpaired_design, unpaired_screen
+from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
-# Every answer of a report on a FOV table rebuilt from the observations is read with this
-# (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
 # What the exploratory screen of unpaired tables computes (``comparisons``).
 SCREENED = ("contrast", "discovery", "ranking", "enough_features", "distribution")
-REBUILT_LIMIT = (
-    "The FOV table was rebuilt from the observations: fields acquired without observations "
-    "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
-)
 
 
 def overview(
@@ -104,12 +103,19 @@ def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = F
     """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
     fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
     ``fovs_without_observations``, never 0 (every rebuilt field holds an observation), with
-    ``next_fov``'s provenance said (``with_scope``: ``acquisition_scope``, #688)."""
+    ``next_fov``'s and ``enough``'s provenance said (``with_scope``: ``acquisition_scope``,
+    #688), and its answers counting fields with observations, not fields acquired (#731)."""
     frame = sufficiency.next_fov
-    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
+    if not fovs_from_observations:
         return sufficiency
-    frame = with_scope(frame, True, "fovs_without_observations")
-    return replace(sufficiency, next_fov=frame)
+    if "fovs_without_observations" in frame.columns:
+        frame = with_scope(frame, True, "fovs_without_observations")
+    enough = sufficiency.enough
+    if len(enough):
+        enough = enough_table(
+            sufficiency.final, sufficiency.stops, list(sufficiency.group_cols), rebuilt=True
+        )
+    return replace(sufficiency, next_fov=frame, enough=enough, fovs_from_observations=True)
 
 
 def rebuilt_embedding_report(
@@ -164,6 +170,26 @@ def positive_control(
         # The leave-one-field-out rates within the inspection's analysis groups.
         lofo_group_cols=setup.common["group_cols"],
     )
+
+
+def _screen_run(results: Mapping[str, Any]) -> bool:
+    """Whether the cell-level screen was run for any feature (the readout's, without a
+    discovery), not left out everywhere for too few values."""
+    discovery = results.get("discovery")
+    if discovery is not None and len(discovery.tests):
+        return not none_screened(discovery.tests)
+    return not none_run(results["contrast"].cells)
+
+
+def said_as_run(
+    reasons: dict[str, str], refused: PairingRefused | None, results: Mapping[str, Any]
+) -> None:
+    """The conditions' reason in place: never "exploratory screen only" (``screen_reason`` of
+    ``refused``) where too few values left the screen run for no feature."""
+    if refused is None or "contrast" not in results or _screen_run(results):
+        return
+    if reasons.get("conditions") == screen_reason(refused):
+        reasons["conditions"] = described_only(refused)
 
 
 def comparisons(
@@ -221,6 +247,7 @@ def _compared(
             found = conditions(*read, reasons)
     compared = read[0]
     results.update(found)
+    said_as_run(reasons, design, results)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
@@ -235,7 +262,8 @@ def _compared(
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        if results.get("enough_features") is not None:  # question 2 says it is the screen
+        # Question 2 says it is the screen, when it was run.
+        if results.get("enough_features") is not None and _screen_run(results):
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)
@@ -268,6 +296,9 @@ def report_document(
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
     document = replace(document, notes=(*document.notes, *missing_notes(*tables, setup)))
+    lost = not_assessed_note(setup, *tables)
+    if lost:
+        document = replace(document, notes=(*document.notes, lost))
     unlabelled = unlabelled_note(tables[0], setup)
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.
@@ -368,4 +399,5 @@ __all__ = [
     "reliability",
     "replay_results",
     "report_document",
+    "said_as_run",
 ]

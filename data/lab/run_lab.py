@@ -17,8 +17,10 @@ Results go to ``data/lab/results/<id>/`` and are read against the card's hypothe
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import warnings
 from pathlib import Path
@@ -58,11 +60,8 @@ def setup_for(data: catalog.LabDataset) -> Setup:
     )
 
 
-def scan(dataset_id: str) -> None:
+def scan(data: catalog.LabDataset, out: Path) -> None:
     """``scan.txt``: the design scan with the card's declarations (features, control, unit)."""
-    data = catalog.load(dataset_id)
-    out = catalog.RESULTS / dataset_id
-    out.mkdir(parents=True, exist_ok=True)
     result = scan_design(
         *data.tables,
         feature_cols=data.feature_cols,
@@ -73,10 +72,24 @@ def scan(dataset_id: str) -> None:
 
 
 def run(dataset_id: str) -> None:
-    scan(dataset_id)
+    """Every file of one dataset, written beside its results folder and moved there together
+    once all are done: a run that fails leaves the earlier results as they were (#575)."""
+    catalog.RESULTS.mkdir(parents=True, exist_ok=True)
+    target = catalog.RESULTS / dataset_id
+    with tempfile.TemporaryDirectory(prefix=f".{dataset_id}-", dir=catalog.RESULTS) as folder:
+        new, old = Path(folder) / "new", Path(folder) / "old"
+        new.mkdir()
+        seconds = _write(dataset_id, new)
+        if target.exists():
+            shutil.move(target, old)
+        shutil.move(new, target)
+    print(f"{dataset_id}: {seconds:.0f} s", flush=True)
+
+
+def _write(dataset_id: str, out: Path) -> float:
+    """The files of one dataset in ``out``; the seconds the check and the report took."""
     data = catalog.load(dataset_id)
-    out = catalog.RESULTS / dataset_id
-    out.mkdir(parents=True, exist_ok=True)
+    scan(data, out)
     start = time.perf_counter()
     check = check_tables(
         *data.tables,
@@ -102,7 +115,7 @@ def run(dataset_id: str) -> None:
         *([f"  {w.category.__name__}: {w.message}" for w in caught] or ["  none"]),
     ]
     (out / "run.txt").write_text("\n".join(lines) + "\n")
-    print(f"{dataset_id}: {seconds:.0f} s", flush=True)
+    return seconds
 
 
 def main(argv: list[str]) -> None:

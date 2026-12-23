@@ -137,7 +137,7 @@ text = "One cell per field is the owner's statement; the images are not identifi
 [[caveats]]
 text = "Fiji rows 7 and 8 of siCCT8#5, repeat 1 (source rows 69 and 70) are the same cell measured twice: every value, the centroid and the slice are identical. Found by MorphoCoverage's copied-small-field check (2026-09-30); kept as in the source, so siCCT8#5 counts 63 cells where 62 were measured. The paper's numbers include the duplicate."
 [[caveats]]
-text = "One well per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells are not independent replicates."
+text = "One well per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells of one well share its conditions."
 [[caveats]]
 text = "Cells were segmented manually and the cell-selection rule is not stated: a chosen, not random, sample of cells."
 [[caveats]]

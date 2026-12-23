@@ -345,6 +345,7 @@ def test_the_heatmap_marks_the_gates():
             "confirmed": [True, False, False, False],
             "q_cells": [0.001, 0.4, np.nan, 0.01],
             "q_paired": [0.01, 0.6, np.nan, 0.2],
+            "status": "ok",
         }
     )
 

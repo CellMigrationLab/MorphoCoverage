@@ -24,6 +24,7 @@ from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._html_next import populations_next
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._missing_features import read_together, with_left_out
+from morphocoverage.workflows._normalised import not_assessed_note
 from morphocoverage.workflows._population_context import (
     EXPERIMENTS_DIFFER,
     NOT_NORMALISED,
@@ -219,6 +220,25 @@ def test_a_kept_feature_without_a_control_mean_still_leaves_the_values_as_given(
     values, read, found = _quiet(compared_values, objects, loaded.fovs, setup, objects)
     assert values is objects and read is setup and not found["normalised"]
     assert "'intensity_mean' is negative" in found["not_normalised"]
+
+
+def test_a_feature_with_one_value_everywhere_never_decides_how_the_values_are_read(e16):
+    # 0 in every cell, nothing missing: its control mean is 0, and the grouping ignores it.
+    loaded, _ = e16
+    objects = loaded.objects.assign(texture=0.0)
+    plain = Setup(**loaded.setup)
+    setup = Setup(**{**loaded.setup, "features": (*loaded.setup["features"], "texture")})
+    found = _quiet(populations_in_report, objects, loaded.fovs, setup, objects)
+    without = _quiet(populations_in_report, loaded.objects, loaded.fovs, plain, loaded.objects)
+    assert found.normalised and found.not_normalised is None
+    pd.testing.assert_frame_equal(found.enrichment, without.enrichment)
+    pd.testing.assert_series_equal(found.populations.labels, without.populations.labels)
+    note = _quiet(not_assessed_note, setup, objects, loaded.fovs)
+    assert note == "Not assessed by the maps and the populations: texture (0 in every cell)."
+    # One cell off 0 and it varies: the groups read it, so it decides as any feature.
+    objects.loc[objects.index[objects["condition"].eq("a1")][0], "texture"] = 1.0
+    read = _quiet(compared_values, objects, loaded.fovs, setup, objects)[2]
+    assert not read["normalised"] and "'texture' is zero" in read["not_normalised"]
 
 
 def test_a_left_out_feature_that_can_be_normalised_is_normalised_as_before(e16):

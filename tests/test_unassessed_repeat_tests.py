@@ -182,6 +182,7 @@ def _plan_result(needed: list[float], status: list[str]) -> SimpleNamespace:
                 "condition": ["a", "b", "c"],
                 "repeats": [3, 3, 3],
                 "confirmed": [True, False, False],
+                "status": "ok",
             }
         ),
         ranking=pd.DataFrame({"feature": ["area"]}),

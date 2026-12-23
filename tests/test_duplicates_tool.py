@@ -168,6 +168,17 @@ def test_identical_keeps_globals_attributes_and_constants_and_hides_locals():
         assert digest(base) != digest(base.replace(*changed)), changed
 
 
+def test_identical_means_the_same_values_at_the_same_places():
+    # Every local name was read as one, so a + b and a + a had the same hash (#589).
+    def body(first: str, names: str = "a, b, c, d") -> str:
+        a, b, c, d = names.split(", ")
+        text = f"def f({a}, {b}):\n    {c} = {first}\n    {d} = {c} * 2\n    return {d} - {a}\n"
+        return DUPLICATES.digest(ast.parse(text).body[0])
+
+    assert body("a + b") != body("a + a")
+    assert body("a + b") == body("x + y", "x, y, z, w")
+
+
 def test_small_and_trivial_bodies_are_never_compared(tmp_path):
     stubs = '''
 def a(x):
@@ -297,6 +308,19 @@ def test_recording_a_verdict_keeps_one_sorted_entry_per_pair(tmp_path):
             REVIEW.record("m:a", "m:c", path=reviewed, **bad)
 
 
+def test_a_reviewed_pair_comes_back_once_a_body_changes(tmp_path, monkeypatch):
+    # The pair was left out of every later run, whatever its functions had become (#592).
+    reviewed = tmp_path / "reviewed.json"
+    monkeypatch.setattr(REVIEW, "body_hashes", lambda: {"m:a": "one", "m:b": "two"})
+    REVIEW.record("m:a", "m:b", "jscpd-ast", "helper", "different work", reviewed)
+    REVIEW.record("m:a", "m:gone", "jscpd-ast", "merged", "one of them removed", reviewed)
+    rows = REVIEW.read_reviewed(reviewed)
+    assert {("m:a", "m:b"), ("m:a", "m:gone")} <= REVIEW.known_pairs(rows)
+    monkeypatch.setattr(REVIEW, "body_hashes", lambda: {"m:a": "one", "m:b": "changed"})
+    known = REVIEW.known_pairs(rows)
+    assert ("m:a", "m:b") not in known and ("m:a", "m:gone") in known
+
+
 def test_a_pass_that_cannot_run_is_skipped_with_its_reason(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     # npx present (stood in for, so the test does not need Node.js), the model absent
@@ -313,7 +337,7 @@ def test_the_reviewed_list_is_well_formed():
     keys = [(r["a"], r["b"]) for r in rows]
     assert all(a < b for a, b in keys) and len(set(keys)) == len(keys)
     for row in rows:
-        assert set(row) == {"a", "b", "source", "verdict", "reason"}
+        assert set(row) - {"a_hash", "b_hash"} == {"a", "b", "source", "verdict", "reason"}
         assert row["source"] in REVIEW.SOURCES and row["verdict"] in REVIEW.VERDICTS
         assert row["reason"].strip()
 
@@ -350,6 +374,23 @@ def test_absolute_imports_and_import_module_are_read(tmp_path):
         "sampling_unit.u -> workflows.w (runtime)",
         "strategies.s -> sampling_unit.u (local)",
     ]
+
+
+def test_defaults_and_decorators_are_read_when_the_module_is(tmp_path):
+    # They were taken for the function's body, so an import cycle through one was missed (#590).
+    call = 'importlib.import_module("morphocoverage.b")'
+    body = {
+        "default": f"def f(x={call}):\n    return x\n",
+        "keyword": f"def f(*, x={call}):\n    return x\n",
+        "decorator": f"@{call}.wrap\ndef f():\n    return 1\n",
+        "lambda": f"f = lambda x={call}: x\n",
+        "inside": f"def f():\n    return {call}\n",
+    }
+    for name, text in body.items():
+        root = _package(
+            tmp_path / name, {"a.py": f"import importlib\n\n{text}", "b.py": "from . import a\n"}
+        )
+        assert bool(LAYERS.cycles(root)) == (name != "inside"), name
 
 
 def test_runtime_cycles_fail_and_deferred_back_edges_are_listed(tmp_path):

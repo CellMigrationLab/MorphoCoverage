@@ -15,8 +15,9 @@ import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._style import low_to_high
+from .._too_few import MIN_PER_REPEAT, MIN_VALUES, none_run
 from .._unpaired_declared import declared_unpaired, not_paired
-from .._wording import p_value, percent, unpaired_code
+from .._wording import listing, p_value, percent, unpaired_code
 from ..schema import observation_words
 from ._experiments import family_words
 from .contrast_cells import ALPHA
@@ -27,6 +28,56 @@ _VALUES = {
     "ratio": "values normalised to each repeat's control, as declared in the Setup",
     "difference": "the differences from each repeat's control, as declared in the Setup",
 }
+
+
+def too_few_words(words: tuple[str, str], conditions: str = "") -> str:
+    """That the cell-level screen was not run, for which ``conditions``, and the limits
+    (``contrast_cells.too_few_values``); ``words``: the observations' singular and plural."""
+    return (
+        f"The {words[0]}-level screen (exploratory) was not run{conditions}: it needs at least "
+        f"{MIN_PER_REPEAT} {words[1]} in a typical repeat (the median) and {MIN_VALUES} in "
+        "total, for the condition and for its control"
+    )
+
+
+def decided_by(repeats: int, code: str | None = None) -> str:
+    """What answers without the screen, with ``repeats`` biological repeats: the test on the
+    repeat means, or with too few a description, and what would allow a test. ``code``: why
+    the repeats were not paired."""
+    if declared_unpaired(code):
+        return (
+            "Only Welch's t-test on the biological-repeat means can say whether the feature "
+            "differs."
+        )
+    if code is None and repeats >= MIN_REPEATS:
+        return "The paired t-test on the repeat means decides alone."
+    more = (
+        f"With {MIN_REPEATS} biological repeats"
+        if code is None
+        else f"With {MIN_REPEATS} biological repeats that each hold the condition and its control "
+        "(or an unpaired design, declared)"
+    )
+    return (
+        f"The values are described. {more}, a test on the repeat means can say whether the "
+        "difference is reproducible."
+    )
+
+
+def decided_for(rows: pd.DataFrame, code: str | None = None) -> str:
+    """``decided_by`` for the tests ``rows`` of a discovery left without the screen: one
+    sentence, or, when some hold enough repeats and others do not, one for each, named."""
+    enough = rows["repeats"] >= MIN_REPEATS
+    parts = [rows[enough], rows[~enough]]
+    said = [decided_by(int(part["repeats"].max()), code) if len(part) else "" for part in parts]
+    if not all(said) or said[0] == said[1]:
+        return said[0] or said[1]
+    named = [list(dict.fromkeys(part["condition"].astype(str))) for part in parts]
+    if set(named[0]) & set(named[1]):  # a condition whose features hold different repeats
+        named = [[f"{r.feature} ({r.condition})" for r in part.itertuples()] for part in parts]
+    return " ".join(
+        f"For {listing(names, 4)}: {words[0].lower()}{words[1:]}"
+        for names, words in zip(named, said, strict=True)
+    )
 
 
 def unresolved_columns(value: Any) -> list[str]:
@@ -137,6 +188,8 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     ``WHOLE_TABLE_CHANCE`` for a whole table, read as exploratory)."""
     if row is None:
         return ""
+    if bool(row.get("too_few_values", False)):
+        return f"{words[0]}-level screen (exploratory) not run: too few values"
     label, _, q, low, high, _p_value = _cell_version(row)
     if pd.isna(q):
         if label:  # the version read is numerically unresolved (_cell_version)
@@ -158,23 +211,33 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     return text
 
 
+def _one_repeat_screen(contrast: Any, screen: str, unit: str) -> str:
+    """What the heading says of the screen with one repeat: what its p and q are, or
+    ``screen`` as it is where it was run for no condition."""
+    if none_run(contrast.cells):
+        return screen
+    return f"{unit}-level screen's p and q are {ONE_REPEAT_SCREEN}:"
+
+
 def reading_head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
     """The heading of the readings: what is read against ``control`` and which test decides,
     over the whole table, with fewer than ``MIN_REPEATS`` repeats, or across the repeats;
-    ``screen`` is the sentence on the exploratory screen that ends it."""
+    ``screen`` is the sentence on the exploratory screen that ends it. Where the screen was
+    run for no condition (too few values) no Cohen's d is named."""
+    size = "the change" if none_run(contrast.cells) else "Cohen's d"
     if contrast.settings.get("repeat_col") is None:
         code = unpaired_code(contrast.settings)
         why = "the table holds no biological repeats to pair" if code is None else not_paired(code)
         if declared_unpaired(code):  # its own test is said before (``unpaired_text``)
             return (
                 f"Reading, condition by condition, against {control}, over the whole table: the "
-                "direction and Cohen's d, a description; the design is declared unpaired, so "
+                f"direction and {size}, a description; the design is declared unpaired, so "
                 f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}. The "
                 f"{screen}"
             )
         head = (
             f"Reading, condition by condition, against {control}, over the whole table: the "
-            f"direction and Cohen's d; {why}, so the paired t-test on the repeat means, which "
+            f"direction and {size}; {why}, so the paired t-test on the repeat means, which "
             f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
             f"{screen}"
         )
@@ -184,18 +247,18 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         unit, units = observation_words(contrast.settings)
         head = (
             f"Reading, condition by condition, against {control}, in one {word}: the direction "
-            f"and Cohen's d of the {units} imaged in it, a description of these {units}. "
+            f"and {size} of the {units} imaged in it, a description of these {units}. "
             "Whether a difference is reproducible across independent experiments needs "
             f"biological repeats, at least {MIN_REPEATS} (the paired t-test on the repeat "
-            f"means); with one it is not assessed. The {unit}-level screen's p and q are "
-            f"{ONE_REPEAT_SCREEN}:"
+            f"means); with one it is not assessed. "
+            f"The {_one_repeat_screen(contrast, screen, unit)}"
         )
     elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
         where = f"one {word}" if held == 1 else f"{held} {word}s"
         head = (
             f"Reading, condition by condition, against {control}, in {where}: the direction "
-            f"and Cohen's d of {'that repeat' if held == 1 else 'each'}; whether a difference "
+            f"and {size} of {'that repeat' if held == 1 else 'each'}; whether a difference "
             f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
             f"repeat means). The {screen}"
         )

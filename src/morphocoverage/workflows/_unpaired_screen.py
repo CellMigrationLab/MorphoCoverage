@@ -22,7 +22,10 @@ from typing import Any
 import pandas as pd
 
 from .._condition_ids import PairingRefused
+from .._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE
+from .._too_few import ENOUGH_VALUES
 from .._unpaired import UNPAIRED, unpaired_screen_reason
+from .._unpaired_declared import DECLARE_UNPAIRED
 from .._wording import UNPAIRED_KEY, column_word, unpaired_code
 from ..metadata import REPEAT_COLUMN
 from ..sampling_unit.reading_text import none_compared
@@ -62,6 +65,19 @@ def unpaired_screen(
     return screen
 
 
+def described_only(refused: PairingRefused) -> str:
+    """The conditions' reason in place of ``_pairing.screen_reason`` when too few values left
+    the screen run for no feature either, as with one animal per row; for an unpaired design,
+    how to declare it (owner, 23 December 2026)."""
+    declare = f" {DECLARE_UNPAIRED}" if refused.code == UNPAIRED else ""
+    return (
+        f"Described only ({refused.code}): the {EXPLORATORY_SCREEN} screen was not run, as it "
+        f"needs {ENOUGH_VALUES}. The paired t-test on the biological repeat means, which "
+        f"{REPRODUCIBILITY_ROLE}, was not run either: the biological repeats could not be "
+        f"paired with the control.{declare} The reason: {refused}"
+    )
+
+
 def unpaired_said(results: Mapping[str, Any]) -> dict[str, str]:
     """The report's settings that record its conditions screened as an unpaired design
     (``UNPAIRED_KEY``: ``W_REFERENCE_UNPAIRED``), as ``_pairing.pairing_said`` records a
@@ -88,4 +104,4 @@ def report_inputs(
     return compared_inputs(objects, fovs, setup)
 
 
-__all__ = ["report_inputs", "unpaired_design", "unpaired_said", "unpaired_screen"]
+__all__ = ["described_only", "report_inputs", "unpaired_design", "unpaired_said", "unpaired_screen"]

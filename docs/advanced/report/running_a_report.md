@@ -222,7 +222,7 @@ html_report(result, objects, fovs, "results")   # results/report.html, results/f
 emailed or archived as it is; the guided session writes it too. It carries its
 figures and data files up to about 25 MB in all; past that, as with hundreds of
 conditions, the largest open from `figures/` beside it, so keep the page with its
-folder (or send the zip). It reads in the
+folder (or send the zip of the guided session). It reads in the
 order a user acts on it, with titles instead of the text report's question
 numbers: the data, the fields to check (quality control), with three or more
 features the whole dataset at once (the PCA and UMAP), whether there are distinct

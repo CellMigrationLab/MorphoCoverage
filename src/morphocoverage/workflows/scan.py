@@ -470,7 +470,7 @@ def scan_declared(
     described = described_tables(objects, fovs, description)  # False when undescribed
     objects = objects.copy()
     control_declared, features_declared = control is not None, feature_cols is not None
-    controls, checked_control, control_value = declared_controls(control)
+    controls, control_value = declared_controls(control)
     known = fields(objects, fovs, fov_col, declared.group_cols)
     fovs = known.fovs
     taken = {*known.key, *known.groups}
@@ -490,7 +490,7 @@ def scan_declared(
         fov_col=known.column,
         group_cols=known.checked,
         observation_unit=observation_unit,
-        control=checked_control,
+        control=control,  # each condition's own with several (#732)
         fovs_from_observations=not known.given,  # no acquisition's FOV table (T5)
     )
     integrity = None
