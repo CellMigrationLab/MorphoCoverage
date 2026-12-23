@@ -129,6 +129,7 @@
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
    ],
    "CELLS": [
+    "data.crick_idr.evidence_at_fixed_fields = 'number of cells'",
     "data.simulations.settings_search.fetch = 40",
     "data.simulations.settings_search.real = 20",
     "data.simulations.unusual_calibration = 40"
@@ -181,6 +182,7 @@
     "workflows.entry = 'morphocoverage'"
    ],
    "DRAWS": [
+    "data.crick_idr.evidence_at_fixed_fields = 200",
     "data.crick_idr.jcs_effect_fovs = 1000",
     "data.crick_idr.positive_control = 20",
     "sampling_unit.distribution = 50"

@@ -178,6 +178,9 @@ the repository root, for example `python data/crick_idr/fov_vs_objects.py`.
 - `heldout_idr0139.py` (entry 7): `results/heldout_*_idr0139.csv`.
 - `benchmark.py` (entry 8) with its locked `benchmark_protocol.py`: the
   benchmark score, `results/benchmark_*`.
+- `evidence_at_fixed_fields.py`: whether a rule's number says more than the number
+  of fields, on the complete plates (`docs/advanced/optimise/benchmarking.md`),
+  `results/evidence_at_fixed_fields.csv` and `results/evidence_adaptive.csv`.
 - `objects_vs_fields.py` (entries 9 and 10): the report's sampling-unit checks
   on the paper's wells and the complete plates, `results/objects_vs_fields_*`.
 - `jcs_effect_fovs.py` (entry 9): the JCS treatment comparisons with whole
