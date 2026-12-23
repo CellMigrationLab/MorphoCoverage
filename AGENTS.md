@@ -591,6 +591,7 @@ tests/
     test_human_errors.py   # the mistakes people make with the tables, and the message each gives
     test_crick_idr.py      # real-data integrity and end-to-end tests
     test_morphobricks_tables.py  # a fiberfeatures table as written: read as it is, geometry not offered, typos refused
+    test_made_up_patches.py  # the made-up patch table and its FOV table, by the command line, to the report
     spec_fixtures/         # MorphoBricks-Spec test material, a byte-exact copy pinned in PIN.toml (the Spec's tools/vendor.py; never edited here)
     test_spec_pin.py       # the Spec's brick-template pin test, copied as it is: the copy hashes to PIN.toml
     morphofeature_exports/ # golden MorphoFeature exports of Spec fixtures v03, v10, v27, v30, v33, each with its provenance.json (README.md)
@@ -627,7 +628,7 @@ data/
     lab/                   # the lab's datasets as MorphoBricks tables: card.toml, DATASET.md, convert.py, NOTICE per
                            # dataset; run_lab.py runs the report, FINDINGS.md logs each run (rules in data/lab/README.md:
                            # only pinned public or owner-released sources, never a manuscript)
-    morphobricks/          # small tables as the other MorphoBricks tools write them (fiberfeatures_patches.csv), with provenance
+    morphobricks/          # small tables as the other MorphoBricks tools write them (fiberfeatures_patches.csv), with provenance, and a made-up one with its FOV table (make_made_up.py)
     reference/             # the reference check (README.md): reference.py runs every committed analysis (jobs.txt) on a
                            # commit or the working tree, outputs outside the repository, and compares two runs
                            # file for file, the run's stamps removed (reference_compare.py); reference_job.py, one job
