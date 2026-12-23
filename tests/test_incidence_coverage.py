@@ -319,3 +319,10 @@ def test_coverage_misses_what_lives_elsewhere_when_fields_are_side_by_side():
             error[how].append(incidence_coverage(seen_in[seen_in > 0], 60) - true)
     assert np.mean(error["random"]) == pytest.approx(0, abs=0.02)
     assert np.mean(error["side by side"]) > 0.15
+
+
+def test_states_equal_as_numbers_are_refused_not_merged():
+    # True and 1 were counted as one state, so the coverage read complete (#431).
+    data = _labelled([["common", True], ["common", 1], ["common", 1]])
+    with pytest.raises(ValueError, match="equal as numbers"):
+        IncidenceCoverageEstimator("state", 2).estimate(data, objective=POPULATION)

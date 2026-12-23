@@ -1,6 +1,6 @@
 {
  "_plots_clusters:_draw_cluster": 12,
- "benchmark:run_benchmark": 12,
+ "benchmark:run_benchmark": 13,
  "calibration:calibrate_next_fov_novelty": 10,
  "embedding:embed": 16,
  "framework:run_strategies": 9,
@@ -34,7 +34,7 @@
  "sampling_unit.unusual:unusual_objects": 15,
  "sampling_unit.whole_table:whole_table_tests": 10,
  "separation:separation": 13,
- "sequential:_evaluate_prefixes": 13,
+ "sequential:_evaluate_prefixes": 14,
  "sequential:evaluate_acquisition_prefixes": 12,
  "sufficiency:sufficiency_report": 18,
  "sufficiency_tables:criteria_tables": 12,

@@ -555,8 +555,10 @@
     "sampling_unit.variability: 1.96"
    ],
    "1024": [
+    "_machine: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
+    "workflows._setup_parts: 1024",
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
    ],
