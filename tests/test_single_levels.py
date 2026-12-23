@@ -43,9 +43,10 @@ NO_REPEAT = (
 
 
 def _tables(
-    conditions=("ctrl",), repeats=("rep1", "rep2", "rep3"), fields=6, cells=12, seed=3
+    conditions=("ctrl",), repeats=("rep1", "rep2", "rep3"), fields=6, cells=12, seed=503
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Cells and their FOV table: each condition in each repeat, ``fields`` fields each."""
+    # A seed outside _generator_match.SEEDS, which the data check would rightly report.
     rng = np.random.default_rng(seed)
     cell_rows, field_rows = [], []
     for c, condition in enumerate(conditions):
