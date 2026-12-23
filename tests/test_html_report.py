@@ -9,9 +9,11 @@ import re
 import time
 import warnings
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
@@ -21,6 +23,7 @@ from _helpers_reports import shared_report
 from _helpers_workflows import _report, _scenario_report, make_scenarios
 
 from morphocoverage import FixedFOVStrategy
+from morphocoverage._parallel import work_beside
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
@@ -304,6 +307,32 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert '<aside class="drawer" id="glossary"' in body and 'type="search"' in body
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', page).group(1))
     assert data["colours"][0] == COLOURS[0] and "#999999" not in data["colours"]
+
+
+def test_the_page_is_the_same_drawn_in_worker_processes(tmp_path, monkeypatch):
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    result = shared_report(objects, fovs, setup)
+    with work_beside(2) as start:
+        start(abs, -1)()  # the workers' server runs: what follows is set after it started
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1000000000")  # the date a PDF records
+    pages, files = [], []
+    with matplotlib.rc_context({"font.family": "DejaVu Serif", "axes.linewidth": 2.5}):
+        for n_jobs in (1, 2):
+            run = replace(result, setup=replace(result.setup, n_jobs=n_jobs))
+            page = html_report(run, objects, fovs, tmp_path / str(n_jobs)).read_text()
+            # The minute it was made is all that may differ.
+            pages.append(re.sub(r"Generated [-0-9: ]+ UTC", "", page))
+            folder = tmp_path / str(n_jobs) / "figures"
+            files.append({f.name: f.read_bytes() for f in folder.iterdir()})
+    assert {Path(name).suffix for name in files[0]} >= {".pdf", ".png"}
+    assert [n for n in files[0] if files[0][n] != files[1].get(n)] == []
+    assert pages[0] == pages[1]
 
 
 def test_the_heatmap_marks_the_gates():

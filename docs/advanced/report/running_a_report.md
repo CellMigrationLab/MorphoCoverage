@@ -295,7 +295,7 @@ process for a small table on Windows, where starting others takes longer than th
 wherever they cannot start safely: a script that calls the report outside its
 `if __name__ == "__main__":` guard, a background thread, or a rule defined in a notebook cell. If one of these
 processes stops all the same, the report warns and goes on in one process. A number you give
-is used as it is. `optimise` and
+is used as it is: while the page is drawn the main process works too, and counts as one. `optimise` and
 `benchmark` use one process unless `n_jobs` is given. With a novelty definition
 the report's time grows faster than the number of objects, since the leave-one-field-out
 novelty compares every object with the other fields' objects. In audit 4 (336
