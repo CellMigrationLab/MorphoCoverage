@@ -32,6 +32,7 @@ from ._data_problems import (  # noqa: F401  (re-exported)
     _names,
     _value,
 )
+from ._repeat_groups import pairs_nothing_declared
 from ._unpaired import unpaired_check
 from ._unpaired_declared import (
     DECLARE_UNPAIRED,
@@ -488,7 +489,7 @@ def check_unpaired_design(
         c.understood.append(understood_design(False, refused=why.code))
         c.warning(
             f"The biological repeats cannot be counted ({why.code}): Welch's t-test is not run, "
-            "only the exploratory screen.",
+            "only the exploratory screen can run.",
             f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.",
             f"{str(why)[0].upper()}{str(why)[1:]}.",
         )
@@ -511,15 +512,24 @@ def check_unpaired_design(
 
 
 def _check_control_repeats(
-    c: Collector, fovs: pd.DataFrame, control: Mapping[str, Any], pairing: Any
+    c: Collector,
+    fovs: pd.DataFrame,
+    control: Mapping[str, Any],
+    pairing: Any,
+    own: Mapping[Any, Any] | None = None,
 ) -> None:
     """Warn of the biological repeats without a control field. ``fovs`` is the paired working
     table (``_repeat_groups.paired_tables``): its conditions named by their IDs and its
     repeats by their confirmed repeat groups, so ``CTRL/rep1`` and ``DrugA/experiment_23`` of
     one repeat group are one repeat with its control, and two ``rep1`` folders of two repeat
     groups are two (ChatGPT review bx, B3). The control is the declaration as given (one
-    label, or several controls pooled); never read from a folder label."""
+    label, or several controls pooled); never read from a folder label. With several controls,
+    ``own`` names each condition's own, the one it is compared with
+    (``_check_own_controls``, #732)."""
     if REPEAT_COLUMN not in fovs.columns or any(k not in fovs.columns for k in control):
+        return
+    if own is not None:
+        _check_own_controls(c, fovs, own)
         return
     is_control = control_mask(fovs, control)
     with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
@@ -546,4 +556,36 @@ def _check_control_repeats(
         detail,
         "Normalising to the control and comparing conditions work within a repeat; add "
         "the control to those repeats or leave them out.",
+    )
+
+
+def _check_own_controls(c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any]) -> None:
+    """With several controls, warn of the repeats that hold a condition without its own
+    control (``own``), as the report compares them, whatever other control is there (#732)."""
+    repeats = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(
+        lambda held: list(dict.fromkeys(held))
+    )
+    lacking = {
+        condition: [r for r in held if r not in repeats.get(own[condition], [])]
+        for condition, held in repeats.items()
+        if own.get(condition, condition) != condition
+    }
+    lacking = {condition: missing for condition, missing in lacking.items() if missing}
+    if not lacking:
+        return
+    detail = "; ".join(
+        f"{condition} without {own[condition]}: {_names(missing)}"
+        for condition, missing in lacking.items()
+    )
+    if pairs_nothing_declared(fovs, None, dict(own)):
+        without = {r for missing in lacking.values() for r in missing}
+        issue, fix = unpaired_check(len(without), several=True)
+        c.warning(issue, f"{detail}.", f"{fix} {DECLARE_UNPAIRED}")
+        return
+    c.warning(
+        f"{count(len(lacking), 'condition')} {'has' if len(lacking) == 1 else 'have'} repeats "
+        "without the control declared for it.",
+        f"{detail}.",
+        "Each condition is compared with its own control within a repeat; add that control to "
+        "those repeats, or leave them out.",
     )

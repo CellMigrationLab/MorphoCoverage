@@ -67,6 +67,16 @@ def test_split_keeps_whole_blocks_on_one_side():
     assert len(held.fovs) % 4 == 0
 
 
+def test_blocks_named_1_and_text_1_are_two_blocks():
+    group, data = _group()
+    names = pd.Series([1, "1", "b"] * len(data.fovs), dtype=object)[: len(data.fovs)]
+    group, data = _group(tile=names.to_numpy())
+    split = ReservoirSplit(0.3, 0, "tile")
+    assert split.n_blocks(data) == 3
+    _, held = split.split(group, data)
+    assert held.fovs["tile"].map(repr).nunique() == 1  # one whole block of the three
+
+
 def test_groups_get_their_own_split_from_the_same_seed():
     built = SCENARIOS["condition_repeat_groups"]()
     data = validate_input_tables(built.objects, fovs=built.fovs, feature_cols=list(FEATURE_COLS))

@@ -15,34 +15,52 @@ from collections.abc import Sequence
 import numpy as np
 import pandas as pd
 
+from .._identity import unit_labels
 from ..statistics import _interval
 from .criteria import Preservation
 from .frontier_text import BASELINE
 from .protocol_text import FEW_UNITS
 
 
-def _from_here_on(risks: np.ndarray, alpha: float) -> int | None:
-    """Index of the first setting (by effort) from which every later risk is within alpha.
+def _safe_from(risks: np.ndarray, alpha: float) -> tuple[np.ndarray, np.ndarray]:
+    """Per row, the first setting (by effort) from which every later risk is within alpha, and
+    whether there is one.
 
     The same "from here on" rule as the protocol's field count: a lucky dip in
     a noisy curve, followed by worse settings, is not a safe choice. Settings
     whose risk could not be judged (NaN) neither start nor break the run.
     """
-    chosen = None
-    for i, risk in enumerate(risks):
-        if np.isnan(risk):
-            continue
-        if risk <= alpha + 1e-12:
-            chosen = i if chosen is None else chosen
-        else:
-            chosen = None
-    return chosen
+    judged = ~np.isnan(risks)
+    above = judged & (risks > alpha + 1e-12)
+    above_from_here = np.logical_or.accumulate(above[:, ::-1], axis=1)[:, ::-1]
+    safe = judged & ~above_from_here
+    return safe.argmax(axis=1), safe.any(axis=1)
+
+
+def _from_here_on(risks: np.ndarray, alpha: float) -> int | None:
+    """``_safe_from`` for one curve: the setting's index, or ``None``."""
+    if not len(risks):
+        return None
+    first, found = _safe_from(np.asarray(risks, dtype=float)[None, :], alpha)
+    return int(first[0]) if found[0] else None
+
+
+def _by_effort(effort: np.ndarray, risk: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Each resample's (row's) efforts and risks, its settings by their effort (ties as given)."""
+    order = np.argsort(effort, axis=1, kind="stable")
+    return np.take_along_axis(effort, order, axis=1), np.take_along_axis(risk, order, axis=1)
+
+
+def _least_effort(effort: np.ndarray, risk: np.ndarray, alpha: float) -> np.ndarray:
+    """In every resample (row), the effort of the setting ``_safe_from`` chooses, else NaN."""
+    first, found = _safe_from(risk, alpha)
+    return np.where(found, effort[np.arange(len(effort)), first], np.nan)
 
 
 def _unit_ids(runs: pd.DataFrame, unit_cols: Sequence[str]) -> pd.Series:
     if not unit_cols:
         return pd.Series("all", index=runs.index)
-    return runs[list(unit_cols)].astype(str).agg(" / ".join, axis=1)
+    return unit_labels(runs, unit_cols, " / ")
 
 
 def _bootstrap(
@@ -84,18 +102,10 @@ def _bootstrap(
     for c, (name, _) in enumerate(configs):
         families.setdefault(name, []).append(c)
     saved = {}
+    # Each family's settings in the order of their effort in each resample.
+    ordered = {name: _by_effort(mean_effort[:, c], risk[:, c]) for name, c in families.items()}
     for alpha in alphas:
-        needed = {}
-        for name, columns in families.items():
-            cols = np.array(columns)
-            best = np.full(n_boot, np.nan)
-            for b in range(n_boot):
-                # Settings in the order of their effort in this resample.
-                order = np.argsort(mean_effort[b, cols], kind="stable")
-                index = _from_here_on(risk[b, cols][order], alpha)
-                if index is not None:
-                    best[b] = mean_effort[b, cols][order][index]
-            needed[name] = best
+        needed = {name: _least_effort(*own, alpha) for name, own in ordered.items()}
         for name in families:
             if name != BASELINE:
                 saved[(name, alpha)] = needed[BASELINE] - needed[name]

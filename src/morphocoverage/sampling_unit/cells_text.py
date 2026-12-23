@@ -23,25 +23,79 @@ import pandas as pd
 from .._caveats import assumption
 from .._control import versus
 from .._identity import IdentityKey, display, identity_key
+from .._statistics_roles import compares_the
 from .._style import span, table, wrap
-from .._wording import column_word, count, features_counted, listing, p_value, percent
+from .._too_few import not_run
+from .._wording import (
+    column_word,
+    count,
+    features_counted,
+    folder_unit,
+    listing,
+    p_value,
+    percent,
+    unpaired_code,
+)
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
 from ._few_observations import few_in_test
-from ._reading_cells import ONE_REPEAT_SCREEN, unresolved_columns
-from .contrast_cells import (
-    ALPHA,
-    BALANCED_DRAWS,
-    IMBALANCE,
-    MIN_BALANCED,
-    SPARSE,
-    TYPICAL_BETWEEN,
+from ._reading_cells import (
+    ONE_REPEAT_SCREEN,
+    decided_by,
+    too_few_words,
+    unresolved_columns,
 )
+from .contrast_cells import ALPHA, BALANCED_DRAWS, IMBALANCE, MIN_BALANCED, SPARSE, TYPICAL_BETWEEN
+from .contrast_repeats import MIN_REPEATS
 from .reading_text import chance_words, one_repeat
 
 
 def _cells(contrast: Any) -> pd.DataFrame:
-    return getattr(contrast, "cells", pd.DataFrame())
+    """The conditions the cell-level test was run for: not those with too few values."""
+    cells = getattr(contrast, "cells", pd.DataFrame())
+    few = not_run(cells)
+    return cells[~cells["condition"].isin(few)] if few else cells
+
+
+def not_run_lines(contrast: Any) -> list[str]:
+    """The conditions the test was not run for, the limits, and what decides or what would,
+    by the biological repeats they hold (``contrast_cells.too_few_values``); empty without."""
+    cells = getattr(contrast, "cells", pd.DataFrame())
+    left = cells[cells["condition"].isin(not_run(cells))] if len(cells) else cells
+    words, code = observation_words(contrast.settings), unpaired_code(contrast.settings)
+    lines = []
+    for enough in (True, False):
+        rows = left[(left["repeats"] >= MIN_REPEATS) == enough] if len(left) else left
+        if len(rows):
+            named = "" if len(rows) == len(cells) else f" for {_which(rows, cells)}"
+            decided = decided_by(int(rows["repeats"].max()), code)
+            lines.append(f"{too_few_words(words, named)}. {decided}")
+    few = few_not_run(contrast)
+    return [*lines, few] if few else lines
+
+
+def few_not_run(contrast: Any) -> str:
+    """The very small repeats of the conditions the test was not run for (``few_in_test``):
+    said there too, where the test across repeats decides alone; empty without."""
+    left = not_run(getattr(contrast, "cells", None))
+    return few_in_test(contrast, {identity_key(condition) for condition in left}) if left else ""
+
+
+def still_run(contrast: Any) -> str:
+    """Why the randomization over whole repeat folders is run for conditions with too few values
+    for the cell-level test (owner, 23 December 2026: one animal a row, the unpaired design not
+    declared); empty when it was not."""
+    few, table = not_run(getattr(contrast, "cells", None)), contrast.table
+    if not few or contrast.settings.get("repeat_col") is not None:
+        return ""
+    tested = table[table["condition"].isin(few) & table["p_value"].notna()]
+    if not tested["permutation_unit"].map(folder_unit).any():
+        return ""
+    units = observation_words(contrast.settings)[1]
+    return (
+        "The randomization test over whole repeat folders still runs, because it shuffles whole "
+        f"repeat folders, not {units}; it is exploratory."
+    )
 
 
 def _unit(contrast: Any) -> str:
@@ -323,10 +377,13 @@ ONE_REPEAT_CHANCE = f"p ≤ {ALPHA:g} where conditions do not differ (typical re
 
 
 def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
-    """The balance check, the table of the cell-level test and its note (empty without it)."""
+    """The balance check, the table of the cell-level test and its note (empty without it);
+    the conditions it was not run for, last."""
     cells = _cells(contrast)
+    left = [wrap(line, indent, hang=indent + 2) for line in not_run_lines(contrast)]
+    left += [wrap(still, indent, hang=indent + 2)] if (still := still_run(contrast)) else []
     if cells.empty or contrast.settings.get("repeat_col") is None:
-        return [], []
+        return left, []
     words = observation_words(contrast.settings)[1]
     balanced = bool(cells["p_balanced"].notna().any())
     single = one_repeat(contrast)  # one biological repeat: decision 91
@@ -364,7 +421,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         lines.append(_pooled_note(contrast, cells, pooled, indent + 2))
     if balanced:
         lines += _balanced_table(cells, words, full, indent + 2)
-    lines += _family_note(contrast.settings, indent + 2)
+    lines += _family_note(contrast.settings, indent + 2) + left
     return lines, (_notes if full else _short_notes)(contrast, cells, balanced)
 
 
@@ -373,8 +430,7 @@ def _short_notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str
     docs/advanced/report/conditions.md give the formula and the simulations)."""
     words = observation_words(contrast.settings)[1]
     text = (
-        f"The {_unit(contrast)}-level test treats the {words} as independent, so it asks "
-        "whether these wells differ, not whether the effect repeats. Normalised: each value "
+        f"The {_unit(contrast)}-level test {compares_the(words)}. Normalised: each value "
         "divided by its own repeat's control mean"
     )
     text += (
@@ -393,9 +449,8 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
     notes = [
         assumption(
             f"{_unit(contrast).capitalize()}-level test (Cohen's d, randomization over the "
-            f"{words}): it assumes the "
-            f"{words} are independent, so it asks whether these wells differ, not whether "
-            "the effect repeats, and it responds with one or two repeats. Limitation: when the "
+            f"{words}): it {compares_the(words)}, "
+            "and it responds with one or two repeats. Limitation: when the "
             f"difference varies between repeats it gives p ≤ {ALPHA:g} without an effect in "
             f"about 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each repeat "
             "weighted by its share when they differ; s the SD between repeats in observation "
@@ -461,4 +516,11 @@ def cells_headline(contrast: Any) -> str | None:
     return text
 
 
-__all__ = ["balance_lines", "cells_headline", "cells_parts"]
+__all__ = [
+    "balance_lines",
+    "cells_headline",
+    "cells_parts",
+    "few_not_run",
+    "not_run_lines",
+    "still_run",
+]

@@ -10,6 +10,7 @@ import sys
 import warnings
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -121,3 +122,33 @@ def test_the_page_says_it_in_the_comparison_and_under_the_plan(tmp_path):
     says = html.escape("siCCT8#8 has 2 cells in biological repeat 3: its average there is")
     assert says in page
     assert f"<p>{says} uncertain, {IN_FULL} this plan." in page
+
+
+def test_it_is_said_too_where_the_exploratory_test_is_not_run(tmp_path):
+    # 1, 1, 1 and 9 lanes: too few in a typical repeat, so the test across repeats decides alone.
+    rng = np.random.default_rng(4)
+    held = {(c, r): 1 if c == "siA" and r != "4" else 9 for c in ("ctrl", "siA") for r in "1234"}
+    fovs = pd.DataFrame(
+        [{"condition": c, "biological_repeat": r, "image_file": f"{c}_{r}.tif"} for c, r in held]
+    )
+    fovs["repeat_group"] = fovs["biological_repeat"]
+    objects = fovs.loc[fovs.index.repeat(list(held.values()))].drop(columns="repeat_group")
+    objects = objects.reset_index(drop=True)
+    objects["label_id"] = range(len(objects))
+    objects["area"] = rng.normal(10, 1, len(objects)) + 5 * objects["condition"].eq("siA")
+    objects["length"] = rng.normal(10, 1, len(objects))
+    settings = {"control": {"condition": "ctrl"}, "observation_unit": "lane"}
+    setup = Setup(readout="area", features=["area", "length"], **settings)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        contrast = condition_contrast(objects, fovs, feature="area", n_permutations=99, **settings)
+        result = report(objects, fovs, setup)
+        page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
+    says = "siA has 1 lane in biological repeat 1"
+    for text in (" ".join(contrast.summary(detail="short").split()), page):
+        assert "decides alone" in text and says in text
+        assert f"{IN_FULL} the test across repeats." in text
+        # The plan of siA shows no change, so nothing is said to count in it.
+        assert "in the change shown" not in text and f"{IN_FULL} this plan" not in text
+    plan = contrast.plan.set_index("condition").loc["siA"]
+    assert np.isnan(plan["change"])

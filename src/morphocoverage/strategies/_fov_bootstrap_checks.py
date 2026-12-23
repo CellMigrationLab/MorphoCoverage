@@ -11,7 +11,8 @@ from typing import Any
 
 import numpy as np
 
-from .._checks import check_seed, is_integer
+from .._checks import check_resamples, check_seed, is_integer
+from .._identity import check_labels
 from .._wording import listing
 from ..metadata import column_names
 from ..schema import ValidatedInput
@@ -40,12 +41,13 @@ def _check(
 
 
 def _check_counts(n_resamples: int, min_fovs: int, random_state: int) -> None:
-    """The resamples and the fewest fields: integers of at least 2; the seed an integer."""
-    for value, label, minimum in ((n_resamples, "n_resamples", 2), (min_fovs, "min_fovs", 2)):
-        if not is_integer(value):  # numpy integers too
-            raise TypeError(f"{label} must be an integer")
-        if value < minimum:
-            raise ValueError(f"{label} must be at least {minimum}")
+    """The resamples (``check_resamples``), the fewest fields (an integer of at least 2) and
+    the seed (an integer)."""
+    check_resamples(n_resamples)
+    if not is_integer(min_fovs):  # numpy integers too
+        raise TypeError("min_fovs must be an integer")
+    if min_fovs < 2:
+        raise ValueError("min_fovs must be at least 2")
     if not is_integer(random_state):
         raise TypeError("random_state must be an integer seed")
     check_seed(random_state)
@@ -74,6 +76,7 @@ def _visible_blocks(data: ValidatedInput, block_col: str | None) -> int | None:
         raise ValueError(f"block_col {block_col!r} is not a column of the FOV table")
     if data.fovs[block_col].isna().any():
         raise ValueError(f"block_col {block_col!r} contains missing values")
+    check_labels("fovs", data.fovs, block_col)  # True is not block 1 (#319)
     return int(data.fovs[block_col].nunique())
 
 
@@ -133,6 +136,21 @@ def _constant_features(data: ValidatedInput, positions: np.ndarray, summary: str
     return found
 
 
+def _flat_axes(values: np.ndarray, positions: np.ndarray) -> list[int]:
+    """The transform's columns that vary, but not between the FOV means: their centroid has a
+    bootstrap SE of 0 whatever the well holds, even where every raw feature varies between the
+    fields (#425). A column without any spread (a weight of 0) adds nothing and is no reason."""
+    counts = np.bincount(positions)
+    filled = counts > 0
+    found = []
+    for j, column in enumerate(values.T):
+        means = np.bincount(positions, weights=column)[filled] / counts[filled]
+        varies = not spread_is_zero(float(np.std(column)), column)
+        if varies and spread_is_zero(float(np.std(means)), column):
+            found.append(j + 1)
+    return found
+
+
 def _never_reason(
     estimator: Any, n_features: int, values: np.ndarray | None, diagnostics: dict[str, Any]
 ) -> str | None:
@@ -177,6 +195,9 @@ def _too_few_reason(
     if constant := _constant_features(data, positions, estimator.summary):
         where = "between the FOV means" if estimator.summary == "centroid" else "among the values"
         return f"no spread {where} of {listing(constant, limit=5)} so far"
+    if estimator.summary == "centroid" and (flat := _flat_axes(values, positions)):
+        axes = listing([str(j) for j in flat], limit=5)
+        return f"no spread between the FOV means on {estimator.transform.name} axis {axes} so far"
     return None
 
 

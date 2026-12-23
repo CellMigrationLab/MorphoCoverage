@@ -20,6 +20,7 @@ from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import LINKED, files_card, inline_images, page_files
 from morphocoverage.workflows._html_enough import _needs
+from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._html_sections import heatmap
 from morphocoverage.workflows.figures import colour_note, highlighted
@@ -226,6 +227,7 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
             "confirmed": False,
             "q_cells": 0.5,
             "q_paired": np.nan,
+            "status": "ok",
         }
     )
 
@@ -294,6 +296,11 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     everything, _ = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     assert "inside this page" in files_card(everything)
+    # Only what is true of every folder: no zip, and the tests' table is in the page alone.
+    for given in (files, everything):
+        assert "zip" not in files_card(given) and "results folder" not in files_card(given)
+        listed = files_card({**given, "feature_discovery.csv": ("text/csv", "eA==", 1)})
+        assert "feature_discovery.csv is not written beside the page" in listed
 
 
 def test_plotly_strings_escape_only_what_html_reads():
@@ -374,3 +381,28 @@ def test_long_condition_names_are_cut_in_the_static_matrices():
     labels = [t.get_text() for ax in figure.axes for t in ax.get_xticklabels()]
     assert long not in labels and shortened(long, 24) in labels and shortened(long, 30) in labels
     assert long in set(figure.pairwise["second"]) | set(figure.pairwise["first"])
+
+
+def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
+    # Two wells each with a field 1, and a field "1" in text: three fields, not one (#398).
+    rng = np.random.default_rng(0)
+    fovs = pd.DataFrame(
+        {
+            "condition": "ctrl",
+            "biological_repeat": "r1",
+            "technical_repeat": ["A", "B", "B"],
+            "position_id": pd.Series([1, 1, "1"], dtype=object),
+        }
+    )
+    objects = fovs.loc[fovs.index.repeat(5)].reset_index(drop=True)
+    objects[["area", "speed", "aspect"]] = rng.normal(size=(15, 3))
+    embedding = embed(objects, fovs, features=["area", "speed", "aspect"], umap=False)
+    drawn = _set(embedding, "pc", {"ctrl": 0}, "raw")
+    assert drawn["field_cols"] == ["condition", "biological_repeat", "technical_repeat", "field"]
+    assert drawn["fov"] == [0] * 5 + [1] * 5 + [2] * 5
+    texts = [field[:-1] for field in drawn["fields"]]
+    assert texts[0] != texts[1] and texts[1] == texts[2]
+    keys = [json.loads(field[-1]) for field in drawn["fields"]]
+    assert keys[1][-1] == ["1", "int"] and keys[2][-1] == ["1", "str"]
+    assert drawn["labels"][0] == "r1 · A · 1"  # the hover names the well
+    assert "fields[set.fov[i]]" in PLOTLY_SCRIPT and "Save these points (CSV)" in PLOTLY_SCRIPT

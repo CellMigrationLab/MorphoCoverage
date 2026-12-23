@@ -26,6 +26,7 @@ from .._style import (
 from .._wording import count, listing, percent
 from ..schema import observation_words
 from ._text import column_word, sample_word, unit_word
+from .effort_design import MIN_BOOT_SUCCESS
 from .protocol import FEW_UNITS
 
 if TYPE_CHECKING:
@@ -56,6 +57,21 @@ def _no_interval(component: Mapping[str, Any]) -> str:
     if failed is None or n_boot is None or pd.isna(failed) or pd.isna(n_boot):
         return "no interval"
     return f"no interval, as {int(failed)} of {int(n_boot)} resamples could not be estimated"
+
+
+def _no_ratio(first: Mapping[str, Any], compared: pd.DataFrame) -> str:
+    """Why no comparison of allocations has an interval: too many resamples without components,
+    or without the standard error the ratio divides by (#500)."""
+    n_boot, failed = first.get("n_boot"), first.get("boot_failed")
+    have = compared.get("ratio_resamples")
+    if have is None or pd.isna(n_boot) or n_boot - failed < MIN_BOOT_SUCCESS * n_boot:
+        return _no_interval(first)
+    if have.max() >= MIN_BOOT_SUCCESS * n_boot:
+        return "no interval"
+    return (
+        f"no interval, as {int(n_boot - have.max())} of {int(n_boot)} resamples gave no "
+        "standard error to compare with"
+    )
 
 
 def share_caveat(component: Mapping[str, Any], units: int, unit_word: str) -> str:
@@ -178,7 +194,7 @@ def _allocation_line(
     elif not compared["same_total"].any():
         reason = "no allocation compared has the acquired total of fields"
     elif compared.loc[compared["same_total"], "ratio_low"].isna().all():
-        reason = _no_interval(first)
+        reason = _no_ratio(first, compared[compared["same_total"]])
     else:
         reason = "the intervals of the alternatives at the same total include no change"
     return f"  More fields or more {samples}s: cannot tell from these data ({reason})."

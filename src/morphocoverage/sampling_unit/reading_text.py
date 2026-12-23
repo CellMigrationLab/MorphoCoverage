@@ -38,7 +38,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._statistics_roles import compares_the
 from .._style import low_to_high, wrap
+from .._too_few import none_run, not_run
 from .._unpaired import unpaired_design
 from .._wording import (
     change,
@@ -142,7 +144,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
     if len(across):
         return across
     table = contrast.table[contrast.table["mean"].notna() & contrast.table["control_mean"].notna()]
-    rows = []
+    rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
         difference = block["mean"] - block["control_mean"]
         rows.append(
@@ -152,7 +154,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
                 "repeats": len(block),
                 "lower": int((difference < 0).sum()),
                 "higher": int((difference > 0).sum()),
-                "d_mean": float(block["d_objects"].mean()),
+                "d_mean": np.nan if condition in few else float(block["d_objects"].mean()),
                 "q_paired_t": np.nan,
                 "q_paired_t_normalised": np.nan,
             }
@@ -412,11 +414,11 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     if contrast.settings.get("comparisons"):
         # Every control named, never one hidden behind "and 1 more" (owner, 2026-10-05).
         control = f"its own control, {listing(controls, len(controls))}"
-    unit = observation_words(contrast.settings)[0]
+    unit, units = observation_words(contrast.settings)
     held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
-        "exploratory: it finds candidates, not effects that repeat:"
-    )
+    screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
+    if not none_run(contrast.cells):
+        screen = f"{unit}-level screen (as Plot&Stats) is exploratory: it {compares_the(units)}:"
     head = reading_head(contrast, control, screen, held, word)
     several = bool(contrast.settings.get("comparisons"))
     design = _design(contrast, "control" if several else control)

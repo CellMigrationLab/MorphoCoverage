@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from _helpers_results import _flat, _nucleus_setup, _strategy_result, _updates, _well
 from _helpers_strategies import READOUT, _live, _overall_stop, _raster_well
@@ -138,3 +140,16 @@ def test_the_view_and_the_stop_caution_are_unchanged_by_their_parts():
             joined = "; ".join(stop_caution_parts(check, rare=rare))
             assert stop_caution(check, rare=rare) == joined
     assert stop_caution(None, rare=True) == f"{RANDOM_SAMPLE_ASSUMPTION}; it {RARE_ASSUMPTION}"
+
+
+def test_a_view_reads_one_group_at_one_moment():
+    # Two wells, or two moments of one well, printed one overall decision (#474).
+    objects, fovs = _raster_well(drift=0.0)
+    updates = _live(Setup(readout=READOUT), objects, fovs)
+    first, last = updates[5].results, updates[-1].results
+    with pytest.raises(ValueError, match="one moment of one acquisition"):
+        decision_view([*first, *last])
+    other = [replace(r, group={"condition": "another well"}) for r in last]
+    with pytest.raises(ValueError, match="one analysis group at a time"):
+        decision_view([*last, *other])
+    assert decision_view(last)

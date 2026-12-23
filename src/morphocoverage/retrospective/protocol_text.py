@@ -89,7 +89,7 @@ def _named(rows: pd.DataFrame, columns: Sequence[str], extra: Any = None) -> str
 def protocol_answers(result: ProtocolResult) -> list[dict[str, Any]]:
     """Every stratum and criterion: its table rows, its sentences and its short cells.
 
-    Each answer holds the ``stratum``, the criterion's ``label``, the number of
+    Each answer holds the ``stratum``, the ``criterion``'s name and its ``label``, the number of
     ``samples`` and independent ``units``, ``served`` (``served_from``), and,
     when some samples could not say, ``unreached``, ``short_of_fields`` (the
     samples needing more fields than could be judged) and ``capped`` (those
@@ -107,6 +107,7 @@ def protocol_answers(result: ProtocolResult) -> list[dict[str, Any]]:
         n_units = int(rows["all_units"].max())
         block = {
             "stratum": stratum,
+            "criterion": where["criterion"],
             "label": labels.get(where["criterion"], where["criterion"]),
             "samples": n_samples,
             "units": n_units,

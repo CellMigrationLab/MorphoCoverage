@@ -5,14 +5,17 @@ its label, its standardised values, its identifiers).
 
 from __future__ import annotations
 
+import json
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from .._identity import row_keys
 from .._wording import percent
 from ..embedding import Embedding
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
 from .retrospective import Report
@@ -21,18 +24,23 @@ from .retrospective import Report
 # column (a feature) of that name.
 GROUPS_FOUND = "population"
 GROUPS_BESIDE = "population (groups found)"
+# What rides on the points: the features, the populations, the label and the groups' column.
+Extras = tuple[list[str], list[str], str | None, str]
 
 
 def _extras(
-    points: pd.DataFrame, features: list[str], populations: list[str], label: str | None
+    points: pd.DataFrame,
+    features: list[str],
+    populations: list[str],
+    label: str | None,
+    column: str,
 ) -> dict[str, Any]:
-    """Per point: its population (an index into ``populations``, -1 none), whether it carries
-    the label, its standardised value of each feature (2 decimals), and its ``observation``
-    and ``label_id`` (``obs``, ``lid``), which its hover names (#74)."""
+    """Per point: its population (an index into ``populations``, -1 none; read in ``column``),
+    whether it carries the label, its standardised value of each feature (2 decimals), and its
+    ``observation`` and ``label_id`` (``obs``, ``lid``), which its hover names (#74)."""
     extra: dict[str, Any] = {"obs": _ids(points["observation"])} if "observation" in points else {}
     if "label_id" in points:
         extra["lid"] = _ids(points["label_id"])
-    column = GROUPS_BESIDE if GROUPS_BESIDE in points else GROUPS_FOUND
     if populations and column in points:
         index = {name: i for i, name in enumerate(populations)}
         extra["pop"] = [index.get(v, -1) for v in points[column]]
@@ -46,6 +54,26 @@ def _extras(
         if f"z:{f}" in points
     }
     return extra
+
+
+def _fields(points: pd.DataFrame, settings: dict[str, Any]) -> dict[str, Any]:
+    """The field of each point: its place (``fov``) among the map's distinct fields
+    (``fields``), each with the text of every column that names it (``field_cols``) and one
+    key that keeps their types, so field ``1`` of two wells, or ``1`` and ``"1"``, stay apart
+    (#398)."""
+    columns = [
+        "field" if c == settings["fov_col"] and "field" in points else c
+        for c in settings["fov_key"]
+    ]
+    keys = row_keys(points, columns)
+    place = {key: i for i, key in enumerate(dict.fromkeys(keys))}
+    return {
+        "fov": [place[key] for key in keys],
+        "field_cols": columns,
+        "fields": [
+            [*(text for text, _ in key), json.dumps([list(part) for part in key])] for key in place
+        ],
+    }
 
 
 def _ids(values: pd.Series) -> list[Any]:
@@ -101,20 +129,23 @@ def _set(
     method: str,
     order: dict,
     values: str,
-    extras: tuple[list[str], list[str], str | None] = ([], [], None),
+    extras: Extras = ([], [], None, GROUPS_FOUND),
     held: str = "",
     line: str = "",
+    explainable: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
-    it, last), axis titles, arrows and what rides on each point (``_extras``)."""
+    it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
+    the names of the tables of explainable features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
         return None
     points, cond = _drawing_order(points, order)
-    named = [c for c in (REPEAT_COLUMN, "field") if c in points]
+    fields = _fields(points, embedding.settings)
+    named = [c for c in fields["field_cols"] if c != CONDITION_COLUMN]
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
-    n = _space_words(embedding.settings)
+    n = _space_words(embedding.settings, explainable)
     if method == "pc":
         arrows, caption, labels_xy = _pca(embedding, points, n, values, held)
     else:
@@ -125,6 +156,7 @@ def _set(
         "y": [round(float(v), 4) for v in points[y]],
         "cond": cond,
         "labels": labels,
+        **fields,
         "caption": caption,
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
@@ -145,12 +177,13 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
     return points, points["_rank"].astype(int).tolist()
 
 
-def _space_words(settings: dict[str, Any]) -> str:
-    """What a map is of: its standardised features, or the feature tables combined."""
+def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
+    """What a map is of: its standardised features, or the feature tables combined
+    (``explainable``: the names of those of explainable features)."""
     n = f"{len(settings['features'])} standardised features"
     shares = settings.get("table_shares")
     if shares:  # the combined space of several feature tables (owner, 2026-10-06)
-        n = combined_words(settings["table_columns"])
+        n = combined_words(settings["table_columns"], explainable)
     return n
 
 

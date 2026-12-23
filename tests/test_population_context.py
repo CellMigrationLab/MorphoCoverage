@@ -13,6 +13,7 @@ import sys
 import warnings
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,7 @@ from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._html_next import populations_next
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._missing_features import read_together, with_left_out
+from morphocoverage.workflows._normalised import not_assessed_note
 from morphocoverage.workflows._population_context import (
     EXPERIMENTS_DIFFER,
     NOT_NORMALISED,
@@ -186,6 +188,30 @@ def test_a_left_out_feature_never_decides_how_the_groups_values_are_read(e16):
     assert found.context == without.context
 
 
+def test_a_left_out_feature_that_can_be_normalised_still_describes_the_groups(e16):
+    # Beside texture, which cannot be: the result is that of the table without texture alone.
+    loaded, _ = e16
+    grain = np.random.default_rng(9).normal(10, 1, len(loaded.objects))
+    grain += 6 * loaded.objects["condition"].eq("a1").to_numpy()
+    grain[::20] = np.nan
+    given = SimpleNamespace(objects=loaded.objects.assign(grain=grain), setup=dict(loaded.setup))
+    given.setup["features"] = (*given.setup["features"], "grain")
+    objects, setup = _with_texture(given, _first_repeat_of_cB(loaded))
+    fields = {**given.setup, "unnamed_features": ("texture", "grain")}
+    alone = with_left_out(given.objects, Setup(**fields | {"unnamed_features": ("grain",)}))
+    fields["features"] = setup.features
+    setup = with_left_out(objects, Setup(**fields))
+    assert set(setup.left_out_features) == {"texture", "grain"}
+    assert set(alone.left_out_features) == {"grain"}
+    found = _quiet(populations_in_report, objects, loaded.fovs, setup, objects)
+    without = _quiet(populations_in_report, given.objects, loaded.fovs, alone, given.objects)
+    assert found.normalised and without.normalised
+    pd.testing.assert_frame_equal(found.populations.table, without.populations.table)
+    pd.testing.assert_frame_equal(found.enrichment, without.enrichment)
+    described = " ".join(found.populations.table["defined_by"])
+    assert "grain" in described and "texture" not in described
+
+
 def test_a_kept_feature_without_a_control_mean_still_leaves_the_values_as_given(e16):
     # Only a left-out feature is not asked: beside one, a feature the groups read still is.
     loaded, _ = e16
@@ -194,6 +220,25 @@ def test_a_kept_feature_without_a_control_mean_still_leaves_the_values_as_given(
     values, read, found = _quiet(compared_values, objects, loaded.fovs, setup, objects)
     assert values is objects and read is setup and not found["normalised"]
     assert "'intensity_mean' is negative" in found["not_normalised"]
+
+
+def test_a_feature_with_one_value_everywhere_never_decides_how_the_values_are_read(e16):
+    # 0 in every cell, nothing missing: its control mean is 0, and the grouping ignores it.
+    loaded, _ = e16
+    objects = loaded.objects.assign(texture=0.0)
+    plain = Setup(**loaded.setup)
+    setup = Setup(**{**loaded.setup, "features": (*loaded.setup["features"], "texture")})
+    found = _quiet(populations_in_report, objects, loaded.fovs, setup, objects)
+    without = _quiet(populations_in_report, loaded.objects, loaded.fovs, plain, loaded.objects)
+    assert found.normalised and found.not_normalised is None
+    pd.testing.assert_frame_equal(found.enrichment, without.enrichment)
+    pd.testing.assert_series_equal(found.populations.labels, without.populations.labels)
+    note = _quiet(not_assessed_note, setup, objects, loaded.fovs)
+    assert note == "Not assessed by the maps and the populations: texture (0 in every cell)."
+    # One cell off 0 and it varies: the groups read it, so it decides as any feature.
+    objects.loc[objects.index[objects["condition"].eq("a1")][0], "texture"] = 1.0
+    read = _quiet(compared_values, objects, loaded.fovs, setup, objects)[2]
+    assert not read["normalised"] and "'texture' is zero" in read["not_normalised"]
 
 
 def test_a_left_out_feature_that_can_be_normalised_is_normalised_as_before(e16):

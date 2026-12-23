@@ -23,6 +23,7 @@ import json
 import os
 import threading
 import time
+import warnings
 from pathlib import Path
 
 import pytest
@@ -367,6 +368,35 @@ def test_the_producer_record_is_absent_valid_or_invalid_with_its_reason(
         assert set(found) == {"feature_output_identity", "feature_output_record_invalid"}
         assert found["feature_output_identity"] is None
         assert found["feature_output_record_invalid"].startswith(expected)
+
+
+def test_an_invalid_producer_record_is_said_on_every_run_and_in_the_report(tmp_path) -> None:
+    """It was visible in a results file only (#730). A reused output keeps the ``source`` it was
+    made with, and the warning is about the record there now."""
+    source = feature_output(tmp_path)
+    record = source / "morphobricks_entry.json"
+    record.write_text("{not json")
+    said = r"\(morphobricks_entry.json\) cannot be used: it is not valid JSON\. The analysis"
+    with pytest.warns(entry.ProducerRecordWarning, match=said):
+        entry.run_folder(source, settings=SETTINGS, check=True)
+    with pytest.warns(entry.ProducerRecordWarning, match=said):
+        made = entry.run_folder(source, settings=SETTINGS)
+    for name in ("report_short.txt", "report_full.txt", "report.html"):
+        text = " ".join((made.output / name).read_text(encoding="utf-8").split())
+        assert "cannot be used: it is not valid JSON. The analysis does not read it" in text
+    record.write_text('{"identity": "abc"}')  # mended: reused, with the source it was made with
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", entry.ProducerRecordWarning)
+        again = entry.run_folder(source, settings=SETTINGS)
+    assert again.reused and "feature_output_record_invalid" in again.record["source"]
+
+
+def test_the_warning_of_an_unreadable_producer_record_holds_no_path(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    (source / "morphobricks_entry.json").mkdir()
+    (note,) = _prepare(source).notes
+    assert "cannot be used: it cannot be read. The analysis" in note
+    assert str(tmp_path) not in note
 
 
 NOT_UTF8 = b'{"identity": "\xff\xfe"}'

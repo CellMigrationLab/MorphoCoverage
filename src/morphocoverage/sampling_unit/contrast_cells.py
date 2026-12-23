@@ -64,7 +64,9 @@ only on the p-values at or above it). The rerun is seeded from the test's own id
 it does not depend on the order of the tests. The balanced test is rerun with ``B`` new
 labellings, its observed statistic kept (``balanced_draws``, ``refined``).
 
-It treats observations as independent. When the difference varies
+It is not run with too few values (``_too_few``; owner, 2026-12-22, #788).
+
+It compares the observations themselves. When the difference varies
 between repeats by ``s`` observation SDs (the variation between repeats that
 ``repeat_plan`` estimates, ``between_sd``), the variance of the mean difference
 is ``k = 1 + n s^2 / 2`` times what the test assumes (``n`` observations per
@@ -103,6 +105,7 @@ import numpy as np
 import pandas as pd
 
 from .._binary_scale import stable_mean
+from .._too_few import repeats_compared, too_few_values, untested
 from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
 from ._balanced import BalancedDesign, BalancedRerun
@@ -162,6 +165,7 @@ CELL_COLUMNS = [
     "permutations",
     "balanced_permutations",
     "unresolved",
+    "too_few_values",
 ]
 _P_COLUMNS = ("p_cells", "p_cells_normalised", "p_balanced", "p_balanced_normalised")
 
@@ -319,6 +323,7 @@ def trusted_test(
     every: dict[Any, np.ndarray],
     n_permutations: int,
     rng: np.random.Generator,
+    held: tuple[list[int], list[int]] | None = None,
 ) -> dict[str, Any]:
     """The cell-level test in the version the readings trust most (``reading_text``): on
     values normalised to each repeat's control when every control mean is positive, and
@@ -327,7 +332,10 @@ def trusted_test(
     of repeats the condition was not imaged in: then no test (``d`` and ``p`` NaN). ``d``,
     ``p``, whether the values were ``normalised`` and the test ``balanced``, whether it is
     ``unresolved`` (``cell_test``: d defined, p NaN, never a test without spread), and the
-    observations it used."""
+    observations it used. Not run (``too_few``) below the limits of ``too_few_values`` (which
+    reads ``held``)."""
+    if too_few_values(by_t, by_c, held):
+        return untested(by_t, every)
     sizes = {r: len(x) for r, x in by_t.items()}
     control_sizes = {r: len(x) for r, x in by_c.items()}
     spread = max(max(n.values()) / max(min(n.values()), 1) for n in (sizes, control_sizes))
@@ -351,6 +359,7 @@ def trusted_test(
         "normalised": scale,
         "balanced": balanced,
         "unresolved": bool(unresolved),
+        "too_few": False,
         "observations": per_t * len(kept) if balanced else sum(sizes.values()),
         "control_observations": (
             per_c * len(kept) if balanced else sum(len(x) for x in every.values())
@@ -397,6 +406,29 @@ def _balance(
     return _Balance(sizes, control_sizes, spread, others, shift, unbalanced, small, kept)
 
 
+def _described(condition: Any, side: dict[str, Any], check: Any, s: float) -> dict[str, Any]:
+    """A condition's columns that need no test: its counts, its balance (``check``), the
+    variation between repeats ``s`` and whether it holds too few values."""
+    by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
+    few = too_few_values(by_t, by_c, side.get("held"))
+    return {
+        "condition": condition,
+        "control_condition": side["control_condition"],
+        "observations": sum(check.sizes.values()),
+        "control_observations": sum(len(x) for x in side["control_all"].values()),
+        # Not run: the repeats a test across repeats can pair, which says what decides.
+        "repeats": len(repeats_compared(by_t, by_c) if few else check.sizes),
+        "spread": float(check.spread),
+        "other_control_repeats": check.others,
+        "control_shift": check.shift,
+        "unbalanced": check.unbalanced,
+        "sparse_repeats": check.small,
+        "between_sd": s,
+        "too_few_values": few,
+        "unresolved": [],
+    }
+
+
 def _cell_row(
     condition: Any,
     side: dict[str, Any],
@@ -407,12 +439,13 @@ def _cell_row(
 ) -> dict[str, Any]:
     """One condition's row of ``cell_table``; what ``refined`` may rerun added to
     ``retests`` for its tests at p <= ``ALPHA``."""
-    by_t, by_c, every = (
-        side["treated_by_repeat"],
-        side["control_by_repeat"],
-        side["control_all"],
-    )
+    by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
+    every = side["control_all"]
     check = _balance(by_t, by_c, every)
+    s = float(between.get(condition, np.nan)) if condition in between.index else np.nan
+    row = _described(condition, side, check, s)
+    if row["too_few_values"]:
+        return row  # not run: no d, p, q or chance (NaN)
     d, p, d_bal, p_bal, per_t, per_c, raw, raw_unresolved = _tests(
         by_t, by_c, every, check.kept, False, n_permutations, rng_for(condition, "raw")
     )
@@ -432,22 +465,12 @@ def _cell_row(
     ):
         if value <= ALPHA:
             retests[column][condition] = pairs
-    s = float(between.get(condition, np.nan)) if condition in between.index else np.nan
     return {
-        "condition": condition,
-        "control_condition": side["control_condition"],
-        "observations": sum(check.sizes.values()),
-        "control_observations": sum(len(x) for x in every.values()),
+        **row,
         "d_cells": d,
         "p_cells": p,
         "d_cells_normalised": d_n,
         "p_cells_normalised": p_n,
-        "repeats": len(check.sizes),
-        "spread": float(check.spread),
-        "other_control_repeats": check.others,
-        "control_shift": check.shift,
-        "unbalanced": check.unbalanced,
-        "sparse_repeats": check.small,
         "balanced_repeats": len(check.kept),
         "balanced_cells": per_t,
         "balanced_control_cells": per_c,
@@ -484,7 +507,8 @@ def cell_table(
     repeat (``control_all``) and the control label; ``plan`` gives the variation between
     repeats. ``rng_for(condition, values)`` gives the generator of each set of values
     (``"raw"`` or ``"normalised"``; with `` refined`` and the version, the rerun of a small
-    p, ``refined``)."""
+    p, ``refined``). A condition below the limits (``too_few_values``) has no test, no d and
+    no chance."""
     between = plan.set_index("condition")["between_sd"] if len(plan) else pd.Series(dtype=float)
     # What refined may rerun, per p column: only the tests at p <= ALPHA keep theirs.
     retests: dict[str, dict[Any, Retest]] = {column: {} for column in _P_COLUMNS}

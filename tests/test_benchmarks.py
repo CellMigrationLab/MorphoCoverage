@@ -48,7 +48,7 @@ def test_i4_settings_print_the_fields_held_back_and_the_recorded_order():
         fovs,
         _setup(stage_cols=None),
         reservoir_fraction=0.25,
-        families=default_families(READOUT, n_resamples=10)[:1],
+        families=default_families(READOUT, n_resamples=100)[:1],
         n_splits=1,
         permuted_orders=1,
         n_boot=20,
@@ -59,7 +59,7 @@ def test_i4_settings_print_the_fields_held_back_and_the_recorded_order():
 
 
 def test_i9_setup_random_state_seeds_the_default_families():
-    for family in default_families(READOUT, n_resamples=10, random_state=7):
+    for family in default_families(READOUT, n_resamples=100, random_state=7):
         parameters = family.strategy.parameters
         assert parameters.get("random_state", 7) == 7
     assert default_families(READOUT)[2].strategy.parameters["random_state"] == 0
@@ -123,7 +123,7 @@ def test_h2_every_workflow_gives_the_rules_the_same_columns(monkeypatch):
     objects, fovs = _acquisition(n_fovs=8, n_objects=6)
     setup = _setup(stage_cols=None)
     report(objects, fovs, setup)
-    families = default_families(READOUT, n_resamples=10)[:1]
+    families = default_families(READOUT, n_resamples=100)[:1]
     benchmark(
         objects,
         fovs,
@@ -151,7 +151,7 @@ def test_h9_criteria_with_the_same_label_each_keep_a_frontier():
         fovs,
         setup,
         reservoir_fraction=0.35,
-        families=default_families(READOUT, n_resamples=10)[:1],
+        families=default_families(READOUT, n_resamples=100)[:1],
         n_splits=1,
         permuted_orders=1,
         n_boot=10,
@@ -177,7 +177,7 @@ def bench():
         fovs,
         _setup(),
         reservoir_fraction=0.25,
-        families=default_families(READOUT, n_resamples=20),
+        families=default_families(READOUT, n_resamples=100),
         n_splits=2,
         permuted_orders=2,
         n_boot=50,

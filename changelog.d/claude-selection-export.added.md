@@ -1,0 +1,1 @@
+- **The points drawn around on a map can be saved as a CSV** (*Save these points*), one row each, with the observation, its `label_id` and every column that names its field, to find the cells in the images (#398). The points saved in `embedding_*.csv` and the hover of the maps now also name the technical repeat.

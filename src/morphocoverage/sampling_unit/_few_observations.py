@@ -102,12 +102,15 @@ def few_in_test(contrast: Any, conditions: Collection[IdentityKey]) -> str:
 def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None) -> str:
     """In the plan of the next experiment (of ``conditions``, every one by default): the same,
     what of the plan the average counts in, and that a condition with such a repeat still
-    counts among those the plan corrects over; empty without such a repeat."""
+    counts among those the plan corrects over; empty without such a repeat. A condition whose
+    plan shows no change is left out: its average counts in nothing shown."""
     plan = getattr(contrast, "plan", pd.DataFrame())
     if not len(plan):
         return ""
     keys = plan["condition"].map(identity_key)
-    planned = set(keys) if conditions is None else set(keys) & set(conditions)
+    planned = set(keys[plan["change"].notna()])
+    if conditions is not None:
+        planned &= set(conditions)
     few = [f for f in few_observations(contrast) if f.condition in planned]
     if not few:
         return ""

@@ -37,7 +37,8 @@ own ``morphobricks_entry.json`` identity, when it has one, is information (``sou
 record is optional and has three states (``ProducerRecord``): absent (``source`` gives its
 identity as None), valid (its identity) and invalid, unreadable or malformed (its identity None
 and the reason in ``feature_output_record_invalid``). An invalid one is recorded, not refused:
-it is information only, outside the identity, and the Spec requires no producer record.
+it is information only, outside the identity, and the Spec requires no producer record; the
+report says so first and a run or check warns of it (``FeatureOutput.notes``).
 
 One generation (review bq B3): ``run_manifest.json`` and ``morphobricks_entry.json`` are read
 from one snapshot each when the output is opened (``FeatureOutput.generation``), each set's
@@ -128,6 +129,21 @@ class FeatureOutput:
         if self.producer.problem is not None:
             found["feature_output_record_invalid"] = self.producer.problem
         return found
+
+    @property
+    def notes(self) -> tuple[str, ...]:
+        """What the report says first and a run or check warns of: an invalid producer record
+        (owner, 2026-12-23), without the paths its reason may hold (the run record keeps the
+        whole reason); nothing when it is absent or valid."""
+        if self.producer.problem is None:
+            return ()
+        why = self.producer.problem.split(" (", 1)[0]
+        note = (
+            f"The features' own run record ({ENTRY_FILENAME}) cannot be used: {why}. The analysis "
+            "does not read it, so no result changes; only the link to the run that made the "
+            "features is missing."
+        )
+        return (note,)
 
 
 @dataclass(frozen=True)

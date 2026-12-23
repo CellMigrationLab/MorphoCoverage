@@ -238,11 +238,11 @@ def test_pairwise_contrasts_without_conditions_and_with_a_condition_not_imaged()
     )
     assert empty.empty and list(empty.columns) == PAIR_COLUMNS
     table = pairwise_contrasts(objects, fovs, feature="area", conditions=["A", "C", "B"])
-    assert table.iloc[:, :6].to_dict("list") == {
+    assert table["d"].isna().all()  # 2 observations a side: too few values
+    assert table.drop(columns="d").iloc[:, :5].to_dict("list") == {
         "feature": ["area"],
         "first": ["A"],
         "second": ["B"],
-        "d": [-2.4961508830135313],
         "observations": [2],
         "second_observations": [2],
     }

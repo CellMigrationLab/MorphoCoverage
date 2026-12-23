@@ -7,7 +7,7 @@ Shared-private: re-exported by ``workflows.setup``, where they are imported from
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import wraps
@@ -18,6 +18,7 @@ import pandas as pd
 
 from .._checks import check_seed, is_integer, is_number
 from .._control import comparison_label
+from .._identity import ambiguous_values
 from .._machine import available_cpus, available_memory, workers_start_safely
 from .._parallel import (
     ChosenWorkers,
@@ -198,7 +199,8 @@ def workers_for(
     values = len(objects) * len(setup.columns) + FIELD_VALUES * len(fovs)
     if start_method() == "spawn" and values < SMALL_TABLE or not workers_start_safely(setup):
         return 1
-    size = sum(int(table.memory_usage().sum()) for table in (objects, fovs, *tables))
+    # ``deep`` counts the letters of text columns, often ten times their references' size.
+    size = sum(int(table.memory_usage(deep=True).sum()) for table in (objects, fovs, *tables))
     fit = available_memory() // (WORKER_MEMORY + COPIES_PER_WORKER * size)
     return check_n_jobs(max(1, min(available_cpus() - 1, fit)))
 
@@ -248,13 +250,43 @@ class NoveltyDimensionWarning(UserWarning):
     """A standardization alone defines "new" on many features, so states may be missed."""
 
 
+def many_novelty_features(setup: Setup) -> bool:
+    """Whether a standardization alone defines "new" on many features (P6-3)."""
+    if setup.novelty is None or len(setup.features) < MANY_NOVELTY_FEATURES:
+        return False
+    return isinstance(setup.novelty.transform, (Standardize, RobustStandardize))
+
+
+@contextmanager
+def many_features_said() -> Iterator[None]:
+    """Without ``NoveltyDimensionWarning``: a Setup made from answers has said it once, and
+    the steps of a report make that Setup again."""
+    with warnings.catch_warnings():
+        # fallback: said by from_answers, in words the answers can act on
+        warnings.simplefilter("ignore", NoveltyDimensionWarning)
+        yield
+
+
+def from_answers(make: Callable[..., Setup], *args: Any, **fields: Any) -> Setup:
+    """``make(*args, **fields)``, the Setup of a session's answers or an entry's settings,
+    which take features and no transform: on many features it says what they can change."""
+    with many_features_said():
+        setup = make(*args, **fields)
+    if many_novelty_features(setup):
+        warnings.warn(
+            f"With {len(setup.features)} features, small groups of unusual {setup.unit_words} "
+            "are often missed; choose fewer features.",
+            NoveltyDimensionWarning,
+            stacklevel=3,
+        )
+    return setup
+
+
 def warn_novelty_dimension(setup: Setup) -> None:
     """Warn when a standardization alone defines "new" on many features (P6-3)."""
     d = len(setup.features)
     novelty = setup.novelty
-    if novelty is None or d < MANY_NOVELTY_FEATURES:
-        return
-    if isinstance(novelty.transform, (Standardize, RobustStandardize)):
+    if many_novelty_features(setup):
         warnings.warn(
             f"novelty is judged on {d} standardized features at distance "
             f"{novelty.epsilon:g}, but two observations of a state varying by one SD per "
@@ -308,7 +340,16 @@ def check_experiment(setup: Setup) -> None:
             "experiment must be a FOV-table column naming each condition's experiment, or a "
             "mapping condition -> experiment, such as {'THBS5': 'untransfected'}"
         )
+    _one_type_each(value.values())
     object.__setattr__(setup, "experiment", dict(value))
+
+
+def _one_type_each(experiments: Iterable[Any]) -> None:
+    """Refuse declared experiments that are different values but equal as numbers (``True``
+    and ``1``), which would silently share one correction family (#283)."""
+    for same in ambiguous_values(list(experiments)):
+        shown = " and ".join(f"{v!r} ({type(v).__name__})" for v in same)
+        raise ValueError(f"experiment holds {shown}, equal as numbers: write each as text")
 
 
 def experiment_families(setup: Setup, fovs: pd.DataFrame) -> dict[Any, Any] | None:
@@ -327,6 +368,7 @@ def experiment_families(setup: Setup, fovs: pd.DataFrame) -> dict[Any, Any] | No
             "experiment"
         )
     pairs = fovs[[CONDITION_COLUMN, value]].dropna().drop_duplicates()
+    _one_type_each(fovs[value].dropna().tolist())
     counts = pairs[CONDITION_COLUMN].value_counts()
     controls = set((setup.own_references or {}).values())
     controls |= {(setup.single_control or {}).get(CONDITION_COLUMN)}
@@ -426,6 +468,9 @@ __all__ = [
     "check_scales",
     "default_novelty",
     "experiment_families",
+    "from_answers",
+    "many_features_said",
+    "many_novelty_features",
     "setup_objective",
     "warn_novelty_dimension",
 ]

@@ -56,9 +56,12 @@ def available_memory() -> int:
 def workers_start_safely(*sent: object) -> bool:
     """Whether worker processes can start here, and rebuild ``sent``, without the caller having
     arranged for it: not from a worker, not from a script's line outside its ``if __name__ ==
-    "__main__":`` guard (each worker runs that line again), and not with a class or function
-    defined in a notebook cell or script, which a worker cannot import."""
+    "__main__":`` guard (each worker runs that line again), not from another thread than the main
+    one (once the script's last line has run, Python starts no more work for it), and not with a
+    class or function defined in a notebook cell or script, which a worker cannot import."""
     if multiprocessing.parent_process() is not None:
+        return False
+    if threading.current_thread() is not threading.main_thread():
         return False
     try:
         if b"__main__" in pickle.dumps(sent):

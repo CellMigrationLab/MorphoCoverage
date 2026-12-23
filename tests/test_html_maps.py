@@ -21,7 +21,7 @@ from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._file_names import unique_name
 from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
-from morphocoverage.workflows._html_map_text import share_lines
+from morphocoverage.workflows._html_map_text import combined_words, share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code
 from morphocoverage.workflows._source import verify_rows, verify_source
@@ -191,7 +191,7 @@ def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_re
 def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path, monkeypatch):
     result, objects, fovs = signed_report
     monkeypatch.setattr(_html_maps, "control_mean_problem", lambda *a, **k: None)
-    monkeypatch.setattr(_html_figures, "control_mean_problem", lambda *a, **k: None)
+    monkeypatch.setattr(_html_figures, "normalisation_problem", lambda *a, **k: None)
 
     def broken(*args, **kwargs):
         raise ValueError("an unrelated error")
@@ -227,6 +227,8 @@ def _embedding(points: pd.DataFrame) -> Embedding:
         "umap_points": len(points),
         "n_neighbors": 5,
         "min_dist": 0.1,
+        "fov_col": "field",
+        "fov_key": [c for c in ("condition", "biological_repeat", "field") if c in points],
     }
     loadings = pd.DataFrame({"feature": ["a", "b"], "pc1": [0.6, -0.8], "pc2": [0.8, 0.6]})
     return Embedding(points, loadings.assign(top=False), (0.7, 0.3), settings)
@@ -251,6 +253,9 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
         "y": [0.3, 0.4],
         "cond": [0, 0],
         "labels": ["f1", "f2"],
+        "fov": [0, 1],
+        "field_cols": ["field"],
+        "fields": [["f1", '[["f1", "str"]]'], ["f2", '[["f2", "str"]]']],
         "caption": (
             "UMAP of 2 standardised features (raw values), 2 observations (n_neighbors 5, "
             "min_dist 0.1); its axes have no units.\nNeighbours: none."
@@ -475,12 +480,13 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
 def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
     """The page wrote the groups found over the feature, then refused it as not numeric."""
     objects, fovs, _ = _grouped_cells()
-    drawn = {}
-    for name in ("speed", "population"):
-        given = objects.rename(columns={"speed": name})
+    drawn, menus = {}, {}
+    both = {"speed": "population", "aspect": "population (groups found)"}
+    for name, names in (("speed", {}), ("population", {"speed": "population"}), ("both", both)):
+        given = objects.rename(columns=names)
         setup = Setup(
             readout="area",
-            features=("area", name, "aspect"),
+            features=tuple(names.get(f, f) for f in ("area", "speed", "aspect")),
             control={"condition": "ctrl"},
             observation_unit="cell",
         )
@@ -492,6 +498,23 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
             markup, _ = embeddings(result, given, fovs, folder)
         assert result.results["populations"].populations.names
         drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
-    assert drawn["population"]["pop"] == drawn["speed"]["pop"]
+        menu = markup.split('class="colour-by">')[1].split("</select>")[0]
+        menus[name] = re.findall(r'<option value="([^"]*)">([^<]*)<', menu)
+        assert len({value for value, _ in menus[name]}) == len(menus[name]) == 5
+    assert drawn["population"]["pop"] == drawn["speed"]["pop"] == drawn["both"]["pop"]
+    # The groups and the feature are two entries of the menu, with a value each.
+    assert ("@population", "population") in menus["speed"]
+    assert ("@population", "population (groups found)") in menus["population"]
+    assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]
+
+
+def test_the_combined_caption_counts_the_features_of_every_explainable_table():
+    # Before, "0 explainable features and 798 columns of 4 other tables".
+    columns = {"shape": 20, "texture": 10, "DINOv2": 768}
+    words = combined_words(columns, ("shape", "texture"))
+    assert words.startswith("30 explainable features and 768 columns of the table DINOv2,")
+    alone = combined_words({"shape": 20, "texture": 10}, ("shape", "texture"))
+    assert alone.startswith("30 explainable features of 2 tables, standardised")
+    assert combined_words({"explainable": 17, "DINOv2": 768}).startswith("17 explainable")

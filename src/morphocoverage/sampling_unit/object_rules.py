@@ -172,7 +172,7 @@ def _reference_means(
         means = {k: float(v.mean()) if len(v) else None for k, v in values_by_group.items()}
         return means, "each group's own mean", dict.fromkeys(means, False), None
     chosen = {group_key(g) for g in matching_groups(all_groups, control, "control")}
-    pooled = _pooled_by_repeat(all_groups, chosen, values_by_group, repeat_col)
+    pooled = _pooled_by_repeat(all_groups, chosen, feature, repeat_col)
     if not any(len(v) for v in pooled.values()):
         raise ValueError("the control groups have no observations of the feature")
     means, negative = {}, {}

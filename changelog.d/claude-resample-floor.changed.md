@@ -1,0 +1,1 @@
+- The two stopping rules that resample the data (the FOV bootstrap and the descriptor spread) refuse fewer than 100 resamples, the published setting. With 2, one estimate in seven was exactly 0 because both resamples drew the same fields, and the rule stopped on it. The benchmark's 200 is unchanged (#315).
