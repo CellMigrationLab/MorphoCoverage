@@ -276,7 +276,7 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     caption = (
         ""
         if not versions
-        else f"<p>Every {result.setup.unit_word} against the control's, "
+        else f"<p>Every {html.escape(result.setup.unit_word)} against the control's, "
         f"{listing(versions, 3)}. A candidate: "
         "adjusted p ≤ 0.05.</p>"
     )
@@ -380,7 +380,8 @@ def _other_versions(
     columns.append(chance_column)
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
-        f"<p>As provided: the {unit} pooled as imaged, so the repeat with most weighs most. "
+        f"<p>As provided: the {html.escape(unit)} pooled as imaged, "
+        "so the repeat with most weighs most. "
         + (
             "Raw: not divided by the control's mean. "
             if unpaired

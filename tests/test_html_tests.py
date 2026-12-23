@@ -17,10 +17,12 @@ from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
-from morphocoverage.workflows import html_report, plots, report
+from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across, across_frame
+from morphocoverage.workflows._html_maps import _batch_words
 from morphocoverage.workflows._html_render import adjusted_p
+from morphocoverage.workflows._html_sections import _heatmap_key
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
@@ -112,6 +114,20 @@ def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():
     markup = _other_versions({"<b>drug": pd.Series(row)}, frame, "x")
     assert "Not shown as provided for &lt;b&gt;drug" in markup and "<b>" not in markup
     assert "as provided, raw" not in markup and "balanced, raw" in markup
+
+
+def test_names_and_the_observed_unit_are_text_in_every_sentence():
+    fovs = pd.DataFrame(  # c1, the own control of <b>a, is not imaged in <b>r2
+        {
+            "condition": ["<b>a", "c1", "<b>a", "c2"],
+            "biological_repeat": ["r1", "r1", "<b>r2", "<b>r2"],
+        }
+    )
+    controls = {"condition": {"c1": {"drug": "<b>a"}, "c2": {"drug": "other"}}}
+    setup = Setup(readout="x", control=controls)
+    words = _batch_words(setup, fovs, None, (True, False))
+    assert "&lt;b&gt;a in &lt;b&gt;r2" in words
+    assert "<b>" not in words + _heatmap_key("<b>cell")
 
 
 def test_the_page_calls_the_q_value_the_adjusted_p():

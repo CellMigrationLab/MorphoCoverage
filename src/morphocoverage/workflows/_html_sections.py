@@ -572,6 +572,7 @@ def _heatmap_key(one: str, unpaired: bool = False, few: str = "") -> str:
         else "the paired t-test on the repeat means"
     )
     said = DIFFERS if unpaired else "reproducible across repeats"
+    one = html.escape(one)
     return (
         '<p class="note hm-legend">Each square: Cohen\'s d of the condition against the '
         f"control on every {one}, as the {one}-level screen computes it "

@@ -1,1 +1,1 @@
-- The report page: a condition's name is shown as text also in the sentence "Not shown as provided for ...". A name that holds HTML, such as `<script>`, could run there when the page was opened.
+- The report page: the conditions' and repeats' names are shown as text also in "Not shown as provided for ..." and in the note on the normalised values of the maps, and so is the word you give for the observed unit. A name that holds HTML, such as `<script>`, could run there when the page was opened.
