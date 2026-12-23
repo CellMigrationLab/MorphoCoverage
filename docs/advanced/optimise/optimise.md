@@ -37,6 +37,22 @@ print(plan.summary(detail="full"))            # every sentence and number
 print(document(result, plan).summary())       # one report with every question
 ```
 
+From a file, one call does the same: `plan_folder` reads a feature table or a feature output
+with the settings file of `run_folder` ([How to use MorphoCoverage](../../usage.md)) and writes
+the plan in a new folder, `<name>__morphocoverage_plan`:
+
+```python
+from morphocoverage.workflows.plan_entry import plan_folder
+
+result = plan_folder("features.csv", settings="settings.toml",
+                     fov_counts=[2, 4, 8, 12], reservoir_fraction=0.35)
+print(result.output)                          # plan_short.txt, plan_full.txt, fields_judged.csv
+```
+
+The settings say what to get right (the readout, a fingerprint, a labelled rare state). The two
+other choices are always yours: the numbers of fields to judge, and the share of each group's
+fields held back to judge them on.
+
 The plan opens with its own title and an **At a glance** block, which adds
 the rule check ("How reliable was each stopping rule?", ⚠️ when some rule
 stopped where a criterion was not preserved in held-back fields in more than

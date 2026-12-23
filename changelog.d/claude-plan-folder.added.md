@@ -1,0 +1,1 @@
+- `morphocoverage.workflows.plan_entry.plan_folder` plans the next experiment from a feature table or a feature output in one call, with the settings file of `run_folder`, and writes the plan in a new folder. The numbers of fields to judge and the share of fields held back have no default (#553).

@@ -396,6 +396,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows.benchmarks" = "orchestration"
 "morphocoverage.workflows.cli" = "ui"
 "morphocoverage.workflows.entry" = "orchestration"
+"morphocoverage.workflows.plan_entry" = "orchestration"
 "morphocoverage.workflows.figures" = "orchestration"
 "morphocoverage.workflows.guided" = "orchestration"
 "morphocoverage.workflows.html_report" = "orchestration"
