@@ -1,5 +1,7 @@
 """Tests for the spatial semivariogram diagnostics."""
 
+import itertools
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -130,3 +132,40 @@ def test_e10_the_semivariogram_refuses_infinite_coordinates():
     coords = np.array([[0.0, 0.0], [1.0, 0.0], [np.inf, 0.0]])
     with pytest.raises(ValueError, match="must be finite"):
         empirical_semivariogram(np.array([1.0, 2.0, 3.0]), coords, [0, 2, 4])
+
+
+def test_the_semivariogram_is_that_of_scikit_gstat_and_gstools():
+    # Matheron's estimator on 12 uneven positions: SciKit-GStat 1.0.28 and GSTools 1.7.0 give
+    # these values, run once and written here; neither is a dependency (#268).
+    x = [0, 130, 250, 410, 40, 190, 330, 480, 70, 230, 360, 450]
+    y = [0, 20, 60, 10, 170, 210, 180, 220, 390, 350, 420, 370]
+    values = [1.2, 1.5, 2.1, 3.4, 0.8, 1.9, 2.6, 3.1, -0.4, 0.7, 1.1, 2.9]
+    table = empirical_semivariogram(
+        np.array(values), np.column_stack([x, y]), [0, 150, 250, 350, 600]
+    )
+    expected = [0.43071428571428566, 0.768157894736842, 1.1034375, 2.067916666666666]
+    np.testing.assert_allclose(table["gamma"], expected, rtol=1e-12)
+    assert list(table["n_pairs"]) == [7, 19, 16, 24]
+
+
+@pytest.mark.parametrize("length", [40.0, 120.0])
+def test_a_planted_correlation_length_gives_its_theoretical_curve(length):
+    # Exponential covariance on an 8 x 8 grid 50 apart: gamma(h) = 1 - exp(-h / length).
+    coords = 50.0 * np.stack(np.meshgrid(np.arange(8), np.arange(8)), axis=-1).reshape(-1, 2)
+    apart = np.linalg.norm(coords[:, None] - coords[None], axis=2)
+    root = np.linalg.cholesky(np.exp(-apart / length) + 1e-10 * np.eye(64))
+    rng = np.random.default_rng(0)
+    edges = [1, 60, 110, 160, 260]
+    draws = np.array(
+        [
+            empirical_semivariogram(root @ rng.normal(size=64), coords, edges)["gamma"]
+            for _ in range(200)
+        ]
+    )
+    lags = apart[np.triu_indices(64, 1)]
+    theory = [
+        np.mean(1 - np.exp(-lags[(lags >= low) & (lags < high)] / length))
+        for low, high in itertools.pairwise(edges)
+    ]
+    error = draws.std(axis=0, ddof=1) / np.sqrt(len(draws))
+    assert np.all(np.abs(draws.mean(axis=0) - theory) < 4 * error)

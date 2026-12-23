@@ -13,10 +13,6 @@
    "data.simulations.decisions.p2_contrasts:simulate"
   ],
   [
-   "data.simulations.settings_search.summarise:mixed.one",
-   "data.simulations.settings_search.summarise:simple_regret.one"
-  ],
-  [
    "outcomes:OutcomeMetric.config_id",
    "policies:DecisionPolicy.config_id",
    "strategies.base:Estimator.config_id",
@@ -128,18 +124,9 @@
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
    ],
-   "CELLS": [
-    "data.simulations.settings_search.fetch = 40",
-    "data.simulations.settings_search.real = 20",
-    "data.simulations.unusual_calibration = 40"
-   ],
    "CENTRE": [
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
     "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
-   ],
-   "CHANNELS": [
-    "data.simulations.settings_search.fetch = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')",
-    "data.simulations.settings_search.real = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')"
    ],
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
@@ -184,10 +171,6 @@
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"
    ],
-   "FAMILIES": [
-    "data.simulations.settings_search.fetch = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')",
-    "data.simulations.settings_search.real = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')"
-   ],
    "FEATURE": [
     "data.lab.cct8_filopodia_screen.convert = 'Filopodia number'",
     "data.simulations.decisions.p2_contrasts = 'x0'"
@@ -230,7 +213,6 @@
     "data.reference.reference = Path(__file__).resolve().parent",
     "data.scenarios.make_scenarios = Path(__file__).resolve().parent",
     "data.simulations.decisions.real_parameters = Path(__file__).resolve().parent",
-    "data.simulations.settings_search.fetch = Path(__file__).resolve().parent",
     "data.synthetic.make_synthetic = Path(__file__).resolve().parent"
    ],
    "K": [
@@ -239,7 +221,6 @@
    ],
    "KEY": [
     "data.scenarios.make_scenarios = ['condition', 'biological_repeat', 'technical_repeat', 'image_file', 'label_id']",
-    "data.simulations.settings_search.summarise = ['kind', 'score', 'geometry']",
     "data.simulations.test_choice = ['repeats', 'cells', 'delta', 's_rep']",
     "data.simulations.unbalanced = ['scenario', 'delta', 's_rep']"
    ],
@@ -247,7 +228,6 @@
     "_control = (OWN, MASTER_RAW, ACROSS)",
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
-    "data.simulations.settings_search.run_simulations = ('named', 'embedding')",
     "sampling_unit.populations = ('main', 'group')",
     "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
@@ -371,10 +351,6 @@
     "order_check = 999",
     "sampling_unit.whole_table = 999"
    ],
-   "PLATES": [
-    "data.crick_idr.objects_vs_fields = ('idr0139_plate', 'idr0028_screenB_plates')",
-    "data.simulations.settings_search.fetch = {'BR00121438': '2021_04_26_Batch1', 'BR00121437': '2021_05_31_Batch2', 'BR001214"
-   ],
    "POPULATION": [
     "data.crick_idr.benchmark = ObjectiveConfig(SamplingObjective.POPULATION)",
     "data.crick_idr.frequency_control = ObjectiveConfig(SamplingObjective.POPULATION)"
@@ -417,7 +393,6 @@
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
-    "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
@@ -425,14 +400,12 @@
    ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
-    "data.simulations.decisions.scalar = ('ratio', 'difference')",
-    "data.simulations.settings_search.real = (3, 5, 10)"
+    "data.simulations.decisions.scalar = ('ratio', 'difference')"
    ],
    "SCENARIOS": [
     "data.scenarios.scenario_axes = [lambda i=i: axes_scenario(i) for i in range(len(AXES))]",
     "data.scenarios.scenario_edges = [two_repeats, control_elsewhere, one_condition, screen, no_shared_condition, par",
     "data.scenarios.scenario_options = [declared_scales, trend_six_repeats, acquisition_block, whole_distribution_not_a",
-    "data.simulations.settings_search.simulate = {'clean': CLEAN, 'null': NULL, 'batch': replace(NULL, repeat_shift=4 * REPEAT), ",
     "data.simulations.unbalanced = {'equal': ((30, 30, 30), 0), 'one 2x': ((60, 30, 30), 0), 'one 4x': ((120, 30, 3"
    ],
    "SEED": [
@@ -441,9 +414,6 @@
     "data.crick_idr.jcs_effect_fovs = 0",
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
-    "data.simulations.settings_search.real = 606",
-    "data.simulations.settings_search.run_optuna = 606",
-    "data.simulations.settings_search.run_simulations = 606",
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
    ],
@@ -505,8 +475,6 @@
    ],
    "UNITS": [
     "data.simulations.decisions.p3_embedding = {'cells': {'cells': 20.0}, 'image': {'cells': 1.0, 'fixed_cells': True, 'fields'",
-    "data.simulations.settings_search.real = 4",
-    "data.simulations.settings_search.summarise = ('cell', 'cell, field ignored', 'field', 'field, median', 'field, mean and sprea",
     "data.simulations.whole_table = {'image per field': (6, 1), 'cells per field': (5, 20)}"
    ],
    "UNRESOLVED": [
@@ -514,7 +482,6 @@
     "sampling_unit.trial_reference = 'unresolved'"
    ],
    "VARIANCE": [
-    "data.simulations.settings_search.scores = 0.95",
     "data.synthetic.make_synthetic = {'repeat': 9.0, 'well': 16.0, 'field': 25.0, 'cell': 100.0}",
     "sampling_unit.populations = 0.9"
    ],
@@ -556,7 +523,7 @@
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
    "_RUN": [
-    "retrospective.frontier_families = ['split', 'order_id']",
+    "retrospective.frontier = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [
@@ -571,6 +538,10 @@
     "workflows._guided_ask = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows.html_report = {'words': 'cells', 'one': 'cell'}"
+   ],
+   "_UNJUDGED": [
+    "retrospective.controls_text = 'some fields could not be judged (missing feature values or too few fields)'",
+    "workflows._shared = OutcomeCriterion(_Unjudged(), 0.0, 'lower_is_better')"
    ],
    "_UNTESTED": [
     "retrospective.report_status_conditions = {'only one technical repeat': 'one well on a side', 'too few technical repeats':",
@@ -589,18 +560,11 @@
    ],
    "1024": [
     "_machine: 1024",
-    "data.simulations.settings_search.run_simulations: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
     "workflows._setup_parts: 1024",
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
-   ],
-   "128": [
-    "data.simulations.decisions.p3_embedding: 128",
-    "data.simulations.settings_search.run_simulations: 128",
-    "data.simulations.settings_search.scores: 128",
-    "data.simulations.settings_search.simulate: 128"
    ],
    "199": [
     "data.simulations.whole_table: 199",
@@ -615,7 +579,6 @@
     "data.simulations.whole_table: 384"
    ],
    "4096": [
-    "_spelling: 4096",
     "sampling_unit._units: 4096",
     "statistics: 4096"
    ],
@@ -624,14 +587,8 @@
     "data.crick_idr.objects_vs_fields: 501"
    ],
    "512": [
-    "data.simulations.settings_search.run_simulations: 512",
     "strategies.novelty_null: 512",
     "strategies.support_geometry: 512"
-   ],
-   "606": [
-    "data.simulations.settings_search.real: 606",
-    "data.simulations.settings_search.run_optuna: 606",
-    "data.simulations.settings_search.run_simulations: 606"
    ],
    "999": [
     "data.simulations.test_choice: 999",
