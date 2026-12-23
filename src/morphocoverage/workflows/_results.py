@@ -125,7 +125,7 @@ class Plan:
             section = f"{headline(status, CALIBRATION_TITLE)}\n{body}"
             head, limits, tail = text.rpartition(f"\n\n{LIMITS_TITLE}\n")
             text = f"{head}\n\n{section}{limits}{tail}" if limits else f"{text}\n\n{section}"
-        if self.settings:
+        if "protocol_threshold" in self.settings:  # a plan with a replay
             text = f"{text}\n\n{wrap(plan_settings(self.settings))}"
         return text
 

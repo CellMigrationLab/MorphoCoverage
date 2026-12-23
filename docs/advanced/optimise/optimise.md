@@ -51,7 +51,13 @@ print(result.output)                          # plan_short.txt, plan_full.txt, f
 
 The settings say what to get right (the readout, a fingerprint, a labelled rare state). The two
 other choices are always yours: the numbers of fields to judge, and the share of each group's
-fields held back to judge them on.
+fields held back to judge them on. Both are saved in `plan_choices.json`, which repeats the plan
+together with `settings_used.toml`.
+
+`plan_folder` refuses some tables that `run_folder` accepts. Without a `repeat_group` column, for
+example, a report leaves out what compares a condition with the control of the same repeat; a plan
+whose targets need that comparison is refused, with the reason. When no table of fields is given,
+the plan, its settings and `fields_judged.csv` say that fields without cells are unknown.
 
 The plan opens with its own title and an **At a glance** block, which adds
 the rule check ("How reliable was each stopping rule?", ⚠️ when some rule
