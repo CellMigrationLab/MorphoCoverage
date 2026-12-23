@@ -1,0 +1,1 @@
+- The tests of the workflows, the sufficiency report and the descriptor-stabilization rules, and the builders of the retrospective tests, are split into files under 600 lines. No test changed.

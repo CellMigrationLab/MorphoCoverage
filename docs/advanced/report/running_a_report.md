@@ -129,8 +129,9 @@ offered: there is no readout. Last, it asks whether to run the report now (the d
 to save the answers and stop, as `run_report=False` does. Enter takes each default.
 
 The answers are saved in the folder as `morphocoverage_answers.json`, with a
-checksum of the observation table and one of the FOV table (`None` without
-one), and each other feature table's name, path and checksum, before the report runs; the folder then
+checksum (the SHA-256 of its values, the same in every version of pandas) of the observation
+table and one of the FOV table (`None` without one), and each other feature table's name, path
+and checksum, before the report runs; the folder then
 holds `scan.txt`, `report_short.txt` and `report_full.txt`. Run in the same
 folder again, the session shows the saved answers and offers to continue with
 them (straight to the report) or to delete them and start over. Answers saved

@@ -10,9 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import (
-    BY_WELL,
-    HIERARCHY,
+from _helpers_replays import (
     RARE,
     _curve,
     _curve_with_ceiling,
@@ -21,11 +19,10 @@ from _helpers_retrospective import (
     _full,
     _ninety_percent_result,
     _plate_curve,
-    _plate_protocol,
     _repeat_curve,
     _tables,
-    _well_values,
 )
+from _helpers_retrospective import BY_WELL, HIERARCHY, _plate_protocol, _well_values
 from _helpers_strategies import _flat
 from _helpers_workflows import QUICK, _setup, _well_acquisition
 from scenarios import FEATURE_COLS, SCENARIOS

@@ -33,9 +33,10 @@ import pytest
 from morphocoverage._style import Status, width
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.retrospective.report_status_conditions import NOTHING_COMPARED
+from morphocoverage.sampling_unit._groups import NO_CONTROL
 from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
-from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT, NO_CONTROL
+from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed
 from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import NO_TARGET
