@@ -232,11 +232,11 @@ def test_the_plan_says_how_many_fields_keep_the_difference_from_the_control():
     assert "do not replace biological repeats" in text
 
 
-def _found(rows: list[tuple]) -> EffectPreservation:
+def _found(rows: list[tuple], unit: str = "cell", fields: int = 4) -> EffectPreservation:
     """A result with these repeats: repeat, condition, splits used, direction, size, status."""
     columns = ["biological_repeat", "condition", "evaluable_splits", "same_direction", "share"]
-    frame = pd.DataFrame(rows, columns=[*columns, "status"]).assign(fovs=4, splits=5)
-    settings = {"feature": "x", "tolerance": 0.2, "fov_counts": [4]}
+    frame = pd.DataFrame(rows, columns=[*columns, "status"]).assign(fovs=fields, splits=5)
+    settings = {"feature": "x", "tolerance": 0.2, "fov_counts": [4], "observation_unit": unit}
     return EffectPreservation(frame, pd.DataFrame(), settings)
 
 
@@ -277,3 +277,15 @@ def test_a_plan_without_a_control_or_a_feature_compares_nothing():
         plan = _plan(objects, fovs, **changes)
         assert "effect" not in plan.results
         assert "keep the difference from the control" not in plan.summary()
+
+
+def test_the_plan_names_a_repeat_too_small_for_the_larger_numbers_and_uses_the_unit():
+    few = _found([("r1", "drug", 5, 1.0, 0.8, "ok"), ("r2", "drug", 5, 0.9, 0.4, "ok")], "patch")
+    more = _found(
+        [("r1", "drug", 5, 1.0, 0.9, "ok"), ("r2", "drug", 5, np.nan, np.nan, BEYOND)], "patch", 6
+    )
+    table = pd.concat([few.table, more.table], ignore_index=True)
+    said = " ".join(effect_text(EffectPreservation(table, few.references, few.settings)).split())
+    assert "whose columns rest on the other repeats: drug in r2 (up to 4)." in said
+    assert "compares patches within" in said and "cells" not in said
+    assert "may not reach 100%" in said

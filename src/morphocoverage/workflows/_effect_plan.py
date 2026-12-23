@@ -22,19 +22,20 @@ from .._wording import count, listing, number, percent
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective import EffectPreservation
 from ..retrospective.effect_preservation import BEYOND, NO_CONTROL, OK, SHALLOW, UNCLEAR
+from ..schema import observation_words
 
 SHOWN = 12
 _PAIR = [CONDITION_COLUMN, REPEAT_COLUMN]
 # Why a condition was not judged in a repeat, in words.
 _WHY = {
     NO_CONTROL: "no control fields in that repeat",
-    SHALLOW: "fewer than two held-back fields with cells on a side",
+    SHALLOW: "fewer than two held-back fields with {units} on a side",
     UNCLEAR: "the held-back fields leave the difference unclear (its 95% interval includes 0)",
     BEYOND: "fewer fields left to draw than the numbers asked for",
 }
 _LIMITS = (
-    "Even many fields do not reach 100% for the size: the fields held back are a sample too, and "
-    "measure the difference with an error of their own. This compares cells within one "
+    "Even many fields may not reach 100% for the size: the fields held back are a sample too, and "
+    "measure the difference with an error of their own. This compares {units} within one "
     "biological repeat and is exploratory. More fields measure each repeat better. They do not "
     "replace biological repeats, which show whether the difference comes back."
 )
@@ -59,29 +60,43 @@ def _splits(rows: pd.DataFrame) -> str:
     return f"{low if low == high else f'{low} to {high}'} of {int(rows['splits'].max())}"
 
 
-def _not_judged(frame: pd.DataFrame) -> list[str]:
-    """Each condition and repeat without a judged number of fields, under its reason."""
+def _not_judged(frame: pd.DataFrame, units: str) -> list[str]:
+    """Each condition and repeat without a judged number of fields, under its reason, then the
+    judged ones too small for the larger numbers, whose columns rest on the other repeats."""
     found: dict[str, list[str]] = {}
+    small = []
     for (condition, repeat), rows in frame.groupby(_PAIR, sort=False, dropna=False):
         status = set(rows["status"])
         if OK not in status:
             why = next(reason for reason in _WHY if reason in status)
             found.setdefault(why, []).append(f"{condition} in {repeat}")
-    return [
-        _wrapped(f"Not judged, {_WHY[why]}: {listing(found[why], 6)}.")
+        elif BEYOND in status:
+            most = int(rows.loc[rows["status"] == OK, "fovs"].max())
+            small.append(f"{condition} in {repeat} (up to {most})")
+    lines = [
+        _wrapped(f"Not judged, {_WHY[why].format(units=units)}: {listing(found[why], 6)}.")
         for why in _WHY
         if why in found
     ]
+    if small:
+        lines.append(
+            _wrapped(
+                "Too few fields for the larger numbers, whose columns rest on the other repeats: "
+                f"{listing(small, 6)}."
+            )
+        )
+    return lines
 
 
 def effect_text(effect: EffectPreservation) -> str:
     """The question, one row per condition judged, and what was not judged, in sentences."""
     settings, frame = effect.settings, effect.table
+    units = observation_words(settings)[1]
     judged = frame[frame["status"] == OK]
     title = f"Fields that keep the difference from the control ({settings['feature']})"
     named = judged[CONDITION_COLUMN].drop_duplicates().tolist()
     if not named:
-        return "\n".join([_wrapped(f"{title}: cannot be judged here."), *_not_judged(frame)])
+        return "\n".join([_wrapped(f"{title}: cannot be judged here."), *_not_judged(frame, units)])
     counts = settings["fov_counts"]
     rows = []
     for condition in named[:SHOWN]:
@@ -100,7 +115,7 @@ def effect_text(effect: EffectPreservation) -> str:
     more = len(named) - SHOWN
     if more > 0:
         parts.append(f"{count(more, 'more condition')} in results['effect'].table.")
-    return "\n".join([*parts, *_not_judged(frame), _wrapped(_LIMITS)])
+    return "\n".join([*parts, *_not_judged(frame, units), _wrapped(_LIMITS.format(units=units))])
 
 
 __all__ = ["effect_text"]

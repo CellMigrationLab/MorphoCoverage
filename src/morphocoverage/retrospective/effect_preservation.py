@@ -479,6 +479,7 @@ def effect_preservation(
         "level": LEVEL,
         "random_state": random_state,
         "observation_unit": data.observation_unit,
+        "observation_unit_declared": data.observation_unit_declared,
     }
     rows, references = _all_contrast_rows(described, all_groups, control, settings)
     return EffectPreservation(
