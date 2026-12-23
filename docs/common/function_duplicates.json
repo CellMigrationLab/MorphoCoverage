@@ -385,7 +385,7 @@
    "NO_CONTROL": [
     "_control = 'no control is declared: comparisons are available only for explicitly requested",
     "retrospective.effect_preservation = 'not evaluable: no control fields in this repeat'",
-    "sampling_unit.reading_text = 'no control group in'"
+    "sampling_unit._groups = 'no control group in'"
    ],
    "NO_SPREAD": [
     "plots_pairwise = 'one value everywhere'",

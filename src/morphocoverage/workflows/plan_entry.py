@@ -150,7 +150,9 @@ def _write(folder: Path, prepared: Prepared, plan: Plan, choices: Mapping) -> No
     for name, detail in (("plan_short.txt", "short"), ("plan_full.txt", "full")):
         text = "\n\n".join([*notes, plan.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")
-    plan.results["reliability"].curve.to_csv(folder / FIELDS_JUDGED, index=False)
+    plan.results["reliability"].curve.to_csv(
+        folder / FIELDS_JUDGED, index=False, lineterminator="\n"
+    )
     (folder / PLAN_CHOICES).write_text(json.dumps(choices, indent=2) + "\n", encoding="utf-8")
     brick.save_settings(prepared.values.as_settings(), folder / SETTINGS_USED)
 

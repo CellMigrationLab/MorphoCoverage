@@ -64,6 +64,7 @@ from ..metadata import (
 )
 from ..schema import ValidatedInput
 from ..statistics import ALPHA, benjamini_hochberg
+from ._groups import NO_CONTROL
 from ._null_counts import UNRESOLVED, family_rows, for_correction
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import (
@@ -78,7 +79,6 @@ from ._units import (
     side_units,
     sides,
 )
-from .reading_text import NO_CONTROL
 
 _UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
 _FIELDS_OUT = (

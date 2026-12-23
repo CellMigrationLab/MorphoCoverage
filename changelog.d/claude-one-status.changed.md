@@ -1,0 +1,2 @@
+- The guided session's saved answers identify each table by the whole SHA-256 of its values, the same in every version of pandas, instead of 16 characters that could change with pandas (#661). Answers saved before are asked again (the file's version is 3).
+- A repeat without its control is recognised in one place, and the UMAP no longer hides other warnings (#658). No result changes.
