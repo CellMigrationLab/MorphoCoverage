@@ -394,19 +394,25 @@ def test_the_figures_read_the_same_normalised_values():
     assert "pca" in _quiet(embedding_plots, objects, fovs, setup)
 
 
-@pytest.mark.parametrize("named", [True, False])
-def test_a_feature_that_is_0_in_every_cell_never_stops_the_report(tmp_path, named):
+NEGATIVE = "-1.5 in every cell, so its control mean is negative"
+
+
+@pytest.mark.parametrize(
+    ("named", "value", "why"),
+    [(True, 0.0, "0 in every cell"), (False, 0.0, "0 in every cell"), (True, -1.5, NEGATIVE)],
+)
+def test_a_feature_with_one_undividable_value_never_stops_the_report(tmp_path, named, value, why):
     objects, fovs = _data(0)
-    objects["texture"] = 0.0
+    objects["texture"] = value
     setup = _scanned(objects, fovs, normalize="control_mean")
     features = ("shape", "length", "texture")  # a scan would not offer it
     setup = replace(setup, features=features, unnamed_features=() if named else ("texture",))
     result = _quiet(report, objects, fovs, setup)
     said = _said(result)
-    assert said.count("Not assessed: texture (0 in every cell).") == 1
+    assert said.count(f"Not assessed: texture ({why}).") == 1
     assert "left out of the analyses" not in said  # nothing is missing
     page = _quiet(html_report, result, objects, fovs, tmp_path).read_text()
-    assert "Not assessed: texture (0 in every cell)." in page
+    assert f"Not assessed: texture ({why})." in page
     # The rest reads as without the feature.
     alone = replace(setup, features=("shape", "length"), unnamed_features=())
     without = _quiet(report, objects, fovs, alone)
@@ -422,14 +428,15 @@ def test_a_feature_that_is_0_in_every_cell_never_stops_the_report(tmp_path, name
     assert list(_quiet(plots, objects, fovs, setup, features=["area"])) == ["area"]
 
 
-def test_a_feature_0_in_every_cell_leaves_the_normalised_maps_and_is_said():
+@pytest.mark.parametrize(("value", "why"), [(0.0, "0 in every cell"), (-1.5, NEGATIVE)])
+def test_such_a_feature_leaves_the_normalised_maps_and_is_said(value, why):
     objects, fovs = _data(0)
-    objects["texture"] = 0.0
+    objects["texture"] = value
     setup = replace(_scanned(objects, fovs), features=("shape", "length", "texture"))
-    tables, why = _quiet(_tables, setup, objects, fovs)
-    assert why is None and "normalised" in tables
+    tables, refused = _quiet(_tables, setup, objects, fovs)
+    assert refused is None and "normalised" in tables
     said = _said(_quiet(report, objects, fovs, setup))
-    assert "Not assessed by the maps and the populations: texture (0 in every cell)." in said
+    assert f"Not assessed by the maps and the populations: texture ({why})." in said
 
 
 def test_a_constant_readout_and_a_varying_feature_with_a_zero_control_still_stop():
@@ -442,9 +449,13 @@ def test_a_constant_readout_and_a_varying_feature_with_a_zero_control_still_stop
         varying = objects.assign(texture=objects["texture"].where(drug, control))
         with pytest.raises(ValueError, match=f"'texture' is {word}"):
             _quiet(report, varying, fovs, setup)
-    # Only 0 in every cell is left out: one negative value in every cell stops too.
-    with pytest.raises(ValueError, match="'texture' is negative"):
-        _quiet(report, objects.assign(texture=-1.0), fovs, setup)
+    for constant in (0.0, -1.0):  # one other cell, and it varies
+        other = objects.assign(texture=constant)
+        other.loc[other.index[drug][0], "texture"] = 2.0
+        with pytest.raises(ValueError, match="'texture' is (zero|negative)"):
+            _quiet(report, other, fovs, setup)
+    with pytest.raises(ValueError, match="'area' is negative"):
+        _quiet(report, objects.assign(area=-1.0), fovs, setup)
 
 
 def test_the_features_that_cannot_be_divided_are_found_together(monkeypatch):
