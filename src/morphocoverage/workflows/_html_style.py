@@ -105,6 +105,10 @@ figcaption a { color: #1c5cab; }
 select.colour-by { max-width: 22em; }
 .find { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--surface); color: var(--text); width: 14em; }
+div.highlight { margin: 6px 0; }
+.highlight-values { max-height: 9em; overflow: auto; margin: 6px 0; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; }
+.highlight-values label { display: inline-block; margin-right: 14px; font-size: 14px; }
 .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .note { color: var(--text-3); font-size: 13px; }
 a.term { color: inherit; text-decoration: underline dotted var(--text-3);
