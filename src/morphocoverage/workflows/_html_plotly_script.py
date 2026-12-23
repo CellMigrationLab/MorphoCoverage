@@ -375,7 +375,11 @@ PLOTLY_SCRIPT = r"""
       var lid = set.lid && set.lid[i] !== null ? ' · label_id ' + set.lid[i] : '';
       return '<br>observation ' + escape(String(set.obs[i])) + escape(lid);
     }
+    // The points not highlighted are dimmed (_html_map_highlight).
+    var light = window.mcHighlight(viz, data, function () { draw(); });
     function scatter(name, index, marker, extra) {
+      marker.opacity = light.opacity(current(), index,
+        marker.opacity === undefined ? 1 : marker.opacity);
       return Object.assign({ type: 'scatter', mode: 'markers', name: name, marker: marker,
         selected: { marker: { opacity: 1 } }, unselected: { marker: { opacity: 0.12 } },
         hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
@@ -479,6 +483,7 @@ PLOTLY_SCRIPT = r"""
         annotations: annotations
       });
       viz.querySelector('.caption').textContent = set.caption;
+      light.describe(set);
       Plotly.react(node, traces, layout, config);
       drawn = null;
       describe(null);
