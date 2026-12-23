@@ -30,6 +30,7 @@ from morphocoverage.multivariate_outcomes import (
     MMDError,
     QuantileError,
     SlicedWassersteinError,
+    _subsample,
 )
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.workflows import Setup, optimise
@@ -462,6 +463,16 @@ def test_a_metric_without_fitted_state_is_its_own_trained_copy():
     metric = CovarianceError(("area", "shape"), True)
     criterion = OutcomeCriterion(metric, 0.5, "lower_is_better")
     assert criterion.trained(None) is criterion  # type: ignore[arg-type]
+
+
+def test_a_subsample_does_not_depend_on_the_order_of_the_rows():
+    # The rows were drawn by position: the same cells sorted otherwise gave another
+    # distance and could turn a verdict (#426).
+    rng = np.random.default_rng(3)
+    values = rng.lognormal(sigma=2.0, size=(500, 2))
+    shuffled = values[rng.permutation(len(values))]
+    assert np.array_equal(_subsample(values, 40, 0), _subsample(shuffled, 40, 0))
+    assert _subsample(values, 500, 0) is values
 
 
 def test_the_held_back_fields_are_projected_once_for_every_stop(monkeypatch):

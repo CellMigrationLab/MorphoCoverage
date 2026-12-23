@@ -636,3 +636,38 @@ def test_effort_short_parts_says_how_to_answer_a_single_unit_next_time():
         ],
         [],
     )
+
+
+def test_no_interval_from_the_few_resamples_that_have_a_ratio():
+    # 2 of 2,000 resamples were enough for a narrow interval called resolved (#500).
+    draws = np.full(2000, np.nan)
+    draws[:2] = [0.5, 0.51]
+    assert effort_interval(draws, 0.5, 8) == (None, None)
+    draws[:1900] = np.linspace(0.4, 0.6, 1900)
+    low, high = effort_interval(draws, 0.5, 8)
+    assert low < 0.5 < high
+
+
+def test_the_reason_for_no_comparison_counts_the_resamples_without_a_ratio():
+    # Five of six wells hold only zeros: the variances can be estimated in every resample,
+    # the ratio cannot, and the text said "as 0 of 500 resamples could not be estimated".
+    rng = np.random.default_rng(0)
+    fovs = pd.DataFrame(
+        {"well": np.repeat([f"w{i}" for i in range(6)], 4), "image_file": range(24)}
+    ).astype({"image_file": str})
+    objects = fovs.loc[fovs.index.repeat(5)].reset_index(drop=True)
+    objects["area"] = np.where(objects["well"] == "w0", rng.normal(5, 1, 120), 0.0)
+    result = effort_projection(
+        objects,
+        fovs,
+        feature="area",
+        hierarchy=SamplingHierarchy("image_file", "well", biological_repeat=None),
+        strata=[],
+        n_boot=500,
+    )
+    compared = result.comparisons[result.comparisons["same_total"]]
+    assert compared["ratio_low"].isna().all() and result.components["boot_failed"].max() == 0
+    without = 500 - compared["ratio_resamples"].max()
+    assert 50 < without < 500
+    text = " ".join(result.summary(detail="full").split())
+    assert f"as {without} of 500 resamples gave no" in text
