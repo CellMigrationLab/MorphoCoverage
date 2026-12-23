@@ -25,6 +25,7 @@ from types import MappingProxyType
 from .._described_shape import INPUT_MISSING, DescriptionRefused
 from ..moved_settings import ENTRY, TABLE_KEYS
 from ._entry_export import COVERAGE_DIR, FeatureOutput, exported_sets, open_feature_output
+from ._sampling_unit import rows_are_units
 from .table_input import TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
@@ -42,6 +43,10 @@ REBUILT_NOTE = (
     "The FOV table was rebuilt from the observations (no entry.fovs was given): fields without "
     "observations cannot be counted, so the effort is undercounted and every sampling answer "
     "is optimistic. Name the acquisition's FOV table with entry.fovs."
+)
+ROWS_NOTE = (
+    "No column names a field of view, so each row is read as its own sampling unit. To use a "
+    'field, a well or an animal instead, name its column in [entry.columns]: position_id = "...".'
 )
 
 
@@ -89,7 +94,9 @@ def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict]:
 
 def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
     """What the report says the table could not give (T5, T7), first."""
-    notes = [REBUILT_NOTE] if loaded.fovs_from_observations else []
+    notes = []
+    if loaded.fovs_from_observations:
+        notes.append(ROWS_NOTE if rows_are_units(loaded.objects) else REBUILT_NOTE)
     if loaded.dropped:
         notes.append(
             "Feature columns that hold no value in any row were dropped: "

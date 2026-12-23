@@ -9,11 +9,14 @@ import html
 from collections.abc import Sequence
 from typing import Any
 
+import pandas as pd
+
 from .._style import Status, headline, wrap
 from .._wording import count, percent
 from ..embedding import MIN_FEATURES
 from ..feature_tables import EXPLAINABLE
 from ..separation import K, Separation
+from ._contrasts import left_out_sentence
 from ._html_sections import TITLES
 
 # The values views, as their buttons name them.
@@ -158,6 +161,18 @@ def no_map_line() -> str:
     return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)
 
 
+def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
+    """How the normalised values are divided; with several controls, each condition by its
+    own control, the conditions left out named once (owner, 2026-10-05)."""
+    if setup.own_references is None:
+        return "each divided by its repeat's control mean"
+    left = left_out_sentence(setup, fovs)
+    return (
+        "each condition divided by its own control's mean in its repeat, the raw values being "
+        f"where levels across experiments are read{'; ' + left if left else ''}"
+    )
+
+
 __all__ = [
     "CENTRED",
     "METHOD_NAMES",
@@ -166,6 +181,7 @@ __all__ = [
     "VALUE_WORDS",
     "combined_words",
     "comparison_table",
+    "divided_words",
     "no_map_line",
     "share_lines",
 ]
