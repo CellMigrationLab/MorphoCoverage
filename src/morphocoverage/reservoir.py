@@ -54,7 +54,7 @@ should rest on several splits, never one.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -62,6 +62,7 @@ import numpy as np
 import pandas as pd
 
 from ._checks import check_seed, is_integer, is_number
+from ._identity import canonical_codes, check_labels
 from ._seeds import group_rng, split_seed
 from ._stage_coordinates import stage_matrix
 from .evaluator import objects_in_fovs, restrict_input
@@ -143,11 +144,12 @@ class ReservoirSplit:
             raise ValueError(f"block_col {self.block_col!r} is not a column of the FOV table")
         if fovs[self.block_col].isna().any():
             raise ValueError(f"block_col {self.block_col!r} contains missing values")
+        check_labels("fovs", fovs, self.block_col)  # True is not block 1 (#319)
         return fovs[self.block_col].to_numpy()
 
     def n_blocks(self, data: ValidatedInput) -> int:
         """The number of blocks (or FOVs, without ``block_col``) in ``data``."""
-        return len(np.unique(self._blocks(data.fovs)))
+        return len(_coded(self._blocks(data.fovs))[0])
 
     def split(
         self, group: Mapping[str, Any], data: ValidatedInput
@@ -164,7 +166,7 @@ class ReservoirSplit:
         _check_one_group(data)
         fovs = sorted_by_key(data.fovs, data.fov_key)
         blocks = self._blocks(fovs)
-        labels, block_of_fov = np.unique(blocks, return_inverse=True)
+        labels, block_of_fov = _coded(blocks)
         if len(labels) < 2:
             raise ValueError(
                 f"analysis group {dict(group)} has too few FOVs or blocks ({len(labels)}) to "
@@ -180,6 +182,15 @@ class ReservoirSplit:
         chosen = rng.choice(len(labels), size=n_held, replace=False)
         held_out = np.isin(block_of_fov, chosen)
         return _subset(data, fovs.loc[~held_out]), _subset(data, fovs.loc[held_out])
+
+
+def _coded(blocks: np.ndarray) -> tuple[Sequence[Any], np.ndarray]:
+    """The distinct block labels in order, and the place of each FOV's label among them."""
+    try:
+        return np.unique(blocks, return_inverse=True)
+    except TypeError:  # fallback: 1 and "1" have no order of their own
+        codes, labels = canonical_codes(pd.Series(blocks, dtype=object))
+        return labels, codes
 
 
 def reference_error_floor(

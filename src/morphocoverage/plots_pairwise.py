@@ -45,7 +45,7 @@ from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences,
 from ._palette import MUTED
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
-from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE
+from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
@@ -78,11 +78,7 @@ PANEL_KEYS = {
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
 # What each panel is good for, in a line (owner, 2026-10-02).
-PAIR_READING = (
-    f"{EXPLORATORY_SCREEN.capitalize()}: good for finding candidates, but prone to false "
-    "positives when the repeats differ: every observation is treated as a replicate, which it "
-    "is not."
-)
+PAIR_READING = exploratory_sentences()
 PAIRED_READING = (
     f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "
     "repeats differ, but "

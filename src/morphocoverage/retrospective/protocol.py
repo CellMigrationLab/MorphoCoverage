@@ -55,6 +55,7 @@ from scipy import stats
 
 from .._checks import as_count, check_seed, is_share
 from .._frozen import owned
+from .._identity import unit_labels
 from .._repeat_alias import refuse_repeat_alias
 from .._seeds import group_rng
 from ..metadata import column_names
@@ -181,7 +182,7 @@ def _samples(
 
 def _unit_ids(frame: pd.DataFrame, unit_cols: list[str]) -> pd.Series:
     """Each row's independent unit as one label, for example ``P1 / 2024_01_05``."""
-    return frame[unit_cols].astype(str).agg(" / ".join, axis=1)
+    return unit_labels(frame, unit_cols, " / ")
 
 
 def _exact(successes: int, units: int) -> tuple[float, float]:

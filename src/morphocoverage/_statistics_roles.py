@@ -4,9 +4,9 @@ One place for the labels that the report text, the page, ``feature_discovery.csv
 notebook use:
 
 - The multilevel tests are the exploratory route: the cell-level screen, and the
-  randomization tests within one repeat (over wells, technical repeats or fields). They count
-  cells or fields as replicates, so they give more false positives than
-  their p says when the repeats differ, but they run with one or two biological repeats.
+  randomization tests within one repeat (over wells, technical repeats or fields). They
+  describe the cells imaged and are good for finding candidates, with one or two biological
+  repeats too; they give more false positives when the averages change between repeats.
 - The paired t-test on the biological repeat means assesses whether a difference is
   reproducible across biological repeats; it needs ``MIN_REPEATS`` repeats.
 
@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ._control import OWN
+from ._observation_units import unit_plural
 from .statistics import ALPHA
 
 # The permanent role label of the multilevel tests (never removed by a benchmark).
@@ -76,19 +77,36 @@ OPPOSITE_NOTE = "screen and repeat means in opposite directions"
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
 
+def exploratory_reading(units: str = "observations") -> tuple[str, str, str]:
+    """What an exploratory test at the cell level says, in the owner's words of 22 December
+    2026 (``AGENTS.md``, section 0): three clauses (``units``: the observations' plural
+    word), joined here as sentences and in ``screen_role`` within one."""
+    return (
+        f"it describes the {units} imaged and is good for finding candidates",
+        "it gives more false positives when the averages change between repeats",
+        "whether a difference is reproducible is tested on the biological repeats",
+    )
+
+
+def exploratory_sentences(units: str = "observations") -> str:
+    """``exploratory_reading`` as the owner wrote it, after the role's label."""
+    says, positives, reproducible = exploratory_reading(units)
+    return (
+        f"{EXPLORATORY_SCREEN.capitalize()}: {says}. {positives.capitalize()}. "
+        f"{reproducible.capitalize()}."
+    )
+
+
 def treating_as_replicates_meaning(units: str = "cells") -> str:
     """What treating the observations as replicates means, in plain words (``units``: the
     observations' plural word; the glossary's meaning)."""
+    sentences = exploratory_sentences(units)
     return (
         f"Each of the {units} is a unique individual, but the {units} of one field, and the "
         "fields of one well or repeat, share that repeat's culture, staining and imaging, so "
-        f"they are not biological repeats: a difference measured on them describes the {units} "
-        "imaged, and whether it is reproducible needs biological repeats. A test that counts "
-        "each observation or field as a replicate "
-        "leaves out the variance between repeats and between fields, so when repeats or fields "
-        "differ it finds differences that do not repeat more often than its p says (a higher "
-        "false-positive rate): its p and q are a check of the data's distribution, not of "
-        "reproducibility."
+        f"they are not biological repeats. A test on the {units} is "
+        f"{sentences[0].lower()}{sentences[1:]} Its p and q are a check of the data's "
+        "distribution, not of reproducibility."
     )
 
 
@@ -107,11 +125,9 @@ UNPAIRED_ROLE = f"assesses whether the feature {DIFFERS}"
 
 
 def screen_role(unit: str) -> str:
-    """The cell-level screen's role (``unit``: the word for one observation)."""
-    return (
-        f"{EXPLORATORY_SCREEN}: every {unit} is treated as a replicate, which it is not, so "
-        "it runs with few biological repeats but gives more false positives"
-    )
+    """The cell-level screen's role, within a sentence (``unit``: the word for one
+    observation)."""
+    return f"{EXPLORATORY_SCREEN}: {'; '.join(exploratory_reading(unit_plural(unit)))}"
 
 
 WITHIN_REPEAT_ROLE = (
@@ -289,6 +305,8 @@ __all__ = [
     "across_column",
     "evidence_level",
     "evidence_note",
+    "exploratory_reading",
+    "exploratory_sentences",
     "ranking_name",
     "screen_caution",
     "screen_role",
