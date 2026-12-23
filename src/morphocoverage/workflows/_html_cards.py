@@ -345,8 +345,8 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
     return (
-        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
-        f"{screen_role(unit)}:"
+        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen "
+        f"({screen_role(unit)}):"
     )
 
 
