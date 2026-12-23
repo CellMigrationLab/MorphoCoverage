@@ -1,0 +1,10 @@
+scenario,wells,shuffled,searches,resolved,share_below_0.05
+null,1,field,60,1,0.8833
+null,2,well,60,1,0.01667
+null,2,field,60,1,0.4833
+batch,1,field,60,1,0.8833
+batch,2,well,60,1,0.01667
+batch,2,field,60,1,0.45
+clean,1,field,60,1,1
+clean,2,well,60,1,0.06667
+clean,2,field,60,1,0.9833

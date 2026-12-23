@@ -463,6 +463,37 @@ def test_a_condition_paired_in_one_repeat_is_not_judged_beside_others_714():
     assert "Influence on the result not judged in drugB · repeat r1" in text
 
 
+def test_a_planted_control_field_is_named_with_the_condition_it_sways_714():
+    # The control of r1 is shared by drug (3 repeats) and drugB (r1 only, not judged). Its
+    # planted field has fewer cells than the others, so the mean is over cells, not fields.
+    objects, fovs = _with_lone(*_noisy({"r1": 5, "r2": 5, "r3": 4}, cv=0.05))
+    objects.loc[objects["position_id"].isin([PLANTED, f"B{PLANTED}"]), "x"] /= 4
+    field = "ctrl_r1_0"
+    planted = objects["position_id"] == field
+    objects.loc[planted, "x"] *= 8
+    objects = objects.drop(objects.index[planted][5:])
+    # drugB's change is the larger one, and must not be the one named.
+    objects.loc[objects["condition"] == "drugB", "x"] *= 3
+    result = _on_result(objects, fovs)
+    assert _flagged(result) == {field}
+    frame = result.fovs
+    detail = frame.loc[frame["position_id"] == field, "detail"].iloc[0]
+    r1 = objects[objects["biological_repeat"] == "r1"]
+    control = r1[r1["condition"] == "ctrl"]
+    drug = r1.loc[r1["condition"] == "drug", "x"].mean()
+    others = [
+        g.loc[g["condition"] == "drug", "x"].mean() / g.loc[g["condition"] == "ctrl", "x"].mean()
+        for r, g in objects.groupby("biological_repeat")
+        if r != "r1"
+    ]
+    kept = control.loc[control["position_id"] != field, "x"].mean()
+    before, after = (
+        np.exp(np.mean(np.log([drug / mean, *others]))) for mean in (control["x"].mean(), kept)
+    )
+    assert "drugB" not in detail
+    assert f"from ×{before:.2f} to ×{after:.2f}" in detail
+
+
 def test_a_control_held_only_by_lone_conditions_is_named_too_714():
     # r4 holds ctrl and drugB only: drugB has one paired repeat, so ctrl of r4 sways nothing.
     objects, fovs = _noisy({"r1": 5, "r2": 5, "r3": 5, "r4": 5})

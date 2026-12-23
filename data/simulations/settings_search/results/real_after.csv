@@ -1,0 +1,127 @@
+settings,kind,score,geometry,unit,regret,low,high,agreement
+"named, one reference",named,neighbour,column,,0.1901,0.07136,0.3428,0.8904
+"named, one reference",named,energy,column,,0.05349,0.02515,0.0925,0.6488
+"named, one reference",named,whole_table,column,,0.007179,0.003023,0.01171,0.7511
+"named, one reference",named,map,column,,0.1826,0.03751,0.3549,0.8776
+"named, one reference",named,classifier,column,,0.2147,0.1114,0.3222,0.8672
+"named, one reference",named,map_across,column,,0.457,0.2296,0.6969,0.5318
+"named, one reference",named,neighbour,column,cell,0.1901,,,
+"named, one reference",named,classifier,column,cell,0.2147,,,
+"named, one reference",named,neighbour,column,"cell, field ignored",0.2362,,,
+"named, one reference",named,classifier,column,"cell, field ignored",0.2147,,,
+"named, one reference",named,neighbour,column,field,0.3742,,,
+"named, one reference",named,classifier,column,field,0.2,,,
+"named, one reference",named,neighbour,column,"field, median",0.4612,,,
+"named, one reference",named,classifier,column,"field, median",0.3032,,,
+"named, one reference",named,neighbour,column,"field, mean and spread",0.4503,,,
+"named, one reference",named,classifier,column,"field, mean and spread",0.3571,,,
+"named, one reference",named,neighbour,column,"field, prepared first",0.1037,,,
+"named, one reference",named,classifier,column,"field, prepared first",0.4329,,,
+EfficientNet,embedding,neighbour,column,,0.7543,0.4682,1.067,0.5948
+EfficientNet,embedding,energy,column,,0.007189,0,0.02157,0.9419
+EfficientNet,embedding,whole_table,column,,0.0821,0.06928,0.0976,0.9415
+EfficientNet,embedding,map,column,,0.1867,0.09445,0.2993,0.7419
+EfficientNet,embedding,classifier,column,,0.4122,0.2307,0.6042,0.695
+EfficientNet,embedding,map_across,column,,0.4376,0.283,0.5847,0.6533
+EfficientNet,embedding,neighbour,raw,,0.2702,0.147,0.4026,0.7638
+EfficientNet,embedding,energy,raw,,0.06666,0,0.1592,0.9324
+EfficientNet,embedding,whole_table,raw,,0.06939,0.0464,0.09123,0.9452
+EfficientNet,embedding,map,raw,,0.379,0.2317,0.5279,0.6677
+EfficientNet,embedding,classifier,raw,,0.2824,0.1687,0.4144,0.7787
+EfficientNet,embedding,map_across,raw,,0.7462,0.3857,1.156,0.6319
+EfficientNet,embedding,neighbour,l2,,0.3085,0.1872,0.4259,0.7962
+EfficientNet,embedding,energy,l2,,1.823,1.799,1.841,0.2507
+EfficientNet,embedding,whole_table,l2,,1.603,1.386,1.794,0.2756
+EfficientNet,embedding,map,l2,,0.5048,0.3369,0.7056,0.6403
+EfficientNet,embedding,classifier,l2,,0.1344,0.08128,0.2054,0.786
+EfficientNet,embedding,map_across,l2,,0.9612,0.6324,1.319,0.5955
+EfficientNet,embedding,neighbour,global,,0.2702,0.147,0.4026,0.7638
+EfficientNet,embedding,energy,global,,1.832,1.804,1.854,0.2547
+EfficientNet,embedding,whole_table,global,,1.851,1.826,1.871,0.2897
+EfficientNet,embedding,map,global,,0.379,0.2317,0.5279,0.6677
+EfficientNet,embedding,classifier,global,,0.2824,0.1687,0.4144,0.7787
+EfficientNet,embedding,map_across,global,,0.7462,0.3857,1.156,0.6319
+EfficientNet,embedding,neighbour,white,,0.5292,0.3126,0.7653,0.6111
+EfficientNet,embedding,energy,white,,0.07851,0.02878,0.147,0.865
+EfficientNet,embedding,whole_table,white,,0.09574,0.04502,0.1694,0.917
+EfficientNet,embedding,map,white,,0.1493,0.02433,0.2952,0.7868
+EfficientNet,embedding,classifier,white,,0.4085,0.2557,0.5598,0.7358
+EfficientNet,embedding,map_across,white,,0.205,0.1127,0.3336,0.7167
+EfficientNet,embedding,neighbour,raw,cell,0.2702,,,
+EfficientNet,embedding,classifier,raw,cell,0.2824,,,
+EfficientNet,embedding,neighbour,l2,cell,0.3085,,,
+EfficientNet,embedding,classifier,l2,cell,0.1344,,,
+EfficientNet,embedding,neighbour,raw,"cell, field ignored",0.1612,,,
+EfficientNet,embedding,classifier,raw,"cell, field ignored",0.3319,,,
+EfficientNet,embedding,neighbour,l2,"cell, field ignored",0.1861,,,
+EfficientNet,embedding,classifier,l2,"cell, field ignored",0.111,,,
+EfficientNet,embedding,neighbour,raw,field,0.5238,,,
+EfficientNet,embedding,classifier,raw,field,0.1819,,,
+EfficientNet,embedding,neighbour,l2,field,0.4101,,,
+EfficientNet,embedding,classifier,l2,field,0.1444,,,
+EfficientNet,embedding,neighbour,raw,"field, median",0.4402,,,
+EfficientNet,embedding,classifier,raw,"field, median",0.1672,,,
+EfficientNet,embedding,neighbour,l2,"field, median",0.7139,,,
+EfficientNet,embedding,classifier,l2,"field, median",0.1703,,,
+EfficientNet,embedding,neighbour,raw,"field, mean and spread",0.3646,,,
+EfficientNet,embedding,classifier,raw,"field, mean and spread",0.2264,,,
+EfficientNet,embedding,neighbour,l2,"field, mean and spread",0.4483,,,
+EfficientNet,embedding,classifier,l2,"field, mean and spread",0.1787,,,
+EfficientNet,embedding,neighbour,raw,"field, prepared first",0.5238,,,
+EfficientNet,embedding,classifier,raw,"field, prepared first",0.1819,,,
+EfficientNet,embedding,neighbour,l2,"field, prepared first",0.4814,,,
+EfficientNet,embedding,classifier,l2,"field, prepared first",0.1767,,,
+"EfficientNet, one reference",embedding,neighbour,column,,0.6041,0.3892,0.8391,0.7005
+"EfficientNet, one reference",embedding,energy,column,,0.007189,0,0.02157,0.9419
+"EfficientNet, one reference",embedding,whole_table,column,,0.0821,0.06928,0.0976,0.9415
+"EfficientNet, one reference",embedding,map,column,,0.1937,0.1105,0.2804,0.7835
+"EfficientNet, one reference",embedding,classifier,column,,0.3469,0.1975,0.5016,0.763
+"EfficientNet, one reference",embedding,map_across,column,,0.4124,0.2531,0.5806,0.7309
+"EfficientNet, one reference",embedding,neighbour,raw,,0.2325,0.1354,0.3335,0.8407
+"EfficientNet, one reference",embedding,energy,raw,,0.06666,0,0.1592,0.9324
+"EfficientNet, one reference",embedding,whole_table,raw,,0.06939,0.0464,0.09123,0.9452
+"EfficientNet, one reference",embedding,map,raw,,0.3366,0.2405,0.4313,0.7172
+"EfficientNet, one reference",embedding,classifier,raw,,0.2285,0.1206,0.3473,0.862
+"EfficientNet, one reference",embedding,map_across,raw,,0.6448,0.3242,1.008,0.7164
+"EfficientNet, one reference",embedding,neighbour,l2,,0.2846,0.187,0.3731,0.8708
+"EfficientNet, one reference",embedding,energy,l2,,1.823,1.799,1.841,0.2507
+"EfficientNet, one reference",embedding,whole_table,l2,,1.603,1.386,1.794,0.2756
+"EfficientNet, one reference",embedding,map,l2,,0.4421,0.2915,0.6243,0.6903
+"EfficientNet, one reference",embedding,classifier,l2,,0.1374,0.09843,0.2,0.8667
+"EfficientNet, one reference",embedding,map_across,l2,,0.8047,0.5244,1.115,0.7027
+"EfficientNet, one reference",embedding,neighbour,global,,0.2325,0.1354,0.3335,0.8407
+"EfficientNet, one reference",embedding,energy,global,,1.832,1.804,1.854,0.2547
+"EfficientNet, one reference",embedding,whole_table,global,,1.851,1.826,1.871,0.2897
+"EfficientNet, one reference",embedding,map,global,,0.3366,0.2405,0.4313,0.7172
+"EfficientNet, one reference",embedding,classifier,global,,0.2285,0.1206,0.3473,0.862
+"EfficientNet, one reference",embedding,map_across,global,,0.6448,0.3242,1.008,0.7164
+"EfficientNet, one reference",embedding,neighbour,white,,0.488,0.2936,0.6779,0.7072
+"EfficientNet, one reference",embedding,energy,white,,0.07851,0.02878,0.147,0.865
+"EfficientNet, one reference",embedding,whole_table,white,,0.09574,0.04502,0.1694,0.917
+"EfficientNet, one reference",embedding,map,white,,0.1569,0.03726,0.3047,0.7993
+"EfficientNet, one reference",embedding,classifier,white,,0.3761,0.2378,0.5042,0.8109
+"EfficientNet, one reference",embedding,map_across,white,,0.1868,0.09498,0.3029,0.7519
+"EfficientNet, one reference",embedding,neighbour,raw,cell,0.2325,,,
+"EfficientNet, one reference",embedding,classifier,raw,cell,0.2285,,,
+"EfficientNet, one reference",embedding,neighbour,l2,cell,0.2846,,,
+"EfficientNet, one reference",embedding,classifier,l2,cell,0.1374,,,
+"EfficientNet, one reference",embedding,neighbour,raw,"cell, field ignored",0.1425,,,
+"EfficientNet, one reference",embedding,classifier,raw,"cell, field ignored",0.2631,,,
+"EfficientNet, one reference",embedding,neighbour,l2,"cell, field ignored",0.1876,,,
+"EfficientNet, one reference",embedding,classifier,l2,"cell, field ignored",0.1208,,,
+"EfficientNet, one reference",embedding,neighbour,raw,field,0.5266,,,
+"EfficientNet, one reference",embedding,classifier,raw,field,0.1891,,,
+"EfficientNet, one reference",embedding,neighbour,l2,field,0.4259,,,
+"EfficientNet, one reference",embedding,classifier,l2,field,0.1597,,,
+"EfficientNet, one reference",embedding,neighbour,raw,"field, median",0.4101,,,
+"EfficientNet, one reference",embedding,classifier,raw,"field, median",0.1692,,,
+"EfficientNet, one reference",embedding,neighbour,l2,"field, median",0.7678,,,
+"EfficientNet, one reference",embedding,classifier,l2,"field, median",0.1683,,,
+"EfficientNet, one reference",embedding,neighbour,raw,"field, mean and spread",0.3558,,,
+"EfficientNet, one reference",embedding,classifier,raw,"field, mean and spread",0.2927,,,
+"EfficientNet, one reference",embedding,neighbour,l2,"field, mean and spread",0.4277,,,
+"EfficientNet, one reference",embedding,classifier,l2,"field, mean and spread",0.2041,,,
+"EfficientNet, one reference",embedding,neighbour,raw,"field, prepared first",0.5266,,,
+"EfficientNet, one reference",embedding,classifier,raw,"field, prepared first",0.1891,,,
+"EfficientNet, one reference",embedding,neighbour,l2,"field, prepared first",0.4741,,,
+"EfficientNet, one reference",embedding,classifier,l2,"field, prepared first",0.1832,,,

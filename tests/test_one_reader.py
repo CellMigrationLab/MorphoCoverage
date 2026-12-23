@@ -294,6 +294,47 @@ def test_an_archive_of_two_files_or_a_damaged_one_is_refused(tmp_path) -> None:
         read_table(damaged, "observation table")
 
 
+def test_an_archive_is_read_by_its_files_not_its_folders(tmp_path) -> None:
+    """An empty archive and one of folders only hold no table (#686); a table inside a folder
+    of its archive is that archive's one file."""
+    empty, folder = tmp_path / "empty.zip", tmp_path / "folder.zip"
+    with zipfile.ZipFile(empty, "w"):
+        pass
+    with zipfile.ZipFile(folder, "w") as archive:
+        archive.writestr("run/", "")
+    packed = tmp_path / "folder.tar.gz"
+    with tarfile.open(packed, "w:gz") as archive:
+        member = tarfile.TarInfo("run")
+        member.type = tarfile.DIRTYPE
+        archive.addfile(member)
+    for path in (empty, folder, packed):
+        with pytest.raises(MalformedTable, match="holds 0 files"):
+            read_table(path, "observation table")
+    data = (HEADER + ROWS).encode()
+    with zipfile.ZipFile(folder, "w") as archive:
+        archive.writestr("run/", "")
+        archive.writestr("run/objects.csv", data)
+    with tarfile.open(packed, "w:gz") as archive:
+        member = tarfile.TarInfo("run/objects.csv")
+        member.size = len(data)
+        archive.addfile(member, io.BytesIO(data))
+    for path in (folder, packed):
+        _names_kept(read_table(path, "observation table")[0])
+
+
+def test_a_live_folder_s_own_reader_and_types_replace_the_rule(tmp_path) -> None:
+    """The two ways out of the text rule, as the data-format page says (#686)."""
+    path = tmp_path / "objects.csv"
+    path.write_text("position_id,well,x\np1,07,1.0\n")
+    row = {"objects_file": path.name, "well": "07"}
+    session = live_session(Setup(readout="x"))
+    assert LiveFolder(tmp_path, session)._read(path, row)["well"].tolist() == ["07"]
+    typed = LiveFolder(tmp_path, session, metadata_dtypes={"well": int})
+    assert typed._read(path, row)["well"].tolist() == [7]
+    own = LiveFolder(tmp_path, session, reader=lambda p: pd.read_csv(p, usecols=["x"]))
+    assert list(own._read(path, row)) == ["x"]
+
+
 def test_the_digest_is_of_the_bytes_on_disk(tmp_path) -> None:
     """What is hashed is the file (its compressed bytes); what is parsed, the text within."""
     path = _compressed(tmp_path / "objects.csv.gz", (HEADER + ROWS).encode())

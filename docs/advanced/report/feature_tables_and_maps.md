@@ -240,6 +240,27 @@ imaged in every repeat.
 The live session and `optimise` read the columns already in `objects`: for
 them, attach the tables first (`attach_feature_tables(objects, fovs, tables).objects`).
 
+## Missing values: who leaves out what
+
+One measurement missing for a cell does not mean the same thing in every part of the report,
+so two sections can rest on different cells. Nothing is ever filled in. Each part says it where
+it happens.
+
+| Part | A cell with a missing value |
+|---|---|
+| The tests of one feature, its figures, the fields per feature | is left out for that feature only; the others keep it |
+| The maps, the groups of cells, the separation, unusual cells, the whole-table test | is left out, and counted; a feature missing in more than 1% of the cells is left out instead, unless you named it (above) |
+| The fingerprint in "Did I image enough?" | is left out |
+| The fingerprint in `optimise` and `benchmark` | is kept, and every draw of fields that holds it is not judged, so few missing values can leave few draws; the share not judged is printed |
+| The definition of new: new states, "would one more field show something new?", the stopping rule on it | makes the answer undefined for its condition and repeat, with the reason |
+| The mean-precision rule and the JCS rules | makes the rule undefined, when the value missing is the rule's own feature |
+| The rare label checked against the features | stops the check: it is "not assessable", with the number of such cells |
+| The parameter-search score (`trial_score`) | is left out, and counted |
+| The live session | follows the rules it runs, as above, on the columns it was declared with |
+
+To have every part rest on the same cells, remove the cells with a missing value, or the feature
+that lacks them, before you start.
+
 ## The PCA and UMAP: `embedding_plots`
 
 With three or more features that vary, `embedding_plots(objects, fovs, setup,
