@@ -291,7 +291,7 @@ def _several_controls(
     c: Collector, control: Any, own: Mapping[Any, Any] | None
 ) -> tuple[Any, Mapping[Any, Any] | None]:
     """The control as one reference population and each condition's own control
-    (``split_controls``), a declaration the report would refuse recorded as an error."""
+    (``split_controls``), a declaration that cannot be read so recorded as an error."""
     pooled, declared, wrong = split_controls(control)
     if wrong is not None:
         c.error(

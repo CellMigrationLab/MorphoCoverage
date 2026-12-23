@@ -37,7 +37,8 @@ def with_scope(frame: pd.DataFrame, fovs_from_observations: bool, empty: str) ->
         raise ValueError(
             "fovs_from_observations=True says that the FOV table was rebuilt from the "
             f"observations, but {n} of its fields hold{'s' if n == 1 else ''} no observation: "
-            "it is a table of the fields acquired, so leave the argument out"
+            "it is a table of the fields acquired, so leave the argument out, or, if observations "
+            "were left out after it was rebuilt, rebuild it from the observations you give"
         )
     frame = frame.assign(
         fovs_from_observations=rebuilt, acquisition_scope=acquisition_scope(rebuilt)

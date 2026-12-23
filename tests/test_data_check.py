@@ -1128,6 +1128,7 @@ def test_each_condition_is_looked_for_beside_its_own_control():
         ({"ctrlA": ["ctrlA"]}, "'ctrlA', under control 'ctrlA', is its own control"),
         ({"ctrlA": "A"}, "control 'ctrlA' must list its conditions"),
         ({}, "named by the condition column alone"),
+        ({"ctrlA": ["ctrlB"], "ctrlB": ["ctrlA"]}, "the controls form a cycle through 'ctrl"),
     ],
 )
 def test_a_declaration_of_several_controls_the_report_refuses_is_an_error(declared, said):
@@ -1135,3 +1136,14 @@ def test_a_declaration_of_several_controls_the_report_refuses_is_an_error(declar
     assert any(
         said in problem.title for problem in _own_check(tables, {"condition": declared}).errors
     )
+
+
+def test_one_control_written_with_its_conditions_is_one_control():
+    # The report reads it as one control, so a condition in repeats without it is warned of,
+    # listed under the control or not, as with the plain label.
+    tables = _two_experiments({"ctrlA": "123"}, {"A": "123", "C": "456"})
+    plain = _own_check(tables, {"condition": "ctrlA"})
+    assert _titles(plain, "warning") == "3 repeats have no control field."
+    for members in (["A"], ["A", "C"], {"drug": "A"}):
+        listed = _own_check(tables, {"condition": {"ctrlA": members}})
+        assert listed.problems == plain.problems

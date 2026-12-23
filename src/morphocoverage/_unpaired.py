@@ -148,11 +148,14 @@ def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
     """The data check's warning when no repeat holds a condition and its control: the issue
     and its advice (``lacking``: the repeats without a control field, or with ``several``
     controls those without the control declared for a condition they hold)."""
-    have = "has" if lacking == 1 else "have"
-    without = "not the control declared for a condition in it" if several else "no control field"
+    one = lacking == 1
+    without = f"{'has' if one else 'have'} no control field"
+    if several:
+        hold = "lacks the {} it holds" if one else "lack the {} they hold"
+        without = hold.format("control declared for a condition")
     issue = (
         f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
-        f"control, and {count(lacking, 'repeat')} {have} {without}; only the "
+        f"control, and {count(lacking, 'repeat')} {without}; only the "
         "exploratory screen runs."
     )
     fix = (
