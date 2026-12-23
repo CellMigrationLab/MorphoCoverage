@@ -5,7 +5,9 @@ The count chance gives comes from the declared reference's false-alarm rate when
 control is declared and judged as ``inspect_fovs`` judges a field (``reference_lofo``), from
 its point estimate to its one-sided upper bound; without one, from the definition of new's
 own null rate at each judged group's size (``strategies.novelty_null``), its expected count
-and the 95th percentile of a binomial count at that rate. The sentence says whether the
+and the 95th percentile of the count over all groups, each group's fields a binomial at its
+own rate (fields taken as independent; one pooled rate gave too high a limit when the rates
+differ, #533). The sentence says whether the
 fields found are compatible with chance (owner, 2026-10-06, audit 10: "New states come from
 4 fields; false alarms alone would give about 8, up to 25, so these are compatible with
 chance"; before, "8 to 24.5 of the 336 fields judged expected by chance", and nothing
@@ -19,6 +21,7 @@ from __future__ import annotations
 from math import ceil
 from typing import Any
 
+import numpy as np
 from scipy import stats
 
 from .._wording import percent
@@ -62,6 +65,16 @@ def _reference(
     )
 
 
+def _most_by_chance(rates: list[tuple[float, int]], confidence: float) -> int:
+    """The ``confidence`` quantile of the total count over groups of ``(rate, fields)``: the
+    sum of independent binomials, by convolution of their exact distributions."""
+    total = np.ones(1)
+    for rate, fields in rates:
+        total = np.convolve(total, stats.binom.pmf(np.arange(fields + 1), fields, rate))
+    # The largest count of 0 to n is reached at 1, whatever the rounding of the sum.
+    return min(int(np.searchsorted(np.cumsum(total), confidence)), len(total) - 1)
+
+
 def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
     """``(expected, at most, where it comes from, fields)`` from the definition's own null
     rate at each judged group's size, or ``None`` when no group has one."""
@@ -69,8 +82,9 @@ def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
     fields = sum(int(g["fields"]) for g in rated)
     if not fields:
         return None
-    expected = sum(float(g["rate"]) * int(g["fields"]) for g in rated)
-    most = float(stats.binom.ppf(_CONFIDENCE, fields, expected / fields))
+    rates = [(float(g["rate"]), int(g["fields"])) for g in rated]
+    expected = sum(rate * n for rate, n in rates)
+    most = float(_most_by_chance(rates, _CONFIDENCE))
     source = (
         "this definition of new on a homogeneous population of the same sizes, the features "
         "independent and Gaussian"

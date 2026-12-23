@@ -5,11 +5,18 @@ reads "no clustering shown", never "spread like random"."""
 
 from __future__ import annotations
 
+from itertools import combinations
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
+import pytest
+from scipy import stats
 
+from morphocoverage.retrospective._new_states import _null
 from morphocoverage.retrospective.report_sampling import profile_answer
 from morphocoverage.sampling_unit import fov_clustering
+from morphocoverage.sampling_unit.clustering import _chance_of_fewest
 
 
 def _labelled(planted: bool, seed: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -60,3 +67,58 @@ def test_a_state_not_found_clustered_shows_no_clustering_rather_than_random():
         part.startswith("no clustering shown for rare cells in the 4 groups") for part in parts
     )
     assert not any("spread like random" in part for part in parts)
+
+
+@pytest.mark.parametrize(
+    ("sizes", "c"), [((4, 4, 4, 4), 3), ((5, 3, 2, 1), 6), ((6, 1, 1), 5), ((3, 0, 3, 2), 8)]
+)
+def test_the_chance_of_the_fewest_fields_is_the_exact_one(sizes, c):
+    # Every way to place the state's objects among all the objects, one by one.
+    field_of = np.repeat(np.arange(len(sizes)), sizes)
+    filled = [len(set(field_of[list(chosen)])) for chosen in combinations(range(len(field_of)), c)]
+    exact = np.mean(np.array(filled) == min(filled))
+    assert _chance_of_fewest(np.array(sizes), c) == pytest.approx(exact, rel=1e-9)
+
+
+def test_the_tests_kept_do_not_depend_on_the_seed():
+    # 18 groups of 8 fields of 20 cells, 4 of them labelled: the best such a group can show is
+    # 0.0025, so all 18 can reach 0.05; with the smallest p read from the shuffles drawn, 7 to
+    # 13 were kept, depending on the seed (#535).
+    rows, rng = [], np.random.default_rng(0)
+    for g in range(18):
+        labelled = np.isin(np.arange(160), rng.choice(160, size=4, replace=False))
+        rows += [
+            {
+                "condition": f"c{g}",
+                "biological_repeat": "R1",
+                "position_id": i // 20,
+                "rare": bool(x),
+            }
+            for i, x in enumerate(labelled)
+        ]
+    objects = pd.DataFrame(rows)
+    fovs = objects.drop(columns="rare").drop_duplicates()
+    tables = [
+        fov_clustering(objects, fovs, label_col="rare", states=[True], random_state=seed).table
+        for seed in range(3)
+    ]
+    for table in tables:
+        assert table["tested"].all()
+        assert table["p_floor"].tolist() == tables[0]["p_floor"].tolist()
+
+
+def test_the_new_states_of_chance_count_each_group_at_its_own_rate():
+    def most(*groups):
+        listed = [{"rate": rate, "fields": fields} for rate, fields in groups]
+        return _null(SimpleNamespace(settings={"novelty_null": listed}))[1]
+
+    # 40 fields that are almost never new beside 3 that almost always are: at most 4 by
+    # chance (6 with one pooled rate, #533), against every outcome of the 43 fields.
+    assert most((0.01, 40), (0.9, 3)) == 4
+    low, high = stats.binom(40, 0.01).pmf(range(41)), stats.binom(3, 0.9).pmf(range(4))
+    chance = np.outer(low, high)
+    total = np.add.outer(np.arange(41), np.arange(4))
+    assert chance[total <= 3].sum() < 0.95 <= chance[total <= 4].sum()
+    # Groups at one rate, a rate of 0 and a rate of 1: the binomial, 0 and every field.
+    assert most((0.05, 60), (0.05, 10)) == stats.binom.ppf(0.95, 70, 0.05)
+    assert most((0.0, 12)) == 0 and most((1.0, 12)) == 12
