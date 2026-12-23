@@ -54,6 +54,7 @@ The results on the committed data, in plain language, are in
 from ._discovery_tests import paired_test_note
 from ._label_shuffles import MIN_ASSIGNMENTS
 from ._units import smallest_p
+from .class_contrast import ClassContrast, class_contrast
 from .clustering import FOVClustering, UnusualObjects, fov_clustering, unusual_objects
 from .contrast import ConditionContrast, condition_contrast
 from .contrast_unpaired import UnpairedContrast, unpaired_contrast
@@ -81,6 +82,7 @@ __all__ = [
     "N_PERMUTATIONS",
     "RANDOM_OBJECTS",
     "WHOLE_FOVS",
+    "ClassContrast",
     "ConditionContrast",
     "DescriptorSpreadCheck",
     "FOVClustering",
@@ -94,6 +96,7 @@ __all__ = [
     "TrialScoreOptions",
     "UnpairedContrast",
     "UnusualObjects",
+    "class_contrast",
     "condition_contrast",
     "descriptor_spread_check",
     "feature_discovery",

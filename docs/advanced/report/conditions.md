@@ -576,6 +576,40 @@ Not in this first version, to be added later: panel A of the figures does not dr
 of this test, and the planning of the next experiment does not give its power. The report, the
 page, the legends and the CSV files give the interval.
 
+## Classes of cells within the same fields
+
+Many tables carry a class for each cell: a cell type, or a marker state such as Ki67-positive. To ask
+whether the cells of one class differ from another, compare them in the same fields:
+
+```python
+from morphocoverage.sampling_unit import class_contrast
+
+found = class_contrast(
+    objects,
+    fovs,
+    features=["area"],
+    class_col="object_class",
+    class_reference="negative",
+)
+print(found.summary())
+```
+
+- **Each condition is read alone.** In every biological repeat the mean of the class is compared with
+  the mean of the reference class. The paired t-test over the repeats needs at least 3 that hold both, and n
+  is the number of repeats, never the number of cells. So it also works when every condition comes from
+  different patients.
+- **The p-values are corrected together** over every feature, class and condition you ask for.
+- **The shares of the classes are shown, not tested.** A field without the class counts as zero.
+- **A class defined by a marker differs in that marker by construction**, and in any channel its stain leaks
+  into. Compare features the class was not made from.
+- **If a class sits in some fields only**, a difference between fields also appears as one between classes.
+
+The class never enters the features, the fields or the groups, so the number of fields stays right.
+To compare the *conditions* for one class, keep the rows of that class, keep the whole table of fields (a field
+without that class is a real zero), and run the report. Not in this first version: whether the
+difference between classes itself changes between conditions, and how many fields a rare class needs.
+The report does not call this comparison.
+
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,

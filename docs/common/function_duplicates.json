@@ -114,6 +114,7 @@
    "ALPHA": [
     "data.simulations.test_choice = 0.05",
     "data.simulations.unpaired_welch = 0.05",
+    "sampling_unit.class_contrast = 0.05",
     "statistics = 0.05"
    ],
    "ARCHIVE_MD5": [
@@ -213,6 +214,10 @@
    "FEW_NOTE": [
     "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
     "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
+   ],
+   "FEW_REPEATS": [
+    "sampling_unit.class_contrast = f'fewer than {MIN_REPEATS} biological repeats hold both classes'",
+    "sampling_unit.contrast_repeats = f'fewer than {MIN_REPEATS} biological repeats hold both the condition and the co"
    ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
@@ -445,6 +450,10 @@
     "data.simulations.whole_table = (3, 4, 6)",
     "data.synthetic.make_synthetic = ('2026_01_05', '2026_01_12', '2026_01_19')"
    ],
+   "REPEAT_COLUMNS": [
+    "sampling_unit.class_contrast = ['feature', 'condition', REPEAT_COLUMN, 'class', 'observations', 'reference_obse",
+    "sampling_unit.contrast_repeats = ['condition', 'control_condition', 'repeats', 'lower', 'higher', 'mean_differenc"
+   ],
    "REPEAT_SD": [
     "data.simulations.beyond_the_mean = 0.3",
     "data.simulations.whole_table = 1.0"
@@ -518,6 +527,7 @@
     "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
    ],
    "TEST_COLUMNS": [
+    "sampling_unit.class_contrast = ['feature', 'condition', 'class', 'reference', 'repeats', 'higher', 'lower', 'va",
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
     "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati"
    ],

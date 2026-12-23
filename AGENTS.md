@@ -409,6 +409,7 @@ src/morphocoverage/
         contrast_repeats.py  # across biological repeats: direction, per-repeat d, paired t raw and normalised, sign-flip
         contrast_unpaired.py  # each condition against its own control when they come from different biological repeats (a declared unpaired design, Spec ADR 0017): Welch's t on the repeat means, its interval, its refusal codes
         unpaired_text.py     # the words of the unpaired test: question 9, its table, what was not tested and why, and the figure legend's sentences
+        class_contrast.py  # classes of cells (a cell type, a marker state) compared within the same fields: the paired t across repeats, each condition alone, the classes' shares
         contrast_across.py # the contrast table's secondary rows: each normalised to its own control, controls against the master raw
         across_text.py     # its words: "Compared across experiments", the two tables
         repeats_text.py    # its words: the across-repeat table and its notes

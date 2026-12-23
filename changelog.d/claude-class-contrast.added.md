@@ -1,0 +1,1 @@
+- `sampling_unit.class_contrast` compares classes of cells (a cell type, a marker state such as Ki67-positive) within the same fields, each condition alone, with the biological repeat as n, and shows each class's share (#697). The report does not call it, so no existing result changes.
