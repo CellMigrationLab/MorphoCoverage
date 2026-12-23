@@ -42,7 +42,7 @@ from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
-from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, _held, _set
+from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set
 from ._html_map_text import (
     METHOD_WORDS,
     NEIGHBOURS,
@@ -194,7 +194,7 @@ class _Sets:
     declared: str
     first_space: str
     held: str
-    extras: tuple[list[str], list[str], str | None]
+    extras: Extras
     order: dict[Any, int]
 
 
@@ -204,7 +204,8 @@ def _with_groups(
     """``objects`` with each observation's group of question 10 (``None`` without any), and the
     column that holds it: never one the tables have (a feature named ``population``)."""
     found = population_of(result.results.get("populations"), objects)
-    column = GROUPS_BESIDE if GROUPS_FOUND in {*objects, *fovs} else GROUPS_FOUND
+    held = {str(c).casefold() for c in (*objects, *fovs)}
+    column = unique_name(GROUPS_BESIDE, held) if GROUPS_FOUND in held else GROUPS_FOUND
     return objects if found is None else objects.assign(**{column: found}), found, column
 
 
@@ -222,7 +223,6 @@ def embeddings(
     paired = paired_inputs(objects, fovs, result.setup)
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
-    # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
     objects, found, column = _with_groups(result, objects, fovs)
     populations = list(result.results["populations"].populations.names) if found is not None else []
     label = setup.rare_label if setup.rare_label in objects else None
@@ -262,7 +262,7 @@ def embeddings(
         declared,
         spaces[0],
         _held(result),
-        (features, populations, label),
+        (features, populations, label, column),
         legend.order,
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}

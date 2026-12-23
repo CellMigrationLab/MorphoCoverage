@@ -292,6 +292,18 @@ def test_the_static_maps_keep_the_figure_of_a_feature_named_pca(tmp_path):
     assert all((tmp_path / name).read_bytes() == data for name, data in kept.items())
 
 
+def test_the_static_maps_keep_the_parts_of_a_feature_split_into_several_figures(tmp_path):
+    objects, fovs = _data(0)
+    objects = objects.rename(columns={"shape": "pca", "length": "pca_embedding"})
+    features = ("area", "pca", "pca_embedding")
+    setup = Setup(readout="area", features=features, control=CONTROL)
+    for name in ("pca_embedding_1.png", "pca_embedding_2.png"):  # as plots names two parts
+        (tmp_path / name).write_text("kept")
+    _quiet(embedding_plots, objects, fovs, setup, umap=False, folder=tmp_path)
+    assert (tmp_path / "pca_embedding_embedding.png").exists()
+    assert (tmp_path / "pca_embedding_2.png").read_text() == "kept"
+
+
 def test_a_live_session_keeps_the_columns_it_was_declared_with():
     objects, fovs = _data(30)
     result = _quiet(report, objects, fovs, _scanned(objects, fovs))

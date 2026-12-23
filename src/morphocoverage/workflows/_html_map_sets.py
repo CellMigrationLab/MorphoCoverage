@@ -21,18 +21,23 @@ from .retrospective import Report
 # column (a feature) of that name.
 GROUPS_FOUND = "population"
 GROUPS_BESIDE = "population (groups found)"
+# What rides on the points: the features, the populations, the label and the groups' column.
+Extras = tuple[list[str], list[str], str | None, str]
 
 
 def _extras(
-    points: pd.DataFrame, features: list[str], populations: list[str], label: str | None
+    points: pd.DataFrame,
+    features: list[str],
+    populations: list[str],
+    label: str | None,
+    column: str,
 ) -> dict[str, Any]:
-    """Per point: its population (an index into ``populations``, -1 none), whether it carries
-    the label, its standardised value of each feature (2 decimals), and its ``observation``
-    and ``label_id`` (``obs``, ``lid``), which its hover names (#74)."""
+    """Per point: its population (an index into ``populations``, -1 none; read in ``column``),
+    whether it carries the label, its standardised value of each feature (2 decimals), and its
+    ``observation`` and ``label_id`` (``obs``, ``lid``), which its hover names (#74)."""
     extra: dict[str, Any] = {"obs": _ids(points["observation"])} if "observation" in points else {}
     if "label_id" in points:
         extra["lid"] = _ids(points["label_id"])
-    column = GROUPS_BESIDE if GROUPS_BESIDE in points else GROUPS_FOUND
     if populations and column in points:
         index = {name: i for i, name in enumerate(populations)}
         extra["pop"] = [index.get(v, -1) for v in points[column]]
@@ -101,7 +106,7 @@ def _set(
     method: str,
     order: dict,
     values: str,
-    extras: tuple[list[str], list[str], str | None] = ([], [], None),
+    extras: Extras = ([], [], None, GROUPS_FOUND),
     held: str = "",
     line: str = "",
 ) -> dict[str, Any] | None:

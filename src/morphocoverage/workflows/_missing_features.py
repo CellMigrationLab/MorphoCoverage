@@ -119,10 +119,11 @@ def _without(
     return {n: cols for n, cols in kept.items() if cols} or None
 
 
-def read_together(setup: Any) -> Any:
+def read_together(setup: Any, left: Mapping[str, float] | None = None) -> Any:
     """``setup`` as the analyses that read every feature at once see it: without
-    ``left_out_features``. A view to read the features from, never a declaration to run."""
-    left = setup.left_out_features
+    ``left_out_features`` (or only those of ``left``). A view to read the features from, never a
+    declaration to run."""
+    left = setup.left_out_features if left is None else left
     if not left:
         return setup
     view = copy.copy(setup)
