@@ -112,9 +112,10 @@ class Plan:
         self, rules: Sequence[SamplingStrategy] | None = None, *, chosen: str = ""
     ) -> SamplingPlan:
         """The frozen plan for a live session: ``rules`` among those replayed here (default: all
-        of them), status ``calibrated``, with how often each stopped too early as evidence."""
+        of them), status ``replayed``, with how often each stopped too early as evidence."""
         calibration = self.results.get("calibration")
-        return replayed_plan(self.setup, calibration, rules, chosen, self.source)
+        columns = self.settings.get("columns", {})
+        return replayed_plan(self.setup, calibration, rules, chosen, self.source, columns)
 
     def summary(self, detail: str = "short") -> str:
         """The planning questions, with the calibration of each stopping rule (``detail``:

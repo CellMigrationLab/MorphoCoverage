@@ -51,6 +51,7 @@ what the microscope may run, before the experiment starts:
 ```python
 from morphocoverage.workflows import SamplingPlan, live_session, sampling_plan
 
+# setup names its columns, e.g. fov_col="position_id", group_cols=("condition", "biological_repeat")
 plan = sampling_plan(setup, chosen="the 5% rule of our pilot")
 plan.save("plan.json")
 
@@ -58,23 +59,26 @@ plan.save("plan.json")
 session = live_session(SamplingPlan.load("plan.json"))
 ```
 
-The file holds the columns to read, each feature by name, the stopping rules with all their
-settings, and what a stop must cover. A new default rule in a later version of MorphoCoverage,
-or another column in the incoming tables, does not change it. A file edited by hand is refused.
+The file holds the columns to read, those that name a field and its group included, each feature
+by name, the stopping rules with all their settings, and what a stop must cover. A new default in a
+later version of MorphoCoverage, or another column in the incoming tables, does not change it.
 
-`optimise(...).sampling_plan()` makes the plan of the rules it replayed, and writes with them
-how often each one stopped too early on held-back fields. A plan has one of four statuses. No
-decision reads the status; it tells you how far the rules were checked:
+- **A file with any value changed is refused.**
+- **A plan made with another version is read with a warning**, because a method may count differently in
+  another version. Run the experiment with the version that made the plan.
 
-| status | the rules were checked on |
+`optimise(...).sampling_plan()` makes the plan of the rules it replayed, with the columns of its
+tables, and writes how often each rule stopped too early on held-back fields. A plan has one of
+three statuses:
+
+| Status | What it means |
 |---|---|
-| `candidate` | nothing yet |
-| `calibrated` | held-back fields of the experiment they were chosen on |
-| `held_out_samples` | samples they were not chosen on |
-| `held_out_datasets` | datasets they were not chosen on |
+| `candidate` | not checked on any data |
+| `replayed` | replayed by `optimise` on this experiment, with the result, good or bad |
+| `declared` | your own words: `sampling_plan(setup, evidence=["Right in 6 of 6 wells of ..."])` |
 
-You declare the last two yourself, with the evidence:
-`sampling_plan(setup, status="held_out_samples", evidence=["..."])`.
+No decision reads the status. It is about the number of fields, and says nothing about whether a
+result would repeat in another biological repeat.
 
 ### Files on disk: `LiveFolder`
 

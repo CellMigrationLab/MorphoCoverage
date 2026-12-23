@@ -7,28 +7,37 @@ cover, how the rules were chosen and how far they were checked. It is made once
 and read on the computer of the microscope: ``live_session(SamplingPlan.load(path))``. Later
 changes of a default rule, of the Setup or of the incoming tables never change it.
 
-**Status** (``STATUSES``), never one "validated": ``candidate`` (not checked); ``calibrated``
-(judged on held-back fields of the acquisition it was chosen on, ``optimise``);
-``held_out_samples`` and ``held_out_datasets`` (judged on samples or datasets it was not chosen
-on, which the user declares with the ``evidence``). It is information: no decision reads it.
+**The columns are named.** A session that is told no field or group column reads them off the
+first field, so another column in the tables (a well) would change the groups; a plan therefore
+holds both, declared in the Setup or, from ``optimise``, those of its tables.
 
-**The file** is the plan's values as JSON, its keys sorted, so one plan gives one text. Each rule
-is its class and settings beside its ``config_id``; ``load`` builds it again and refuses a rule
-whose id is not the one saved (edited by hand, or a version that reads the settings otherwise).
-Only the packaged rules (``morphocoverage.strategies``) can be saved.
+**Status** (``STATUSES``), never "validated": ``candidate`` (not checked), ``replayed`` (given by
+``optimise`` alone, with how often each rule stopped too early) or ``declared`` (the user's own
+``evidence``, in their words). It is information: no decision reads it, and none says that a
+result would repeat in another biological repeat (``NOT_SAID``).
+
+**The file** is the plan's values as JSON, its keys sorted, with the SHA-256 of all of them
+(``checksum``): a file with any value changed is refused. Each rule is its class and settings
+beside its ``config_id``, and is refused when this version builds another rule from them. A number
+fixed inside a method is not in the file, so a plan made with another version is read with a
+warning (``PlanVersionWarning``). Only the packaged rules (``morphocoverage.strategies``) can be
+saved.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from .. import strategies, transforms
+from .._input_traps import caller_stacklevel
 from .._style import rule_label, wrap
 from .._version import version_text
 from .._wording import listing, percent, rate
@@ -42,12 +51,15 @@ FORMAT = "morphocoverage_sampling_plan"
 FORMAT_VERSION = 1
 STATUSES = {
     "candidate": "not checked on any data",
-    "calibrated": "checked on held-back fields of the acquisition it was chosen on",
-    "held_out_samples": "checked on samples it was not chosen on",
-    "held_out_datasets": "checked on datasets it was not chosen on",
+    "replayed": "replayed on this experiment, on fields held back",
+    "declared": "declared by you",
 }
+NOT_SAID = (
+    "The status is about the number of fields. It says nothing about whether a result would "
+    "repeat in another biological repeat."
+)
 # The Setup's fields a live session reads.
-SETUP_FIELDS = (
+LIVE_FIELDS = (
     "readout",
     "features",
     "feature_tables",
@@ -62,7 +74,21 @@ _PACKAGED = {
     name: getattr(module, name) for module in (strategies, transforms) for name in module.__all__
 }
 del _PACKAGED["SamplingStrategy"]
-_KEYS = {FORMAT, "chosen", "evidence", "made_with", "objective", "rules", "setup", "status"}
+_KEYS = {
+    FORMAT,
+    "checksum",
+    "chosen",
+    "evidence",
+    "made_with",
+    "objective",
+    "rules",
+    "setup",
+    "status",
+}
+
+
+class PlanVersionWarning(UserWarning):
+    """A sampling plan was made with another version of MorphoCoverage than this one."""
 
 
 @dataclass(frozen=True)
@@ -91,17 +117,23 @@ class SamplingPlan:
             f"Rules: {listing([rule_label(r) for r in self.rules], 6)}.",
             f"Features read: {listing(list(self.setup.columns), 12)}.",
             f"A stop must cover: {targets}.",
-            f"Status: {self.status.replace('_', ' ')} ({STATUSES[self.status]}).",
-            *([f"Chosen: {self.chosen}"] if self.chosen else []),
+            f"Fields are named by {self.setup.fov_col}; {self._groups()}.",
+            f"Status: {STATUSES[self.status]}{':' if self.evidence else '.'}",
             *self.evidence,
+            *([f"Chosen: {self.chosen}"] if self.chosen else []),
+            NOT_SAID,
         ]
         return "\n".join(["Sampling plan for a live session", *(wrap(x, 2, hang=4) for x in lines)])
+
+    def _groups(self) -> str:
+        groups = list(self.setup.group_cols or ())
+        return f"a stop is given per {listing(groups, 6)}" if groups else "one stop for all of them"
 
     def to_json(self) -> str:
         """The plan as one JSON text, the same for the same plan."""
         record = {
             FORMAT: FORMAT_VERSION,
-            "setup": {name: _saved(getattr(self.setup, name)) for name in SETUP_FIELDS},
+            "setup": {name: _saved(getattr(self.setup, name)) for name in LIVE_FIELDS},
             "rules": [{**_saved(r), "config_id": r.config_id} for r in self.rules],
             "objective": {
                 "objective": self.objective.objective.value,
@@ -112,7 +144,7 @@ class SamplingPlan:
             "evidence": list(self.evidence),
             "made_with": self.made_with,
         }
-        return json.dumps(record, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False)
+        return _text({**record, "checksum": _checksum(record)})
 
     def save(self, path: str | Path) -> Path:
         """Write the plan to ``path``, which must not exist: a plan is never overwritten."""
@@ -136,8 +168,18 @@ class SamplingPlan:
                 f"format {FORMAT_VERSION}; read it with the version that made it "
                 f"({record.get('made_with') or 'not recorded'})"
             )
-        if set(record) != _KEYS or set(record["setup"]) != set(SETUP_FIELDS):
-            raise ValueError("this sampling plan lacks a key or has one too many: it was edited")
+        if set(record) != _KEYS or record["checksum"] != _checksum(record):
+            raise ValueError(
+                "this sampling plan is not the one that was saved: a value in the file was "
+                "changed. Make the plan again, or take the file you saved"
+            )
+        if record["made_with"] != version_text():
+            message = (
+                f"this sampling plan was made with {record['made_with']}, and this is "
+                f"{version_text()}: a rule may decide otherwise. Install the version that made "
+                "it, or make the plan again"
+            )
+            warnings.warn(message, PlanVersionWarning, stacklevel=caller_stacklevel())
         setup = Setup(
             **{name: _loaded(value) for name, value in record["setup"].items()},
             rules=tuple(_rule(saved) for saved in record["rules"]),
@@ -161,6 +203,16 @@ class SamplingPlan:
         return cls.from_json(Path(path).read_text(encoding="utf-8"))
 
 
+def _text(record: Mapping[str, Any]) -> str:
+    return json.dumps(record, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False)
+
+
+def _checksum(record: Mapping[str, Any]) -> str:
+    """The SHA-256 of every value of the file but the checksum itself."""
+    values = {key: value for key, value in record.items() if key != "checksum"}
+    return hashlib.sha256(_text(values).encode()).hexdigest()
+
+
 def _checked(
     setup: Setup,
     objective: ObjectiveConfig,
@@ -176,8 +228,15 @@ def _checked(
         raise TypeError("chosen must be text: how the rules were chosen")
     if isinstance(evidence, str) or not all(isinstance(line, str) for line in evidence):
         raise TypeError("evidence must be a list of sentences")
-    if status != "candidate" and not evidence:
-        raise ValueError(f"status {status!r} needs evidence: what was checked, and its result")
+    if not all(line.strip() for line in evidence):
+        raise ValueError("evidence holds an empty sentence: say what was checked, and its result")
+    for name in ("fov_col", "group_cols"):
+        if getattr(setup, name) is None:
+            raise ValueError(
+                f"a sampling plan names its columns, and the Setup has no {name}: declare "
+                'Setup(fov_col="position_id", group_cols=("condition", "biological_repeat"), '
+                "...) with the names in your tables"
+            )
     if not setup.stopping_rules():
         raise ValueError("a sampling plan needs at least one stopping rule (Setup(rules=...))")
     return SamplingPlan(setup, objective, status, chosen, tuple(evidence), made_with)
@@ -188,17 +247,31 @@ def sampling_plan(
     rules: Sequence[SamplingStrategy] | None = None,
     *,
     objective: ObjectiveConfig | None = None,
-    status: str = "candidate",
     chosen: str = "",
     evidence: Sequence[str] = (),
 ) -> SamplingPlan:
     """The frozen plan of ``rules`` (default: the setup's, resolved now) on the setup's columns.
 
     ``objective`` is what a stop must cover (default: every target the setup declares).
-    ``chosen`` says how the rules and the features were chosen, ``status`` how far they were
-    checked (``STATUSES``) and ``evidence`` with what result; a status beyond ``candidate``
-    needs evidence. ``optimise(...).sampling_plan()`` fills both from its replay.
+    The setup names the field and group columns. ``chosen`` says how the rules and the features
+    were chosen, and ``evidence`` what you know of them, in your own sentences (status
+    ``declared``; without, ``candidate``). ``optimise(...).sampling_plan()`` fills the evidence
+    from its replay.
     """
+    return _frozen(
+        setup, rules, objective, "declared" if evidence else "candidate", chosen, evidence
+    )
+
+
+def _frozen(
+    setup: Setup,
+    rules: Sequence[SamplingStrategy] | None,
+    objective: ObjectiveConfig | None,
+    status: str,
+    chosen: str,
+    evidence: Sequence[str],
+) -> SamplingPlan:
+    """The plan of ``rules``, each of them read back once."""
     if not isinstance(setup, Setup):
         raise TypeError("setup must be a morphocoverage.workflows.Setup")
     kept = tuple(setup.stopping_rules() if rules is None else rules)
@@ -207,7 +280,7 @@ def sampling_plan(
     objective = setup.objective() if objective is None else objective
     if not isinstance(objective, ObjectiveConfig):
         raise TypeError("objective must be a morphocoverage.ObjectiveConfig")
-    live = Setup(**{name: getattr(setup, name) for name in SETUP_FIELDS}, rules=kept)
+    live = Setup(**{name: getattr(setup, name) for name in LIVE_FIELDS}, rules=kept)
     return _checked(live, objective, status, chosen, evidence, version_text())
 
 
@@ -230,6 +303,8 @@ def live_parts(
 
 def _settings(component: Any) -> dict[str, Any]:
     """A packaged rule's or transform's settings: its dataclass fields, as JSON values."""
+    if isinstance(component, transforms.Chain):
+        return {"transforms": [_saved(step) for step in component.transforms]}
     if not is_dataclass(component):
         return {}
     return {f.name: _saved(getattr(component, f.name)) for f in fields(component) if f.init}
@@ -285,8 +360,10 @@ def replayed_plan(
     rules: Sequence[SamplingStrategy] | None,
     chosen: str,
     source: str | None,
+    columns: Mapping[str, Any],
 ) -> SamplingPlan:
-    """The plan of rules ``optimise`` replayed, with what the held-back fields said of each."""
+    """The plan of rules ``optimise`` replayed, with what the held-back fields said of each;
+    ``columns``: the field and group columns of its tables."""
     if calibration is None:
         raise ValueError("optimise replayed no stopping rule here; use sampling_plan(setup, rules)")
     kept = tuple(setup.stopping_rules() if rules is None else rules)
@@ -310,7 +387,15 @@ def replayed_plan(
             f"{rule_label(rule)}: said stop before the held-back fields confirmed every target "
             f"in {share} of its runs (range over groups and orders)."
         )
-    return sampling_plan(setup, kept, status="calibrated", chosen=chosen, evidence=evidence)
+    named = replace(setup, **columns)
+    return _frozen(named, kept, None, "replayed", chosen, evidence)
 
 
-__all__ = ["STATUSES", "SamplingPlan", "live_parts", "replayed_plan", "sampling_plan"]
+__all__ = [
+    "STATUSES",
+    "PlanVersionWarning",
+    "SamplingPlan",
+    "live_parts",
+    "replayed_plan",
+    "sampling_plan",
+]
