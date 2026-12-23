@@ -25,6 +25,7 @@ from pathlib import Path
 from morphobricks_preprocessing import check_output_place, staging_folder
 
 from .. import _brick_settings as brick
+from .._wording import percent
 from ._entry_input import open_input
 from ._entry_record import default_output
 from ._entry_report import SCAN_FILE
@@ -99,7 +100,7 @@ def _design(counts: Sequence[int], reservoir_fraction: float) -> str:
     """The two choices of the caller, in a sentence."""
     return (
         f"You asked to judge {', '.join(map(str, counts))} fields per group on "
-        f"{reservoir_fraction:.0%} of each group's fields, held back."
+        f"{percent(reservoir_fraction)} of each group's fields, held back."
     )
 
 

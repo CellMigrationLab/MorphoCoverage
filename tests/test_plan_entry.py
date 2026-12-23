@@ -17,6 +17,7 @@ from _helpers_table import (
 from morphobricks_preprocessing import EntryError
 
 from morphocoverage.workflows import Setup, optimise
+from morphocoverage.workflows._entry_input import REBUILT_NOTE
 from morphocoverage.workflows.plan_entry import FIELDS_JUDGED, plan_folder
 from morphocoverage.workflows.table_input import load_table
 
