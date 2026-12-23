@@ -38,7 +38,6 @@ import html
 import os
 import re
 import tempfile
-import warnings
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -47,11 +46,11 @@ from typing import Any
 
 import pandas as pd
 
+from .._brick_settings import write_atomic, write_via_temp
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
 from .._wording import listing, unpaired_code
-from ..embedding import MIN_FEATURES
 from ..glossary import PHRASES, slug
 from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
@@ -59,14 +58,8 @@ from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
-from ._feature_space import attached, space
-from ._html_cards import (
-    check_rows,
-    chip_words,
-    help_icon,
-    readout_summary,
-    significant_summary,
-)
+from ._feature_space import attached
+from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
 from ._html_data import (
     across_data,
     data_buttons,
@@ -75,12 +68,12 @@ from ._html_data import (
     inline_images,
     page_files,
 )
+from ._html_drawings import drawings
 from ._html_enough import enough_body, enough_help
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, fields_cards
-from ._html_figures import feature_figures
 from ._html_map_text import no_map_line
-from ._html_maps import embeddings, maps_body
-from ._html_next import populations_next
+from ._html_maps import maps_body
+from ._html_next import list_fields, populations_next
 from ._html_page import (
     navigation,
     page_markup,
@@ -102,12 +95,12 @@ from ._html_sections import (
     unnumbered,
     what_checked,
 )
-from ._html_tests import figure_legends, page_assumptions, tests_section
-from ._missing_features import read_together
+from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._results import PLAN_TITLE
-from ._shared import DataCheckWarning
-from ._source import verify_source, verify_tables
+from ._sampling_unit import UNIT_KEY, with_sampling_unit
+from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
+from ._unshared_repeats import unshared_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
 
@@ -117,18 +110,18 @@ REPORT_FILE = "report.html"
 def _on_page(term: Any, text: str) -> bool:
     """Whether the page's ``text`` (lower case, without tags) uses ``term``: its name or one
     of its phrases, whole."""
-    name = re.sub(r"\s*\(.*\)$", "", term.name)
-    words = (name, *PHRASES.get(term.name, ()))
-    words = (*words, *(_words(w) for w in words))
-    return any(re.search(rf"(?<![\w-]){re.escape(w.lower())}(?![\w-])", text) for w in words)
+    names = (re.sub(r"\s*\(.*\)$", "", term.name), *PHRASES.get(term.name, ()))
+    words = {word.lower() for n in names for word in (n, _words(n))}
+    # "in" first: it rules most phrases out far sooner than the pattern.
+    return any(w in text and re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text) for w in words)
 
 
 def _glossary_drawer(page: str) -> str:
     """The glossary as a drawer on the side (opened by its tab, the sidebar and every
     underlined term), with a search; printed at the end of the page. Only the terms the
     page uses (``page``, its markup) are in it."""
-    # The tooltips repeat the glossary's own words: left out.
-    page = re.sub(r'<span class="tip"[^>]*>.*?</span>', " ", page, flags=re.DOTALL)
+    # Not read: the tooltips (the glossary's own words) and a map's data (31 MB of numbers).
+    page = re.sub(r'(?s)<span class="tip"[^>]*>.*?</span>|<script.*?</script>', " ", page)
     text = html.unescape(re.sub(r"<[^>]+>", " ", page)).lower()
     parts = [
         (
@@ -265,20 +258,20 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     rows = check_rows(short, _TERMS.annotate, fields_named)
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
     # A missing condition or repeat column read as one level, single (decision 82).
-    single = (result.settings or {}).get("single_levels")
-    note += f'<p class="note">{html.escape(single)}</p>' if single else ""
-    pairing = (result.settings or {}).get("repeat_pairing")
-    note += f'<p class="note">{html.escape(pairing)}</p>' if pairing else ""
     # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
-    folders = (result.settings or {}).get("folder_repeats")
-    note += f'<p class="note">{html.escape(folders)}</p>' if folders else ""
+    for key in (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats"):
+        said = (result.settings or {}).get(key)
+        note += f'<p class="note">{html.escape(said)}</p>' if said else ""
     return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
 
 
-def _fields_card(result: Report, status: Status | None, short: str, full: str) -> str:
+def _fields_card(
+    result: Report, status: Status | None, short: str, full: str, unnamed: bool | None
+) -> str:
     """The fields to check, and why, and the new states apart (``_html_fields``)."""
     chip_html, title = chip(status, "inspect", short), TITLES["inspect"]
-    return fields_cards(result, chip_html, _html(short), _html(full), _card, _TERMS.annotate, title)
+    texts = (chip_html, _html(short), _html(full))
+    return fields_cards(result, *texts, _card, _TERMS.annotate, title, unnamed)
 
 
 def _dataset_card(result: Report, viz: str, static: list[str]) -> str:
@@ -292,8 +285,8 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         conditions = list(dict.fromkeys(contrast.table["condition"]))
-    extra = ""
-    grid = heatmap(result.discovery, conditions, result.setup.unit_word)
+    order, extra = ranking_note(result.discovery), ""
+    grid = heatmap(result.discovery, conditions, result.setup.unit_word, order)
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
@@ -314,7 +307,7 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         extra += (
-            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>"
+            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>{order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
         )
     return extra
@@ -347,11 +340,11 @@ def _conditions_card(
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)
     rest = short[len(reading) :].lstrip("\n") if reading and short.startswith(reading) else short
-    whole = result.results.get("whole_table")
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + split_folders_html(contrast) + extras
+    body = (summary or _html(reading)) + split_folders_html(contrast)
+    body += unshared_html(result.results.get("unshared"), folder) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
         body += "<h3>The tests behind the reading</h3>" + tests_section(result, rest, _html, folder)
@@ -387,7 +380,7 @@ def _staged(folder: Path) -> Iterator[Path]:
 def html_report(
     result: Report,
     objects: pd.DataFrame,
-    fovs: pd.DataFrame,
+    fovs: pd.DataFrame | None,
     folder: str | Path,
     *,
     title: str = "MorphoCoverage report",
@@ -408,8 +401,12 @@ def html_report(
     """
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
-    # The figures are drawn from these tables, the answers were computed from the report's.
+    # The figures are drawn from these tables, completed as the report completed them.
+    given, unnamed = objects, None if fovs is not None else False
+    objects, fovs = with_sampling_unit(objects, fovs, result.setup)[:2]
+    unnamed = unnamed if objects is given else True
     verify_source(result.source, objects, fovs)
+    verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
     verify_tables(result.settings, feature_tables)
     # The tables as the report read them: a missing condition or repeat is single (82).
@@ -419,26 +416,18 @@ def html_report(
     with _staged(folder) as staged:
         figures = staged / "figures"
         doc = result.document
-        with warnings.catch_warnings():
-            # fallback: the data check is said once, in its own section
-            warnings.simplefilter("ignore", DataCheckWarning)
-            legends = figure_legends(result, objects, fovs)
-            legends = {f: _TERMS.annotate(html.escape(t)) for f, t in legends.items()}
-            feature_blocks, specs = feature_figures(result, objects, fovs, figures, legends)
-            viz, static = ("", [])
-            mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
-            if mappable:
-                viz, static = embeddings(result, objects, fovs, figures)
+        drawn = drawings(result, objects, fovs, figures, _TERMS.annotate)
+        feature_blocks, specs, viz, static, mappable = drawn
         # The titles name the report's own observations (tracks, patches).
         titles = titles_for(units, one)
         shown = shown_sections(doc, bool(viz))
         nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
         subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
-        built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles)
+        built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles, unnamed)
         cards = [*_notes_card(notes), glance]
         cards += [_key_card(result, built, key, shown) for key in shown]
         no_map = no_map_line() if mappable and not viz else ""
-        cards += _closing_cards(result, objects, fovs, no_map)
+        cards += _closing_cards(result, objects, fovs, no_map, unnamed is not None)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(files_card(files, attach))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
@@ -446,11 +435,10 @@ def html_report(
     cards = [inline_images(adjusted_p(card, units, one), images) for card in cards]
     footer = settings_line(result)
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
-    ends = (footer, drawer, plotly_scripts(specs, bool(viz)))
+    ends = (footer, drawer, plotly_scripts(specs, bool(viz)), result.version)
     page = page_markup(title, nav, subtitle, cards, files, ends)
-    path = folder / REPORT_FILE
-    path.write_text(page, encoding="utf-8")
-    return path
+    # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
+    return write_atomic(folder / REPORT_FILE, page)
 
 
 def _notes_card(notes: Sequence[str]) -> list[str]:
@@ -486,6 +474,7 @@ class _Built:
     viz: str
     static: list[str]
     titles: dict[str, str]
+    unnamed: bool | None  # _html_next.fields_next
 
 
 def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
@@ -500,7 +489,7 @@ def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
         return _dataset_card(result, built.viz, built.static)
     short = doc.short.get(key, doc.sections[key])
     if key == "inspect":
-        return _fields_card(result, statuses.get(key), short, doc.sections[key])
+        return _fields_card(result, statuses.get(key), short, doc.sections[key], built.unnamed)
     if key == "conditions":
         extras = _condition_extras(result, built.feature_blocks, built.figures)
         return _conditions_card(
@@ -521,8 +510,9 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     doc = result.document
     extra, answer, after = "", doc.headlines.get(key), ""
     # One sentence and a table, then one feature at a time (_html_enough).
-    body = enough_body(result, _TERMS.annotate) if key == "enough" else None
-    reading = enough_reading(result) if key == "enough" and body is None else []
+    enough = key == "enough" and doc.inputs.get(key) != "not assessed"
+    body = enough_body(result, _TERMS.annotate) if enough else None
+    reading = enough_reading(result) if enough and body is None else []
     if body is not None:  # the section's text is not printed: its exploratory line is
         body += split_folders_html(result.results.get("contrast"))
         extra, answer = body + exploratory_html(result, key), None
@@ -551,27 +541,23 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
 
 
 def _closing_cards(
-    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, no_map: str, unlisted: bool
 ) -> list[str]:
     """What this dataset cannot tell (first ``no_map``, why there is no map, when given) and
-    the plan of the next experiment."""
+    the plan of the next experiment (``unlisted``: the page was given no FOV table)."""
     doc = result.document
     # The page leaves out the sections it cannot answer: their reasons stay here.
     limits, full = (
         "\n".join(filter(None, [no_map, doc.limits(list(REPORT_QUESTIONS), d, pointers=False)]))
         for d in ("short", "full")
     )
+    plan = plan_card(result, objects, fovs, _TERMS.annotate)
+    if unlisted and result.settings.get("fovs_from_observations"):
+        plan = list_fields([c for c in fovs.columns if c in objects.columns]) + plan
     return [
-        _section(
-            "limits",
-            None,
-            limits,
-            full,
-            None,
-            title=LIMITS_TITLE,
-        ),
+        _section("limits", None, limits, full, None, title=LIMITS_TITLE),
         # The next experiment, planned with optimise and live (_html_plan; owner, 2026-10-02).
-        _card("plan", PLAN_TITLE, "", plan_card(result, objects, fovs, _TERMS.annotate)),
+        _card("plan", PLAN_TITLE, "", plan),
     ]
 
 
@@ -580,20 +566,25 @@ def zip_results(folder: str | Path, *, since: float | None = None) -> Path:
     archiving or sending as one file; that zip, when already there, is replaced, never
     included, and any other zip (an attachment) is included. With
     ``since`` (a ``time.time()``), the figures modified before it are an earlier run's,
-    left out as the page leaves them out."""
-    import zipfile
-
+    left out as the page leaves them out. Hidden files and folders, those a run is writing
+    among them, are left out; the zip is written whole or not at all."""
     folder = Path(folder)
     target = folder / f"{folder.name}.zip"
-    figures = folder / "figures"
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+    return write_via_temp(target, lambda temporary: _zip(folder, target, temporary, since))
+
+
+def _zip(folder: Path, target: Path, temporary: Path, since: float | None) -> None:
+    import zipfile
+
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(folder.rglob("*")):
-            if not path.is_file() or path == target:
+            inside = path.relative_to(folder)
+            hidden = any(part.startswith(".") for part in inside.parts)
+            if hidden or not path.is_file() or path == target:
                 continue
-            if since is not None and path.parent == figures and path.stat().st_mtime < since:
-                continue
-            archive.write(path, Path(folder.name) / path.relative_to(folder))
-    return target
+            earlier = since is not None and path.parent == folder / "figures"
+            if not (earlier and path.stat().st_mtime < since):
+                archive.write(path, Path(folder.name) / inside)
 
 
 __all__ = ["REPORT_FILE", "html_report", "zip_results"]

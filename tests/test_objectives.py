@@ -175,7 +175,7 @@ def test_seed17_an_embedding_only_fingerprint_and_label_need_no_population():
     [line] = [line for line in setup.declaration() if line.startswith("Live decision")]
     assert "(phenotypic fingerprint and rare phenotype)" in line
     assert "population" not in line
-    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 20, 0, 3)
+    rule = FOVBootstrapStrategy("covariance", 0.5, Standardize(), 100, 0, 3)
     session = live_session(setup, rules=(rule,))
     assert session.objective.objective is SamplingObjective.DISTRIBUTION_RARE
 

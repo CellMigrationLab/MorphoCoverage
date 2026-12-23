@@ -23,12 +23,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._control import under_none
 from .._statistics_roles import REPRODUCIBILITY_ROLE, screen_role
 from .._style import MARKER_LINE, MARKERS, Status, span
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.inspection_text import _fields, _keys, field_group
+from ..retrospective.report_status_conditions import screened_alone
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import not_compared
+from ..sampling_unit._reading_cells import too_few_words
 from ..sampling_unit.acquisition import difference_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.reading_text import VERDICTS, condition_readings, unpaired_conditions
@@ -258,7 +263,7 @@ def _significant(row: Any, unit: str) -> str:
     word = "higher" if row.higher >= row.lower else "lower"
     return (
         f"{row.feature}: {word} in {max(row.lower, row.higher)} of {row.repeats} "
-        f"repeats ({size}; {unit}-level d {row.d:+.2f})"
+        f"repeats ({size}" + (f"; {unit}-level d {row.d:+.2f})" if pd.notna(row.d) else ")")
     )
 
 
@@ -273,7 +278,10 @@ def _condition_words(
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
     word for one observation)."""
-    rows = rows.assign(_size=rows["d"].abs()).sort_values("_size", ascending=False)
+    # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
+    few = rows["status"] == TOO_FEW
+    keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
+    rows = keyed.sort_values(["_size", "_q"], ascending=[False, True])
     repeats = int(rows["repeats"].max())
     listed = ""
     confirmed = rows[rows["confirmed"].fillna(False).astype(bool)]
@@ -305,6 +313,8 @@ def _condition_words(
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
         words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _quiet(unit)[1]
+        if none_screened(rows):  # the screen was run for no feature: no candidate sought
+            words = f"described only, too few values for the {unit}-level screen"
         listed = _named(kept, lambda row: _candidate(row, unit)) if len(kept) else ""
     if beyond:
         words += f"; beyond the mean, the distribution differs for {listing(beyond, 4)}"
@@ -344,9 +354,12 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         else f"{not_paired(code)}, so no feature can be called reproducible (the paired "
         f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
+    if none_screened(discovery.tests):
+        words = observation_words(getattr(discovery, "settings", {}))
+        return f"Compared with {controls}: {why}. {too_few_words(words)}:"
     return (
-        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen, "
-        f"{screen_role(unit)}:"
+        f"Compared with {controls}: {why}. The candidates of the {unit}-level screen "
+        f"({screen_role(unit)}):"
     )
 
 
@@ -357,7 +370,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     tests = getattr(discovery, "tests", None)
     if tests is None or not len(tests):
         return ""
-    distribution = (getattr(result, "results", {}) or {}).get("distribution")
+    results = getattr(result, "results", {}) or {}
+    distribution, contrast = results.get("distribution"), results.get("contrast")
     differing = distribution.differing() if distribution is not None else None
     controls = list(dict.fromkeys(tests["control_condition"].astype(str)))
     unit = observation_words(getattr(discovery, "settings", {}))[0]
@@ -399,16 +413,19 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     return (
         f'<div class="summary"><p>{annotate(html.escape(head))}</p>'
         f'<ul class="significant">{annotate("".join(bullets))}</ul>'
-        + _not_compared(unpaired, listing(controls, 8), annotate)
+        + _not_compared(unpaired, listing(controls, 8), annotate, contrast)
         + "</div>"
     )
 
 
-def _not_compared(unpaired: list[str], control: str, annotate: Callable[[str], str]) -> str:
-    """The conditions no biological repeat holds beside the control, once (empty without)."""
-    if not unpaired:
-        return ""
-    return f"<p>{annotate(html.escape(not_compared(unpaired, control)))}</p>"
+def _not_compared(
+    unpaired: list[str], control: str, annotate: Callable[[str], str], contrast: Any
+) -> str:
+    """The conditions no biological repeat holds beside the control, once, and those of the
+    ``contrast`` under none of several controls (empty without)."""
+    said = [not_compared(unpaired, control)] if unpaired else []
+    said += under_none(getattr(contrast, "settings", {}))
+    return "".join(f"<p>{annotate(html.escape(text))}</p>" for text in said)
 
 
 def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
@@ -419,7 +436,8 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
     if readings is None or readings.empty:
         return ""
     controls = list(dict.fromkeys(readings["control_condition"].astype(str)))
-    unpaired = _not_compared(unpaired_conditions(contrast), listing(controls, 8), annotate)
+    alone = unpaired_conditions(contrast)
+    unpaired = _not_compared(alone, listing(controls, 8), annotate, contrast)
     bullets = []
     for verdict in VERDICTS:
         rows = readings[readings["verdict"] == verdict]
@@ -444,14 +462,17 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
 def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
     mislead: "Not yet" when no feature has enough fields to compare with the control, "The
-    declared label" when the only group found is the rare label's."""
+    declared label" when the only group found is the rare label's, "No conclusion" when the
+    conditions were screened with no repeat paired."""
     words = {}
-    features = (getattr(result, "results", {}) or {}).get("enough_features")
-    table = getattr(features, "table", None)
+    results = getattr(result, "results", {}) or {}
+    if screened_alone(results.get("contrast")):
+        words["conditions"] = "No conclusion"
+    table = getattr(results.get("enough_features"), "table", None)
     if table is not None and len(table) and (table["verdict"] == NOT_YET).all():
         words["enough"] = "Not yet"
     # The only group is the declared label's, compared as its share: nothing enriched here.
-    if only_labelled((getattr(result, "results", {}) or {}).get("populations")):
+    if only_labelled(results.get("populations")):
         words["populations"] = "The declared label"
     return words
 

@@ -10,9 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import (
-    BY_WELL,
-    HIERARCHY,
+from _helpers_replays import (
     RARE,
     _curve,
     _curve_with_ceiling,
@@ -21,11 +19,10 @@ from _helpers_retrospective import (
     _full,
     _ninety_percent_result,
     _plate_curve,
-    _plate_protocol,
     _repeat_curve,
     _tables,
-    _well_values,
 )
+from _helpers_retrospective import BY_WELL, HIERARCHY, _plate_protocol, _well_values
 from _helpers_strategies import _flat
 from _helpers_workflows import QUICK, _setup, _well_acquisition
 from scenarios import FEATURE_COLS, SCENARIOS
@@ -560,3 +557,19 @@ def test_protocol_short_answers_per_target_and_states_few_units_once():
     assert "2 of 4 samples" in full and "4 of 4 samples" in full
     assert "2 of 2, 0 of 2" in full
     assert "Fields needed per sample: median" in full
+
+
+def test_two_units_whose_joined_names_read_alike_are_counted_as_two():
+    # Sample "A / B" of plate "C" and sample "A" of plate "B / C" were one unit (#216).
+    hierarchy = SamplingHierarchy(
+        "image_file", "well", biological_repeat=None, technical_levels=("plate",)
+    )
+    names = [("C", "A / B"), ("B / C", "A")]
+    assert _units_counted(hierarchy, names) == _units_counted(hierarchy, [("C", "x"), ("D", "y")])
+    assert _units_counted(hierarchy, names)[0] == 2
+
+
+def _units_counted(hierarchy, names):
+    curve = _curve({name: {5: 0.95} for name in names})
+    row = protocol_reliability(curve, hierarchy, threshold=0.9, strata=()).table.iloc[0]
+    return row["units"], row["share_low"], row["share_high"]

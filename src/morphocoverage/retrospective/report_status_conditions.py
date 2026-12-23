@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, span
+from .._too_few import TOO_FEW
 from .._unpaired import NOTHING_COMPARED, UNPAIRED, UNPAIRED_WHY
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
@@ -19,6 +20,7 @@ from .._wording import (
     listing,
     unpaired_code,
 )
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
@@ -220,6 +222,14 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
     one = words[0]
     # Every feature alike: any of them reproducible across repeats is a difference
     # (owner, 2026-10-01: the report is neutral; the readout is optimise's and live's).
+    not_run = discovery.tests["status"] == TOO_FEW
+    if none_screened(discovery.tests):
+        found = f"{len(significant)} of {what} reproducible across repeats{named}"
+        welch = declared_unpaired(unpaired_code(discovery.settings))
+        described = f"{what} described ({_no_test(discovery, held)})"
+        said = found if across else "" if welch else described
+        screen = f"the exploratory {one}-level screen not run (too few values)"
+        return "; ".join(x for x in (said, screen) if x), across, significant
     headline = (
         f"{len(significant)} of {what} reproducible across repeats{named}; "
         f"{count(passing, 'candidate')} in the exploratory {one}-level screen"
@@ -231,6 +241,9 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         else f"{passing} of {what} candidates in the exploratory {one}-level "
         f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
     )
+    if not_run.any():
+        left = count(int(not_run.sum()), "comparison")
+        headline += f", not run for {left} (too few values)"
     return headline, across, significant
 
 
@@ -308,8 +321,20 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         status = Status.NOT_ASSESSED
         parts.append("no condition to compare with the control")
     if discovery is not None and len(discovery.ranking):
-        return _discovery_answer(contrast, discovery, status, parts)
-    return _ranking_answer(contrast, ranking, status, parts, limited, trend)
+        status, headline = _discovery_answer(contrast, discovery, status, parts)
+    else:
+        status, headline = _ranking_answer(contrast, ranking, status, parts, limited, trend)
+    if screened_alone(contrast):
+        status = Status.NOT_ASSESSED
+    return status, headline
 
 
-__all__ = ["NOTHING_COMPARED", "conditions_status"]
+def screened_alone(contrast: Any) -> bool:
+    """Whether the conditions were compared by the exploratory screen alone, over the whole
+    table, since no repeat could be paired with the control's: no conclusion is possible across
+    repeats, whatever the screen finds (owner, 2026-12-23)."""
+    code = unpaired_code(getattr(contrast, "settings", None))
+    return code is not None and not declared_unpaired(code)
+
+
+__all__ = ["NOTHING_COMPARED", "conditions_status", "screened_alone"]

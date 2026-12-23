@@ -1,0 +1,11 @@
+score,way,regret,low,high
+neighbour,columns,0.2849,-0.1591,-0.0004988
+neighbour,blocks,0.3065,-0.1247,0.01458
+neighbour,"apart, averaged",0.3618,0,0
+neighbour,named only,0.3996,-0.04454,0.1212
+neighbour,embedding only,0.4913,0.02879,0.2444
+classifier,columns,0.309,-0.06259,0.03579
+classifier,blocks,0.2999,-0.07207,0.02653
+classifier,"apart, averaged",0.3236,0,0
+classifier,named only,0.373,-0.0255,0.1206
+classifier,embedding only,0.3812,-0.02925,0.1492

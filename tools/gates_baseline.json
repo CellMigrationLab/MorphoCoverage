@@ -90,14 +90,6 @@
    "size": 2,
    "what": "calls resampling draw"
   },
-  "G4 src/morphocoverage/retrospective/_new_states.py::_null calls scipy.stats.ppf": {
-   "file": "src/morphocoverage/retrospective/_new_states.py",
-   "function": "_null",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls scipy.stats.ppf"
-  },
   "G4 src/morphocoverage/retrospective/_stage_neighbours.py::neighbour_rows calls nanstd with ddof": {
    "file": "src/morphocoverage/retrospective/_stage_neighbours.py",
    "function": "neighbour_rows",
@@ -832,7 +824,7 @@
    "function": "_balance",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 76,
+   "size": 75,
    "what": "clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test"
   },
   "G5 src/morphocoverage/sampling_unit/discovery.py::FeatureDiscovery.short_parts clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts": {
@@ -971,14 +963,6 @@
    "size": 10,
    "what": "body ~ src/morphocoverage/workflows/_declaration.py::_order_short"
   },
-  "G5 src/morphocoverage/workflows/_declaration_rare.py::rare_line body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short": {
-   "file": "src/morphocoverage/workflows/_declaration_rare.py",
-   "function": "rare_line",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 19,
-   "what": "body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short"
-  },
   "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
    "file": "src/morphocoverage/workflows/_html_across.py",
    "function": "_tests_frame",
@@ -1000,7 +984,7 @@
    "function": "Plan",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 66,
+   "size": 52,
    "what": "clone ~ src/morphocoverage/workflows/_results.py::Report"
   },
   "G6 src/morphocoverage/retrospective/frontier_text.py::_against literal ALPHA": {

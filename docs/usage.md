@@ -139,7 +139,7 @@ and q values only check the distribution of the data. Every answer is explained 
 - **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
   folder.
 - **The paired test across repeats is skipped** (`repeat_group_absent`): the table has no valid
-  `repeat_group`; only the exploratory screen runs.
+  `repeat_group`; only the exploratory screen can run.
 
 The [data format](common/data_format.md), [Run on a feature table from any brick](advanced/workflow.md#run-on-a-feature-table-from-any-brick)
 and [Running a report](advanced/report/running_a_report.md) give more detail.

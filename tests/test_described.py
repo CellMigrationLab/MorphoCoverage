@@ -23,6 +23,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_morphofeature_exports import EFFECT, EXPORTS, NAMES, SPEC, with_feature
+from _helpers_reports import shared_report
+from morphobricks_preprocessing.description_warnings import check_warnings
 
 from morphocoverage._repeat_groups import FOLDER_CONTROL, PairingRefused
 from morphocoverage.described import (
@@ -269,6 +271,17 @@ def test_a_condition_sharing_no_repeat_with_its_control_is_not_paired_and_said()
     assert "DrugA: not paired with its control CTRL" in note and UNPAIRED in note
 
 
+@pytest.mark.parametrize("fixture", sorted(p.name for p in (SPEC / "fixtures/valid").iterdir()))
+def test_the_unpaired_warning_is_preprocessings_own(fixture) -> None:
+    # Worked out here from the exported fields, there from the description's text (#658).
+    data = tomllib.loads((SPEC / "fixtures" / "valid" / fixture).read_text(encoding="utf-8"))
+    theirs = [str(w) for w in check_warnings(data).items if UNPAIRED in str(w)]
+    _, fovs, record = _described_tables(fixture)
+    described = read_experiment(parse_coverage(record, fixture), fovs)
+    ours = [note for note in described.notes if UNPAIRED in note]
+    assert len(ours) == len(theirs) and (fixture != "v19_warnings_unpaired.toml" or ours)
+
+
 def test_a_condition_without_a_reference_is_said_not_compared() -> None:
     _, fovs = with_feature("v03")
     record = _record("v03")
@@ -505,7 +518,7 @@ def test_v27_unconfirmed_suggestions_are_refused_for_the_analysis() -> None:
 def test_v27_the_confirmed_grouping_is_used_exactly_as_written() -> None:
     objects, fovs, experiment = _experiment("v27")
     setup = described_setup(experiment, **FAST, targets=experiment.target_suggestions.confirm())
-    targets = report(objects, fovs, setup).results["contrast"].targets
+    targets = shared_report(objects, fovs, setup).results["contrast"].targets
     # 'SRC' and 'src' are two targets: DrugA and DrugC are grouped, DrugB is alone.
     assert list(targets["target"]) == ["SRC"]
     assert sorted(targets["reagents"].iloc[0]) == ["DrugA", "DrugC"]
@@ -527,7 +540,7 @@ def test_v27_editing_the_target_changes_no_confirmed_grouping() -> None:
     objects, fovs, experiment = _experiment("v27")
     confirmed = experiment.target_suggestions.confirm()
     setup = described_setup(experiment, **FAST, targets=confirmed)
-    before = report(objects, fovs, setup).results["contrast"].targets
+    before = shared_report(objects, fovs, setup).results["contrast"].targets
     # The description's target changes (a new export) and the dict given is edited after.
     record = _record("v27")
     record["experiment"]["suggestions"]["DrugC"]["target"] = "YES1"
@@ -535,6 +548,7 @@ def test_v27_editing_the_target_changes_no_confirmed_grouping() -> None:
     assert changed.target_suggestions.suggested["DrugC"] == "YES1"
     confirmed["DrugA"] = "YES1"
     assert setup.targets == {"DrugA": "SRC", "DrugB": "src", "DrugC": "SRC"}
+    # Built again, not shared: the inputs are the same, so the shared report is the one above.
     after = report(objects, fovs, setup).results["contrast"].targets
     pd.testing.assert_frame_equal(before, after)
 

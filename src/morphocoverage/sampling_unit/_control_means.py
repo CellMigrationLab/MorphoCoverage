@@ -12,7 +12,7 @@ import numpy as np
 from .._identity import IdentityKey, display, identity_key
 from .._seeds import group_key
 from ..metadata import CONDITION_COLUMN
-from ..schema import ValidatedInput
+from ..schema import ValidatedInput, fov_positions
 from ._experiments import repeat_experiments
 
 # Repeat control means differing by more than this factor are flagged (D3).
@@ -24,20 +24,30 @@ def _repeats_of(data: ValidatedInput, repeat_col: str | None) -> list[Any]:
     return data.fovs[repeat_col].drop_duplicates().tolist() if repeat_col else [None]
 
 
+def _repeat_per_object(data: ValidatedInput, repeat_col: str | None) -> list[IdentityKey]:
+    """Each object's repeat, read from its field's row (the observation table may lack it)."""
+    of_field = [identity_key(r) for r in data.fovs[repeat_col]]
+    return [of_field[i] for i in fov_positions(data, data.fovs)]
+
+
 def _pooled_by_repeat(
     all_groups: list[tuple[dict[str, Any], ValidatedInput]],
     chosen: set[Any],
-    values_by_group: dict[Any, np.ndarray],
+    feature: str,
     repeat_col: str | None,
 ) -> dict[IdentityKey, np.ndarray]:
-    """Every control object of each repeat, the control groups ``chosen`` pooled."""
+    """Every control object of each repeat, the control groups ``chosen`` pooled. A group that
+    spans repeats gives each repeat its own objects only (#499)."""
     by_repeat: dict[IdentityKey, list[np.ndarray]] = {}
     for group, data in all_groups:
-        if group_key(group) in chosen:
-            for repeat in _repeats_of(data, repeat_col):
-                by_repeat.setdefault(identity_key(repeat), []).append(
-                    values_by_group[group_key(group)]
-                )
+        if group_key(group) not in chosen:
+            continue
+        values = data.feature_values(feature)
+        repeats = _repeats_of(data, repeat_col)
+        of_object = _repeat_per_object(data, repeat_col) if len(repeats) > 1 else None
+        for key in map(identity_key, repeats):
+            mine = values if of_object is None else values[[k == key for k in of_object]]
+            by_repeat.setdefault(key, []).append(mine[~np.isnan(mine)])
     return {r: np.concatenate(v) for r, v in by_repeat.items()}
 
 

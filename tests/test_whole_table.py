@@ -266,6 +266,22 @@ def test_shuffling_named_wells_holds_its_false_positives_under_a_well_batch():
     assert rejected["wells"] <= 6 and rejected["fields"] >= 3 * max(rejected["wells"], 2)
 
 
+def test_a_repeat_without_any_shift_does_not_lower_the_smallest_possible_p() -> None:
+    # One repeat holds the same values on both sides: flipping it changes nothing (#98).
+    loaded = make_scenarios.load("a03_mix_one_norm_image_none_fp_dino")
+    attached = attach_feature_tables(loaded.objects, loaded.fovs, loaded.feature_tables)
+    columns = list(attached.columns["DINO1"])
+    first = min(loaded.fovs["biological_repeat"])
+    objects = attached.objects.copy()
+    objects.loc[objects["biological_repeat"] == first, columns] = 1.0
+    result = whole_table_tests(objects, loaded.fovs, tables={"D": columns}, pairs=[("a", "ctrl")])
+    [row] = result.tests.to_dict("records")
+    assert row["sign_floor"] == sign_floor(row["repeats"] - 1)
+    line = " ".join(" ".join(whole_table_lines(result)).split())
+    n = row["repeats"] - 1
+    assert f"no p below {row['sign_floor']:g} with the {n} repeats that show a shift" in line
+
+
 def test_the_whole_table_verdict_names_thin_controls_and_the_sign_flip_floor() -> None:
     # B10: the whole-DINO verdicts rested on a repeat whose control held one image; and
     # with n repeats an exact sign-flip test cannot go below 2^(1-n).

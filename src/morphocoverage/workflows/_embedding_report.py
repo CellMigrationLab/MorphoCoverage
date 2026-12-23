@@ -30,9 +30,10 @@ from .._control import NO_CONTROL
 from .._integrity_tables import integrity_by_table
 from .._style import DASH
 from .._wording import count
-from ..data_check import check_tables
+from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
 from ._feature_space import (
@@ -49,6 +50,7 @@ from ._pairing import Paired, said_alone
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
+from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
 from ._whole_table import whole_table_in_report
 
@@ -130,6 +132,19 @@ def _other_reasons(setup: Setup, fovs: pd.DataFrame | None, per_field: bool) -> 
     return found
 
 
+def _tables_checked(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Any:
+    """``check_tables`` on the tables' columns, once attached."""
+    return check_designed_tables(
+        objects,
+        fovs,
+        setup.design,
+        own=own_references(setup),
+        feature_cols=table_columns(setup),
+        control=setup.reference_control,
+        **setup.common,
+    )
+
+
 def embedding_report(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -150,13 +165,7 @@ def embedding_report(
     refuse_nothing_left(setup)
     common = setup.common
     if data_check is None:  # the tables were attached after the inputs were checked
-        data_check = check_tables(
-            objects,
-            fovs,
-            feature_cols=table_columns(setup),
-            control=setup.reference_control,
-            **common,
-        )
+        data_check = _tables_checked(objects, fovs, setup)
     per_field = not one_per_field(objects, fovs, setup)
     side, checks = {}, {}  # the reasons and the results of the checks against the control
     # With normalize, the tables centred per repeat (never for a test, owner 2026-10-06).
@@ -198,7 +207,8 @@ def embedding_report(
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
-    document = with_reasons(assemble(results, setup, per_field), reasons)
+    in_fields = not rows_are_units(objects, fovs)
+    document = with_reasons(assemble(results, setup, per_field, in_fields), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
     return Report(results, document, declared, reasons, settings)

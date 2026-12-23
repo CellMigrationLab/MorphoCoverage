@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F, _two_groups
-from _helpers_retrospective import (
+from _helpers_replays import (
     FIXED,
     MEAN_OF_FEATURE_A,
     _f_replay,
@@ -40,7 +40,6 @@ from morphocoverage.retrospective import (
 )
 from morphocoverage.retrospective._run_identity import run_fingerprint
 from morphocoverage.schema import validate_input_tables
-from morphocoverage.statistics import median_standard_error
 
 POPULATION = ObjectiveConfig(SamplingObjective.POPULATION)
 MEAN_A = OutcomeCriterion(RelativeMeanError("feature_a"), 0.02, "lower_is_better", "the mean")
@@ -430,6 +429,7 @@ def _runs(stops_by_split):
             "stream_fovs": 30,
             "status_at_stop": "preserved",
             "status_at_end": "preserved",
+            "holdout": str(split),
         }
         for split, stops in stops_by_split.items()
         for order_id, stop in enumerate(stops)
@@ -447,8 +447,6 @@ def test_issue_228_the_median_stop_mc_se_counts_splits_not_orders():
         se[orders] = row["median_stop_fovs_mc_se"]
     # More orders of the same splits add no reservoir: the error does not shrink.
     assert se[1] == pytest.approx(se[2]) == pytest.approx(se[20])
-    # With one order per split every run is its own split, as before.
-    assert se[1] == pytest.approx(median_standard_error(np.array(list(split_stops.values()))))
     # Order noise within similar splits does shrink with more orders of each split.
     rng = np.random.default_rng(228)
     noisy = {

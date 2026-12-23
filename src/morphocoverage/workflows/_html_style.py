@@ -105,6 +105,10 @@ figcaption a { color: #1c5cab; }
 select.colour-by { max-width: 22em; }
 .find { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--surface); color: var(--text); width: 14em; }
+div.highlight { margin: 6px 0; }
+.highlight-values { max-height: 9em; overflow: auto; margin: 6px 0; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; }
+.highlight-values label { display: inline-block; margin-right: 14px; font-size: 14px; }
 .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .note { color: var(--text-3); font-size: 13px; }
 a.term { color: inherit; text-decoration: underline dotted var(--text-3);
@@ -189,6 +193,8 @@ dl.glossary dt.hit { background: var(--caution-bg); border-radius: 4px; }
 .panel-title { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
 .panel-title b { font-size: 18px; color: var(--text); margin-right: 6px; }
 .panel-title .panel-key { display: block; margin-top: 2px; font-size: 13px; }
+.feature [data-view][hidden] { display: none; }
+.beside { margin-top: 10px; max-width: 130ch; }
 .figure-legend { color: var(--text-2); font-size: 13.5px; margin-top: 8px; max-width: 130ch; }
 .figure-legend p { margin: 4px 0; }
 .feature .tools { margin: 4px 0; }

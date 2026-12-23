@@ -37,6 +37,8 @@ from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
+from ._contrasts import not_divided
+from ._missing_features import not_read, read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -132,13 +134,23 @@ def compared_values(
     """The values the groups are found on, the Setup that reads them, and the result's
     ``normalised`` (whether they are normalised because the experiments differ, see the
     module) and ``not_normalised`` (why not when they cannot be: the values as given when a
-    control mean is not positive, said in the report). Any other problem raises."""
+    control mean is not positive, said in the report; a feature left out for its missing
+    values, #783, or 0 or one negative value in every observation, is not asked). Any other
+    problem raises."""
     if setup.normalize is not None or setup.comparisons is None or raw is None:
         return objects, setup, {"normalised": False, "not_normalised": None}
     from ._feature_space import analysed_tables  # the assembly imports this module
 
     normalised = replace(setup, normalize="control_mean")
     problem = _own_control_problem(raw, fovs, normalised)
+    # A feature the groups do not read, left out (#783) or 0 (or one negative value) in every
+    # observation (owner, 23 December 2026), never decides how the others are read; one that can
+    # be normalised stays, to describe them.
+    unread = not_read(raw, setup)
+    if problem is not None and unread:
+        problem = _own_control_problem(raw, fovs, read_together(normalised, unread))
+        lost = not_divided(normalised, raw, fovs, unread)
+        normalised = read_together(normalised, dict.fromkeys(lost, 0.0))
     if problem is not None:
         return objects, setup, {"normalised": False, "not_normalised": problem}
     values = analysed_tables(normalised.prepared(raw, fovs), fovs, normalised)

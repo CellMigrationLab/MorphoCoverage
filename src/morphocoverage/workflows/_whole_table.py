@@ -22,6 +22,7 @@ test of "Do the conditions differ?". Here:
 from __future__ import annotations
 
 import html
+import math
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -114,6 +115,14 @@ def whole_table_in_report(
     return replace(result, settings={**result.settings, "across_not_tested": reason})
 
 
+def _floor_repeats(floor: float, repeats: int) -> str:
+    """The repeats behind an exact sign-flip floor of ``2^(1-n)``: only those that show a shift."""
+    shifted = round(1 - math.log2(floor))
+    if shifted == repeats:
+        return count(repeats, "repeat")
+    return f"the {count(shifted, 'repeat')} that show{'s' if shifted == 1 else ''} a shift"
+
+
 def _line(row: Any) -> str:
     """One comparison in words (see the module)."""
     name = f"{row.condition}{VS}{row.control}"
@@ -130,7 +139,7 @@ def _line(row: Any) -> str:
             f"p {p_value(row.p_repeats)} (q {p_value(row.q_repeats)}) across repeats"
             + (
                 f" (an exact sign-flip test could give no p below {floor:g} with "
-                f"{count(row.repeats, 'repeat')})"
+                f"{_floor_repeats(floor, row.repeats)})"
                 if pd.notna(floor)
                 else ""
             )
@@ -261,7 +270,7 @@ def whole_table_html(
     if result is None or not len(result.tests):
         return ""
     path = folder / WHOLE_CSV
-    result.tests.to_csv(path, index=False, float_format="%.6g")
+    result.tests.to_csv(path, index=False, float_format="%.6g", lineterminator="\n")
     files = buttons([(f"figures/{WHOLE_CSV}", "Data (CSV)")])
     return (
         "<h3>The whole tables</h3>"

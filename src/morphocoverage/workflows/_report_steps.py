@@ -16,7 +16,10 @@ from typing import Any
 
 import pandas as pd
 
-from .._acquisition_scope import with_scope
+from .._acquisition_scope import REBUILT_LIMIT, with_scope
+from .._condition_ids import PairingRefused
+from .._parallel import one_beside
+from .._too_few import none_run
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -32,6 +35,8 @@ from ..retrospective import (
 )
 from ..retrospective.hierarchy import SamplingHierarchy
 from ..retrospective.overview import with_unknown_empty
+from ..sampling_unit._discovery_ranking import none_screened
+from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -47,9 +52,12 @@ from ._feature_space import (
     table_lines,
 )
 from ._missing_features import missing_notes
-from ._pairing import Paired, screen_inputs, screen_recorded
+from ._normalised import not_assessed_note
+from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
+from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
+from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions
 from ._unpaired_answer import (
     unpaired_in_report,
@@ -59,18 +67,13 @@ from ._unpaired_answer import (
     with_unpaired,
     with_unpaired_evidence,
 )
-from ._unpaired_screen import unpaired_design, unpaired_screen
+from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
+from ._unshared_repeats import unshared_in_report, with_unshared
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
-# Every answer of a report on a FOV table rebuilt from the observations is read with this
-# (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
 # What the exploratory screen of unpaired tables computes (``comparisons``).
 SCREENED = ("contrast", "discovery", "ranking", "enough_features", "distribution")
-REBUILT_LIMIT = (
-    "The FOV table was rebuilt from the observations: fields acquired without observations "
-    "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
-)
 
 
 def overview(
@@ -102,12 +105,19 @@ def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = F
     """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
     fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
     ``fovs_without_observations``, never 0 (every rebuilt field holds an observation), with
-    ``next_fov``'s provenance said (``with_scope``: ``acquisition_scope``, #688)."""
+    ``next_fov``'s and ``enough``'s provenance said (``with_scope``: ``acquisition_scope``,
+    #688), and its answers counting fields with observations, not fields acquired (#731)."""
     frame = sufficiency.next_fov
-    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
+    if not fovs_from_observations:
         return sufficiency
-    frame = with_scope(frame, True, "fovs_without_observations")
-    return replace(sufficiency, next_fov=frame)
+    if "fovs_without_observations" in frame.columns:
+        frame = with_scope(frame, True, "fovs_without_observations")
+    enough = sufficiency.enough
+    if len(enough):
+        enough = enough_table(
+            sufficiency.final, sufficiency.stops, list(sufficiency.group_cols), rebuilt=True
+        )
+    return replace(sufficiency, next_fov=frame, enough=enough, fovs_from_observations=True)
 
 
 def rebuilt_embedding_report(
@@ -125,6 +135,7 @@ def rebuilt_embedding_report(
         **report.settings,
         "fovs_from_observations": bool(fovs_from_observations),
     }
+    report = replace(report, document=with_unit_note(report.document, settings.get(UNIT_KEY)))
     if not fovs_from_observations:
         return replace(report, settings=settings)
     results = {**report.results, "overview": with_unknown_empty(report.results["overview"])}
@@ -156,12 +167,32 @@ def positive_control(
         random_state=setup.random_state,
         fov_col=setup.fov_col,
         observation_unit=setup.observation_unit,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         # Group columns beyond condition and repeat (a well, say) still name the FOV.
         identity_cols=[c for c in (setup.group_cols or ()) if c not in MORPHOBRICKS_GROUP_COLUMNS],
         # The leave-one-field-out rates within the inspection's analysis groups.
         lofo_group_cols=setup.common["group_cols"],
     )
+
+
+def _screen_run(results: Mapping[str, Any]) -> bool:
+    """Whether the cell-level screen was run for any feature (the readout's, without a
+    discovery), not left out everywhere for too few values."""
+    discovery = results.get("discovery")
+    if discovery is not None and len(discovery.tests):
+        return not none_screened(discovery.tests)
+    return not none_run(results["contrast"].cells)
+
+
+def said_as_run(
+    reasons: dict[str, str], refused: PairingRefused | None, results: Mapping[str, Any]
+) -> None:
+    """The conditions' reason in place: never "exploratory screen only" (``screen_reason`` of
+    ``refused``) where too few values left the screen run for no feature."""
+    if refused is None or "contrast" not in results or _screen_run(results):
+        return
+    if reasons.get("conditions") == screen_reason(refused):
+        reasons["conditions"] = described_only(refused)
 
 
 def comparisons(
@@ -175,7 +206,30 @@ def comparisons(
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity. When the repeats could not be paired (``paired``, the
+    the controls apart in intensity. The populations, often the longest step, are found
+    beside the others, in a worker process when the report has several."""
+    # Question 10: populations on every condition pooled, then their enrichment.
+    # The tables centred per repeat with normalize, as the features are divided.
+    analysed = analysed_tables(prepared, fovs, setup)
+    with one_beside(report_jobs(setup)) as start:
+        populations = start(populations_in_report, analysed, fovs, setup, objects)
+        gaps = _compared(objects, fovs, setup, reasons, results, paired)
+        results["populations"] = populations()
+    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
+    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    return gaps
+
+
+def _compared(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    reasons: dict[str, str],
+    results: dict[str, Any],
+    paired: Paired | None,
+) -> list[dict]:
+    """``comparisons`` but the populations and the separation. When the repeats could not be
+    paired (``paired``, the
     workflow's inputs), the conditions and each feature's answers read the tables and the
     Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
     the tables as run; so do they when the repeats were paired but none holds a condition and
@@ -196,6 +250,7 @@ def comparisons(
             found = conditions(*read, reasons)
     compared = read[0]
     results.update(found)
+    said_as_run(reasons, design, results)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
@@ -210,21 +265,18 @@ def comparisons(
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        if results.get("enough_features") is not None:  # question 2 says it is the screen
+        # Question 2 says it is the screen, when it was run.
+        if results.get("enough_features") is not None and _screen_run(results):
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)
         with_split_folders_recorded(results, paired)
+    elif found:  # the conditions sharing no repeat with their control (owner, 2026-12-23)
+        results["unshared"] = unshared_in_report(paired, found["contrast"], *read)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
-    # Question 10: populations on every condition pooled, then their enrichment.
-    # The tables centred per repeat with normalize, as the features are divided.
-    analysed = analysed_tables(prepared, fovs, setup)
-    results["populations"] = populations_in_report(analysed, fovs, setup, objects)
-    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
-    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     return gaps
 
 
@@ -234,26 +286,30 @@ def report_document(
     per_field: bool,
     reasons: dict[str, str],
     gaps: list[dict],
-    tables: tuple[pd.DataFrame, pd.DataFrame],
-    fovs_from_observations: bool = False,
+    tables: SampledTables,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
     the note on unlabelled observations; with a FOV table rebuilt from the observations, the
     note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
-    document = assemble(results, setup, per_field)
-    if fovs_from_observations:  # said where the answers are, as the data check says it
+    without_field_results(results, tables.said)
+    document = assemble(results, setup, per_field, not no_field(tables.said))
+    if tables.rebuilt:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
+    document = with_unshared(document, results.get("unshared"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
-    document = replace(document, notes=(*document.notes, *missing_notes(*tables, setup)))
+    document = replace(document, notes=(*document.notes, *missing_notes(*tables[:2], setup)))
+    lost = not_assessed_note(setup, *tables[:2])
+    if lost:
+        document = replace(document, notes=(*document.notes, lost))
     unlabelled = unlabelled_note(tables[0], setup)
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.
         document = replace(document, notes=(*document.notes, unlabelled))
-    return document
+    return with_unit_note(document, tables.said)
 
 
 def check_criteria(space: Any) -> list[Any]:
@@ -296,7 +352,7 @@ def reliability(
         n_splits=n_splits,
         draws=draws,
         random_state=setup.random_state,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
         **setup.common,
     )
 
@@ -349,4 +405,5 @@ __all__ = [
     "reliability",
     "replay_results",
     "report_document",
+    "said_as_run",
 ]

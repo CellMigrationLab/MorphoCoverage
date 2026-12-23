@@ -29,6 +29,7 @@ import pytest
 from _helpers_embedding import KEY, _cells
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_entry import certain_identity
+from _helpers_reports import shared_report
 from _helpers_table import TABLE_READ, TABLE_RUN, TABLE_SETTINGS, fiber_table
 from test_paired_identity import (
     CONTROL,
@@ -43,9 +44,11 @@ from test_paired_identity import (
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
+from morphocoverage._style import Status
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.sampling_unit.reading_text import WHOLE_TABLE, condition_readings
 from morphocoverage.workflows import entry, optimise, report, scan_design
+from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
@@ -69,9 +72,7 @@ def _unpaired(seed: int = 0):
 
 
 def _report(objects, fovs, setup=None):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return report(objects, fovs, _setup(control=CONTROL) if setup is None else setup)
+    return shared_report(objects, fovs, _setup(control=CONTROL) if setup is None else setup)
 
 
 def _whole_tables(objects, fovs):
@@ -107,6 +108,34 @@ def test_the_report_screens_the_conditions_it_cannot_pair():
     assert discovery.tests["p_cells"].notna().all()
 
 
+@pytest.mark.parametrize("features", [("area", "load"), ("area",)])
+@pytest.mark.parametrize("cells", [1, 6])
+@pytest.mark.parametrize("held", ["1234", "5678"])
+def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cells, held, tmp_path):
+    """The marker was a green "Differs" when no test across repeats could run: no
+    ``repeat_group`` (``1234``), or no repeat that holds both conditions (``5678``)."""
+    rng = np.random.default_rng(0)
+    rows = [
+        {"condition": c, "biological_repeat": f"r{r}", "position_id": f"{c}{r}", "label_id": k}
+        | {"area": mean + rng.normal(), "load": 5 + rng.normal()}
+        for c, repeats, mean in (("ctrl", "1234", 30), ("KD", held, 10))
+        for r in repeats
+        for k in range(cells)
+    ]
+    objects = pd.DataFrame(rows)
+    if held == "5678":
+        objects["repeat_group"] = objects["biological_repeat"]
+    fovs = objects.drop(columns=["label_id", "area", "load"]).drop_duplicates()
+    setup = Setup("area", features=features, observation_unit="cell", control={"condition": "ctrl"})
+    result = report(objects, fovs, setup)
+    assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
+    assert "➖ 9. Do the conditions differ" in result.summary()
+    assert chip_words(result)["conditions"] == "No conclusion"
+    if cells == 1 and len(features) == 1:
+        html_report(result, objects, fovs, tmp_path)
+        assert "➖ No conclusion" in _page_text(tmp_path / "report.html")
+
+
 def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said():
     result = _report(*_unpaired())
     contrast, discovery = result.results["contrast"], result.results["discovery"]
@@ -120,7 +149,7 @@ def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said()
     # The two roles, in the words of ``_statistics_roles`` (owner decisions 67, 69 and 71): the
     # screen exploratory with its false-positive caveat, the paired test the one skipped.
     assert roles.screen_role("observation") in reason
-    assert "every observation is treated as a replicate, which it is not" in reason
+    assert "it describes the observations imaged and is good for finding candidates" in reason
     assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in reason
     assert "Add a 'repeat_group' column" in reason  # which column is missing, and the fix
     # The analyses against the control of the same repeat are still not run, with the code.
@@ -312,7 +341,7 @@ def test_the_check_warns_of_repeats_it_cannot_pair():
     check = _checked(objects, fovs, control=CONTROL)
     assert check.ok and not check.errors
     (warning,) = [p for p in check.warnings if TITLE in p.title]
-    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen runs."
+    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen can run."
     assert "has no 'repeat_group' column" in warning.fix
     assert "exploratory screen still runs" in warning.fix and "is skipped" in warning.fix
     assert roles.screen_role("observation") in warning.fix  # with its false-positive caveat
@@ -337,7 +366,7 @@ def test_a_repeat_group_in_the_observations_alone_that_misses_a_folder_is_screen
     check = _checked(objects, fovs, control=CONTROL)
     assert check.ok
     assert [p.title for p in check.warnings if TITLE in p.title] == [
-        f"{TITLE} ({rg.INCOMPLETE}): only the exploratory screen runs."
+        f"{TITLE} ({rg.INCOMPLETE}): only the exploratory screen can run."
     ]
     result = _report(objects, fovs)
     assert result.not_assessed["conditions"].startswith(

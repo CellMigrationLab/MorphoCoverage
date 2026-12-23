@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._acquisition_scope import refuse_result_names, with_scope
 from ._caveats import assumption, is_assumption
 from ._identity import typed_labels
 from ._seeds import group_key
@@ -252,6 +253,34 @@ def _with_order_cautions(
     return final.assign(order_caution=cautions, order_flagged=flagged)
 
 
+def final_table(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    strategies: Sequence[SamplingStrategy],
+    objective: ObjectiveConfig,
+    columns: Mapping[str, Any],
+    group_cols: Sequence[str],
+) -> pd.DataFrame:
+    """Each rule's own verdict on the full acquisition of every group, no order replayed."""
+    results = run_strategies(
+        objects, fovs=fovs, strategies=strategies, objective=objective, **columns
+    )
+    effort = {(rule.name, rule.config_id): is_effort_rule(rule) for rule in strategies}
+    unit = resolve_observation_unit(columns["observation_unit"])[0]
+    names = {(rule.name, rule.config_id): rule_label(rule, unit) for rule in strategies}
+    return pd.DataFrame(
+        [
+            _final_row(
+                result,
+                group_cols,
+                effort[(result.strategy, result.config_id)],
+                names[(result.strategy, result.config_id)],
+            )
+            for result in results
+        ]
+    )
+
+
 def criteria_tables(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -278,23 +307,7 @@ def criteria_tables(
     summarised on its own. ``n_jobs`` replays the groups in worker processes
     (``run_benchmark``).
     """
-    results = run_strategies(
-        objects, fovs=fovs, strategies=strategies, objective=objective, **columns
-    )
-    effort = {(rule.name, rule.config_id): is_effort_rule(rule) for rule in strategies}
-    unit = resolve_observation_unit(columns["observation_unit"])[0]
-    names = {(rule.name, rule.config_id): rule_label(rule, unit) for rule in strategies}
-    final = pd.DataFrame(
-        [
-            _final_row(
-                result,
-                group_cols,
-                effort[(result.strategy, result.config_id)],
-                names[(result.strategy, result.config_id)],
-            )
-            for result in results
-        ]
-    )
+    final = final_table(objects, fovs, strategies, objective, columns, group_cols)
     dataset = BenchmarkDataset(
         name="sufficiency_report",
         role="development",
@@ -315,6 +328,7 @@ def criteria_tables(
             orders=orders,
             # The verdict above is the rule's own; its stop points must be too.
             stop_on="rule",
+            timed=False,  # only the stops are read
             n_jobs=n_jobs,
         )
     )
@@ -330,7 +344,9 @@ def criteria_tables(
     return _with_order_cautions(final, stops, checks, group_cols), stops
 
 
-def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
+def enough_table(
+    final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str], rebuilt: bool = False
+) -> pd.DataFrame:
     """Question 1, one row per group and criterion.
 
     ``sampled_enough`` is ``"yes"`` when a rule on the data met its threshold,
@@ -338,8 +354,10 @@ def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]
     its target, ``"no"`` or ``"undefined"``. The stop columns summarise the
     random orders when any were replayed, otherwise the recorded order
     (``order_kind`` says which); ``answer`` states each kind apart, and the
-    stops table holds both.
+    stops table holds both. ``fovs_acquired`` counts the fields its ``acquisition_scope``
+    names: the fields acquired, or, ``rebuilt`` from the observations, those with observations.
     """
+    refuse_result_names(group_cols, (), "table of answers")
     keys = [*group_cols, "strategy", "config_id"]
     rows = []
     for _, row in final.iterrows():
@@ -371,10 +389,10 @@ def enough_table(final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str]
                 "order_kind": stop.get("order_kind"),
                 "orders": stop.get("orders", np.nan),
                 "orders_never_enough": stop.get("never_stopped", np.nan),
-                "answer": _enough_answer(row, kinds),
+                "answer": _enough_answer(row, kinds, rebuilt),
             }
         )
-    return pd.DataFrame(rows)
+    return with_scope(pd.DataFrame(rows), rebuilt, "fovs_without_observations")
 
 
-__all__ = ["criteria_tables", "enough_table", "group_major", "is_effort_rule"]
+__all__ = ["criteria_tables", "enough_table", "final_table", "group_major", "is_effort_rule"]

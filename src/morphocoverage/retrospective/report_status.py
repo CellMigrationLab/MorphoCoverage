@@ -132,9 +132,9 @@ The rules, question by question:
   across repeats, when a condition differs from the control at p <= 0.05 in
   opposite directions in different repeats, or when the feature ranking could
   test no contrast and nothing was tested across repeats; ➖ when no test could
-  run because of the design (one or few technical repeats a side, fewer than 3
-  biological repeats): the effect sizes are given, and a test that cannot help
-  is left out rather than flagged; ✅ otherwise.
+  run because of the design (few technical repeats a side, fewer than 3 biological
+  repeats): the effect sizes are given, a test that cannot help is left out, not
+  flagged; ➖ when no repeat could be paired (only the screen ran); ✅ otherwise.
 - **optimise's rule check** (``calibration_status``, P5 and P6: how reliable
   is each stopping rule?): ⚠️ when some rule stopped where a criterion was
   not preserved in held-back fields in more than ``PREMATURE_CAUTION`` of the
@@ -372,9 +372,10 @@ def calibration_status(calibration: Any) -> Answer:
     return Status.OK, text
 
 
-def _too_early(premature: float) -> str:
-    """``held-back fields: some rules stopped too early (up to 12%)``."""
-    return f"held-back fields: some rules stopped too early (up to {percent(premature)})"
+def _unconfirmed(share: float) -> str:
+    """The stops the held-back fields did not confirm (too early, or not judged later, #455)."""
+    stops = f"(up to {percent(share)} of their stops)"
+    return f"held-back fields: some rules stopped before the target was confirmed {stops}"
 
 
 def _resolved_status(
@@ -387,7 +388,7 @@ def _resolved_status(
     premature = _premature(calibration)
     if premature is not None and premature > PREMATURE_CAUTION:
         status = Status.CAUTION
-        precision = "; ".join(p for p in (precision, _too_early(premature)) if p)
+        precision = "; ".join(p for p in (precision, _unconfirmed(premature)) if p)
     return status, text + (f"; {precision}" if precision else "")
 
 
@@ -435,7 +436,7 @@ def _held_words(premature: float | None) -> str:
         if premature is None
         else "held-back fields: no rule stopped too early"
         if premature == 0
-        else _too_early(premature)
+        else _unconfirmed(premature)
     )
 
 

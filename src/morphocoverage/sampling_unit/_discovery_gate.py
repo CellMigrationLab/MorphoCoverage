@@ -19,6 +19,7 @@ from .._statistics_roles import (
     evidence_level,
     evidence_note,
 )
+from .._too_few import TOO_FEW
 from ._discovery_tests import near_identical
 from ._experiments import corrected, declared, experiments, screen_wide
 from ._null_counts import UNRESOLVED, for_correction
@@ -74,10 +75,15 @@ def _gated(
     tests["q_paired"] = corrected(tests["p_paired"], tests["experiment"])
     tests["q_paired_raw"] = corrected(tests["p_paired_raw"], tests["experiment"])
     tests["passes"] = (tests["q_cells"] <= alpha).fillna(False) & tests["d"].notna()
-    tests["confirmed"] = tests["passes"] & (tests["q_paired"] <= alpha).fillna(False)
-    tests[EVIDENCE_COLUMN] = evidence_level(tests["passes"], tests["confirmed"])
+    # A test not run for too few values holds no feature back: the paired one decides (#788).
+    not_run = status == TOO_FEW
+    reproducible = (tests["q_paired"] <= alpha).fillna(False)
+    tests["confirmed"] = (tests["passes"] | not_run) & reproducible
+    tests[EVIDENCE_COLUMN] = evidence_level(
+        tests["passes"], tests["confirmed"], not_run, tests["repeats"] >= MIN_REPEATS
+    )
     tests["near_identical"], tests["family_sd"] = near_identical(tests)
-    tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS)
+    tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS, not_run)
     tests["q_screen"] = screen_wide(
         tests["p_paired"], tests["control_condition"], tests["experiment"]
     )

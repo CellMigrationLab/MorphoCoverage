@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +15,7 @@ REFERENCE = ROOT / "data" / "reference"
 sys.path.insert(0, str(REFERENCE))
 import reference
 import reference_compare
+import reference_job
 
 OWNER_JOBS = """
 import sys
@@ -157,6 +160,44 @@ def test_two_runs_of_the_same_code_give_the_same_files(tmp_path, capsys):
     assert capsys.readouterr().out.endswith("0 differences\n")
 
 
+@pytest.mark.parametrize(
+    ("kind", "name", "status", "problem"),
+    [
+        ("lab", "any", "ok", None),
+        ("lab", "any", "failed at report: ValueError: x", "it failed, but should run"),
+        ("owner", "any", "failed at setup: ValueError: x", None),
+        ("scenario", "a01_tagged_several_image_none_rare", "failed at report: x", "should run"),
+        ("scenario", "REFUSED", "failed at report: x", None),
+        ("scenario", "REFUSED", "ok", "it ran, but should be refused"),
+    ],
+)
+def test_a_job_that_does_not_end_as_declared_is_reported(kind, name, status, problem, monkeypatch):
+    # Every failure was a normal end, so "0 exited non-zero" said nothing (#582).
+    monkeypatch.chdir(ROOT)
+    if name == "REFUSED":
+        found = (p for p in sorted((ROOT / "data" / "scenarios").glob("*/scenario.json")))
+        name = next(
+            p.parent.name
+            for p in found
+            if json.loads(p.read_text())["truth"].get("outcome") == "refused"
+        )
+    said = reference_job.unexpected({"kind": kind, "name": name, "status": status})
+    assert said is None if problem is None else problem in said
+
+
+def test_the_log_says_which_job_definitions_ran(tmp_path):
+    # Both commits run this checkout's reference_job.py, which the outputs did not say (#584).
+    same = reference._job_definitions(ROOT)
+    assert len(same) == 1 and re.fullmatch(r".*sha256 [0-9a-f]{64}", same[0])
+    other = tmp_path / "data" / "reference" / "reference_job.py"
+    other.parent.mkdir(parents=True)
+    other.write_text("x = 1\n")
+    assert reference._job_definitions(tmp_path) == [
+        *same,
+        "note: the tree's own reference_job.py differs, and was not used",
+    ]
+
+
 def test_the_idr_job_never_writes_into_a_checkout(tmp_path):
     with pytest.raises(ValueError, match="export only"):
         reference.run_idr(ROOT, tmp_path / "idr", tmp_path / "idr.log")
@@ -197,3 +238,21 @@ def test_a_job_listed_twice_is_refused_583(tmp_path):
     jobs.write_text("scenario e01\nscenario e01\n")
     with pytest.raises(ValueError, match="twice"):
         reference.read_jobs(jobs)
+
+
+def test_the_version_a_report_names_is_a_stamp(tmp_path):
+    """Two versions with the same answers compare equal, in the text and inside the page; a
+    changed answer is still found."""
+
+    def tree(name, version, answer="the report"):
+        text = f"{answer}\n\nMade with MorphoCoverage {version}.\n".encode()
+        carried = base64.b64encode(text).decode()
+        page = (
+            f"<p>Generated 2026-12-23 10:00 UTC by MorphoCoverage {version}. The same answers</p>"
+            f'["report.txt","text/plain","{carried}",{len(text)}]'
+        ).encode()
+        return _write(tmp_path / name, {"job/report_short.txt": text, "job/report.html": page})
+
+    old = tree("old", "0.4.0")
+    assert reference_compare.differences(old, tree("new", "0.10.0 (commit abc)")) == []
+    assert len(reference_compare.differences(old, tree("other", "0.4.0", "another"))) == 2

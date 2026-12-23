@@ -5,14 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_retrospective import (
-    _adequacy,
-    _f_replay,
-    _plate_protocol,
-    _scenario_reliability,
-    _tables,
-    _well_values,
-)
+from _helpers_replays import _f_replay, _tables
+from _helpers_retrospective import _adequacy, _plate_protocol, _scenario_reliability, _well_values
 
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
@@ -21,6 +15,9 @@ from morphocoverage.retrospective.adequacy import (
     _median_point,
     _tail_point,
     last_judged_step,
+    realized_points,
+    replayed_strategies,
+    run_decisions,
     sustained_realized_adequacy,
 )
 from morphocoverage.retrospective.frontier import frontier
@@ -124,3 +121,25 @@ def test_a_group_with_no_judged_run_is_said_out_of_the_range():
     ]
     text = EfficiencyResult(pd.DataFrame(), pd.DataFrame(rows), ("g",), {}).summary()
     assert "3 to 5 (not judged in 1 group)" in " ".join(text.split())
+
+
+def test_the_replayed_strategies_are_listed_once_for_all_runs(gradient_replay, monkeypatch):
+    # Listed again for every run and strategy, a long replay took minutes over it.
+    listed = []
+
+    def counted(replay):
+        listed.append(1)
+        return replayed_strategies(replay)
+
+    monkeypatch.setattr("morphocoverage.retrospective.adequacy.replayed_strategies", counted)
+    runs = run_decisions(gradient_replay)
+    assert len(runs) == len(gradient_replay.streams) * len(replayed_strategies(gradient_replay)) > 1
+    assert len(listed) == 1
+
+
+def test_one_criterions_points_are_its_rows_of_the_whole_table(gradient_replay):
+    realized = adequacy_points(gradient_replay).realized
+    for criterion in gradient_replay.outcomes["criterion"].unique():
+        own = realized[realized["criterion"] == criterion].reset_index(drop=True)
+        assert len(own)
+        pd.testing.assert_frame_equal(realized_points(gradient_replay, criterion), own)

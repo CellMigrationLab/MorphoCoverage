@@ -23,6 +23,7 @@ from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
+from ._report_beside import draw_beside, panel_words, report_pointer, report_result
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
@@ -46,8 +47,9 @@ def plots(
 
     Without ``features``, the readout is plotted or, given a ranking from the report
     (``Report.discovery``, the cell-level gate, or ``Report.ranking``, the test over whole
-    technical repeats), the ``top`` best-ranked features: those that pass its gate, largest
-    |d| first, the readout among them only when it ranks (and alone when none does).
+    technical repeats), the ``top`` best-ranked features, those reproducible across
+    repeats first, then the other candidates, by |d|; the readout among them only when it
+    ranks (and alone when none does).
 
     Within each condition the biological repeats sit side by side; every
     object is a point in its condition's colour, shaped by technical repeat (a
@@ -58,7 +60,9 @@ def plots(
     values (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default)
     and two or more conditions, every pair of the figure's conditions is drawn under it, as
     Plot&Stats does (``plots_pairwise``): Cohen's d and its randomization test, and
-    each figure carries the table as ``pairwise``.
+    each figure carries the table as ``pairwise``. The panels say whether they use raw or
+    normalised values, those drawn; under raw values, with the report's discovery, the report's
+    own result for the feature is written beside them (``figure.report_result``).
     With ``folder`` each figure is also saved there as
     ``<feature>[_<part>].png``, a path separator in the name written ``_`` and a name
     taken twice given a counter (``_file_name``). Returns the figures by feature.
@@ -79,7 +83,7 @@ def plots(
     undeclared = sorted(set(chosen) - set(compared_columns(setup)))
     if undeclared:
         raise ValueError(f"features to plot must be declared in the setup: {undeclared}")
-    prepared = with_share(setup.prepared(objects, fovs), setup)
+    prepared = with_share(with_left_out(objects, setup).prepared(objects, fovs), setup)
     options = {
         "random_state": settings.pop("random_state", setup.random_state),
         "value_note": settings.pop(
@@ -158,7 +162,9 @@ def _add_pairwise(
     legend says, and a split figure costs its own pairs only; with the report's discovery
     (``ranking``), the verdict's q beside them (``verdicts``, audit 10, owner, 2026-10-06).
     With several controls, the normalised values compare only the conditions normalised to
-    the same control (owner, 2026-10-05)."""
+    the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
+    of raw values has the report's own result beside them (``_report_beside``; owner,
+    2026-12-22)."""
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     own = setup.own_references
     references = own if setup.normalize is not None else None
@@ -194,6 +200,16 @@ def _add_pairwise(
                 several=own is not None,
                 verdicts=figure.pairwise_verdicts,
             )
+            raw = setup.normalize is None
+            tables = (prepared, fovs)
+            figure.report_result = (
+                report_result(ranking, feature, conditions, tables, setup, len(figure.axes) > 1)
+                if raw
+                else None
+            )
+            words = panel_words(setup, feature, figure.pairwise)
+            pointer = report_pointer(setup, ranking) if raw else ""
+            draw_beside(figure, words, figure.report_result, pointer)
 
 
 def paired_only(
@@ -275,13 +291,15 @@ def embedding_plots(
     The discovery's best-ranked features (``Report.discovery``) are the PCA's arrows.
     ``settings`` go to ``embed`` (``umap=False``, ``max_points``, ``n_neighbors``,
     ``min_dist``). Needs ``embedding.MIN_FEATURES`` features that vary (else
-    ``ValueError``). With ``folder``, saved as ``pca.png`` and ``umap.png``. Returns the
-    figures by name.
+    ``ValueError``). With ``folder``, saved as ``pca.png`` and ``umap.png``
+    (``pca_embedding.png`` beside a feature named ``pca``, whose figure ``plots`` saves as
+    ``pca.png``). Returns the figures by name.
     """
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
     objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
-    columns = read_together(with_left_out(objects, setup)).columns
+    setup = with_left_out(objects, setup)
+    columns = read_together(setup).columns
     if len(columns) < MIN_FEATURES:
         left = len(setup.columns) - len(columns)
         raise ValueError(
@@ -305,7 +323,13 @@ def embedding_plots(
     if folder is not None:
         target = Path(folder)
         target.mkdir(parents=True, exist_ok=True)
+        features: set[str] = set()  # the names plots gives the features' figures here
+        for feature in compared_columns(setup):
+            _file_name(feature, features)
         for name, figure in figures.items():
+            # Never a counter: a feature split into several figures has numbered names.
+            while unique_name(name, set(features)) != name:
+                name = f"{name}_embedding"
             figure.savefig(target / f"{name}.png", dpi=150)
     return figures
 

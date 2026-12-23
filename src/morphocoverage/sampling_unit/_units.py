@@ -46,7 +46,7 @@ import pandas as pd
 from .._checks import as_count, check_seed
 from .._identity import IdentityKey, identity_key
 from .._seeds import group_key
-from .._wording import column_word, listing
+from .._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN, column_word, listing
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
 from ..statistics import cohen_d, mean_is_zero, monte_carlo_p
@@ -240,6 +240,25 @@ def side_units(
     return units, acquired
 
 
+def values_per_repeat(
+    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+    feature: str,
+    chosen: list[dict[str, Any]],
+) -> list[int]:
+    """How many values each repeat of a side holds, for a comparison over the whole table
+    (``contrast_cells.too_few_values``): by the column the groups name their repeats in (an
+    unpaired design's biological repeats, else its repeat folders); one number, the side's
+    total, when the table names none."""
+    by_key = {group_key(g): d for g, d in all_groups}
+    named = (UNPAIRED_REPEAT_COLUMN, UNPAIRED_COLUMN, REPEAT_COLUMN)
+    sizes: dict[Any, int] = {}
+    for group in chosen:
+        repeat = next((identity_key(group[c]) for c in named if c in group), None)
+        values = by_key[group_key(group)].feature_values(feature)
+        sizes[repeat] = sizes.get(repeat, 0) + int(np.count_nonzero(~np.isnan(values)))
+    return [n for n in sizes.values() if n]
+
+
 def unit_means(units: list[list[np.ndarray]]) -> np.ndarray:
     """One mean per unit with observations."""
     pooled = [np.concatenate(u) for u in units if sum(len(f) for f in u)]
@@ -328,8 +347,8 @@ def untested_reason(
         named = "" if unit == "technical_repeat" else f" ({unit})"
         return (
             f"only one technical repeat{named} (well) with observations on one side, no "
-            "within-repeat technical replication: the fields of one well are not "
-            "independent replicates, so there is no test"
+            "within-repeat technical replication: the fields of one well "
+            "share its conditions, so there is no test"
         )
     if not unit and not fields_independent:
         return NOT_INDEPENDENT

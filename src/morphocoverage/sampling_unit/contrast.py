@@ -2,7 +2,8 @@
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
 randomization test that shuffles condition labels over the observations, with a Bonferroni
-correction over the comparisons. That treats every object as independent. The Foundation
+correction over the comparisons. That compares the objects themselves; it does
+not show that a difference is reproducible. The Foundation
 of the report says a microscope acquires objects through fields, and objects of one field enter
 together, so this check computes the effect size and the test both ways: as Plot&Stats does, on
 the objects, and with the field (or the technical repeat) as the unit.
@@ -90,6 +91,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
+from .._too_few import not_run
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
@@ -311,6 +313,7 @@ def condition_contrast(
         random_state=random_state,
     )
     settings = _settings(run, data, unit_note, scale, families)
+    settings["undeclared"] = _undeclared(described, comparisons, declared)
     contrasts = contrasts_of(described)
     if not contrasts:
         settings["reason"] = (
@@ -321,6 +324,19 @@ def condition_contrast(
     result = _compared(run, contrasts, settings, fovs, declared, target_col, cell_test, families)
     # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1 3.4).
     return replace(result, table=with_folders(result.table, pairing))
+
+
+def _undeclared(
+    described: list[dict[str, Any]],
+    comparisons: Sequence[tuple[Any, Any]] | None,
+    declared: pd.DataFrame | None,
+) -> list[Any]:
+    """With comparisons, the conditions in none of them nor in the ``declared`` contrasts."""
+    if comparisons is None:
+        return []
+    named = {name for pair in comparisons for name in pair}
+    named |= set() if declared is None else set(table_conditions(declared))
+    return [c for c in dict.fromkeys(d["condition"] for d in described) if c not in named]
 
 
 def _settings(
@@ -406,10 +422,25 @@ def _compared(
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)
     )
+    _without_d(table, repeats, plan, not_run(cells))
     settings["target_col"] = target_col if len(agreement) else None
     return ConditionContrast(
         table, pd.DataFrame(effect_rows), settings, repeats, plan, agreement, cells, between
     )
+
+
+def _without_d(
+    table: pd.DataFrame, repeats: pd.DataFrame, plan: pd.DataFrame, few: set[Any]
+) -> None:
+    """The effect sizes of the conditions with too ``few`` values for the cell-level test
+    emptied, in place: one or two values a repeat give a meaningless d (#788). A comparison
+    question 2 can assess (enough fields a side) or tested within its repeat keeps its own.
+    The plan is projected before, and only its d is left out."""
+    plan.loc[plan["condition"].isin(few), "d_mean"] = np.nan
+    repeats.loc[repeats["condition"].isin(few), ["d_mean", "d_min", "d_max"]] = np.nan
+    kept = table["assessable"].fillna(False).astype(bool) | table["p_value"].notna()
+    sizes = ["d_objects", "d_fields", "d_technical", "d_low", "d_high", "effect_full"]
+    table.loc[table["condition"].isin(few) & ~kept, sizes] = np.nan
 
 
 def _comparison_targets(

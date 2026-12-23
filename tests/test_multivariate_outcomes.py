@@ -30,6 +30,7 @@ from morphocoverage.multivariate_outcomes import (
     MMDError,
     QuantileError,
     SlicedWassersteinError,
+    _subsample,
 )
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.workflows import Setup, optimise
@@ -462,3 +463,51 @@ def test_a_metric_without_fitted_state_is_its_own_trained_copy():
     metric = CovarianceError(("area", "shape"), True)
     criterion = OutcomeCriterion(metric, 0.5, "lower_is_better")
     assert criterion.trained(None) is criterion  # type: ignore[arg-type]
+
+
+def test_a_subsample_does_not_depend_on_the_order_of_the_rows():
+    # The rows were drawn by position: the same cells sorted otherwise gave another
+    # distance and could turn a verdict (#426).
+    rng = np.random.default_rng(3)
+    values = rng.lognormal(sigma=2.0, size=(500, 2))
+    shuffled = values[rng.permutation(len(values))]
+    assert np.array_equal(_subsample(values, 40, 0), _subsample(shuffled, 40, 0))
+    assert _subsample(values, 500, 0) is values
+
+
+def test_the_held_back_fields_are_projected_once_for_every_stop(monkeypatch):
+    # They judge every step of a replay; two outcomes on one reference keep apart.
+    merged, fovs, names = _wide(fields=8, cells=5)
+    full = validate_input_tables(merged, fovs=fovs, feature_cols=list(names))
+    values = full.feature_matrix()
+    metrics = []
+    for k in (2, 3):
+        parts = [tuple(map(float, p)) for p in robust_components(values, k)[:2]]
+        loadings = tuple(tuple(map(float, row)) for row in robust_components(values, k)[2])
+        inner = CovarianceError(tuple(f"PC{i}" for i in range(k)), False)
+        metrics.append(ComponentsError(inner, tuple(names), *parts, loadings))
+    stops = [_fovs(full, range(n)) for n in (2, 4, 6)]
+    fresh = [[m.evaluate(_fovs(full, range(len(fovs))), s) for s in stops] for m in metrics]
+    projected = []
+    project = ComponentsError._projected
+
+    def spy(self, data):
+        projected.append(data is full)
+        return project(self, data)
+
+    monkeypatch.setattr(ComponentsError, "_projected", spy)
+    assert [[m.evaluate(full, s) for s in stops] for m in metrics] == fresh
+    assert sum(projected) == len(metrics)
+    assert fresh[0] != fresh[1]
+
+
+def test_a_feature_reads_the_same_before_and_after_the_matrix():
+    values = np.random.default_rng(0).normal(size=(12, 3))
+    values[2, 1] = np.nan
+    data = _validated_values(np.split(values, 4), ("p", "q", "r"))
+    before = [data.feature_values(f) for f in data.feature_cols]
+    data.feature_matrix()
+    after = [data.feature_values(f) for f in data.feature_cols]
+    np.testing.assert_array_equal(before, after)
+    after[0][:] = 0  # the caller's own copy
+    np.testing.assert_array_equal(data.feature_values("p"), before[0])

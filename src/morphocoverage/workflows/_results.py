@@ -11,6 +11,7 @@ from .._caveats import caveat_lines
 from .._fitted import fitted
 from .._frozen import owned
 from .._style import check_detail, headline, wrap
+from .._version import made_with, version_text
 from ..retrospective.calibration import calibration_short_parts
 from ..retrospective.report import LIMITS_TITLE
 from ..retrospective.report_status import calibration_status
@@ -46,7 +47,9 @@ class Report:
 
     ``not_assessed`` holds, by question, why an analysis was not run;
     ``settings`` the replay settings of the run, ``source`` the identity of the tables it was
-    computed on (``_source.source_identity``), checked by ``html_report`` and ``document``.
+    computed on (``_source.source_identity``), checked by ``html_report`` and ``document``, and
+    ``rows`` which label names which of their rows (``_source.rows_identity``), checked by
+    ``html_report``; ``version`` the MorphoCoverage that computed it.
     """
 
     results: dict[str, Any]
@@ -55,15 +58,19 @@ class Report:
     not_assessed: dict[str, str] = field(default_factory=dict)
     settings: dict[str, Any] = field(default_factory=dict)
     source: str | None = None
+    rows: str | None = None
+    version: str = field(default_factory=version_text)
 
     def summary(self, detail: str = "short") -> str:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as
-        ``MicroscopistReport.summary``), then the settings of the run."""
+        ``MicroscopistReport.summary``), then the settings of the run
+        and the version."""
         parts = [self.document.summary(REPORT_QUESTIONS, detail=detail)]
         # An embedding-only report replays nothing, but still says the levels it read as one and
         # how it paired the folders (#724); without anything to say there is no closing line.
         if said := report_settings(self.settings):
             parts.append(said)
+        parts.append(made_with(self.version))
         return fitted("\n\n".join(parts))
 
     @property
@@ -86,7 +93,8 @@ class Plan:
 
     ``not_assessed`` holds, by question, why an analysis was not run;
     ``settings`` the computational settings and presets of the run, ``source`` the identity of
-    the tables it was computed on, checked by ``document``.
+    the tables it was computed on, checked by ``document``, and ``version`` the MorphoCoverage
+    that computed it.
     """
 
     results: dict[str, Any]
@@ -95,6 +103,7 @@ class Plan:
     not_assessed: dict[str, str] = field(default_factory=dict)
     settings: dict[str, Any] = field(default_factory=dict)
     source: str | None = None
+    version: str = field(default_factory=version_text)
 
     def summary(self, detail: str = "short") -> str:
         """The planning questions, with the calibration of each stopping rule (``detail``:
@@ -122,9 +131,9 @@ class Plan:
             section = f"{headline(status, CALIBRATION_TITLE)}\n{body}"
             head, limits, tail = text.rpartition(f"\n\n{LIMITS_TITLE}\n")
             text = f"{head}\n\n{section}{limits}{tail}" if limits else f"{text}\n\n{section}"
-        if self.settings:
+        if "protocol_threshold" in self.settings:  # a plan with a replay
             text = f"{text}\n\n{wrap(plan_settings(self.settings))}"
-        return text
+        return f"{text}\n\n{made_with(self.version)}"
 
 
 __all__ = [

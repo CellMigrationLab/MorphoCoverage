@@ -1,0 +1,1 @@
+- Every report and plan ends with the MorphoCoverage that made it, for example "Made with MorphoCoverage 0.4.0.", with the commit when it was installed from a git address, or "development copy" when it runs from a folder. The page says it under its title. `Report.version` and `Plan.version` hold it (#661). No result changes.

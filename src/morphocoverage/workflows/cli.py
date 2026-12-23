@@ -48,7 +48,13 @@ from .._condition_ids import PairingRefused
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
 from ._entry_record import EntryResult
-from .entry import moved_on_the_command_line, run_folder, write_settings
+from .entry import (
+    changes_of,
+    moved_on_the_command_line,
+    run_folder,
+    with_changes,
+    write_settings,
+)
 
 PROGRAM = "morphocoverage"
 REFUSALS = (EntryError, DescriptionRefused, PairingRefused, FileExistsError)
@@ -98,29 +104,6 @@ def _feature_output(arguments: argparse.Namespace) -> str | None:
     return arguments.feature_output or arguments.run_folder
 
 
-def _changes(items: Sequence[str]) -> dict[str, dict[str, Any]]:
-    """The ``--set`` values as settings, ``{section: {key: value}}``; a malformed one refused."""
-    changes: dict[str, dict[str, Any]] = {}
-    problems = []
-    for item in items:
-        name, _, text = item.partition("=")
-        section, _, key = name.strip().partition(".")
-        try:
-            value = tomllib.loads(f"value = {text.strip()}")["value"]
-        except tomllib.TOMLDecodeError as error:  # fallback: refused below, every problem
-            reason = f"{text!r} is not a TOML value ({error})"
-            fix = "Write --set <section>.<key>=<TOML value>."
-            problems.append(InvalidSetting(name or item, reason, fix))
-            continue
-        if not section or not key:
-            problems.append(InvalidSetting(item, "not <section>.<key>=<value>", "Name the key."))
-            continue
-        changes.setdefault(section, {})[key] = value
-    if problems:
-        raise entry_setting_invalid(problems)
-    return changes
-
-
 def _read(path: Path) -> dict[str, Any]:
     """A settings file as a mapping (TOML, or JSON by suffix)."""
     text = path.read_text(encoding="utf-8")
@@ -135,7 +118,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
     its place before Spec ADR 0013, in the file or a ``--set``, refused with every other one."""
     if not arguments.set:
         return arguments.settings
-    changes = _changes(arguments.set)
+    changes = changes_of(arguments.set)
     moved = moved_on_the_command_line(arguments.settings, changes)
     if moved:
         raise entry_setting_invalid(moved)
@@ -150,10 +133,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
         except (OSError, ValueError, TypeError) as error:
             reason, fix = str(error), "Correct the settings file."
             raise entry_setting_invalid([InvalidSetting("settings", reason, fix)]) from error
-    for section, values in changes.items():
-        current = base.get(section) if isinstance(base.get(section), dict) else {}
-        base[section] = {**current, **values}
-    return base
+    return with_changes(base, arguments.set)
 
 
 def _refusal(error: Exception) -> str:

@@ -38,7 +38,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._control import under_none
+from .._statistics_roles import compares_the
 from .._style import low_to_high, wrap
+from .._too_few import none_run, not_run
 from .._unpaired import unpaired_design
 from .._wording import (
     change,
@@ -53,6 +56,7 @@ from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import repeat_values
 from ._experiments import bridges, left_out, not_compared
+from ._groups import lacks_control
 from ._reading_cells import (
     ONE_REPEAT_SCREEN,
     WHOLE_TABLE_CHANCE,
@@ -95,8 +99,6 @@ VERDICTS = (
     ONE_REPEAT,
     WHOLE_TABLE,
 )
-# The status of a contrast whose repeat holds no control field (``condition_contrast``).
-NO_CONTROL = "no control group in"
 
 
 def _by_condition(frame: Any) -> pd.DataFrame:
@@ -115,7 +117,7 @@ def _repeats_held(contrast: Any) -> tuple[dict[Any, list[Any]], dict[Any, list[A
     held: dict[Any, list[Any]] = {}
     without: dict[Any, list[Any]] = {}
     for row in table.to_dict("records"):
-        mine = without if str(row["status"]).startswith(NO_CONTROL) else held
+        mine = without if lacks_control(row["status"]) else held
         mine.setdefault(row["condition"], []).append(row[repeat] if repeat else 0)
     return held, without
 
@@ -142,7 +144,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
     if len(across):
         return across
     table = contrast.table[contrast.table["mean"].notna() & contrast.table["control_mean"].notna()]
-    rows = []
+    rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
         difference = block["mean"] - block["control_mean"]
         rows.append(
@@ -152,7 +154,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
                 "repeats": len(block),
                 "lower": int((difference < 0).sum()),
                 "higher": int((difference > 0).sum()),
-                "d_mean": float(block["d_objects"].mean()),
+                "d_mean": np.nan if condition in few else float(block["d_objects"].mean()),
                 "q_paired_t": np.nan,
                 "q_paired_t_normalised": np.nan,
             }
@@ -389,7 +391,7 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
 
 def none_compared(table: Any) -> bool:
     """Whether every contrast lacks its control in its repeat (``NO_CONTROL``)."""
-    return bool(table["status"].astype(str).str.startswith(NO_CONTROL).all())
+    return bool(table["status"].map(lacks_control).all())
 
 
 def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
@@ -412,21 +414,20 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
     if contrast.settings.get("comparisons"):
         # Every control named, never one hidden behind "and 1 more" (owner, 2026-10-05).
         control = f"its own control, {listing(controls, len(controls))}"
-    unit = observation_words(contrast.settings)[0]
-    held = int(_direction_rows(contrast)["repeats"].max())
-    screen = f"{unit}-level screen (as Plot&Stats, every {unit} counted as independent) is " + (
-        "exploratory: it finds candidates, not effects that repeat:"
-    )
-    head = reading_head(contrast, control, screen, held, word)
-    several = bool(contrast.settings.get("comparisons"))
-    design = _design(contrast, "control" if several else control)
+    unit, units = observation_words(contrast.settings)
+    held = _direction_rows(contrast)["repeats"]
+    screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
+    if not none_run(contrast.cells):
+        screen = f"{unit}-level screen (as Plot&Stats) is exploratory: it {compares_the(units)}:"
+    head = reading_head(contrast, control, screen, int(held.max()), word)
+    design = _design(contrast, "control" if contrast.settings.get("comparisons") else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [
         wrap(f"- {text}", indent + 2, hang=indent + 4) for text in readings["reading"]
     ]
-    if (_direction_rows(contrast)["repeats"] == MIN_REPEATS).any():
+    if (held == MIN_REPEATS).any():
         lines.append(wrap(LIMITED_REPLICATION, indent + 2, hang=indent + 2))
-    if unpaired:
-        lines.append(wrap(not_compared(unpaired, control, word), indent + 2, hang=indent + 4))
+    apart = [not_compared(unpaired, control, word)] if unpaired else []
+    lines += [wrap(t, indent + 2, hang=indent + 4) for t in apart + under_none(contrast.settings)]
     # Main verdicts joining two controls apart in intensity (owner, 2026-10-05).
     return lines + own_gap_lines(contrast, indent + 2)
 
@@ -583,12 +584,12 @@ __all__ = [
     "NOT_ASSESSED",
     "NOT_SIGNIFICANT",
     "NOT_TESTED",
-    "NO_CONTROL",
     "ONE_REPEAT",
     "VERDICTS",
     "WHOLE_TABLE",
     "change_words",
     "condition_readings",
+    "lacks_control",
     "limited_words",
     "none_compared",
     "readings_headline",

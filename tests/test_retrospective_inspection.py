@@ -8,6 +8,7 @@ import re
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_replays import _homogeneous_tables
 from _helpers_retrospective import (
     DENSE,
     EMPTY,
@@ -17,7 +18,6 @@ from _helpers_retrospective import (
     TAIL,
     _acquisition,
     _grid_well,
-    _homogeneous_tables,
     _inspect,
     _plate,
     _pooled,
@@ -30,6 +30,7 @@ from morphocoverage._style import Status
 from morphocoverage._wording import percent
 from morphocoverage.bounds import upper_bound
 from morphocoverage.retrospective import Summary, inspect_fovs, report
+from morphocoverage.retrospective._stage_neighbours import _nearest
 from morphocoverage.retrospective.inspection import InspectionResult
 from morphocoverage.retrospective.report_profile import _new_state_rows
 from morphocoverage.retrospective.report_status import inspect_status
@@ -516,3 +517,23 @@ def test_inspect_fovs_skips_a_summary_without_values_and_checks_the_stage_column
     with pytest.raises(ValueError) as raised:
         inspect_fovs(objects, fovs, feature_cols=list(FEATURE_COLS), stage_cols=("x", "y"))
     assert str(raised.value) == "stage columns missing from the FOV table: ['x', 'y']"
+
+
+def test_a_far_field_never_makes_two_near_ones_a_tie():
+    # Distances were rounded to a share of the largest, so the farther field won (#461).
+    fovs = pd.DataFrame({"position_id": ["centre", "z", "a", "far"]})
+    xy = np.array([[0.0, 0.0], [1.0, 0.0], [1.1, 0.0], [1e12, 0.0]])
+    _, near, tied = _nearest(fovs, xy, ["position_id"], 1)
+    assert near[0, 0] == 1 and not tied[0]
+    xy[2, 0] = -1.0  # as near as "z": the field identity decides, and says so
+    _, near, tied = _nearest(fovs, xy, ["position_id"], 1)
+    assert near[0, 0] == 2 and tied[0]
+
+
+def test_tied_neighbours_do_not_depend_on_the_order_of_the_table():
+    fovs = pd.DataFrame({"position_id": pd.Series(["centre", 1, "1", "far"], dtype=object)})
+    xy = np.array([[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 3.0]])
+    order = [0, 2, 1, 3]
+    first = _nearest(fovs, xy, ["position_id"], 1)[1][0, 0]
+    second = _nearest(fovs.iloc[order], xy[order], ["position_id"], 1)[1][0, 0]
+    assert first == order[second]

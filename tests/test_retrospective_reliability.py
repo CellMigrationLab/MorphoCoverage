@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 from _helpers_benchmark import MEAN_F
-from _helpers_retrospective import (
-    MEAN,
+from _helpers_replays import (
     _curve_with_ceiling,
     _f_reliability,
     _full,
     _make,
     _ninety_percent_result,
     _repeat_curve,
-    _scenario_reliability,
     _tables,
 )
+from _helpers_retrospective import MEAN, _scenario_reliability
 from _helpers_strategies import _flat
 from scenarios import FEATURE_COLS, SCENARIOS
 
@@ -28,6 +28,7 @@ from morphocoverage.retrospective import (
     protocol_reliability,
     sampling_reliability,
 )
+from morphocoverage.retrospective.reliability import _curve_row
 from morphocoverage.retrospective.reliability_text import _groups_named
 
 
@@ -318,3 +319,21 @@ def test_groups_whose_names_print_alike_are_both_counted():
     alike = [{"batch": "A · B", "well": "C"}, {"batch": "A", "well": "B · C"}]
     assert _groups_named(alike, 2) == "in both groups"
     assert _groups_named([{"well": 1}, {"well": "1"}, {"well": 1}], 3).startswith("in 2 of 3")
+
+
+def test_a_draw_too_small_for_the_metric_leaves_the_others_their_median():
+    # One not-preserved draw without a value made the median and range of all empty (#504).
+    runs = pd.DataFrame(
+        {
+            "split": 0,
+            "status": ["preserved"] * 8 + ["not_preserved"] * 2,
+            "value": [*np.arange(1, 9) / 100, 0.2, None],
+            "holdout": "a",
+            "reservoir_fovs": 4,
+            "stream_fovs": 8,
+        }
+    )
+    row = _curve_row(runs)
+    assert row["metric_median"] == pytest.approx(0.05)
+    assert row["metric_p90"] == pytest.approx(0.104)
+    assert row["preserved"] == 0.8 and row["defined_draws"] == 10

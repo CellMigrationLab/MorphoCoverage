@@ -6,13 +6,17 @@ share of the combined map's axes, and why a page has no map.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 from typing import Any
+
+import pandas as pd
 
 from .._style import Status, headline, wrap
 from .._wording import count, percent
 from ..embedding import MIN_FEATURES
 from ..feature_tables import EXPLAINABLE
 from ..separation import K, Separation
+from ._contrasts import left_out_sentence
 from ._html_sections import TITLES
 
 # The values views, as their buttons name them.
@@ -73,14 +77,21 @@ def centred_note(line: str = "") -> str:
     return " ".join(p for p in (CENTRED, line) if p)
 
 
-def combined_words(columns: dict[str, int]) -> str:
+def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 explainable features and 768 columns of 2
-    other tables, standardised, each table divided by its first singular value``."""
-    explainable = columns.get(EXPLAINABLE, 0)
-    others = {n: c for n, c in columns.items() if n != EXPLAINABLE}
+    other tables, standardised, each table divided by its first singular value``
+    (``explainable``: the names of the tables of explainable features, when several)."""
+    named = {EXPLAINABLE, *explainable}
+    own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
+    others = {n: c for n, c in columns.items() if n not in named}
+    if not others:  # the explainable features alone, weighted across their tables
+        return (
+            f"{own} of {len(columns)} tables, standardised, each table divided by its first "
+            "singular value"
+        )
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     return (
-        f"{count(explainable, 'explainable feature')} and "
+        f"{own} and "
         f"{count(sum(others.values()), 'column')} of {tables}, standardised, each table "
         "divided by its first singular value"
     )
@@ -150,6 +161,18 @@ def no_map_line() -> str:
     return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)
 
 
+def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
+    """How the normalised values are divided; with several controls, each condition by its
+    own control, the conditions left out named once (owner, 2026-10-05)."""
+    if setup.own_references is None:
+        return "each divided by its repeat's control mean"
+    left = left_out_sentence(setup, fovs)
+    return (
+        "each condition divided by its own control's mean in its repeat, the raw values being "
+        f"where levels across experiments are read{'; ' + left if left else ''}"
+    )
+
+
 __all__ = [
     "CENTRED",
     "METHOD_NAMES",
@@ -158,6 +181,7 @@ __all__ = [
     "VALUE_WORDS",
     "combined_words",
     "comparison_table",
+    "divided_words",
     "no_map_line",
     "share_lines",
 ]

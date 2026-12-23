@@ -23,6 +23,8 @@ LEGEND_FONT = 9.5
 CHARS_PER_INCH = 14.5
 LINE_INCHES = LEGEND_FONT * 1.38 / 72
 MARGIN = 0.18
+# How the legend, and the words set beside it, are written.
+LEGEND_TEXT = {"fontsize": LEGEND_FONT, "linespacing": 1.3}
 
 
 def sentences(caption: str) -> str:
@@ -31,6 +33,17 @@ def sentences(caption: str) -> str:
     lines = [line.strip() for line in caption.split("\n") if line.strip()]
     lines = lines[:1] + [line[:1].upper() + line[1:] for line in lines[1:]]
     return ". ".join(lines) + ("." if lines else "")
+
+
+def line_inches(figure: Figure) -> float:
+    """The height of a line of the legend in inches, in the font this computer draws it with:
+    ``LINE_INCHES``, more for a font with taller lines (Inter), whose last lines would
+    otherwise be cut off."""
+    lines = 10
+    probe = figure.text(0, 0, "\n".join(["lp"] * lines), **LEGEND_TEXT)
+    height = probe.get_window_extent().height / figure.dpi
+    probe.remove()
+    return max(LINE_INCHES, height / lines)
 
 
 def grow_bottom(figure: Figure, inches: float) -> None:
@@ -87,7 +100,7 @@ def set_legend(figure: Figure, entries: Sequence[str]) -> None:
         paragraphs.append("\n".join(textwrap.wrap(head + entry, chars)))
     text = "Legend:\n" + "\n\n".join(paragraphs)
     lines = text.count("\n") + 1
-    inches = lines * LINE_INCHES + 2 * MARGIN
+    inches = lines * line_inches(figure) + 2 * MARGIN
     grow_bottom(figure, inches)
     total = figure.get_size_inches()[1]
     figure.legend_artist = figure.text(
@@ -96,9 +109,8 @@ def set_legend(figure: Figure, entries: Sequence[str]) -> None:
         text,
         ha="left",
         va="top",
-        fontsize=LEGEND_FONT,
         color=MUTED,
-        linespacing=1.3,
+        **LEGEND_TEXT,
     )
     # LINE_INCHES is an estimate: a font or a matplotlib with taller lines would run the
     # legend off the bottom, so the figure grows by what the drawn text lacks.
@@ -109,4 +121,11 @@ def set_legend(figure: Figure, entries: Sequence[str]) -> None:
     figure.legend_inches = inches
 
 
-__all__ = ["grow_bottom", "panel_letter", "remove_legend", "sentences", "set_legend"]
+__all__ = [
+    "grow_bottom",
+    "line_inches",
+    "panel_letter",
+    "remove_legend",
+    "sentences",
+    "set_legend",
+]

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F
-from _helpers_retrospective import _make
+from _helpers_replays import _make
 
 from morphocoverage import FixedFOVStrategy, ObjectiveConfig, validate_input_tables
 from morphocoverage.benchmark import AcquisitionOrder

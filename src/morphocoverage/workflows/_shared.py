@@ -21,8 +21,7 @@ Shared-private: every name in ``__all__`` is used by ``workflows.retrospective``
 from __future__ import annotations
 
 import warnings
-import zlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -46,6 +45,7 @@ from ..retrospective import replay_acquisitions
 from ..retrospective.criteria import OutcomeCriterion
 from ..retrospective.replay import ReplayResult
 from ..sampling_unit import (
+    ConditionContrast,
     FOVClustering,
     condition_contrast,
     fov_clustering,
@@ -56,7 +56,7 @@ from ..statistics import log_scale
 from ..strategies import FixedFOVStrategy
 from ..strategies.base import SamplingStrategy
 from ..sufficiency import SufficiencyReport
-from ._contrasts import declared_conditions
+from ._contrasts import declared_conditions, own_references
 from ._described import with_targets
 from ._document import pooling_reason
 from ._feature_space import attached, table_columns, unusual_space
@@ -140,6 +140,7 @@ def check_workflow_inputs(
         objects,
         fovs,
         setup.design,
+        own=own_references(setup),
         feature_cols=columns,
         control=setup.reference_control,
         fovs_from_observations=fovs_from_observations,
@@ -211,26 +212,17 @@ def _states_the_design(problem: Problem) -> bool:
     return problem.where == "observation_unit=None." or empty_fields
 
 
-class _RevealedFields(OutcomeMetric):
-    """A fingerprint of which fields a prefix and its reservoir hold (never reported).
+class _Unjudged(OutcomeMetric):
+    """No outcome: the replay of the raw values decides, and the other one is judged."""
 
-    ``replay_rules`` judges it in both of its replays: equal values at every
-    prefix of every run mean both replays held back the same reservoir and
-    revealed the same fields in the same order, whatever the values.
-    """
-
-    name = "revealed_fields"
+    name = "unjudged"
 
     def evaluate(self, full: ValidatedInput, stopped: ValidatedInput) -> float | None:
-        """A 32-bit hash of the reservoir's and the prefix's sorted FOV keys."""
-        keys = [
-            sorted(map(str, table[list(data.fov_key)].itertuples(index=False, name=None)))
-            for table, data in ((full.fovs, full), (stopped.fovs, stopped))
-        ]
-        return float(zlib.crc32(repr(keys).encode()))
+        """Nothing to score."""
+        return None
 
 
-_REVEALED = OutcomeCriterion(_RevealedFields(), 0.0, "lower_is_better")
+_UNJUDGED = OutcomeCriterion(_Unjudged(), 0.0, "lower_is_better")
 
 
 def replay_rules(
@@ -250,12 +242,11 @@ def replay_rules(
     replay of the prepared ones. Hold-outs and orders depend only on the FOV
     table, the groups and the seeds, never on the values, so both replays
     hold back the same fields and reveal the same fields in the same order:
-    checked at every prefix of every run with a fingerprint of the reservoir
-    and the revealed fields' keys (``_RevealedFields``), besides the stream
-    sizes and stage travel. The first replay judges only that fingerprint and
-    the second runs only a fixed-count rule, whose decisions are discarded. So it is when a
-    criterion reads columns the rules do not (another table's fingerprint): the second replay
-    reads them too, the rules never.
+    checked on every run's fingerprint, which covers its fields in order and its reservoir's
+    (``_run_identity.run_fingerprint``), besides the stream sizes and stage travel. The first
+    replay judges nothing (``_Unjudged``) and the second runs only a fixed-count rule, whose
+    decisions are discarded. So it is when a criterion reads columns the rules do not
+    (another table's fingerprint): the second replay reads them too, the rules never.
     """
     common = {"feature_cols": setup.columns, "objective": setup.objective(), **setup.common}
     judged = [*setup.columns, *(c for c in setup.judged_columns if c not in setup.columns)]
@@ -264,34 +255,24 @@ def replay_rules(
             raw, fovs, strategies=strategies, criteria=criteria, **common, **settings
         )
     decided = replay_acquisitions(
-        raw, fovs, strategies=strategies, criteria=[_REVEALED], **common, **settings
+        raw, fovs, strategies=strategies, criteria=[_UNJUDGED], **common, **settings
     )
     scored = replay_acquisitions(
         prepared,
         fovs,
         strategies=[FixedFOVStrategy(1)],
-        criteria=[*criteria, _REVEALED],
+        criteria=criteria,
         **{**common, "feature_cols": judged},
         **{**settings, "keep_results": False},
     )
-    revealed = scored.outcomes["criterion"] == _REVEALED.name
-    same_fields = (
-        decided.outcomes.reset_index(drop=True)
-        .drop(columns="status")
-        .equals(scored.outcomes.loc[revealed].reset_index(drop=True).drop(columns="status"))
-    )
-    if (
-        not same_fields
-        or not decided.streams.equals(scored.streams)
-        or not decided.paths.equals(scored.paths)
-    ):
+    if not decided.streams.equals(scored.streams) or not decided.paths.equals(scored.paths):
         raise RuntimeError(
             "the replays of the raw and the normalised values revealed different fields; "
             "please report this as a bug"
         )
     return replace(
         decided,
-        outcomes=scored.outcomes.loc[~revealed].reset_index(drop=True),
+        outcomes=scored.outcomes,
         settings={
             **decided.settings,
             "criteria": [c.parameters for c in criteria],
@@ -474,28 +455,34 @@ def conditions(
             "the condition contrast and the feature ranking are", setup, pooled
         )
         return {}
-    results = {
-        "contrast": condition_contrast(
-            objects,
-            with_targets(fovs, setup),  # the reagent grouping the user confirmed (MC-2)
-            feature=setup.readout,
-            random_state=setup.random_state,
-            fields_independent=setup.fields_independent,
-            scale=setup.scale_of(setup.readout),
-            families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
-            # One control, or the contrast table: its main verdicts and its secondary rows.
-            **(
-                {"control": setup.control}
-                if setup.contrast_table is None
-                else {"contrasts": setup.contrast_table}
-            ),
-            **setup.common,
-        )
-    }
+    results = {"contrast": _readout_contrast(objects, fovs, setup)}
     compared = compared_columns(setup)
     if len(compared) > 1:
         results.update(feature_results(objects, fovs, setup, results["contrast"], compared))
     return results
+
+
+def _readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:
+    """The readout's contrasts: against one control, or the contrast table's main verdicts
+    and its secondary rows."""
+    table = setup.contrast_table
+    contrast = condition_contrast(
+        objects,
+        with_targets(fovs, setup),  # the reagent grouping the user confirmed (MC-2)
+        feature=setup.readout,
+        random_state=setup.random_state,
+        fields_independent=setup.fields_independent,
+        scale=setup.scale_of(setup.readout),
+        families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
+        **({"control": setup.control} if table is None else {"contrasts": table}),
+        **setup.common,
+    )
+    declared = (setup.control or {}).get(CONDITION_COLUMN)
+    if not isinstance(declared, Mapping):
+        return contrast
+    # A control that lists no condition is in no row of the table, and is declared all the same.
+    alone = [c for c in contrast.settings["undeclared"] if c not in declared]
+    return replace(contrast, settings={**contrast.settings, "undeclared": alone})
 
 
 def reservoir_sizes(replay: ReplayResult) -> tuple[int, int] | None:

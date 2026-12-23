@@ -24,7 +24,8 @@ warnings on (the report prints them at the end of its overview).
 | a field identifier: `position_id`, `image_file` or `fov_id` | both | string | Identifies the field, the unit that is counted, resampled and revealed whole. When `fov_col` is not given, the first of `position_id`, `image_file`, `fov_id` that holds values is used. Use `position_id` when one file is not one field (one file per z-plane, or several stage positions in one file). |
 | feature columns | observations | numeric | The phenotype. Always named explicitly (`feature_cols`, or `Setup.readout` and `Setup.features`), never inferred. Missing values (NaN) are kept and reported; infinite values are refused. |
 
-The FOV table itself is mandatory for the workflows. Without it, fields that
+Give the FOV table whenever fields were imaged (a table without fields, such as a western
+blot: see [Tables without a field of view](#tables-without-a-field-of-view)). Without it, fields that
 hold no observation vanish, effort is undercounted and every sampling answer
 is optimistic. If no acquisition record exists,
 `morphocoverage.schema.fov_table_from_observations` rebuilds one from the
@@ -52,6 +53,23 @@ result.
 | a rare-state label | observations | boolean or 0/1 | Named with `Setup.rare_label`. An independent label of the rare phenotype, so held-back fields can judge whether it was seen. A missing value means unknown: the observation is left out of every share (owner, 2026-10-05). |
 | `label_id`, `patch_id`, `mask_file`, `patch_file` | observations | any | Provenance, kept for tracing an observation back to its image; never features. `label_id` and `patch_id` also identify an observation within its field for the other feature tables. `check_tables` also reads CellProfiler's `ObjectNumber`, `object_id` or `label` as the object label. |
 | `valid`, `reason` | observations | boolean, text | CellPatcher marks a patch it could not cut with `valid=False`. Such rows are still analysed as observations, so the validator warns (`InvalidRowsWarning`); filter them out first if they are not meant. |
+
+## Tables without a field of view
+
+Every table has a sampling unit. By default it is the field of view. A western blot, or cells
+whose field was not recorded, has none; `report(objects, None, setup)`, `html_report`, the figures
+and `morphocoverage run` on a table then use:
+
+1. the field column, when there is one (`position_id`, `image_file` or `fov_id`);
+2. else the column you name, such as a well or an animal: `Setup(fov_col="well")` in Python, or
+   `position_id = "well"` in `[entry.columns]` of the settings file;
+3. else each row.
+
+The report says which unit it used. When it is each row, no field was recorded: a row counts as one
+field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
+assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
+`benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
+fields, still need the FOV table in Python.
 
 ## A level with one member: `single`
 
@@ -207,7 +225,13 @@ export, the guided session, its notebook and `guide`, and a live folder's object
   the manifest is filled in every row: an empty cell there is refused, never read as "nan";
 - the guided session, its notebook, `guide` and a live folder read a table compressed as its
   name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
-  `zstandard`): its bytes on disk are hashed, its text within is read.
+  `zstandard`): its bytes on disk are hashed, its text within is read. The feature-table
+  entry and a feature output's files are not read compressed;
+- `label_id`, `patch_id`, `z`, `c` and `t` are never read as text: they keep the number pandas
+  reads, unless you declare one in `group_cols`;
+- a live folder given its own `reader` leaves all of this to that reader, and a column named in
+  `metadata_dtypes` gets the type given there instead of text;
+- a Parquet file keeps the types it was written with.
 
 What a file read by the entry (a feature table, its FOV table, a feature output's files)
 guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed, and only a
@@ -237,11 +261,17 @@ A feature output's own `morphobricks_entry.json` is optional and is information 
 run record's `source` gives its `feature_output_identity`, or `null` when the feature output
 has none. One that is there but cannot be read, is not JSON or has no `identity` is not
 refused: its identity is `null` and `source` also gives `feature_output_record_invalid`, the
-reason, so a missing record and a broken one are told apart.
+reason, so a missing record and a broken one are told apart. The report says so first, and
+every `run` and `check` warns of it. `source` describes the features as they were when the
+output was made: when an equal output is reused, it is not refreshed, even if that record has
+changed or gone since. The warning is always about the record there now.
 
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.
+With several controls, give them with their conditions, as `Setup` takes them
+(`control={"condition": {"ctrlA": ["drug1"], "ctrlB": ["drug2"]}}`): each condition is
+then looked for beside its own control, repeat by repeat.
 It says what it understood, then lists each error and each warning with
 how to fix it; `summary(detail="full")` also says where each one is (the
 table, the column, how many rows and the first few), as does the error
@@ -316,6 +346,7 @@ Warnings do not stop it but are often mistakes:
 - a plate well named in several conditions of one repeat (a plate-map
   typo, or different plates with the same well names);
 - features with missing values;
+- features that equal the output of a random number generator (below);
 - repeats without the declared control (checked against the fields in the
   observations when there is no FOV table);
 - one row per file with its own `z`, `c` or `t`, or file names that differ
@@ -328,6 +359,34 @@ to see the message each mistake gives.
 
 `validate_input_tables` and every workflow run the same check when they
 refuse tables, so their error carries the full report after its first line.
+
+**Values that equal the output of a random number generator.** Placeholder
+or simulated values are sometimes left in a table by mistake. The check
+compares each feature of the observation table with the normal and uniform
+draws of NumPy (`np.random.seed`, `np.random.default_rng`) and Python
+(`random`), for 45 common seeds: 0 to 13, 21, 42, 69, 99, 100, 101, 111, 123,
+321, 333, 666, 777, 999, 1000, 1024, 1234, 1337, 2020 to 2026, 3407, 4321,
+9999, 12345, 31415, 54321 and 123456. A match means that every value compared
+equals the draws after one shift and one scaling, at the precision of the
+table. It is a fact to check, not a judgment: in simulated or example data it
+is expected. No value is removed and no statistic changes.
+- **Finding nothing proves nothing.** Sorting or filtering the rows hides a
+  match, and so does another seed, another program or another calculation.
+- It finds columns drawn one after another or as one table, values drawn
+  apart for each condition (the first 10 conditions), and columns with missing
+  values. It does not find values drawn with another average per field or repeat.
+- It needs at least 25 values, with at least 100 rounding steps between the
+  smallest and the largest (for example 0.00 to 1.00 in steps of 0.01). Whole
+  numbers, such as counts, are not compared.
+- **Chance of a false match:** below 1 in 10¹² for a table of 500 features.
+  The smallest and the largest value fix the shift and the scaling. Each other
+  value then agrees by chance at most 1 time in 10, so 25 values agree at most
+  1 time in 10²³, and up to 7 × 10¹⁰ comparisons are made.
+- In a table with more than 2,000 features, only the first 2,000 are compared, to limit the
+  time; the summary of the check then says so.
+- A match may start within the first 5,000 draws. Once one column matches, the
+  others are looked for up to draw 5,000,000 of the same generator, and values
+  beyond that draw are not compared (the message says how many were).
 
 **Features that repeat one measurement** (owner, 2026-10-05). The report's
 "The data" also compares the declared features of the observation table pair
@@ -544,6 +603,20 @@ patch's plane as `z0` (with `z1 = z0 + 1`); without a `z` column, `z0` is the
 `z` axis (names still say `area_z0`), and a patch spanning several planes is
 refused. `axes=("z", "c")` splits along two axes (`area_z0_c1`). The FOV
 table is unchanged, and each field stays one FOV.
+
+Split channels by name, not by number: `axes=("channel_id",)` gives `mean_DNA`
+and `mean_ACTIN` whatever the channel order of each image. The number `c` is a
+position in one image's channel list, so `c = 0` can be DNA in one image and
+actin in another; a split by `c` is refused when the table's `channel_id` shows
+this. Without `channel_id` it cannot be checked: split by `c` only if every
+image has its channels in the same order. The same holds for keeping one
+channel: `objects[objects["channel_id"] == "DNA"]`.
+
+One stain under two names (`DAPI` and `Hoechst`): give it one name first,
+`objects.assign(channel_id=objects["channel_id"].replace({"Hoechst": "DAPI"}))`,
+then split by `channel_id`. IDs made per image: drop the column,
+`objects.drop(columns="channel_id")`, then split by `c`, only if every image has
+the same channel order.
 
 ## From a CellPatcher export
 

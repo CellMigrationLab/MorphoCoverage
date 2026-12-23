@@ -75,7 +75,7 @@ _Written 2026-09-30, before any MorphoCoverage run. These are expectations to ch
 ## 5. Traps for an analyst
 
 - One cell per field is the owner's statement; the images and their names are not in the deposit, so field identities are synthetic.
-- One coverslip per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells are not independent replicates.
+- One coverslip per siRNA and repeat (technical repeat 'single'): no test within a biological repeat is possible; cells of one coverslip share its conditions.
 - Cells were chosen by the operator and counted manually (the paper states no selection rule): a chosen, not random, sample of cells.
 - Counts are integers (7-178): quantized features can trip exact-copy and novelty checks by coincidence.
 - The figure pools siCTRL across the six sets; these tables keep each set's control, so numbers against 'the control' depend on the choice.

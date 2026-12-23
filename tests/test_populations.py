@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from _helpers_embedding import SEVERAL, _several
 from _helpers_feature_tables import _cells, _table
-from _helpers_rare_fingerprint import FEATURES, _screen, _setup
+from _helpers_rare_fingerprint import FEATURES, PLAIN, _screen, _screen_report, _setup
 
 from morphocoverage._style import Status
 from morphocoverage.embedding import embed
@@ -38,12 +38,7 @@ from morphocoverage.workflows._populations import (
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
-    return objects, fovs, setup, result
+    return _screen_report(**PLAIN)
 
 
 def test_the_planted_population_is_found_on_every_condition_pooled():
@@ -236,7 +231,7 @@ def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(sc
     ].populations.names
     first = data["sets"][data["values"][0]]["PCA"]
     assert len(first["pop"]) == len(first["x"]) and set(first["z"]) == set(FEATURES)
-    assert '<select class="colour-by">' in page and '<option value="population">' in page
+    assert '<select class="colour-by">' in page and '<option value="@population">' in page
     # The lasso computes no d in the browser (#656): the d are the condition matrices'.
     assert "set them apart" not in page and "circle-open" in page
     assert "<th>by chance</th>" in page

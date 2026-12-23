@@ -85,6 +85,10 @@ PLOTLY_SCRIPT = r"""
     function draw() {
       var spec = entry.views[state], points = spec.points, many = spec.conditions.length > 5;
       block.querySelector('.caption').textContent = spec.caption;
+      // What belongs to one kind of values: the panels' label, the report's result.
+      block.querySelectorAll('[data-view]').forEach(function (node) {
+        node.hidden = node.dataset.view !== state;
+      });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
         points.shown + ' of ' + points.total + ' observations drawn (a seeded sample of ' +
         'each cluster); the summaries, intervals and tests use every one.' : '';
@@ -250,6 +254,7 @@ PLOTLY_SCRIPT = r"""
     // With other feature tables, a map per table, the combined one first (data.tables).
     var state = { method: data.methods[0], values: data.values[0], colour: 'condition',
       pick: null, table: data.tables ? data.tables[0] : null };
+    var drawn = null;  // the points drawn around, none after a redraw
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var menu = viz.querySelector('select.colour-by'), find = viz.querySelector('input.find');
     // Past 12 conditions most are grey: the legend names the coloured ones, and the search
@@ -284,7 +289,8 @@ PLOTLY_SCRIPT = r"""
       var set = current(), hidden = hiddenConditions(), seen = {}, picked = [];
       selected.forEach(function (p) {
         var i = p.customdata;
-        if (i === undefined || seen[i]) return;
+        // A ring stays when its condition is hidden: such a point is not among those shown.
+        if (i === undefined || seen[i] || hidden[set.cond[i]]) return;
         seen[i] = true; picked.push(i);
       });
       var total = {}, shown = 0, mine = {}, fields = {};
@@ -293,7 +299,7 @@ PLOTLY_SCRIPT = r"""
       });
       picked.forEach(function (i) {
         mine[set.cond[i]] = (mine[set.cond[i]] || 0) + 1;
-        fields[set.cond[i] + '|' + set.labels[i]] = true;
+        fields[set.fov[i]] = true;
       });
       var n = picked.length, nf = Object.keys(fields).length;
       var rows = data.conditions.map(function (name, c) {
@@ -323,7 +329,38 @@ PLOTLY_SCRIPT = r"""
         '</tbody></table></div>' + pops + '<p class="note">' +
         'Share: of the points drawn around. By chance: the condition\'s share of every point ' +
         'shown. A ratio above 1: the condition is more common here than in the whole plot. ' +
-        'A pattern to read with the tests, not a test.</p>';
+        'A pattern to read with the tests, not a test.</p>' +
+        '<p><button type="button" class="dl save-points">Save these points (CSV)</button></p>' +
+        '<p class="note">Only the points drawn around, among those this map shows; not every ' +
+        'matching one of the whole dataset.</p>';
+      var button = panel.querySelector('.save-points');
+      button.disabled = !n;
+      button.addEventListener('click', function () { save(set, picked); });
+    }
+    // The points drawn around as a CSV, one row each: which map, which observation and field
+    // (every column that names the field, and one key that keeps 1 and "1" apart), and where
+    // it is drawn (#398).
+    function save(set, picked) {
+      var map = [state.table || '', state.method, state.values];
+      var head = ['feature_table', 'map', 'values', 'observation', 'label_id'].concat(
+        set.field_cols, ['field_key', 'map_x', 'map_y']);
+      var lines = [head].concat(picked.slice().sort(function (a, b) { return a - b; }).map(
+        function (i) {
+          return map.concat([set.obs[i], set.lid ? set.lid[i] : ''], set.fields[set.fov[i]],
+            [set.x[i], set.y[i]]);
+        }));
+      var text = lines.map(function (line) { return line.map(cell).join(','); }).join('\n');
+      var url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/csv' }));
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = ['selected', state.table, state.method, state.values].filter(Boolean)
+        .join('_').replace(/[^A-Za-z0-9_-]+/g, '-') + '.csv';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    function cell(value) {
+      var text = value === null || value === undefined ? '' : String(value);
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     }
     function points(index) {
       var set = current();
@@ -338,7 +375,11 @@ PLOTLY_SCRIPT = r"""
       var lid = set.lid && set.lid[i] !== null ? ' · label_id ' + set.lid[i] : '';
       return '<br>observation ' + escape(String(set.obs[i])) + escape(lid);
     }
+    // The points not highlighted are dimmed (_html_map_highlight).
+    var light = window.mcHighlight(viz, data, function () { draw(); });
     function scatter(name, index, marker, extra) {
+      marker.opacity = light.opacity(current(), index,
+        marker.opacity === undefined ? 1 : marker.opacity);
       return Object.assign({ type: 'scatter', mode: 'markers', name: name, marker: marker,
         selected: { marker: { opacity: 1 } }, unselected: { marker: { opacity: 0.12 } },
         hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
@@ -347,7 +388,7 @@ PLOTLY_SCRIPT = r"""
     function rings(set) {
       var traces = [];
       // In population colours the populations are the colours: no rings over them.
-      if (set.pop && state.colour !== 'population') {
+      if (set.pop && state.colour !== '@population') {
         data.populations.forEach(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
@@ -366,7 +407,7 @@ PLOTLY_SCRIPT = r"""
       return traces;
     }
     function base_traces(set) {
-      if (state.colour === 'population' && set.pop) {
+      if (state.colour === '@population' && set.pop) {
         var groups = data.populations.map(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
@@ -442,7 +483,9 @@ PLOTLY_SCRIPT = r"""
         annotations: annotations
       });
       viz.querySelector('.caption').textContent = set.caption;
+      light.describe(set);
       Plotly.react(node, traces, layout, config);
+      drawn = null;
       describe(null);
     }
     // The values views: "raw" and the corrected ones (the methods of the dropdown, shown only
@@ -512,9 +555,12 @@ PLOTLY_SCRIPT = r"""
     });
     draw();
     node.on('plotly_selected', function (event) {
-      describe(event && event.points && event.points.length ? event.points : null);
+      drawn = event && event.points && event.points.length ? event.points : null;
+      describe(drawn);
     });
-    node.on('plotly_deselect', function () { describe(null); });
+    node.on('plotly_deselect', function () { drawn = null; describe(null); });
+    // A condition hidden or shown in the legend: the selection is counted again without it.
+    node.on('plotly_restyle', function () { if (drawn) describe(drawn); });
     redraws.push(draw);
     enlarger(viz, [node], [height]);
   });

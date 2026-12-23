@@ -284,7 +284,9 @@ def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> 
         ok = variability.groups[variability.groups["status"] == "ok"]
         if not len(ok):  # one observation per field: the fields are the observations
             rows = one_per_field_rows(variability, observations)
-            return [f"Fields: {row['statement']}." for row in rows]
+            if rows:
+                return [f"Fields: {row['statement']}." for row in rows]
+            return _pooled_fields(profile)  # no group could be estimated alone (#509)
         effects = ok["design_effect"].astype(float)
         shares = pd.to_numeric(ok["unusual_fov_share"], errors="coerce").dropna()
         differ = (
@@ -300,6 +302,11 @@ def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> 
             f"from as many random {observations} (median; {spread}){differ}."
         )
         return [text]
+    return _pooled_fields(profile)
+
+
+def _pooled_fields(profile: pd.DataFrame) -> list[str]:
+    """The design effect of the effort projection, per stratum, when the profile states it."""
     rows = profile[profile["item"] == "field-to-field heterogeneity"] if len(profile) else profile
     return [f"Fields ({row.where}): {row.statement}." for row in rows.itertuples()]
 

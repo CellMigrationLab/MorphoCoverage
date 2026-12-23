@@ -46,16 +46,15 @@ def described_tables(objects: pd.DataFrame, fovs: Any, description: Any) -> Any:
     return CONDITION_ID_COLUMN in table.columns and described_control(description)
 
 
-def declared_controls(control: Mapping[str, Any] | None) -> tuple[list[Any], Any, Any]:
-    """The several controls declared in ``Setup``'s form (none for one control), the control
-    ``check_tables`` reads (their pool) and the control value drawn first."""
+def declared_controls(control: Mapping[str, Any] | None) -> tuple[list[Any], Any]:
+    """The several controls declared in ``Setup``'s form (none for one control) and the
+    control value drawn first."""
     control_value = dict(control).get(CONDITION_COLUMN) if control else None
-    # Several controls in Setup's form (owner, 2026-10-05): checked as their pool, the first
-    # declared drawn first, as the report does (audit 8B).
+    # Several controls in Setup's form (owner, 2026-10-05): the first declared drawn first, as
+    # the report does (audit 8B).
     controls = list(control_value) if isinstance(control_value, Mapping) else []
-    checked_control = {CONDITION_COLUMN: tuple(controls)} if controls else control
     control_value = controls[0] if controls else control_value
-    return controls, checked_control, control_value
+    return controls, control_value
 
 
 def with_fov_groups(

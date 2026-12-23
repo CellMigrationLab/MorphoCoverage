@@ -164,9 +164,10 @@ def save_results(folder: Path, report: Report, plan: Plan, bench: Benchmark) -> 
     (``benchmark_<criterion>.csv``, its characters other than letters and digits as ``_``, at
     most 60).
     """
+    fields = "variability" in report.results  # none measured when no field was recorded
     tables = {
-        "fov_variability.csv": report.results["variability"].groups,
-        "stopping_rules_stops.csv": report.results["sufficiency"].stops,
+        **({"fov_variability.csv": report.results["variability"].groups} if fields else {}),
+        **({"stopping_rules_stops.csv": report.results["sufficiency"].stops} if fields else {}),
         "sampling_reliability.csv": plan.results["reliability"].curve,
         "stopping_calibration.csv": plan.results["calibration"].table,
     }
@@ -175,7 +176,7 @@ def save_results(folder: Path, report: Report, plan: Plan, bench: Benchmark) -> 
         tables[f"benchmark_{safe}.csv"] = frontier.scores
     paths = []
     for name, table in tables.items():
-        table.to_csv(Path(folder) / name, index=False)
+        table.to_csv(Path(folder) / name, index=False, lineterminator="\n")
         paths.append(Path(folder) / name)
     return paths
 

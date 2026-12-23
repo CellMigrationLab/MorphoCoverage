@@ -17,7 +17,7 @@ from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN
 from ..schema import ValidatedInput
 from ..statistics import cohen_d, field_sample, fields_holding, jcs_effect_size
-from ._groups import Described
+from ._groups import NO_CONTROL, Described
 from ._units import (
     FIELD,
     control_label,
@@ -27,9 +27,10 @@ from ._units import (
     side_units,
     sides,
     unit_means,
+    values_per_repeat,
 )
 from .contrast_sampling import NOT_SAMPLED, sampling_row
-from .contrast_text import FEW_UNITS_D, NO_CONTROL
+from .contrast_text import FEW_UNITS_D
 from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 
 
@@ -119,6 +120,10 @@ def _contrast_row(
     }
     reference = reference_of(run.described, condition, run.control, run.condition_col)
     _pool(pooled, control_cells, reference, base, t_objects, c_objects)
+    if run.repeat_col is None:  # the whole table: the values of each repeat, for the limits
+        pooled[condition]["held"] = tuple(
+            values_per_repeat(run.all_groups, run.feature, side) for side in (treated, controls)
+        )
     # Question 2 with a control: do the fields acquired resolve this difference? Its own
     # generator, so the draws below are unchanged.
     own = group_rng(run.random_state, {**base, "question": "enough"})
@@ -164,12 +169,13 @@ def _unit_sample(
     A unit is drawn at random (with replacement, as from a population of wells
     like these), its fields are taken whole in random order, with a random
     part of the last one, until ``n`` objects; fields without observations
-    count as acquired.
+    count as acquired, those of a repeat without any observation too (#289:
+    a microscope stopping at ``n`` objects images its empty wells as well).
+    ``units`` hold at least one observation together.
     """
-    filled = [u for u in units if sum(len(f) for f in u)]
     taken, total, fields = [], 0, 0
     while total < n:
-        unit = filled[int(rng.integers(len(filled)))]
+        unit = units[int(rng.integers(len(units)))]
         for i in rng.permutation(len(unit)):
             field, need = unit[i], n - total
             fields += 1

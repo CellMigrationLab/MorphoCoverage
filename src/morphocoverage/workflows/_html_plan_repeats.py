@@ -13,6 +13,7 @@ import pandas as pd
 
 from .._identity import IdentityKey, identity_key
 from .._wording import change
+from ..sampling_unit._few_observations import few_in_plan
 from ..sampling_unit.repeat_plan import MAX_REPEATS
 from ..sampling_unit.repeat_plan_text import field_words
 
@@ -101,3 +102,15 @@ def _plan_table(rows: list[PlanRow]) -> str:
         f'<div class="table-wrap"><table class="sortable"><thead>{head}</thead>'
         f"<tbody>{body}</tbody></table></div>"
     )
+
+
+def few_note(plans: list[tuple[str, Any]], rows: list[PlanRow]) -> str:
+    """Under the plan's table, the repeats that rest on very few observations, of the
+    conditions in its ``rows``, each sentence once over the features (#787)."""
+    notes = []
+    for feature, contrast in plans:
+        shown = {row[1] for row in rows if row[0] == feature}
+        of_plan = getattr(contrast, "plan", pd.DataFrame())
+        named = [c for c in of_plan.get("condition", ()) if str(c) in shown]
+        notes.append(few_in_plan(contrast, {identity_key(c) for c in named}))
+    return "".join(f"<p>{html.escape(note)}</p>" for note in dict.fromkeys(notes) if note)

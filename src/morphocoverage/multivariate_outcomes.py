@@ -138,9 +138,13 @@ def _samples(
 
 
 def _subsample(values: np.ndarray, limit: int | None, seed: int) -> np.ndarray:
-    """At most ``limit`` rows, chosen at random without replacement from ``seed``."""
+    """At most ``limit`` rows, chosen at random without replacement from ``seed``.
+
+    The rows are put in the order of their values first, so the same observations give the
+    same subset however the table that held them was sorted (#426)."""
     if limit is None or len(values) <= limit:
         return values
+    values = values[np.lexsort(values.T[::-1])]
     rows = np.random.default_rng(seed).choice(len(values), size=limit, replace=False)
     return values[np.sort(rows)]
 
@@ -524,7 +528,16 @@ class ComponentsError(OutcomeMetric):
             values = _matrix(data, self.features)
         points = (values - np.array(self.centre)) / np.array(self.scale) @ np.array(self.loadings).T
         frame = pd.DataFrame(points, index=data.objects.index, columns=list(self.metric.features))
-        return data.with_tables(objects=frame, feature_cols=self.metric.features)
+        projected = data.with_tables(objects=frame, feature_cols=self.metric.features)
+        projected._feature_cache["matrix"] = points  # known already: not read back from the frame
+        return projected
+
+    def _projected_reference(self, full: ValidatedInput) -> ValidatedInput:
+        """``full`` projected, kept with it: every stop of a replay is judged against it."""
+        kept = full._feature_cache.setdefault("projected", {})
+        if id(self) not in kept:
+            kept[id(self)] = (self, self._projected(full))  # holds self, so its id stays its own
+        return kept[id(self)][1]
 
     def trained(self, training: ValidatedInput) -> ComponentsError:
         """The same number of components refitted on ``training`` alone, the fields of one
@@ -550,7 +563,7 @@ class ComponentsError(OutcomeMetric):
         """The inner metric on both samples' components; ``None`` in an excluded group."""
         if self.excluded and self._excluded(full):
             return None
-        return self.metric.evaluate(self._projected(full), self._projected(stopped))
+        return self.metric.evaluate(self._projected_reference(full), self._projected(stopped))
 
 
 def _holds_only(frame: pd.DataFrame, column: str, text: str, kind: str | None) -> bool:

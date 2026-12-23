@@ -28,6 +28,7 @@ import numpy as np
 
 from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, p_value, rate, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
@@ -461,12 +462,12 @@ def _label(x: float, y: float, name: Any, css: str, extra: str = "") -> str:
     )
 
 
-def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
+def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str = "") -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
     rows, or the conditions when there are more of them than features (owner, 2026-10-05);
     ● a candidate of the screen on every observation (``one``: the observation unit's word),
-    ✓ also confirmed across repeats. Empty without tests."""
+    ✓ also confirmed across repeats; ``order``: the key's line on it. Empty without tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -493,7 +494,10 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell") -> str:
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    return f'{_heatmap_key(one, unpaired)}<div class="heatmap-scroll">{"".join(parts)}</div>'
+    few = f", alone where the {html.escape(one)}-level screen was not run (–: too few values)"
+    few = few if (tests["status"] == TOO_FEW).any() else ""
+    key = _heatmap_key(one, unpaired, few) + order
+    return f'{key}<div class="heatmap-scroll">{"".join(parts)}</div>'
 
 
 # A heatmap square's width and height.
@@ -539,8 +543,10 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     d = float(row.d) if row is not None and row.d == row.d else float("nan")
     fill, ink = _colour(d)
     mark = ""
-    if row is not None and bool(row.passes):
-        mark = " ✓" if bool(row.confirmed) else " ●"
+    if row is not None and bool(row.confirmed):  # with a candidate, or alone (#788)
+        mark = " ✓"
+    elif row is not None and bool(row.passes):
+        mark = " ●"
     shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.q_cells):
@@ -556,15 +562,17 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     )
 
 
-def _heatmap_key(one: str, unpaired: bool = False) -> str:
+def _heatmap_key(one: str, unpaired: bool = False, few: str = "") -> str:
     """The key first: which test each value and mark comes from (owner, 2026-10-02);
-    ``unpaired``: the design is declared unpaired, so ✓ reads Welch's t-test."""
+    ``unpaired``: the design is declared unpaired, so ✓ reads Welch's t-test; ``few``: when
+    ✓ stands without the screen (too few values)."""
     test = (
         "Welch's t-test on the biological-repeat means (unpaired design)"
         if unpaired
         else "the paired t-test on the repeat means"
     )
     said = DIFFERS if unpaired else "reproducible across repeats"
+    one = html.escape(one)
     return (
         '<p class="note hm-legend">Each square: Cohen\'s d of the condition against the '
         f"control on every {one}, as the {one}-level screen computes it "
@@ -572,7 +580,7 @@ def _heatmap_key(one: str, unpaired: bool = False) -> str:
         '<span class="hm-key" style="background:#e34948"></span> higher, colour full at '
         f"|d| ≥ {D_CAP:g}). ● a candidate: the {one}-level screen's randomization test, "
         f"q ≤ 0.05, exploratory. ✓ also {said}: {test}, "
-        "q ≤ 0.05. Hover a square for its q-values.</p>"
+        f"q ≤ 0.05{few}. Hover a square for its q-values.</p>"
     )
 
 

@@ -1,0 +1,1 @@
+- The report of a large table is faster: matching a feature table's rows takes a tenth of the time (#486), the condition-separation score half (#489), and the page's glossary no longer searches the data of the maps (10 s on 40,000 cells). No result changes.

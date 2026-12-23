@@ -139,9 +139,26 @@ def read_reviewed(path: Path = REVIEWED) -> list[dict[str, str]]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
 
 
+@functools.cache
+def body_hashes() -> dict[str, str]:
+    """``{"module:function": hash of its body}`` over the package and ``data/``."""
+    tool = _duplicates()
+    return {
+        f"{module}:{name}": tool.digest(node)
+        for module, path in [*tool.package_sources(), *tool.data_sources()]
+        for name, node in tool._index().walk_functions(ast.parse(path.read_text(encoding="utf-8")))
+    }
+
+
 def known_pairs(reviewed: list[dict[str, str]]) -> set[tuple[str, str]]:
-    """The reviewed pairs and every pair of an accepted identical group."""
-    known = {pair_key(r["a"], r["b"]) for r in reviewed}
+    """The reviewed pairs and every pair of an accepted identical group. A pair recorded with
+    its bodies' hashes comes back for review once either body changed (#592); one recorded
+    before the hashes were kept stays known."""
+    known = {
+        pair_key(r["a"], r["b"])
+        for r in reviewed
+        if all(r.get(f"{side}_hash") in (None, body_hashes().get(r[side])) for side in ("a", "b"))
+    }
     accepted = _duplicates().read_baseline()
     for key, members in _duplicates().exact_groups().items():
         if key in accepted:
@@ -203,6 +220,9 @@ def record(
         raise ValueError("a reviewed pair needs a reason (--reason)")
     first, second = pair_key(a, b)
     entry = {"a": first, "b": second, "source": source, "verdict": verdict, "reason": reason}
+    for side in ("a", "b"):
+        if entry[side] in body_hashes():
+            entry[f"{side}_hash"] = body_hashes()[entry[side]]
     kept = [r for r in read_reviewed(path) if pair_key(r["a"], r["b"]) != (first, second)]
     rows = sorted([*kept, entry], key=lambda r: (r["a"], r["b"]))
     path.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

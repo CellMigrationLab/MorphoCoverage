@@ -16,12 +16,17 @@ whose actual coverage must be checked empirically
 (``morphocoverage.calibration``), and it should be reported as a nominal
 bound rather than as "at most X with 95% confidence". For zero successes in
 ``k`` independent, representative FOVs (a state no FOV has shown) it is exact.
+
+Two exact chances are here too: ``chance_of_fewest``, that objects scattered at random fill
+as few fields as can hold them, and ``most_by_chance``, how many fields chance alone marks
+over groups that each have their own rate.
 """
 
 from __future__ import annotations
 
 import numpy as np
 from scipy import stats
+from scipy.special import gammaln
 
 from ._checks import is_integer, is_number
 
@@ -132,4 +137,61 @@ def check_confidence(confidence: object) -> float:
     return float(confidence)
 
 
-__all__ = ["check_confidence", "extra_trials_for_bound", "interval", "lower_bound", "upper_bound"]
+# A chance below this adds nothing to a p from at most a million shuffles.
+_NEGLIGIBLE = 1e-9
+# Above this many multiplications the exact chance is replaced by its lower bound, below.
+_TAIL_WORK = 2e9
+
+
+def chance_of_fewest(sizes: np.ndarray, c: int) -> float:
+    """The chance that ``c`` of the objects drawn at random fill no more fields than the fewest
+    that can hold them (``sizes``: the objects per field), exactly.
+
+    The count of ways, field by field, as products of binomials at the rate ``c / N``, whose
+    sum given ``c`` in total is the hypergeometric: ``ways[f, x]`` is the chance that the fields
+    so far hold ``x`` of them in ``f`` fields. Where that chance is negligible (its union bound
+    over the sets of fields) the bound is returned, and where the sum is too long the chance of
+    the fullest fields alone, a lower bound, so no test that could reach is left out.
+    """
+    sizes = np.sort(sizes[sizes > 0])[::-1].astype(int)
+    held, total = np.cumsum(sizes), int(sizes.sum())
+    fewest = int(np.searchsorted(held, c) + 1)
+    if fewest >= len(sizes):
+        return 1.0
+    fullest = stats.hypergeom(total, int(held[fewest - 1]), c).logpmf(c)
+    sets = gammaln(len(sizes) + 1) - gammaln(fewest + 1) - gammaln(len(sizes) - fewest + 1)
+    if fullest + sets < np.log(_NEGLIGIBLE):
+        return float(np.exp(fullest + sets))
+    if float(len(sizes)) * fewest * c * min(c, int(sizes[0])) > _TAIL_WORK:
+        return float(np.exp(fullest))
+    rate = c / total
+    ways = np.zeros((fewest + 1, c + 1))
+    ways[0, 0] = 1.0
+    for size in sizes:
+        chances = stats.binom.pmf(np.arange(min(size, c) + 1), size, rate)
+        some = np.r_[0.0, chances[1:]]
+        filled = [np.convolve(row, some)[: c + 1] for row in ways[:-1]]
+        ways *= chances[0]
+        ways[1:] += filled
+    return float(min(1.0, ways[:, c].sum() / stats.binom.pmf(c, total, rate)))
+
+
+def most_by_chance(rates: list[tuple[float, int]], confidence: float) -> int:
+    """The ``confidence`` quantile of the total count over groups of ``(rate, fields)``: the
+    sum of independent binomials, by convolution of their exact distributions."""
+    total = np.ones(1)
+    for rate, fields in rates:
+        total = np.convolve(total, stats.binom.pmf(np.arange(fields + 1), fields, rate))
+    # The largest count of 0 to n is reached at 1, whatever the rounding of the sum.
+    return min(int(np.searchsorted(np.cumsum(total), confidence)), len(total) - 1)
+
+
+__all__ = [
+    "chance_of_fewest",
+    "check_confidence",
+    "extra_trials_for_bound",
+    "interval",
+    "lower_bound",
+    "most_by_chance",
+    "upper_bound",
+]

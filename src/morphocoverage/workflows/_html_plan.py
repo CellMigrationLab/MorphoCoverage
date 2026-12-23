@@ -30,6 +30,7 @@ from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..data_check import validate_input_tables
 from ..retrospective.report_status import group_word
+from ..sampling_unit._population_rule import terms_code
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
 from ._enough_targets import held_back_note
@@ -44,13 +45,19 @@ from ._html_next import (
     _repeats_line,
     fov_counts,
     pilot_conditions,
-    rule_code,
     rule_labels,
 )
-from ._html_plan_repeats import NOT_ASSESSABLE, _plan_rows, _plan_table, _repeat_conditions
+from ._html_plan_repeats import (
+    NOT_ASSESSABLE,
+    _plan_rows,
+    _plan_table,
+    _repeat_conditions,
+    few_note,
+)
 from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
 from ._populations import rule_words
+from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
 DETECTION = 0.95
@@ -279,7 +286,7 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     )
     if any(row[3].startswith(NOT_ASSESSABLE) for row in rows):  # said, never dropped (#90)
         sentence += " Not assessable: these data give no plan, for the reason in its row."
-    return option, _panel(sentence, extra=_plan_table(rows) + pilot)
+    return option, _panel(sentence, extra=_plan_table(rows) + few_note(plans, rows) + pilot)
 
 
 def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
@@ -348,7 +355,7 @@ def _group_goals(
         f"{percent_fine(incidence)} of its fields hold it."
     )
     seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
-    labels = f"objects[{name!r}] = {rule_code(terms, 'objects')}\n"
+    labels = f"objects[{name!r}] = {terms_code(terms, 'objects')}\n"
     plan_code = (
         _GUARD + "from dataclasses import replace\n"
         "from morphocoverage import RareTarget\n"
@@ -385,7 +392,7 @@ def _live_rare(
     setup, incidence = result.setup, rarest.incidence
     risk = round(1 - DETECTION, 4)
     label = (
-        f"#   field_objects[{name!r}] = {rule_code(terms, 'field_objects')}\n"
+        f"#   field_objects[{name!r}] = {terms_code(terms, 'field_objects')}\n"
         if terms
         else f"#   field_objects[{name!r}]: each {setup.unit_word}'s label, True or False\n"
     )
@@ -526,6 +533,19 @@ def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]
     return option, _panel(sentence, code)
 
 
+def _repeats_only(result: Any) -> str:
+    """The body when no field was recorded: nothing planned in fields, only the repeats."""
+    said = (
+        f"<p>How many fields to image, and when the microscope should stop: {NO_FIELD}.</p>"
+        "<h3>What should the next experiment get right?</h3>"
+    )
+    difference = _difference_goal(result)
+    if difference is None:
+        return said + "<p>No number of repeats can be planned from these data.</p>"
+    option, panel = difference
+    return f"{said}<p><b>{html.escape(option)}</b></p>{panel}"
+
+
 def plan_card(
     result: Any,
     objects: pd.DataFrame | None,
@@ -536,6 +556,8 @@ def plan_card(
     """The section's body (see the module); ``notes`` are the report's own words to show
     with a choice, by default ``"rules"`` (how the stopping rules did, with the readout's
     mean) and ``"fingerprint"`` (what optimise's held-back fields can confirm of it)."""
+    if no_field((result.settings or {}).get(UNIT_KEY)):
+        return annotate(_repeats_only(result))
     notes = (
         {"rules": _rules_note(result), "fingerprint": _fingerprint_note(result)}
         if notes is None

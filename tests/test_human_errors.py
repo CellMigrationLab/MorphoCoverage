@@ -24,7 +24,7 @@ from _helpers_synthetic import FEATURES, FIELD_KEY, load
 
 from morphocoverage import check_tables, validate_input_tables
 from morphocoverage.sampling_unit import fov_variability
-from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows import Setup, optimise, report
 
 CONTROL = {"condition": "control"}
 _FIELD = ["condition", "biological_repeat", "technical_repeat", "image_file"]
@@ -397,6 +397,8 @@ def test_each_mistake_is_caught_and_explained(mistake):
 def test_the_workflows_refuse_what_they_cannot_run():
     objects, fovs = CLEAN
     with pytest.raises(TypeError, match="the workflows need the FOV table"):
-        report(objects, None, _setup(None))
+        optimise(objects, None, _setup(None), fov_counts=(4,), reservoir_fraction=0.4)
+    # The report reads the table alone (owner, 2026-12-23): its fields are those that hold cells.
+    assert report(objects, None, _setup(None)).summary()
     with pytest.raises(ValueError, match="'condition' holds \\['control', 'drug'\\]"):
         report(objects, fovs, _setup({"control": {"condition": "Control"}}))

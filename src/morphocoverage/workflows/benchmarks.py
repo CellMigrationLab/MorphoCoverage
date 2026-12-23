@@ -28,6 +28,8 @@ from ..strategies import DescriptorSpreadStrategy, FOVBootstrapStrategy, ScalarP
 from ..strategies.base import SamplingStrategy
 from ._document import held_back_text
 from ._pairing import paired_inputs
+from ._sampling_unit import refuse_rows
+from ._setup_parts import planning_jobs
 from ._shared import check_workflow_inputs, replay_rules, reservoir_sizes
 from ._shared import orders as _orders
 from .setup import Setup
@@ -355,6 +357,7 @@ def benchmark(
     on data they were not chosen on before using them
     (``retrospective.frontier.transfer``).
     """
+    refuse_rows(objects, fovs, "benchmark")
     # Paired by repeat group; a declared target that needs pairing is refused without (#617).
     objects, fovs = paired_inputs(objects, fovs, setup, strict=True)[:2]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
@@ -376,7 +379,7 @@ def benchmark(
         random_state=setup.random_state,
         min_fovs=min_fovs,
         keep_results=True,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
     )
     swept = [
         sweep(

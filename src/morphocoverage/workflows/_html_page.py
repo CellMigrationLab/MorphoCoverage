@@ -9,8 +9,10 @@ import html
 from datetime import UTC, datetime
 from typing import Any
 
+from ._document import report_settings
 from ._html_data import LINKED, json_island
 from ._html_fields import NEW_STATES, has_new_states
+from ._html_map_highlight import HIGHLIGHT_SCRIPT
 from ._html_plotly import plotly_js
 from ._html_plotly_script import PLOTLY_SCRIPT
 from ._html_render import chip
@@ -91,9 +93,13 @@ def page_texts(result: Report) -> dict[str, str]:
         "report_full.txt": result.summary(detail="full") + "\n",
     }
     if result.discovery is not None and len(result.discovery.tests):
-        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(index=False)
+        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(
+            index=False, lineterminator="\n"
+        )
     if result.setup.contrast_table is not None:  # one row per test (owner, 2026-10-05)
-        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(index=False)
+        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(
+            index=False, lineterminator="\n"
+        )
     return texts
 
 
@@ -103,12 +109,12 @@ def page_markup(
     subtitle: str,
     cards: list[str],
     files: dict[str, Any],
-    ends: tuple[str, str, str],
+    ends: tuple[str, str, str, str],
 ) -> str:
     """The page: its head and style, the sidebar, the cards, the footer and the glossary
     drawer, then the files' data and the scripts (``ends``: the footer's settings, the
-    drawer and the plotly scripts)."""
-    settings, drawer, plotly = ends
+    drawer, the plotly scripts and the version)."""
+    settings, drawer, plotly, version = ends
     inside = (
         "every figure and file is inside this page (Files)"
         if all(entry[1] != LINKED for entry in files.values())
@@ -122,8 +128,8 @@ def page_markup(
         f'<div class="layout">{nav}<main>'
         '<header class="top"><button type="button" class="theme-toggle">Light / dark</button>'
         f'<h1>{html.escape(title)}</h1><p class="sub">{html.escape(subtitle)}</p>'
-        f'<p class="meta">Generated {stamp} by MorphoCoverage. The same answers as the text '
-        f"report; {inside}.</p></header>"
+        f'<p class="meta">Generated {stamp} by {html.escape(version)}. The same answers as '
+        f"the text report; {inside}.</p></header>"
         + "".join(cards)
         + "<footer>"
         + html.escape(settings)
@@ -145,11 +151,11 @@ def plotly_scripts(specs: list[dict], embedding: bool) -> str:
     data = json_island(specs)
     return (
         f'<script type="application/json" id="feature-data">{data}</script>'
-        f"<script>{plotly_js()}</script><script>{PLOTLY_SCRIPT}</script>"
+        f"<script>{plotly_js()}</script><script>{HIGHLIGHT_SCRIPT}{PLOTLY_SCRIPT}</script>"
     )
 
 
 def settings_line(result: Report) -> str:
     """The report's closing settings sentence, for the footer; empty without."""
-    text = result.summary().rsplit("\n\n", 1)[-1]
+    text = report_settings(result.settings)
     return text if text.startswith("Settings") else ""

@@ -9,6 +9,7 @@ and embedded (``save``); the maps are in ``_html_maps``.
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -16,14 +17,13 @@ from typing import Any
 import pandas as pd
 
 from .._palette import COLOURS, condition_palette
+from .._parallel import at_once
 from ..metadata import CONDITION_COLUMN, sorted_labels
-from ..normalize import control_mean_problem
 from ..plots_pairwise import (
-    PAIR_NOTE,
-    PAIR_NOTE_SEVERAL,
     PAIRED_NOTE,
     PANEL_KEYS,
     PANEL_TITLES,
+    pair_notes,
     verdict_note,
 )
 from ._contrasts import normalisation_problem
@@ -32,6 +32,7 @@ from ._html_data import data_buttons, download, feature_data
 from ._html_plotly import feature_specs, interactive_caption
 from ._pairing import figure_inputs
 from ._rare_share import with_share
+from ._report_beside import panel_words, report_pointer, report_result, result_markup
 from ._shared import check_workflow_inputs
 from .figures import highlighted, plots
 from .retrospective import Report
@@ -46,13 +47,18 @@ from .retrospective import Report
 PNG_PIXELS = 2400
 
 
+def figure_uri(name: str) -> str:
+    """The path of the figure ``name``'s PNG as the page refers to it."""
+    return f"figures/{name}.png"
+
+
 def save(figure: Any, folder: Path, name: str) -> str:
     """``name``.png and .pdf in ``folder``; the PNG's path as the page refers to it (given
     its data when the page carries it, ``_html_data.inline_images``)."""
     width = max(figure.get_size_inches())
     figure.savefig(folder / f"{name}.png", dpi=min(150, PNG_PIXELS / width))
     figure.savefig(folder / f"{name}.pdf")
-    return f"figures/{name}.png"
+    return figure_uri(name)
 
 
 def _verdict_paragraph(figure: Any) -> str:
@@ -99,10 +105,12 @@ def feature_figures(
     fovs: pd.DataFrame,
     folder: Path,
     legends: dict[str, str] | None = None,
+    start: Callable[..., Any] = at_once,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """The best-ranked features: each figure's block (interactive, with its static PNG and
     PDF and its data as CSV, and the feature's text for a figure legend folded, ``legends``
-    as markup by feature) and the specs the page's script draws (``_html_plotly``)."""
+    as markup by feature) and the specs the page's script draws (``_html_plotly``). ``start``
+    saves the figures (``_parallel.work_beside``): in worker processes, or here."""
     legends = legends or {}
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
@@ -119,10 +127,11 @@ def feature_figures(
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
-    blocks, names, explained = [], {}, False
-    pair_note = PAIR_NOTE if setup.own_references is None else PAIR_NOTE_SEVERAL
+    blocks, names = [], {}
+    explained: list[str] = []  # panel B's notes the figures above give
     switch = _switch(views)
     taken: set[str] = set()
+    saved = []
     for feature, parts in drawn.items():
         stem = file_stem(feature, taken)
         # The data each figure draws, to draw it again outside (owner, 2026-10-02).
@@ -139,17 +148,26 @@ def feature_figures(
             name = file_stem(f"{stem}_{index}", taken) if len(parts) > 1 else stem
             names[f"{feature}#{index}"] = name
             role = _role(feature, top, result.setup.readout, index, len(parts))
-            uri = save(figure, folder, name)
+            uri = figure_uri(name)
+            saved.append(start(save, figure, folder, name))
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            legend = _legend(figure, paired, explained, pair_note)
-            explained = explained or paired
+            notes = pair_notes(pairs, setup.own_references is not None) if paired else []
+            legend = _legend(figure, paired, explained, notes)
+            explained += notes
             box = _legend_box(legends.get(feature), index, len(parts))
-            blocks.append(_feature_block(name, label, switch, paired, legend, box, uri, data))
+            drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
+            beside = _result_beside(discovery, feature, drawn_in, prepared, checked_fovs, views)
+            panels = _pair_row(feature, drawn_in, views) if paired else ""
+            blocks.append(
+                _feature_block(name, label, switch, (panels, beside), legend, box, uri, data)
+            )
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
+    for wait in saved:  # each figure on disk, or what went wrong raised
+        wait()
     return blocks, specs
 
 
@@ -175,21 +193,20 @@ def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
     return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
 
 
-def _legend(figure: Any, paired: bool, explained: bool, pair_note: str) -> str:
+def _legend(figure: Any, paired: bool, explained: list[str], notes: list[str]) -> str:
     """A figure's legend: panel A's caption, and panels B and C's when it has them, which
-    read the same in every figure: explained under the first (``explained``)."""
+    read the same in every figure: explained under the first, and a note of panel B
+    (``notes``) under the first figure that needs it (``explained``: the notes given above)."""
     caption = f'<span class="caption">{html.escape(interactive_caption(figure))}</span>'
     if not paired:
         return f"<p>{caption}</p>"
-    return (
-        f"<p>(A) {caption}</p>"
-        + (
-            "<p>(B) and (C): as in the first figure above.</p>"
-            if explained
-            else f"<p>(B) {html.escape(pair_note)}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
-        )
-        + _verdict_paragraph(figure)
-    )
+    new = html.escape(" ".join(note for note in notes if note not in explained))
+    if explained:
+        panels = "<p>(B) and (C): as in the first figure above.</p>"
+        panels += f"<p>Also in (B): {new}</p>" if new else ""
+    else:
+        panels = f"<p>(B) {new}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
+    return f"<p>(A) {caption}</p>{panels}{_verdict_paragraph(figure)}"
 
 
 def _switch(views: list[tuple[str, Any]]) -> str:
@@ -207,15 +224,30 @@ def _switch(views: list[tuple[str, Any]]) -> str:
     )
 
 
-def _pair_row(paired: bool) -> str:
-    """The pairwise panels B and C under a figure that has them."""
-    if not paired:
-        return ""
+def _of_view(views: list[tuple[str, Any]], key: str) -> str:
+    """The attributes of what belongs to one of the ``views``: shown with it by the page's
+    script, hidden at first unless it is the first."""
+    return f'data-view="{key}"' + ("" if key == views[0][0] else " hidden")
+
+
+def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
+    """The pairwise panels B and C under a figure, each saying what its statistics use in the
+    view shown (``figures``: the feature's static figure of each view, for its pairs)."""
+    words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
+
+    def said(letter: str) -> str:
+        return "".join(
+            f'<span class="panel-key" {_of_view(views, key)}><strong>'
+            f"{html.escape(own[letter][:1].upper() + own[letter][1:])}</strong></span>"
+            for key, own in words.items()
+            if own[letter]
+        )
+
     return (
         '<div class="pair-row">'
         + "".join(
             f'<div class="panel"><p class="panel-title"><b>{letter}</b> {title}'
-            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span></p>'
+            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span>{said(letter)}</p>'
             f'<div class="pl-pair" data-panel="{letter.lower()}"></div></div>'
             for letter, title in PANEL_TITLES.items()
         )
@@ -223,25 +255,50 @@ def _pair_row(paired: bool) -> str:
     )
 
 
+def _result_beside(
+    discovery: Any,
+    feature: str,
+    figures: dict[str, Any],
+    prepared: dict[str, Any],
+    fovs: pd.DataFrame,
+    views: list[tuple[str, Any]],
+) -> str:
+    """Under the raw view, the report's own result for the feature (``_report_beside``);
+    empty when the page draws no raw values or the report compared nothing."""
+    setup = dict(views).get("raw")
+    summaries = getattr(figures.get("raw"), "cluster_summaries", None)
+    if setup is None or summaries is None or summaries.empty:
+        return ""
+    conditions = list(dict.fromkeys(summaries["condition"]))
+    tables = (prepared["raw"], fovs)
+    pairs = getattr(figures["raw"], "pairwise", None)
+    panels = pairs is not None and len(pairs) > 0
+    found = report_result(discovery, feature, conditions, tables, setup, panels)
+    pointer = report_pointer(setup, discovery)
+    markup = result_markup(found) or (f'<p class="note">{pointer}</p>' if pointer else "")
+    return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
+
+
 def _feature_block(
     name: str,
     label: str,
     switch: str,
-    paired: bool,
+    under: tuple[str, str],
     legend: str,
     box: str | None,
     uri: str,
     data: Any,
 ) -> str:
-    """One figure's block: its interactive panels, its legend (and the text for a figure
-    legend, ``box``, folded), its downloads and its static figure folded."""
-    letter_a = '<p class="panel-title"><b>A</b></p>' if paired else ""
+    """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
+    and the report's result beside a raw plot, each empty without), its legend (and the text
+    for a figure legend, ``box``, folded), its downloads and its static figure folded."""
+    letter_a = '<p class="panel-title"><b>A</b></p>' if under[0] else ""
     return (
         f'<div class="feature" data-spec="{html.escape(name)}">'
         f'<div class="feature-head"><h4>{html.escape(label)}</h4><span class="tools">'
         f'{switch}<button type="button" class="dl full">Enlarge</button></span></div>'
         f'<div class="panel">{letter_a}'
-        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{_pair_row(paired)}'
+        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{"".join(under)}'
         f'<div class="figure-legend"><p><strong>Legend:</strong></p>{legend}</div>'
         + (
             "<details><summary>For a figure legend</summary>"
@@ -288,7 +345,7 @@ def _specs(
 def _views(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[tuple[str, Any]]:
     """The values the feature figures can show: those the setup declares first, and, when a
     control condition is declared, the others (raw or normalised to each repeat's control,
-    unless ``control_mean_problem`` says why not: ``objects`` and ``fovs`` are checked, as
+    unless ``normalisation_problem`` says why not: ``objects`` and ``fovs`` are checked, as
     ``plots`` prepares them)."""
     declared = "normalised" if setup.normalize is not None else "raw"
     views = [(declared, setup)]
@@ -304,16 +361,7 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
     """Why ``setup.prepared`` cannot normalise these checked tables to the control (a repeat
     without control objects, a control mean zero, negative or undefined), or ``None``; any
     other error raises."""
-    if setup.own_references is not None:  # several controls: each to its own
-        return normalisation_problem(setup, objects, fovs)
-    return control_mean_problem(
-        objects,
-        fovs,
-        feature_cols=list(setup.columns),
-        control=setup.control,
-        repeat_col=setup.pairing_col(fovs),
-        **setup.common,
-    )
+    return normalisation_problem(setup, objects, fovs)
 
 
 __all__ = [

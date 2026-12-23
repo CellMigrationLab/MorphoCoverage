@@ -90,6 +90,7 @@ from ._report_steps import (
     reliability,
     replay_results,
     report_document,
+    said_as_run,
     unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
@@ -102,6 +103,8 @@ from ._results import (
     Plan,
     Report,
 )
+from ._sampling_unit import refuse_rows, with_sampling_unit
+from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
     control_checks,
@@ -112,15 +115,22 @@ from ._shared import (
     sufficiency_rules,
 )
 from ._shared import orders as _orders
-from ._source import labelled_by_position, same_source, source_identity, tables_source
+from ._source import (
+    labelled_by_position,
+    rows_identity,
+    same_source,
+    source_identity,
+    tables_source,
+)
 from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
 
 
+@with_own_workers
 def report(
     objects: pd.DataFrame,
-    fovs: pd.DataFrame,
+    fovs: pd.DataFrame | None,
     setup: Setup,
     *,
     integrity: bool = False,
@@ -168,28 +178,32 @@ def report(
     unknown (never none), every answer is read with the note that the effort is undercounted,
     and ``settings["fovs_from_observations"]`` records it. A FOV table given is unchanged.
 
+    ``fovs=None``: the tables have no list of fields. The sampling unit is then the field or
+    the column ``Setup(fov_col=...)`` names, and each row when there is neither (a western
+    blot): ``settings["sampling_unit"]`` and the notes say so (``_sampling_unit``).
+
     When row labels (the index) of ``objects`` repeat, the results aligned with its rows (the
     populations, the unusual observations) are labelled by position, as
     ``objects.reset_index(drop=True)`` is, and ``settings["rows_by_position"]`` says so.
     """
-    given_tables, given = (objects, fovs), feature_tables
+    objects, fovs, *_ = sampled = with_sampling_unit(objects, fovs, setup, fovs_from_observations)
     # Paired by repeat group; without, what needs no pairing runs and says why (#617).
     paired = paired_inputs(objects, fovs, setup, feature_tables)
-    objects, fovs, feature_tables, setup = paired[:4]
+    objects, fovs, given, setup = paired[:4]
     # Explainable tables hold declared features: the data are checked once they are attached.
-    explainable = any_explainable(feature_tables)
-    rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
+    now, first = not any_explainable(given), sampled.objects
+    rebuilt = {"fovs_from_observations": True} if sampled.rebuilt else {}
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
-    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
-    source = source_identity(*given_tables)
-    objects, setup, tables = attached(objects, fovs, setup, feature_tables)
-    if explainable:
+    objects, fovs, data_check = vet(objects, fovs, setup, tables_given=feature_tables, check=now)
+    source, rows = source_identity(*sampled[:2]), rows_identity(first)
+    objects, setup, tables = attached(objects, fovs, setup, given)
+    if not now:
         data_check = vet(objects, fovs, setup)[2]
     objects, fovs, single = single_levels(objects, fovs, setup)  # 82
-    single = single | labelled_by_position(given_tables[0]) | tables_source(given)  # (#480, #359)
+    single |= sampled.settings | labelled_by_position(first) | tables_source(feature_tables)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
-        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
+        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
@@ -216,22 +230,22 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
-        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
-        results["sufficiency"] = report_only(sufficiency, setup)
+    enough = _sufficiency(objects, fovs, setup, space)
+    if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
+        results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
         "random_state": setup.random_state,
-        "fovs_from_observations": bool(fovs_from_observations),
+        "fovs_from_observations": sampled.rebuilt,
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
+    said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
-    return Report(results, document, declared, reasons, settings, source)
+    document = report_document(results, setup, per_field, reasons, gaps, sampled.now(objects, fovs))
+    return Report(results, document, declared, reasons, settings, source, rows)
 
 
 def _sufficiency(
@@ -269,7 +283,7 @@ def _sufficiency(
         # The order check beside every stop: the readout against order and stage.
         readout=setup.readout,
         stage_cols=setup.stage_cols,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         **setup.common,
     )
 
@@ -349,7 +363,7 @@ def optimise(
     represented; the summary prints it. A count of fields is a recommendation
     only once it holds on samples it was not chosen on.
     """
-    given_tables = (objects, fovs)
+    given_tables = refuse_rows(objects, fovs, "optimise")
     # Paired by repeat group; a declared target that needs pairing is refused without (#617).
     objects, fovs = paired_inputs(objects, fovs, setup, strict=True)[:2]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
@@ -389,7 +403,7 @@ def optimise(
         n_splits=n_splits,
         random_state=setup.random_state,
         incremental=True,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
     )
     results.update(replay_results(objects, fovs, setup, replay, redundancy_bins, hierarchy, strata))
     document = assemble(

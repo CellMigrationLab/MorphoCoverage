@@ -133,7 +133,8 @@ def tests(rng, control, treated):
 def mixed_model(control, treated):
     """The treated effect's p-values from ``y ~ treated`` with a random intercept and a random
     treated effect per repeat: Wald z, and t on ``repeats - 1`` degrees of freedom. A fit
-    that fails counts as no difference found (p = 1)."""
+    that fails gives no p-value (NaN): it is never a hit, and ``run`` counts it apart
+    (``lmm_failed``), so a failure never reads as a test that found nothing."""
     repeats, cells = control.shape
     frame = pd.DataFrame(
         {
@@ -150,9 +151,9 @@ def mixed_model(control, treated):
             )
             effect, se = float(fit.fe_params["treated"]), float(fit.bse_fe["treated"])
         except (ValueError, np.linalg.LinAlgError):
-            return 1.0, 1.0
+            return np.nan, np.nan
     if not (np.isfinite(effect) and np.isfinite(se)) or se <= 0:
-        return 1.0, 1.0
+        return np.nan, np.nan
     z = abs(effect / se)
     return float(2 * stats.norm.sf(z)), float(2 * stats.t.sf(z, repeats - 1))
 
@@ -189,9 +190,12 @@ def run(setting):
         "hboot",
     )
     hits = dict.fromkeys(names, 0)
+    failed = 0
     for _ in range(N_SIMS):
         control, treated = one_experiment(rng, repeats, cells, delta, s_rep)
-        for name, p in tests(rng, control, treated).items():
+        found = tests(rng, control, treated)
+        failed += bool(np.isnan(found.get("lmm_z", 0.0)))
+        for name, p in found.items():
             hits[name] += p <= ALPHA
     inflation = 1 + cells * s_rep**2 / 2
     approx = 2 * stats.norm.sf(stats.norm.isf(ALPHA / 2) / np.sqrt(inflation))
@@ -209,6 +213,7 @@ def run(setting):
             for k, v in hits.items()
         },
         "k_approx": approx if delta == 0 else np.nan,
+        "lmm_failed": failed / N_SIMS if repeats >= 2 else np.nan,
     }
 
 

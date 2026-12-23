@@ -36,7 +36,8 @@ def write_fov(
 
     ``name`` is the object file's stem (default: the field's position in the
     manifest, ``fov_000001``). The manifest's columns are fixed by its first
-    line; a later field with other metadata keys raises. Returns the object
+    line; a later field with other metadata keys raises, and so does a manifest with a cut
+    record (a write that was stopped), before any file is written. Returns the object
     file's path (written even when ``objects`` is empty: with its header, or as
     an empty file when it has no columns either).
     """
@@ -46,10 +47,8 @@ def write_fov(
     metadata = {str(k): v for k, v in fov_metadata.items()}
     if OBJECTS_FILE in metadata:
         raise ValueError(f"{OBJECTS_FILE!r} is written by write_fov; do not pass it")
-    records = _written(manifest)
+    records = _sound_records(manifest)
     header = records[0] if records else None
-    if header is None and manifest.exists() and manifest.stat().st_size > 0:
-        raise ValueError(f"{manifest} has no complete header line; fix or remove it")
     stem = name if name is not None else f"fov_{max(len(records), 1):06d}"
     relative = f"{OBJECTS_DIR}/{stem}{suffix}"
     target = folder / relative
@@ -67,7 +66,10 @@ def write_fov(
         temporary.write_bytes(b"")  # a field without objects: an empty file, read as zero rows
     elif suffix in (".csv", ".csv.gz"):
         objects.to_csv(
-            temporary, index=False, compression="gzip" if suffix.endswith(".gz") else None
+            temporary,
+            index=False,
+            compression="gzip" if suffix.endswith(".gz") else None,
+            lineterminator="\n",
         )
     elif suffix == ".parquet":
         objects.to_parquet(temporary, index=False)
@@ -86,13 +88,14 @@ def write_fov(
     return target
 
 
-def _records(data: bytes) -> list[tuple[list[str], bytes]]:
+def _records(data: bytes, *, say_open: bool = True) -> list[tuple[list[str], bytes]]:
     """The complete records of a manifest (or of its unread end), each with its raw bytes.
 
     A quoted value may hold a line break, as ``write_fov`` writes a note of two lines, so a
     record may take several lines (#466). A record still being written waits: its last line is
     not terminated, or its quoted value is not closed yet (said in a warning, since a quote
-    left open for good would hold back every field after it)."""
+    left open for good would hold back every field after it; not with ``say_open=False``, for
+    ``write_fov``, which refuses it with what to do)."""
     lines = [line + b"\n" for line in data.split(b"\n")[:-1]]
     # The empty line at the end is read as a record of its own, or into the one left open.
     reader = csv.reader([*(line.decode("utf-8") for line in lines), "\n"])
@@ -102,7 +105,7 @@ def _records(data: bytes) -> list[tuple[list[str], bytes]]:
             break
         records.append((fields, b"".join(lines[start : reader.line_num])))
         start = reader.line_num
-    if start < len(lines):
+    if start < len(lines) and say_open:
         warnings.warn(
             f"{MANIFEST}: a quoted value is not closed in {lines[start].decode('utf-8')!r}; this "
             "field and every line after it wait until it is",
@@ -112,10 +115,43 @@ def _records(data: bytes) -> list[tuple[list[str], bytes]]:
     return records
 
 
-def _written(manifest: Path) -> list[list[str]]:
-    """The fields of each complete record in the file, its header first; none without a file."""
+def _sound_records(manifest: Path) -> list[list[str]]:
+    """The fields of each record, its header first (none without a file); a ``ValueError`` when
+    one was cut, so that a new field is never written after it."""
+    records, unfinished = _written(manifest)
+    if not records and unfinished:
+        raise ValueError(f"{manifest} has no complete header line; fix or remove it")
+    if unfinished:
+        raise ValueError(
+            f"{manifest} ends in a record that is not complete, {unfinished!r}: a new field "
+            "written after it would be read as part of it and lost. Complete that line (a value "
+            "for every column of the header, its quote closed, a line break at the end) or "
+            "remove it, then write the field again; nothing was written"
+        )
+    for fields in records[1:]:
+        _refuse_uneven(manifest, records[0], fields)
+    return records
+
+
+def _refuse_uneven(manifest: Path, header: Sequence[str], fields: Sequence[str]) -> None:
+    """Refuse (``ValueError``) a record with another number of values than the header (a write
+    that was stopped, its line then ended); a blank line is no record."""
+    if fields and len(fields) != len(header):
+        raise ValueError(
+            f"{manifest} has a record of {count(len(fields), 'value')}, {list(fields)}, under a "
+            f"header of {count(len(header), 'column')}, {list(header)}: a write was probably "
+            "stopped there. Complete that line or remove it; no field is read from it, nor "
+            "written after it, until then"
+        )
+
+
+def _written(manifest: Path) -> tuple[list[list[str]], str]:
+    """The fields of each complete record in the file, its header first, and the text after
+    them (a record cut short; empty for a sound file); nothing without a file."""
     data = manifest.read_bytes() if manifest.exists() else b""
-    return [fields for fields, _ in _records(data)]
+    records = _records(data, say_open=False)
+    end = sum(len(raw) for _, raw in records)
+    return [fields for fields, _ in records], data[end:].decode("utf-8", errors="replace")
 
 
 def value_kind(values: pd.Series) -> str:
@@ -233,6 +269,7 @@ class ManifestReader:
                 self._header = fields
                 self.skip(raw)
                 continue
+            _refuse_uneven(self.path, self._header, fields)
             rows.append((dict(zip(self._header, fields, strict=True)) if fields else {}, raw))
         return rows
 

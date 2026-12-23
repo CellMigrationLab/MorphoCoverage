@@ -12,6 +12,7 @@ instance fails the suite instead of waiting for an audit.
 # ruff: noqa: E501  (the table of mutated inputs reads best one per line)
 
 import ast
+import dataclasses
 import re
 from pathlib import Path
 
@@ -37,18 +38,31 @@ def _relative(path: Path) -> str:
 # --- Live equals replay ------------------------------------------------------
 
 
+FOV_COLUMNS = ("condition", "biological_repeat", "technical_repeat", "image_file")
+
+
+def _wells_reusing_names():
+    """Two wells per condition and repeat whose image names are the same (#587)."""
+    wells = {"R1": "A1", "R2": "A2"}
+    scenario = SCENARIOS["condition_repeat_groups"]()
+    tables = []
+    for table in (scenario.objects, scenario.fovs):
+        table = table.assign(technical_repeat=table["biological_repeat"].map(wells))
+        tables.append(table.assign(biological_repeat="R1", repeat_group="R1"))
+    return dataclasses.replace(scenario, objects=tables[0], fovs=tables[1])
+
+
 def _live_results(scenario, strategies):
     """Feed a scenario to a live session field by field, in acquisition order."""
     session = OnlineSession(
         strategies=strategies, feature_cols=list(FEATURE_COLS), objective=POPULATION
     )
     results = []
-    ordered = scenario.fovs.sort_values(
-        ["condition", "biological_repeat", ORDER_COL], kind="stable"
-    )
+    key = [c for c in FOV_COLUMNS if c in scenario.fovs]
+    ordered = scenario.fovs.sort_values([*key[:-1], ORDER_COL], kind="stable")
     for _, fov in ordered.iterrows():
         mask = pd.Series(True, index=scenario.objects.index)
-        for column in ("condition", "biological_repeat", "image_file"):
+        for column in key:
             mask &= scenario.objects[column].eq(fov[column])
         results += session.add_fov(scenario.objects.loc[mask].copy(), fov.to_dict())
     return results
@@ -60,9 +74,12 @@ def _keyed(results):
     }
 
 
-@pytest.mark.parametrize("name", sorted(SCENARIOS))
+LIVE = {**SCENARIOS, "wells_reusing_names": _wells_reusing_names}
+
+
+@pytest.mark.parametrize("name", sorted(LIVE))
 def test_the_live_session_gives_the_replays_result_at_every_step(name):
-    scenario = SCENARIOS[name]()
+    scenario = LIVE[name]()
     strategies = list(STRATEGIES_UNDER_CONTRACT)
     live = _keyed(_live_results(scenario, strategies))
     replayed = _keyed(item.result for item in replay(scenario, strategies, incremental=True))
@@ -181,6 +198,50 @@ def test_the_seeding_hash_is_never_a_lookup_key():
 def test_every_module_stays_under_600_lines():
     long = {_relative(p): n for p in MODULES if (n := len(p.read_text().splitlines())) > 600}
     assert not long, f"split these modules (AGENTS.md): {long}"
+
+
+# Files over 600 lines when the limit was extended to them (#580); each leaves the list once it
+# is split, and no file is added.
+ROOT = SOURCE.parents[1]
+LONG_FILES = {
+    "tests/test_benchmark.py",
+    "tests/test_biological_repeat.py",
+    "tests/test_contrast.py",
+    "tests/test_data_check.py",
+    "tests/test_described.py",
+    "tests/test_entry.py",
+    "tests/test_entry_table.py",
+    "tests/test_feature_tables.py",
+    "tests/test_fov_bootstrap.py",
+    "tests/test_html_report.py",
+    "tests/test_jcb_planning.py",
+    "tests/test_live.py",
+    "tests/test_numerical_resolution.py",
+    "tests/test_object_rules.py",
+    "tests/test_policies.py",
+    "tests/test_populations.py",
+    "tests/test_retrospective_effort.py",
+    "tests/test_retrospective_frontier.py",
+    "tests/test_retrospective_report.py",
+    "tests/test_sampling_unit.py",
+    "tests/test_scalar_precision.py",
+    "tests/test_single_levels.py",
+    "tests/test_support_novelty.py",
+    "tests/test_unpaired_screen.py",
+    "tools/compare_statistics_0_2_0.py",
+}
+
+
+def test_no_other_file_passes_600_lines():
+    files = [
+        p
+        for folder in ("tests", "tools", "data", "notebooks")
+        for p in (ROOT / folder).rglob("*.py")
+        if not {"gates", "spec_fixtures"} & set(p.parts)
+    ]
+    long = {p.relative_to(ROOT).as_posix() for p in files if len(p.read_text().splitlines()) > 600}
+    assert long <= LONG_FILES, f"split these files (AGENTS.md): {sorted(long - LONG_FILES)}"
+    assert LONG_FILES <= long, f"now short: take off the list {sorted(LONG_FILES - long)}"
 
 
 def test_every_function_is_annotated():

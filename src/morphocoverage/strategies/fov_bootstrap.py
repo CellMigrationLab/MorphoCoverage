@@ -70,7 +70,9 @@ wells, 20-24% of its stops more than 9.8% off the well mean at a tolerance of
 5% of the mean (audit 4, P4-4). ``small_sample_widening`` and
 ``resampling_units`` are in the diagnostics, and ``monte_carlo_se`` gives the
 resampling error of the stopping quantity (its value over ``sqrt(2 (B -
-1))`` for ``B`` defined resamples). Resamples draw the FOVs in a canonical
+1))`` for ``B`` defined resamples). Fewer than ``_checks.MIN_RESAMPLES`` (100)
+resamples are refused: with 2, about one estimate in seven was exactly 0 because
+both drew the same FOVs, and the rule stopped on it. Resamples draw the FOVs in a canonical
 order (``schema.canonical_fields``; blocks by value), so the FOV table's row
 order never changes them.
 

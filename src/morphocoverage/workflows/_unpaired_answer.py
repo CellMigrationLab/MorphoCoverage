@@ -33,6 +33,7 @@ import pandas as pd
 
 from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
 from .._style import wrap
+from .._too_few import TOO_FEW
 from .._unpaired_declared import (
     NEEDS_PAIRED_DESIGN,
     ONE_TEST,
@@ -42,13 +43,15 @@ from .._unpaired_declared import (
     folders_split,
 )
 from .._wording import SPLIT_FOLDERS_KEY, UNPAIRED_KEY, unpaired_code
+from ..sampling_unit._discovery_ranking import RANKING_COLUMNS, rank_features
+from ..sampling_unit._groups import lacks_control
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import (
     MEAN_COLUMNS,
     TEST_COLUMNS,
     UnpairedContrast,
     unpaired_contrast,
 )
-from ..sampling_unit.reading_text import NO_CONTROL
 from ..sampling_unit.unpaired_text import (
     head,
     said_lines,
@@ -115,15 +118,25 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     unpaired, discovery = results.get("unpaired"), results.get("discovery")
     if unpaired is None or discovery is None or not len(discovery.tests):
         return
-    tests = unpaired_evidence(discovery.tests, unpaired.tests, unpaired.settings.get("refused"))
+    not_run = discovery.tests["status"] == TOO_FEW
+    refused = unpaired.settings.get("refused")
+    tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
     q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
-    ranking = discovery.ranking
+    # Ranked again: the features Welch's test finds different come first.
+    order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking
+    named = ranking.set_index("feature")[_named(ranking)]
+    ranking = order.join(named, on="feature")[list(ranking.columns)]
     ranked = zip(ranking["feature"], ranking["condition"], strict=True)
     marks = {
         "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),
         Q_UNPAIRED: [q.get(key, float("nan")) for key in ranked],
     }
     results["discovery"] = replace(discovery, tests=tests, ranking=ranking.assign(**marks))
+
+
+def _named(ranking: pd.DataFrame) -> list[str]:
+    """The columns the report added to a ranking (``_feature_space.with_table``)."""
+    return [c for c in ranking.columns if c not in RANKING_COLUMNS]
 
 
 def with_one_test(results: MutableMapping[str, Any]) -> None:
@@ -144,7 +157,7 @@ def with_one_test(results: MutableMapping[str, Any]) -> None:
 def _without_p(contrast: Any) -> Any:
     """``contrast`` without its randomization test, its status saying why (``ONE_TEST``)."""
     table = contrast.table.copy()
-    tested = ~table["status"].astype(str).str.startswith(NO_CONTROL)
+    tested = ~table["status"].map(lacks_control).astype(bool)
     table.loc[tested, ["p_value", "p_bonferroni", "distinct_assignments", "p_floor"]] = np.nan
     table["p_exact"] = False
     table["status"] = table["status"].where(~tested, ONE_TEST)

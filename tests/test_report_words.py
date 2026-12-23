@@ -224,7 +224,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
         "Track-level screen (exploratory, as in Plot&Stats): Cohen's d on every track",
         "track-level screen (exploratory) q",
         "q track level",
-        "The track-level test treats the tracks as independent",
+        "The track-level test compares the tracks themselves; it does not show that the difference",
         "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
         "2421 tracks in all, every condition pooled, clustered on",
@@ -271,7 +271,7 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
     for text in (short, full, page):
         assert not _stray(text), _stray(text)
     assert "exploratory patch-level screen" in " ".join(short.split())
-    assert "every patch is treated as a replicate, which it is not" in page
+    assert "it describes the patches imaged and is good for finding candidates" in page
     assert "patch-level d" in page
 
 
