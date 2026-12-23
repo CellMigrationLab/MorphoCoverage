@@ -34,7 +34,7 @@ Shared-private: used by ``workflows.setup`` and the workflows that route the con
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
@@ -54,8 +54,14 @@ from .._control import (
 )
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..normalize import control_mean_problem, control_means, negative_values_sentence
+from ..normalize import (
+    control_mean_problem,
+    control_means,
+    negative_values_sentence,
+    undivided_features,
+)
 from ..retrospective.overview import normalized_sentence
+from ._missing_features import not_read
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -422,27 +428,62 @@ def controls_sentence(setup: Setup) -> str | None:
     return text
 
 
-def normalisation_problem(setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame) -> str | None:
-    """Why the values cannot be normalised (``normalize.control_mean_problem``): to the one
-    control, or to any own control (a repeat without it is left out, not a problem)."""
+def _dividing_controls(setup: Setup) -> list[Mapping[str, Any]]:
+    """The controls whose means divide the values: the one control, or each own control."""
     own = setup.own_references
     if own is None:
-        controls, leave = [setup.control], False
-    else:
-        controls, leave = [{CONDITION_COLUMN: r} for r in dict.fromkeys(own.values())], True
-    for control in controls:
+        assert setup.control is not None
+        return [setup.control]
+    return [{CONDITION_COLUMN: r} for r in dict.fromkeys(own.values())]
+
+
+def normalisation_problem(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, features: Sequence[str] | None = None
+) -> str | None:
+    """Why the values cannot be normalised (``normalize.control_mean_problem``): to the one
+    control, or to any own control (a repeat without it is left out, not a problem). Asked of
+    ``features``, else of every declared one but those ``not_read``: such a feature never
+    decides how the others are read (owner, 23 December 2026)."""
+    if features is None:
+        aside = not_read(objects, setup)
+        features = [c for c in setup.columns if c not in aside]
+    columns = list(features)
+    if not columns:
+        return None
+    for control in _dividing_controls(setup):
         problem = control_mean_problem(
             objects,
             fovs,
-            feature_cols=list(setup.columns),
+            feature_cols=columns,
             control=control,
             repeat_col=setup.pairing_col(fovs),
-            leave_out_missing=leave,
+            leave_out_missing=setup.own_references is not None,
             **setup.common,
         )
         if problem is not None:
             return problem
     return None
+
+
+def not_divided(
+    setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, among: Iterable[str]
+) -> dict[str, str]:
+    """The explainable features of ``among`` that a control mean cannot divide, each with why
+    (``normalize.undivided_features``: asked together, not one by one)."""
+    chosen = set(among)
+    asked = [c for c in setup.columns if c in chosen]
+    found: dict[str, str] = {}
+    for control in _dividing_controls(setup) if asked else ():
+        why = undivided_features(
+            objects,
+            fovs,
+            feature_cols=asked,
+            control=control,
+            repeat_col=setup.pairing_col(fovs),
+            **setup.common,
+        )
+        found = {**why, **found}
+    return found
 
 
 # Biological unusualness and the definition of new where it judges the positive control and
@@ -489,10 +530,11 @@ def normalized_text(
             f"{normalised_readers()}"
         )
         if objects is not None:
+            lost = not_divided(setup, objects, fovs, not_read(objects, setup))
             means = control_means(
                 objects,
                 fovs,
-                feature_cols=setup.columns,
+                feature_cols=[c for c in setup.columns if c not in lost],
                 control=setup.control,
                 repeat_col=setup.pairing_col(fovs),
                 **setup.common,
@@ -525,6 +567,7 @@ __all__ = [
     "normalisation_problem",
     "normalised_readers",
     "normalized_text",
+    "not_divided",
     "one_control",
     "own_references",
     "reference_control",

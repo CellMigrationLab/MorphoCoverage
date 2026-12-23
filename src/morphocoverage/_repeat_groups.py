@@ -88,6 +88,7 @@ from ._repeat_checks import (
     _checked_groups,
 )
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, screen_role
+from ._too_few import WHERE_ENOUGH
 from ._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN
 from .metadata import (
     CONDITION_COLUMN,
@@ -194,9 +195,9 @@ def paired_tables(
 # (``paired_or_named``).
 UNREADABLE = (FOLDER_CONTROL, NOT_FOUND, INVALID)
 SCREEN = (
-    f"the {EXPLORATORY_SCREEN} screen still runs (each condition against the control over the "
-    f"whole table; {screen_role('observation')}); the paired t-test on the biological repeat "
-    f"means, which {REPRODUCIBILITY_ROLE}, is skipped"
+    f"the {EXPLORATORY_SCREEN} screen still runs {WHERE_ENOUGH}, each condition against the "
+    f"control over the whole table ({screen_role('observation')}); the paired t-test on the "
+    f"biological repeat means, which {REPRODUCIBILITY_ROLE}, is skipped"
 )
 
 

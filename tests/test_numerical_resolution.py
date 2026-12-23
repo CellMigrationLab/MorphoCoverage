@@ -188,6 +188,7 @@ def test_discovery_says_unresolved_not_no_spread(monkeypatch):
             "normalised": False,
             "balanced": False,
             "unresolved": True,
+            "too_few": False,
             "observations": 6,
             "control_observations": 6,
             "retest": [],
@@ -662,15 +663,13 @@ def test_too_few_observations_is_not_one_value_everywhere():
     b = pd.DataFrame({"repeat": ["r1", "r1"], "value": [1.0, 2.0]})
     row = plots_pairwise._pair("x", ("a", "b"), a, b, False, 99, 0)
     assert row["status"] == plots_pairwise.TOO_FEW
-    flat = pd.DataFrame({"repeat": ["r1", "r1"], "value": [1.0, 1.0]})
+    flat = pd.DataFrame({"repeat": ["r1"] * 5, "value": [1.0] * 5})
     assert plots_pairwise._pair("x", ("a", "b"), flat, flat, False, 99, 0)["status"] == (
         plots_pairwise.NO_SPREAD
     )
-    test = {"observations": 1, "control_observations": 5}
+    test = {"too_few": True}
     assert _discovery_tests._untested(test, False) == _discovery_tests.TOO_FEW
-    assert _discovery_tests._untested({**test, "observations": 5}, False) == (
-        _discovery_tests.NO_SPREAD
-    )
+    assert _discovery_tests._untested({"too_few": False}, False) == (_discovery_tests.NO_SPREAD)
 
 
 @pytest.mark.parametrize("bit_generator", ["PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64"])
@@ -896,10 +895,10 @@ def test_a_normalisation_that_overflows_leaves_the_normalised_test_out():
     and the raw test and the rest of the table are given, never a ValueError."""
     from morphocoverage.sampling_unit.contrast_cells import normalised
 
-    control = np.array([1e-300, 2e-300, 3e-300])
+    control = np.array([1e-300, 2e-300, 3e-300, 2e-300, 1e-300])
     pooled = {
         "x": {
-            "treated_by_repeat": {"r1": np.array([1e10, 2e10, 3e10, 4e10])},
+            "treated_by_repeat": {"r1": np.array([1e10, 2e10, 3e10, 4e10, 5e10])},
             "control_by_repeat": {"r1": control},
             "control_all": {"r1": control},
             "control_condition": "ctrl",

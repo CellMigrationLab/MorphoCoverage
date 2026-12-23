@@ -18,7 +18,7 @@ from ._statistics_roles import (
     REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
     UNPAIRED_ROLE,
-    treating_as_replicates_meaning,
+    comparing_observations_meaning,
 )
 
 
@@ -90,9 +90,8 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Reading the report",
         "Assumptions",
-        "What an answer rests on that these data cannot check (that the cell-level test treats "
-        "the cells as independent, that the fields are a random sample of the well). Stated "
-        "once, after the answer, in grey.",
+        "What an answer rests on that these data cannot check (that the fields are "
+        "a random sample of the well). Stated once, after the answer, in grey.",
         "Every answer",
     ),
     Term(
@@ -125,7 +124,8 @@ GLOSSARY: tuple[Term, ...] = (
         "fields). A condition is tested across repeats only against the control of the same "
         "biological repeat, so the paired t-test cannot run: the answer names the design "
         "(W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the "
-        "control over the whole table, which describes these data and confirms nothing; the "
+        "control over the whole table, which describes these data and confirms nothing. The "
+        'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
         "Do the conditions differ?, Which fields should I look at?, the data check",
@@ -133,23 +133,23 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "The design",
         "Unpaired design, declared",
-        'You declared design = "unpaired": each condition comes from different biological '
-        "repeats than its control. Each biological repeat counts once, by its mean, and "
+        'The setting design = "unpaired" declares that each condition comes from different '
+        "biological repeats than its control. Each biological repeat counts once, by its mean, and "
         "Welch's t-test compares the means of the two sides; it needs at least 3 biological "
         "repeats on each side. The differences between individuals stay in the comparison, so it "
         "needs larger effects or more biological repeats than a paired test. A feature then "
         "differs between these biological repeats when the exploratory cell-level screen and "
-        "Welch's t-test both give q ≤ 0.05.",
+        "Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left "
+        "the screen not run.",
         "Do the conditions differ?",
     ),
     Term(
         "The design",
         "Well (technical repeat)",
         "A well, dish or coverslip within a biological repeat (the data's technical_repeat "
-        "column); never a biological repeat. With one well per condition in each repeat, no "
-        "within-repeat technical replication, the "
-        "cells of a well are not independent replicates: the repeats are. 'single' in the "
-        "data when there is one.",
+        "column); never a biological repeat. Cells of one well share its conditions, so one well "
+        "per condition in each repeat gives no within-repeat technical replication. 'single' in "
+        "the data when there is one.",
         "The data, the plots (point shapes)",
     ),
     Term(
@@ -254,8 +254,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
-        "Treating cells as replicates",
-        f"{treating_as_replicates_meaning()} The cell-level screen and the tests within "
+        "Comparing cells",
+        f"{comparing_observations_meaning()} The cell-level screen and the tests within "
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
@@ -427,7 +427,7 @@ def _under_unpaired(term: Term) -> Term | None:
             "not evidence of no difference, and a comparison without a p reads 'not assessed', "
             "with the reason."
         ),
-        "Treating cells as replicates": term.meaning.replace(
+        "Comparing cells": term.meaning.replace(
             f"the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}",
             f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}",
         ).replace(EVIDENCE_NOTE, UNPAIRED_EVIDENCE_NOTE),
@@ -469,7 +469,7 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Balanced test": ("balanced",),
     "Sparse repeat": ("sparse",),
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
-    "Treating cells as replicates": ("treating cells as replicates",),
+    "Comparing cells": ("comparing cells",),
     "Sign-flip test": ("sign-flip test",),
     "Bonferroni correction": ("Bonferroni",),
     "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),

@@ -47,8 +47,9 @@ def plots(
 
     Without ``features``, the readout is plotted or, given a ranking from the report
     (``Report.discovery``, the cell-level gate, or ``Report.ranking``, the test over whole
-    technical repeats), the ``top`` best-ranked features: those that pass its gate, largest
-    |d| first, the readout among them only when it ranks (and alone when none does).
+    technical repeats), the ``top`` best-ranked features, those reproducible across
+    repeats first, then the other candidates, by |d|; the readout among them only when it
+    ranks (and alone when none does).
 
     Within each condition the biological repeats sit side by side; every
     object is a point in its condition's colour, shaped by technical repeat (a
@@ -82,7 +83,7 @@ def plots(
     undeclared = sorted(set(chosen) - set(compared_columns(setup)))
     if undeclared:
         raise ValueError(f"features to plot must be declared in the setup: {undeclared}")
-    prepared = with_share(setup.prepared(objects, fovs), setup)
+    prepared = with_share(with_left_out(objects, setup).prepared(objects, fovs), setup)
     options = {
         "random_state": settings.pop("random_state", setup.random_state),
         "value_note": settings.pop(
@@ -297,7 +298,8 @@ def embedding_plots(
     # Paired by repeat group; without, drawn on the raw values, as the report says (#617).
     objects, fovs, _, setup = figure_inputs(objects, fovs, setup)[:4]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
-    columns = read_together(with_left_out(objects, setup)).columns
+    setup = with_left_out(objects, setup)
+    columns = read_together(setup).columns
     if len(columns) < MIN_FEATURES:
         left = len(setup.columns) - len(columns)
         raise ValueError(

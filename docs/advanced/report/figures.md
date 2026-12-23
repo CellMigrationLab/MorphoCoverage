@@ -33,7 +33,8 @@ minus the column's (signed, blue lower, red higher), and above it the
 randomization test on d (the condition labels shuffled over every observation of
 the two conditions, pooled over the repeats, 1999 shuffles seeded from
 `random_state`), Benjamini-Hochberg corrected over the pairs (q, green and bold
-at 0.05). It treats every observation as independent, so when the
+at 0.05). It compares the observations themselves; it does not show that the
+difference is reproducible. When the
 repeats differ it passes more often than 5% without an effect; the table keeps
 the paired t-test on the repeats' means beside it, drawn as panel C (`p_paired`
 below the diagonal, uncorrected, and `q_paired`, Benjamini-Hochberg over the pairs
@@ -76,7 +77,7 @@ control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level
-gate, largest |d| first, as [question 9](conditions.md#many-features) describes, the readout among them
+gate, those reproducible across repeats first, then the largest |d|, as [question 9](conditions.md#many-features) describes, the readout among them
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 
@@ -155,7 +156,7 @@ readable and scrolls sideways, its rows the conditions when they outnumber the
 features.
 
 Every figure carries the data it draws as CSV, beside its PNG and PDF (in
-`figures/`, inside the page and in the zip), to draw it again outside: per
+`figures/` and inside the page), to draw it again outside: per
 feature figure `<feature>_data.csv` (every observation, raw and normalised, with
 its condition, `biological_repeat`, `technical_repeat` and field), `<feature>_repeats.csv`
 (each biological repeat's median and interval, under `biological_repeat`) and `<feature>_pairs.csv` (every pair of
