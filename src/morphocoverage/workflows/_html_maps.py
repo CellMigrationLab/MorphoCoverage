@@ -53,7 +53,7 @@ from ._html_map_text import (
     centred_note,
     comparison_table,
 )
-from ._missing_features import left_out_line, read_together, zero_features
+from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
@@ -77,7 +77,7 @@ def _tables(
     # The explainable features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
-            aside = zero_features(objects, setup)  # no map reads them
+            aside = constant_features(objects, setup)  # no map reads them
             columns = [c for c in setup.columns if c not in aside]
             arguments = {"feature_cols": columns, "control": control, **setup.common}
             unnormalisable = control_mean_problem(objects, fovs, **arguments)
