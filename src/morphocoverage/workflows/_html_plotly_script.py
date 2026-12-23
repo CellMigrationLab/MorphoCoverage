@@ -288,7 +288,8 @@ PLOTLY_SCRIPT = r"""
       var set = current(), hidden = hiddenConditions(), seen = {}, picked = [];
       selected.forEach(function (p) {
         var i = p.customdata;
-        if (i === undefined || seen[i]) return;
+        // A ring stays when its condition is hidden: such a point is not among those shown.
+        if (i === undefined || seen[i] || hidden[set.cond[i]]) return;
         seen[i] = true; picked.push(i);
       });
       var total = {}, shown = 0, mine = {}, fields = {};

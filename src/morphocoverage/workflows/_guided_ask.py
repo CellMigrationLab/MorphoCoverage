@@ -311,9 +311,16 @@ def ask_run(ask: Ask, say: Say) -> bool:
     return choose(ask, say, prompt, options, options[0]) == options[0]
 
 
-def ask_features(ask: Ask, say: Say, candidates: Sequence[str]) -> list[str]:
-    """The features to assess, among the scan's numeric columns."""
-    return choose_many(ask, say, "Which features do you want to assess?", list(candidates))
+def ask_features(
+    ask: Ask, say: Say, candidates: Sequence[str], labels: Sequence[str] = ()
+) -> list[str]:
+    """The features to assess, among the scan's numeric columns. A 0/1 column (``labels``) may
+    mark a phenotype, which would then be judged by itself: Enter leaves it out, for the
+    question about a phenotype column, and it can still be chosen by name (#549)."""
+    candidates = list(candidates)
+    measured = [c for c in candidates if c not in labels]
+    default = None if len(measured) in (0, len(candidates)) else measured
+    return choose_many(ask, say, "Which features do you want to assess?", candidates, default)
 
 
 def ask_readout(ask: Ask, say: Say, features: Sequence[str]) -> str:
