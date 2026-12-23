@@ -116,6 +116,7 @@ extend-select = ["E501"]
 "morphocoverage._integrity_tables" = "pure"
 "morphocoverage._integrity_text" = "pure"
 "morphocoverage._machine" = "pure"
+"morphocoverage._version" = "pure"
 "morphocoverage._next_fov" = "pure"
 "morphocoverage._observation_keys" = "pure"
 "morphocoverage._observation_units" = "pure"

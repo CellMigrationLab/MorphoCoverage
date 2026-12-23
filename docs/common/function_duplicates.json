@@ -41,6 +41,10 @@
    "data.scenarios.make_scenarios:names"
   ],
   [
+   "data.reference.reference_compare:_without_pdf_stamp",
+   "data.reference.reference_compare:_without_version"
+  ],
+  [
    "data.simulations.decisions.embedding:embedding_from",
    "data.simulations.decisions.populations:population_from"
   ],
@@ -171,6 +175,10 @@
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
     "_repeat_checks = 'repeat_group_disagrees'"
+   ],
+   "DISTRIBUTION": [
+    "_version = 'morphocoverage'",
+    "workflows.entry = 'morphocoverage'"
    ],
    "DRAWS": [
     "data.crick_idr.jcs_effect_fovs = 1000",
