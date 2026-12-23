@@ -26,8 +26,9 @@ import catalog
 scan_module = importlib.import_module("morphocoverage.workflows.scan")
 
 
-def _usual(n_repeats=3, per_field=10, fields=6, seed=0):
+def _usual(n_repeats=3, per_field=10, fields=6, seed=500):
     """Three conditions in every repeat, one well each, balanced: the usual design."""
+    # A seed outside _generator_match.SEEDS, which the data check would rightly report.
     rng = np.random.default_rng(seed)
     rows = []
     for condition in ("siCTRL", "drugA", "drugB"):
