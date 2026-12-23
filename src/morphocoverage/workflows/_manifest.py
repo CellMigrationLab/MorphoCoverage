@@ -66,7 +66,10 @@ def write_fov(
         temporary.write_bytes(b"")  # a field without objects: an empty file, read as zero rows
     elif suffix in (".csv", ".csv.gz"):
         objects.to_csv(
-            temporary, index=False, compression="gzip" if suffix.endswith(".gz") else None
+            temporary,
+            index=False,
+            compression="gzip" if suffix.endswith(".gz") else None,
+            lineterminator="\n",
         )
     elif suffix == ".parquet":
         objects.to_parquet(temporary, index=False)

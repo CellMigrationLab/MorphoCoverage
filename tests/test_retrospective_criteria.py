@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_benchmark import MEAN_F
-from _helpers_retrospective import RARE, _adequacy, _f_reliability, _f_replay, _make, _tables
+from _helpers_replays import RARE, _f_reliability, _f_replay, _make, _tables
+from _helpers_retrospective import _adequacy
 from _helpers_strategies import _flat
 from _helpers_workflows import _sictrl_tables
 
