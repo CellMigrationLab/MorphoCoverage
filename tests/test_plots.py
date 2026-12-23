@@ -560,3 +560,17 @@ def test_plots_of_data_refuses_no_feature():
     with pytest.raises(ValueError) as error:
         plots_of_data(objects, fovs, features=[])
     assert str(error.value) == "features must name at least one column"
+
+
+def test_a_condition_imaged_without_any_object_is_named_under_the_figure():
+    """#200: its fields were acquired, so it is said, not dropped without a word."""
+    objects, fovs = _tables(n_conditions=3)
+    without = objects[objects["condition"] != "c2"]
+    without = without[~((without["condition"] == "c1") & (without["biological_repeat"] == "r1"))]
+    feature = next(c for c in objects.columns if c not in fovs.columns)
+    figure = plots_of_data(without, fovs, features=[feature])[feature][0]
+    said = "imaged, but without cells: c1 r1 (4 fields), c2 r0 (4 fields) and c2 r1 (4 fields)"
+    assert said in figure.caption
+    assert "imaged, but" not in plots_of_data(objects, fovs, features=[feature])[feature][0].caption
+    with pytest.raises(ValueError, match="max_features"):
+        plots_of_data(objects, fovs, features=[feature], max_features=True)

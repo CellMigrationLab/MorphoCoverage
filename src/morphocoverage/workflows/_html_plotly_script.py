@@ -85,6 +85,10 @@ PLOTLY_SCRIPT = r"""
     function draw() {
       var spec = entry.views[state], points = spec.points, many = spec.conditions.length > 5;
       block.querySelector('.caption').textContent = spec.caption;
+      // What belongs to one kind of values: the panels' label, the report's result.
+      block.querySelectorAll('[data-view]').forEach(function (node) {
+        node.hidden = node.dataset.view !== state;
+      });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
         points.shown + ' of ' + points.total + ' observations drawn (a seeded sample of ' +
         'each cluster); the summaries, intervals and tests use every one.' : '';
@@ -284,7 +288,8 @@ PLOTLY_SCRIPT = r"""
       var set = current(), hidden = hiddenConditions(), seen = {}, picked = [];
       selected.forEach(function (p) {
         var i = p.customdata;
-        if (i === undefined || seen[i]) return;
+        // A ring stays when its condition is hidden: such a point is not among those shown.
+        if (i === undefined || seen[i] || hidden[set.cond[i]]) return;
         seen[i] = true; picked.push(i);
       });
       var total = {}, shown = 0, mine = {}, fields = {};

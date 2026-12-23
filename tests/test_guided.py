@@ -5,6 +5,7 @@ import json
 import os
 import time
 import zipfile
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -518,3 +519,36 @@ def _guided_report(objects, fovs, folder):
     script = Script(["y", "", "", "", "", "", "all", "", ""])
     result = guide(objects, fovs, folder=folder, ask=script.ask, say=script.say)
     return result, script
+
+
+def test_357_saved_labels_keep_their_type(tmp_path):
+    # A condition 1 came back as "1", and a date as its text: no such condition in the table.
+    day = pd.Timestamp("2024-01-05")
+    answers = Answers(
+        True,
+        {"condition": np.int64(1)},
+        "population",
+        ["area"],
+        "area",
+        "cell",
+        positive={"condition": day},
+        experiment={1: "first", 2: "second"},
+    )
+    save_answers(tmp_path, answers)
+    loaded = load_answers(tmp_path)
+    assert loaded.control == {"condition": 1} and loaded.positive == {"condition": day}
+    assert loaded.experiment == {1: "first", 2: "second"}
+    with pytest.raises(TypeError, match="write that column as text"):
+        save_answers(tmp_path, replace(answers, positive={"condition": object()}))
+
+
+def test_enter_leaves_a_phenotype_column_out_of_the_features(tmp_path):
+    # Enter took every numeric column, the 0/1 label among them, so the phenotype described
+    # itself and could no longer be chosen as the phenotype (#549).
+    cells = _cells()
+    script = ["y", "", "", "", "", "", "", "", "mitotic"]
+    cells["mitotic"] = np.arange(len(cells)) % 5 == 0
+    cells["mitotic"] = cells["mitotic"].astype(int)
+    result, _ = _run(cells, tmp_path, script, run_report=False)
+    assert "mitotic" not in result.answers.features and "area" in result.answers.features
+    assert result.answers.rare_label == "mitotic"
