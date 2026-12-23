@@ -28,6 +28,8 @@ The structure checks, each a ``DescriptionRefused`` with its code, before anythi
   record or records otherwise: ``EXPORT_MALFORMED`` (above);
 - ``coverage.json`` as ``described.read_coverage`` reads it: another schema version, an
   unexported set, a malformed experiment block, a key given twice (its codes);
+- an ``applicability`` table the analysis cannot read, or counts of what was not measured in
+  another shape: ``EXPORT_MALFORMED`` (``_entry_measured``; #603);
 - an exported set's ``coverage.json`` without ``table_format``, ``identity_columns`` or
   ``tables`` as MorphoFeature writes them, or a table that cannot be read or lacks an identity
   column: ``EXPORT_MALFORMED``.
@@ -56,7 +58,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
 
@@ -64,7 +66,16 @@ import pandas as pd
 from morphobricks_preprocessing import ENTRY_FILENAME
 
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
+from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ._entry_measured import (
+    ROWS,
+    checked_rows,
+    malformed_keys,
+    observations_note,
+    removed_features,
+    values_note,
+)
 from ._guided_tables import TEXT_IDENTITY, Tables
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
@@ -363,6 +374,7 @@ def _checked_record(record: Mapping[str, Any], source: Path) -> None:
         shaped = isinstance(entry, Mapping) and _inside(entry.get("file"))
         shaped = shaped and entry.get("tag") in _TAGS and isinstance(entry.get("units"), Mapping)
         problems.append(f"tables.{name}" * (not shaped))
+    problems += malformed_keys(record)
     named = [p for p in problems if p]
     if named:
         raise _refused(
@@ -406,13 +418,17 @@ def read_set(output: FeatureOutput, object_set: str) -> ExportedSet:
 @dataclass(frozen=True)
 class ExportTables:
     """The tables of one exported set: the observation and FOV tables, the feature tables
-    (``Tables``: name -> table, path, tag) and the SHA-256 of every file read, by its path
-    relative to the feature output."""
+    (``Tables``: name -> table, path, tag), measured values alone, and the SHA-256 of every
+    file read, by its path relative to the feature output; the ``notes`` the report says first
+    on what was not measured, and the feature columns ``dropped`` for having no value left
+    (``_entry_measured``, #603)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
     tables: Tables
     digests: Mapping[str, str]
+    notes: tuple[str, ...] = ()
+    dropped: tuple[str, ...] = ()
 
 
 def _read(
@@ -456,5 +472,33 @@ def read_tables(exported: ExportedSet) -> ExportTables:
             exported, entry["file"], f"feature table {name!r}", identity
         )
         tables[name] = (table, entry["file"], entry["tag"])
+    rows = None
+    if exported.record.get(ROWS):  # none: nothing to read, and no other identity
+        name = f"applicability.{fmt}"
+        rows, digests[f"{base}/{name}"] = _read(exported, name, "applicability table", ())
     same_generation(exported)  # the manifest, the producer's record and coverage.json unchanged
-    return ExportTables(objects, fovs, tables, dict(sorted(digests.items())))
+    found = ExportTables(objects, fovs, tables, dict(sorted(digests.items())))
+    return _measured(found, rows, exported.record)
+
+
+def _measured(
+    found: ExportTables, rows: pd.DataFrame | None, record: Mapping[str, Any]
+) -> ExportTables:
+    """``found`` with the measured values alone, and what the report says of the others."""
+    notes = [observations_note(record)]
+    if rows is not None:
+        plain = {name: table for name, (table, _, _) in found.tables.items()}
+        try:
+            measured = measured_only(
+                found.objects,
+                plain,
+                checked_rows(rows, record),
+                fovs=found.fovs,
+                removed=removed_features(record),
+            )
+        except ValueError as error:
+            raise _refused(EXPORT_MALFORMED, str(error)) from error
+        notes.insert(0, values_note(measured))
+        tables = {name: (table, *found.tables[name][1:]) for name, table in measured.tables.items()}
+        found = replace(found, objects=measured.objects, tables=tables, dropped=measured.dropped)
+    return replace(found, notes=tuple(note for note in notes if note))

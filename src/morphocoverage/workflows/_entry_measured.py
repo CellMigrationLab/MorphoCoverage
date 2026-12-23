@@ -1,0 +1,148 @@
+"""What a feature output says was not measured, read by the entry (#603): the values with a
+reason in the set's ``applicability`` table, left out of the analysis (``applicability``; owner,
+2026-11-03), and the observations the feature brick left out before, per field.
+
+``coverage.json`` gives the number of ``applicability`` rows (``applicability_rows``; the table
+is read only when there are some), the features removed for having no value
+(``removed_all_missing``), and the observations kept and left out of every field with the reason
+(``observations_per_fov``, ``dropped_by``; ``left_out_fovs``: fields whose observations were all
+left out, which are not in the FOV table and so never read as empty fields). A key that is
+absent says nothing; one of another shape is ``EXPORT_MALFORMED``. The report says both first
+(``Prepared.notes``).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+import pandas as pd
+
+from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
+from .._observation_units import unit_words
+from .._wording import count, listing
+from ..applicability import DETAIL, PROVIDER, STATE, Measured
+
+ROWS = "applicability_rows"
+REMOVED = "removed_all_missing"
+PER_FOV, DROPPED_BY, LEFT_OUT = "observations_per_fov", "dropped_by", "left_out_fovs"
+_REASONS = 5
+
+
+def _whole(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _by_reason(value: Any) -> bool:
+    """Whether ``value`` is provider -> reason -> how many."""
+    return isinstance(value, Mapping) and all(
+        isinstance(reasons, Mapping) and all(_whole(n) for n in reasons.values())
+        for reasons in value.values()
+    )
+
+
+def _per_field(value: Any) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(v, Mapping) and _whole(v.get("kept")) and _whole(v.get("dropped")) for v in value
+    )
+
+
+def _columns(value: Any) -> bool:
+    return isinstance(value, Mapping) and all(isinstance(v, list) for v in value.values())
+
+
+_SHAPES = {
+    ROWS: _whole,
+    REMOVED: _columns,
+    PER_FOV: _per_field,
+    DROPPED_BY: _by_reason,
+    LEFT_OUT: _per_field,
+}
+
+
+def malformed_keys(record: Mapping[str, Any]) -> list[str]:
+    """The keys of ``coverage.json`` read here that are given in another shape."""
+    return [key for key, shaped in _SHAPES.items() if key in record and not shaped(record[key])]
+
+
+def removed_features(record: Mapping[str, Any]) -> set[str]:
+    """The features the brick left out of its tables for having no value."""
+    return {str(c) for columns in record.get(REMOVED, {}).values() for c in columns}
+
+
+def checked_rows(rows: pd.DataFrame, record: Mapping[str, Any]) -> pd.DataFrame:
+    """The applicability table, refused when it has not the number of rows recorded."""
+    if len(rows) != record[ROWS]:
+        raise DescriptionRefused(
+            EXPORT_MALFORMED,
+            f"the applicability table has {count(len(rows), 'row')}, and coverage.json records "
+            f"{record[ROWS]}; re-export the set with MorphoFeature",
+        )
+    return rows
+
+
+def _reason(row: Mapping[str, Any]) -> str:
+    """One reason in words: ``12 border_truncated (fiberfeatures: cut at the edge)``."""
+    why = ": ".join(str(row[key]) for key in (PROVIDER, DETAIL) if row[key])
+    return f"{row['values']:,} {row[STATE]}" + (f" ({why})" if why else "")
+
+
+def values_note(measured: Measured) -> str | None:
+    """The values left out for not being measurements, by reason; ``None`` when there are none."""
+    reasons = measured.reasons
+    if reasons.empty:
+        return None
+    total, numbers = int(reasons["values"].sum()), int(reasons["numbers"].sum())
+    note = (
+        f"Only measured values count: {count(total, 'value')} that the feature extraction marks "
+        f"as not measured {'is' if total == 1 else 'are'} left out of every analysis: "
+        f"{listing([_reason(r) for r in reasons.to_dict('records')], _REASONS)}."
+    )
+    if numbers:
+        note += (
+            f" {numbers:,} of them {'holds' if numbers == 1 else 'hold'} a number in the "
+            "exported tables, read here as missing."
+        )
+    if measured.unexplained:
+        note += f" {count(measured.unexplained, 'more missing value')} without a recorded reason."
+    if measured.dropped:
+        names = listing(list(measured.dropped), _REASONS)
+        note += f" No measured value is left in {names}, which no analysis reads."
+    return note
+
+
+def observations_note(record: Mapping[str, Any]) -> str | None:
+    """The observations left out before the analysis, and the fields that lost them all;
+    ``None`` when no field lost one."""
+    fields = record.get(PER_FOV, [])
+    kept, dropped = (sum(f[key] for f in fields) for key in ("kept", "dropped"))
+    lost = record.get(LEFT_OUT, [])
+    _, plural = unit_words(record.get("observation_unit"))
+    parts = []
+    if dropped:
+        reasons = [
+            f"{n:,} {reason} ({provider})"
+            for provider, by_reason in record.get(DROPPED_BY, {}).items()
+            for reason, n in by_reason.items()
+        ]
+        why = f": {listing(reasons, _REASONS)}" if reasons else ""
+        parts.append(
+            f"The feature extraction left out {dropped:,} of the {kept + dropped:,} {plural} of "
+            f"these fields before this analysis{why}. Every number here is about the others."
+        )
+    if lost:
+        parts.append(
+            f"{count(len(lost), 'more field')} held {plural}, none of them measured: left out, "
+            "not counted as empty."
+        )
+    return " ".join(parts) or None
+
+
+__all__ = [
+    "ROWS",
+    "checked_rows",
+    "malformed_keys",
+    "observations_note",
+    "removed_features",
+    "values_note",
+]

@@ -339,6 +339,7 @@ src/morphocoverage/
     glossary.py            # the report's glossary: every test, rule and term in plain words, with its papers
     embedding.py           # PCA and UMAP of the declared features (embed): coordinates and loadings, no figure
     feature_tables.py      # feature tables tagged explainable or not (a DINO embedding, ...): validated against the observation table, attached as named blocks, names found twice prefixed; their MFA weights in the combined space
+    applicability.py       # measured_only: the values a feature brick marks as not measured read as missing, counted by reason (owner, 2026-11-03; #603)
     separation.py          # how far the conditions, and the repeats, separate in a feature space: the share of each observation's neighbours, outside its field, with its condition (repeat) against chance (descriptive)
     plots_embedding.py     # the PCA biplot (the top features as arrows) and the UMAP, coloured by condition
     plots_pairwise.py      # every pair of conditions: signed d and the paired test, the panel under a plot
@@ -518,6 +519,7 @@ src/morphocoverage/
         _table_read.py     # private: the one reader of a CSV or TSV on every entry route (decision 33): header and row widths checked, identity columns as text (only an empty cell missing), other columns with pandas' missing tokens
         table_input.py     # check_table, load_table: a feature table from any brick (CSV, TSV, Parquet; [entry] settings: format, fovs, columns, group_cols, select), checked by check_tables (Spec ADR 0007 T2-T9, T11)
         _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts and report notes
+        _entry_measured.py # private: what a feature output says was not measured (applicability rows, observations left out per field), read and said first in the report (#603)
         cli.py             # the `morphocoverage` console script: run, check, settings (ADR 0007 J2, R2)
         _entry_settings.py # private: the entry's declaration (defaults.toml + entry_settings.json), its settings and sources, the file to fill
         _entry_export.py   # private: a feature output read by its tables' structure (coverage/<set>/coverage.json, objects, fovs, tables), each file verified against run_manifest.json first; EXPORT_MISSING, EXPORT_MALFORMED

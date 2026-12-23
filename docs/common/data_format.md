@@ -616,6 +616,32 @@ CellPatcher. `fov_table_from_observations(patches, ["condition",
 loses images that gave no patch, such as images without any segmented cell
 in `cell` mode.
 
+## Values that were not measured: only measured values count
+
+A feature brick can mark values as not measured: a neighbour distance for a cell with no
+neighbour, or a number it computed but does not trust. MorphoFeature exports them beside the
+features, in `applicability`: one row per value, with the observation, the `feature`, the
+`state` (such as `undefined` or `border_truncated`), a `detail` and the brick (`provider_id`).
+
+`morphocoverage run` reads that table with the export. **A value with a row is left out of every
+analysis**, also when the exported table holds a number there; a value without a row is kept as
+it is. Nothing is imputed. The report opens with how many values were left out and why. A feature
+left without any measured value is dropped and named.
+
+The report also opens with the cells the feature extraction left out before the analysis (most
+often those cut by the image border), by reason. A field that lost all its cells this way is
+said to be left out. It is not an empty field.
+
+With your own tables, do the same before you call `report`:
+
+```python
+from morphocoverage.applicability import measured_only
+
+measured = measured_only(objects, {"fiberfeatures": fibres}, applicability, fovs=fovs)
+measured.reasons  # how many values were left out, by reason
+# then use measured.objects and measured.tables["fiberfeatures"]
+```
+
 ## From a MorphoFeature export: the experiment description
 
 MorphoFeature exports each set as `coverage/<set>/` (`objects`, `fovs`, `tables/`) beside a

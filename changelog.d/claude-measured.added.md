@@ -1,0 +1,2 @@
+- Only measured values count (#603): `morphocoverage run` reads the reasons MorphoFeature exports for values that were not measured (`applicability`), leaves every such value out of the analysis, and the report opens with how many and why. `morphocoverage.applicability.measured_only` does the same for your own tables.
+- The report opens with the cells the feature extraction left out before the analysis, by reason, and with the fields that lost all their cells, which are not counted as empty (#603).
