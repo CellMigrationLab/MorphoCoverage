@@ -1,0 +1,1 @@
+- **Very small repeats.** When one biological repeat of a condition holds far fewer cells than the others, the report now says that its average is uncertain but still counts in full, in the test across repeats and in the plan of the next experiment. Tables with one value per repeat never get this sentence. No test, p-value or plan changes.

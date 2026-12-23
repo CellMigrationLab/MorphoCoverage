@@ -38,6 +38,7 @@ from .._wording import (
 )
 from ..schema import observation_words
 from ._experiments import control_only, family_noun
+from ._few_observations import few_in_test
 from ._reading_cells import (
     ONE_REPEAT_SCREEN,
     decided_by,
@@ -69,7 +70,15 @@ def not_run_lines(contrast: Any) -> list[str]:
             named = "" if len(rows) == len(cells) else f" for {_which(rows, cells)}"
             decided = decided_by(int(rows["repeats"].max()), code)
             lines.append(f"{too_few_words(words, named)}. {decided}")
-    return lines
+    few = few_not_run(contrast)
+    return [*lines, few] if few else lines
+
+
+def few_not_run(contrast: Any) -> str:
+    """The very small repeats of the conditions the test was not run for (``few_in_test``):
+    said there too, where the test across repeats decides alone; empty without."""
+    left = not_run(getattr(contrast, "cells", None))
+    return few_in_test(contrast, {identity_key(condition) for condition in left}) if left else ""
 
 
 def still_run(contrast: Any) -> str:
@@ -245,8 +254,11 @@ def _sparse(contrast: Any, cells: pd.DataFrame) -> list[str]:
             f"(under {percent(SPARSE)} of the median {word}, or fewer than {MIN_BALANCED}), "
             f"worth checking first. Balancing down to {'it' if one else 'them'} would leave "
             f"little of the others, so {'it is' if one else 'they are'} kept in the test as "
-            f"provided and left out of the balanced one: {rest}."
+            f"provided and left out of the balanced one: {rest}. "
+            # Its average still counts in full across repeats (owner, 2026-12-22, #787).
+            + few_in_test(contrast, set(identities))
         )
+        lines[-1] = lines[-1].rstrip()
     return lines
 
 
@@ -504,4 +516,11 @@ def cells_headline(contrast: Any) -> str | None:
     return text
 
 
-__all__ = ["balance_lines", "cells_headline", "cells_parts", "not_run_lines", "still_run"]
+__all__ = [
+    "balance_lines",
+    "cells_headline",
+    "cells_parts",
+    "few_not_run",
+    "not_run_lines",
+    "still_run",
+]
