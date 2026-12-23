@@ -21,6 +21,7 @@ from .summary import summarise as summarise_module
 
 MODULES = {
     "P1": "decisions.p1_repeat_inference",
+    "P1-FEW": "decisions.p1_few_values",
     "P2": "decisions.p2_contrasts",
     "P3": "decisions.p3_embedding",
     "P4": "decisions.p4_sequential",
