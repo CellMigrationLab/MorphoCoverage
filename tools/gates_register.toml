@@ -155,6 +155,12 @@ home = "morphocoverage.distances"
 what = "the sliced Wasserstein distance over random directions"
 edge_rules = "the directions are seeded (random_directions)"
 
+[[math]]
+name = "share_above"
+home = "morphocoverage.distances"
+what = "how often a chosen value is above one that was not chosen: the Mann-Whitney U over its number of pairs"
+edge_rules = "ties count one half; the caller makes sure that at least one value is chosen and one is not"
+
 # G6: scientific constants, each assigned once in its home.
 [[constants]]
 name = "ALPHA"
