@@ -132,22 +132,29 @@ def local_names(function: Function) -> set[str]:
 
 
 class _Anonymised(ast.NodeTransformer):
-    """Renames ``names`` (every name when ``None``) to ``_`` and, with ``constants``, replaces
-    each constant by its type's name. Only ever applied to a deep copy."""
+    """Renames ``names`` to ``_1``, ``_2``, ... in the order they first appear, so two bodies
+    agree only when the same value is used at the same places (#589); every name to ``_`` when
+    ``names`` is ``None``. With ``constants``, replaces each constant by its type's name. Only
+    ever applied to a deep copy; one instance reads one body."""
 
     def __init__(self, names: set[str] | None, constants: bool) -> None:
         self.names = names
         self.constants = constants
+        self.numbers: dict[str, str] = {}
 
     def _hidden(self, name: str) -> str:
-        return "_" if self.names is None or name in self.names else name
+        if self.names is None:
+            return "_"
+        if name not in self.names:
+            return name
+        return self.numbers.setdefault(name, f"_{len(self.numbers) + 1}")
 
     def visit_Name(self, node: ast.Name) -> ast.AST:
         node.id = self._hidden(node.id)
         return node
 
     def visit_arg(self, node: ast.arg) -> ast.AST:
-        node.arg = "_"
+        node.arg = self._hidden(node.arg)
         return self.generic_visit(node)
 
     def _named(self, node: ast.AST) -> ast.AST:

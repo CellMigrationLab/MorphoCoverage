@@ -492,6 +492,7 @@ src/morphocoverage/
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)
         _html_tabs.py      # private: tabs (a list to search above 12), the tests behind the reading by kind
+        _normalised.py     # private: the values normalised to the control mean; a feature without a control mean is said not assessed, never stops the report
         _html_enough.py    # private: "Did I image enough?" on the page: the summary, then one feature at a time
         _html_cards.py     # private: the short cards: "?" help, the data's check rows, fields to check, significant features per condition
         _html_next.py      # private: "What to do next" after the answers that call for a look at the images, with its code

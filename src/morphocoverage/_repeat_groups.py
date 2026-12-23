@@ -211,7 +211,7 @@ def paired_or_named(
     planning workflows), and conditions that cannot be named are raised."""
     try:
         return (*paired_tables(objects, fovs, **read), None)
-    except PairingRefused as refused:
+    except PairingRefused as refused:  # fallback: the refusal is returned, and reported
         if strict or refused.code in UNREADABLE:
             raise
         return (*paired_tables(objects, fovs, **read, repeats=False), refused)
