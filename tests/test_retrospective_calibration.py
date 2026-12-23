@@ -11,9 +11,11 @@ from _helpers_sufficiency import POPULATION
 
 from morphocoverage import FixedFOVStrategy
 from morphocoverage.outcomes import RelativeMeanError
+from morphocoverage.retrospective._run_identity import holdout_identity
 from morphocoverage.retrospective.adequacy import adequacy_points
 from morphocoverage.retrospective.calibration import (
     StoppingCalibration,
+    _median_stop_se,
     _table,
     calibration_summary,
     stopping_calibration,
@@ -22,12 +24,14 @@ from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.retrospective.replay import replay_acquisitions
 
 
-def _calibration_runs(premature: int, beyond: int, correct: int) -> pd.DataFrame:
-    """Runs of one rule: stops fixed later (premature), not fixable, and preserved."""
+def _calibration_runs(premature: int, beyond: int, correct: int, unjudged: int = 0) -> pd.DataFrame:
+    """Runs of one rule: stops fixed later (premature), not fixable, preserved, and
+    not preserved at a stop whose stream could not be judged at its end."""
     rows = []
     kinds = [("not_preserved", "preserved")] * premature
     kinds += [("not_preserved", "not_preserved")] * beyond
     kinds += [("preserved", "preserved")] * correct
+    kinds += [("not_preserved", "undefined")] * unjudged
     for i, (at_stop, at_end) in enumerate(kinds):
         rows.append(
             {
@@ -42,6 +46,7 @@ def _calibration_runs(premature: int, beyond: int, correct: int) -> pd.DataFrame
                 "stream_fovs": 20,
                 "status_at_stop": at_stop,
                 "status_at_end": at_end,
+                "holdout": str(i),
             }
         )
     return pd.DataFrame(rows)
@@ -110,3 +115,72 @@ def test_dispersed_orders_are_named_in_every_summary(gradient_replay):
     full = adequacy_points(gradient_replay).summary(detail="full")
     assert "  Spreading the same positions out: judged on held-back fields" in full
     assert "\n  dispersed:" not in calibration and "\n  dispersed:" not in adequacy
+
+
+@pytest.mark.parametrize(
+    ("runs", "premature", "unjudged", "cell"),
+    [
+        # One stop fixed, one not, two whose stream could not be judged at its last field.
+        (_calibration_runs(1, 1, 0, 2), 0.25, 0.5, "100%, 25% to 100% too early (50% not judged"),
+        # No stop shown to be too early: "100%, all too early" before.
+        (_calibration_runs(0, 0, 0, 4), 0.0, 1.0, "100%, 0% to 100% too early (100% not judged"),
+    ],
+)
+def test_a_stop_not_judged_at_the_end_is_not_counted_as_too_early(runs, premature, unjudged, cell):
+    table = _table(runs, [])
+    row = table.iloc[0]
+    assert row["not_preserved_at_stop"] == 1.0  # the headline risk is unchanged
+    assert row["premature"] == premature and row["not_judged_by_stream"] == unjudged
+    kinds = ["premature", "not_preserved_by_stream", "not_judged_by_stream"]
+    assert row[kinds].sum() == pytest.approx(row["not_preserved_at_stop"])
+    text = " ".join(
+        calibration_summary(StoppingCalibration(runs, table, (), {"labels": {}})).split()
+    )
+    assert cell in text and "whether later fields fixed those stops is unknown" in text
+
+
+def _stops(by_holdout: list[list[float]], repeated: int = 1) -> pd.DataFrame:
+    """Runs of one rule from each hold-out's stops (NaN: never stopped), every hold-out
+    drawn again by ``repeated`` splits."""
+    rows = [
+        {"holdout": str(h), "stopped": not np.isnan(stop), "stop_fovs": stop}
+        for _ in range(repeated)
+        for h, stops in enumerate(by_holdout)
+        for stop in stops
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_splits_holding_back_the_same_fields_add_no_precision_to_the_median_stop():
+    errors = [_median_stop_se(_stops([[3.0], [15.0]], n), 0) for n in (1, 10, 100)]
+    assert errors[0] == pytest.approx(errors[1]) == pytest.approx(errors[2])
+    assert _median_stop_se(_stops([[3.0, 9.0]], 10), 0) is None  # one reference
+    nan = float("nan")
+    assert _median_stop_se(_stops([[3.0, 9.0], [nan, nan]]), 0) is None  # one with a stop
+
+
+def test_the_error_of_the_median_stop_is_that_of_the_median_shown():
+    # The median over all runs, with hold-outs that stop in few or in all of their orders:
+    # the bootstrap error against how much that median moves between replays.
+    rng = np.random.default_rng(228)
+
+    def replay():
+        centres = rng.normal(12, 3, 12)
+        return _stops(
+            [list(rng.normal(c, 1, 20 if i % 3 else 2).round()) for i, c in enumerate(centres)]
+        )
+
+    drawn = [replay() for _ in range(300)]
+    actual = np.std([runs["stop_fovs"].median() for runs in drawn], ddof=1)
+    errors = [_median_stop_se(runs, 0) for runs in drawn[:60]]
+    assert np.mean(errors) == pytest.approx(actual, rel=0.3)
+
+
+def test_the_holdout_of_a_split_does_not_depend_on_row_order_and_tells_1_from_text():
+    fovs = pd.DataFrame({"position_id": [1, 2, 3]})
+    assert holdout_identity(fovs, ["position_id"]) == holdout_identity(
+        fovs.iloc[::-1], ["position_id"]
+    )
+    assert holdout_identity(fovs, ["position_id"]) != holdout_identity(
+        fovs.astype(str), ["position_id"]
+    )

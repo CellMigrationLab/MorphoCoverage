@@ -80,12 +80,13 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import as_count, check_seed, is_integer, is_share
 from .._frozen import owned
 from .._parallel import check_n_jobs, map_units
-from .._seeds import group_key, group_rng, split_seed
+from .._seeds import group_rng, split_seed
 from .._wording import count
 from ..data_check import validate_input_tables
 from ..evaluator import FovSubsets, iter_analysis_groups
 from ..reservoir import ReservoirSplit
 from ..schema import ValidatedInput
+from ._run_identity import holdout_identity
 from .criteria import OutcomeCriterion, Preservation, checked_criteria
 from .reliability_text import reliability_summary
 
@@ -217,9 +218,7 @@ def _split_draws(
         group, data
     )
     # Which fields were held back: splits with few blocks can repeat a hold-out.
-    holdout = group_key(
-        {"fovs": sorted(map(str, reservoir.fovs[list(data.fov_key)].itertuples(index=False)))}
-    )
+    holdout = holdout_identity(reservoir.fovs, data.fov_key)
     # A fitted outcome (a wide table's components) is fitted on the stream, never on the
     # held-back fields that judge it (owner, 2026-10-06).
     criteria = [criterion.trained(stream) for criterion in criteria]

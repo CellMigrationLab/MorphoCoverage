@@ -10,10 +10,9 @@ against the reservoir:
 - **correct**: stopped, and what you wanted was preserved at the stop;
 - **not preserved at the stop**: stopped, and what you wanted was not
   preserved there. This is the headline risk of letting the rule stop, and
-  it splits in two:
-- **premature**: not preserved at the stop, though the whole stream was not
-  shown to fail it (it preserved it by its last field, or could not judge it
-  there);
+  it splits in three:
+- **premature**: not preserved at the stop, and preserved by the last field of
+  the stream: later fields fixed it;
 - **not preserved by the stream**: not preserved at the stop, and not
   preserved by every available field together either. The held-back
   reference is itself a finite sample, so its noise alone can put the whole
@@ -23,6 +22,9 @@ against the reservoir:
   reference noise, and the premature share is a lower bound on the stops
   that came too early, the total not preserved at the stop an upper bound
   (compare the reliability ceiling);
+- **not judged at the end**: not preserved at the stop, and the outcome could
+  not be computed on the whole stream, so whether later fields fixed it is
+  unknown: it counts in the total, never as premature;
 - **undefined at the stop**: stopped, and the outcome could not be computed;
 - **never stopped**: the stream ended first; whether it was preserved at the
   end of the stream is reported separately, and said in the summary, so a
@@ -30,8 +32,10 @@ against the reservoir:
 
 Shares are over replayed acquisitions (splits x orders). Those are not
 independent replicates of the sample; they describe this sample's behaviour
-under this rule. The Monte Carlo standard error of the median stop counts the
-splits, not the runs: the orders of one split share its reservoir and stream.
+under this rule. The Monte Carlo standard error of the median stop is a
+bootstrap of that same median over the distinct hold-outs, each drawn with all
+its runs: the orders of one split share its reservoir, and with few fields or
+blocks two splits can hold back the same fields, which adds no reference.
 For a fixed-FOV rule and random orders, the share of correct
 stops at ``k`` estimates the same quantity as ``sampling_reliability`` at ``k``,
 the one case where the two analyses coincide (when no outcome is undefined:
@@ -45,6 +49,7 @@ re-exported here. The summary names the groups the replay skipped
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -56,7 +61,7 @@ from .._frozen import owned
 from .._style import check_detail, group_columns, group_label, low_to_high, span, table, wrap
 from .._wording import listing, number
 from ..calibration import calibrate_next_fov_novelty, pool_calibration
-from ..statistics import median_standard_error
+from ._run_identity import HOLDOUT
 from ._text import fields, order_name, percent, rule_names, skipped_lines
 from .adequacy import ALL_CRITERIA, combined_status, first_apparent_adequacy, run_decisions
 from .criteria import Preservation
@@ -74,6 +79,7 @@ RUN_COLUMNS = (
     "stream_fovs",
     "status_at_stop",
     "status_at_end",
+    HOLDOUT,
 )
 SUMMARY_COLUMNS = (
     "order",
@@ -88,6 +94,7 @@ SUMMARY_COLUMNS = (
     "not_preserved_at_stop",
     "premature",
     "not_preserved_by_stream",
+    "not_judged_by_stream",
     "undefined_at_stop",
     "never_stopped",
     "never_stopped_preserved_at_end",
@@ -104,15 +111,16 @@ class StoppingCalibration:
     (including ``ALL_CRITERIA``, every criterion at once); ``table`` the
     shares over runs (``SUMMARY_COLUMNS`` after the group columns). ``stopped``,
     ``correct``, ``premature``, ``not_preserved_by_stream``,
-    ``undefined_at_stop`` and ``never_stopped`` are shares of all runs (the
-    four kinds of stop add up to ``stopped``); ``not_preserved_at_stop`` is
-    ``premature`` plus ``not_preserved_by_stream``, the headline risk, of which
+    ``not_judged_by_stream``, ``undefined_at_stop`` and ``never_stopped`` are
+    shares of all runs (the five kinds of stop add up to ``stopped``);
+    ``not_preserved_at_stop`` is ``premature`` plus ``not_preserved_by_stream``
+    plus ``not_judged_by_stream``, the headline risk, of which
     ``premature`` is the lower bound of the stops that came too early and
     ``not_preserved_at_stop`` the upper bound; ``median_stop_fovs_mc_se`` is
-    the Monte Carlo standard error of the median stop with the reservoir split
-    as the unit (``statistics.median_standard_error`` of each split's median
-    stop over its orders that stopped, so more orders of the same splits do
-    not shrink it; ``None`` below two splits); ``never_stopped_preserved_at_end``
+    the Monte Carlo standard error of that median, with the distinct hold-out
+    as the unit (``_median_stop_se``: more orders of the same splits, or more
+    splits holding back the same fields, do not shrink it; ``None`` when fewer
+    than two hold-outs have a stop); ``never_stopped_preserved_at_end``
     is a share of the runs that never stopped (``None`` when all stopped).
     ``skipped`` lists the groups the replay skipped, with the reason.
     """
@@ -168,13 +176,14 @@ def stopping_calibration(replay: ReplayResult) -> StoppingCalibration:
                     "stream_fovs": end,
                     "status_at_stop": None if stop is None else status.loc[stop],
                     "status_at_end": status.loc[end],
+                    HOLDOUT: stream[HOLDOUT],
                 }
             )
     runs = pd.DataFrame(rows, columns=[*groups, *RUN_COLUMNS])
     runs["stop_fovs"] = runs["stop_fovs"].astype("Int64")
     return StoppingCalibration(
         runs,
-        _table(runs, groups),
+        _table(runs, groups, int(replay.settings.get("random_state", 0) or 0)),
         tuple(groups),
         dict(replay.settings),
         skipped=replay.skipped.copy(),
@@ -185,7 +194,38 @@ def _share(mask: pd.Series) -> float:
     return float(mask.mean())
 
 
-def _table(runs: pd.DataFrame, groups: list[str]) -> pd.DataFrame:
+# Resamples of the hold-outs behind the Monte Carlo SE of a median stop (known to about 2%).
+_SE_RESAMPLES = 2000
+
+
+def _median_stop_se(block: pd.DataFrame, random_state: int) -> float | None:
+    """The Monte Carlo standard error of the median stop over a block's runs that stopped.
+
+    A bootstrap of that very median over the distinct hold-outs (#228): each resample draws
+    as many hold-outs as there are, with replacement, each with all its runs, so their orders
+    vary with them, times ``sqrt(H / (H - 1))`` for the ``H`` hold-outs (as
+    ``reliability._clustered_se``). A resample in which no run stopped has no median and is
+    left out. ``None`` when fewer than two hold-outs have a stop.
+    """
+    stopped = block["stopped"].astype(bool).to_numpy()
+    codes, names = pd.factorize(block[HOLDOUT])
+    if len(np.unique(codes[stopped])) < 2:
+        return None
+    stops = block.loc[stopped, "stop_fovs"].to_numpy(dtype=float)
+    order = np.argsort(stops, kind="stable")
+    stops, own, n = stops[order], codes[stopped][order], len(names)
+    rng = np.random.default_rng(random_state)
+    drawn = rng.multinomial(n, np.full(n, 1 / n), size=_SE_RESAMPLES)
+    reached = np.cumsum(drawn[:, own], axis=1)  # each run as often as its hold-out was drawn
+    total = reached[:, -1]
+    reached, total = reached[total > 0], total[total > 0]
+    low, high = (
+        stops[np.sum(reached <= place[:, None], axis=1)] for place in ((total - 1) // 2, total // 2)
+    )
+    return float(np.std((low + high) / 2, ddof=1) * math.sqrt(n / (n - 1)))
+
+
+def _table(runs: pd.DataFrame, groups: list[str], random_state: int = 0) -> pd.DataFrame:
     rows = []
     keys = [*groups, "order", "strategy", "config_id", "criterion"]
     for key, block in runs.groupby(keys, sort=False, dropna=False):
@@ -194,22 +234,22 @@ def _table(runs: pd.DataFrame, groups: list[str]) -> pd.DataFrame:
         failed = stopped & (at_stop == Preservation.NOT_PRESERVED.value)
         # Not preserved by every field of the stream either: no later stop would have helped.
         out_of_reach = failed & (block["status_at_end"] == Preservation.NOT_PRESERVED.value)
+        # Not judged on the whole stream: whether later fields fixed it is unknown (#455).
+        fixed = failed & (block["status_at_end"] == Preservation.PRESERVED.value)
         never = block[~stopped]
         stops = block.loc[stopped, "stop_fovs"].astype(float)
-        # Orders of one split share its reservoir and stream, so the split is the
-        # Monte Carlo unit: one median stop per split (owner, 2026-10-05).
-        split_stops = stops.groupby(block.loc[stopped, "split"], sort=True).median()
         rows.append(
             {
                 **dict(zip(keys, key, strict=True)),
                 "runs": len(block),
                 "stopped": _share(stopped),
                 "median_stop_fovs": float(np.median(stops)) if len(stops) else None,
-                "median_stop_fovs_mc_se": median_standard_error(split_stops.to_numpy()),
+                "median_stop_fovs_mc_se": _median_stop_se(block, random_state),
                 "correct": _share(stopped & (at_stop == Preservation.PRESERVED.value)),
                 "not_preserved_at_stop": _share(failed),
-                "premature": _share(failed & ~out_of_reach),
+                "premature": _share(fixed),
                 "not_preserved_by_stream": _share(out_of_reach),
+                "not_judged_by_stream": _share(failed & ~fixed & ~out_of_reach),
                 "undefined_at_stop": _share(stopped & (at_stop == Preservation.UNDEFINED.value)),
                 "never_stopped": _share(~stopped),
                 "never_stopped_preserved_at_end": (
@@ -230,17 +270,27 @@ def _not_preserved_cell(row: Any) -> str:
     later fields of this stream fixed (premature) is a lower bound on the
     stops that came too early, since the held-back reference's own noise can
     put the whole stream outside the tolerance too: the cell gives the range.
+    A stop whose stream could not be judged at its last field is in the total
+    only, and said.
     """
-    reach = getattr(row, "not_preserved_by_stream", 0)
-    reach = 0.0 if reach is None or pd.isna(reach) else float(reach)
+    reach, unjudged = (
+        0.0 if share is None or pd.isna(share) else float(share)
+        for share in (
+            getattr(row, "not_preserved_by_stream", 0),
+            getattr(row, "not_judged_by_stream", 0),
+        )
+    )
     premature = float(row.premature)
     total = getattr(row, "not_preserved_at_stop", None)
-    total = premature + reach if total is None or pd.isna(total) else float(total)
+    if total is None or pd.isna(total):
+        total = premature + reach + unjudged
+    total = float(total)
     if total <= 0:
         return percent(total)
-    if reach <= 0:
+    if reach <= 0 and unjudged <= 0:
         return f"{percent(total)}, all too early"
-    return f"{percent(total)}, {low_to_high(percent(premature), percent(total))} too early"
+    text = f"{percent(total)}, {low_to_high(percent(premature), percent(total))} too early"
+    return text + (f" ({percent(unjudged)} not judged at the end)" if unjudged > 0 else "")
 
 
 def _never_cell(row: Any, min_fovs: int) -> str | None:
@@ -362,6 +412,13 @@ def _calibration_cautions(frame: pd.DataFrame) -> list[str]:
                 "'too early' is a range: its low end counts the stops that later fields of the "
                 "stream fixed; in the rest not even every available field together preserved "
                 "it, which the held-back fields' own noise can also cause"
+            )
+        )
+    if len(frame) and (frame["not_judged_by_stream"].fillna(0) > 0).any():
+        cautions.append(
+            assumption(
+                "'not judged at the end': the outcome could not be computed on the whole stream, "
+                "so whether later fields fixed those stops is unknown"
             )
         )
     return cautions
