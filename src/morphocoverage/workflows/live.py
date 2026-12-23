@@ -109,16 +109,18 @@ from ._manifest import (
 from ._read_rows import ReadRows
 from ._snapshot import regular_file, snapshot
 from ._table_read import read_delimited
+from .sampling_plan import SamplingPlan, live_parts
 from .setup import Setup
 
 
 def live_session(
-    setup: Setup,
+    setup: Setup | SamplingPlan,
     rules: tuple[SamplingStrategy, ...] | None = None,
     *,
     objective: ObjectiveConfig | None = None,
 ) -> OnlineSession:
-    """An ``OnlineSession`` for ``rules`` (default: the setup's rules) on the setup's columns.
+    """An ``OnlineSession`` for ``rules`` (default: the setup's rules) on the setup's columns,
+    or for a frozen ``SamplingPlan``, which holds its own rules and objective.
 
     ``objective`` (default: ``setup.objective()``, every declared target) narrows what a stop
     needs, for example ``ObjectiveConfig("rare_discovery", rare=target)`` to stop each group
@@ -131,10 +133,7 @@ def live_session(
     stop states that it treats the fields as a random sample of the well's
     positions. The check flags; it never changes a decision.
     """
-    if not isinstance(setup, Setup):
-        raise TypeError("setup must be a morphocoverage.workflows.Setup")
-    if objective is not None and not isinstance(objective, ObjectiveConfig):
-        raise TypeError("objective must be a morphocoverage.ObjectiveConfig")
+    setup, rules, objective = live_parts(setup, rules, objective)
     columns = embedding_columns(setup, rules)
     return _CheckedSession(
         strategies=list(setup.stopping_rules() if rules is None else rules),

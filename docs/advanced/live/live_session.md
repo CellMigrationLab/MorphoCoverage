@@ -43,6 +43,39 @@ stays unsupported rather than assuming the target adequate. It has two sources o
 tables held in memory. Both give the same decisions as calling `add_fov`
 yourself with the same fields.
 
+### A frozen plan: `SamplingPlan`
+
+The plan is often made on one computer and run on another. `sampling_plan` writes down
+what the microscope may run, before the experiment starts:
+
+```python
+from morphocoverage.workflows import SamplingPlan, live_session, sampling_plan
+
+plan = sampling_plan(setup, chosen="the 5% rule of our pilot")
+plan.save("plan.json")
+
+# on the microscope's computer
+session = live_session(SamplingPlan.load("plan.json"))
+```
+
+The file holds the columns to read, each feature by name, the stopping rules with all their
+settings, and what a stop must cover. A new default rule in a later version of MorphoCoverage,
+or another column in the incoming tables, does not change it. A file edited by hand is refused.
+
+`optimise(...).sampling_plan()` makes the plan of the rules it replayed, and writes with them
+how often each one stopped too early on held-back fields. A plan has one of four statuses. No
+decision reads the status; it tells you how far the rules were checked:
+
+| status | the rules were checked on |
+|---|---|
+| `candidate` | nothing yet |
+| `calibrated` | held-back fields of the experiment they were chosen on |
+| `held_out_samples` | samples they were not chosen on |
+| `held_out_datasets` | datasets they were not chosen on |
+
+You declare the last two yourself, with the evidence:
+`sampling_plan(setup, status="held_out_samples", evidence=["..."])`.
+
 ### Files on disk: `LiveFolder`
 
 ```python

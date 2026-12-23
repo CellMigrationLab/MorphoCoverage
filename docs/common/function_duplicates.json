@@ -486,6 +486,10 @@
     "_brick_settings = 'ENTRY_SETTING_INVALID'",
     "workflows._entry_errors = 'ENTRY_SETTING_INVALID'"
    ],
+   "SETUP_FIELDS": [
+    "workflows._entry_inventory = MappingProxyType({'readout': _setting('entry.readout'), 'features': _setting('en",
+    "workflows.sampling_plan = ('readout', 'features', 'feature_tables', 'fov_col', 'group_cols', 'observation_"
+   ],
    "SHIFTS": [
     "data.scenarios.scenario_axes = {'a': 0.8, 'a1': 0.8, 'cB': 0.2}",
     "data.simulations.decisions.embedding = ('dense', 'sparse', 'aligned', 'covariance')",
@@ -562,6 +566,10 @@
    "_FIRST_ROWS": [
     "_generator_match = 1000",
     "workflows._html_enough = 20"
+   ],
+   "_KEYS": [
+    "data.simulations.decisions.manifest = ['point', 'replicate', 'method']",
+    "workflows.sampling_plan = {FORMAT, 'chosen', 'evidence', 'made_with', 'objective', 'rules', 'setup', 'stat"
    ],
    "_KIND_WORDS": [
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",

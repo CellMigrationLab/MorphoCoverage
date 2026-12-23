@@ -19,7 +19,8 @@ Declare the dataset once with a ``Setup``, then:
 - ``live_session(setup)`` with ``LiveFolder(folder, session).watch()`` (files
   on disk) or ``LiveTables(session).update(objects, fovs)`` (tables in
   memory): LIVE, continue or stop while the microscope acquires, one field
-  at a time;
+  at a time; ``sampling_plan(setup)`` freezes its rules in a file for the
+  microscope's computer;
 - ``benchmark(objects, fovs, setup, reservoir_fraction=...)``: BENCHMARK, in
   OPTIMISE, which rule needs the fewest fields for the same risk;
 - ``plots(objects, fovs, setup, ranking=result.discovery, folder=...)``: PlotsOfData-style
@@ -59,6 +60,7 @@ from .retrospective import (
     optimise,
     report,
 )
+from .sampling_plan import SamplingPlan, sampling_plan
 from .scan import DesignScan, scan_design
 from .setup import PositiveControl, Setup, default_novelty
 
@@ -75,6 +77,7 @@ __all__ = [
     "Plan",
     "PositiveControl",
     "Report",
+    "SamplingPlan",
     "Setup",
     "attach_feature_tables",
     "benchmark",
@@ -90,6 +93,7 @@ __all__ = [
     "optimise",
     "plots",
     "report",
+    "sampling_plan",
     "save_answers",
     "scan_design",
     "write_fov",

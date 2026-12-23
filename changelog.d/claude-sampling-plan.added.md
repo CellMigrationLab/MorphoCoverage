@@ -1,0 +1,1 @@
+- A frozen plan for the live session (#83): `sampling_plan(setup)` or `optimise(...).sampling_plan()` writes the stopping rules, the features and the objective to one JSON file, with how the rules were chosen and how far they were checked; `live_session(SamplingPlan.load("plan.json"))` runs exactly that. A later default or an edited file never changes the rules silently.
