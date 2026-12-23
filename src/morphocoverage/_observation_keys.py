@@ -95,17 +95,15 @@ def observation_keys(table: pd.DataFrame, identity: Sequence[str]) -> pd.Series:
     """Each row's identity as one text (see the module): the FOV key typed, the within-field
     columns as ``identity_text``, every component escaped. Missing values are refused before
     (``missing_identity``)."""
-    text = pd.DataFrame(
-        {
-            c: [
-                _escaped(identity_text(v)) if c in WITHIN_COLUMNS else _typed_text(v)
-                for v in table[c].tolist()
-            ]
-            for c in identity
-        },
-        index=table.index,
-    )
-    return text.agg(_SEPARATOR.join, axis=1) if len(identity) > 1 else text.iloc[:, 0]
+    parts = [
+        [
+            _escaped(identity_text(v)) if c in WITHIN_COLUMNS else _typed_text(v)
+            for v in table[c].tolist()
+        ]
+        for c in identity
+    ]
+    # Joined as lists: ten times faster than joining a table row by row (#486).
+    return pd.Series([_SEPARATOR.join(row) for row in zip(*parts, strict=True)], index=table.index)
 
 
 def shown_keys(keys: pd.Series) -> str:

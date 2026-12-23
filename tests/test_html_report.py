@@ -682,3 +682,17 @@ def test_the_adjusted_p_wording_leaves_the_figures_data_alone():
     assert adjusted_p(markup) == (
         '<p>adjusted p 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
     )
+
+
+def test_the_glossary_reads_the_pages_text_and_not_its_maps_data():
+    # The data of the maps, 31 MB on 40,000 cells, was searched for every term (10 s).
+    import importlib
+
+    module = importlib.import_module("morphocoverage.workflows.html_report")
+    setup = Setup(readout="area", control={"condition": "control"})
+    module._TERMS.use(setup.unit_words, setup.unit_word)
+    said = '<p>{}</p><script type="application/json">{{"labels":["{}"]}}</script>'
+    term = next(t.name for t in module._TERMS.glossary if module._on_page(t, t.name.lower()))
+    heading = "<dt"
+    assert heading in module._glossary_drawer(said.format(term, "f1"))
+    assert heading not in module._glossary_drawer(said.format("nothing", term))
