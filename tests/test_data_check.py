@@ -1120,6 +1120,17 @@ def test_each_condition_is_looked_for_beside_its_own_control():
     assert problem.where == "A without ctrlA: 'r6'."
 
 
+def test_a_condition_under_none_of_the_controls_is_named():
+    """It is described and compared with nothing; the check said nothing (#832)."""
+    tables = _two_experiments({"ctrlA": "123", "ctrlB": "123"}, {"A": "123", "B": "123", "C": "12"})
+    (problem,) = _own_check(tables, {"condition": {"ctrlA": ["A"], "ctrlB": ["B"]}}).warnings
+    assert problem.title == "1 condition is under none of the controls declared."
+    assert problem.where == "conditions: 'C'."
+    # One control reads every condition, and one listed is compared.
+    assert not _own_check(tables, {"condition": "ctrlA"}).warnings
+    assert not _own_check(tables, {"condition": {"ctrlA": ["A", "C"], "ctrlB": ["B"]}}).warnings
+
+
 @pytest.mark.parametrize(
     ("declared", "said"),
     [
