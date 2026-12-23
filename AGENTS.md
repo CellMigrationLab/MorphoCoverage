@@ -495,6 +495,7 @@ src/morphocoverage/
         _html_plan.py      # private: "Plan the next experiment": what to optimise or watch for live, with the code filled in
         _html_plan_repeats.py  # private: its difference from the control: the repeats each condition would need, as rows and a table
         _html_data.py      # private: each figure's and table's data as CSV, and the download links
+        _html_drawings.py  # private: the page's figures and maps drawn side by side, in worker processes when the report has them
         _html_tests.py     # private: "The tests behind the reading": the tests explained, then one table per test (p, adjusted p)
         _html_across.py    # private: its table across repeats (with exactly 3 repeats, each repeat's change and the 95% t interval) and tests_across_repeats.csv
         _families.py       # private: one correction family: the readout's tests take the feature discovery's p and q

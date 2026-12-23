@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import time
+import warnings
 from dataclasses import replace
 from importlib.machinery import ModuleSpec
 from pathlib import Path
@@ -34,7 +35,15 @@ from morphocoverage import (
     run_strategies,
 )
 from morphocoverage._machine import workers_start_safely
-from morphocoverage._parallel import check_n_jobs, choose_workers, map_units, worker_pool
+from morphocoverage._parallel import (
+    check_n_jobs,
+    choose_workers,
+    free_workers,
+    map_units,
+    one_beside,
+    work_beside,
+    worker_pool,
+)
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
 from morphocoverage.retrospective import OutcomeCriterion, replay_acquisitions
@@ -298,6 +307,43 @@ def test_a_worker_that_dies_leaves_the_run_to_one_process():
         assert chosen.n_jobs == 1
         with worker_pool(2) as pool:  # a step whose pool was open already: not said again
             assert map_units(_dies_in_a_worker, jobs, 2, pool) == [-1, -2, -3]
+
+
+def _first_of(values):
+    warnings.warn("said by the work", UserWarning, stacklevel=1)
+    return values[0], multiprocessing.parent_process() is not None
+
+
+@pytest.mark.parametrize("n_jobs", [1, 2])
+def test_work_beside_the_caller_gives_its_result_warnings_and_errors(n_jobs):
+    values = [1, 2]
+    with work_beside(n_jobs) as start:
+        with pytest.warns(UserWarning, match="said by the work"):
+            wait = start(_first_of, values)
+            values[0] = 99  # the caller goes on: the work has its own copy
+            assert wait() == (1, n_jobs > 1)
+        with pytest.raises(IndexError), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            start(_first_of, [])()
+
+
+def test_work_beside_is_done_here_when_its_worker_dies():
+    with work_beside(2) as start, pytest.raises(RuntimeError, match="out of memory"):
+        start(_dies_in_a_worker, 1)()  # processes asked for: said, never replaced
+    with choose_workers(2) as chosen, work_beside(2) as start:
+        with pytest.warns(RuntimeWarning, match="memory.*one process"):
+            assert start(_dies_in_a_worker, 1)() == -1
+        assert chosen.n_jobs == 1
+        assert start(_dies_in_a_worker, 2)() == -2  # the pool is broken: not said again
+
+
+def test_one_step_beside_the_others_takes_one_of_their_processes():
+    assert free_workers(3) == 3
+    with one_beside(3) as start:
+        assert free_workers(3) == 2 and start(_square, 2, 1)() == _square(2, 1)
+    with one_beside(1):  # nothing beside: done here
+        assert free_workers(1) == 1
+    assert free_workers(3) == 3
 
 
 def test_windows_gets_no_more_processes_than_it_can_wait_for(monkeypatch):

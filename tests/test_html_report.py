@@ -9,6 +9,7 @@ import re
 import time
 import warnings
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -304,6 +305,29 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert '<aside class="drawer" id="glossary"' in body and 'type="search"' in body
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', page).group(1))
     assert data["colours"][0] == COLOURS[0] and "#999999" not in data["colours"]
+
+
+def test_the_page_is_the_same_drawn_in_worker_processes(tmp_path):
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    result = shared_report(objects, fovs, setup)
+    pages, files = [], []
+    for n_jobs in (1, 2):
+        run = replace(result, setup=replace(result.setup, n_jobs=n_jobs))
+        page = html_report(run, objects, fovs, tmp_path / str(n_jobs)).read_text()
+        # The minute it was made, there and in the PDFs, is all that may differ.
+        page = re.sub(r"Generated [-0-9: ]+ UTC", "", page)
+        pages.append(re.sub(r"data:application/pdf;base64,[A-Za-z0-9+/=]+", "", page))
+        folder = tmp_path / str(n_jobs) / "figures"
+        files.append({f.name: f.read_bytes() for f in folder.iterdir() if f.suffix != ".pdf"})
+        assert any(f.suffix == ".pdf" for f in folder.iterdir())
+    assert len(files[0]) > 5 and files[0] == files[1]
+    assert pages[0] == pages[1]
 
 
 def test_the_heatmap_marks_the_gates():

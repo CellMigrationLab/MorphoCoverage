@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from .._acquisition_scope import with_scope
+from .._parallel import one_beside
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -176,7 +177,30 @@ def comparisons(
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
     fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity. When the repeats could not be paired (``paired``, the
+    the controls apart in intensity. The populations, often the longest step, are found
+    beside the others, in a worker process when the report has several."""
+    # Question 10: populations on every condition pooled, then their enrichment.
+    # The tables centred per repeat with normalize, as the features are divided.
+    analysed = analysed_tables(prepared, fovs, setup)
+    with one_beside(report_jobs(setup)) as start:
+        populations = start(populations_in_report, analysed, fovs, setup, objects)
+        gaps = _compared(objects, fovs, setup, reasons, results, paired)
+        results["populations"] = populations()
+    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
+    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    return gaps
+
+
+def _compared(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    reasons: dict[str, str],
+    results: dict[str, Any],
+    paired: Paired | None,
+) -> list[dict]:
+    """``comparisons`` but the populations and the separation. When the repeats could not be
+    paired (``paired``, the
     workflow's inputs), the conditions and each feature's answers read the tables and the
     Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
     the tables as run; so do they when the repeats were paired but none holds a condition and
@@ -220,12 +244,6 @@ def comparisons(
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
-    # Question 10: populations on every condition pooled, then their enrichment.
-    # The tables centred per repeat with normalize, as the features are divided.
-    analysed = analysed_tables(prepared, fovs, setup)
-    results["populations"] = populations_in_report(analysed, fovs, setup, objects)
-    # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
-    results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     return gaps
 
 

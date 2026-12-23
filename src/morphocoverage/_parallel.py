@@ -42,15 +42,17 @@ from __future__ import annotations
 import multiprocessing
 import multiprocessing.forkserver
 import os
+import pickle
 import sys
 import threading
 import warnings
 from collections.abc import Callable, Iterator, Sequence
-from concurrent.futures import Executor, ProcessPoolExecutor
+from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from ._checks import is_integer
@@ -230,6 +232,88 @@ def map_units(
         warnings.warn(_ALONE, RuntimeWarning, stacklevel=2)
         chosen.n_jobs = 1
     return [function(*job) for job in jobs]
+
+
+@contextmanager
+def work_beside(n_jobs: int) -> Iterator[Callable[..., Callable[[], Any]]]:
+    """A function ``start(function, *args)`` that runs one piece of work in a worker process
+    while the caller goes on, and returns how to wait for its result, which raises what the
+    work raised and gives the warnings the work gave. With ``n_jobs=1`` the work is done in
+    this process, at once."""
+    with worker_pool(n_jobs) as pool:
+        yield at_once if pool is None else partial(_start, pool)
+
+
+# The worker processes held by work under way beside the caller's own steps.
+_BUSY: ContextVar[int] = ContextVar("busy_workers", default=0)
+
+
+def free_workers(n_jobs: int) -> int:
+    """Of ``n_jobs`` processes, those not held by ``one_beside``; at least this one."""
+    return max(1, n_jobs - _BUSY.get()) if n_jobs > 0 else n_jobs
+
+
+@contextmanager
+def one_beside(n_jobs: int) -> Iterator[Callable[..., Callable[[], Any]]]:
+    """``work_beside`` for one long piece of work, in one of the ``n_jobs`` processes: the
+    caller's own steps have the others meanwhile (``free_workers``)."""
+    held = check_n_jobs(n_jobs) > 1
+    token = _BUSY.set(_BUSY.get() + held)
+    try:
+        # Two allowed, one started: a pool of one would run the work in this process.
+        with work_beside(2 if held else 1) as start:
+            yield start
+    finally:
+        _BUSY.reset(token)
+
+
+def at_once(function: Callable[..., Any], *args: Any) -> Callable[[], Any]:
+    """``function(*args)`` done now, in this process, as ``work_beside`` starts it without
+    workers."""
+    done = function(*args)
+    return lambda: done
+
+
+def _start(pool: Executor, function: Callable[..., Any], *args: Any) -> Callable[[], Any]:
+    """``function(*args)`` started in a worker of ``pool`` (``work_beside``)."""
+    # Copied now, not by the pool's own thread later: the caller may go on using them.
+    copied = pickle.dumps((function, args))
+    try:
+        future = pool.submit(_call_copied, copied)
+    except BrokenProcessPool:
+        return partial(_alone, function, args)
+    return partial(_waited, future, function, args)
+
+
+def _call_copied(copied: bytes) -> tuple[Any, list[Warning | str]]:
+    """The work's result and the warnings it gave, for the caller's own filters."""
+    function, args = pickle.loads(copied)
+    with warnings.catch_warnings(record=True) as given:
+        warnings.simplefilter("always")
+        result = function(*args)
+    return result, [w.message for w in given]
+
+
+def _waited(future: Future, function: Callable[..., Any], args: tuple) -> Any:
+    try:
+        result, given = future.result()
+    except BrokenProcessPool:
+        return _alone(function, args)
+    for message in given:
+        warnings.warn(message, stacklevel=2)
+    return result
+
+
+def _alone(function: Callable[..., Any], args: tuple) -> Any:
+    """``function(*args)`` in this process after a worker stopped, as ``map_units`` does: only
+    in a run whose processes the package chose, with one warning a run."""
+    chosen = chosen_workers()
+    if chosen is None:
+        raise RuntimeError(_BROKEN)
+    if chosen.n_jobs > 1:
+        warnings.warn(_ALONE, RuntimeWarning, stacklevel=2)
+        chosen.n_jobs = 1
+    return function(*args)
 
 
 def _call(task: tuple[Callable[..., Any], tuple]) -> Any:
