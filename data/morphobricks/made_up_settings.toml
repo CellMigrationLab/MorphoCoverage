@@ -1,0 +1,7 @@
+[entry]
+aim = "population"
+features = ["nematic_order", "linearity_mean", "entropy_mean", "bundle_evidence_mean", "pixel_category_network_fraction"]
+readout = "nematic_order"
+observation_unit = "patch"
+control = {condition = "control"}
+fovs = "made_up_fovs.csv"
