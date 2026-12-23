@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+from _helpers_reports import shared_report
 
 from morphocoverage import RareTarget
 from morphocoverage.multivariate_outcomes import QuantileError
@@ -81,3 +82,14 @@ def _setup(**changes):
         "random_state": 0,
     }
     return Setup(**{**settings, **changes})
+
+
+def _screen_report(**changes):
+    """The screen, its Setup with ``changes`` and its report, built once per test run."""
+    objects, fovs = _screen()
+    setup = _setup(**changes)
+    return objects, fovs, setup, shared_report(objects, fovs, setup)
+
+
+# No fingerprint and no rare target: the populations' group is the one to describe.
+PLAIN = {"fingerprint": (), "rare": None, "rare_label": None}
