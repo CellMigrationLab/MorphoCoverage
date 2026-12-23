@@ -134,8 +134,7 @@ The rules, question by question:
   test no contrast and nothing was tested across repeats; ➖ when no test could
   run because of the design (few technical repeats a side, fewer than 3 biological
   repeats): the effect sizes are given, a test that cannot help is left out, not
-  flagged; ➖ when no repeat could be paired, so only the exploratory screen ran;
-  ✅ otherwise.
+  flagged; ➖ when no repeat could be paired (only the screen ran); ✅ otherwise.
 - **optimise's rule check** (``calibration_status``, P5 and P6: how reliable
   is each stopping rule?): ⚠️ when some rule stopped where a criterion was
   not preserved in held-back fields in more than ``PREMATURE_CAUTION`` of the
