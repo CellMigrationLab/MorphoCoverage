@@ -494,7 +494,7 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     parts.append("</svg>")
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    few = f", alone where the {one}-level screen was not run (–: too few values)"
+    few = f", alone where the {html.escape(one)}-level screen was not run (–: too few values)"
     few = few if (tests["status"] == TOO_FEW).any() else ""
     key = _heatmap_key(one, unpaired, few) + order
     return f'{key}<div class="heatmap-scroll">{"".join(parts)}</div>'
