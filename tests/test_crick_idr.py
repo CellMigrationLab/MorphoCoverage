@@ -133,7 +133,7 @@ def test_all_baselines_replay_on_real_acquisitions(idr0028):
         ScalarPrecisionStrategy(feature, 0.05, "object", "upper_95"),
         ScalarPrecisionStrategy(feature, 0.05, "fov", "upper_95"),
         DescriptorPlateauStrategy(feature, 0.01, 3, "acquisition_order"),
-        DescriptorSpreadStrategy(feature, 0.02, "fov", 20, 0),
+        DescriptorSpreadStrategy(feature, 0.02, "fov", 100, 0),
     ]
     results = evaluate_acquisition_prefixes(
         objects,

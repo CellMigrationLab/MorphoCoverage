@@ -45,7 +45,8 @@ if TYPE_CHECKING:
 ALL_CRITERIA = "all criteria"
 RELIABLY = (
     "'Reliably' means every later field count, up to the last available field, also preserved "
-    "it; each hold-out is a different set of held-back fields."
+    "it; each hold-out is a random set of held-back fields, and with few fields two can be "
+    "the same."
 )
 # The order kinds as the short tables name them, in the order the summaries give them.
 # The order kinds in the order of the tables' columns (``_text.order_name`` names them).

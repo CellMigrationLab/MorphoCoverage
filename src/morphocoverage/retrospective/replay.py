@@ -65,7 +65,7 @@ from ..sequential import (
 )
 from ..strategies.base import SamplingStrategy
 from ._replay_parts import _check_tables, _decide, _replayable, _score
-from ._run_identity import RUN_FINGERPRINT
+from ._run_identity import HOLDOUT, RUN_FINGERPRINT
 from .criteria import OutcomeCriterion, checked_criteria
 from .reliability import _reservoir_split
 from .stage import dispersed_order
@@ -75,7 +75,7 @@ DEFAULT_PERMUTATIONS = 10
 _RUN = ("split", "order_id", "order", "order_seed")
 DECISION_COLUMNS = (*_RUN, "strategy", "config_id", "fovs", "decision")
 OUTCOME_COLUMNS = (*_RUN, "fovs", "criterion", "value", "status")
-STREAM_COLUMNS = (*_RUN, "stream_fovs", "reservoir_fovs", RUN_FINGERPRINT)
+STREAM_COLUMNS = (*_RUN, "stream_fovs", "reservoir_fovs", RUN_FINGERPRINT, HOLDOUT)
 
 
 @owned("decisions", "outcomes", "streams", "settings", "paths", "skipped")
