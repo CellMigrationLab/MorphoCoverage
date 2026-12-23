@@ -17,6 +17,7 @@ from morphocoverage.retrospective.effect_preservation import (
     UNCLEAR,
 )
 from morphocoverage.workflows import Setup, optimise
+from morphocoverage.workflows._effect_plan import effect_text
 
 CONTROL = {"condition": "ctrl"}
 
@@ -226,8 +227,41 @@ def test_the_plan_says_how_many_fields_keep_the_difference_from_the_control():
     assert "Fields that keep the difference from the control (x)" in text
     judged = found.table[(found.table["fovs"] == 5) & (found.table["status"] == "ok")]
     weakest = f"{percent(judged['same_direction'].min())} / {percent(judged['share'].min())}"
-    assert weakest in text  # the weakest repeat, never the best
+    assert weakest in text  # the lowest repeat judged, never the best
+    assert "2 of 2" in text and "compares cells within one biological repeat" in text
     assert "do not replace biological repeats" in text
+
+
+def _found(rows: list[tuple]) -> EffectPreservation:
+    """A result with these repeats: repeat, condition, splits used, direction, size, status."""
+    columns = ["biological_repeat", "condition", "evaluable_splits", "same_direction", "share"]
+    frame = pd.DataFrame(rows, columns=[*columns, "status"]).assign(fovs=4, splits=5)
+    settings = {"feature": "x", "tolerance": 0.2, "fov_counts": [4]}
+    return EffectPreservation(frame, pd.DataFrame(), settings)
+
+
+def test_the_plan_names_every_repeat_it_could_not_judge_and_why():
+    text = effect_text(
+        _found(
+            [
+                ("r1", "drugA", 5, 1.0, 0.8, "ok"),
+                ("r2", "drugA", 1, 0.9, 0.4, "ok"),
+                ("r3", "drugA", 0, np.nan, np.nan, UNCLEAR),
+                ("r1", "drugB", np.nan, np.nan, np.nan, NO_CONTROL),
+                ("r2", "drugB", 4, np.nan, np.nan, BEYOND),
+                ("r3", "drugB", 0, np.nan, np.nan, SHALLOW),
+            ]
+        )
+    )
+    said = " ".join(text.split())
+    assert "2 of 3 1 to 5 of 5 90% / 40%" in said
+    assert "the lowest among the repeats judged" in said and "weakest" not in said
+    assert "Not judged, the held-back fields leave the difference unclear" in said
+    assert "includes 0): drugA in r3." in said
+    assert "no control fields in that repeat: drugB in r1." in said
+    assert "fewer fields left to draw than the numbers asked for: drugB in r2." in said
+    assert "fewer than two held-back fields with cells on a side: drugB in r3." in said
+    assert max(map(len, text.splitlines())) <= 98  # the report indents it by two
 
 
 def test_the_plan_says_when_the_difference_cannot_be_judged():
