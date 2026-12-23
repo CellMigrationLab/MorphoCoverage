@@ -75,9 +75,11 @@ def fields_cards(
     card: Callable[[str, str, str, str], str],
     annotate: Callable[[str], str],
     title: str,
+    unnamed: bool | None = None,
 ) -> str:
     """The two cards (see the module): ``card(key, title, chip, body)`` draws one,
-    ``short_html`` and ``full_html`` are question 6's text, ``annotate`` links the glossary."""
+    ``short_html`` and ``full_html`` are question 6's text, ``annotate`` links the glossary
+    and ``unnamed`` is ``fields_next``'s."""
     rows, identities, key = flagged_fields(result)
     identities = given_identities(result, identities, key)
     if rows:
@@ -89,7 +91,7 @@ def fields_cards(
     else:
         body = short_html
     body += f"<details><summary>Show more</summary>{full_html}</details>"
-    body += fields_next(identities, key)
+    body += fields_next(identities, key, unnamed)
     cards = card("inspect", title, chip_html, body)
     new, reasons = new_state_fields(result)
     if not (new or reasons):

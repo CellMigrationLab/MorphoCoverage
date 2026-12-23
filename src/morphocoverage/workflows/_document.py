@@ -49,6 +49,7 @@ from ._exploratory import with_exploratory
 from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
+from ._sampling_unit import UNIT_KEY, no_field
 from ._whole_table import with_whole_table
 
 if TYPE_CHECKING:
@@ -121,7 +122,7 @@ def _unassessed(precision: Any) -> tuple[str, ...]:
 
 
 def assemble(
-    results: Mapping[str, Any], setup: Setup, per_field: bool = True
+    results: Mapping[str, Any], setup: Setup, per_field: bool = True, in_fields: bool = True
 ) -> MicroscopistReport:
     """The microscopist's report of ``results`` under the setup's declaration and presets.
 
@@ -136,10 +137,10 @@ def assemble(
     document = microscopist_report(
         **{k: v for k, v in results.items() if k not in _EXTRA_RESULTS},
         # One observation per field: what does not run is not declared (audit 8B).
-        declaration=declaration(setup, per_field, unassessed),
+        declaration=declaration(setup, per_field, unassessed, in_fields),
         minimum_detection=setup.minimum_detection,
     )
-    short = declaration_short(setup, per_field=per_field, unassessed=unassessed)
+    short = declaration_short(setup, per_field, unassessed, in_fields)
     document = replace(document, short={**document.short, "declaration": short})
     integrity = results.get("integrity")
     if integrity is not None:
@@ -513,16 +514,13 @@ def report_settings(settings: Mapping[str, Any]) -> str:
     """The report's replay settings in one sentence, the levels read as one (``single_levels``,
     decision 82), and the folders paired under another name (``repeat_pairing``), each folder
     label beside its repeat group (#617); ``""`` when the settings hold none of these."""
-    # The levels read as one (a missing condition or repeat column, decision 82), and the folders
-    # paired under another name; unpaired, the folder names read as the repeats.
+    # Unpaired, the folder names read as the repeats.
     said = [settings.get(k) for k in ("single_levels", "repeat_pairing", "folder_repeats")]
     if "random_state" in settings:  # an embedding-only report replays nothing
         orders = _orders_text(settings["recorded_order"], settings["permuted_orders"])
-        said.insert(
-            0,
-            f"Settings: 'Did I image enough?' replays each rule in {orders} (seeded from "
-            f"random_state); random_state {settings['random_state']}.",
-        )
+        replays = f"'Did I image enough?' replays each rule in {orders} (seeded from random_state)"
+        replays = "" if no_field(settings.get(UNIT_KEY)) else f"{replays}; "
+        said.insert(0, f"Settings: {replays}random_state {settings['random_state']}.")
     return " ".join(note for note in said if note)
 
 

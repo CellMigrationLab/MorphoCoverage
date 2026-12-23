@@ -64,6 +64,8 @@ from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_errors import InvalidSetting, entry_setting_invalid
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
+from ._sampling_unit import each_row
+from ._scan_fields import fov_column
 from ._scan_parts import groups_with_values
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
@@ -340,8 +342,11 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
     tables = _selected(_renamed(tables, columns, path), selected, path)
     objects, named = tables[OBSERVATIONS], _features(given)
     dropped = tuple(c for c in named if c in objects.columns and not column_has_values(objects, c))
+    objects = objects.drop(columns=list(dropped)).reset_index(drop=True)
+    if tables[FOVS] is None and fov_column(objects, None) is None:
+        objects = each_row(objects)  # no field named: each row is a sampling unit
     return _Read(
-        objects.drop(columns=list(dropped)).reset_index(drop=True),
+        objects,
         None if tables[FOVS] is None else tables[FOVS].reset_index(drop=True),
         tuple(c for c in named if c not in dropped),
         given,
