@@ -4,7 +4,7 @@ from the results rather than cut from the text report.
 
 - **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
-  across biological repeats, the screen is exploratory), what treating cells as replicates
+  across biological repeats, the screen is exploratory), what comparing cells
   means, Cohen's d in each table, p and the adjusted p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
@@ -40,13 +40,17 @@ from .._statistics_roles import (
     UNPAIRED_EVIDENCE_NOTE,
     UNPAIRED_ROLE,
     across_column,
-    treating_as_replicates,
+    compares_the,
+    comparing_observations,
 )
 from .._style import low_to_high
+from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines
+from ..sampling_unit._reading_cells import decided_for, too_few_words
+from ..sampling_unit.cells_text import ONE_REPEAT_CHANCE, balance_lines, not_run_lines, still_run
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
@@ -78,6 +82,8 @@ _VERSIONS = tuple(
 )
 # The reading's names of the screen's versions (reading_text._cell_version), as here.
 _LABELS = {"balanced, normalised": "balanced, normalised", "balanced": "balanced, raw"}
+# The version of a test that was not run (``contrast_cells.too_few_values``).
+NOT_RUN = "not run: too few values"
 _LABELS |= {"normalised": "as provided, normalised", "raw": "as provided, raw"}
 
 
@@ -194,7 +200,7 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
             f"{r.d:+.2f}" if pd.notna(r.d) else "–",
             p_value(r.p),
             p_value(r.adjusted_p),
-            "yes" if r.candidate else "no",
+            "not run" if r.version == NOT_RUN else "yes" if r.candidate else "no",
         ]
         + ([] if many else [c])
         for r, c in zip(frame.itertuples(), chance, strict=True)
@@ -212,7 +218,10 @@ def _discovery_frame(discovery: Any) -> pd.DataFrame:
             "cells": tests["observations"],
             "control_cells": tests["control_observations"],
             "version": [
-                _version(n, b) for n, b in zip(tests["normalised"], tests["balanced"], strict=True)
+                NOT_RUN if status == TOO_FEW else _version(n, b)
+                for n, b, status in zip(
+                    tests["normalised"], tests["balanced"], tests["status"], strict=True
+                )
             ],
             "d": tests["d"],
             "p": tests["p_cells"],
@@ -243,7 +252,7 @@ def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
                 "condition": condition,
                 "cells": cells,
                 "control_cells": controls,
-                "version": _LABELS.get(label, label),
+                "version": NOT_RUN if row.get("too_few_values") else _LABELS.get(label, label),
                 "d": d,
                 "p": p,
                 "adjusted_p": q,
@@ -257,9 +266,11 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     """What the screen's table holds, the balance of the repeats, and with several features
     how often the test gives p <= 0.05 with no effect, for the readout."""
     readout = result.setup.readout
-    versions = list(dict.fromkeys(frame["version"]))
+    versions = [v for v in dict.fromkeys(frame["version"]) if v != NOT_RUN]
     caption = (
-        f"<p>Every {result.setup.unit_word} against the control's, "
+        ""
+        if not versions
+        else f"<p>Every {result.setup.unit_word} against the control's, "
         f"{listing(versions, 3)}. A candidate: "
         "adjusted p ≤ 0.05.</p>"
     )
@@ -267,15 +278,45 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     caption += "".join(
         f"<p>{html.escape(line)}</p>" for line in balance_lines(result.results.get("contrast"))
     )
+    caption += _not_run_caption(result, frame, many)
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:
         rates = "; ".join(f"{condition}: {c}" for condition, c in known)
         caption += (
             f"<p>How often this test gives p ≤ 0.05 when there is no effect at all, computed "
-            f"for the readout ({html.escape(readout)}): {html.escape(rates)}. With independent "
-            f"{result.setup.unit_words} it would be 5%; above it, its p is too small.</p>"
+            f"for the readout ({html.escape(readout)}): {html.escape(rates)}. It is "
+            "5% where the averages do not change between repeats; above it, more false "
+            "positives.</p>"
         )
     return caption
+
+
+def ranking_note(discovery: Any) -> str:
+    """The order of the ranking, as the text report says it (owner, 23 December 2026), under the
+    best-ranked features and in the heatmap's key; empty when no feature ranks."""
+    if discovery is None or not discovery.top():
+        return ""
+    return f'<p class="note">{html.escape(discovery._ranked_by())}.</p>'
+
+
+def _not_run_caption(result: Any, frame: pd.DataFrame, many: bool) -> str:
+    """The conditions the screen was not run for, and why: the readout's, or with several
+    features how many tests; empty without."""
+    left = frame[frame["version"] == NOT_RUN]
+    if not len(left):
+        return ""
+    lines = not_run_lines(result.results.get("contrast"))
+    if many:
+        words = (result.setup.unit_word, result.setup.unit_words)
+        tests = result.discovery.tests
+        every = none_screened(tests)
+        some = "" if every else f" for {count(len(left), 'comparison')}"
+        code = unpaired_code(getattr(result, "settings", None))
+        lines = [
+            f"{too_few_words(words, some)}. {decided_for(tests[tests['status'] == TOO_FEW], code)}"
+        ]
+    lines += [still] if (still := still_run(result.results.get("contrast"))) else []
+    return "".join(f"<p>{html.escape(line)}</p>" for line in lines)
 
 
 def _chance_column(contrast: Any) -> str:
@@ -431,10 +472,9 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
     screen = (
         f"Cohen's d of every {one} against the control's, and a randomization test that "
-        f"shuffles the condition labels over them (as Plot&Stats). It treats every {one} as "
-        "independent, so when the repeats or wells differ its p is too small: it finds "
-        "candidates, not effects that repeat, and runs with one or two repeats. "
-        f"{treating_as_replicates(unit)} {_versions(result)} {evidence}"
+        f"shuffles the condition labels over them (as Plot&Stats). It {compares_the(unit)}. "
+        "It finds candidates, and runs with one or two repeats. "
+        f"{comparing_observations(unit)} {_versions(result)} {evidence}"
     )
     parts = [
         _across_explained(unit, unpaired),

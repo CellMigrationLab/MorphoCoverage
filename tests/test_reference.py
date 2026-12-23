@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +15,7 @@ REFERENCE = ROOT / "data" / "reference"
 sys.path.insert(0, str(REFERENCE))
 import reference
 import reference_compare
+import reference_job
 
 OWNER_JOBS = """
 import sys
@@ -155,6 +158,44 @@ def test_two_runs_of_the_same_code_give_the_same_files(tmp_path, capsys):
     assert "failed at setup: ValueError: normalize needs control" in record
     assert reference_compare.compare(first, tmp_path / "second") == 0
     assert capsys.readouterr().out.endswith("0 differences\n")
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "status", "problem"),
+    [
+        ("lab", "any", "ok", None),
+        ("lab", "any", "failed at report: ValueError: x", "it failed, but should run"),
+        ("owner", "any", "failed at setup: ValueError: x", None),
+        ("scenario", "a01_tagged_several_image_none_rare", "failed at report: x", "should run"),
+        ("scenario", "REFUSED", "failed at report: x", None),
+        ("scenario", "REFUSED", "ok", "it ran, but should be refused"),
+    ],
+)
+def test_a_job_that_does_not_end_as_declared_is_reported(kind, name, status, problem, monkeypatch):
+    # Every failure was a normal end, so "0 exited non-zero" said nothing (#582).
+    monkeypatch.chdir(ROOT)
+    if name == "REFUSED":
+        found = (p for p in sorted((ROOT / "data" / "scenarios").glob("*/scenario.json")))
+        name = next(
+            p.parent.name
+            for p in found
+            if json.loads(p.read_text())["truth"].get("outcome") == "refused"
+        )
+    said = reference_job.unexpected({"kind": kind, "name": name, "status": status})
+    assert said is None if problem is None else problem in said
+
+
+def test_the_log_says_which_job_definitions_ran(tmp_path):
+    # Both commits run this checkout's reference_job.py, which the outputs did not say (#584).
+    same = reference._job_definitions(ROOT)
+    assert len(same) == 1 and re.fullmatch(r".*sha256 [0-9a-f]{64}", same[0])
+    other = tmp_path / "data" / "reference" / "reference_job.py"
+    other.parent.mkdir(parents=True)
+    other.write_text("x = 1\n")
+    assert reference._job_definitions(tmp_path) == [
+        *same,
+        "note: the tree's own reference_job.py differs, and was not used",
+    ]
 
 
 def test_the_idr_job_never_writes_into_a_checkout(tmp_path):

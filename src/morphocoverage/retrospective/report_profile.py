@@ -318,11 +318,12 @@ def _effort_rows(
         return []
     hierarchy = effort.settings.get("hierarchy", {})
     words = level_words(hierarchy, observations)
+    # fov_variability states the design effect per group, when it could estimate one.
+    stated = bool(_variability_rows(variability, observations))
     rows = []
     for stratum, block in effort.components.groupby("stratum", sort=False):
         effect = design_effect(effort, stratum)
-        # fov_variability, when given, states the design effect per group already
-        if effect is not None and variability is None:
+        if effect is not None and not stated:
             level = words.get(hierarchy.get("fov"), "between fields")
             rows.append(
                 {

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.embedding import _standardised, embed
+from morphocoverage.embedding import _sample, _standardised, embed
 from morphocoverage.workflows import _html_maps
 
 
@@ -124,3 +124,12 @@ def test_features_given_as_text_are_not_read_letter_by_letter():
     objects = objects.assign(x=1.0, y=2.0, xy=3.0)
     with pytest.raises((TypeError, ValueError), match="not a string"):
         embed(objects, fovs, features="xy")
+
+
+def test_many_small_conditions_never_take_a_sample_past_its_limit():
+    # 9 conditions of one cell and one of 10,000 gave 19 points for a limit of 10 (#173).
+    names = np.array([f"c{i}" for i in range(9)] + ["large"] * 10_000)
+    picked = _sample(names, 10, np.random.default_rng(0))
+    assert len(picked) == 10 and len(set(names[picked])) == 10
+    with pytest.raises(ValueError, match="fewer than the 10 conditions"):
+        _sample(names, 9, np.random.default_rng(0))

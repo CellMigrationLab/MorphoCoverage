@@ -48,7 +48,7 @@ from scipy.stats import norm
 
 from morphocoverage.metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
-from .design import Design, Layout, drop_mnar, layout, tables
+from .design import Design, Layout, check_range, drop_mnar, layout, tables
 
 DISTRIBUTIONS = (
     "normal",
@@ -101,6 +101,10 @@ class Scalar:
             raise ValueError(f"scale must be one of {SCALES}")
         if self.icc_repeat + self.icc_well + self.icc_field >= 1:
             raise ValueError("the variance shares of the levels must sum to less than 1")
+        check_range(self, ("icc_repeat", "icc_well", "icc_field", "effect_sd", "plate_sd"))
+        check_range(self, ("cv", "heteroscedastic"), above=True)
+        check_range(self, ("zero_share", "segmentation_loss", "nonnull_share"), high=1.0)
+        check_range(self, ("level", "effect", "extreme_repeat", "faulty_well"), low=-np.inf)
 
     @property
     def hierarchical(self) -> float:

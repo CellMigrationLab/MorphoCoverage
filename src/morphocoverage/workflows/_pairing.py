@@ -317,7 +317,7 @@ def screen_reason(refused: PairingRefused) -> str:
     return (
         f"{EXPLORATORY_SCREEN} screen only ({refused.code}): the biological repeats could not "
         "be paired with the control, so each condition was compared with the control over the "
-        f"whole table. The screen is {screen_role('observation')}; where a randomization "
+        f"whole table. The screen is {screen_role('observation')}. Where a randomization "
         "shuffles whole units, they are the technical repeats when the table has them, else "
         "the repeat folders. The paired t-test on the biological repeat means, which "
         f"{REPRODUCIBILITY_ROLE}, was skipped; no "
@@ -445,7 +445,8 @@ def pairing_said(
     """What the report records of the pairing: the folders paired under another name in
     ``settings["repeat_pairing"]`` (absent when none is), and when the repeats could not be
     paired, the reason in each paired section; returns the declaration to keep (the Setup
-    given, when the report ran without its pairing)."""
+    given, when the report ran without its pairing, with the feature tables attached and the
+    features left out)."""
     note = pairing_note(paired.pairing)
     if note is not None:
         settings["repeat_pairing"] = note
@@ -469,7 +470,10 @@ def pairing_said(
         reasons.update(declared_reasons(paired.given))
     else:
         reasons.update(refusal_reasons(paired.refused, screened))
-    return paired.given
+    # What attaching the tables recorded (``_feature_space.attached``) stays, so the page maps
+    # the same tables and leaves out the same features as the report.
+    attached = ("feature_tables", "explainable_tables", "left_out_features")
+    return replace(paired.given, **{name: getattr(declared, name) for name in attached})
 
 
 def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Paired:

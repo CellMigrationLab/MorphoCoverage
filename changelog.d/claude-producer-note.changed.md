@@ -1,0 +1,1 @@
+- When the run record the feature tool wrote beside the features cannot be used, the report says so first and every `run` and `check` warns of it (#730). It was visible in `morphobricks_entry.json` only. No result changes.

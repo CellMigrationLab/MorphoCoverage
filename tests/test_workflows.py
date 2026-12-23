@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 from _helpers_embedding import SEVERAL, _cells, _embedding_only, _one_per_field, _several
 from _helpers_feature_tables import _fingerprint_data, _fingerprint_setup
+from _helpers_reports import shared_report
 from _helpers_workflows import (
     KEY,
     QUICK,
@@ -250,13 +251,13 @@ def test_optimise_and_document_merge_report_and_plan():
     )
     text = plan.summary()
     assert "4. How many fields" in text and "Foundation: why count fields" not in text
-    merged = document(report(objects, fovs, setup), plan).summary()
+    merged = document(shared_report(objects, fovs, setup), plan).summary()
     assert "Foundation: why count fields" in merged and "4. How many fields" in merged
 
 
 def test_benchmark_runs_on_the_given_families():
     objects, fovs = _acquisition()
-    families = default_families(READOUT, n_resamples=20)[:2]
+    families = default_families(READOUT, n_resamples=100)[:2]
     result = benchmark(
         objects,
         fovs,
@@ -418,7 +419,7 @@ def test_summary_questions_select_and_reject():
     objects, fovs = _acquisition()
     setup = _setup()
     validate_input_tables(objects, fovs=fovs, feature_cols=setup.columns)
-    result = report(objects, fovs, setup)
+    result = shared_report(objects, fovs, setup)
     only = result.document.summary(["unit"])
     assert "Foundation: why count fields" in only and "3. What is limiting" not in only
     with pytest.raises((KeyError, ValueError)):
@@ -746,7 +747,7 @@ def test_optimise_refuses_string_bool_and_non_finite_shares(argument, bad):
 # Absolute spread of the readout's mean over resamples: about 0.3 on the raw
 # values (near 10) and 0.03 once divided by the control mean (near 1), so the
 # rule stops at other fields on the two scales.
-SPREAD = DescriptorSpreadStrategy(READOUT, 0.1, "fov", 20, 0)
+SPREAD = DescriptorSpreadStrategy(READOUT, 0.1, "fov", 100, 0)
 
 
 RULES = (FixedFOVStrategy(3), SPREAD)
@@ -962,7 +963,7 @@ def test_i5_every_preset_is_printed_and_minimum_detection_reaches_the_report(mon
 
     def quick_families(readout, n_resamples=200, random_state=0):
         captured["random_state"] = random_state
-        return families(readout, 10, random_state)[:1]
+        return families(readout, 100, random_state)[:1]
 
     monkeypatch.setattr(benchmarks_module, "default_families", quick_families)
     text = benchmark(

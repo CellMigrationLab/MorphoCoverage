@@ -21,7 +21,7 @@ Key aims:
 Rules:
 
 1. **Each cell is a unique individual.** Never call cells (or objects) pseudo-replicates or technical repeats.
-2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects.
+2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects. The object is the measurement, the field of view is the sampling.
 3. **Comparing cells is legitimate.** It describes the cells imaged, even with one biological repeat.
 4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
 5. **Cell-level p and q values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
@@ -146,7 +146,7 @@ MorphoCoverage does not replace the user's final biological inference workflow, 
 - with a `target` column, whether independent reagents for one target are on the same side of the control in every repeat (described, not tested);
 - **one reading per condition** that puts these together (`reading_text`): significant across repeats (the paired test, normalised, q <= 0.05 after Benjamini-Hochberg within the sub-experiment: the conditions sharing their repeats and control, `_experiments`, owner 2026-10-01), same direction in every repeat but not significant (from 6 repeats, `TREND_REPEATS`; with fewer it happens by chance too often, exactly `2^(1-n)`: 25% with 3, 12.5% with 4, 3.1% with 6, so the verdict is not significant across repeats, or not tested with 2; owner, 2026-10-06, audit 8), not assessed across repeats when 3 or more repeats give the same change, so the paired test has no variance to test with (never read as not significant, #90), no consistent direction, or one repeat; then the evidence (with exactly 3 repeats, each repeat's change and the 95% t interval of the change, and "very limited biological replication" said once per section; plan v2, owner 2026-10-06), and when the raw pooled test disagrees, what it does differently;
 - planning the next experiment at the design the user ran (`repeat_plan`; see "Pilots get advice", section 3);
-- **with several features, which of them separate the conditions** (`discovery`, owner decision of 2026-10-01): every feature and condition by the cell-level test in the version the readings trust most (normalised, balanced when unbalanced), Benjamini-Hochberg over all of them within each sub-experiment as the discovery gate, ranked by |d|; the paired t on the repeat means, corrected the same way, beside it as the second gate ("significant across repeats"), and the direction in each repeat. The plots draw the best-ranked (`plots(..., ranking=report.discovery)`), and `embedding_plots` the PCA (the best-ranked as arrows) and UMAP of all the features. The ranking over whole technical repeats (`ranking`) is shown only when there are wells to shuffle.
+- **with several features, which of them separate the conditions** (`discovery`, owner decision of 2026-10-01): every feature and condition by the cell-level test in the version the readings trust most (normalised, balanced when unbalanced), Benjamini-Hochberg over all of them within each sub-experiment as the discovery gate, ranked by |d|, the features reproducible across repeats first (owner, 23 December 2026); the paired t on the repeat means, corrected the same way, beside it as the second gate ("significant across repeats"), and the direction in each repeat. The plots draw the best-ranked (`plots(..., ranking=report.discovery)`), and `embedding_plots` the PCA (the best-ranked as arrows) and UMAP of all the features. The ranking over whole technical repeats (`ranking`) is shown only when there are wells to shuffle.
 
 **Several controls** (owner, 2026-10-05): `Setup(control={"condition": {control: {treatment: condition, ...} or [conditions], ...}}, control_parents={control: parent or (parent, treatment)}, master_control=...)` declares several experiments; one control is unchanged, and one control declared in these forms without parents is reduced to it, so its output is identical (owner, 2026-10-05). The declaration generates one **contrast table** (`workflows/_contrasts`; columns `_control.CONTRAST_COLUMNS`), one row per test, shown in question 9 and saved as `contrasts.csv`; `Setup(contrasts=table)` takes one in its place. `own_control` rows (each condition against its own control, each control against its parent) are the main verdicts: the tests above, the cell-level test, "Did I image enough?", the discovery and the heatmap use them only (pairs resolved by `sampling_unit._groups`). A condition has one `own_control` row, from the declaration when there is one (a table giving it two, or another, is refused). The secondary rows are tested on the repeat means for every explainable feature, no cell-level test, each kind one Benjamini-Hochberg family over every feature and its rows (`sampling_unit.contrast_across.across_features`, `workflows._families.shared_across`, words in `across_text`: the readout's rows first, then the other features' significant ones and a count; saved as `tests_across_experiments.csv`; owner, 2026-10-05): `across_normalised` (the same treatment key under different controls, each condition normalised to its own control: the difference of the log ratios per repeat holding all four) and `vs_master_raw` (with a master, each other control against it on raw values, unless a parent link joins them; the master's repeats and the assumption that experiments were imaged and processed alike said once); a row held in fewer than 3 repeats is named once as not compared. Two controls whose medians of an intensity (a declared column named "intensity", or listed in `intensity_features`) differ 2-fold or more are said once as a ⚠️ caution in the acquisition block of "What is in the dataset" (owner, 2026-10-06, plan v2; before, among the checks of the values) and in question 9, and the secondary rows joining them are named under their table, the main verdicts joining them (a control against its parent) under the readings (`workflows/_acquisition_gap`, owner 2026-10-05). Figures, PCA/UMAP, population detection and SuperPlots show every condition; normalised views divide each condition by its own control (a control by its parent, else 1), the conditions left out named once, and their pairwise panels compare only conditions normalised to the same control (≠ "different references: not compared", owner 2026-10-05); unusual observations and population enrichment use each condition's own control, the object rules, clustering and the positive control every control pooled.
 
@@ -286,6 +286,7 @@ src/morphocoverage/
     bounds.py              # Clopper-Pearson bounds and intervals for probabilities from few FOVs
     framework.py           # run_strategies convenience entry point
     _areas.py              # private: the one check of an imaged-area column (benchmark, fixed-area rule)
+    _machine.py            # private: the CPUs and memory this process may use (affinity, control groups), and whether workers can start here safely
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups
     _style.py              # private: the one text style: markers and Status, rule and group labels, tables, wrapping
@@ -308,6 +309,7 @@ src/morphocoverage/
     _seeds.py              # private: per-group seeds (group_identity, group_seed, group_rng, split_seed) and group_key
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
     _unpaired.py           # private: the unpaired design's words (no repeat holds a condition and its control; W_REFERENCE_UNPAIRED), and why question 6 did not assess influence (no or one paired repeat)
+    _too_few.py            # private: the fewest values the cell-level test runs with (2 a typical repeat, 5 in all)
     _unpaired_declared.py  # private: the declared design (Spec ADR 0017): its two values, its codes, what is not assessed under it, and the data check's lines
     _within_identity.py    # private: label_id and patch_id as a feature table's within-field identity (#404), an all-empty one read as absent
     _observation_keys.py   # private: each observation's identity as one collision-free text for the feature tables: typed field key, within-field ids as text, filled in every row, patch identity checked
@@ -358,6 +360,7 @@ src/morphocoverage/
         protocol.py        # protocol-level reliability across samples, by independent unit
         protocol_text.py   # its sentences
         frontier.py        # the benchmark score: fields saved at matched risk, transfer
+        frontier_families.py  # private: the rule families it scores: decisions by rule and setting, on every run of the replay
         frontier_bootstrap.py  # private: its resampling of independent units, interval withheld below 5 units
         frontier_text.py   # its sentences
         inspection.py      # inspect-these-fields: one traceable reason per FOV and line
@@ -427,6 +430,7 @@ src/morphocoverage/
         ranking.py         # which features separate the conditions: BH-gated |d| ranking over whole technical repeats
         discovery.py       # the same question by the cell-level gate (BH), the paired t on repeat means beside it
         _discovery_gate.py  # private: its cell-level gate refined where the family needs more shuffles, then corrected per sub-experiment
+        _discovery_ranking.py  # private: its ranking, the features reproducible across repeats first, then the other candidates
         _discovery_tests.py  # private: its tests per feature and condition, the features in worker processes (n_jobs)
         distribution.py    # beyond the mean: spread and 10/50/90% quantiles per repeat on field-balanced subsamples, tested across repeats
         whole_table.py     # the whole-table test: a table's centre shifted the same way in every repeat (leave-one-repeat-out projections, paired t corrected), a field-level permutation beside it
@@ -461,6 +465,7 @@ src/morphocoverage/
         _source.py         # private: the identity (digest) of the tables a Report or Plan was computed on, checked by html_report and document
         _results.py        # private: Report and Plan, the results of report and optimise, with their summaries (re-exported by retrospective)
         _contrasts.py      # private: one control or several: the contrast table, own controls, the pooled and figure controls
+        _answers_json.py   # private: the guided session's answers as JSON, each condition with its type (a number, a date)
         _acquisition_gap.py  # private: several controls apart in intensity, said where the data and the comparisons are
         _acquisition_block.py  # private: the acquisition block of "What is in the dataset": anomalies and the gap, raw values
         _unusual_values.py   # private: the values biological unusualness reads, relative to each own control in its repeat
@@ -488,6 +493,7 @@ src/morphocoverage/
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)
         _html_tabs.py      # private: tabs (a list to search above 12), the tests behind the reading by kind
+        _normalised.py     # private: the values normalised to the control mean; a feature without a control mean is said not assessed, never stops the report
         _html_enough.py    # private: "Did I image enough?" on the page: the summary, then one feature at a time
         _html_cards.py     # private: the short cards: "?" help, the data's check rows, fields to check, significant features per condition
         _html_next.py      # private: "What to do next" after the answers that call for a look at the images, with its code
@@ -505,6 +511,7 @@ src/morphocoverage/
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
         entry.py           # run_folder: the entry on a feature output or any feature table (Spec ADR 0007 J2, E8, T1-T13): settings, structure checks, output, reuse or refusal, the guided report, the record
+        plan_entry.py      # plan_folder: optimise on a feature output or a feature table in one call, with run_folder's settings; the fields to judge and the share held back asked for by name; one new folder of texts and tables
         _table_read.py     # private: the one reader of a CSV or TSV on every entry route (decision 33): header and row widths checked, identity columns as text (only an empty cell missing), other columns with pandas' missing tokens
         table_input.py     # check_table, load_table: a feature table from any brick (CSV, TSV, Parquet; [entry] settings: format, fovs, columns, group_cols, select), checked by check_tables (Spec ADR 0007 T2-T9, T11)
         _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts and report notes
@@ -520,6 +527,7 @@ src/morphocoverage/
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)
         retrospective.py   # report, optimise, document: the analyses in question order
+        _report_beside.py  # private: the values a figure's statistics use, and the report's result beside a raw plot
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)
@@ -585,6 +593,7 @@ tests/
     test_human_errors.py   # the mistakes people make with the tables, and the message each gives
     test_crick_idr.py      # real-data integrity and end-to-end tests
     test_morphobricks_tables.py  # a fiberfeatures table as written: read as it is, geometry not offered, typos refused
+    test_made_up_patches.py  # the made-up patch table and its FOV table, by the command line, to the report
     spec_fixtures/         # MorphoBricks-Spec test material, a byte-exact copy pinned in PIN.toml (the Spec's tools/vendor.py; never edited here)
     test_spec_pin.py       # the Spec's brick-template pin test, copied as it is: the copy hashes to PIN.toml
     morphofeature_exports/ # golden MorphoFeature exports of Spec fixtures v03, v10, v27, v30, v33, each with its provenance.json (README.md)
@@ -613,6 +622,7 @@ tools/                     # the code audits: ast only, import nothing from the 
     gates/                 # MorphoBricks-Spec ADR 0014's shared gates (G1-G10) and code_rules.py: a pinned copy (tools/gates.PIN, checked by
                            # tests/test_gates_pin.py), never edited here; a fix goes to the Spec, then the brick re-pins
     gates_register.toml    # the gates' register: canonical math and constants (G3, G6), primitive homes (G4), the wrapper, routes and refusals (G10)
+    suite_parts.py         # the whole suite split over GitHub's 4 machines, shared out by how long the test files take, and their reports joined
     gates_baseline.json    # the gates' known exceptions (G2), only shrink: `python tools/gates/gates.py --lower-baseline`; CI compares it with the base
 
 data/
@@ -620,7 +630,7 @@ data/
     lab/                   # the lab's datasets as MorphoBricks tables: card.toml, DATASET.md, convert.py, NOTICE per
                            # dataset; run_lab.py runs the report, FINDINGS.md logs each run (rules in data/lab/README.md:
                            # only pinned public or owner-released sources, never a manuscript)
-    morphobricks/          # small tables as the other MorphoBricks tools write them (fiberfeatures_patches.csv), with provenance
+    morphobricks/          # small tables as the other MorphoBricks tools write them (fiberfeatures_patches.csv), with provenance, and a made-up one with its FOV table (make_made_up.py)
     reference/             # the reference check (README.md): reference.py runs every committed analysis (jobs.txt) on a
                            # commit or the working tree, outputs outside the repository, and compares two runs
                            # file for file, the run's stamps removed (reference_compare.py); reference_job.py, one job
@@ -822,7 +832,7 @@ python -m ruff format --check src tests data
 
 The whole suite runs locally before every push.
 
-**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1); the whole suite runs only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
+**The local gate.** GitHub Actions run on this repository again (every `tests` run on a pull request has passed since 2026-11-03; checked 2026-11-30, #660). `.github/workflows/tests.yml` runs on each pull request, a documentation-only one included, and on each push to `main` (a merge; #638): lint, formatting, the install and import, the guard tests, `tools/audit.py --check-against` the base, the ADR 0014 gates and the test files of every `[[routes]]` and `[[refusals]]` row of `tools/gates_register.toml` with the entry's tests (pyarrow installed), whose JUnit report `gates.py --test-report` reads (G1), and, in the job `notebooks` beside `check`, the example notebooks (G9): a pull request is green when both are; the whole suite runs, split over 4 machines (`tools/suite_parts.py`), only weekly (Mondays) and on demand (`gh workflow run tests.yml --ref <branch>`), and `spec-freshness.yml` weekly. Since no pull request runs the whole suite on GitHub, every pull request description still pastes the output of
 
 ```bash
 pytest -n 0 tests/test_guards.py tests/test_function_guards.py tests/test_function_tools.py

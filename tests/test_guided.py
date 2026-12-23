@@ -4,7 +4,9 @@
 import json
 import os
 import time
+import warnings
 import zipfile
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -15,9 +17,10 @@ from _helpers_guided import Script, _cells
 from _helpers_guided import Script as GuidedScript
 from _helpers_guided import _cells as guided_cells
 
-from morphocoverage.workflows import Answers, guide, load_answers, save_answers
+from morphocoverage.workflows import Answers, guide, load_answers, save_answers, scan_design
 from morphocoverage.workflows._guided_ask import _selection, ask_scales
 from morphocoverage.workflows._guided_tables import changed, entries
+from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 from morphocoverage.workflows.guided import ANSWERS_FILE, rough_runtime, table_checksum
 
 
@@ -341,6 +344,46 @@ def test_saved_answers_are_reused_for_a_table_in_another_row_order(tmp_path):
     assert "were found for this table" in script.text and result.setup.feature_tables
 
 
+MANY = "With 8 features, small groups of unusual cells are often missed; choose fewer features."
+
+
+def _eight_features():
+    """The guided cells with 8 features, enough for small states to be missed."""
+    objects = _cells()[["image_file", "condition", "biological_repeat"]]
+    values = np.random.default_rng(0).normal(5, 1, size=(len(objects), 8))
+    return objects.assign(**{f"f{i}": values[:, i] for i in range(8)})
+
+
+def test_many_features_are_said_once_in_the_session_s_own_words(tmp_path):
+    """The session silenced the warning; then it was printed twice, with a file name and advice
+    on a Setup that the session never asks for (#658)."""
+    answers = ["y", "", "", "", "", "both", "all", "", "", ""]
+    with warnings.catch_warnings(record=True) as given:
+        warnings.simplefilter("always")
+        result, script = _run(_eight_features(), tmp_path, answers, n_jobs=1)
+    assert result.report is not None and result.setup.novelty is not None
+    assert script.said.count(f"Note: {MANY}") == 1
+    assert [w for w in given if issubclass(w.category, NoveltyDimensionWarning)] == []
+
+
+def test_the_answers_setup_warns_in_the_same_words():
+    """As the entry makes its Setup, from settings that take no transform either."""
+    objects = _eight_features()
+    many = [f"f{i}" for i in range(8)]
+    answers = Answers(
+        loaded_correctly=True,
+        control=None,
+        aim="fingerprint",
+        features=many,
+        readout="f0",
+        observation_unit="cell",
+        fingerprint_tolerance=0.2,
+    )
+    with pytest.warns(NoveltyDimensionWarning) as given:
+        answers.setup(scan_design(objects, feature_cols=many))
+    assert [str(w.message) for w in given] == [MANY]
+
+
 def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():
     answers = Answers(
         loaded_correctly=True,
@@ -518,3 +561,36 @@ def _guided_report(objects, fovs, folder):
     script = Script(["y", "", "", "", "", "", "all", "", ""])
     result = guide(objects, fovs, folder=folder, ask=script.ask, say=script.say)
     return result, script
+
+
+def test_357_saved_labels_keep_their_type(tmp_path):
+    # A condition 1 came back as "1", and a date as its text: no such condition in the table.
+    day = pd.Timestamp("2024-01-05")
+    answers = Answers(
+        True,
+        {"condition": np.int64(1)},
+        "population",
+        ["area"],
+        "area",
+        "cell",
+        positive={"condition": day},
+        experiment={1: "first", 2: "second"},
+    )
+    save_answers(tmp_path, answers)
+    loaded = load_answers(tmp_path)
+    assert loaded.control == {"condition": 1} and loaded.positive == {"condition": day}
+    assert loaded.experiment == {1: "first", 2: "second"}
+    with pytest.raises(TypeError, match="write that column as text"):
+        save_answers(tmp_path, replace(answers, positive={"condition": object()}))
+
+
+def test_enter_leaves_a_phenotype_column_out_of_the_features(tmp_path):
+    # Enter took every numeric column, the 0/1 label among them, so the phenotype described
+    # itself and could no longer be chosen as the phenotype (#549).
+    cells = _cells()
+    script = ["y", "", "", "", "", "", "", "", "mitotic"]
+    cells["mitotic"] = np.arange(len(cells)) % 5 == 0
+    cells["mitotic"] = cells["mitotic"].astype(int)
+    result, _ = _run(cells, tmp_path, script, run_report=False)
+    assert "mitotic" not in result.answers.features and "area" in result.answers.features
+    assert result.answers.rare_label == "mitotic"

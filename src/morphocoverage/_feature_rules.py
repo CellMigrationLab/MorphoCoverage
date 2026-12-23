@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from ._data_problems import EXAMPLES, Collector, _examples, _names
-from ._generator_match import MAX_CONDITIONS, Match, match_columns
+from ._generator_match import MAX_COLUMNS, MAX_CONDITIONS, Match, match_columns
 from ._wording import count, percent
 from .metadata import CONDITION_COLUMN, repeated_names
 from .schema import (
@@ -130,7 +130,8 @@ def _check_feature_values(c: Collector, objects: pd.DataFrame, feature: Any) -> 
 def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequence[str]) -> None:
     """The features that equal the output of a random number generator: a fact to check, since
     placeholder or simulated values may have been left in. Finding none is said to prove
-    nothing. No value is changed."""
+    nothing, and so are the columns left out of a very wide table (``MAX_COLUMNS``). No value
+    is changed."""
     features = [
         f
         for f in dict.fromkeys(feature_cols)
@@ -150,6 +151,12 @@ def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequenc
         """The values of a feature at some rows, missing ones as NaN."""
         return objects[feature].iloc[rows].to_numpy(dtype=float, na_value=np.nan)
 
+    if len(features) > MAX_COLUMNS:
+        c.understood.append(
+            f"Only the first {MAX_COLUMNS:,} of {len(features):,} feature columns were compared "
+            "with the output of common random number generators, to limit the time."
+        )
+        features = features[:MAX_COLUMNS]
     compared, matches = match_columns(features, read, len(objects), conditions)
     names = list(dict.fromkeys(m.column for m in matches))
     if matches:

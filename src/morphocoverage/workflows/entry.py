@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -122,6 +123,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
+from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers, table_checksum
 from .scan import Declared, DesignScan, scan_declared
 from .setup import Setup
@@ -151,6 +153,10 @@ ANSWER_SETTINGS = (
 )
 # The answers' fields that are not settings: the dataset they were given for and the file's own.
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
+
+
+class ProducerRecordWarning(UserWarning):
+    """The feature output's own run record is there but cannot be used (information only)."""
 
 
 @dataclass(frozen=True)
@@ -275,7 +281,7 @@ def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: ob
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
     try:
-        setup = answers.setup(scan, n_jobs=values.entry("n_jobs", 1), **fields)
+        setup = answers.setup(scan, n_jobs=values.entry("n_jobs", 0), **fields)
     except (TypeError, ValueError) as error:
         raise _invalid(error) from error
     refuse_unreadable(scan, setup, folder)
@@ -328,7 +334,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    return Prepared(values, answers, scan, setup, run_folder, source)
+    return Prepared(values, answers, scan, setup, run_folder, source, exported.output.notes)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -373,8 +379,13 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 
 
-def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]:
-    """The run record of this call (``outputs`` empty before anything is computed)."""
+def _record(
+    prepared: Prepared, outputs: Mapping[str, str], used: int | None = None
+) -> dict[str, object]:
+    """The run record of this call (``outputs`` empty before anything is computed); ``used``:
+    the processes it ran with, those it would choose when it has not run."""
+    if used is None:
+        used = workers_for(prepared.setup, prepared.scan.objects, prepared.scan.fovs)
     return build_record(
         brick=brick_identity(DISTRIBUTION, BRICK_ID),
         run_folder=prepared.run_folder,
@@ -382,7 +393,7 @@ def _record(prepared: Prepared, outputs: Mapping[str, str]) -> dict[str, object]
         resolver={},  # MorphoCoverage calls no resolver
         settings=prepared.values.record(),
         outputs=outputs,
-        execution={"n_jobs": prepared.setup.n_jobs},
+        execution={"n_jobs": used},
     )
 
 
@@ -422,6 +433,9 @@ def run_folder(
         return _check_table(source, output, settings)
     values = resolve_settings(source, settings)
     prepared = prepare(source, values)
+    if isinstance(source, FeatureOutput):  # said of these features, an output reused too
+        for note in source.notes:
+            warnings.warn(note, ProducerRecordWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})
@@ -472,9 +486,10 @@ def _compute(prepared: Prepared, target: Path) -> EntryResult:
     """Step 5: compute into a staging folder, write the record last, publish it exclusively."""
     staging = staging_folder(target)
     try:
-        _write_report(prepared, staging)
+        with own_workers(prepared.setup, prepared.scan.objects, prepared.scan.fovs) as workers:
+            _write_report(prepared, staging)
         brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
-        record = _record(prepared, output_files(staging))
+        record = _record(prepared, output_files(staging), workers.n_jobs)
         write_entry_record(staging, record)
         published = publish(staging, target)
     finally:

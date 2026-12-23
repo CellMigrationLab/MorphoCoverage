@@ -40,7 +40,6 @@ from ..metadata import (
     drop_empty_optional_columns,
     resolve_fov_col,
 )
-from ..normalize import normalize_to_control, normalize_to_own
 from ..objectives import ObjectiveConfig, RareTarget, SamplingObjective
 from ..outcomes import RareStateDetected, RelativeMeanError
 from ..retrospective.criteria import OutcomeCriterion
@@ -65,6 +64,7 @@ from ._contrasts import (
 )
 from ._declaration import declaration
 from ._feature_space import check_feature_tables
+from ._normalised import normalised_values
 from ._setup_checks import (
     check_declared_columns,
     check_declared_types,
@@ -72,6 +72,7 @@ from ._setup_checks import (
     check_tolerances_and_control,
     check_unpaired,
     normalise_sequences,
+    own_setup_fields,
 )
 from ._setup_parts import (
     PositiveControl,
@@ -89,6 +90,7 @@ from ._setup_parts import (
 )
 
 
+@own_setup_fields
 @dataclass(frozen=True)
 class Setup:
     """The declaration of a dataset shared by the four workflows.
@@ -206,7 +208,9 @@ class Setup:
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
       integer, a computational setting, not a scientific one.
     - ``n_jobs``: worker processes for the analyses that can use them (``-1``: every CPU); results
-      are identical for every value.
+      are identical for every value. ``0`` (the default): every CPU but one for a report, as far
+      as the memory allows, one process for a small table on Windows, where workers cannot start
+      safely (a script outside its ``__main__`` guard) and for ``optimise`` and ``benchmark``.
     - ``sampling_objective``: the objective a stop must cover (a ``SamplingObjective`` or its
       value), in place of the one the declared targets make (``objective()``); its rare
       component is ``rare``, required when it has one. ``None`` (the default): the declared
@@ -222,8 +226,9 @@ class Setup:
     - ``unnamed_features``: those of ``features`` taken whole, every column offered, not named
       one by one (set by a scan, explainable tables, ``features_by_prefix``): one missing too often
       may be left out of what reads every feature at once; a named one never is.
-    - ``left_out_features``: these, each with its share of missing values, set by the
-      workflows from the tables (``_missing_features``), never declared.
+    - ``left_out_features``: these, each with its share of missing values, and with
+      ``normalize`` any feature but the readout that is 0 in every observation (share 0),
+      set by the workflows from the tables (``_missing_features``), never declared.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
@@ -252,7 +257,7 @@ class Setup:
     observation_unit: str | None = None
     rules: tuple[SamplingStrategy, ...] | None = None
     random_state: int = 0
-    n_jobs: int = 1
+    n_jobs: int = 0
     minimum_detection: float = 0.9
     fields_independent: bool = False
     master_control: Any = None
@@ -371,22 +376,12 @@ class Setup:
         With ``normalize="control_mean"`` every declared column is divided by
         its repeat's control mean; otherwise ``objects`` is returned unchanged.
         A repeat without a control raises (``normalize_to_control``). With several
-        controls, each condition over its own control (``normalize_to_own``).
+        controls, each condition over its own control (``normalize_to_own``). A feature in
+        ``left_out_features`` without a usable control mean has no value there.
         """
         if self.normalize is None or not self.columns:  # embedding-only: nothing divided
             return objects
-        if (own := self.own_references) is not None:
-            kept = {"repeat_col": self.pairing_col(fovs), "own": own, **self.common}
-            return normalize_to_own(objects, fovs, feature_cols=self.columns, **kept)
-        assert self.control is not None
-        return normalize_to_control(
-            objects,
-            fovs,
-            feature_cols=self.columns,
-            control=self.control,
-            repeat_col=self.pairing_col(fovs),
-            **self.common,
-        )
+        return normalised_values(self, objects, fovs)
 
     def compared_values(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
         """What the fingerprint and the outcomes judged on held-back fields read:

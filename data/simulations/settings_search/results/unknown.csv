@@ -1,0 +1,25 @@
+scenario,kind,score,regret,low,high
+clean,named,wells,0.2706,0.1678,0.3802
+clean,named,wells minus control wells,0.7495,0.5632,0.9596
+clean,named,smallest among control wells,1.442,1.198,1.682
+clean,named,conditions known,0.3343,0.233,0.4496
+clean,embedding,wells,0.1054,0.06455,0.1542
+clean,embedding,wells minus control wells,0.642,0.48,0.8201
+clean,embedding,smallest among control wells,1.419,1.223,1.622
+clean,embedding,conditions known,0.1908,0.1084,0.28
+brightness,named,wells,0.5508,0.3801,0.7191
+brightness,named,wells minus control wells,0.8134,0.5941,1.037
+brightness,named,smallest among control wells,1.177,0.9595,1.393
+brightness,named,conditions known,0.6286,0.4592,0.7983
+brightness,embedding,wells,0.3805,0.2375,0.5504
+brightness,embedding,wells minus control wells,0.7836,0.5701,1.009
+brightness,embedding,smallest among control wells,1.44,1.23,1.664
+brightness,embedding,conditions known,0.3723,0.2346,0.5285
+density,named,wells,0.4164,0.2828,0.5623
+density,named,wells minus control wells,0.9876,0.7584,1.234
+density,named,smallest among control wells,1.468,1.246,1.7
+density,named,conditions known,0.643,0.4694,0.8231
+density,embedding,wells,0.2737,0.1562,0.406
+density,embedding,wells minus control wells,0.6861,0.5126,0.8833
+density,embedding,smallest among control wells,1.243,1.067,1.426
+density,embedding,conditions known,0.3507,0.1935,0.5199

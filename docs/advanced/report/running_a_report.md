@@ -222,7 +222,7 @@ html_report(result, objects, fovs, "results")   # results/report.html, results/f
 emailed or archived as it is; the guided session writes it too. It carries its
 figures and data files up to about 25 MB in all; past that, as with hundreds of
 conditions, the largest open from `figures/` beside it, so keep the page with its
-folder (or send the zip). It reads in the
+folder (or send the zip of the guided session). It reads in the
 order a user acts on it, with titles instead of the text report's question
 numbers: the data, the fields to check (quality control), with three or more
 features the whole dataset at once (the PCA and UMAP), whether there are distinct
@@ -288,10 +288,18 @@ and a DINO table of 384), 94 s on 1 process, a page of 7.3 MB.
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,
-2026-10-05); results are the same for every value. With a novelty definition
+2026-10-05); results are the same for every value. By default (`n_jobs=0`) a report uses
+every CPU but one, so the computer stays usable, and fewer when the memory available would
+not hold a copy of the data for each; `n_jobs=1` keeps it to one. It also stays in one
+process for a small table on Windows, where starting others takes longer than they save, and
+wherever they cannot start safely: a script that calls the report outside its
+`if __name__ == "__main__":` guard, a background thread, or a rule defined in a notebook cell. If one of these
+processes stops all the same, the report warns and goes on in one process. A number you give
+is used as it is. `optimise` and
+`benchmark` use one process unless `n_jobs` is given. With a novelty definition
 the report's time grows faster than the number of objects, since the leave-one-field-out
 novelty compares every object with the other fields' objects. In audit 4 (336
 fields, 12 groups, 5 features, one process) it took about 90 s of CPU at
 30,000 objects, 7 min at 100,000 and 86 min at 300,000, and did not finish in
-2.5 h at 1,000,000. For plate-scale tables, set `n_jobs`, subsample the
+2.5 h at 1,000,000. For plate-scale tables, subsample the
 objects per field for the novelty question, or leave `novelty=None`.

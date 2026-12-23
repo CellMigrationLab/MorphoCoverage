@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import _screen, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
 
 from morphocoverage import workflows
 from morphocoverage.workflows import report
@@ -33,11 +33,7 @@ from morphocoverage.workflows.figures import plots
 
 @pytest.fixture(scope="module")
 def screen():
-    objects, fovs = _screen()
-    setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, setup)
+    objects, fovs, _, result = _screen_report(**PLAIN)
     return objects, fovs, result
 
 
@@ -63,6 +59,7 @@ def _tests(repeats, lower, higher, confirmed=False):
             "q_cells": [0.001, 0.01],
             "q_paired": [0.01 if confirmed else float("nan")] * 2,
             "confirmed": [confirmed, False],
+            "status": ["ok", "ok"],
         }
     )
 
@@ -256,6 +253,7 @@ def test_conditions_with_nothing_to_say_share_one_line():
                     "q_cells": 0.6,
                     "q_paired": 0.7,
                     "confirmed": k == 0 and feature == "area",
+                    "status": "ok",
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))

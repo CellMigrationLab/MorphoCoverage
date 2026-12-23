@@ -55,8 +55,6 @@ and read without the questions (``save_answers``, ``load_answers``), and
 from __future__ import annotations
 
 import hashlib
-import json
-import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -65,7 +63,6 @@ from typing import Any
 
 import pandas as pd
 
-from .._parallel import check_n_jobs
 from .._unpaired_declared import PAIRED, design_line
 from .._wording import count, duration, listing, percent
 from ..described import DescribedExperiment, targets_line
@@ -73,6 +70,7 @@ from ..metadata import CONDITION_COLUMN
 from ..multivariate_outcomes import CovarianceError
 from ..objectives import RareTarget
 from ..retrospective.criteria import OutcomeCriterion
+from . import _answers_json
 from . import _guided_ask as q
 from ._entry_report import ANSWERS_FILE, write_report
 from ._feature_space import features_words
@@ -93,6 +91,7 @@ from ._guided_tables import (
     text_identity,
 )
 from ._html_data import EMBED_BUDGET
+from ._setup_parts import from_answers, workers_for
 from .html_report import REPORT_FILE
 from .retrospective import Report
 from .scan import DesignScan, scan_design
@@ -235,10 +234,7 @@ class Answers:
         values["experiment"] = self.experiment or None
         values["targets"] = dict(self.targets) if self.targets else None  # confirmed (#631)
         values.update(fields)
-        with warnings.catch_warnings():
-            # fallback: a control the user chose to leave out is an answer, not a guess to warn
-            warnings.simplefilter("ignore", UserWarning)
-            return scan.setup(self.readout, goal=goal, **values)
+        return from_answers(scan.setup, self.readout, goal=goal, **values)
 
     def rare_target(self, scan: DesignScan) -> RareTarget:
         """The rare target of ``rare_label``: its share of the labelled observations as the
@@ -313,7 +309,7 @@ def save_answers(folder: str | Path, answers: Answers) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     answers.saved = datetime.now(UTC).isoformat(timespec="seconds")
     path = folder / ANSWERS_FILE
-    path.write_text(json.dumps(asdict(answers), indent=2, default=str) + "\n")
+    path.write_text(_answers_json.dumps(asdict(answers)))
     return path
 
 
@@ -326,8 +322,8 @@ def load_answers(folder: str | Path) -> Answers | None:
     if not path.exists():
         return None
     try:
-        data = json.loads(path.read_text())
-    except json.JSONDecodeError as error:
+        data = _answers_json.loads(path.read_text())
+    except ValueError as error:
         raise ValueError(f"{path} is not a saved-answers file ({error})") from error
     if not isinstance(data, dict) or data.get("version") != ANSWERS_VERSION:
         raise ValueError(f"{path} was not written by this version of the guided session")
@@ -464,7 +460,7 @@ def _questions(
         aim = q.ask_table_aim(ask, say, rare_label)
     else:
         aim = q.ask_aim(ask, say)
-        features = q.ask_features(ask, say, scan.settings["feature_cols"])
+        features = q.ask_features(ask, say, scan.settings["feature_cols"], labels)
         readout = q.ask_readout(ask, say, features)
         scales = q.ask_scales(ask, say, scan.objects, features)
         rare_label = q.ask_rare_label(ask, say, q.label_columns(scan.objects, [*features, *taken]))
@@ -552,7 +548,7 @@ def guide(
             return GuidedResult(folder, scan, None, None, None, "the dataset did not load")
         path = save_answers(folder, answers)
         say(f"Answers saved to {path}; a later session in this folder can continue from them.")
-    setup = answers.setup(scan, **setup_fields)
+    setup = q.noted(say, answers.setup, scan, **setup_fields)
     # Run now (the default), or stop with the answers saved, as run_report=False does.
     if run_report and not q.ask_run(ask, say):
         say(f"Stopped with the answers saved; guide() in {folder} continues from them.")
@@ -568,9 +564,9 @@ def _run_report(folder: Path, scan: DesignScan, setup: Setup, say: q.Say) -> Rep
     entry's writer (``write_report``, owner decision 101); say where."""
     fields = scan.fovs
     conditions = int(fields[CONDITION_COLUMN].nunique()) if CONDITION_COLUMN in fields else 1
-    cores = check_n_jobs(setup.n_jobs)
+    cores = workers_for(setup, scan.objects, fields)
     tables = [len(c) for c in (setup.feature_tables or {}).values()]
-    estimate = rough_runtime(len(setup.columns), conditions, setup.n_jobs, tables)
+    estimate = rough_runtime(len(setup.columns), conditions, cores, tables)
     say(
         f"Running the report for {features_words(setup)} and "
         f"{count(conditions, 'condition')}; on {count(cores, 'core')} this takes roughly "

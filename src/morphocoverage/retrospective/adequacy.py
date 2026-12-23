@@ -187,9 +187,10 @@ def run_decisions(
         for key, rows in _keyed(replay.decisions, [*runs, "strategy", "config_id"])
     }
     empty = replay.decisions.iloc[:0]
+    strategies = replayed_strategies(replay)
     found = []
     for _, stream in replay.streams.iterrows():
-        for strategy, config_id in replayed_strategies(replay):
+        for strategy, config_id in strategies:
             run = {**{k: stream[k] for k in runs}, "strategy": strategy, "config_id": config_id}
             found.append((run, stream, decided.get(tuple(run.values()), empty)))
     return found
@@ -212,26 +213,39 @@ def _apparent_rows(replay: ReplayResult) -> list[dict[str, Any]]:
     return apparent
 
 
-def _realized_rows(
-    replay: ReplayResult, runs: list[str], streams: dict[tuple, tuple[int, Any]]
-) -> list[dict[str, Any]]:
-    """One row per replayed run and criterion, all criteria combined first: its first and
-    sustained realized points; ``streams`` maps a run to its stream length and order."""
+def _realized_series(rows: pd.DataFrame, combine: bool) -> list[tuple[str, list, list]]:
+    """``(criterion, steps, statuses)`` of one run, all criteria together first (``combine``)."""
+    series = []
+    if combine:
+        combined = rows.groupby("fovs", sort=True)["status"].agg(combined_status)
+        series.append((ALL_CRITERIA, combined.index.tolist(), combined.tolist()))
+    for criterion, own in rows.groupby("criterion", sort=False):
+        own = own.sort_values("fovs")
+        series.append((criterion, own["fovs"].tolist(), own["status"].tolist()))
+    return series
+
+
+def realized_points(replay: ReplayResult, criterion: str | None = None) -> pd.DataFrame:
+    """``AdequacyResult.realized`` of ``replay``: every criterion and all together, or the
+    rows of ``criterion`` alone."""
+    runs = [*replay.group_cols, *_RUN_KEYS]
+    streams = {
+        tuple(row[k] for k in runs): (int(row["stream_fovs"]), row["order"])
+        for _, row in replay.streams.iterrows()
+    }
+    outcomes = replay.outcomes
+    if criterion is not None:
+        outcomes = outcomes[outcomes["criterion"] == criterion]
     realized = []
-    for key, rows in _keyed(replay.outcomes, runs):
+    for key, rows in _keyed(outcomes, runs):
         values = dict(zip(runs, key, strict=True))
         stream, order = streams[tuple(values[k] for k in runs)]
-        combined = rows.groupby("fovs", sort=True)["status"].agg(combined_status)
-        series = [(ALL_CRITERIA, combined.index.tolist(), combined.tolist())]
-        for criterion, own in rows.groupby("criterion", sort=False):
-            own = own.sort_values("fovs")
-            series.append((criterion, own["fovs"].tolist(), own["status"].tolist()))
-        for criterion, steps, statuses in series:
+        for name, steps, statuses in _realized_series(rows, criterion is None):
             realized.append(
                 {
                     **values,
                     "order": order,
-                    "criterion": criterion,
+                    "criterion": name,
                     "first_realized": first_realized_adequacy(steps, statuses),
                     "sustained_realized": sustained_realized_adequacy(steps, statuses),
                     "judged_fovs": sum(s != Preservation.UNDEFINED.value for s in statuses),
@@ -239,41 +253,29 @@ def _realized_rows(
                     "stream_fovs": stream,
                 }
             )
-    return realized
+    points = ("first_realized", "sustained_realized")
+    columns = [*runs, "order", "criterion", *points, "judged_fovs", "last_judged", "stream_fovs"]
+    return _counts(pd.DataFrame(realized, columns=columns), (*points, "last_judged"))
+
+
+def _counts(table: pd.DataFrame, columns: Sequence[str]) -> pd.DataFrame:
+    """``table`` with ``columns`` as FOV counts, a missing one as ``<NA>``."""
+    for column in columns:
+        table[column] = table[column].astype("Int64")
+    return table
 
 
 def adequacy_points(replay: ReplayResult) -> AdequacyResult:
     """The four adequacy points of every replayed acquisition in ``replay``."""
     if not isinstance(replay, ReplayResult):
         raise TypeError("replay must be a ReplayResult")
-    groups = list(replay.group_cols)
-    runs = [*groups, *_RUN_KEYS]
-    streams = {
-        tuple(row[k] for k in runs): (int(row["stream_fovs"]), row["order"])
-        for _, row in replay.streams.iterrows()
-    }
-    apparent = _apparent_rows(replay)
-    realized = _realized_rows(replay, runs, streams)
-    point_columns = ("first_apparent", "sustained_apparent")
-    apparent_table = pd.DataFrame(
-        apparent,
-        columns=[*runs, "order", "strategy", "config_id", *point_columns, "stream_fovs"],
-    )
-    realized_table = pd.DataFrame(
-        realized,
-        columns=[*runs, "order", "criterion", "first_realized", "sustained_realized"]
-        + ["judged_fovs", "last_judged", "stream_fovs"],
-    )
-    for table, columns in (
-        (apparent_table, point_columns),
-        (realized_table, ("first_realized", "sustained_realized", "last_judged")),
-    ):
-        for column in columns:
-            table[column] = table[column].astype("Int64")  # FOV counts, missing as <NA>
+    runs = [*replay.group_cols, *_RUN_KEYS]
+    points = ("first_apparent", "sustained_apparent")
+    columns = [*runs, "order", "strategy", "config_id", *points, "stream_fovs"]
     return AdequacyResult(
-        apparent_table,
-        realized_table,
-        tuple(groups),
+        _counts(pd.DataFrame(_apparent_rows(replay), columns=columns), points),
+        realized_points(replay),
+        tuple(replay.group_cols),
         dict(replay.settings),
         skipped=replay.skipped.copy(),
     )
@@ -288,6 +290,7 @@ __all__ = [
     "first_apparent_adequacy",
     "first_realized_adequacy",
     "last_judged_step",
+    "realized_points",
     "replayed_strategies",
     "run_decisions",
     "sustained_apparent_adequacy",

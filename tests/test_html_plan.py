@@ -11,7 +11,7 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import _screen, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
 
 from morphocoverage import ObjectiveConfig, workflows
 from morphocoverage.strategies import RareIncidenceStrategy
@@ -23,20 +23,14 @@ from morphocoverage.workflows._html_plan import plan_card
 @pytest.fixture(scope="module")
 def plain():
     """No fingerprint and no rare target: the populations' group is the one to plan for."""
-    objects, fovs = _screen()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, _setup(fingerprint=(), rare=None, rare_label=None))
+    objects, fovs, _, result = _screen_report(**PLAIN)
     return objects, fovs, result
 
 
 @pytest.fixture(scope="module")
 def declared():
     """The mitotic label and the fingerprint declared."""
-    objects, fovs = _screen()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        result = report(objects, fovs, _setup())
+    objects, fovs, _, result = _screen_report()
     return objects, fovs, result
 
 
@@ -332,6 +326,7 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
                 "condition": ["a", "b", "c"],
                 "repeats": [3, 3, 3],
                 "confirmed": [True, False, False],
+                "status": "ok",
             }
         ),
         ranking=pd.DataFrame({"feature": ["area"]}),

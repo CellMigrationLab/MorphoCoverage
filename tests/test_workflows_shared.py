@@ -69,14 +69,14 @@ def test_i12_replay_rules_checks_that_both_replays_reveal_the_same_fields(monkey
     kept = replay_rules(
         objects, prepared, fovs, setup, strategies=setup.rules, criteria=criteria, **settings
     )
-    assert "revealed_fields" not in set(kept.outcomes["criterion"])
+    assert set(kept.outcomes["criterion"]) == {c.name for c in criteria}
     assert [c["metric"] for c in kept.settings["criteria"]] == [
         c.metric.name for c in setup.criteria()
     ]
     replay = shared_module.replay_acquisitions
 
     def other_seed_for_the_scores(*args, **kwargs):
-        if len(kwargs["criteria"]) > 1:  # the replay of the prepared values
+        if args[0] is prepared:
             kwargs = {**kwargs, "random_state": 1}
         return replay(*args, **kwargs)
 

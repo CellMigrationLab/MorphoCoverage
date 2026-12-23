@@ -34,14 +34,16 @@ from ._feature_space import (
     analysed_tables,
     centred_tables,
     centring_line,
+    explainable_blocks,
     features_words,
     separation_in_report,
     space_names,
 )
+from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
-from ._html_map_sets import _held, _set
+from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set
 from ._html_map_text import (
     METHOD_WORDS,
     NEIGHBOURS,
@@ -51,7 +53,7 @@ from ._html_map_text import (
     centred_note,
     comparison_table,
 )
-from ._missing_features import left_out_line, read_together
+from ._missing_features import left_out_line, read_together, zero_features
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
@@ -75,7 +77,9 @@ def _tables(
     # The explainable features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
-            arguments = {"feature_cols": list(setup.columns), "control": control, **setup.common}
+            aside = zero_features(objects, setup)  # no map reads them
+            columns = [c for c in setup.columns if c not in aside]
+            arguments = {"feature_cols": columns, "control": control, **setup.common}
             unnormalisable = control_mean_problem(objects, fovs, **arguments)
             if unnormalisable is None:
                 tables["normalised"] = normalize_to_control(objects, fovs, **arguments)
@@ -187,14 +191,26 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points and the conditions' order."""
+    on the points, the conditions' order and the names of the explainable tables."""
 
     separations: dict[str, Any]
     declared: str
     first_space: str
     held: str
-    extras: tuple[list[str], list[str], str | None]
+    extras: Extras
     order: dict[Any, int]
+    explainable: tuple[str, ...]
+
+
+def _with_groups(
+    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.Series | None, str]:
+    """``objects`` with each observation's group of question 10 (``None`` without any), and the
+    column that holds it: never one the tables have (a feature named ``population``)."""
+    found = population_of(result.results.get("populations"), objects)
+    held = {str(c).casefold() for c in (*objects, *fovs)}
+    column = unique_name(GROUPS_BESIDE, held) if GROUPS_FOUND in held else GROUPS_FOUND
+    return objects if found is None else objects.assign(**{column: found}), found, column
 
 
 def embeddings(
@@ -211,15 +227,12 @@ def embeddings(
     paired = paired_inputs(objects, fovs, result.setup)
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
-    # The populations of question 10 and the rare label ride on the points (owner, 2026-10-02).
-    found = population_of(result.results.get("populations"), objects)
-    if found is not None:
-        objects = objects.assign(population=found)
+    objects, found, column = _with_groups(result, objects, fovs)
     populations = list(result.results["populations"].populations.names) if found is not None else []
     label = setup.rare_label if setup.rare_label in objects else None
-    carry = [c for c in ("population", label) if c]
+    carry = [c for c in (column, label) if c]
     control = setup.figure_control
-    tables, unnormalisable = _tables(setup, objects, fovs)
+    tables, unnormalisable = _tables(read_together(setup), objects, fovs)  # only what maps read
     maps = _maps(setup, tables, fovs, top, carry)
     if not maps:
         return "", []
@@ -248,13 +261,9 @@ def embeddings(
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
     declared = _declared(setup, maps)
+    extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations,
-        declared,
-        spaces[0],
-        _held(result),
-        (features, populations, label),
-        legend.order,
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
@@ -335,8 +344,9 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     scored = shared.separations[values]
     line = scored.line(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
+    given = (shared.order, values, shared.extras, here, line, shared.explainable)
     return {
-        method: _set(maps[values][space], short, shared.order, values, shared.extras, here, line)
+        method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
 
@@ -437,12 +447,14 @@ def _static(
     several = len(spaces) > 1
     taken: set[str] = set()
     stems = {space: file_stem(space, taken) for space in spaces}
+    # Beside the features' figures: a feature may be named as a map ("pca_raw").
+    saved = names_in(folder, ".png")
     static = []
     for values, space, embedding in shown:
         drawn = embedding_figures(embedding, control=control, highlight=legend.hits)
         key = f"{values}_{stems[space]}" if several else values
         for method, figure in drawn.items():
-            name = f"{method}_{key}"
+            name = unique_name(f"{method}_{key}", saved)
             caption = f"{method.upper()}, {values}" + (f", {space}" if several else "")
             caption += f". {legend.note}" if legend.note else ""
             static.append(figure_block(save(figure, folder, name), name, caption))

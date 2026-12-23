@@ -42,14 +42,19 @@ from __future__ import annotations
 import multiprocessing
 import multiprocessing.forkserver
 import os
+import sys
 import threading
+import warnings
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any
 
 from ._checks import is_integer
+from ._machine import available_cpus
 
 # Units handed to a worker at once, as a share of the units per worker: small
 # enough to balance units of unequal cost, large enough that sending the data
@@ -69,32 +74,58 @@ _THREAD_VARIABLES = (
 _ENVIRONMENT = threading.Lock()
 _SET: list[str] = []
 _HOLDERS = 0
-_BROKEN = (
-    "a worker process stopped before returning a result. The usual cause is a "
-    "strategy, estimator or criterion whose class is defined in a notebook cell "
-    "or a script's __main__, which a worker cannot import, or a script without an "
-    "'if __name__ == \"__main__\":' guard. Move the class to a module or use n_jobs=1."
+_ALONE = (
+    "a worker process stopped, probably because the computer ran out of memory; the rest runs in "
+    "one process, which is slower and gives the same results. n_jobs=1 starts that way."
 )
-
-
-def available_cpus() -> int:
-    """The CPUs this process may run on: its affinity (a cluster job's allocation, ``taskset``,
-    a container's CPU set) where the system reports it, else every CPU of the machine. A CPU
-    quota that leaves the affinity whole is not seen."""
-    if hasattr(os, "sched_getaffinity"):  # Linux
-        return len(os.sched_getaffinity(0)) or 1
-    return os.cpu_count() or 1
+# Windows cannot wait for more worker processes than this at once.
+_WINDOWS_WORKERS = 61
+_BROKEN = (
+    "a worker process stopped before returning a result. Either the computer ran out of "
+    "memory (each worker holds its own copy of the data: use fewer, or n_jobs=1), or the "
+    "worker could not start: a strategy, estimator or criterion whose class is defined in a "
+    "notebook cell or a script's __main__, which a worker cannot import, or a script without "
+    "an 'if __name__ == \"__main__\":' guard. Then move the class to a module, add the guard, "
+    "or use n_jobs=1."
+)
 
 
 def check_n_jobs(n_jobs: int) -> int:
     """The number of worker processes: a positive integer, or -1 for every CPU this process
-    may run on (``available_cpus``).
+    may run on (``available_cpus``); at most 61 on Windows, which allows no more.
 
     Python and numpy integers are accepted alike; booleans are not.
     """
     if not is_integer(n_jobs) or (n_jobs < 1 and n_jobs != -1):
         raise ValueError("n_jobs must be a positive integer, or -1 for every CPU")
-    return available_cpus() if n_jobs == -1 else int(n_jobs)
+    workers = available_cpus() if n_jobs == -1 else int(n_jobs)
+    return min(workers, _WINDOWS_WORKERS) if sys.platform == "win32" else workers
+
+
+@dataclass
+class ChosenWorkers:
+    """The processes chosen for one run by the package itself; 1 once a worker stopped."""
+
+    n_jobs: int
+
+
+_CHOSEN: ContextVar[ChosenWorkers | None] = ContextVar("chosen_workers", default=None)
+
+
+def chosen_workers() -> ChosenWorkers | None:
+    """The processes chosen for the run under way (``choose_workers``), or None."""
+    return _CHOSEN.get()
+
+
+@contextmanager
+def choose_workers(n_jobs: int) -> Iterator[ChosenWorkers]:
+    """A run whose ``n_jobs`` processes nobody asked for: when one of them stops, what was asked
+    of it runs in this process instead, with a warning, and so does the rest of the run."""
+    token = _CHOSEN.set(ChosenWorkers(n_jobs))
+    try:
+        yield _CHOSEN.get()
+    finally:
+        _CHOSEN.reset(token)
 
 
 @contextmanager
@@ -142,6 +173,13 @@ def _one_thread_each() -> Iterator[None]:
                     os.environ.pop(name, None)
 
 
+def start_method() -> str:
+    """How workers start here: from a server that has imported this package ("forkserver"), or
+    each anew ("spawn", Windows)."""
+    methods = multiprocessing.get_all_start_methods()
+    return "forkserver" if "forkserver" in methods else "spawn"
+
+
 def _context() -> multiprocessing.context.BaseContext:
     """Workers forked from a clean server that has imported this package once, else spawned.
 
@@ -151,7 +189,7 @@ def _context() -> multiprocessing.context.BaseContext:
     This package is added to the server's preload list, keeping any modules
     other code has put there.
     """
-    if "forkserver" not in multiprocessing.get_all_start_methods():
+    if start_method() == "spawn":
         return multiprocessing.get_context("spawn")
     context = multiprocessing.get_context("forkserver")
     server = getattr(multiprocessing.forkserver, "_forkserver", None)
@@ -173,7 +211,10 @@ def map_units(
     is opened for this call when there is more than one job.
     """
     jobs = list(jobs)
+    chosen = chosen_workers()
     workers = min(check_n_jobs(n_jobs), len(jobs))
+    if workers > 1 and chosen is not None:
+        workers = min(workers, chosen.n_jobs)  # 1 once one has stopped
     if workers <= 1:
         return [function(*job) for job in jobs]
     chunksize = max(1, len(jobs) // (workers * UNITS_PER_WORKER))
@@ -183,8 +224,12 @@ def map_units(
             return list(pool.map(_call, tasks, chunksize=chunksize))
         with worker_pool(workers) as own:
             return list(own.map(_call, tasks, chunksize=chunksize))
-    except BrokenProcessPool as error:
-        raise RuntimeError(_BROKEN) from error
+    except BrokenProcessPool as error:  # fallback: warned, then run in this process
+        if chosen is None:
+            raise RuntimeError(_BROKEN) from error
+        warnings.warn(_ALONE, RuntimeWarning, stacklevel=2)
+        chosen.n_jobs = 1
+    return [function(*job) for job in jobs]
 
 
 def _call(task: tuple[Callable[..., Any], tuple]) -> Any:

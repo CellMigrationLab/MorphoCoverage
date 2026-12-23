@@ -80,12 +80,13 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import as_count, check_seed, is_integer, is_share
 from .._frozen import owned
 from .._parallel import check_n_jobs, map_units
-from .._seeds import group_key, group_rng, split_seed
+from .._seeds import group_rng, split_seed
 from .._wording import count
 from ..data_check import validate_input_tables
 from ..evaluator import FovSubsets, iter_analysis_groups
 from ..reservoir import ReservoirSplit
 from ..schema import ValidatedInput
+from ._run_identity import holdout_identity
 from .criteria import OutcomeCriterion, Preservation, checked_criteria
 from .reliability_text import reliability_summary
 
@@ -217,9 +218,7 @@ def _split_draws(
         group, data
     )
     # Which fields were held back: splits with few blocks can repeat a hold-out.
-    holdout = group_key(
-        {"fovs": sorted(map(str, reservoir.fovs[list(data.fov_key)].itertuples(index=False)))}
-    )
+    holdout = holdout_identity(reservoir.fovs, data.fov_key)
     # A fitted outcome (a wide table's components) is fitted on the stream, never on the
     # held-back fields that judge it (owner, 2026-10-06).
     criteria = [criterion.trained(stream) for criterion in criteria]
@@ -243,9 +242,11 @@ def _split_draws(
     subsets = FovSubsets(stream)
     for k in (k for k in counts if k <= n_stream):
         for draw in range(draws):
-            subset = subsets.take(np.sort(rng.choice(n_stream, size=k, replace=False)))
-            for criterion in criteria:
-                status, value = criterion.assess(reservoir, subset)
+            chosen = np.sort(rng.choice(n_stream, size=k, replace=False))
+            if draw == 0 or k < n_stream:  # a draw of every field is the same draw again
+                subset = subsets.take(chosen)
+                assessed = [criterion.assess(reservoir, subset) for criterion in criteria]
+            for criterion, (status, value) in zip(criteria, assessed, strict=True):
                 rows.append(
                     {
                         **group,
@@ -312,7 +313,10 @@ def _curve_row(runs: pd.DataFrame) -> dict[str, Any]:
         .groupby("split")["ok"]
         .mean()
     )
+    # A draw too small for the metric is judged not preserved without a value: it counts in
+    # the share, and the metric's median and range are those of the draws that have one.
     values = defined["value"].to_numpy(dtype=float)
+    values = values[np.isfinite(values)]
     spread = round(float(per_split.std(ddof=1)), _DIGITS) if len(per_split) > 1 else None
     # The Monte Carlo error of the printed mean over splits, clustered on the hold-out:
     # another random_state draws other hold-outs and draws, but no more references.

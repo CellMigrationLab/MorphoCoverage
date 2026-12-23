@@ -207,7 +207,13 @@ export, the guided session, its notebook and `guide`, and a live folder's object
   the manifest is filled in every row: an empty cell there is refused, never read as "nan";
 - the guided session, its notebook, `guide` and a live folder read a table compressed as its
   name says (`.csv.gz`, `.bz2`, `.xz`, `.zip` or `.tar` of one file; `.zst` with
-  `zstandard`): its bytes on disk are hashed, its text within is read.
+  `zstandard`): its bytes on disk are hashed, its text within is read. The feature-table
+  entry and a feature output's files are not read compressed;
+- `label_id`, `patch_id`, `z`, `c` and `t` are never read as text: they keep the number pandas
+  reads, unless you declare one in `group_cols`;
+- a live folder given its own `reader` leaves all of this to that reader, and a column named in
+  `metadata_dtypes` gets the type given there instead of text;
+- a Parquet file keeps the types it was written with.
 
 What a file read by the entry (a feature table, its FOV table, a feature output's files)
 guarantees: the SHA-256 recorded for it is the digest of the very bytes parsed, and only a
@@ -237,11 +243,17 @@ A feature output's own `morphobricks_entry.json` is optional and is information 
 run record's `source` gives its `feature_output_identity`, or `null` when the feature output
 has none. One that is there but cannot be read, is not JSON or has no `identity` is not
 refused: its identity is `null` and `source` also gives `feature_output_record_invalid`, the
-reason, so a missing record and a broken one are told apart.
+reason, so a missing record and a broken one are told apart. The report says so first, and
+every `run` and `check` warns of it. `source` describes the features as they were when the
+output was made: when an equal output is reused, it is not refreshed, even if that record has
+changed or gone since. The warning is always about the record there now.
 
 ## Checking your tables
 
 `check_tables` runs every rule above without stopping at the first problem.
+With several controls, give them with their conditions, as `Setup` takes them
+(`control={"condition": {"ctrlA": ["drug1"], "ctrlB": ["drug2"]}}`): each condition is
+then looked for beside its own control, repeat by repeat.
 It says what it understood, then lists each error and each warning with
 how to fix it; `summary(detail="full")` also says where each one is (the
 table, the column, how many rows and the first few), as does the error
@@ -352,6 +364,8 @@ is expected. No value is removed and no statistic changes.
   The smallest and the largest value fix the shift and the scaling. Each other
   value then agrees by chance at most 1 time in 10, so 25 values agree at most
   1 time in 10²³, and up to 7 × 10¹⁰ comparisons are made.
+- In a table with more than 2,000 features, only the first 2,000 are compared, to limit the
+  time; the summary of the check then says so.
 - A match may start within the first 5,000 draws. Once one column matches, the
   others are looked for up to draw 5,000,000 of the same generator, and values
   beyond that draw are not compared (the message says how many were).

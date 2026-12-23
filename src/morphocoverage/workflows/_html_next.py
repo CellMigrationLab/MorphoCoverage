@@ -26,11 +26,12 @@ import numpy as np
 import pandas as pd
 
 from .._identity import IdentityKey, identity_key, row_keys
-from .._unpaired import UNPAIRED, unpaired_plan
+from .._unpaired import UNPAIRED, features_to_watch, unpaired_plan
 from .._unpaired_declared import declared_plan, declared_unpaired
 from .._wording import count, listing, percent_fine, unpaired_code
 from ..data_check import validate_input_tables
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
+from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
 from ..schema import observation_words
@@ -67,14 +68,9 @@ def rule_labels(table: pd.DataFrame, terms: Sequence[Sequence[Any]]) -> pd.Serie
     """Which rows of ``table`` a rule's terms pick (a missing value is not picked)."""
     picked = pd.Series(True, index=table.index)
     for feature, op, threshold in terms:
-        column = pd.to_numeric(table[feature], errors="coerce")
+        column = pd.to_numeric(table[feature], errors="coerce").astype(float)
         picked &= column > threshold if op == ">" else column <= threshold
     return picked
-
-
-def rule_code(terms: Sequence[Sequence[Any]], table: str) -> str:
-    """A rule's terms as pandas code on ``table`` (as ``_population_rule.Rule.code``)."""
-    return " & ".join(f'({table}["{f}"] {op} {t:.6g})' for f, op, t in terms)
 
 
 def _block(steps: Sequence[tuple[str, str]]) -> str:
@@ -136,11 +132,12 @@ def _repeats_line(discovery: Any) -> str:
     """With fewer than MIN_REPEATS biological repeats: how many to plan. When only some
     conditions have so few, those are named (the others are planned in repeats)."""
     unit = observation_words(getattr(discovery, "settings", {}))[0]
+    screened = not none_screened(discovery.tests)
     code = unpaired_code(getattr(discovery, "settings", None))
     if code == UNPAIRED:  # an unpaired design: no repeat group to declare (owner, 2026-12-12)
-        return unpaired_plan(unit)
+        return unpaired_plan(unit, screened)
     if declared_unpaired(code):
-        return declared_plan(unit)
+        return declared_plan(unit, screened)
     if code is not None:
         # The repeats are there, unpaired (owner decision 68): never "with 1 biological repeat".
         return (
@@ -148,9 +145,8 @@ def _repeats_line(discovery: Any) -> str:
             f"({code}), so no difference can be called reproducible across repeats: the "
             "paired t-test on the repeat means was skipped. Declare which folders are one "
             f"biological repeat (a '{REPEAT_GROUP_COLUMN}' column in the FOV table, the same "
-            "value for a condition's folder and its control's) and run the report again; the "
-            f"candidates of the {unit}-level screen, in “Do the conditions differ?”, say which "
-            "features to watch."
+            "value for a condition's folder and its control's) and run the report again."
+            + features_to_watch(unit, screened)
         )
     counts = _repeat_counts(discovery)
     pilots = {c: n for c, n in counts.items() if n < MIN_REPEATS}
@@ -164,9 +160,8 @@ def _repeats_line(discovery: Any) -> str:
         f"With {have} biological repeat{plural}{named}, no difference can be assessed for "
         "reproducibility across biological repeats: the test across repeats needs at least "
         f"{MIN_REPEATS}. Plan at least "
-        f"{MIN_REPEATS} (more for small effects), each with its own control; the candidates "
-        f"of the {unit}-level screen, in “Do the conditions differ?”, say which features to "
-        "watch."
+        f"{MIN_REPEATS} (more for small effects), each with its own control."
+        + features_to_watch(unit, screened)
     )
 
 
@@ -386,4 +381,4 @@ def fields_next(fields: Sequence[Sequence[Any]], key: Sequence[str]) -> str:
     return _block([(line, code)])
 
 
-__all__ = ["fields_next", "fov_counts", "populations_next", "rule_code", "rule_labels"]
+__all__ = ["fields_next", "fov_counts", "populations_next", "rule_labels"]

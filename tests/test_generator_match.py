@@ -195,6 +195,21 @@ def test_one_changed_value_or_sorted_rows_hide_a_match_and_the_check_says_so():
     assert any("This proves nothing" in line for line in check.understood)
 
 
+def test_a_very_wide_table_is_compared_in_part_and_the_check_says_so(monkeypatch):
+    said = "Only the first 3 of 4 feature columns were compared with the output of common random"
+    other = np.random.default_rng(UNLISTED)
+    columns = {f"f{i}": other.normal(size=N) for i in range(3)}
+    late = {"late": np.random.default_rng(42).normal(100, 15, N)}
+    assert _found(_check(**columns, **late))  # below the limit nothing is left out
+    assert "Only the first" not in " ".join(_check(**columns, **late).understood)
+    monkeypatch.setattr("morphocoverage._feature_rules.MAX_COLUMNS", 3)
+    check = _check(**columns, **late)
+    assert not _found(check)
+    assert said in " ".join(check.summary(detail="full").split())
+    assert "3 feature columns compared with" in " ".join(check.understood)
+    assert "Only the first" not in " ".join(_check(**columns).understood)
+
+
 def test_a_table_of_text_or_without_conditions_is_checked_without_raising():
     objects = pd.DataFrame({"position_id": ["p"] * N, "text": ["a"] * N})
     objects["area"] = np.random.default_rng(42).normal(100, 15, N)

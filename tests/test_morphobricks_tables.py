@@ -79,7 +79,7 @@ def test_a_missing_value_is_reported_with_its_column(patches):
     data = validate_input_tables(objects, fovs=fovs, feature_cols=FEATURES)
     fitted = Standardize().fit(data)
     assert fitted.reason.startswith("missing values in entropy_mean (2 observations)")
-    evidence = FOVBootstrapEstimator("centroid", None, 50, 0, 2).estimate(data, objective=None)
+    evidence = FOVBootstrapEstimator("centroid", None, 100, 0, 2).estimate(data, objective=None)
     assert (
         evidence.diagnostics["undefined_reason"]
         == "missing values in entropy_mean (2 observations)"

@@ -1,0 +1,2 @@
+- **A stopped run leaves the earlier page and zip whole.** `report.html` and the zip of the results are written beside the old ones and take their place once complete; the zip no longer packs hidden folders, such as the one figures are drawn in.
+- **Documentation: who leaves out what when a value is missing**, in one table (`docs/advanced/report/feature_tables_and_maps.md`).

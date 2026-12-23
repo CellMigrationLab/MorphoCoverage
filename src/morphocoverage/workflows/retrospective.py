@@ -90,6 +90,7 @@ from ._report_steps import (
     reliability,
     replay_results,
     report_document,
+    said_as_run,
     unknown_empty_sufficiency,
 )
 from ._result_influence import influence_on_result, with_result_influence
@@ -102,6 +103,7 @@ from ._results import (
     Plan,
     Report,
 )
+from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
     control_checks,
@@ -112,12 +114,19 @@ from ._shared import (
     sufficiency_rules,
 )
 from ._shared import orders as _orders
-from ._source import labelled_by_position, same_source, source_identity, tables_source
+from ._source import (
+    labelled_by_position,
+    rows_identity,
+    same_source,
+    source_identity,
+    tables_source,
+)
 from ._unpaired_screen import unpaired_said
 from .benchmarks import Benchmark, Family, benchmark, default_families
 from .setup import Setup
 
 
+@with_own_workers
 def report(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -181,7 +190,7 @@ def report(
     rebuilt = {"fovs_from_observations": True} if fovs_from_observations else {}
     vet = partial(check_workflow_inputs, warn=False, **rebuilt)  # refused or checked
     objects, fovs, data_check = vet(objects, fovs, setup, tables_given=given, check=not explainable)
-    source = source_identity(*given_tables)
+    source, rows = source_identity(*given_tables), rows_identity(given_tables[0])
     objects, setup, tables = attached(objects, fovs, setup, feature_tables)
     if explainable:
         data_check = vet(objects, fovs, setup)[2]
@@ -189,7 +198,7 @@ def report(
     single = single | labelled_by_position(given_tables[0]) | tables_source(given)  # (#480, #359)
     if setup.embedding_only:  # the other tables alone (owner, 2026-10-06)
         alone = embedding_report(objects, fovs, setup, data_check, tables, integrity, paired)
-        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source)
+        return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
@@ -216,10 +225,9 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
-        sufficiency = unknown_empty_sufficiency(sufficiency, **rebuilt)
-        results["sufficiency"] = report_only(sufficiency, setup)
+    enough = _sufficiency(objects, fovs, setup, space)
+    if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
+        results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
@@ -229,9 +237,10 @@ def report(
         **(single | unpaired_said(results)),  # an unpaired design screened (owner, 2026-12-12)
     }
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
+    said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
     document = report_document(results, setup, per_field, reasons, gaps, (objects, fovs), **rebuilt)
-    return Report(results, document, declared, reasons, settings, source)
+    return Report(results, document, declared, reasons, settings, source, rows)
 
 
 def _sufficiency(
@@ -269,7 +278,7 @@ def _sufficiency(
         # The order check beside every stop: the readout against order and stage.
         readout=setup.readout,
         stage_cols=setup.stage_cols,
-        n_jobs=setup.n_jobs,
+        n_jobs=report_jobs(setup),
         **setup.common,
     )
 
@@ -389,7 +398,7 @@ def optimise(
         n_splits=n_splits,
         random_state=setup.random_state,
         incremental=True,
-        n_jobs=setup.n_jobs,
+        n_jobs=planning_jobs(setup),
     )
     results.update(replay_results(objects, fovs, setup, replay, redundancy_bins, hierarchy, strata))
     document = assemble(

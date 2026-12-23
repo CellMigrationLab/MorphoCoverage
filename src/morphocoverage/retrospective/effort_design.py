@@ -28,6 +28,9 @@ from ..statistics import cluster_size
 from .hierarchy import SamplingHierarchy
 from .protocol import FEW_UNITS
 
+# Share of bootstrap resamples that must be estimable for an interval to be given.
+MIN_BOOT_SUCCESS = 0.9
+
 
 def _se(
     components: np.ndarray, design: dict[str, Any], samples: float, fovs_per_sample: float
@@ -145,10 +148,16 @@ def _interval(
     percentile interval over 3 to 8 units covered 72-93% for a nominal 95%.
     ``floor`` bounds the widened low end (0 for a standard error or a ratio of
     them, which cannot be negative). None without two finite draws, two units
-    or a finite point.
+    or a finite point, and when fewer than ``MIN_BOOT_SUCCESS`` of the draws are finite: a
+    ratio has no value in a resample without the variance it divides by, and the interval
+    of the others alone would look surer than it is (#500).
     """
     finite = draws[np.isfinite(draws)]
-    if len(finite) < 2 or point is None or not np.isfinite(point):
+    if (
+        len(finite) < max(2, MIN_BOOT_SUCCESS * len(draws))
+        or point is None
+        or not np.isfinite(point)
+    ):
         return None, None
     _, low, high = _widened(float(point), finite, int(units), 0.95)
     if not (np.isfinite(low) and np.isfinite(high)):
@@ -217,6 +226,7 @@ def _allocation_rows(
     where: dict[str, Any],
     units: int,
     unit: str,
+    n_boot: int,
 ) -> tuple[list[dict], list[dict]]:
     """Projections (the acquired design, then each allocation balanced) and comparisons."""
     samples, total_fovs = design["samples"], design["total_fovs"]
@@ -248,7 +258,9 @@ def _allocation_rows(
         if (s, f) == current:
             continue
         ratio = se / balanced if balanced > 0 else None
-        low, high = _interval(boot_se / np.where(base > 0, base, np.nan), ratio, units, 0.0)
+        ratios = np.full(n_boot, np.nan)  # over every resample, those without components too
+        ratios[: len(boots)] = boot_se / np.where(base > 0, base, np.nan)
+        low, high = _interval(ratios, ratio, units, 0.0)
         resolved = same_total and low is not None and (high < 1 or low > 1) and units >= FEW_UNITS
         comparisons.append(
             {
@@ -258,6 +270,7 @@ def _allocation_rows(
                 "ratio": ratio,
                 "ratio_low": low,
                 "ratio_high": high,
+                "ratio_resamples": int(np.isfinite(ratios).sum()),
                 "same_total": same_total,
                 "resolved": bool(resolved),
                 "current_samples": current[0],

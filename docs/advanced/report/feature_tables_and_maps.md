@@ -184,7 +184,11 @@ few pixels wide would take the small objects out and bias the map towards the la
 feature with no value for more than 1% of the observations measured in its table (never per
 condition; at exactly 1% it is kept) is left out of these analyses, named with its share in the report's
 notes and in `Report.setup.left_out_features`, and the observations stay. It is still tested
-feature by feature. Observations that still miss a value are left out and counted, per
+feature by feature. With `normalize="control_mean"`, such a feature without a usable control
+mean does not stop the report: it is "not assessed" on the normalised values, and the notes say
+why. The same holds for a feature that is 0 in every cell, even one you
+named: "Not assessed: ... (0 in every cell)". The report still stops for such a readout, and for
+a feature you named that varies while its control mean is zero or negative. Observations that still miss a value are left out and counted, per
 condition, so a loss mostly in one condition shows.
 
 - The share is read table by table, over the observations with a value of at least one of the
@@ -199,7 +203,8 @@ condition, so a loss mostly in one condition shows.
 - A feature you name (`Setup(features=...)`, `entry.features`, the readout) is never left out:
   the report says how many observations it costs.
 - A table with no column left is not read; when it is all there is, the report is refused.
-- Novelty, the fingerprint, the labelled control and the live session read the columns declared.
+- The check of the rare label reads the other features and says this one is "not assessed".
+- Novelty, the fingerprint and the live session read the columns declared.
 
 An other table is never divided by a control (an embedding has no ratio scale), so its map is
 the same in raw and normalised values. **Batch normalisation** (owner, 2026-10-06): beside
@@ -240,6 +245,27 @@ imaged in every repeat.
 The live session and `optimise` read the columns already in `objects`: for
 them, attach the tables first (`attach_feature_tables(objects, fovs, tables).objects`).
 
+## Missing values: who leaves out what
+
+One measurement missing for a cell does not mean the same thing in every part of the report,
+so two sections can rest on different cells. Nothing is ever filled in. Each part says it where
+it happens.
+
+| Part | A cell with a missing value |
+|---|---|
+| The tests of one feature, its figures, the fields per feature | is left out for that feature only; the others keep it |
+| The maps, the groups of cells, the separation, unusual cells, the whole-table test | is left out, and counted; a feature missing in more than 1% of the cells is left out instead, unless you named it (above) |
+| The fingerprint in "Did I image enough?" | is left out |
+| The fingerprint in `optimise` and `benchmark` | is kept, and every draw of fields that holds it is not judged, so few missing values can leave few draws; the share not judged is printed |
+| The definition of new: new states, "would one more field show something new?", the stopping rule on it | makes the answer undefined for its condition and repeat, with the reason |
+| The mean-precision rule and the JCS rules | makes the rule undefined, when the value missing is the rule's own feature |
+| The rare label checked against the features | stops the check: it is "not assessable", with the number of such cells; a feature left out (above) is "not assessed" and does not stop it |
+| The parameter-search score (`trial_score`) | is left out, and counted |
+| The live session | follows the rules it runs, as above, on the columns it was declared with |
+
+To have every part rest on the same cells, remove the cells with a missing value, or the feature
+that lacks them, before you start.
+
 ## The PCA and UMAP: `embedding_plots`
 
 With three or more features that vary, `embedding_plots(objects, fovs, setup,
@@ -260,12 +286,18 @@ five largest loadings.
 
 ## On the page
 
-On the PCA and UMAP, hover a point for its condition, repeat and field, and its observation and `label_id` to
+On the PCA and UMAP, hover a point for its condition, repeat, well and field, and its observation and `label_id` to
 find it again in the table and the image, click a condition in the legend to
 hide it, switch between PCA and UMAP and between raw values and values
 normalised to each repeat's control, and draw around points (the lasso is on) to
 see which conditions they come from: their number, their share of the selection,
-the share chance would give and the ratio of the two. Under each map, one line says
+the share chance would give and the ratio of the two. *Save these points (CSV)* writes the
+points drawn around, one row each: the map, the `observation` (its index in the observation
+table) and `label_id`, every column that names its field, a `field_key` that also keeps their
+types apart, and where the point is drawn. Only points the map shows are saved: a UMAP shows a
+sample of a large table. A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
+a formula: import that column as text. The selection is for looking at the images; it is not a
+group the report found, nor a test. Under each map, one line says
 how far the conditions, and the repeats, separate in it (owner, 2026-10-05 and 2026-10-06),
 a description with no p-value; with one condition the page says there is nothing to separate
 instead of explaining the line (audit 10, owner, 2026-10-06):

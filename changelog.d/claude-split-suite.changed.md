@@ -1,0 +1,1 @@
+- **The whole test suite on GitHub runs on four machines at once.** Each takes every fourth test file (`tools/suite_parts.py`), and the four reports are joined before the gates read them, so a missing part fails. The same tests run; nothing changes for the package or for the checks on a pull request.

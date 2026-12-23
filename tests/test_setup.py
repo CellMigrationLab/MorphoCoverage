@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import warnings
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -155,7 +156,7 @@ def test_i17_setup_validates_the_novelty_target_seed_and_workers():
     for bad in (-1, 1.5, True):
         with pytest.raises(ValueError, match="random_state"):
             _setup(random_state=bad)
-    for bad in (0, -2, 1.5):
+    for bad in (False, -2, 1.5):
         with pytest.raises(ValueError, match="n_jobs"):
             _setup(n_jobs=bad)
     setup = _setup(random_state=np.int64(3), n_jobs=np.int64(2), novelty_target=np.float32(0.1))
@@ -527,3 +528,17 @@ def test_the_declaration_short_form_names_the_rules_and_states_each_caveat_once(
     # The full sentences name each rule in words, with its strategy.
     rules = next(s for s in setup.declaration() if s.startswith("Stopping rules:"))
     assert "mean-precision rule, per object, 5% [scalar_precision_object_upper95 (" in rules
+
+
+def test_changing_what_was_passed_in_never_changes_a_setup():
+    # The dictionaries were the caller's own, so a checked declaration could change (#542).
+    control = {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
+    experiment = {"A": "one", "B": "two"}
+    setup = Setup(readout="area", control=control, experiment=experiment)
+    control["condition"]["ctrl"].append("C")
+    experiment["A"] = "two"
+    assert setup.control == {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
+    assert setup.experiment == {"A": "one", "B": "two"}
+    with pytest.raises(TypeError):
+        setup.control["condition"] = "D"
+    assert replace(setup, readout="length").control == setup.control

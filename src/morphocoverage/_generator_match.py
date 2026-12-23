@@ -25,7 +25,7 @@ whole table, at the coarsest rounding accepted. (``docs/common/data_format.md`` 
 The idea (standard draws, compared up to a shift and a scale) is that of the tools
 ``verifymeasured`` (MIT) and ``rngdetect`` (Apache-2.0); no code of theirs is used.
 
-Shared-private: ``match_columns``, ``Match`` and ``MAX_CONDITIONS``, used by ``_feature_rules``.
+Shared-private: ``match_columns``, ``Match``, ``MAX_COLUMNS`` and ``MAX_CONDITIONS``, used by ``_feature_rules``.
 """
 
 from __future__ import annotations
@@ -46,6 +46,7 @@ SEEDS = (
 )
 MIN_VALUES = 25  # the fewest values compared (see the module for the derivation)
 MIN_STEPS = 100  # the fewest rounding steps between the smallest and the largest value
+MAX_COLUMNS = 2_000  # the columns compared at most; the check says when it applies
 MAX_CONDITIONS = 10  # the conditions whose rows are also compared apart
 FIRST_DRAWS = 5_000  # a match may start at any of the first draws of a stream
 LONGEST = 5_000_000  # the draws of one stream compared at most

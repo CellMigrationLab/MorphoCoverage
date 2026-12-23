@@ -21,7 +21,8 @@ Mean shift, on the repeat shifts ``Δ_r`` (condition centre minus control centre
   number of coordinates (Bonferroni): the non-invariant negative comparator.
 
 Distributional, with the labels of the fields permuted within each repeat
-(``permutation_test``): PERMANOVA's pseudo-F (Anderson 2001) with restricted permutations,
+(``permutation_test``): PERMANOVA's sum of squares between the groups (Anderson 2001; the
+numerator of its pseudo-F, not divided by the sum within) with restricted permutations,
 the energy distance (Székely and Rizzo 2004) and the MMD with a Gaussian kernel at the
 median distance (Gretton et al. 2012), summed over repeats. The field is the unit permuted,
 as in the package's exploratory permutation: anti-conservative under a well batch.

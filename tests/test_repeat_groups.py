@@ -15,6 +15,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_reports import shared_report
 
 from morphocoverage import _repeat_groups as rg
 from morphocoverage.normalize import normalize_to_control
@@ -288,8 +289,8 @@ def _setup(**changes) -> Setup:
 
 
 def test_the_report_pairs_by_repeat_group():
-    straight = report(*_tables({}), _setup())
-    crossed = report(*_tables(V30), _setup())
+    straight = shared_report(*_tables({}), _setup())
+    crossed = shared_report(*_tables(V30), _setup())
     pd.testing.assert_frame_equal(
         _numbers(crossed.results["contrast"]), _numbers(straight.results["contrast"])
     )
@@ -360,10 +361,10 @@ def test_a_table_without_the_condition_column_keeps_each_folder_in_its_own_group
 
 def test_the_report_names_each_folder_beside_its_repeat_group():
     # experiment-v1 section 3.4: the source label is never replaced in what the report says.
-    result = report(*_tables(V03), _setup())
+    result = shared_report(*_tables(V03), _setup())
     text = result.summary(detail="full")
     assert "experiment_23 (DrugA) = Day1" in " ".join(text.split())
-    assert "not by folder label" not in report(*_tables({}), _setup()).summary(detail="full")
+    assert "not by folder label" not in shared_report(*_tables({}), _setup()).summary(detail="full")
 
 
 def test_the_benchmark_and_the_distributions_refuse_without_the_column():

@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("objects", nargs="?", help="the observation table (CSV)")
     parser.add_argument("fovs", nargs="?", help="the FOV table (CSV), when there is one")
     parser.add_argument("--folder", help="the results folder (asked for when not given)")
-    parser.add_argument("--n-jobs", type=int, default=1, help="processes for the report")
+    parser.add_argument("--n-jobs", type=int, default=0, help="processes for the report")
     arguments = parser.parse_args(argv)
     guide(arguments.objects, arguments.fovs, folder=arguments.folder, n_jobs=arguments.n_jobs)
 

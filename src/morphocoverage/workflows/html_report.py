@@ -47,6 +47,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._brick_settings import write_atomic, write_via_temp
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
@@ -60,13 +61,7 @@ from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._exploratory import exploratory_html
 from ._feature_space import attached, space
-from ._html_cards import (
-    check_rows,
-    chip_words,
-    help_icon,
-    readout_summary,
-    significant_summary,
-)
+from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
 from ._html_data import (
     across_data,
     data_buttons,
@@ -102,11 +97,11 @@ from ._html_sections import (
     unnumbered,
     what_checked,
 )
-from ._html_tests import figure_legends, page_assumptions, tests_section
+from ._html_tests import figure_legends, page_assumptions, ranking_note, tests_section
 from ._missing_features import read_together
 from ._results import PLAN_TITLE
 from ._shared import DataCheckWarning
-from ._source import verify_source, verify_tables
+from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
 from .retrospective import REPORT_QUESTIONS, Report
@@ -117,18 +112,18 @@ REPORT_FILE = "report.html"
 def _on_page(term: Any, text: str) -> bool:
     """Whether the page's ``text`` (lower case, without tags) uses ``term``: its name or one
     of its phrases, whole."""
-    name = re.sub(r"\s*\(.*\)$", "", term.name)
-    words = (name, *PHRASES.get(term.name, ()))
-    words = (*words, *(_words(w) for w in words))
-    return any(re.search(rf"(?<![\w-]){re.escape(w.lower())}(?![\w-])", text) for w in words)
+    names = (re.sub(r"\s*\(.*\)$", "", term.name), *PHRASES.get(term.name, ()))
+    words = {word.lower() for n in names for word in (n, _words(n))}
+    # "in" first: it rules most phrases out far sooner than the pattern.
+    return any(w in text and re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text) for w in words)
 
 
 def _glossary_drawer(page: str) -> str:
     """The glossary as a drawer on the side (opened by its tab, the sidebar and every
     underlined term), with a search; printed at the end of the page. Only the terms the
     page uses (``page``, its markup) are in it."""
-    # The tooltips repeat the glossary's own words: left out.
-    page = re.sub(r'<span class="tip"[^>]*>.*?</span>', " ", page, flags=re.DOTALL)
+    # Not read: the tooltips (the glossary's own words) and a map's data (31 MB of numbers).
+    page = re.sub(r'(?s)<span class="tip"[^>]*>.*?</span>|<script.*?</script>', " ", page)
     text = html.unescape(re.sub(r"<[^>]+>", " ", page)).lower()
     parts = [
         (
@@ -292,8 +287,8 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         conditions = list(dict.fromkeys(contrast.table["condition"]))
-    extra = ""
-    grid = heatmap(result.discovery, conditions, result.setup.unit_word)
+    order, extra = ranking_note(result.discovery), ""
+    grid = heatmap(result.discovery, conditions, result.setup.unit_word, order)
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
@@ -314,7 +309,7 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         extra += (
-            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>"
+            f"<h3>{'The best-ranked features' if ranked else 'The readout'}</h3>{order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
         )
     return extra
@@ -410,6 +405,7 @@ def html_report(
         raise TypeError("result must be the Report that report() returned")
     # The figures are drawn from these tables, the answers were computed from the report's.
     verify_source(result.source, objects, fovs)
+    verify_rows(result.rows, objects)
     objects = attached(objects, fovs, result.setup, feature_tables)[0]
     verify_tables(result.settings, feature_tables)
     # The tables as the report read them: a missing condition or repeat is single (82).
@@ -448,9 +444,8 @@ def html_report(
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
     ends = (footer, drawer, plotly_scripts(specs, bool(viz)))
     page = page_markup(title, nav, subtitle, cards, files, ends)
-    path = folder / REPORT_FILE
-    path.write_text(page, encoding="utf-8")
-    return path
+    # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
+    return write_atomic(folder / REPORT_FILE, page)
 
 
 def _notes_card(notes: Sequence[str]) -> list[str]:
@@ -580,20 +575,25 @@ def zip_results(folder: str | Path, *, since: float | None = None) -> Path:
     archiving or sending as one file; that zip, when already there, is replaced, never
     included, and any other zip (an attachment) is included. With
     ``since`` (a ``time.time()``), the figures modified before it are an earlier run's,
-    left out as the page leaves them out."""
-    import zipfile
-
+    left out as the page leaves them out. Hidden files and folders, those a run is writing
+    among them, are left out; the zip is written whole or not at all."""
     folder = Path(folder)
     target = folder / f"{folder.name}.zip"
-    figures = folder / "figures"
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+    return write_via_temp(target, lambda temporary: _zip(folder, target, temporary, since))
+
+
+def _zip(folder: Path, target: Path, temporary: Path, since: float | None) -> None:
+    import zipfile
+
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(folder.rglob("*")):
-            if not path.is_file() or path == target:
+            inside = path.relative_to(folder)
+            hidden = any(part.startswith(".") for part in inside.parts)
+            if hidden or not path.is_file() or path == target:
                 continue
-            if since is not None and path.parent == figures and path.stat().st_mtime < since:
-                continue
-            archive.write(path, Path(folder.name) / path.relative_to(folder))
-    return target
+            earlier = since is not None and path.parent == folder / "figures"
+            if not (earlier and path.stat().st_mtime < since):
+                archive.write(path, Path(folder.name) / inside)
 
 
 __all__ = ["REPORT_FILE", "html_report", "zip_results"]

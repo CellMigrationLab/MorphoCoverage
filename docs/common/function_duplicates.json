@@ -13,6 +13,10 @@
    "data.simulations.decisions.p2_contrasts:simulate"
   ],
   [
+   "data.simulations.settings_search.summarise:mixed.one",
+   "data.simulations.settings_search.summarise:simple_regret.one"
+  ],
+  [
    "outcomes:OutcomeMetric.config_id",
    "policies:DecisionPolicy.config_id",
    "strategies.base:Estimator.config_id",
@@ -60,10 +64,6 @@
   [
    "retrospective.adequacy_text:adequacy_summary",
    "retrospective.effort_text:effort_summary"
-  ],
-  [
-   "retrospective.calibration:StoppingCalibration.summary",
-   "sufficiency:SufficiencyReport.summary"
   ],
   [
    "retrospective.controls_text:control_summary",
@@ -124,9 +124,18 @@
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
    ],
+   "CELLS": [
+    "data.simulations.settings_search.fetch = 40",
+    "data.simulations.settings_search.real = 20",
+    "data.simulations.unusual_calibration = 40"
+   ],
    "CENTRE": [
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
     "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
+   ],
+   "CHANNELS": [
+    "data.simulations.settings_search.fetch = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')",
+    "data.simulations.settings_search.real = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')"
    ],
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
@@ -135,6 +144,10 @@
    "COMMON": [
     "_brick_settings = 'common'",
     "settings = brick.COMMON"
+   ],
+   "CONDITIONS": [
+    "data.morphobricks.make_made_up = ('made_up_control', 'made_up_treated')",
+    "data.synthetic.make_synthetic = ('control', 'drug')"
    ],
    "CRITERIA": [
     "data.crick_idr.heldout_idr0139 = [OutcomeCriterion(RelativeMeanError(FASCIN_RATIO), 0.05, 'lower_is_better', 'the",
@@ -167,17 +180,30 @@
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
+   "EMPTY": [
+    "_repeat_checks = 'repeat_group_empty'",
+    "data.morphobricks.make_made_up = 'made_up_control_rep2_4.tif'"
+   ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
     "feature_tables = 'explainable'"
+   ],
+   "FAMILIES": [
+    "data.simulations.settings_search.fetch = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')",
+    "data.simulations.settings_search.real = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')"
    ],
    "FEATURE": [
     "data.lab.cct8_filopodia_screen.convert = 'Filopodia number'",
     "data.simulations.decisions.p2_contrasts = 'x0'"
    ],
    "FEATURES": [
+    "data.morphobricks.make_made_up = {'linearity_mean': (0.55, 0.01, 0.02), 'entropy_mean': (0.84, 0.005, 0.01), 'bun",
     "data.simulations.beyond_the_mean = 5",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
+   ],
+   "FEW_NOTE": [
+    "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
+    "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
    ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
@@ -210,9 +236,11 @@
     "data.lab.cct8_cdm_morphology.convert = Path(__file__).resolve().parent",
     "data.lab.cct8_filopodia_screen.convert = Path(__file__).resolve().parent",
     "data.lab.run_lab = Path(__file__).resolve().parent",
+    "data.morphobricks.make_made_up = Path(__file__).resolve().parent",
     "data.reference.reference = Path(__file__).resolve().parent",
     "data.scenarios.make_scenarios = Path(__file__).resolve().parent",
     "data.simulations.decisions.real_parameters = Path(__file__).resolve().parent",
+    "data.simulations.settings_search.fetch = Path(__file__).resolve().parent",
     "data.synthetic.make_synthetic = Path(__file__).resolve().parent"
    ],
    "K": [
@@ -221,6 +249,7 @@
    ],
    "KEY": [
     "data.scenarios.make_scenarios = ['condition', 'biological_repeat', 'technical_repeat', 'image_file', 'label_id']",
+    "data.simulations.settings_search.summarise = ['kind', 'score', 'geometry']",
     "data.simulations.test_choice = ['repeats', 'cells', 'delta', 's_rep']",
     "data.simulations.unbalanced = ['scenario', 'delta', 's_rep']"
    ],
@@ -228,6 +257,7 @@
     "_control = (OWN, MASTER_RAW, ACROSS)",
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
+    "data.simulations.settings_search.run_simulations = ('named', 'embedding')",
     "sampling_unit.populations = ('main', 'group')",
     "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
@@ -284,6 +314,10 @@
     "sampling_unit.contrast_sampling = 5",
     "workflows._fingerprint_space = 4"
    ],
+   "MIN_VALUES": [
+    "_generator_match = 25",
+    "_too_few = 5"
+   ],
    "MISSING": [
     "_described_shape = 'experiment_block_missing'",
     "data.simulations.decisions.design = ('none', 'mcar', 'mar', 'mnar', 'condition')"
@@ -313,6 +347,10 @@
     "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
+   ],
+   "NOT_RUN": [
+    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
+    "workflows._html_tests = 'not run: too few values'"
    ],
    "NOVELTY": [
     "_robust_sd = 'novelty'",
@@ -354,6 +392,10 @@
     "data.simulations.whole_table = 199",
     "order_check = 999",
     "sampling_unit.whole_table = 999"
+   ],
+   "PLATES": [
+    "data.crick_idr.objects_vs_fields = ('idr0139_plate', 'idr0028_screenB_plates')",
+    "data.simulations.settings_search.fetch = {'BR00121438': '2021_04_26_Batch1', 'BR00121437': '2021_05_31_Batch2', 'BR001214"
    ],
    "POPULATION": [
     "data.crick_idr.benchmark = ObjectiveConfig(SamplingObjective.POPULATION)",
@@ -397,6 +439,7 @@
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
+    "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
@@ -404,12 +447,14 @@
    ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
-    "data.simulations.decisions.scalar = ('ratio', 'difference')"
+    "data.simulations.decisions.scalar = ('ratio', 'difference')",
+    "data.simulations.settings_search.real = (3, 5, 10)"
    ],
    "SCENARIOS": [
     "data.scenarios.scenario_axes = [lambda i=i: axes_scenario(i) for i in range(len(AXES))]",
     "data.scenarios.scenario_edges = [two_repeats, control_elsewhere, one_condition, screen, no_shared_condition, par",
     "data.scenarios.scenario_options = [declared_scales, trend_six_repeats, acquisition_block, whole_distribution_not_a",
+    "data.simulations.settings_search.simulate = {'clean': CLEAN, 'null': NULL, 'batch': replace(NULL, repeat_shift=4 * REPEAT), ",
     "data.simulations.unbalanced = {'equal': ((30, 30, 30), 0), 'one 2x': ((60, 30, 30), 0), 'one 4x': ((120, 30, 3"
    ],
    "SEED": [
@@ -418,6 +463,9 @@
     "data.crick_idr.jcs_effect_fovs = 0",
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
+    "data.simulations.settings_search.real = 606",
+    "data.simulations.settings_search.run_optuna = 606",
+    "data.simulations.settings_search.run_simulations = 606",
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
    ],
@@ -469,16 +517,14 @@
     "data.simulations.decisions.p4_sequential = 0.05",
     "retrospective._feature_relations = 0.0001"
    ],
-   "TOO_FEW": [
-    "plots_pairwise = 'fewer than 2 observations of a condition'",
-    "sampling_unit._discovery_tests = 'fewer than 2 observations of the condition or of the control'"
-   ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",
     "workflows._enough_targets = 0.1"
    ],
    "UNITS": [
     "data.simulations.decisions.p3_embedding = {'cells': {'cells': 20.0}, 'image': {'cells': 1.0, 'fixed_cells': True, 'fields'",
+    "data.simulations.settings_search.real = 4",
+    "data.simulations.settings_search.summarise = ('cell', 'cell, field ignored', 'field', 'field, median', 'field, mean and sprea",
     "data.simulations.whole_table = {'image per field': (6, 1), 'cells per field': (5, 20)}"
    ],
    "UNRESOLVED": [
@@ -486,6 +532,7 @@
     "sampling_unit.trial_reference = 'unresolved'"
    ],
    "VARIANCE": [
+    "data.simulations.settings_search.scores = 0.95",
     "data.synthetic.make_synthetic = {'repeat': 9.0, 'well': 16.0, 'field': 25.0, 'cell': 100.0}",
     "sampling_unit.populations = 0.9"
    ],
@@ -515,7 +562,8 @@
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
     "workflows._html_enough = 7",
-    "workflows._missing_features = 12"
+    "workflows._missing_features = 12",
+    "workflows._report_beside = 4"
    ],
    "_NAMES": [
     "workflows._distribution = {'spread': 'spread', 'q10': '10% quantile', 'q50': 'median', 'q90': '90% quantil",
@@ -531,7 +579,7 @@
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
    "_RUN": [
-    "retrospective.frontier = ['split', 'order_id']",
+    "retrospective.frontier_families = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [
@@ -547,6 +595,10 @@
     "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')",
     "workflows.html_report = {'words': 'cells', 'one': 'cell'}"
    ],
+   "_UNJUDGED": [
+    "retrospective.controls_text = 'some fields could not be judged (missing feature values or too few fields)'",
+    "workflows._shared = OutcomeCriterion(_Unjudged(), 0.0, 'lower_is_better')"
+   ],
    "_UNTESTED": [
     "retrospective.report_status_conditions = {'only one technical repeat': 'one well on a side', 'too few technical repeats':",
     "sampling_unit.contrast_unpaired = dict.fromkeys(('effect', 'ci_low', 'ci_high', 't', 'df', 'p'), np.nan)"
@@ -561,6 +613,10 @@
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
    ],
+   "1.25": [
+    "sampling_unit.contrast_cells: 1.25",
+    "workflows._report_beside: 1.25"
+   ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
     "data.synthetic.make_synthetic: 1.96",
@@ -572,14 +628,23 @@
    ],
    "1024": [
     "_generator_match: 1024",
+    "_machine: 1024",
+    "data.simulations.settings_search.run_simulations: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
+    "workflows._setup_parts: 1024",
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
    ],
    "111": [
     "_generator_match: 111",
     "plots: 111"
+   ],
+   "128": [
+    "data.simulations.decisions.p3_embedding: 128",
+    "data.simulations.settings_search.run_simulations: 128",
+    "data.simulations.settings_search.scores: 128",
+    "data.simulations.settings_search.simulate: 128"
    ],
    "199": [
     "data.simulations.whole_table: 199",
@@ -594,7 +659,6 @@
     "data.simulations.whole_table: 384"
    ],
    "4096": [
-    "_spelling: 4096",
     "sampling_unit._units: 4096",
     "statistics: 4096"
    ],
@@ -603,8 +667,15 @@
     "data.crick_idr.objects_vs_fields: 501"
    ],
    "512": [
+    "data.morphobricks.make_made_up: 512",
+    "data.simulations.settings_search.run_simulations: 512",
     "strategies.novelty_null: 512",
     "strategies.support_geometry: 512"
+   ],
+   "606": [
+    "data.simulations.settings_search.real: 606",
+    "data.simulations.settings_search.run_optuna: 606",
+    "data.simulations.settings_search.run_simulations: 606"
    ],
    "999": [
     "_generator_match: 999",

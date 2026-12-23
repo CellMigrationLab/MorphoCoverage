@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ._results import Report
+from ._setup_parts import many_features_said
 from .html_report import html_report, zip_results
 from .retrospective import report
 from .scan import DesignScan
@@ -41,14 +42,18 @@ def write_report(
     notes = list(notes)
     (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
     rebuilt = fovs_from_observations
-    result = report(scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt)
+    with many_features_said():
+        result = report(
+            scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt
+        )
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
         text = "\n\n".join([*notes, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")
     # The figures an earlier session left in figures/ are not this report's.
     started = time.time() - 1
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
-    html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
+    with many_features_said():
+        html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
     if archive:
         zip_results(folder, since=started)
     return result

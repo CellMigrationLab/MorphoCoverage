@@ -92,6 +92,7 @@ import pandas as pd
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import check_seed, is_integer
 from .._frozen import owned
+from .._identity import unit_labels
 from .._repeat_alias import refuse_repeat_alias
 from .._seeds import group_rng
 from .._wording import rows_of
@@ -101,6 +102,7 @@ from ..schema import ValidatedInput, fov_positions
 from ..statistics import design_effect as _design_effect
 from ..statistics import nested_variance_components
 from .effort_design import (
+    MIN_BOOT_SUCCESS,
     _allocation_rows,
     _check_allocations,
     _contributions,
@@ -109,9 +111,6 @@ from .effort_design import (
 )
 from .effort_text import OBSERVATION, ONE_SAMPLE_PER_REPEAT, SINGLE_REPEAT, effort_summary
 from .hierarchy import SamplingHierarchy
-
-# Share of bootstrap resamples that must be estimable for an interval to be given.
-MIN_BOOT_SUCCESS = 0.9
 
 
 @owned("components", "projections", "comparisons", "settings", "skipped")
@@ -180,7 +179,7 @@ def _qualified(
     table = cells[["value"]].copy()
     for level in levels:
         columns = _unit_columns(hierarchy, level, identity)
-        table[level] = cells[columns].astype(str).agg("|".join, axis=1)
+        table[level] = unit_labels(cells, columns, "|")
     return table
 
 
@@ -375,7 +374,9 @@ def _stratum(
         "n_boot": n_boot,
     }
     components = _component_rows(estimate, boots, [*levels, OBSERVATION], design, fixed)
-    projections, comparisons = _allocation_rows(estimate, boots, design, chosen, where, units, unit)
+    projections, comparisons = _allocation_rows(
+        estimate, boots, design, chosen, where, units, unit, n_boot
+    )
     return {"components": components, "projections": projections, "comparisons": comparisons}
 
 
