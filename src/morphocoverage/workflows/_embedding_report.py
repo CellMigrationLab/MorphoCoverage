@@ -30,9 +30,10 @@ from .._control import NO_CONTROL
 from .._integrity_tables import integrity_by_table
 from .._style import DASH
 from .._wording import count
-from ..data_check import check_tables
+from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
 from ._feature_space import (
@@ -150,9 +151,11 @@ def embedding_report(
     refuse_nothing_left(setup)
     common = setup.common
     if data_check is None:  # the tables were attached after the inputs were checked
-        data_check = check_tables(
+        data_check = check_designed_tables(
             objects,
             fovs,
+            setup.design,
+            own=own_references(setup),
             feature_cols=table_columns(setup),
             control=setup.reference_control,
             **common,

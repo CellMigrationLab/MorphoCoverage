@@ -27,6 +27,7 @@ from .._caveats import assumption, caveat_lines, is_assumption
 from .._style import span, wrap
 from .._wording import percent
 from ..bounds import lower_bound
+from ..sufficiency_full import full_summary
 from ..sufficiency_short import short_parts
 from .calibration import calibration_short_parts
 from .controls_text import pooled_over
@@ -127,7 +128,7 @@ def enough_full(
     resolution of the difference from the control first, when there is one)."""
     blocks = [resolved_full(contrast)] if has_resolution(contrast) else []
     if sufficiency is not None:
-        blocks.append(sufficiency.summary(detail="full"))
+        blocks.append(full_summary(sufficiency))  # a rebuilt FOV table is the report's note
         adjusted = _detection_adjusted_bounds(sufficiency, controls)
         if adjusted:
             blocks.append(adjusted)

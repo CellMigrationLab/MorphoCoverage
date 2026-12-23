@@ -219,8 +219,18 @@ def test_without_a_fov_table_the_fields_without_observations_are_unknown(setting
     assert pd.isna(row["fovs_without_observations"])
     assert row["acquisition_scope"] == "fields with observations"
     assert bool(row["fovs_from_observations"]) is True
+    assert report.fovs_from_observations is True
+    text = report.summary()
+    assert " ".join(text.split()).startswith("The FOV table was rebuilt from the observations")
     if settings.get("strategies"):
         assert len(report.final) and len(report.stops)
+        # Never "acquired" where the fields acquired are unknown (#731).
+        (answer,) = report.enough["answer"].iloc[:1]
+        assert "reached by the 12 FOVs with observations" in answer
+        assert "acquired" not in answer
+        assert set(report.enough["acquisition_scope"]) == {"fields with observations"}
+        assert "met with the fields that hold observations" in text
+        assert "met with the fields acquired" not in text
     with pytest.raises(ValueError, match="the recorded order needs acquisition_order_col"):
         sufficiency_report(
             objects,

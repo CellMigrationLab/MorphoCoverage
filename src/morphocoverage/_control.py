@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from ._wording import listing
+from .metadata import CONDITION_COLUMN
 
 # What joins a comparison's condition and reference in its label.
 VS = " vs "
@@ -52,6 +53,35 @@ def control_mask(table: pd.DataFrame, control: Mapping[str, Any]) -> np.ndarray:
         else:
             mask &= table[column].eq(spec).to_numpy(dtype=bool)
     return mask
+
+
+def split_controls(
+    control: Any, column: str = CONDITION_COLUMN
+) -> tuple[Any, dict[Any, Any] | None, str | None]:
+    """``control`` as one reference population, each condition's own control, and what is
+    wrong with the declaration: for several controls with their conditions, ``{"condition":
+    {ctrl: {treatment: condition} or [conditions]}}`` (``Setup.control``), the controls pooled,
+    ``{condition: its control}`` and ``None``, or a sentence; ``(control, None, None)`` for
+    every other form."""
+    spec = control.get(column) if isinstance(control, Mapping) else None
+    if not isinstance(spec, Mapping):
+        return control, None, None
+    pooled = {**control, column: tuple(spec)}
+    if len(control) > 1 or not spec:
+        return pooled, None, "several controls are named by the condition column alone"
+    own: dict[Any, Any] = {}
+    for reference, members in spec.items():
+        if isinstance(members, Mapping):
+            members = list(members.values())
+        if not isinstance(members, (list, tuple)) or not all(map(pd.api.types.is_scalar, members)):
+            return pooled, None, f"control {reference!r} must list its conditions, or map them"
+        for condition in members:
+            if condition == reference or condition in own:
+                other = own.get(condition, reference)
+                twice = "its own control" if condition == reference else f"under {other!r} too"
+                return pooled, None, f"{condition!r}, under control {reference!r}, is {twice}"
+            own[condition] = reference
+    return pooled, own or None, None
 
 
 def group_matches(fovs: pd.DataFrame, control: Mapping[str, Any]) -> bool:
