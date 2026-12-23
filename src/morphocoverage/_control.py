@@ -329,6 +329,16 @@ def compared_name(settings: Mapping[str, Any]) -> str:
     return control_name(settings.get("control"))
 
 
+def under_none(settings: Mapping[str, Any]) -> list[str]:
+    """That the conditions under none of several controls (``settings["undeclared"]``) are not
+    compared, as a list of one sentence; empty without any (#832)."""
+    names = settings.get("undeclared") or []
+    if not names:
+        return []
+    named = listing([str(name) for name in names], len(names))
+    return [f"Described, not compared (under none of the controls declared): {named}."]
+
+
 def not_found(comparisons: Sequence[tuple[Any, Any]], conditions: Sequence[Any]) -> str | None:
     """Why ``comparisons`` cannot run on these ``conditions``: the labels absent, or
     ``None``."""
@@ -367,5 +377,6 @@ __all__ = [
     "reference_population",
     "references",
     "table_conditions",
+    "under_none",
     "versus",
 ]

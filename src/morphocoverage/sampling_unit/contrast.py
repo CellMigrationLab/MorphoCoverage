@@ -311,6 +311,7 @@ def condition_contrast(
         random_state=random_state,
     )
     settings = _settings(run, data, unit_note, scale, families)
+    settings["undeclared"] = _undeclared(described, comparisons, declared)
     contrasts = contrasts_of(described)
     if not contrasts:
         settings["reason"] = (
@@ -321,6 +322,19 @@ def condition_contrast(
     result = _compared(run, contrasts, settings, fovs, declared, target_col, cell_test, families)
     # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1 3.4).
     return replace(result, table=with_folders(result.table, pairing))
+
+
+def _undeclared(
+    described: list[dict[str, Any]],
+    comparisons: Sequence[tuple[Any, Any]] | None,
+    declared: pd.DataFrame | None,
+) -> list[Any]:
+    """With comparisons, the conditions in none of them nor in the ``declared`` contrasts."""
+    if comparisons is None:
+        return []
+    named = {name for pair in comparisons for name in pair}
+    named |= set() if declared is None else set(table_conditions(declared))
+    return [c for c in dict.fromkeys(d["condition"] for d in described) if c not in named]
 
 
 def _settings(

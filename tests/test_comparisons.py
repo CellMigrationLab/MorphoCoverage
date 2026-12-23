@@ -419,6 +419,22 @@ def test_not_compared_names_the_comparison_s_own_reference():
     )
 
 
+def test_a_condition_under_none_of_the_controls_is_said_not_compared(ecm):
+    """It was described everywhere and compared nowhere, without a word (#832)."""
+    objects, fovs = ecm
+    pairs = [("THBS5", "VEC"), ("VEC_SiCol6a1", "VEC_SiNC")]
+    contrast = condition_contrast(objects, fovs, feature="area", comparisons=pairs, **FAST)
+    named = {name for pair in pairs for name in pair}
+    alone = [c for c in fovs["condition"].drop_duplicates() if c not in named]
+    assert sorted(contrast.settings["undeclared"]) == sorted(alone) and alone
+    said = _flat(readings_parts(contrast))
+    assert "Described, not compared (under none of the controls declared):" in said
+    assert all(name in said for name in alone)
+    every = condition_contrast(objects, fovs, feature="area", comparisons=OWN, **FAST)
+    assert every.settings["undeclared"] == []
+    assert "Described, not compared" not in _flat(readings_parts(every))
+
+
 def test_the_unusual_cells_are_said_against_each_own_control(ecm_report):
     text = ecm_report.summary(detail="full")
     assert "('VEC" not in text and "('THBS5" not in text and "()" not in text

@@ -38,6 +38,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._control import under_none
 from .._style import low_to_high, wrap
 from .._unpaired import unpaired_design
 from .._wording import (
@@ -427,6 +428,7 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         lines.append(wrap(LIMITED_REPLICATION, indent + 2, hang=indent + 2))
     if unpaired:
         lines.append(wrap(not_compared(unpaired, control, word), indent + 2, hang=indent + 4))
+    lines += [wrap(t, indent + 2, hang=indent + 4) for t in under_none(contrast.settings)]
     # Main verdicts joining two controls apart in intensity (owner, 2026-10-05).
     return lines + own_gap_lines(contrast, indent + 2)
 

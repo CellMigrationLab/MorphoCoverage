@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
-from ._control import split_controls
+from ._control import _accepted, split_controls
 from ._data_check_steps import (
     _check_as_validator,
     _check_fields,
@@ -276,7 +276,7 @@ def _checked(
     if control is not None and named is not None:
         # Without a FOV table, the fields seen in the observations are all that is known.
         _check_control(c, named, control, fovs is None)
-        _check_named_conditions(c, named, own)
+        _check_named_conditions(c, named, own, control)
     if not c.has_errors():
         _check_as_validator(c, objects, fovs, arguments, fov_col)
     if control is not None and not c.has_errors():
@@ -304,10 +304,11 @@ def _several_controls(
 
 
 def _check_named_conditions(
-    c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any] | None
+    c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any] | None, control: Any
 ) -> None:
-    """With several controls, every condition declared must be in the tables: the report
-    refuses one that is not."""
+    """With several controls (``control`` pools them), every condition declared must be in the
+    tables: the report refuses one that is not. One in the tables and under no control is not
+    compared, so it is named (#832)."""
     if not own or CONDITION_COLUMN not in fovs.columns:
         return
     held = fovs[CONDITION_COLUMN]
@@ -320,6 +321,15 @@ def _check_named_conditions(
             f"{'is' if len(absent) == 1 else 'are'} not in the tables.",
             f"declared: {_names(absent)}; conditions present: {_names(list(held.unique()))}.",
             "Check the spelling, or leave out what was not imaged.",
+        )
+    pooled = _accepted(control[CONDITION_COLUMN])  # a control without a condition of its own
+    alone = [name for name in held.dropna().unique() if name not in {*own, *own.values(), *pooled}]
+    if alone:
+        c.warning(
+            f"{count(len(alone), 'condition')} {'is' if len(alone) == 1 else 'are'} under none "
+            "of the controls declared.",
+            f"conditions: {_names(alone)}.",
+            "Described, but not compared: to compare it, list it under its control.",
         )
 
 
