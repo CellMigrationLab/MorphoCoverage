@@ -442,6 +442,9 @@ def test_a_constant_readout_and_a_varying_feature_with_a_zero_control_still_stop
         varying = objects.assign(texture=objects["texture"].where(drug, control))
         with pytest.raises(ValueError, match=f"'texture' is {word}"):
             _quiet(report, varying, fovs, setup)
+    # Only 0 in every cell is left out: one negative value in every cell stops too.
+    with pytest.raises(ValueError, match="'texture' is negative"):
+        _quiet(report, objects.assign(texture=-1.0), fovs, setup)
 
 
 def test_the_features_that_cannot_be_divided_are_found_together(monkeypatch):

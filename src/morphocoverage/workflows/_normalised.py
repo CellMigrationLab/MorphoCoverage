@@ -15,7 +15,7 @@ import pandas as pd
 from .._wording import listing
 from ..normalize import normalize_to_control, normalize_to_own
 from ._contrasts import not_divided
-from ._missing_features import constant_features, not_read
+from ._missing_features import not_read, zero_features
 
 
 def normalised_values(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
@@ -38,10 +38,10 @@ def normalised_values(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> 
 
 def not_assessed_note(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> str:
     """The features the report does not assess (owner, 23 December 2026), said once with why:
-    those with one value, never above 0, in every observation (``constant_features``), and,
+    those that are 0 in every observation (``zero_features``), and,
     with a declared normalisation, those left out that have no normalised value. Empty without
     any."""
-    constant = constant_features(objects, setup)
+    constant = zero_features(objects, setup)
     text = ""
     if constant:
         named = [f"{feature} ({why})" for feature, why in constant.items()]

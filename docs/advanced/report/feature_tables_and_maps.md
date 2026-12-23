@@ -186,7 +186,7 @@ condition; at exactly 1% it is kept) is left out of these analyses, named with i
 notes and in `Report.setup.left_out_features`, and the observations stay. It is still tested
 feature by feature. With `normalize="control_mean"`, such a feature without a usable control
 mean does not stop the report: it is "not assessed" on the normalised values, and the notes say
-why. The same holds for a feature that is 0 (or one negative value) in every cell, even one you
+why. The same holds for a feature that is 0 in every cell, even one you
 named: "Not assessed: ... (0 in every cell)". The report still stops for such a readout, and for
 a feature you named that varies while its control mean is zero or negative. Observations that still miss a value are left out and counted, per
 condition, so a loss mostly in one condition shows.
