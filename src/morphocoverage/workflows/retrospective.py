@@ -225,9 +225,9 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    sufficiency = _sufficiency(objects, fovs, setup, space)
-    if sufficiency is not None:  # fields without observations unknown when rebuilt (bq B2)
-        results["sufficiency"] = report_only(unknown_empty_sufficiency(sufficiency, **rebuilt), setup)
+    enough = _sufficiency(objects, fovs, setup, space)
+    if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
+        results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
