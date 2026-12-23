@@ -16,7 +16,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._acquisition_scope import with_scope
+from .._acquisition_scope import REBUILT_LIMIT, with_scope
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..retrospective import (
     MicroscopistReport,
@@ -32,6 +32,7 @@ from ..retrospective import (
 )
 from ..retrospective.hierarchy import SamplingHierarchy
 from ..retrospective.overview import with_unknown_empty
+from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
 from ._contrasts import experiments
@@ -65,14 +66,8 @@ from ._unpaired_screen import unpaired_design, unpaired_screen
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
-# Every answer of a report on a FOV table rebuilt from the observations is read with this
-# (Spec ADR 0007 T5; review bn B4): its fields acquired empty are unknown, not none.
 # What the exploratory screen of unpaired tables computes (``comparisons``).
 SCREENED = ("contrast", "discovery", "ranking", "enough_features", "distribution")
-REBUILT_LIMIT = (
-    "The FOV table was rebuilt from the observations: fields acquired without observations "
-    "are unknown, so the effort is undercounted and every sampling answer here is optimistic."
-)
 
 
 def overview(
@@ -104,12 +99,19 @@ def unknown_empty_sufficiency(sufficiency: Any, fovs_from_observations: bool = F
     """``sufficiency``, and on a FOV table rebuilt from the observations (review bq B2) its
     fields without observations of each group unknown, ``pd.NA`` in ``next_fov``'s
     ``fovs_without_observations``, never 0 (every rebuilt field holds an observation), with
-    ``next_fov``'s provenance said (``with_scope``: ``acquisition_scope``, #688)."""
+    ``next_fov``'s and ``enough``'s provenance said (``with_scope``: ``acquisition_scope``,
+    #688), and its answers counting fields with observations, not fields acquired (#731)."""
     frame = sufficiency.next_fov
-    if not fovs_from_observations or "fovs_without_observations" not in frame.columns:
+    if not fovs_from_observations:
         return sufficiency
-    frame = with_scope(frame, True, "fovs_without_observations")
-    return replace(sufficiency, next_fov=frame)
+    if "fovs_without_observations" in frame.columns:
+        frame = with_scope(frame, True, "fovs_without_observations")
+    enough = sufficiency.enough
+    if len(enough):
+        enough = enough_table(
+            sufficiency.final, sufficiency.stops, list(sufficiency.group_cols), rebuilt=True
+        )
+    return replace(sufficiency, next_fov=frame, enough=enough, fovs_from_observations=True)
 
 
 def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:

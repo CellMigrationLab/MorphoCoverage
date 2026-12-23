@@ -1080,3 +1080,70 @@ def test_a_repeat_group_holding_lists_is_an_error_never_a_raise():
     assert not check.ok
     # By the pairing's own rule and code (one routine for the check, the analyses and the run).
     assert "The repeat groups cannot be read (repeat_group_invalid)." in _titles(check, "error")
+
+
+def _two_experiments(controls: dict[str, str], conditions: dict[str, str]):
+    """``{condition: repeats}``: one field of 5 cells per condition and repeat."""
+    rows = [
+        {"condition": c, "biological_repeat": f"r{r}", "repeat_group": f"r{r}"}
+        | {"position_id": f"{c}{r}", "area": float(i)}
+        for c, repeats in (controls | conditions).items()
+        for r in repeats
+        for i in range(5)
+    ]
+    objects = pd.DataFrame(rows)
+    return objects, objects.drop(columns="area").drop_duplicates()
+
+
+def _own_check(tables, control):
+    return check_tables(*tables, feature_cols=["area"], observation_unit="cell", control=control)
+
+
+def test_each_condition_is_looked_for_beside_its_own_control():
+    # Every repeat holds a control, but never the condition's own: the check read the design
+    # as paired, and the report as unpaired (#732).
+    crossed = _two_experiments({"ctrlA": "123", "ctrlB": "456"}, {"A": "456", "B": "123"})
+    own = {"condition": {"ctrlA": ["A"], "ctrlB": {"drug": "B"}}}
+    check = _own_check(crossed, own)
+    assert check.ok
+    (problem,) = check.warnings
+    assert "W_REFERENCE_UNPAIRED" in problem.title
+    assert problem.where == (
+        "A without ctrlA: 'r4', 'r5' and 'r6'; B without ctrlB: 'r1', 'r2' and 'r3'."
+    )
+    # One control for both, in every repeat of both: nothing to say.
+    assert not _own_check(crossed, {"condition": {"ctrlA": ["B"], "ctrlB": ["A"]}}).warnings
+    # Some repeats only: named by condition.
+    part = _two_experiments({"ctrlA": "123", "ctrlB": "456"}, {"A": "1236", "B": "456"})
+    (problem,) = _own_check(part, own).warnings
+    assert problem.title == "1 condition has repeats without the control declared for it."
+    assert problem.where == "A without ctrlA: 'r6'."
+
+
+@pytest.mark.parametrize(
+    ("declared", "said"),
+    [
+        ({"ctrlA": ["A", "C"], "ctrlB": ["B"]}, "1 condition declared with the controls is not"),
+        ({"ctrlA": ["A"], "ctrlB": ["A"]}, "'A', under control 'ctrlB', is under 'ctrlA' too"),
+        ({"ctrlA": ["ctrlA"]}, "'ctrlA', under control 'ctrlA', is its own control"),
+        ({"ctrlA": "A"}, "control 'ctrlA' must list its conditions"),
+        ({}, "named by the condition column alone"),
+        ({"ctrlA": ["ctrlB"], "ctrlB": ["ctrlA"]}, "the controls form a cycle through 'ctrl"),
+    ],
+)
+def test_a_declaration_of_several_controls_the_report_refuses_is_an_error(declared, said):
+    tables = _two_experiments({"ctrlA": "123", "ctrlB": "456"}, {"A": "123", "B": "456"})
+    assert any(
+        said in problem.title for problem in _own_check(tables, {"condition": declared}).errors
+    )
+
+
+def test_one_control_written_with_its_conditions_is_one_control():
+    # The report reads it as one control, so a condition in repeats without it is warned of,
+    # listed under the control or not, as with the plain label.
+    tables = _two_experiments({"ctrlA": "123"}, {"A": "123", "C": "456"})
+    plain = _own_check(tables, {"condition": "ctrlA"})
+    assert _titles(plain, "warning") == "3 repeats have no control field."
+    for members in (["A"], ["A", "C"], {"drug": "A"}):
+        listed = _own_check(tables, {"condition": {"ctrlA": members}})
+        assert listed.problems == plain.problems

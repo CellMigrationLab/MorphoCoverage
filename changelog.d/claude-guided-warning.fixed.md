@@ -1,0 +1,1 @@
+- The guided session says the warnings of the `Setup`, which it silenced, once and in its own messages. With 8 features or more and a definition of new, for example: "With 10 features, small groups of unusual cells are often missed; choose fewer features." The entry warns in the same words, once (#658).

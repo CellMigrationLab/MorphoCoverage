@@ -277,6 +277,48 @@ def test_the_fallback_detector_finds_the_planted_kinds():
     }
 
 
+def _handler(body: str) -> str | None:
+    """The kind found for a handler with this body, one statement per line."""
+    lines = "\n".join(f"        {line}" for line in body.splitlines())
+    text = (
+        f"import warnings\n\n\ndef f(x, strict):\n    try:\n        g(x)\n    except E:\n{lines}\n"
+    )
+    tree = ast.parse(text)
+    found = fallbacks.module_fallbacks(callgraph.Package([("m", tree)]), "m", tree, text)
+    return found[0].kind if found else None
+
+
+@pytest.mark.parametrize(
+    ("body", "kind"),
+    [
+        ("if strict:\n    raise\nreturn 0", "swallowed error"),
+        ("if strict:\n    return 0\nraise", "swallowed error"),
+        ("if strict:\n    raise\nelse:\n    raise TypeError", None),
+        ("x = 1\nraise TypeError(x)", None),
+        ("with x:\n    raise", None),
+        ("if strict:\n    warnings.warn('x')\nreturn 0", "swallowed error"),
+        ("if strict:\n    raise\nwarnings.warn('x')\nreturn 0", "reported fallback"),
+        ("if strict:\n    return 0\nwarnings.warn('x')", "swallowed error"),
+    ],
+)
+def test_a_handler_that_raises_on_one_path_only_is_found(body, kind):
+    # Any raise anywhere in the handler hid it, a silent default on the other path too (#586).
+    assert _handler(body) == kind
+
+
+def test_an_import_inside_a_function_is_its_own():
+    # It replaced the module's name of the same spelling for every other function (#585).
+    text = (
+        "import numpy as np\n\n\ndef one():\n    import pandas as np\n    return np.mean(1)\n\n\n"
+        "def two():\n    return np.mean(1)\n"
+    )
+    tree = ast.parse(text)
+    rows = _rows("m", tree)
+    callgraph.fill_calls(rows, [("m", tree)])
+    calls = {row["name"]: row.get("calls") for row in rows}
+    assert calls["one"] == ["pandas.mean"] and calls["two"] == ["numpy.mean"]
+
+
 def test_only_unmarked_enforced_fallbacks_count():
     assert fallbacks.unmarked(_plants()) == {
         "plants:returns_nan": 1,

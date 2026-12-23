@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from ._wording import listing
+from .metadata import CONDITION_COLUMN
 
 # What joins a comparison's condition and reference in its label.
 VS = " vs "
@@ -52,6 +53,62 @@ def control_mask(table: pd.DataFrame, control: Mapping[str, Any]) -> np.ndarray:
         else:
             mask &= table[column].eq(spec).to_numpy(dtype=bool)
     return mask
+
+
+def split_controls(
+    control: Any, column: str = CONDITION_COLUMN
+) -> tuple[Any, dict[Any, Any] | None, str | None]:
+    """``control`` as one reference population, each condition's own control, and what is
+    wrong with the declaration: for several controls with their conditions, ``{"condition":
+    {ctrl: {treatment: condition} or [conditions]}}`` (``Setup.control``), the controls pooled,
+    ``{condition: its control}`` and ``None``, or a sentence; one control in that form is
+    ``{"condition": ctrl}``, as the report reads it (``_contrasts.one_control``); ``(control,
+    None, None)`` for every other form. The controls' parents are not known here, so controls
+    with no condition under any of them are pooled, where ``Setup`` without parents refuses
+    them."""
+    spec = control.get(column) if isinstance(control, Mapping) else None
+    if not isinstance(spec, Mapping):
+        return control, None, None
+    pooled = {**control, column: tuple(spec)}
+    if len(control) > 1 or not spec:
+        return pooled, None, "several controls are named by the condition column alone"
+    own, wrong = _own_controls(spec)
+    if wrong is not None:
+        return pooled, None, wrong
+    if len(spec) == 1:
+        return {column: next(iter(spec))}, None, None
+    return pooled, own or None, None
+
+
+def _own_controls(spec: Mapping[Any, Any]) -> tuple[dict[Any, Any], str | None]:
+    """``{condition: its control}`` of several controls with their conditions, and what is
+    wrong with them, a sentence or ``None``."""
+    own: dict[Any, Any] = {}
+    for reference, members in spec.items():
+        if isinstance(members, Mapping):
+            members = list(members.values())
+        if not isinstance(members, (list, tuple)) or not all(map(pd.api.types.is_scalar, members)):
+            return own, f"control {reference!r} must list its conditions, or map them"
+        for condition in members:
+            if condition == reference or condition in own:
+                other = own.get(condition, reference)
+                twice = "its own control" if condition == reference else f"under {other!r} too"
+                return own, f"{condition!r}, under control {reference!r}, is {twice}"
+            own[condition] = reference
+    node = cycle_in(own)
+    return own, None if node is None else f"the controls form a cycle through {node!r}"
+
+
+def cycle_in(reference: Mapping[Any, Any]) -> Any:
+    """A condition the references (``{condition: its control}``) lead back to, or ``None``."""
+    for start, first in reference.items():
+        seen, node = {start}, first
+        while node in reference:
+            if node in seen:
+                return node
+            seen.add(node)
+            node = reference[node]
+    return None
 
 
 def group_matches(fovs: pd.DataFrame, control: Mapping[str, Any]) -> bool:
