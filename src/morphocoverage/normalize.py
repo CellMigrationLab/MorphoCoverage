@@ -230,8 +230,50 @@ def control_mean_problem(
     label, refused = problem
     if not refused:
         return f"{label} has no control objects"
+    return _refused_text(label, refused)
+
+
+def _refused_text(label: str, refused: Sequence[tuple[str, str]]) -> str:
     listed = listing([f"{column!r} is {reason}" for column, reason in refused])
     return f"in {label}, the control mean of {listed}"
+
+
+def undivided_features(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    *,
+    feature_cols: Sequence[str],
+    control: Mapping[str, Any],
+    repeat_col: str | None = REPEAT_GROUP_COLUMN,
+    fov_col: str | None = None,
+    group_cols: Sequence[str] | None = None,
+    observation_unit: str | None = None,
+) -> dict[str, str]:
+    """Every feature whose control mean cannot divide its values in some repeat, with why
+    (``control_mean_problem``'s words). Asked of all at once, then of those left after each
+    repeat with refused means, never feature by feature. A repeat without control objects is
+    not looked at: it stops every feature, not these."""
+    found: dict[str, str] = {}
+    left = list(feature_cols)
+    while left:
+        _, problem = _control_rows(
+            objects,
+            fovs,
+            left,
+            control,
+            MORPHOBRICKS_GROUP_COLUMNS[0],
+            repeat_col,
+            fov_col,
+            group_cols,
+            observation_unit,
+            leave_out_missing=True,
+        )
+        if problem is None or not problem[1]:
+            break
+        label, refused = problem
+        found.update({c: _refused_text(label, [(c, why)]) for c, why in refused})
+        left = [c for c in left if c not in found]
+    return found
 
 
 def _control_rows(
@@ -462,4 +504,5 @@ __all__ = [
     "negative_values_sentence",
     "normalize_to_control",
     "normalize_to_own",
+    "undivided_features",
 ]

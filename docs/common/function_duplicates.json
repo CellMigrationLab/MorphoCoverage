@@ -201,6 +201,10 @@
     "data.simulations.beyond_the_mean = 5",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
    ],
+   "FEW_NOTE": [
+    "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
+    "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
+   ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
     "retrospective.report_status_plan = 5"
@@ -335,6 +339,10 @@
     "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
+   ],
+   "NOT_RUN": [
+    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
+    "workflows._html_tests = 'not run: too few values'"
    ],
    "NOVELTY": [
     "_robust_sd = 'novelty'",
@@ -500,10 +508,6 @@
     "_integrity_match = 1e-05",
     "data.simulations.decisions.p4_sequential = 0.05",
     "retrospective._feature_relations = 0.0001"
-   ],
-   "TOO_FEW": [
-    "plots_pairwise = 'fewer than 2 observations of a condition'",
-    "sampling_unit._discovery_tests = 'fewer than 2 observations of the condition or of the control'"
    ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",

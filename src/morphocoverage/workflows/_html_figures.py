@@ -17,13 +17,11 @@ import pandas as pd
 
 from .._palette import COLOURS, condition_palette
 from ..metadata import CONDITION_COLUMN, sorted_labels
-from ..normalize import control_mean_problem
 from ..plots_pairwise import (
-    PAIR_NOTE,
-    PAIR_NOTE_SEVERAL,
     PAIRED_NOTE,
     PANEL_KEYS,
     PANEL_TITLES,
+    pair_notes,
     verdict_note,
 )
 from ._contrasts import normalisation_problem
@@ -120,8 +118,8 @@ def feature_figures(
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
-    blocks, names, explained = [], {}, False
-    pair_note = PAIR_NOTE if setup.own_references is None else PAIR_NOTE_SEVERAL
+    blocks, names = [], {}
+    explained: list[str] = []  # panel B's notes the figures above give
     switch = _switch(views)
     taken: set[str] = set()
     for feature, parts in drawn.items():
@@ -144,8 +142,9 @@ def feature_figures(
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            legend = _legend(figure, paired, explained, pair_note)
-            explained = explained or paired
+            notes = pair_notes(pairs, setup.own_references is not None) if paired else []
+            legend = _legend(figure, paired, explained, notes)
+            explained += notes
             box = _legend_box(legends.get(feature), index, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             beside = _result_beside(discovery, feature, drawn_in, prepared, checked_fovs, views)
@@ -181,21 +180,20 @@ def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
     return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
 
 
-def _legend(figure: Any, paired: bool, explained: bool, pair_note: str) -> str:
+def _legend(figure: Any, paired: bool, explained: list[str], notes: list[str]) -> str:
     """A figure's legend: panel A's caption, and panels B and C's when it has them, which
-    read the same in every figure: explained under the first (``explained``)."""
+    read the same in every figure: explained under the first, and a note of panel B
+    (``notes``) under the first figure that needs it (``explained``: the notes given above)."""
     caption = f'<span class="caption">{html.escape(interactive_caption(figure))}</span>'
     if not paired:
         return f"<p>{caption}</p>"
-    return (
-        f"<p>(A) {caption}</p>"
-        + (
-            "<p>(B) and (C): as in the first figure above.</p>"
-            if explained
-            else f"<p>(B) {html.escape(pair_note)}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
-        )
-        + _verdict_paragraph(figure)
-    )
+    new = html.escape(" ".join(note for note in notes if note not in explained))
+    if explained:
+        panels = "<p>(B) and (C): as in the first figure above.</p>"
+        panels += f"<p>Also in (B): {new}</p>" if new else ""
+    else:
+        panels = f"<p>(B) {new}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
+    return f"<p>(A) {caption}</p>{panels}{_verdict_paragraph(figure)}"
 
 
 def _switch(views: list[tuple[str, Any]]) -> str:
@@ -334,7 +332,7 @@ def _specs(
 def _views(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[tuple[str, Any]]:
     """The values the feature figures can show: those the setup declares first, and, when a
     control condition is declared, the others (raw or normalised to each repeat's control,
-    unless ``control_mean_problem`` says why not: ``objects`` and ``fovs`` are checked, as
+    unless ``normalisation_problem`` says why not: ``objects`` and ``fovs`` are checked, as
     ``plots`` prepares them)."""
     declared = "normalised" if setup.normalize is not None else "raw"
     views = [(declared, setup)]
@@ -350,16 +348,7 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
     """Why ``setup.prepared`` cannot normalise these checked tables to the control (a repeat
     without control objects, a control mean zero, negative or undefined), or ``None``; any
     other error raises."""
-    if setup.own_references is not None:  # several controls: each to its own
-        return normalisation_problem(setup, objects, fovs)
-    return control_mean_problem(
-        objects,
-        fovs,
-        feature_cols=list(setup.columns),
-        control=setup.control,
-        repeat_col=setup.pairing_col(fovs),
-        **setup.common,
-    )
+    return normalisation_problem(setup, objects, fovs)
 
 
 __all__ = [

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage._too_few import MIN_PER_REPEAT, MIN_VALUES, too_few_values
 from morphocoverage.retrospective.report_status import conditions_status
 from morphocoverage.sampling_unit import contrast_cells
 from morphocoverage.sampling_unit.contrast import condition_contrast
@@ -399,3 +400,53 @@ def test_the_screen_reruns_its_small_p_values_and_says_so(designs):
     _, discovery = designs["E4"]
     assert set(discovery.tests["permutations"].dropna()) <= {99, 999}
     assert "rerun with" not in discovery.summary()
+
+
+def _values(*sizes):
+    return {f"R{i}": np.arange(n, dtype=float) for i, n in enumerate(sizes)}
+
+
+@pytest.mark.parametrize(
+    ("treated", "control", "few"),
+    [
+        ((1, 1, 1, 1), (1, 1, 1, 1), True),  # a western blot
+        ((1, 1, 1, 1, 1), (1, 1, 1, 1, 1), True),  # enough in total, one per repeat
+        ((2, 2, 1), (2, 2, 1), False),  # exactly both limits
+        ((2, 2), (2, 2), True),  # 4 in total
+        ((4,), (9,), True),  # one repeat, 4 values on one side
+        ((9,), (4,), True),  # the control's side counts too
+        ((5,), (5,), False),
+        ((1, 1, 2, 2), (3, 3, 3, 3), True),  # a median of 1.5
+        ((20, 20, 1, 20), (20, 20, 20, 20), False),  # one small repeat among larger ones
+    ],
+)
+def test_the_exploratory_test_needs_two_values_a_typical_repeat_and_five_in_all(
+    treated, control, few
+):
+    """Both limits, on the condition's side and on the control's (owner, 2026-12-22, #788)."""
+    assert (MIN_PER_REPEAT, MIN_VALUES) == (2, 5)
+    assert too_few_values(_values(*treated), _values(*control)) is few
+    test = trusted_test(
+        _values(*treated), _values(*control), _values(*control), 99, np.random.default_rng(0)
+    )
+    assert test["too_few"] is few and (not few or np.isnan([test["d"], test["p"]]).all())
+
+
+def test_a_whole_table_comparison_counts_the_values_of_each_repeat():
+    """Compared over the whole table, one animal per row is one value per repeat."""
+    side = {None: np.arange(6.0)}
+    assert too_few_values(side, side) is False
+    assert too_few_values(side, side, ([1] * 6, [1] * 6)) is True
+    assert too_few_values(side, side, ([3, 3], [2, 4])) is False
+
+
+def test_a_condition_with_too_few_values_leaves_the_correction_family():
+    enough = _side({"1": (20, 0.3), "2": (20, 0.3), "3": (20, 0.3)}, {"1": 20, "2": 20, "3": 20})
+    blot = _side({"1": (1, 3), "2": (1, 3), "3": (1, 3)}, {"1": 1, "2": 1, "3": 1})
+    alone, both = _cells(KD=enough), _cells(KD=enough, BLOT=blot)
+    for q in ("q_cells", "q_cells_normalised"):
+        assert both.loc["KD", q] == alone.loc["KD", q]
+    row = both.loc["BLOT"]
+    assert row["too_few_values"] and not both.loc["KD", "too_few_values"]
+    numbers = [c for c in both.columns if c.startswith(("d_", "p_", "q_", "chance"))]
+    assert row[numbers].isna().all()

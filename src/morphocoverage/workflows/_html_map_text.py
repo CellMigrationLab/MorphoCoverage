@@ -6,6 +6,7 @@ share of the combined map's axes, and why a page has no map.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 from typing import Any
 
 from .._style import Status, headline, wrap
@@ -73,14 +74,21 @@ def centred_note(line: str = "") -> str:
     return " ".join(p for p in (CENTRED, line) if p)
 
 
-def combined_words(columns: dict[str, int]) -> str:
+def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 explainable features and 768 columns of 2
-    other tables, standardised, each table divided by its first singular value``."""
-    explainable = columns.get(EXPLAINABLE, 0)
-    others = {n: c for n, c in columns.items() if n != EXPLAINABLE}
+    other tables, standardised, each table divided by its first singular value``
+    (``explainable``: the names of the tables of explainable features, when several)."""
+    named = {EXPLAINABLE, *explainable}
+    own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
+    others = {n: c for n, c in columns.items() if n not in named}
+    if not others:  # the explainable features alone, weighted across their tables
+        return (
+            f"{own} of {len(columns)} tables, standardised, each table divided by its first "
+            "singular value"
+        )
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     return (
-        f"{count(explainable, 'explainable feature')} and "
+        f"{own} and "
         f"{count(sum(others.values()), 'column')} of {tables}, standardised, each table "
         "divided by its first singular value"
     )

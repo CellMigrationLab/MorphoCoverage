@@ -1063,7 +1063,7 @@ def test_repeats_that_cannot_be_paired_to_the_control_are_a_warning():
     assert check.ok and not check.errors
     (warning,) = [p for p in check.warnings if "paired" in p.title]
     assert "(repeat_group_absent)" in warning.title and "'repeat_group'" in warning.fix
-    assert "only the exploratory screen runs" in warning.title
+    assert "only the exploratory screen can run" in warning.title
     # Without a control nothing is paired, so the tables are analysed as given.
     assert check_tables(objects, fovs, **arguments).ok
 
