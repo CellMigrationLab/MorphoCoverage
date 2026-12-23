@@ -54,6 +54,21 @@ audit 4 (a 10 x 10 well, a gradient of ±20%), the overall stop was more than
 order; a rare state confined to the last rows was declared ruled out in every
 raster run before the raster reached it, and in no random-order run.
 
+The same holds without a trend, when neighbouring fields simply look alike. In simulated tissue with
+patches about three fields wide (a tenth of the variance between cells), the rule for the mean
+stopped on a mean that was too far off (more than 0.1 of the cells' SD) this often:
+
+| Fields imaged | Rule for the mean | Always 20 fields | Interval valid at every look |
+|---|---|---|---|
+| at random | 6% of samples | 22% | 0%, but 99.6% never stopped within 60 fields |
+| spread out | 2% | 15% | 1%, 99.2% never stopped |
+| side by side | **40%** | **48%** | 8%, 84.6% never stopped |
+
+Looking again after every few fields is not the problem: when the fields are placed well, the rule
+rarely stops wrongly. A stricter interval (a confidence sequence, Howard et al. 2021) does not replace
+good placement: side by side, it held the true mean in only 68% of samples. No such rule is
+offered; the benchmark still compares it. These are simulations (`data/simulations/tissue.py`), not a promise about a sample.
+
 **Acquire fields in a random or dispersed order** (for example a random
 permutation of the planned positions, or a farthest-point order of them,
 `morphocoverage.retrospective.stage.dispersed_order`); that makes the rules' premise true instead of hoping

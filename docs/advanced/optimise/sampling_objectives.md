@@ -61,6 +61,45 @@ Seeing a rare state is not the same as knowing how often it occurs: the second n
 
 Cell prevalence and FOV incidence are distinct. A phenotype present in 1% of all cells but restricted to a few FOVs can require substantially deeper imaging than a 1% phenotype dispersed across nearly every FOV.
 
+### Why no precision for its frequency yet
+
+Three questions look alike: was the phenotype **seen**, in what share of the **fields** is it present,
+and what share of the **cells** has it? Module P6 of [the benchmark](../../common/validation.md) tests
+the intervals for the last two on simulated tissue whose true share is known. 2% of the cells carry
+the label and 30 fields of about 40 cells are imaged. A 95% interval should hold the truth in 95 of
+100 samples. It did in:
+
+| Where the labelled cells and the fields are | Every cell counted as independent | Fields as the unit (logit scale) |
+|---|---|---|
+| cells spread evenly | 96% | 96% |
+| cells in patches | 73% | 92% |
+| all in one niche, 5% of the area | **41%** | 92% |
+| patches, fields imaged side by side | **45%** | **61%** |
+| patches, 1% of the other cells labelled by mistake | **43%** | **68%** |
+
+Counting cells as independent is too confident as soon as the labelled cells sit together. Counting
+fields is close, unless the fields are neighbours or the labels are wrong. Label errors matter most for
+the share of fields: with 40 cells a field and 1% false positives, about a third of the fields without
+the phenotype seem to hold it. These are development runs (`data/simulations/tissue.py`). They choose
+nothing, so no such interval is in the reports before the benchmark is run in full.
+
+### Would an overview at low magnification help?
+
+The same simulated tissue gives a first answer (`data/simulations/decisions/scout.py`). A niche of 2% of
+the area holds every labelled cell, 0.2% of all, and ten fields are imaged out of 576 positions:
+
+| How the ten fields are chosen | The niche is visible in the overview | It is not visible | Not visible, and an artefact stands out |
+|---|---|---|---|
+| at random | found in 24% of samples | 25% | 25% |
+| the highest scores | **100%** | 22% | **8%** |
+| in turn, one at random and one by score | **100%** | 23% | 17% |
+
+Choosing by the overview finds a phenotype the overview shows, and is worse than chance when something
+else stands out. It also changes what the fields can say: the share of labelled cells in 40 fields chosen
+by score was 14 times the true one. Only the fields chosen at random gave the right share, so a
+mixture keeps both answers apart. Nothing here shows that a real overview predicts a phenotype; that needs
+paired images of the same sample at both magnifications.
+
 A rare phenotype is also not automatically equivalent to a single outlier. Independent recurrence, coherent feature-space structure, annotation, or other evidence may be required to distinguish biology from segmentation or imaging artifacts.
 
 ## Balanced sampling, and the objectives that combine targets
