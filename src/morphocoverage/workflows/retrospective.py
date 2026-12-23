@@ -363,8 +363,7 @@ def optimise(
     represented; the summary prints it. A count of fields is a recommendation
     only once it holds on samples it was not chosen on.
     """
-    given_tables = (objects, fovs)
-    refuse_rows(objects, fovs, "optimise")
+    given_tables = refuse_rows(objects, fovs, "optimise")
     # Paired by repeat group; a declared target that needs pairing is refused without (#617).
     objects, fovs = paired_inputs(objects, fovs, setup, strict=True)[:2]
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)

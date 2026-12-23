@@ -13,7 +13,18 @@ from .._wording import count, rate
 from ..statistics import fovs_to_detect
 
 if TYPE_CHECKING:
+    from ..objectives import RareTarget
     from .setup import Setup
+
+
+def _shares(setup: Setup, target: RareTarget) -> str:
+    """Where the phenotype is present: its share of the observations, of the fields, or both."""
+    parts = []
+    if target.object_prevalence is not None:
+        parts.append(f"{rate(target.object_prevalence)} of {setup.unit_words}")
+    if target.fov_incidence is not None:
+        parts.append(f"{rate(target.fov_incidence)} of fields")
+    return " and ".join(parts)
 
 
 def rare_line(setup: Setup, in_fields: bool = True) -> str:
@@ -21,14 +32,9 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
     field was recorded, so none is planned)."""
     target = setup.rare
     assert target is not None
-    parts = []
-    if target.object_prevalence is not None:
-        parts.append(f"{rate(target.object_prevalence)} of {setup.unit_words}")
-    if target.fov_incidence is not None:
-        parts.append(f"{rate(target.fov_incidence)} of fields")
     fields = target.min_fov_occurrences
     line = (
-        f"Rare phenotype: {target.phenotype}, present in {' and '.join(parts)}, to be seen "
+        f"Rare phenotype: {target.phenotype}, present in {_shares(setup, target)}, to be seen "
         f"in at least {count(fields, 'field')} with "
         f"{rate(target.detection_probability)} probability."
     )
@@ -73,13 +79,8 @@ def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[s
                 "sampled enough"
             )
         ]
-    parts = []
-    if target.object_prevalence is not None:
-        parts.append(f"{rate(target.object_prevalence)} of {setup.unit_words}")
-    if target.fov_incidence is not None:
-        parts.append(f"{rate(target.fov_incidence)} of fields")
     line = (
-        f"Rare phenotype: {target.phenotype} in {' and '.join(parts)}, to be seen in at least "
+        f"Rare phenotype: {target.phenotype} in {_shares(setup, target)}, to be seen in at least "
         f"{count(target.min_fov_occurrences, 'field')} with "
         f"{rate(target.detection_probability)} probability"
     )

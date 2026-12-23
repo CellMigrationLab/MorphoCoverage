@@ -109,8 +109,8 @@ def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
     return ROWS + found
 
 
-def refuse_rows(objects: Any, fovs: Any, workflow: str) -> None:
-    """Refuse to plan in fields (``optimise``, ``benchmark``) when no field was recorded, as
+def refuse_rows(objects: Any, fovs: Any, workflow: str) -> tuple[Any, Any]:
+    """The tables, refused to plan in fields (``optimise``, ``benchmark``) when no field was recorded, as
     with the tables the design scan completes."""
     tables = isinstance(objects, pd.DataFrame) and isinstance(fovs, pd.DataFrame)
     if tables and rows_are_units(objects, fovs):
@@ -119,6 +119,7 @@ def refuse_rows(objects: Any, fovs: Any, workflow: str) -> None:
             "unit). Give the tables a column that names the field, such as 'position_id', or "
             "name yours with Setup(fov_col=...)"
         )
+    return objects, fovs
 
 
 def without_field_results(results: dict[str, Any], said: str | None) -> None:
