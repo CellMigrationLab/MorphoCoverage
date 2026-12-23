@@ -103,7 +103,10 @@ def read_card(dataset_id: str) -> dict[str, Any]:
     if not path.exists():
         raise ValueError(f"unknown lab dataset {dataset_id!r}; choose one of {ids()}")
     with open(path, "rb") as handle:
-        return tomllib.load(handle)
+        card = tomllib.load(handle)
+    if card.get("id") != dataset_id:
+        raise ValueError(f"{path} says it is the card of {card.get('id')!r}, not {dataset_id!r}")
+    return card
 
 
 def check_card(card: dict[str, Any]) -> list[str]:
@@ -118,6 +121,13 @@ def check_card(card: dict[str, Any]) -> list[str]:
             if block.get(key) in (None, "", []):
                 where = f"{section}.{key}" if section else key
                 problems.append(f"missing {where}")
+    features = card.get("columns", {}).get("features", {})
+    declared = card.get("feature_cols", [])
+    if card.get("readout") not in declared or card.get("readout") not in features:
+        problems.append(
+            f"the readout {card.get('readout')!r} must be in feature_cols and described in "
+            "columns.features"
+        )
     if card.get("role") not in ROLES:
         problems.append(f"role must be one of {ROLES}")
     if card.get("source", {}).get("licence") not in LICENCES:

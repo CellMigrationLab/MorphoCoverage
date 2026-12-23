@@ -1,4 +1,4 @@
 {
- "78b14bb34d45ecad:2": "two calls of the shared validators (_feature, _check_label) in two dataclasses; a common base would couple two metrics for two lines",
- "e7059910bdfc3065:4": "the one-line config_id of four separate protocols (outcome metric, policy, estimator, transform), each hashing its own class and parameters; a shared mixin would tie the four hierarchies together for one line"
+ "4eae8d5a4ccbd17c:4": "the one-line config_id of four separate protocols (outcome metric, policy, estimator, transform), each hashing its own class and parameters; a shared mixin would tie the four hierarchies together for one line",
+ "fb1b249ecd432887:2": "two calls of the shared validators (_feature, _check_label) in two dataclasses; a common base would couple two metrics for two lines"
 }

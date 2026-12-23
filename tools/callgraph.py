@@ -22,6 +22,15 @@ import function_index as fi
 PACKAGE = "morphocoverage"
 Binding = tuple[str, str]  # (what, target): def, class, module, from, external, builtin
 _BUILTINS = set(dir(builtins))
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _outside_functions(tree: ast.AST) -> Iterator[ast.AST]:
+    """The nodes below ``tree``, those inside a function it holds left out."""
+    for child in ast.iter_child_nodes(tree):
+        if not isinstance(child, _FUNCTIONS):
+            yield child
+            yield from _outside_functions(child)
 
 
 class Package:
@@ -35,6 +44,7 @@ class Package:
         self.kinds: dict[str, str] = {}
         self.classes: dict[str, ast.ClassDef] = {}
         self.tables: dict[str, dict[str, Binding]] = {}
+        self.locals: dict[str, dict[str, Binding]] = {}  # function key -> its own imports
         for module, tree in trees:
             table = self._imports(module, tree)
             for qualified, node, kind in fi.walk_definitions(tree):
@@ -42,6 +52,10 @@ class Package:
                 self.kinds[key] = kind
                 if isinstance(node, ast.ClassDef):
                     self.classes[key] = node
+                else:
+                    self.locals[key] = self._imports(module, node)
+                    if qualified == "__getattr__":  # the module's names loaded on first use
+                        table = {**self.locals[key], **table}
                 if "." not in qualified and "#" not in qualified:
                     table[qualified] = ("def", key)  # the first definition of the name
             self.tables[module] = table
@@ -50,13 +64,15 @@ class Package:
         name = dotted or "__init__"
         return name if name in self.modules else None
 
-    def _imports(self, module: str, tree: ast.Module) -> dict[str, Binding]:
+    def _imports(self, module: str, tree: ast.AST) -> dict[str, Binding]:
+        """The names the imports of ``tree`` (a module or a function) bind there: those of a
+        function inside it belong to that function alone (#585)."""
         table: dict[str, Binding] = {}
         if module in self.packages:
             package = "" if module == "__init__" else module
         else:
             package = module.rpartition(".")[0]
-        for node in ast.walk(tree):
+        for node in _outside_functions(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     table.update(self._import(alias))
@@ -105,6 +121,10 @@ class Package:
         if found is None:
             submodule = self._module(name if module == "__init__" else f"{module}.{name}")
             return ("module", submodule) if submodule else None
+        return self._followed(found, depth)
+
+    def _followed(self, found: Binding, depth: int = 0) -> Binding | None:
+        """``found``, a name imported from a module of the package followed to its definition."""
         if found[0] == "from":
             source, _, inner = found[1].partition(":")
             return self.symbol(None if source == "None" else source, inner, depth + 1)
@@ -146,6 +166,8 @@ class Package:
             for scope in functions:
                 if f"{module}:{scope}.{node.id}" in self.kinds:
                     return ("def", f"{module}:{scope}.{node.id}")
+                if node.id in self.locals.get(f"{module}:{scope}", {}):
+                    return self._followed(self.locals[f"{module}:{scope}"][node.id])
             if node.id in ("self", "cls") and owner:
                 return ("instance", owner)
             found = self.symbol(module, node.id)
