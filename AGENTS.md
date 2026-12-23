@@ -285,6 +285,7 @@ src/morphocoverage/
     bounds.py              # Clopper-Pearson bounds and intervals for probabilities from few FOVs
     framework.py           # run_strategies convenience entry point
     _areas.py              # private: the one check of an imaged-area column (benchmark, fixed-area rule)
+    _version.py            # private: which MorphoCoverage computed a result, in words (version, commit), closing every report and plan
     _machine.py            # private: the CPUs and memory this process may use (affinity, control groups), and whether workers can start here safely
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups

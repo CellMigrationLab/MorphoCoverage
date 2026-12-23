@@ -60,7 +60,9 @@ from ._machine import available_cpus
 # enough to balance units of unequal cost, large enough that sending the data
 # does not dominate many cheap units.
 UNITS_PER_WORKER = 4
-# Thread-count variables read by the common BLAS/OpenMP builds when they load.
+# Thread-count variables read by the common BLAS/OpenMP builds when they load. Never
+# NUMBA_NUM_THREADS: numba reads it at every compilation and raises in this process when it
+# changes after its threads started; UMAP, the one step that uses numba, runs on one thread.
 _THREAD_VARIABLES = (
     "OMP_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",

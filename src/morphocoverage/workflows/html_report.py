@@ -442,7 +442,7 @@ def html_report(
     cards = [inline_images(adjusted_p(card, units, one), images) for card in cards]
     footer = settings_line(result)
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
-    ends = (footer, drawer, plotly_scripts(specs, bool(viz)))
+    ends = (footer, drawer, plotly_scripts(specs, bool(viz)), result.version)
     page = page_markup(title, nav, subtitle, cards, files, ends)
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
     return write_atomic(folder / REPORT_FILE, page)
