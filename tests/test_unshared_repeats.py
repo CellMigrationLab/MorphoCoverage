@@ -50,6 +50,7 @@ def test_the_condition_alone_is_compared_and_said_exploratory(lone):
         assert f"{HEAD}: B was imaged in no biological repeat of the control" in said
         assert "cannot be told from the effect of the condition" in said
         assert "Not tested across repeats: B" in said
+        assert "repeats shared" in said and "3, 3 none" in said  # beside each p
 
 
 def test_nothing_the_paired_conditions_get_moves(lone):
@@ -97,3 +98,19 @@ def test_the_page_shows_it_and_saves_every_row(lone, tmp_path):
     assert HEAD in (tmp_path / "report.html").read_text(encoding="utf-8")
     saved = pd.read_csv(tmp_path / "figures" / CSV)
     assert list(saved["feature"]) == ["area", "speed"]
+
+
+def test_a_comparison_that_was_not_run_says_why(tmp_path):
+    """A row without a test is a dash with its reason, never "not a candidate", and is not
+    counted among the tests corrected together."""
+    objects, fovs = LONE
+    flat = objects.assign(speed=5.0)
+    found = report(flat, fovs, _setup(ONE))
+    tests = found.results["unshared"].tests.set_index("feature")
+    assert np.isnan(tests.loc["speed", "p_cells"])
+    assert tests.loc["speed", "evidence_level"] == "described only"
+    said = " ".join(found.summary().split())
+    reason = tests.loc["speed", "status"]
+    assert f"Not tested: {reason} (B, speed)." in said and "over this test alone" in said
+    html_report(found, flat, fovs, tmp_path)
+    assert f"Not tested: {reason} (B, speed)." in (tmp_path / "report.html").read_text("utf-8")

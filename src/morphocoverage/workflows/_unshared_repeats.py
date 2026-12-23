@@ -47,13 +47,15 @@ if TYPE_CHECKING:
 
 CSV = "tests_without_shared_repeats.csv"
 HEAD = "Compared without a shared repeat (exploratory)"
+DESCRIBED_ONLY = "described only"  # a row without a test
 SHOWN = 12  # the rows the report prints; the page's CSV holds every one
 
 
 @dataclass(frozen=True)
 class UnsharedScreen:
     """One row per condition and feature (``tests``: d, p, q over these rows alone, the
-    repeats of each side), largest |d| first, and what the observations are called."""
+    repeats of each side; ``status``, why a row has no test), largest |d| first, and what the
+    observations are called."""
 
     tests: pd.DataFrame
     units: str
@@ -124,7 +126,8 @@ def unshared_in_report(
             "d": tests["d"],
             "p_cells": tests["p_cells"],
             "q_cells": q,
-            EVIDENCE_COLUMN: [EXPLORATORY_SCREEN if v <= ALPHA else NOT_A_CANDIDATE for v in q],
+            EVIDENCE_COLUMN: [_level(v) for v in q],
+            "status": tests["status"],
         }
     )
     rows = rows.sort_values("d", key=lambda d: d.abs(), ascending=False, kind="stable")
@@ -132,22 +135,36 @@ def unshared_in_report(
     return UnsharedScreen(with_table(rows.reset_index(drop=True), setup), units)
 
 
+def _level(q: float) -> str:
+    """The evidence label of one row; a row without a test has no result to label."""
+    if pd.isna(q):
+        return DESCRIBED_ONLY
+    return EXPLORATORY_SCREEN if q <= ALPHA else NOT_A_CANDIDATE
+
+
 def _head(result: UnsharedScreen) -> str:
-    """What was compared, and what the numbers cannot tell apart."""
+    """What was compared, and what the numbers cannot tell apart; when nothing was tested,
+    only that."""
     tests = result.tests
     names = [str(c) for c in tests["condition"].drop_duplicates()]
     was = "was" if len(names) == 1 else "were"
+    tested = int(tests["p_cells"].notna().sum())
+    if not tested:
+        return (
+            f"{HEAD}: {listing(names, len(names))} {was} imaged in no biological repeat of the "
+            "control, and could not be compared with it over the repeats of each either"
+        )
     return (
         f"{HEAD}: {listing(names, len(names))} {was} imaged in no biological repeat of the "
         f"control, so the {result.units} are compared with the control's over every repeat. The "
         "difference between the repeats is part of these numbers and cannot be told from the "
         "effect of the condition: use them to find candidates, never as a reproducible "
         f"difference. Cohen's d on the {result.units}, randomization test, q after "
-        f"Benjamini-Hochberg over these {count(len(tests), 'test')} alone"
+        f"Benjamini-Hochberg over {'this test' if tested == 1 else f'these {tested} tests'} alone"
     )
 
 
-COLUMNS = ("condition", "feature", "d", "p", "q", "repeats (condition, control)")
+COLUMNS = ("condition", "feature", "d", "p", "q", "repeats (condition, control)", "repeats shared")
 
 
 def _cells(result: UnsharedScreen) -> list[list[str]]:
@@ -160,9 +177,20 @@ def _cells(result: UnsharedScreen) -> list[list[str]]:
             "-" if pd.isna(r.p_cells) else p_value(r.p_cells),
             "-" if pd.isna(r.q_cells) else p_value(r.q_cells),
             f"{r.repeats}, {r.control_repeats}",
+            "none",
         ]
         for r in result.tests.itertuples()
     ]
+
+
+def _not_tested(result: UnsharedScreen) -> str:
+    """The rows without a test, by the reason (their numbers are a dash); empty without one."""
+    left = result.tests[result.tests["p_cells"].isna()]
+    said = [
+        f"{reason} ({listing([f'{r.condition}, {r.feature}' for r in rows.itertuples()], 6)})"
+        for reason, rows in left.groupby("status", sort=False)
+    ]
+    return f"Not tested: {'; '.join(said)}." if said else ""
 
 
 def _more(result: UnsharedScreen) -> str:
@@ -180,7 +208,11 @@ def with_unshared(
         return document
     rows = table(_cells(result)[:SHOWN], COLUMNS, indent=2)
     more = [wrap(_more(result), 2, hang=2)] if len(result.tests) > SHOWN else []
-    text = "\n".join([wrap(f"{_head(result)}:", 0, hang=2), rows, *more])
+    why = [wrap(said, 2, hang=2)] if (said := _not_tested(result)) else []
+    if result.tests["p_cells"].notna().any():
+        text = "\n".join([wrap(f"{_head(result)}:", 0, hang=2), rows, *why, *more])
+    else:
+        text = "\n".join([wrap(f"{_head(result)}.", 0, hang=2), *why])
     return with_text(document, "conditions", text, status=document.statuses["conditions"])
 
 
@@ -194,11 +226,17 @@ def unshared_html(result: UnsharedScreen | None, folder: Path) -> str:
     ]
     heads = "".join(f"<th>{html.escape(c)}</th>" for c in COLUMNS)
     more = f"<p>{html.escape(_more(result))}</p>" if len(result.tests) > SHOWN else ""
+    more = f"<p>{html.escape(said)}</p>{more}" if (said := _not_tested(result)) else more
     saved = data_buttons([(write_csv(result.tests, folder, CSV), "Data (CSV)")])
+    drawn = (
+        f'<table class="rows"><thead><tr>{heads}</tr></thead><tbody>{"".join(cells)}</tbody>'
+        "</table>"
+        if result.tests["p_cells"].notna().any()
+        else ""
+    )
     return (
         f"<h3>{HEAD}</h3><p>{html.escape(_head(result).removeprefix(f'{HEAD}: '))}.</p>"
-        f'<table class="rows"><thead><tr>{heads}</tr></thead><tbody>{"".join(cells)}</tbody>'
-        f'</table>{more}<p class="tools">{saved}</p>'
+        f'{drawn}{more}<p class="tools">{saved}</p>'
     )
 
 
