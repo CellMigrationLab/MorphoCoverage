@@ -43,6 +43,45 @@ stays unsupported rather than assuming the target adequate. It has two sources o
 tables held in memory. Both give the same decisions as calling `add_fov`
 yourself with the same fields.
 
+### A frozen plan: `SamplingPlan`
+
+The plan is often made on one computer and run on another. `sampling_plan` writes down
+what the microscope may run, before the experiment starts:
+
+```python
+from morphocoverage.workflows import SamplingPlan, live_session, sampling_plan
+
+# setup names its columns, e.g. fov_col="position_id", group_cols=("condition", "biological_repeat")
+plan = sampling_plan(setup, chosen="the 5% rule of our pilot")
+plan.save("plan.json")
+
+# on the microscope's computer
+session = live_session(SamplingPlan.load("plan.json"))
+```
+
+The file holds the columns to read, those that name a field and its group included, each feature
+by name, the stopping rules with all their settings, and what a stop must cover. A new default in a
+later version of MorphoCoverage, or another column in the incoming tables, does not change it.
+
+- **A file with any value changed is refused.**
+- **A plan made with another version is read with a warning**, because a method may count differently in
+  another version. A development copy gives the warning too. Use one released version to make the plan and to
+  run the experiment.
+- An observation unit you did not declare stays undeclared: the rows are read as objects, in every version so far.
+
+`optimise(...).sampling_plan()` makes the plan of the rules it replayed, with the columns of its
+tables, and writes how often each rule stopped too early on held-back fields. A plan has one of
+three statuses:
+
+| Status | What it means |
+|---|---|
+| `candidate` | not checked on any data |
+| `replayed` | replayed by `optimise` on this experiment, with the result, good or bad |
+| `declared` | your own words: `sampling_plan(setup, evidence=["Right in 6 of 6 wells of ..."])` |
+
+No decision reads the status. It is about the number of fields, and says nothing about whether a
+result would repeat in another biological repeat.
+
 ### Files on disk: `LiveFolder`
 
 ```python

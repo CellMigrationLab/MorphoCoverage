@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,7 +17,9 @@ from ..retrospective.calibration import calibration_short_parts
 from ..retrospective.report import LIMITS_TITLE
 from ..retrospective.report_status import calibration_status
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
+from ..strategies.base import SamplingStrategy
 from ._document import plan_settings, report_settings
+from .sampling_plan import SamplingPlan, replayed_plan
 from .setup import Setup
 
 # The plan's title, in the text and on the page (owner, 2026-10-12).
@@ -104,6 +107,15 @@ class Plan:
     settings: dict[str, Any] = field(default_factory=dict)
     source: str | None = None
     version: str = field(default_factory=version_text)
+
+    def sampling_plan(
+        self, rules: Sequence[SamplingStrategy] | None = None, *, chosen: str = ""
+    ) -> SamplingPlan:
+        """The frozen plan for a live session: ``rules`` among those replayed here (default: all
+        of them), status ``replayed``, with how often each stopped too early as evidence."""
+        calibration = self.results.get("calibration")
+        columns = self.settings.get("columns", {})
+        return replayed_plan(self.setup, calibration, rules, chosen, self.source, columns)
 
     def summary(self, detail: str = "short") -> str:
         """The planning questions, with the calibration of each stopping rule (``detail``:
