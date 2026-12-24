@@ -31,7 +31,7 @@ MORPHOBRICKS = ("morphobricks_preprocessing", "morphobricks_normalization", "mor
 # A commit after the tag v0.12.0a1, in the spelling every brick uses: pip refuses two side by side.
 PIN = (
     "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/"
-    "morphobricks-preprocessing@30a58a105540a3d6ffb97d768e1302532cb99c95"
+    "morphobricks-preprocessing@81e692a98acad2f5ed05c1ab07df5aed74a3efd1"
 )
 
 
