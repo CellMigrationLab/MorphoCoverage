@@ -35,12 +35,11 @@ from ._data_rules import (
     Collector,
     Problem,
     _check_control,
-    _check_control_repeats,
     _check_spellings,
     _names,
     _resolve_fov_col,
-    check_unpaired_design,
 )
+from ._design_rules import check_control_repeats, check_unpaired_design
 from ._feature_rules import _check_features
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import (
@@ -256,7 +255,7 @@ def _checked(
     missing = missing_levels(objects, fovs)
     for level in missing:
         c.understood.append(assumed_line(level))
-        c.warning(*ask_line(level))
+        c.warning(*ask_line(level), code="level_not_recorded")
 
     resolved = _resolve_fov_col(c, objects, fovs, fov_col) if arguments.fov_col_usable else None
     taken: set[str] = set()
@@ -299,6 +298,7 @@ def _several_controls(
             f"control={control!r}.",
             "Name each control with its conditions, e.g. control={'condition': {'ctrlA': "
             "['drug1'], 'ctrlB': ['drug2']}}.",
+            code="control_invalid",
         )
     return pooled, own if declared is None else declared
 
@@ -321,6 +321,7 @@ def _check_named_conditions(
             f"{'is' if len(absent) == 1 else 'are'} not in the tables.",
             f"declared: {_names(absent)}; conditions present: {_names(list(held.unique()))}.",
             "Check the spelling, or leave out what was not imaged.",
+            code="condition_not_found",
         )
     pooled = _accepted(control[CONDITION_COLUMN])  # a control without a condition of its own
     alone = [name for name in held.dropna().unique() if name not in {*own, *own.values(), *pooled}]
@@ -330,6 +331,7 @@ def _check_named_conditions(
             "of the controls declared.",
             f"conditions: {_names(alone)}.",
             "Described, but not compared: to compare it, list it under its control.",
+            code="condition_without_control",
         )
 
 
@@ -365,6 +367,7 @@ def _named_by_id(
             else f"The {_ID_WORDS[column]} cannot be read ({refused.code}).",
             f"control={dict(declared)}." if folder else f"the '{column}' column.",
             f"{str(refused)[:1].upper()}{str(refused)[1:]}.",
+            code=refused.code,
         )
         return None
     return named[0] if fovs is None else named[1]
@@ -402,7 +405,7 @@ def _check_pairing(
     an error, as the run refuses them. The tables are paired as ``given`` (a lean
     observation table's identity attached by the pairing itself), by the one routine, with
     no rule of this check's own. Paired, the control is looked for in every repeat group
-    (``_check_control_repeats``), each condition's own (``own``) with several controls."""
+    (``check_control_repeats``), each condition's own (``own``) with several controls."""
     objects, fovs = given
     table = objects if fovs is None else fovs
     title = "The biological repeats cannot be paired to their control"
@@ -411,7 +414,7 @@ def _check_pairing(
     try:
         paired = paired_or_named(objects, table, names=names, field=columns)
     except PairingRefused as refused:  # fallback: the refusal is a problem of the check
-        c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.")
+        c.error(f"{title} ({refused.code}).", where, f"{_sentence(refused)}.", code=refused.code)
         return
     refused = paired[4]
     declared = design == UNPAIRED_DESIGN
@@ -421,7 +424,7 @@ def _check_pairing(
             refuse_screen_column(objects, fovs)
         except PairingRefused as held:  # fallback: the refusal is a problem of the check
             said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
-            c.error(said, where, f"{_sentence(held)}.")
+            c.error(said, where, f"{_sentence(held)}.", code=held.code)
             return
     if declared:
         if refused is None and REPEAT_COLUMN not in paired[1].columns:
@@ -430,9 +433,9 @@ def _check_pairing(
         return
     if refused is not None:  # the run screens the conditions without the paired test (68)
         said = f"{title} ({refused.code}): only the {EXPLORATORY_SCREEN} screen can run."
-        c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.")
+        c.warning(said, where, f"{_sentence(refused)}. Until then, {SCREEN}.", code=refused.code)
         return
-    _check_control_repeats(c, paired[1], control, paired[3], own)
+    check_control_repeats(c, paired[1], control, paired[3], own)
 
 
 def _found(c: Collector) -> DataCheck:
