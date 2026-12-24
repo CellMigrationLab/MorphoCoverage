@@ -198,6 +198,7 @@ def test_seed11_the_trend_line_needs_six_repeats():
         NOT_SIGNIFICANT,
         condition_readings,
     )
+    from morphocoverage.sampling_unit.whole_table import WholeTable
     from morphocoverage.workflows._whole_table import whole_headline
 
     def reading(n):
@@ -228,7 +229,7 @@ def test_seed11_the_trend_line_needs_six_repeats():
         tests = pd.DataFrame(
             [{"table": "DINO", "condition": "a", "status": "tested", "repeats": n}]
         ).assign(same_way=n, q_repeats=0.4)
-        return whole_headline(SimpleNamespace(tests=tests))[1]
+        return whole_headline(WholeTable(tests))[1]
 
     assert whole(5) == "no whole-table shift reproducible across repeats"
     assert whole(6).endswith("a shifted the same way in every repeat")
