@@ -266,6 +266,17 @@ def test_a_section_this_design_cannot_answer_is_left_out():
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
+def test_without_a_control_the_page_names_what_is_missing_and_no_function():
+    """The page said "needs a control condition and condition_contrast"."""
+    objects, fovs = (t[t["condition"] == "drug"] for t in _tables())
+    result = report(objects, fovs, Setup("area", features=("area", "speed")))
+    document = result.document
+    assert "needs a control condition and another" in document.headlines["conditions"]
+    assert "name the control condition" in " ".join(document.sections["conditions"].split())
+    assert "condition_contrast" not in result.summary(detail="full")
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
 def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     objects, fovs = _tables()
     setup = Setup(

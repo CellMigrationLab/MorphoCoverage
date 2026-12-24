@@ -1,3 +1,4 @@
 - A declared positive control is no longer reported as missing when the biological repeats cannot be paired: "Can these features detect what I care about?" says that it is declared, that it was not checked, and why.
 - The heatmap of a report with few features shows its side label whole ("feature, best-ranked first" was cut).
 - "Did I sample enough?" reads "Not yet" when no stopping rule is met, instead of "Check the data first": the data can be clean. The key of the markers says "❌ not yet, or check the data first". The marker itself is unchanged.
+- Without a control, "Do the conditions differ?" says "needs a control condition and another condition to compare with it" instead of naming a function of the program.
