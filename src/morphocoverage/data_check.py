@@ -298,7 +298,7 @@ def _several_controls(
             f"control={control!r}.",
             "Name each control with its conditions, e.g. control={'condition': {'ctrlA': "
             "['drug1'], 'ctrlB': ['drug2']}}.",
-            code="controls_invalid",
+            code="control_invalid",
         )
     return pooled, own if declared is None else declared
 
