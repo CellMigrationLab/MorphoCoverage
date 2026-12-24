@@ -154,3 +154,18 @@ __all__ = [
     "random_directions",
     "sliced_wasserstein",
 ]
+
+
+def random_choices(n: int, k: int, draws: int, rng: np.random.Generator) -> np.ndarray:
+    """``draws`` random choices of ``k`` of ``n`` items: a boolean row each, every choice as
+    likely as any other."""
+    return rng.permuted(np.tile(np.arange(n), (draws, 1)), axis=1) < k
+
+
+def share_above(values: np.ndarray, chosen: np.ndarray) -> np.ndarray:
+    """Per boolean row of ``chosen`` (each choosing as many): how often a chosen value is above
+    one that was not chosen, over every such pair, ties counted one half (the Mann-Whitney U
+    over its number of pairs)."""
+    n, k = len(values), int(chosen[0].sum())
+    ranks = stats.rankdata(values)
+    return (chosen @ ranks - k * (k + 1) / 2) / (k * (n - k))

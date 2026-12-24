@@ -605,6 +605,7 @@
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
+    "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'"
    ],
    "TOLERANCE": [
@@ -807,6 +808,7 @@
     "_generator_match: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",
+    "retrospective.sampling_frame: 999",
     "sampling_unit.clustering: 999",
     "sampling_unit.contrast_cells: 999",
     "sampling_unit.whole_table: 999"

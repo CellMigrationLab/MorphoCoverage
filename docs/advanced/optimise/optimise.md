@@ -23,7 +23,7 @@ was not chosen on.
 | P6 | **How reliable is a proposed automated stopping rule?** When it says STOP: how often is it correct, how often premature, how much acquisition does it save? This is O6 seen from the planning side. | `stopping_calibration` on replayed acquisitions; savings and risk at matched effort (`retrospective.frontier`) | done. **Benchmark** |
 | P7 | **Am I repeatedly imaging essentially the same thing?** How strong is spatial redundancy, and over what distance? | `redundancy_distance`, FOV semivariogram; a group is flagged only beyond a null that shuffles the stage positions among its fields | done, as a diagnostic, not an adequacy claim |
 | P8 | **Could I acquire the same information more efficiently?** Would random or spatially dispersed orders beat the recorded raster, and at what cost in stage travel and time? | `order_efficiency` with recorded, random and dispersed orders | done |
-| P9 | **Were my selected locations representative of the specimen?** | needs every candidate position from an overview (a new input contract) | gap |
+| P9 | **Were my selected locations representative of the specimen?** | `sampling_frame`, with a table of every candidate position | done when such a table exists; the report has none |
 | P10 | **Should I spend effort on more FOVs or more independent samples?** Is the remaining uncertainty within FOVs, between FOVs, between samples or between repeats, and would the next unit of effort be better spent on a FOV, a sample or a repeat? | `effort_projection` on a declared hierarchy, or on the one `Setup` derives from a `technical_repeat` column (field within technical repeat within repeat), at equal total FOVs; JCB multi-sample planning | partial: implemented; needs at least 5 independent units; no cost model yet. **Benchmark** (projection against JCB planning, by simulation) |
 
 ## The `optimise` workflow
@@ -92,6 +92,37 @@ those held-back fields. It never rests on the best subset. Every declared
 criterion gets its own curve: the mean within each tolerance, each fingerprint
 criterion, and the labelled rare state, so the answer to "how many fields?"
 is read per target, and a target the held-back fields cannot judge says so.
+
+## Were the imaged positions a fair choice?
+
+A FOV table lists the fields that were imaged. It cannot say what was left out. If the fields were
+picked for their density or their look, their averages describe the choice as well as the sample.
+`morphocoverage.retrospective.sampling_frame(candidates, fovs, selection=..., stage_cols=...,
+score_cols=...)` compares them with a second table, one row per position that **could** have been
+imaged, named with the same columns as the FOV table:
+
+| Column (all but the names are optional) | Meaning |
+|---|---|
+| `condition`, `biological_repeat`, `technical_repeat`, `position_id` | the position, named as in the FOV table |
+| `eligible`, `exclusion_reason` | whether it could be imaged, and why not (a bubble, an edge). An exclusion is not a preference |
+| `selected` | whether it was chosen; a chosen position that was not imaged is counted |
+| `selection_chance` | its chance to be chosen, above 0 and at most 1, when it is known |
+| stage coordinates, scores | named in `stage_cols` and `score_cols` |
+
+You declare how the positions were chosen; it is never guessed. ✅ every eligible position was
+imaged, or they were chosen at random, at equal chances or on a grid fixed before looking. A grid
+is fair only when it is also not in step with a pattern of the sample, such as the rows of a
+micropattern. ⚠️ they were ranked, picked by eye or had unequal chances. ➖ it cannot be told: the
+choice is not declared, nothing was eligible or imaged, a field that was not eligible was imaged, or
+a position was excluded without a reason. Without the column `eligible`, imaging every listed
+position proves nothing: the table may list only the fields imaged.
+
+The summary also gives how far the positions are from an imaged field, and how often an imaged
+field scores above one left out, beside the same for random choices of as many positions. These are
+numbers to read, not tests; they never change the answer. Nothing is corrected, and what the other positions would have shown stays unknown.
+Fields picked to *find* a phenotype still find it; they do not say how common it is.
+
+`order_efficiency` answers another question: the order of the positions that were imaged.
 
 ## From fields to cells, area and hours
 

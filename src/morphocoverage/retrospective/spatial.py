@@ -2,7 +2,7 @@
 
 Questions P7 and P8 of ``docs/advanced/optimise/optimise.md``. This asks about the order of the
 acquired positions, not about whether they were the right positions (that is
-sampling-frame bias, P9, not implemented):
+sampling-frame bias, P9, ``sampling_frame``):
 
 - ``dispersed_order``: greedy farthest-point order on stage coordinates, from
   a starting FOV; ``AcquisitionOrder.dispersed(seed)`` replays it with a start

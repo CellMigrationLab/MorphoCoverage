@@ -381,6 +381,8 @@ src/morphocoverage/
         effort_text.py     # the effort projection in words (technical repeats, samples, caveats)
         stage.py           # dispersed (farthest-point) orders and stage travel
         spatial.py         # acquisition-order efficiency and redundancy distance (RedundancyResult: table and settings, with the acquisition identity)
+        sampling_frame.py  # the fields imaged beside every position that could have been (a candidate table): fair, preferential or unknown choice (P9)
+        sampling_frame_text.py  # its words
         order_text.py      # its words: a table per order kind (short), per group and order (full)
         report.py          # the microscopist's report, question by question
         _report_assembly.py  # private: its steps: each answer's text, the notes, the control's gate, the sections and statuses
