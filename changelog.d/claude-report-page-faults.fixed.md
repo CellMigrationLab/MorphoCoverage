@@ -2,3 +2,4 @@
 - The heatmap of a report with few features shows its side label whole ("feature, best-ranked first" was cut).
 - "Did I sample enough?" reads "Not yet" when no stopping rule is met, instead of "Check the data first": the data can be clean. The key of the markers says "❌ not yet, or check the data first". The marker itself is unchanged.
 - Without a control, "Do the conditions differ?" says "needs a control condition and another condition to compare with it" instead of naming a function of the program.
+- The objects the feature extraction left out are listed by reason, the most first: "too small" is one reason, no longer one line per size.

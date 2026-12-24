@@ -14,6 +14,8 @@ absent says nothing; one of another shape is ``EXPORT_MALFORMED``. The report sa
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
@@ -28,6 +30,8 @@ ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
 PER_FOV, DROPPED_BY, LEFT_OUT = "observations_per_fov", "dropped_by", "left_out_fovs"
 _REASONS = 5
+# An object's own number at the end of its reason: `` (31)``.
+_OWN_NUMBER = re.compile(r" \([\d.,]+\)$")
 
 
 def _whole(value: Any) -> bool:
@@ -114,6 +118,16 @@ def values_note(measured: Measured) -> str | None:
     return note
 
 
+def _by_kind(dropped: Mapping[str, Mapping[str, int]]) -> list[tuple[tuple[str, str], int]]:
+    """How many observations each ``(reason, provider)`` left out, the most first: a reason
+    that ends with the object's own number (``smaller than 40 (31)``) is one reason."""
+    totals: Counter[tuple[str, str]] = Counter()
+    for provider, by_reason in dropped.items():
+        for reason, n in by_reason.items():
+            totals[_OWN_NUMBER.sub("", reason), provider] += n
+    return totals.most_common()
+
+
 def observations_note(record: Mapping[str, Any]) -> str | None:
     """The observations left out before the analysis, and the fields that lost them all;
     ``None`` when no field lost one."""
@@ -123,11 +137,8 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
     _, plural = unit_words(record.get("observation_unit"))
     parts = []
     if dropped:
-        reasons = [
-            f"{n:,} {reason} ({provider})"
-            for provider, by_reason in record.get(DROPPED_BY, {}).items()
-            for reason, n in by_reason.items()
-        ]
+        grouped = _by_kind(record.get(DROPPED_BY, {}))
+        reasons = [f"{n:,} {reason} ({provider})" for (reason, provider), n in grouped]
         why = f": {listing(reasons, _REASONS)}" if reasons else ""
         parts.append(
             f"The feature extraction left out {dropped:,} of the {kept + dropped:,} {plural} of "
