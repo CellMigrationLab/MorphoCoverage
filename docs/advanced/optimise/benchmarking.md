@@ -118,12 +118,21 @@ number. Average share of right means, over 4 to 14 fields:
 | new states between fields | 77% | 76% |
 | number of cells, no rule at all | 78% | 74% |
 
+(6 to 14 fields for the descriptor spread over fields, which has no number at 4.)
+
+"A little" is little: when the number was used to predict which wells of an unseen plate are right, it removed
+about 1% of the prediction error or less.
+
 The number of new states says nothing about the mean. It answers another question.
 
 **It did not save fields here.** Each rule's threshold was chosen on two plates, to be right in 80% of the
 wells, and used on the third. The rules then stopped after 9.4 to 10.8 fields on average; a fixed number, chosen the
 same way, took 9.7. All were right in 79 to 81% of the wells. Four fields in one well and
-fourteen in the next did no better than ten everywhere.
+fourteen in the next did no better than ten everywhere. About 80% is close to the ceiling: half a well
+agrees with its other half in only 84% of the wells.
+
+**Ten fields is not advice.** Within 1% is far stricter than most experiments need. Within 2.5%, four fields were
+already right in 97% of the wells.
 
 These wells are alike: one cell type, one readout, one screen. Where wells differ more, a rule has more to
 gain. The three plates are development data, so this is no proof for another experiment.
