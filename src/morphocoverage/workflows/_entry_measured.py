@@ -132,8 +132,8 @@ def _by_kind(dropped: Mapping[str, Mapping[str, int]]) -> list[tuple[tuple[str, 
 
 def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[str, ...]:
     """The note naming the ``images`` the feature brick recorded as failed, by the condition and
-    biological repeat whose folders hold them (``block``; the whole path without one); no note
-    without a failed image."""
+    biological repeat whose folders hold them (``block``; the whole path without one), counted
+    only beyond ``_FAILED`` such places; no note without a failed image."""
     folders = {
         f"{block.conditions[name]}/{repeat}/": f"condition {name}, biological repeat {group}"
         for group, members in (block.repeat_groups if block else {}).items()
@@ -145,14 +145,21 @@ def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[s
         places.setdefault(folder, []).append(image.removeprefix(folder))
     if not places:
         return ()
-    where = "; ".join(
-        f"{folders[f]}: {listing(names, _FAILED)}" if f else listing(names, _FAILED)
-        for f, names in sorted(places.items())
-    )
+    if len(places) > _FAILED:
+        where = "; ".join(
+            f"{folders.get(f, 'other folders')}: {count(len(names), 'image')}"
+            for f, names in sorted(places.items())
+        )
+    else:
+        where = "; ".join(
+            f"{folders[f]}: {listing(names, _FAILED)}" if f else listing(names, _FAILED)
+            for f, names in sorted(places.items())
+        )
     note = (
         f"{count(len(images), 'image')} failed when the features were measured, and what could not "
-        f"be measured is missing from this report: {where}. A failed image is not counted as an "
-        "empty field. The feature output says why each one failed."
+        f"be measured is missing from this report: {where}. A failed image is left out completely: "
+        "it is counted neither as an acquired field nor as an empty one. The feature output says "
+        "why each one failed."
     )
     return (note,)
 

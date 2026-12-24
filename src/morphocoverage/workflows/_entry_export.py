@@ -153,8 +153,8 @@ class FeatureOutput:
         why = self.producer.problem.split(" (", 1)[0]
         note = (
             f"The features' own run record ({ENTRY_FILENAME}) cannot be used: {why}. The analysis "
-            "does not read it, so no result changes; only the link to the run that made the "
-            "features is missing."
+            "does not read it, so no result changes; the link to the run that made the features "
+            "is missing, and it is unknown whether any image failed when they were measured."
         )
         return (note,)
 

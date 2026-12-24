@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -39,6 +40,7 @@ from morphobricks_preprocessing import (
 import morphocoverage
 from morphocoverage import described
 from morphocoverage.workflows import entry
+from morphocoverage.workflows._entry_measured import failed_note
 from morphocoverage.workflows._entry_report import SCAN_FILE
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.guided import ANSWERS_FILE, Answers, load_answers
@@ -686,10 +688,20 @@ def test_the_images_that_failed_are_named_with_their_condition_and_repeat(tmp_pa
         (
             "3 images failed when the features were measured, and what could not be measured is "
             "missing from this report: loose.tif; condition DrugA, biological repeat Day1: a.tif "
-            "and b.tif. A failed image is not counted as an empty field. The feature output says "
-            "why each one failed."
+            "and b.tif. A failed image is left out completely: it is counted neither as an "
+            "acquired field nor as an empty one. The feature output says why each one failed."
         )
     ]
+
+
+def test_beyond_ten_places_the_failed_images_are_counted_per_place() -> None:
+    groups = {f"Day{i:02}": {"DMSO": f"plate{i:02}"} for i in range(11)}
+    block = SimpleNamespace(conditions={"DMSO": "DMSO"}, repeat_groups=groups)
+    images = [f"DMSO/plate{i:02}/a.tif" for i in range(11)]
+    (note,) = failed_note(images, block)
+    assert "condition DMSO, biological repeat Day00: 1 image;" in note and "a.tif" not in note
+    (listed,) = failed_note(images[:10], block)
+    assert "condition DMSO, biological repeat Day00: a.tif;" in listed
 
 
 # --- the page of a feature output: no notes, unchanged (#673) --------------------------------
