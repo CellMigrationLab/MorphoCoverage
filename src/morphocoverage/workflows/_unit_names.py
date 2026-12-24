@@ -55,13 +55,13 @@ _REWRITTEN = (
     (r"\bwells\s+or\s+dishes\b", "technical repeats"),
     (r"\bdish\s+or\s+well\b", "technical repeat"),
     (r"(?<=of one )well\s+or\s+repeat\b", "repeat"),
-    (r"\bwells(?=\s+or\s+repeats\b)", "technical"),
+    (r"\bwells\s+or\s+repeats\b", "technical or biological repeats"),
     (r"\bwells\b", "technical repeats"),
     (r"\bwell\b", "technical repeat"),
     (r"\bfields(?:'|&#x27;)", "{of_many}"),
     (r"\bfields\b", "{many}"),
     (r"\bfield\b", "{one}"),
-    (r"\bimaged\b", "sampled"),
+    (r"\bimaged\b", "measured"),
 )
 _REPLACED = re.compile(r"\b(fields?|imaged|wells?(?!\s+[A-P]?\d))\b", re.IGNORECASE)
 _ALTERNATIVES = [f"(?P<p{i}>{pattern})" for i, (pattern, _) in enumerate(_REWRITTEN)]

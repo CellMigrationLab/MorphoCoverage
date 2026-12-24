@@ -164,13 +164,14 @@ def test_a_column_without_numbers_is_refused_in_the_words_of_the_table(values, w
 
 
 def test_what_a_repeat_shares_without_fields_is_its_conditions():
-    """Owner, 23 December 2026; the report of a table without fields says the same."""
-    plain_words, fields = "share that repeat's conditions", "culture, staining and imaging"
+    """Owner, 23 and 24 December 2026; the report of a table without fields says the same."""
+    plain_words = "the mice of one repeat share that repeat's conditions"
+    fields, measured = "culture, staining and imaging", "describes the mice measured"
     table = _mice()
     for design in ("paired", "unpaired"):
         found = compare_measurements(_declared(table, design), "vehicle").discovery
         said = " ".join(found.summary(detail="full").split())
-        assert plain_words in said and fields not in said
+        assert plain_words in said and measured in said and fields not in said
     named = table.rename(columns={"Treatment": "condition", "Day": "biological_repeat"})
     named = named.drop(columns="t").assign(repeat_group=named["biological_repeat"])
     setup = Setup(
@@ -181,12 +182,12 @@ def test_what_a_repeat_shares_without_fields_is_its_conditions():
         n_jobs=1,
     )
     said = " ".join(report(named, None, setup).summary(detail="full").split())
-    assert plain_words in said and fields not in said
+    assert plain_words in said and measured in said and fields not in said
     fovs = named.assign(position_id=[f"site {i}" for i in range(len(named))])
     said = " ".join(
         report(fovs, fovs.drop(columns=["weight", "score"]), setup).summary(detail="full").split()
     )
-    assert fields in said and plain_words not in said
+    assert fields in said and plain_words not in said and measured not in said
 
 
 def _one_day(units: int = 200) -> pd.DataFrame:

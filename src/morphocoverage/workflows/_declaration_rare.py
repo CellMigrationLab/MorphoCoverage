@@ -22,6 +22,13 @@ if TYPE_CHECKING:
 NO_RULES = f"Stopping rules and live decision: {NO_FIELD}."
 
 
+# 1 - 0.99**40 = 33% (owner, 2026-12-24; docs/advanced/optimise/sampling_objectives.md).
+LABELS_TAKEN_AS_RIGHT = (
+    "The labels are taken as right: with 40 cells a field, 1 wrong label in 100 cells makes a "
+    "third of the fields without the phenotype count as positive."
+)
+
+
 def _shares(setup: Setup, target: RareTarget) -> str:
     """Where the phenotype is present: its share of the observations, of the fields, or both."""
     parts = []
@@ -66,7 +73,8 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
         line += (
             f" Judged with the label column {setup.rare_label!r}: in the report from the "
             "fields acquired (“Did I sample enough?”), on held-back fields by optimise "
-            "and benchmark; the report also shows its clustering in few fields."
+            "and benchmark; the report also shows its clustering in few fields. "
+            f"{LABELS_TAKEN_AS_RIGHT}"
         )
     else:
         line += " No label column: stated and planned for, not judged on held-back fields."
@@ -100,7 +108,11 @@ def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[s
     elif setup.rare_label is not None:
         line += "; the fields to see it are counted from the data"
     if setup.rare_label is not None:
-        line += f"; judged on held-back fields with the label {setup.rare_label!r}"
+        line += (
+            f"; judged on held-back fields with the label {setup.rare_label!r}, taken as right "
+            "(with 40 cells a field, 1 wrong label in 100 makes a third of the fields without the "
+            "phenotype count as positive)"
+        )
     else:
         cautions.append(
             "no rare_label column: the rare phenotype is not judged on held-back fields"

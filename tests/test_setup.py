@@ -182,6 +182,7 @@ def test_p1_12_small_unit_d_plural_and_rare_declaration_wording():
     row = result.table.iloc[0]
     assert f"{int(row['fov_rule_fovs'])} ({int(row['fov_rule_fovs_upper95'])})" in full
     from morphocoverage.objectives import RareTarget
+    from morphocoverage.workflows._declaration_rare import rare_short
 
     rare = RareTarget(
         detection_probability=0.9, min_fov_occurrences=2, phenotype="state", fov_incidence=0.2
@@ -189,6 +190,13 @@ def test_p1_12_small_unit_d_plural_and_rare_declaration_wording():
     setup = Setup("x", rare=rare, rare_label="r")
     rare_line = next(line for line in declaration(setup) if line.startswith("Rare phenotype"))
     assert "by optimise and benchmark" in rare_line
+    # Owner, 24 December 2026: what the user declares is trusted, and the report says so.
+    example = "1 wrong label in 100"
+    assert "The labels are taken as right" in rare_line and example in rare_line
+    assert example in " ".join(rare_short(setup)[0].split())
+    unlabelled = Setup("x", rare=rare)
+    assert example not in "".join([*declaration(unlabelled), rare_short(unlabelled)[0]])
+    assert round(1 - 0.99**40, 2) == 0.33  # "a third of the fields"
 
 
 def test_p6_1_the_report_counts_unusual_fields_with_the_novelty_rules_m():
