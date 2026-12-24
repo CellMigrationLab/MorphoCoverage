@@ -323,7 +323,7 @@ def test_a_sequential_rule_never_reads_a_field_after_its_stop():
     changed = data.objects.copy()
     changed.loc[changed["position_id"].isin(later), "x0"] *= 10
     again = run(type(data)(changed, data.fovs, data.order, data.wells, data.truth,
-                           data.truth_field), context)  # fmt: skip
+                           data.truth_field, data.truth_sample), context)  # fmt: skip
     assert again["fields"] == found["fields"] and again["stopped"] == found["stopped"]
 
 

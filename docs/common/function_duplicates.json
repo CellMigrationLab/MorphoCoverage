@@ -13,10 +13,6 @@
    "data.simulations.decisions.p2_contrasts:simulate"
   ],
   [
-   "data.simulations.decisions.p4_sequential:points",
-   "data.simulations.decisions.p6_rare_frequency:points"
-  ],
-  [
    "data.simulations.settings_search.summarise:mixed.one",
    "data.simulations.settings_search.summarise:simple_regret.one"
   ],
@@ -637,6 +633,10 @@
     "data.simulations.settings_search.scores = 0.95",
     "data.synthetic.make_synthetic = {'repeat': 9.0, 'well': 16.0, 'field': 25.0, 'cell': 100.0}",
     "sampling_unit.populations = 0.9"
+   ],
+   "WELLS": [
+    "data.simulations.decisions.p4_sequential = (1, 2, 3, 6)",
+    "data.synthetic.make_synthetic = {'control': ('B02', 'B03', 'B04', 'B05', 'B06'), 'drug': ('D02', 'D03', 'D04', '"
    ],
    "_COLUMNS": [
     "sampling_unit.contrast = [REPEAT_COLUMN, 'condition', 'control_condition', 'fields', 'observations', 'con",
