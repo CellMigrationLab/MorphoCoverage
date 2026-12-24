@@ -271,7 +271,6 @@
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
     "data.simulations.settings_search.run_simulations = ('named', 'embedding')",
-    "field_summary = ('linear', 'angle', 'position', 'embedding')",
     "sampling_unit.populations = ('main', 'group')",
     "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
    ],
@@ -509,10 +508,6 @@
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
     "data.lab.cct8_filopodia_screen.convert = ['Condition', 'Filopodia number', 'Repeat', 'dataset']"
    ],
-   "STATISTICS": [
-    "field_summary = {'linear': ('mean', 'median', 'sd'), 'angle': ('circular_mean', 'circular_spread",
-    "sampling_unit.distribution = ('spread', 'q10', 'q50', 'q90')"
-   ],
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
@@ -567,6 +562,10 @@
    "_FIRST_ROWS": [
     "_generator_match = 1000",
     "workflows._html_enough = 20"
+   ],
+   "_KINDS": [
+    "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
+    "retrospective.controls_text = (('positive', 'positive_lofo'), ('planted', 'planted_lofo'), ('reference', 'refe"
    ],
    "_KIND_WORDS": [
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",

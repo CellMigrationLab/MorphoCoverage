@@ -10,9 +10,11 @@ import pytest
 
 from morphocoverage import validate_input_tables
 from morphocoverage.field_summary import summarise_fields
+from morphocoverage.workflows import Setup, report
 
 KEY = ["condition", "biological_repeat", "position_id"]
-KINDS = {"area": "linear", "axis": ("angle", 180), "x": "position", "d0": "embedding"}
+AXIS = {"summary": "axial_angle", "angle_unit": "degrees"}
+KINDS = {"area": "linear", "axis": AXIS, "x": "position", "d0": "embedding"}
 
 
 def _tables() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -34,16 +36,17 @@ def test_each_number_and_each_reason():
     objects, fovs = _tables()
     found = summarise_fields(objects, fovs, kinds=KINDS, area_col="analysed", border_col="cut")
     table = found.table
-    assert found.observation_unit == "fov" and table[KEY].equals(fovs[KEY])
+    assert found.observation_unit == "fov_summary" and table[KEY].equals(fovs[KEY])
     assert table["n_objects"].tolist() == [4, 1, 0, 4]
+    assert table["n_border_cut"].tolist() == [1, 0, 0, 2]
+    np.testing.assert_allclose(table["analysed_area"], [2.0, 4.0, 4.0, np.nan])
     np.testing.assert_allclose(table["density"], [2.0, 0.25, 0.0, np.nan])
     np.testing.assert_allclose(table["area_mean"], [3.0, 5.0, np.nan, np.nan])
     np.testing.assert_allclose(table["area_median"], [2.0, 5.0, np.nan, np.nan])
     np.testing.assert_allclose(table["area_sd"], [np.sqrt(7), np.nan, np.nan, np.nan])
     assert table["area_n"].tolist() == [3, 1, 0, 0] and table["axis_n"].tolist() == [3, 1, 0, 2]
     # 170 and 10 degrees of an axis are 20 degrees apart: their mean is 0, not 90.
-    mean = table["axis_circular_mean"]
-    assert min(mean[0], 180 - mean[0]) < 1e-9 and mean[1] == pytest.approx(45)
+    np.testing.assert_allclose(table["axis_circular_mean"], [0, 45, np.nan, np.nan], atol=1e-9)
     assert table["axis_circular_spread"][0] == pytest.approx(1 - (1 + 2 * np.cos(np.pi / 9)) / 3)
     np.testing.assert_allclose(table["axis_circular_spread"][[1, 3]], [0, 1], atol=1e-9)
     assert found.settings["not_summarised"] == ["x", "d0"]
@@ -80,6 +83,51 @@ def test_the_summary_is_read_as_a_table_of_fields():
     assert data.n_observations == len(fovs)
 
 
+def test_a_report_on_the_summary_speaks_of_fields_not_of_cells():
+    rng = np.random.default_rng(2)
+    names = [(c, r, f"{c}{r}{f}") for c in "AB" for r in ("1", "2", "3") for f in range(4)]
+    fovs = pd.DataFrame(names, columns=KEY)
+    objects = fovs.loc[fovs.index.repeat(5)].assign(area=rng.normal(100, 9, 120))
+    images = summarise_fields(objects, fovs, kinds={"area": "linear"})
+    setup = Setup("area_mean", control={"condition": "A"}, observation_unit=images.observation_unit)
+    said = report(images.table, fovs, setup).summary()
+    assert "24 field summaries" in said and "24 cells" not in said
+
+
+@pytest.mark.parametrize(
+    ("kind", "unit", "values", "mean"),
+    [
+        ("directional_angle", "degrees", [350.0, 10.0], 0.0),
+        ("axial_angle", "degrees", [0.0, 180.0], 0.0),
+        ("directional_angle", "radians", [2 * np.pi - 0.1, 0.1], 0.0),
+        ("axial_angle", "radians", [np.pi - 0.1, 0.3], 0.1),
+        ("directional_angle", "degrees", [350.0, 352.0], 351.0),
+    ],
+)
+def test_a_mean_angle_starts_again_at_zero(kind, unit, values, mean):
+    objects = pd.DataFrame({"position_id": "p1", "axis": values})
+    kinds = {"axis": {"summary": kind, "angle_unit": unit, "produces": []}}
+    fovs = objects[["position_id"]].drop_duplicates()
+    found = summarise_fields(objects, fovs, kinds=kinds).table["axis_circular_mean"][0]
+    assert found == pytest.approx(mean, abs=1e-9)
+
+
+def test_two_kinds_of_objects_are_never_counted_together():
+    objects, fovs = _tables()
+    objects["object_set"] = ["cells", "cells", "nuclei"] * 2
+    with pytest.raises(ValueError, match="several object_set .*cells"):
+        summarise_fields(objects, fovs, kinds={"area": "linear"})
+    cells = objects[objects["object_set"] == "cells"]
+    found = summarise_fields(cells, fovs, kinds={"area": "none"})
+    assert found.settings["object_set"] == "cells" and found.table["n_objects"].sum() == 4
+
+
+def test_a_label_that_stands_twice_in_an_image_is_said():
+    objects, fovs = _tables()
+    with pytest.warns(UserWarning, match="1 row of the table repeat a label_id"):
+        summarise_fields(objects.assign(label_id=[1, 1, 2, 1, 1, 2]), fovs, kinds=KINDS)
+
+
 def test_a_plane_without_cells_is_counted_when_the_planes_are_given():
     objects, fovs = _tables()
     objects["z"] = [0, 0, 1, 0, 0, 1]
@@ -102,9 +150,9 @@ def test_a_plane_without_cells_is_counted_when_the_planes_are_given():
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"kinds": {"axis": "angle"}}, "after which it repeats"),
-        ({"kinds": {"axis": ("angle", 0)}}, "after which it repeats"),
-        ({"kinds": {"area": ("linear", 2)}}, "a kind is"),
+        ({"kinds": {"axis": "axial_angle"}}, "with its unit"),
+        ({"kinds": {"axis": {"summary": "axial_angle", "angle_unit": "turns"}}}, "with its unit"),
+        ({"kinds": {"area": {"summary": "linear", "angle_unit": "degrees"}}}, "a kind is"),
         ({"kinds": {"area": "log"}}, "a kind is"),
         ({"kinds": {"volume": "linear"}}, "no column volume"),
         ({"area_col": "size"}, "no column 'size'"),
@@ -123,4 +171,4 @@ def test_an_acquisition_without_any_cell_is_all_zeros():
     objects, fovs = _tables()
     found = summarise_fields(objects.iloc[:0], fovs, kinds={"area": "linear"})
     assert found.table["n_objects"].tolist() == [0] * 4
-    assert set(found.reasons["reason"]) == {"no_objects", "no_area"}
+    assert set(found.reasons["reason"]) == {"no_objects", "no_area", "border_not_given"}

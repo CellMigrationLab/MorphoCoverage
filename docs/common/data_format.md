@@ -632,7 +632,8 @@ from morphocoverage.field_summary import summarise_fields
 fovs = pd.DataFrame({"position_id": ["p1", "p2"], "analysed_um2": [2000.0, 2000.0], "cut": [1, 0]})
 cells = pd.DataFrame({"position_id": ["p1"] * 3, "label_id": [1, 2, 3],
                       "area": [210.0, 250.0, 200.0], "axis_deg": [170.0, 10.0, 0.0]})
-images = summarise_fields(cells, fovs, kinds={"area": "linear", "axis_deg": ("angle", 180)},
+axis = {"summary": "axial_angle", "angle_unit": "degrees"}
+images = summarise_fields(cells, fovs, kinds={"area": "linear", "axis_deg": axis},
                           area_col="analysed_um2", border_col="cut")
 print(images.table[["position_id", "n_objects", "density", "area_mean", "area_n"]].to_string())
 print(images.reasons["reason"].unique())
@@ -648,11 +649,18 @@ print(images.reasons["reason"].unique())
 - **Each image is a row**, those without cells too. When cells lie in several planes, pass `planes`, a table
   of every plane acquired.
 - **Cells cut by the border count** in the number and the density (`border_col`). They are not in the
-  averages, which rest on the complete cells of the table (`area_n`).
-- **You say what each feature is.** An angle is averaged as an angle: axes at 170 and 10 degrees give 0,
-  not 90. A position or an embedding is never averaged: declare it `"position"` or `"embedding"`.
+  averages, which rest on the complete cells of the table (`area_n`). Without `border_col` the count
+  leaves them out, and `reasons` says `border_not_given`.
+- **One kind of object at a time.** A table with cells and nuclei (`object_set`) is refused: summarise
+  each apart.
+- **You say what each feature is**, in the words of the feature manifests, whose entries can be passed as
+  they are. An angle is averaged as an angle: axes at 170 and 10 degrees give 0, not 90. A
+  `"directional_angle"` tells 10 from 190 degrees, an `"axial_angle"` does not. A `"position"`, an
+  `"embedding"` or a `"none"` is never averaged.
 - **Cells of one image are not independent**, and neither is an image a biological repeat. This table
   describes the images; the comparison of conditions stays with `report`.
+- **To read this table with `report`**, declare `observation_unit="fov_summary"`. Otherwise its rows are
+  taken for cells.
 
 ## From a CellPatcher export
 
