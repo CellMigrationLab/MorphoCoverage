@@ -493,7 +493,7 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
 - **2026-12-24, P4 asks two questions, before any confirmatory run**
   ([owner](https://github.com/CellMigrationLab/MorphoCoverage/pull/864#issuecomment-8023899975)). Judged
   against the wells that could have been sampled, no rule could pass: with one well, even perfect
-  knowledge of it is more than 5% off in 44% of the samples. So the gate reads the mean of the wells
+  knowledge of it is more than 5% off in 45% of the samples. So the gate reads the mean of the wells
   imaged, as before 2026-10-13, and the sample's mean is reported for 1, 2, 3 and 6 wells. The
   bound, the methods and the gated designs do not change; the four `wells_*` points are new.
 - **2026-12-24, an addition to P1, before any confirmatory run** (owner, 2026-12-22): the fewest

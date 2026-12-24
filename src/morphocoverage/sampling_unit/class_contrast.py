@@ -381,7 +381,8 @@ def class_contrast(
     if absent:
         raise ValueError(f"comparing classes needs {listing(absent)} in the tables")
     others = _classes(data, class_col, class_reference)
-    labels = data.observations[class_col].astype(object).to_numpy()
+    labels = data.observations[class_col].astype(object).to_numpy(copy=True)
+    labels[pd.isna(labels)] = None  # pandas' own missing value cannot be compared with a class
     members = _members(data)
     logs = {f: log_scale(data.feature_values(f), (scales or {}).get(f), repr(f)) for f in features}
     by_repeat, sides = _by_repeat(data, members, labels, others, class_reference, logs)

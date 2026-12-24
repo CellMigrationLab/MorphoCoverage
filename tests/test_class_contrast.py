@@ -226,6 +226,29 @@ def test_a_cell_without_a_class_is_left_out_and_counted():
 
 
 @pytest.mark.parametrize(
+    ("dtype", "names"),
+    [
+        ("string", {"negative": "negative", "ki67": "ki67"}),
+        ("Int64", {"negative": 0, "ki67": 1}),
+        ("boolean", {"negative": False, "ki67": True}),
+    ],
+)
+def test_a_missing_class_of_a_nullable_column_is_left_out_as_any_other(dtype, names):
+    """Pandas' own missing value stopped the comparison: "boolean value of NA is ambiguous"."""
+    objects, fovs = _tables(repeats=3, fields=2)
+    objects.loc[objects.index[:7], "object_class"] = None
+    named = pd.Series([names.get(v) for v in objects["object_class"]], objects.index, object)
+    asked = {**ASKED, "class_reference": names["negative"]}
+    plain, typed = (
+        class_contrast(objects.assign(object_class=column), fovs, **asked)
+        for column in (named, named.astype(dtype))
+    )
+    assert typed.settings["without_class"] == plain.settings["without_class"] == 7
+    for part in ("tests", "by_repeat", "composition"):
+        pd.testing.assert_frame_equal(getattr(typed, part), getattr(plain, part))
+
+
+@pytest.mark.parametrize(
     ("change", "says"),
     [
         ({"class_col": "kind"}, "names no column"),
