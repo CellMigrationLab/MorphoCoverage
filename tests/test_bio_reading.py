@@ -112,6 +112,12 @@ def test_the_markers_say_what_was_found():
     assert "Not yet" in chip(Status.CAUTION, "enough", "to compare ...: shown in 0 of 1 comparison")
     assert "Partly" in chip(Status.CAUTION, "enough", "shown in 2 of 6 comparisons")
     assert "Enough" in chip(Status.OK, "enough", "shown in 2 of 2 comparisons")
+    # No rule met is no fault of the data: the page said "Check the data first" on clean data.
+    for before in ("", "small-state representation not assessed; "):
+        unmet = chip(Status.CAUTION, "enough", f"{before}no rule met in any of the 2 wells")
+        assert "Not yet" in unmet and "Check the data" not in unmet
+    weak = "weak representation; no rule met in any of the 2 wells"
+    assert "Check the data first" in chip(Status.PROBLEM, "enough", weak)
     assert "No conclusion (n = 1)" in chip(
         Status.NOT_ASSESSED, "conditions", "x, 1 condition in one biological repeat (n = 1, so"
     )

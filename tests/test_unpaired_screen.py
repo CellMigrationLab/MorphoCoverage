@@ -53,7 +53,7 @@ from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
-from morphocoverage.workflows.setup import Setup
+from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
 from morphocoverage.workflows.table_input import check_table
 
 IDS = {"CTRL": "ctrl", "DrugA": "drug_a"}
@@ -135,6 +135,25 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
     if cells == 1 and len(features) == 1:
         html_report(result, objects, fovs, tmp_path)
         assert "➖ No conclusion" in _page_text(tmp_path / "report.html")
+
+
+def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
+    """The page said "needs a positive control" although one was declared: without the pairing
+    the report drops it, and question 1 must say that it was not checked, and why."""
+    objects, fovs = _unpaired()
+    declared = {"positive": PositiveControl({"condition": "drug_a"}, fovs_seen=5)}
+    result = _report(
+        objects, fovs, _setup(control=CONTROL, novelty=default_novelty(FEATURES), **declared)
+    )
+    document = result.document
+    assert document.statuses["controls"] is Status.NOT_ASSESSED
+    said = document.headlines["controls"]
+    assert said.startswith("the positive control, drug_a, is declared but was not checked")
+    assert "how to pair them" in said and rc.ABSENT not in said
+    html_report(result, objects, fovs, tmp_path)
+    page = _page_text(tmp_path / "report.html")
+    assert "needs a positive control" not in page
+    assert "name a condition known to change the phenotype" not in page
 
 
 def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said():
@@ -697,3 +716,53 @@ def test_the_table_entry_refuses_the_screens_column_in_one_table_alone(tmp_path,
         entry.run_folder(table, settings=TABLE_SETTINGS)
     assert refused.value.code == described.TABLES_REFUSED and rg.SCREEN_COLUMN in str(refused.value)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["t"]  # nothing staged or written
+
+
+def test_a_declared_control_left_unused_is_never_said_missing_among_the_populations():
+    """The populations said "no control is declared" when only the pairing was missing."""
+    rng = np.random.default_rng(0)
+    rows = [
+        {"condition": c, "biological_repeat": r, "position_id": f"{c}{r}{f}", "label_id": k}
+        | dict(zip("abe", rng.normal(12.0 * (k % 5 == 0), 1, 3), strict=True))
+        for c in ("ctrl", "KD")
+        for r in ("r1", "r2")
+        for f in range(4)
+        for k in range(20)
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects[["condition", "biological_repeat", "position_id"]].drop_duplicates()
+    document = _report(objects, fovs).document
+    said = "the control is declared, but was not used because the biological repeats could not"
+    section = " ".join(document.sections["populations"].split())
+    assert said in section and "no control is declared" not in section
+    assert said in document.headlines["populations"]
+    assert document.statuses["populations"] is Status.NOT_ASSESSED
+    alone = _report(objects, fovs, _setup()).document
+    assert "no control is declared" in " ".join(alone.sections["populations"].split())
+    # Grouped by repeat, nothing is screened: there is no contrast to read the reason from.
+    unpaired = "the control is declared, but was not used because the design is declared unpaired"
+    for design, why in (("paired", said), ("unpaired", unpaired)):
+        setup = _setup(control=CONTROL, group_cols=("biological_repeat",), design=design)
+        grouped = _report(objects, fovs, setup)
+        assert "contrast" not in grouped.results
+        section = " ".join(grouped.document.sections["populations"].split())
+        assert why in section and "no control is declared" not in section
+        assert why in grouped.document.headlines["populations"]
+
+
+def test_the_populations_of_feature_tables_alone_say_why_the_control_is_unused():
+    """Without a readout there is no contrast: the reason is the pairing's own."""
+    objects, fovs, table = _cells()
+    values = [c for c in table if c not in KEY]
+    table.loc[table["label_id"] <= 2, values] += 12.0  # two groups of cells to find
+    objects, fovs = (t.drop(columns="repeat_group", errors="ignore") for t in (objects, fovs))
+    said = "the control is declared, but was not used because the biological repeats could not"
+    for control, declared in ((CONTROL, True), (None, False)):
+        setup = Setup(control=control, observation_unit="cell")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = report(objects, fovs, setup, feature_tables={"DINO": table})
+        section = " ".join(result.document.sections["populations"].split())
+        assert (said in section) is declared
+        assert ("no control is declared" in section) is not declared
+        assert (said in result.document.headlines["populations"]) is declared

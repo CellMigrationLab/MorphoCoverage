@@ -16,6 +16,7 @@ from morphocoverage import run_folder
 from morphocoverage._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
 from morphocoverage.applicability import measured_only
 from morphocoverage.workflows._entry_export import open_feature_output, read_set, read_tables
+from morphocoverage.workflows._entry_measured import observations_note
 
 KEY = ["condition", "biological_repeat", "image_file", "label_id"]
 
@@ -209,6 +210,21 @@ def test_observations_left_out_before_are_said_and_a_field_that_lost_all_is_not_
     total = sum(f["kept"] + f["dropped"] for f in fields)
     assert f"left out 5 of the {total} " in note and "5 border (morphofeature)" in note
     assert "1 more field held" in note and "not counted as empty" in note
+
+
+def test_the_observations_left_out_are_said_by_reason_the_most_first():
+    """One line per object size hid the largest reason behind "and N more"."""
+    sizes = {f"smaller than 40 ({n})": 2 for n in range(30, 40)}
+    record = {
+        "observations_per_fov": [{"kept": 60, "dropped": 60}],
+        "dropped_by": {"brick_a": sizes, "brick_b": {"border": 38, "too long (over 3)": 2}},
+    }
+    note = observations_note(record)
+    assert "left out 60 of the 120 " in note
+    assert (
+        ": 38 border (brick_b), 20 smaller than 40 (brick_a) and "
+        "2 too long (over 3) (brick_b). " in note
+    )
 
 
 def test_a_malformed_or_missing_table_is_refused(tmp_path: Path) -> None:

@@ -12,7 +12,7 @@ _SHORT_NEEDS = {
     "inspect": "needs inspect_fovs",
     "effort": "needs technical repeats or a sampling hierarchy",
     "order": "needs stage coordinates and an order replay",
-    "conditions": "needs a control condition and condition_contrast",
+    "conditions": "needs a control condition and another condition to compare with it",
     "populations": "needs at least two declared features",
 }
 
@@ -32,8 +32,8 @@ _NEEDS = {
     "effort": "declare a sampling hierarchy, or give the FOV table a technical_repeat column "
     "(a well, a dish) kept among the group columns, and run optimise (effort_projection)",
     "order": "give stage coordinates and run order_efficiency on a replay with dispersed orders",
-    "conditions": "declare a control condition and run condition_contrast on data with more "
-    "than one condition, with analysis groups that keep conditions and repeats apart",
+    "conditions": "name the control condition and run the report again, on data with more than one "
+    "condition and with analysis groups that keep conditions and repeats apart",
     "populations": "declare at least two features: the populations are found on all of them",
 }
 

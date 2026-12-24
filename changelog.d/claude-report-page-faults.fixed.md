@@ -1,0 +1,8 @@
+- A declared positive control is no longer reported as missing when the biological repeats cannot be paired: "Can these features detect what I care about?" says that it is declared, that it was not checked, and why.
+- The heatmap of a report with few features shows its side label whole ("feature, best-ranked first" was cut).
+- "Did I sample enough?" reads "⚠️ Not yet" when no stopping rule is met, instead of "❌ Check the data first": the data can be clean. ❌ stays for real problems with the data. The status in the text report and in the answers file follows.
+- Without a control, "Do the conditions differ?" says "needs a control condition and another condition to compare with it" instead of naming a function of the program.
+- The objects the feature extraction left out are listed by reason, the most first: "too small" is one reason, no longer one line per size.
+- The labels of arrows that end close together on the interactive map no longer cover one another.
+- "Did I sample enough?" explains how a feature can be shown there and not be a candidate: a candidate must also pass a test adjusted over all features.
+- The populations section says that a declared control was not used, and why, when the biological repeats could not be paired, instead of "no control is declared".

@@ -324,7 +324,7 @@ def test_question_2_is_fine_only_when_every_rule_is_met_everywhere():
     assert "every rule said enough in every group" in text
     never = _groups_report([ScalarPrecisionStrategy("feature_a", 1e-6, "fov", "point")])
     assert set(never.enough["sampled_enough"]) == {"no"}
-    assert enough_status(never)[0] is Status.PROBLEM
+    assert enough_status(never)[0] is Status.CAUTION
     both = _groups_report(
         [
             ScalarPrecisionStrategy("feature_a", 0.5, "fov", "point"),

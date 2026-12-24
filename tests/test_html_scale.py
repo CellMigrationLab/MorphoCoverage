@@ -19,7 +19,7 @@ from morphocoverage.plots_pairwise import pairwise_contrasts
 from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import LINKED, files_card, inline_images, page_files
-from morphocoverage.workflows._html_enough import _needs
+from morphocoverage.workflows._html_enough import _needs, shown_note
 from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._html_sections import heatmap
@@ -257,6 +257,26 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
     ]
 
 
+@pytest.mark.parametrize("n_features", [1, 2, 5, 40])
+def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
+    """With few features the title up the side was cut at the bottom of the picture."""
+    names = [f"f{i}" for i in range(n_features)]
+    tests = pd.DataFrame({"feature": names, "condition": "drug", "control_condition": "ctrl"})
+    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok")
+
+    class Discovery:
+        ranking = pd.DataFrame({"feature": names})
+
+    Discovery.tests = tests
+    svg = heatmap(Discovery, ["drug"])
+    width, height = map(int, re.search(r'viewBox="0 0 (\d+) (\d+)"', svg).groups())
+    axes = re.findall(r'class="hm-axis" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)<', svg)
+    assert len(axes) == 2
+    for (x, y, title), along, room in zip(axes, (0, 1), (width, height), strict=True):
+        middle, half = float((x, y)[along]), 7 * len(title) / 2  # 13 px, semi-bold
+        assert half <= middle <= room - half, title
+
+
 def _contrast(fields):
     class Contrast:
         table = pd.DataFrame(
@@ -406,3 +426,19 @@ def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
     assert keys[1][-1] == ["1", "int"] and keys[2][-1] == ["1", "str"]
     assert drawn["labels"][0] == "r1 · A · 1"  # the hover names the well
     assert "fields[set.fov[i]]" in PLOTLY_SCRIPT and "Save these points (CSV)" in PLOTLY_SCRIPT
+
+
+def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
+    """Labels of arrows that end close together covered one another on the interactive map (the
+    static map moves its own, ``plots_embedding._spread_labels``)."""
+    drawn = PLOTLY_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
+    assert PLOTLY_SCRIPT.index("spread(annotations); i += 1") > drawn
+    assert "function spread(annotations)" in PLOTLY_SCRIPT and "yshift" in PLOTLY_SCRIPT
+
+
+def test_a_feature_shown_that_is_no_candidate_comes_with_why():
+    """The page said "enough" of a feature and listed no candidate, and nothing said why."""
+    table = pd.DataFrame({"feature": ["a", "b"], "shown": [1, 0], "flagged": [False, False]})
+    assert "a feature can be shown here and not be a candidate" in shown_note(table)
+    assert shown_note(table.assign(flagged=True)) == ""
+    assert shown_note(table.assign(shown=0)) == ""

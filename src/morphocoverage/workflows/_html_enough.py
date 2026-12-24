@@ -243,6 +243,20 @@ def compact_table(features: FeatureEnough, fields: str, repeats: int = 0) -> str
     return table(cells, ["feature", shown, "to show the rest"], indent=0)
 
 
+# Shown and candidate answer two questions (owner, 24 December 2026).
+SHOWN_OR_CANDIDATE = (
+    "“Shown” looks at one feature at a time; a candidate must also pass a test adjusted over "
+    "all features, so a feature can be shown here and not be a candidate."
+)
+
+
+def shown_note(table: pd.DataFrame) -> str:
+    """The sentence under the table when a feature it shows is no candidate; else empty."""
+    if "flagged" not in table or not ((table["shown"] > 0) & ~table["flagged"].astype(bool)).any():
+        return ""
+    return f'<p class="note">{SHOWN_OR_CANDIDATE}</p>'
+
+
 def own_mean_line(feature: str, tally: dict[str, Any] | None, word: str) -> str:
     """Whether each well's own mean of ``feature`` meets the mean-precision rule."""
     if not tally:
@@ -435,7 +449,8 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
     pointer = f"Each tab gives the comparisons and how precise each {word}'s own mean is."
     labels = set(features.table["precision_rule"].dropna())
     return (
-        f'<div class="reading">{annotate(top)}</div>{shown}<h3>One feature at a time</h3>'
+        f'<div class="reading">{annotate(top)}</div>{shown}{shown_note(features.table)}'
+        "<h3>One feature at a time</h3>"
         f'<p class="note">{html.escape(pointer)}</p>'
         + tabs_html(
             "enough",

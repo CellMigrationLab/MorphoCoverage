@@ -22,6 +22,7 @@ import html
 import re
 from collections.abc import Sequence
 from functools import lru_cache
+from math import ceil
 from typing import Any
 
 import numpy as np
@@ -502,6 +503,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
 
 # A heatmap square's width and height.
 _CELL_W, _CELL_H = 72, 24
+# The room one character of an axis's title takes (``hm-axis``: 13 px, semi-bold).
+_TITLE_CHAR = 7.5
 
 
 def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[int, int, list[str]]:
@@ -509,15 +512,17 @@ def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[i
     (``titles``: the rows', the columns') and the column labels."""
     row_title, col_title = titles
     # The column labels slant up to the right: room above and beside for the longest, and
-    # for each axis's title (the rows' turned up its left side).
+    # for each axis's title (the rows' turned up its left side). With few rows or columns the
+    # picture is as long as the title, which is moved to stay whole inside it.
     longest = max(len(shortened(c, HEATMAP_NAME)) for c in cols)
     title = 22
     left = title + 10 + 7 * max(len(shortened(r, HEATMAP_NAME)) for r in rows)
     top = title + 24 + round(4.2 * longest)
-    width = left + _CELL_W * len(cols) + 10 + round(5.8 * longest)
-    height = top + _CELL_H * len(rows) + 10
-    middle_x = left + _CELL_W * len(cols) / 2
-    middle_y = top + _CELL_H * len(rows) / 2
+    half_y, half_x = (4 + _TITLE_CHAR * len(html.unescape(t)) / 2 for t in titles)
+    width = max(left + _CELL_W * len(cols) + 10 + round(5.8 * longest), ceil(2 * half_x))
+    height = max(top + _CELL_H * len(rows) + 10, ceil(2 * half_y))
+    middle_x = min(max(left + _CELL_W * len(cols) / 2, half_x), width - half_x)
+    middle_y = min(max(top + _CELL_H * len(rows) / 2, half_y), height - half_y)
     parts = [
         (
             f'<svg class="heatmap" viewBox="0 0 {width} {height}" width="{width}" '

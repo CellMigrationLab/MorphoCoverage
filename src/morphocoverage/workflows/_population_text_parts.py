@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .._style import Status, wrap
+from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
 from ._population_context import EXPERIMENTS_DIFFER
 from ._population_spaces import no_own_control_words, spaces_method
@@ -96,8 +97,22 @@ def unpaired_lines(result: Any) -> list[str]:
     ]
 
 
-def population_assumptions(setup: Setup, settings: dict[str, Any]) -> str:
-    """Question 10's assumptions, as a wrapped paragraph."""
+def control_unused(code: str) -> str:
+    """Why no share is compared although a control is declared (``code``: why the biological
+    repeats were not paired with it), never "no control is declared"."""
+    why = (
+        "the design is declared unpaired"
+        if declared_unpaired(code)
+        else "the biological repeats could not be paired with it"
+    )
+    return f"the control is declared, but was not used because {why}"
+
+
+def population_assumptions(
+    setup: Setup, settings: dict[str, Any], unpaired: str | None = None
+) -> str:
+    """Question 10's assumptions, as a wrapped paragraph; ``unpaired``: the code of a declared
+    control left unused (``control_unused``)."""
     units = setup.unit_words
     return wrap(
         f"Assumptions: The {units} of every condition are clustered together"
@@ -107,7 +122,8 @@ def population_assumptions(setup: Setup, settings: dict[str, Any]) -> str:
             "repeat shares, Benjamini-Hochberg within each sub-experiment over every "
             "population and condition)"
             if setup.reference_control is not None
-            else ", and no condition is compared, as no control is declared"
+            else ", and no condition is compared, as "
+            + (control_unused(unpaired) if unpaired else "no control is declared")
         )
         + "; the main population, holding most of them, is the rest, listed and "
         "not tested. A cluster on the UMAP is kept as a group when "

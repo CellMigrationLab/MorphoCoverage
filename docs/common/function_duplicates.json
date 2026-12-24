@@ -409,7 +409,8 @@
    "NO_CONTROL": [
     "_control = 'no control is declared: comparisons are available only for explicitly requested",
     "retrospective.effect_preservation = 'not evaluable: no control fields in this repeat'",
-    "sampling_unit._groups = 'no control group in'"
+    "sampling_unit._groups = 'no control group in'",
+    "workflows._populations = 'no control to compare their shares'"
    ],
    "NO_SPREAD": [
     "plots_pairwise = 'one value everywhere'",
