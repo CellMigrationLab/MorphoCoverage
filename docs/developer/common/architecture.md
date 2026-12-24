@@ -298,6 +298,30 @@ evaluate_acquisition_prefixes()        OnlineSession.add_fov()
 
 `OnlineSession` owns only prospective orchestration. It does not know future FOVs and does not implement strategy-specific logic. It resolves the FOV identifier and group columns with `metadata`'s resolvers over each FOV's observations and its FOV row, as the validator does over the two tables, and applies the plane rule to every FOV so far. The first FOV fixes the session's identity/grouping contract; later updates cannot silently change it. Incremental estimators use `EstimatorState`; non-incremental estimators are recomputed on accumulated visible observations.
 
+## Who does what during live acquisition
+
+MorphoCoverage decides; it does not drive anything. This boundary is fixed now. How the pieces are connected (files or a direct call, one-shot or long-running) stays open until the prospective pilot (DEC-11).
+
+| | Who | What |
+| --- | --- | --- |
+| Scientific decision | MorphoCoverage (`OnlineSession`, `live_session`) | checks one new field, updates the evidence, says continue or stop and why; the same fields give the same decisions again |
+| Features | MorphoFeature | measures the new field, or says that it failed |
+| Orchestration | the MorphoBricks application | passes fields on, retries, records what was asked for and what was done, recovers after a restart |
+| Hardware | an adapter for each microscope | moves the stage, acquires, times out, stops in an emergency |
+
+MorphoCoverage therefore holds no image reading, device connection, queue, retry or timeout, and no process that supervises others. `LiveFolder` and `LiveTables` only read tables that someone else completed.
+
+What each event means for the session:
+
+| Event | What the session is given | Result |
+| --- | --- | --- |
+| a field without objects | `add_fov` with an empty table | counts as an imaged field |
+| the image or its features failed | nothing | not an imaged field; the orchestrator records it |
+| the same field sent twice | the field again | refused, the session unchanged |
+| a table with an error | the field | refused, the session unchanged; it can be sent again once corrected |
+| the operator or the adapter does something else than advised | the fields really acquired | the decision is not rewritten; the orchestrator records the difference |
+| a restart | the recorded fields, in their order | the same decisions |
+
 ## Observation semantics
 
 The historical API name `objects` is retained for compatibility, but rows are generic phenotype observations. `ValidatedInput.observations`, `n_observations`, and `observation_unit` are the canonical semantics. This permits cell-, nucleus-, patch-, slice-, embedding- and FOV-summary tables without changing strategy plumbing.
