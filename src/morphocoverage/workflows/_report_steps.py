@@ -20,12 +20,15 @@ from .._acquisition_scope import REBUILT_LIMIT, with_scope
 from .._condition_ids import PairingRefused
 from .._parallel import one_beside
 from .._too_few import none_run
-from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
+from .._unpaired_declared import UNPAIRED_DESIGN
+from ..metadata import CONDITION_COLUMN, MORPHOBRICKS_GROUP_COLUMNS, REPEAT_COLUMN
 from ..retrospective import (
+    EffectPreservation,
     MicroscopistReport,
     RepresentationControl,
     adequacy_points,
     dataset_overview,
+    effect_preservation,
     effort_projection,
     order_efficiency,
     redundancy_distance,
@@ -58,7 +61,7 @@ from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
-from ._shared import conditions
+from ._shared import conditions, pooled_columns
 from ._unpaired_answer import (
     unpaired_in_report,
     with_one_test,
@@ -357,6 +360,35 @@ def reliability(
     )
 
 
+def effect_in_plan(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Setup,
+    fov_counts: Sequence[int],
+    reservoir_fraction: float,
+    n_splits: int,
+    draws: int,
+) -> dict[str, EffectPreservation]:
+    """The readout's difference from the control at each number of fields, as the plan's
+    ``effect`` result, or nothing when the Setup compares nothing within a
+    biological repeat, or its analysis groups pool conditions or repeats."""
+    if setup.readout is None or not setup.compares or setup.design == UNPAIRED_DESIGN:
+        return {}
+    apart = [CONDITION_COLUMN, REPEAT_COLUMN]
+    if REPEAT_COLUMN not in fovs.columns or pooled_columns(objects, fovs, setup, apart):
+        return {}
+    effect = effect_preservation(
+        objects,
+        fovs,
+        setup=setup,
+        fov_counts=fov_counts,
+        reservoir_fraction=reservoir_fraction,
+        n_splits=n_splits,
+        n_draws=draws,
+    )
+    return {"effect": effect} if len(effect.table) else {}
+
+
 def replay_results(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -400,6 +432,7 @@ def replay_results(
 __all__ = [
     "check_criteria",
     "comparisons",
+    "effect_in_plan",
     "overview",
     "positive_control",
     "reliability",

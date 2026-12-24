@@ -43,9 +43,11 @@ from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
 from ._declaration import declaration, declaration_short
 from ._distribution import with_distribution
+from ._effect_plan import effect_text
 from ._enough_features import default_precision, with_features
 from ._enough_targets import with_targets
 from ._exploratory import with_exploratory
+from ._fingerprint_space import unassessed_criteria
 from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
@@ -60,6 +62,7 @@ _EXTRA_RESULTS = (
     "acquisition",
     "rare_clustering",
     "integrity",
+    "effect",
     "enough_features",
     "distribution",
     "fingerprint_precision",
@@ -112,15 +115,6 @@ def with_reasons(document: MicroscopistReport, reasons: Mapping[str, str]) -> Mi
     )
 
 
-def _unassessed(precision: Any) -> tuple[str, ...]:
-    """The fingerprint criteria not assessable in any group, by label (the declaration says
-    so, audit 10, B20)."""
-    if not isinstance(precision, pd.DataFrame) or "not_assessable" not in precision:
-        return ()
-    judged = precision.groupby("criterion")["not_assessable"].apply(lambda r: r.notna().all())
-    return tuple(str(c) for c, none in judged.items() if none)
-
-
 def assemble(
     results: Mapping[str, Any], setup: Setup, per_field: bool = True, in_fields: bool = True
 ) -> MicroscopistReport:
@@ -133,7 +127,7 @@ def assemble(
     data-integrity checks name (in the overview, among the fields to look at
     and in the limits).
     """
-    unassessed = _unassessed(results.get("fingerprint_precision"))
+    unassessed = unassessed_criteria(results.get("fingerprint_precision"))
     document = microscopist_report(
         **{k: v for k, v in results.items() if k not in _EXTRA_RESULTS},
         # One observation per field: what does not run is not declared (audit 8B).
@@ -169,6 +163,8 @@ def assemble(
             status=Status.CAUTION,
             short_text="\n".join(caveat_lines([paired], indent=2)),
         )
+    if results.get("effect") is not None:
+        document = with_text(document, "next_time", effect_text(results["effect"]))
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
     # Question 2 over every feature alike (the report is neutral).

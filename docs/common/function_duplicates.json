@@ -563,6 +563,10 @@
     "retrospective.report_resolved = 8",
     "sampling_unit.unpaired_text = 10"
    ],
+   "SHOWN": [
+    "workflows._effect_plan = 12",
+    "workflows._unshared_repeats = 12"
+   ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
     "sampling_unit.trial_score = 'single biological repeat: within-repeat separation only, not its reproducibilit"

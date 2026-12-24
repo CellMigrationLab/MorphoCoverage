@@ -4,7 +4,8 @@ The first multi-group outcome (issue #81, phase 1; owner, 2026-10-05): for one
 declared feature, each condition against the declared control, biological
 repeat by biological repeat, judged on fields that the ``k`` drawn ones never
 include. It is a standalone retrospective analysis: it is not an
-``OutcomeMetric``, and ``optimise`` and the report do not use it yet.
+``OutcomeMetric``. ``optimise`` runs it for the readout beside each well's own criteria
+(``workflows._effect_plan``); no stopping rule and no report reads it.
 
 Design, per biological repeat and condition (the sides as ``condition_contrast``
 pairs them: the condition's analysis groups of the repeat against the control's):
@@ -107,6 +108,7 @@ TABLE_COLUMNS = [
     "control_condition",
     "fovs",
     "share",
+    "same_direction",
     "draws",
     "splits",
     "evaluable_splits",
@@ -137,9 +139,10 @@ class EffectPreservation:
     - ``table``: one row per biological repeat, condition and ``k``
       (``fovs``, fields a side): ``share``, the share of draws that preserved
       the held-back difference (mean over the ``evaluable_splits`` of the
-      ``splits``), ``draws`` judged, the mean ``reference_d`` over those
-      splits, ``d_all`` (Cohen's d of every field, as the condition analysis
-      reports it), the fields a side outside and inside the held-back share
+      ``splits``), ``same_direction``, the share that kept its sign alone,
+      ``draws`` judged, the mean ``reference_d`` over those splits,
+      ``d_all`` (Cohen's d of every field, as the condition analysis reports it),
+      the fields a side outside and inside the held-back share
       (``stream_fovs``, ``reference_fovs``, the smaller side) and ``status``
       (``"ok"``, or why the share is not given: ``UNCLEAR``, ``SHALLOW``,
       ``BEYOND``, ``NO_CONTROL``).
@@ -246,19 +249,18 @@ def _preserved_share(
     tolerance: float,
     n_draws: int,
     rng: np.random.Generator,
-) -> float:
-    """The share of ``n_draws`` draws of ``k`` stream fields a side that preserve the d."""
-    kept = 0
+) -> tuple[float, float]:
+    """The shares of ``n_draws`` draws of ``k`` stream fields a side that preserve the d, and
+    that keep its sign alone."""
+    kept = signed = 0
     for _ in range(n_draws):
         treated = _pooled([t_stream[i] for i in rng.choice(len(t_stream), k, replace=False)])
         control = _pooled([c_stream[i] for i in rng.choice(len(c_stream), k, replace=False)])
         d = cohen_d(treated, control)
-        kept += bool(
-            np.isfinite(d)
-            and np.sign(d) == np.sign(reference_d)
-            and abs(d - reference_d) <= tolerance
-        )
-    return kept / n_draws
+        same = bool(np.isfinite(d) and np.sign(d) == np.sign(reference_d))
+        signed += same
+        kept += bool(same and abs(d - reference_d) <= tolerance)
+    return kept / n_draws, signed / n_draws
 
 
 def _split_references(
@@ -295,8 +297,9 @@ def _split_shares(
     splits: list[tuple[dict[str, Any], list[np.ndarray], list[np.ndarray]]],
     k: int,
     settings: Mapping[str, Any],
-) -> list[float]:
-    """The share of draws of ``k`` fields a side that preserve the d, per evaluable split."""
+) -> list[tuple[float, float]]:
+    """The shares of draws of ``k`` fields a side that preserve the d, and its sign alone, per
+    evaluable split."""
     seed = {**base, "question": "effect preservation"}
     shares = []
     for split, (reference, t_stream, c_stream) in enumerate(splits):
@@ -336,6 +339,7 @@ def _contrast_rows(
             **base,
             "fovs": k,
             "share": np.nan,
+            "same_direction": np.nan,
             "draws": 0,
             "splits": settings["n_splits"],
             "evaluable_splits": len(evaluable),
@@ -357,7 +361,8 @@ def _contrast_rows(
         rows.append(
             {
                 **row,
-                "share": round(float(np.mean(shares)), 12),
+                "share": round(float(np.mean([kept for kept, _ in shares])), 12),
+                "same_direction": round(float(np.mean([same for _, same in shares])), 12),
                 "draws": settings["n_draws"] * len(shares),
                 "status": OK,
             }
@@ -426,7 +431,7 @@ def effect_preservation(
     units of d, a reduced d may lie from the held-back one and still preserve
     it. ``comparisons`` (or the setup's, when ``control`` is not passed) replace the control
     by ``(condition, reference)`` pairs, each a row label ``condition vs reference``. See
-    the module for the design; nothing here feeds ``optimise``.
+    the module for the design.
     """
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     feature = _from_setup(setup, "feature", feature, "readout")
@@ -474,6 +479,7 @@ def effect_preservation(
         "level": LEVEL,
         "random_state": random_state,
         "observation_unit": data.observation_unit,
+        "observation_unit_declared": data.observation_unit_declared,
     }
     rows, references = _all_contrast_rows(described, all_groups, control, settings)
     return EffectPreservation(

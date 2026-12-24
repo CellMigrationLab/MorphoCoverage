@@ -1,0 +1,1 @@
+- `optimise` with a control also says how many fields per side keep the difference from the control: how often random fields kept its direction and its size, the lowest among the repeats judged, with the repeats that could not be judged and why (#81). `effect_preservation` gives the share of draws that kept the direction (`same_direction`).

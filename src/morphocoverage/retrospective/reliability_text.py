@@ -360,7 +360,9 @@ def _short_cautions(curves: Sequence[Mapping[str, Any]], total: int) -> list[str
     judged = [c for c in curves if c["basis"].startswith("Judged")]
     if any(c["ceiling"] is not None for c in curves):
         cautions.append(
-            assumption(f"the last row, all available fields together, is the ceiling: {_CAP}")
+            assumption(
+                f"the row of all available fields together is the ceiling of its table: {_CAP}"
+            )
         )
     cautions += _merged([c["missing_text"] for c in curves if c["missing_text"]])
     for text in _merged([c["warning"] for c in curves if c["warning"]]):

@@ -330,6 +330,15 @@ def _keeping(setup: Setup, kept: tuple[OutcomeCriterion, ...]) -> Setup:
     return judged_nothing
 
 
+def unassessed_criteria(precision: Any) -> tuple[str, ...]:
+    """The fingerprint criteria not assessable in any group, by label (the declaration says
+    so, audit 10, B20)."""
+    if not isinstance(precision, pd.DataFrame) or "not_assessable" not in precision:
+        return ()
+    judged = precision.groupby("criterion")["not_assessable"].apply(lambda r: r.notna().all())
+    return tuple(str(c) for c, none in judged.items() if none)
+
+
 __all__ = [
     "MIN_COMPONENTS",
     "MIN_FIELDS",
@@ -344,4 +353,5 @@ __all__ = [
     "noun",
     "plain",
     "table_of",
+    "unassessed_criteria",
 ]
