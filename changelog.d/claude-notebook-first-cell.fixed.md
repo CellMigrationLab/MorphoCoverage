@@ -1,0 +1,2 @@
+- The example notebook starts in a fresh environment, not only on Google Colab: its first cell installs MorphoCoverage and `ipywidgets` when they are missing (a MorphoCoverage already installed is kept), and a second cell downloads the example tables (2 MB, once) unless the notebook is in a copy of the repository.
+- The guide says what the notebook needs, that a first report takes 50 to 90 seconds, and that on a Mac MorphoCoverage needs an Apple chip. The README no longer links to a roadmap that is not public.

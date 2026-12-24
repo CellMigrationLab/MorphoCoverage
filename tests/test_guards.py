@@ -228,7 +228,6 @@ LONG_FILES = {
     "tests/test_single_levels.py",
     "tests/test_support_novelty.py",
     "tests/test_unpaired_screen.py",
-    "tools/compare_statistics_0_2_0.py",
 }
 
 

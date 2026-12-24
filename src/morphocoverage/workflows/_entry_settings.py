@@ -21,9 +21,7 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
   ``entry.features = "all"`` is the list of every explainable feature column of the object set
   chosen, and is recorded as that list (``entry.resolve_settings``).
-  A key in its place before ADR 0013 (``[common]``, ``[table]``) is refused, a problem for each
-  with its new place (``moved_settings``); an earlier output's recorded keys are read under
-  their new names. ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like
+  ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like
   ``[entry]``'s (owner decision of 2 December 2026, B7 Q4): off unless given, then used (``Setup``'s
   ``sampling_objective``, ``rare`` and ``calibration``), recorded and part of the identity.
 - **The file to fill** (``template``): ``morphocoverage settings -o FILE --feature-output OUTPUT``:
@@ -54,8 +52,7 @@ from morphobricks_preprocessing import (
 )
 
 from .. import _brick_settings as brick
-from ..moved_settings import ENTRY, OLD_SETTINGS
-from ..settings import DEFAULTS_FILE
+from ..settings import DEFAULTS_FILE, ENTRY
 
 DECLARATION_FILE = "entry_settings.json"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
@@ -173,18 +170,15 @@ class EntrySettings:
 
 def given_values(source: str | os.PathLike | Mapping | None) -> tuple[dict, list[InvalidSetting]]:
     """The values a settings file or mapping sets (``<section>.<key>`` -> value), read with
-    ADR 0011's ``set_values`` (no default added), and the structure problem, if any: each key
-    in its place before ADR 0013 is one, naming its new place (``moved_settings``)."""
+    ADR 0011's ``set_values`` (no default added), and the structure problem, if any."""
     if source is None:
         return {}, []
-    moved = OLD_SETTINGS.problems(source)
-    if moved:
-        return {}, moved
     package = files("morphocoverage").joinpath(DEFAULTS_FILE).read_text(encoding="utf-8")
     try:
         found = brick.set_values(source, brick.read_defaults(tomllib.loads(package)))
     except brick.SettingsError as error:  # fallback: one ENTRY_SETTING_INVALID item
-        return {}, [InvalidSetting("settings", str(error), "Correct the settings file.")]
+        fix = f"Correct the settings file. The settings are {', '.join(declaration())}."
+        return {}, [InvalidSetting("settings", str(error), fix)]
     return {f"{s}.{k}": v for s, entries in found.items() for k, v in entries.items()}, []
 
 
@@ -211,20 +205,6 @@ def with_changes(settings: dict[str, Any], items: Sequence[str]) -> dict[str, An
             table = table[key]
         table[path[-1]] = value
     return settings
-
-
-def moved_on_the_command_line(
-    settings: str | os.PathLike | None, changes: Mapping[str, Any]
-) -> list[InvalidSetting]:
-    """Each key of a settings file and of the ``--set`` changes in its place before ADR 0013,
-    with its new place: the file's line to write (not its folder's: a folder takes no
-    ``--set``), and the ``--set`` to write."""
-    try:
-        written = {} if settings is None else brick._read(settings)
-    except (OSError, ValueError):  # fallback: the reader that follows refuses the file
-        written = {}
-    found = OLD_SETTINGS.problems(written)
-    return found + OLD_SETTINGS.problems(changes, command_line=True)
 
 
 def given_checked(
@@ -351,8 +331,8 @@ def recorded_problems(
 ) -> list[InvalidSetting]:
     """Each problem of an earlier output's ``recorded`` settings, read as given ones would be
     (owner decision 18 of 7 December 2026; review bn B3): a setting this input does not take
-    (``absent``, e.g. ``common.object_set`` from a feature output's run replayed on a table, or
-    ``[table]`` the other way), a key this version does not declare, a value of the wrong type
+    (``absent``, e.g. ``entry.object_set`` from a feature output's run replayed on a table, or
+    ``entry.fovs`` the other way), a key this version does not declare, a value of the wrong type
     or outside the allowed values. Nothing recorded is dropped; the fix names the keys to
     delete."""
     declared_all = declaration()
