@@ -74,13 +74,13 @@ from ._scan_fields import row_names
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
 from .setup import Setup
 
-UNPAIRED = UNPAIRED_DESIGN
 INDEPENDENT = "independent"
-DESIGNS = (PAIRED, UNPAIRED, INDEPENDENT)
-TESTS = {PAIRED: "paired t-test", UNPAIRED: "Welch's t-test", INDEPENDENT: "Welch's t-test"}
+DESIGNS = (PAIRED, UNPAIRED_DESIGN, INDEPENDENT)
+TESTS = {PAIRED: "paired t-test", UNPAIRED_DESIGN: "Welch's t-test", INDEPENDENT: "Welch's t-test"}
 # The test and the replicate of a table without a declared repeat (``feature_discovery``).
 CELL_LEVEL_TEST, NO_REPEAT = "randomization test on Cohen's d", "no biological repeat declared"
 RELATIVE = "relative to control"
+VALUES = {"normalised": "fold change", "raw": "difference"}
 TEST_COLUMNS = [
     "feature",
     "condition",
@@ -103,12 +103,17 @@ TEST_COLUMNS = [
 # Where ``TEST_COLUMNS`` come from: ``feature_discovery``'s cell-level test or its paired one,
 # and ``unpaired_contrast``.
 _CONTROL = {"control_condition": "control"}
-_CELLS = {"observations": "n", "control_observations": "control_n", "p_cells": "p", "q_cells": "q"}
-_REPEATS = {"repeats": "n", "p_paired": "p", "q_paired": "q"}
+_CELL_NAMES = {
+    "observations": "n",
+    "control_observations": "control_n",
+    "p_cells": "p",
+    "q_cells": "q",
+}
+_REPEAT_NAMES = {"repeats": "n", "p_paired": "p", "q_paired": "q"}
 _DISCOVERED = {**_CONTROL, "paired_values": "values", "change": "effect"}
 _WELCH = {**_CONTROL, "n_condition": "n", "n_control": "control_n"}
 # The table's own columns, which no feature may be named after.
-_RESERVED = frozenset(
+_RESERVED_NAMES = frozenset(
     (
         *MORPHOBRICKS_SHARED_COLUMNS,
         *MORPHOBRICKS_FOV_CANDIDATES,
@@ -173,7 +178,7 @@ def _feature_names(features: Sequence[str]) -> dict[str, str]:
     """Each feature's column name here: its own, or with `` (value)`` when the package reads
     its own name as a field, a repeat or a plane."""
     return {
-        f: f"{f} (value)" if f in _RESERVED or canonical_spelling(f) is not None else f
+        f: f"{f} (value)" if f in _RESERVED_NAMES or canonical_spelling(f) is not None else f
         for f in features
     }
 
@@ -206,7 +211,7 @@ def _check_design(design: str | None, condition: str | None, repeat: str | None)
         )
     if design != INDEPENDENT and repeat is None:
         raise ValueError(f"design {design!r} needs the column that holds the repeats (repeat)")
-    if design == UNPAIRED and condition is None:
+    if design == UNPAIRED_DESIGN and condition is None:
         raise ValueError("design 'unpaired' compares conditions: name their column (condition)")
 
 
@@ -263,7 +268,7 @@ def measurement_tables(
         # Unpaired, repeat 1 of two conditions is two replicates: named apart.
         columns[REPEAT_GROUP_COLUMN] = (
             pd.Series(columns[CONDITION_COLUMN]).astype(str) + ": " + repeats.astype(str).to_numpy()
-            if design == UNPAIRED
+            if design == UNPAIRED_DESIGN
             else repeats
         ).to_numpy()
     columns[MEASUREMENT_COLUMN] = row_names(len(table))
@@ -311,7 +316,7 @@ def normalize_measurements(measured: Measurements, control: Any) -> Measurements
 class MeasurementComparison:
     """Each condition against the control (``compare_measurements``).
 
-    - ``tests``: the result to report, one row per feature and condition compared
+    - ``tests``: the result to report, one row per feature and condition
       (``TEST_COLUMNS``): the test on the replicates, how many there are on each side, the
       ``effect`` (a fold change when every value of the feature is positive, else a difference
       of means) with its 95% interval, Cohen's ``d``, ``p``, and ``q`` adjusted as the report
@@ -370,14 +375,25 @@ def _paired_status(row: Any) -> str:
     return "not tested: the difference is the same in every repeat"
 
 
-def _discovery_rows(tests: pd.DataFrame, design: str | None) -> pd.DataFrame:
-    """The discovery's ``tests`` under the names of ``TEST_COLUMNS``: the paired t-test, or
-    without a declared repeat the cell-level test."""
+def _discovery_rows(found: FeatureDiscovery, control: Any, design: str | None) -> pd.DataFrame:
+    """The discovery's tests under the names of ``TEST_COLUMNS``: the paired t-test, or
+    without a declared repeat the cell-level test. A condition that no repeat holds beside the
+    control, which the discovery never compares, keeps a row that says so."""
+    tests = found.tests
     if design is None:
-        return tests.rename(columns=_DISCOVERED | _CELLS)
-    table = tests.rename(columns=_DISCOVERED | _REPEATS)
+        return tests.rename(columns=_DISCOVERED | _CELL_NAMES)
+    table = tests.rename(columns=_DISCOVERED | _REPEAT_NAMES)
     status = [_paired_status(row) for row in table.itertuples()]
-    return table.assign(control_n=table["n"], status=status)
+    table = table.assign(control_n=table["n"], status=status)
+    apart = [
+        {"feature": feature, "condition": condition, "control": control, "n": 0, "control_n": 0}
+        for feature in found.settings["features"]
+        for condition in found.settings["unpaired"]
+    ]
+    if not apart:
+        return table
+    alone = pd.DataFrame(apart).assign(status="not tested: no repeat holds both conditions")
+    return pd.concat([table, alone], ignore_index=True) if len(table) else alone
 
 
 def _unpaired_rows(results: Mapping[str, Any]) -> pd.DataFrame:
@@ -424,13 +440,13 @@ def compare_measurements(
     else:
         results = _discovered(measured, control, seed)
         discovery = results["discovery"]
-        unpaired = design == UNPAIRED
-        table = _unpaired_rows(results) if unpaired else _discovery_rows(discovery.tests, design)
+        unpaired = design == UNPAIRED_DESIGN
+        table = _unpaired_rows(results) if unpaired else _discovery_rows(discovery, control, design)
     replicate = measured.words[0] if design == INDEPENDENT else "repeat"
     table = table.assign(
         test=CELL_LEVEL_TEST if design is None else TESTS[design],
         replicate=NO_REPEAT if design is None else replicate,
-        values=np.where(table["values"] == "normalised", "fold change", "difference"),
+        values=table.get("values", pd.Series("", index=table.index)).map(VALUES),
     )
     return MeasurementComparison(table.reindex(columns=TEST_COLUMNS), discovery)
 
@@ -468,7 +484,7 @@ def measurement_figures(
             set_legend(figure, [sentences(figure.caption)])
     if (
         not pairwise
-        or measured.design in (UNPAIRED, INDEPENDENT)
+        or measured.design in (UNPAIRED_DESIGN, INDEPENDENT)
         or CONDITION_COLUMN not in measured.fovs
     ):
         return figures

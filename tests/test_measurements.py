@@ -230,7 +230,7 @@ def test_the_cells_of_one_day_are_compared_as_with_fields():
     assert (area["evidence_level"], area["n"], area["status"]) == ("exploratory", 200, "ok")
     assert area["evidence_note"] == "t test not assessed: few_repeats" and area["q"] <= 0.05
     said = " ".join(found.discovery.summary(detail="full").split())
-    assert "whether it is reproducible needs biological repeats" in said
+    assert "hether a difference is reproducible is tested on the biological repeats" in said
 
 
 @pytest.mark.parametrize("unit", ["neuron", "fibroblast", "patch", "nuclei", "row"])
@@ -286,8 +286,14 @@ def test_a_condition_without_the_control_in_its_repeats_is_not_tested():
     table = _mice()
     table.loc[table["Treatment"] == "drug", "Day"] += 10
     found = compare_measurements(_declared(table, "paired"), "vehicle")
-    assert found.tests.empty
-    assert "drug" in " ".join(found.discovery.summary().split())
+    row = found.tests.iloc[0]
+    assert (row["condition"], row["n"]) == ("drug", 0) and np.isnan(row["p"])
+    assert row["status"] == "not tested: no repeat holds both conditions"
+    # Beside a condition that is compared, which keeps its numbers.
+    both = pd.concat([_mice(), table[table["Treatment"] == "drug"].assign(Treatment="other")])
+    tests = compare_measurements(_declared(both, "paired"), "vehicle").tests
+    assert tests["condition"].tolist() == ["drug", "other"]
+    assert np.isfinite(tests.loc[0, "p"]) and np.isnan(tests.loc[1, "p"])
 
 
 @pytest.mark.parametrize("design", ["paired", "unpaired", "independent"])
