@@ -129,6 +129,7 @@
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
    ],
    "CELLS": [
+    "data.simulations.label_errors = (10, 40, 200)",
     "data.simulations.settings_search.fetch = 40",
     "data.simulations.settings_search.real = 20",
     "data.simulations.unusual_calibration = 40"
@@ -449,9 +450,14 @@
     "data.simulations.beyond_the_mean = 0.3",
     "data.simulations.whole_table = 1.0"
    ],
+   "REPLICATES": [
+    "data.crick_idr.frequency_control = 50",
+    "data.simulations.label_errors = 2000"
+   ],
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
+    "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
@@ -476,6 +482,7 @@
     "data.crick_idr.jcs_effect_fovs = 0",
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
+    "data.simulations.label_errors = 195",
     "data.simulations.settings_search.real = 606",
     "data.simulations.settings_search.run_optuna = 606",
     "data.simulations.settings_search.run_simulations = 606",
