@@ -133,9 +133,7 @@ and q values only check the distribution of the data. Every answer is explained 
   `select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
 - **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`entry.aim`,
-  `entry.features`) is not given, or a setting is outside its choices; the message names it. A file
-  written for 0.3 or earlier, with `[common]` and `[table]`, is refused with the line to write for
-  each key: move them all under `[entry]`, unchanged.
+  `entry.features`) is not given, or a setting is outside its choices; the message names it.
 - **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
   folder.
 - **The paired test across repeats is skipped** (`repeat_group_absent`): the table has no valid
