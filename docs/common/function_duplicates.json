@@ -390,6 +390,7 @@
    ],
    "N_PERMUTATIONS": [
     "plots_pairwise = 1999",
+    "sampling_unit.class_contrast = 9999",
     "sampling_unit.discovery = 9999"
    ],
    "N_REPLICATES": [
@@ -450,7 +451,7 @@
     "data.synthetic.make_synthetic = ('2026_01_05', '2026_01_12', '2026_01_19')"
    ],
    "REPEAT_COLUMNS": [
-    "sampling_unit.class_contrast = ['feature', 'condition', REPEAT_COLUMN, 'class', 'observations', 'reference_obse",
+    "sampling_unit.class_contrast = ['feature', 'condition', REPEAT_COLUMN, 'class', 'fields', 'observations', 'refe",
     "sampling_unit.contrast_repeats = ['condition', 'control_condition', 'repeats', 'lower', 'higher', 'mean_differenc"
    ],
    "REPEAT_SD": [
@@ -526,7 +527,7 @@
     "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
    ],
    "TEST_COLUMNS": [
-    "sampling_unit.class_contrast = ['feature', 'condition', 'class', 'reference', 'repeats', 'higher', 'lower', 'va",
+    "sampling_unit.class_contrast = ['feature', 'condition', 'class', 'reference', 'fields', 'd', 'p_cells', 'q_cell",
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
     "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati"
    ],
@@ -571,6 +572,10 @@
    "_FIRST_ROWS": [
     "_generator_match = 1000",
     "workflows._html_enough = 20"
+   ],
+   "_KINDS": [
+    "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
+    "retrospective.controls_text = (('positive', 'positive_lofo'), ('planted', 'planted_lofo'), ('reference', 'refe"
    ],
    "_KIND_WORDS": [
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",
@@ -710,6 +715,7 @@
    ],
    "9999": [
     "_generator_match: 9999",
+    "sampling_unit.class_contrast: 9999",
     "sampling_unit.discovery: 9999"
    ]
   }
