@@ -10,8 +10,8 @@ condition may be in several (``THBS5_SiCol6a1`` against ``THBS5_SiNC`` and again
 ``THBS5_SiCol6a1 vs THBS5_SiNC`` (``comparison_label``) in the column that holds the
 condition with a single control, so every result keyed on it reads per comparison. Where an
 analysis needs one reference population (unusual objects, the object rules, clustering, the
-positive control), the references are pooled (``reference_population``): a control value may
-then be a tuple of accepted values.
+positive control), the references are pooled (``workflows._contrasts.reference_control``): a
+control value may then be a tuple of accepted values.
 
 Shared-private: used by the analyses that select the control or the comparisons' sides and
 the texts that name them.
@@ -168,25 +168,6 @@ def comparison_label(condition: Any, reference: Any) -> str:
 def comparison_pairs(comparisons: Sequence[tuple[Any, Any]]) -> dict[str, tuple[Any, Any]]:
     """Each comparison's label with its ``(condition, reference)``, in the declared order."""
     return {comparison_label(c, r): (c, r) for c, r in comparisons}
-
-
-def references(comparisons: Sequence[tuple[Any, Any]] | None) -> list[Any]:
-    """The references of ``comparisons``, in the declared order (empty without)."""
-    return list(dict.fromkeys(r for _, r in comparisons or ()))
-
-
-def reference_population(
-    control: Mapping[str, Any] | None,
-    comparisons: Sequence[tuple[Any, Any]] | None,
-    condition_col: str,
-) -> Mapping[str, Any] | None:
-    """The reference population of the analyses that need one: the control when declared,
-    else every comparison's reference pooled (``{condition_col: ("VEC", "VEC_SiNC")}``)."""
-    if control is not None:
-        return control
-    if not comparisons:
-        return None
-    return {condition_col: tuple(references(comparisons))}
 
 
 # The contrast table: one row per test (owner, 2026-10-05). ``kind`` says which: a condition
@@ -374,8 +355,6 @@ __all__ = [
     "not_found",
     "own_pairs",
     "raw_label",
-    "reference_population",
-    "references",
     "table_conditions",
     "under_none",
     "versus",
