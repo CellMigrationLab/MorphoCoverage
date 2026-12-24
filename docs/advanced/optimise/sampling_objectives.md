@@ -134,8 +134,8 @@ from about 90% to 84%, when 10% of the fields hold the phenotype.
   fields (out of focus, badly stained), and then fewer fields are wrongly counted.
 
 The counts of states not yet seen (Chao2, coverage) suffer too. With 40 cells a field and 1 in 100
-labels wrong, the eight real states and all four false ones that the simulation offers are counted, twelve in all, and the
-coverage still reads 99%.
+labels wrong, 10.4 states are seen on average and Chao2 estimates about twelve: the eight real states
+plus the four false ones that the simulation offers. The coverage still reads 99%.
 
 ## Balanced sampling, and the objectives that combine targets
 
