@@ -261,9 +261,9 @@ def label_columns(objects: Any, taken: Sequence[str]) -> list[str]:
 
 
 def ask_sampling_unit(ask: Ask, say: Say, scan: Any) -> str | None:
-    """The column naming what was sampled, when no field was recorded and no FOV table given
-    (owner, 2026-12-23): a well, an animal, a lane; ``None`` when each row is its own, or when
-    no column holds a value several rows share."""
+    """The column naming what was sampled, when no field was recorded and no FOV table given:
+    a well, an animal, a lane; ``None`` when each row is its own, or when no column holds a value
+    several rows share."""
     if not scan.settings["fov_added"] or scan.settings["fovs_given"]:
         return None
     objects, taken = scan.objects, {*scan.settings["group_cols"], scan.settings["fov_col"]}

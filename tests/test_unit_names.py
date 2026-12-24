@@ -50,6 +50,38 @@ def test_the_report_and_its_page_say_well_and_never_field(tmp_path):
         assert left == []
 
 
+def test_the_unit_and_the_level_above_it_are_never_one_word(tmp_path):
+    """The answers call a technical repeat a well: beside a sampled well or mouse, they do not."""
+    for column in ("well", "mouse"):
+        table = _plate(column)
+        found = _report(table, column)
+        page = _visible(html_report(found, table, None, tmp_path / column).read_text("utf-8"))
+        for text in (found.summary(), found.summary("full"), page):
+            text = " ".join(text.split()).replace("A well, dish or coverslip", "")
+            assert "technical repeat" in text and "culture, staining and imaging" not in text
+            for wrong in ("wells of one well", "of every well", "well and well", "each well stops"):
+                assert wrong not in text.lower()
+            if column == "mouse":
+                assert re.findall(r"[^.]*\bwells?\b[^.]*", text) == []
+                assert "mice' " not in text
+
+
+@pytest.mark.parametrize(
+    ("written", "said"),
+    [
+        ("the fields of one well or repeat, share", "the mice of one repeat, share"),
+        ("that repeat's culture, staining and\n  imaging, so", "that repeat's\n  conditions, so"),
+        ("in at least 3 fields of every well", "in at least 3 mice of every technical repeat"),
+        ("its repeat, well and field", "its repeat, technical repeat and mouse"),
+        ("Each well stops once G1", "Each technical repeat stops once G1"),
+        ("the fields' wells or dishes", "the mice's technical repeats"),
+        ("as well as well 3, well within reach", "as well as well 3, well within reach"),
+    ],
+)
+def test_sentences_that_name_a_well(written, said):
+    assert in_unit_names(written, ("mouse", "mice")) == said
+
+
 def test_only_the_words_differ_from_a_table_with_fields():
     """The same table, its column called a position: the same report, field for well."""
     table = _plate()

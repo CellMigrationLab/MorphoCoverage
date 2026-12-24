@@ -1,10 +1,12 @@
-"""The report's words for a sampling unit that is not a field of view (private; owner, 2026-12-23).
+"""The report's words for a sampling unit that is not a field of view (private).
 
 The answers are written of fields. When the table's sampling unit is a column the user chose (a
 well, an animal, a lane), or each row, the finished text and page say that instead: "How many
 wells", never "read well where this says field". Only words change, in one place, after every
-answer is written; no number does. The text keeps "field" when the column's name makes no plain
-word, or when a label of the table itself holds one of the words replaced.
+answer is written; no number does. The answers also call a technical repeat a well: here that is
+"technical repeat", so the unit and the level above it are never one word. The text keeps "field"
+when the column's name makes no plain word, or when a label of the table itself holds one of the
+words replaced ("well 3" is a label, kept as written).
 """
 
 from __future__ import annotations
@@ -30,10 +32,16 @@ _KEPT = (
     r"no\s+field\s+recorded",
     r"counts\s+as\s+one\s+field",
     r"names\s+the\s+field",
+    r"·\s+\w+",  # a column in the key of a unit
+    r"A\s+well,\s+dish\s+or\s+coverslip",
+    r"\bwell\s+[A-P]?\d+\b",  # a label
+    r"\b(?:as|how)\s+well\b",
+    r"\bwell\s+(?:enough|within|above|below|known)\b",
 )
 # The glossary's entry on the field, for another unit.
 _OWN_UNIT = "One {one}: the sampling unit chosen for this table"
-# One word for one word in the answers, so the lines stay. ``{one}`` and ``{many}``: the unit's.
+# Longer phrases first; a phrase that runs over a line's end keeps the line's end before it.
+# ``{one}`` and ``{many}``: the unit's words.
 _REWRITTEN = (
     (r"\bField \(FOV\)", "{one} (sampling unit)"),
     (r"\bOne imaged position of the stage: the unit a microscopist acquires\b", _OWN_UNIT),
@@ -41,12 +49,22 @@ _REWRITTEN = (
     (r"\bimage(?=\s+fields\s+in\b)", "take"),
     (r"(?<=should I )image\b", "sample"),
     (r"(?<=Did I )image(?=\s+enough)", "sample"),
+    (r"\bwells(?=,\s+technical\s+repeats\s+or\b)", "dishes"),
     (r"\bfields(?=\s+of\s+one\s+repeat\b)", "units"),  # after "wells, technical repeats or"
+    (r"\bWell \(technical repeat\)", "technical repeat"),
+    (r"\bculture,\s+staining\s+and\s+imaging\b", "conditions"),
+    (r"\bwells\s+or\s+dishes\b", "technical repeats"),
+    (r"\bdish\s+or\s+well\b", "technical repeat"),
+    (r"(?<=of one )well\s+or\s+repeat\b", "repeat"),
+    (r"\bwells(?=\s+or\s+repeats\b)", "technical"),
+    (r"\bwells\b", "technical repeats"),
+    (r"\bwell\b", "technical repeat"),
+    (r"\bfields(?:'|&#x27;)", "{of_many}"),
     (r"\bfields\b", "{many}"),
     (r"\bfield\b", "{one}"),
     (r"\bimaged\b", "sampled"),
 )
-_REPLACED = re.compile(r"\b(fields?|imaged)\b", re.IGNORECASE)
+_REPLACED = re.compile(r"\b(fields?|imaged|wells?(?!\s+[A-P]?\d))\b", re.IGNORECASE)
 _ALTERNATIVES = [f"(?P<p{i}>{pattern})" for i, (pattern, _) in enumerate(_REWRITTEN)]
 _WORDS = re.compile("|".join([f"(?P<kept>{'|'.join(_KEPT)})", *_ALTERNATIVES]), re.IGNORECASE)
 _GAP = re.compile(r"( {2,})")
@@ -71,7 +89,7 @@ def unit_names(column: str, objects: pd.DataFrame) -> tuple[str, str] | None:
 
 def _has_replaced_words(objects: pd.DataFrame) -> bool:
     """Whether a column's name, or a text value of ``objects``, holds a word replaced here."""
-    texts = [str(c) for c in objects.columns]
+    texts = [str(c) for c in objects.columns if str(c).lower() not in ("well", "wells")]
     for column in objects.select_dtypes(exclude="number"):
         texts += [str(value) for value in objects[column].drop_duplicates()]
     return any(_REPLACED.search(text) for text in texts)
@@ -85,10 +103,13 @@ def _said(text: str, names: Sequence[str]) -> str:
         if match.group("kept") is not None:
             return found
         i = int(match.lastgroup[1:])
-        written = _REWRITTEN[i][1].format(one=names[0], many=names[1])
-        return written[:1].upper() + written[1:] if found[:1].isupper() else written
+        one, many = names
+        of_many = f"{many}'" if many.endswith("s") else f"{many}'s"
+        written = _REWRITTEN[i][1].format(one=one, many=many, of_many=of_many)
+        written = written[:1].upper() + written[1:] if found[:1].isupper() else written
+        return "".join(re.findall(r"\n *", found)) + written  # the line's end, kept
 
-    return _WORDS.sub(word, text)
+    return re.sub(r" +\n", "\n", _WORDS.sub(word, text))
 
 
 def in_unit_names(text: str, names: Sequence[str] | None) -> str:
