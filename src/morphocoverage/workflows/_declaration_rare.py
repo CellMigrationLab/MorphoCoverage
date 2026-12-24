@@ -83,6 +83,16 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
     return line
 
 
+def _judged_short(setup: Setup) -> str:
+    """How the declared labels are used, as a clause; nothing without a label column."""
+    if setup.rare_label is None:
+        return ""
+    return (
+        f"; judged on held-back fields with the label {setup.rare_label!r}; the labels are "
+        f"{_labels_as_right(setup.unit_words)}"
+    )
+
+
 def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[str]]:
     """The rare phenotype in one line, and its caveats (``in_fields`` as for ``rare_line``)."""
     target = setup.rare
@@ -109,16 +119,11 @@ def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[s
         line += f"; the binomial plan asks for {needed} representative fields"
     elif setup.rare_label is not None:
         line += "; the fields to see it are counted from the data"
-    if setup.rare_label is not None:
-        line += (
-            f"; judged on held-back fields with the label {setup.rare_label!r}; the labels are "
-            f"{_labels_as_right(setup.unit_words)}"
-        )
-    else:
+    if setup.rare_label is None:
         cautions.append(
             "no rare_label column: the rare phenotype is not judged on held-back fields"
         )
-    return f"{line}.", cautions
+    return f"{line}{_judged_short(setup)}.", cautions
 
 
 def novelty_line(setup: Setup, in_fields: bool = True) -> str:
