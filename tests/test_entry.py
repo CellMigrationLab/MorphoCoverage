@@ -667,6 +667,31 @@ def test_several_object_sets_make_the_set_a_required_setting(tmp_path) -> None:
     assert checked.record["run_folder"]["object_set"] == "Nuclei"
 
 
+def _notes(source: Path, execution: dict) -> tuple[str, ...]:
+    """What the report says first of ``source``, its own record holding this ``execution``."""
+    record = {"identity": "0" * 64, "execution": execution}
+    (source / ENTRY_FILENAME).write_text(json.dumps(record), encoding="utf-8")
+    opened = entry.open_input(source)
+    return entry.prepare(opened, entry.resolve_settings(opened, SETTINGS)).notes
+
+
+def test_the_images_that_failed_are_named_with_their_condition_and_repeat(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    # DrugA's folder experiment_23 is the biological repeat Day1; "loose.tif" is in no known folder.
+    images = ["DrugA/experiment_23/a.tif", "DrugA/experiment_23/b.tif", "loose.tif"]
+    without = _notes(source, {"workers": 1})
+    assert _notes(source, {"failed_images": []}) == without
+    said = [note for note in _notes(source, {"failed_images": images}) if note not in without]
+    assert said == [
+        (
+            "3 images failed when the features were measured, and what could not be measured is "
+            "missing from this report. loose.tif; condition DrugA, biological repeat Day1: a.tif "
+            "and b.tif. A failed image is not counted as an empty field. The feature output says "
+            "why each one failed."
+        )
+    ]
+
+
 # --- the page of a feature output: no notes, unchanged (#673) --------------------------------
 
 

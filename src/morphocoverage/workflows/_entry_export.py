@@ -94,11 +94,13 @@ class ProducerRecord:
     (Spec ADR 0007 A9), in one of three states: absent (``identity``, ``problem`` and
     ``sha256`` None), invalid (``problem`` the reason: it cannot be read, is not JSON, or has
     no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
-    (``identity`` and ``sha256``)."""
+    (``identity`` and ``sha256``). ``failed`` are the images that could not be measured, as it
+    lists them (``execution.failed_images``, ADR 0007 A6: paths in the experiment folder)."""
 
     identity: str | None = None
     problem: str | None = None
     sha256: str | None = None
+    failed: tuple[str, ...] = ()
 
     @property
     def observed(self) -> str:
@@ -216,7 +218,10 @@ def _producer_record(path: Path) -> ProducerRecord:
     identity = record.get("identity") if isinstance(record, dict) else None
     if not isinstance(identity, str):
         return ProducerRecord(problem="it has no identity (text)", sha256=digest)
-    return ProducerRecord(identity=identity, sha256=digest)
+    execution = record.get("execution")
+    failed = execution.get("failed_images") if isinstance(execution, dict) else None
+    images = tuple(map(str, failed)) if isinstance(failed, list) else ()
+    return ProducerRecord(identity=identity, sha256=digest, failed=images)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:

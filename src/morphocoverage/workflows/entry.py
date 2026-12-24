@@ -107,6 +107,7 @@ from ._entry_input import (
     table_notes,
     table_parts,
 )
+from ._entry_measured import failed_note
 from ._entry_record import EntryResult, default_output, reuse_or_refuse
 from ._entry_report import write_report
 from ._entry_settings import (
@@ -335,7 +336,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    notes = (*exported.output.notes, *tables.notes)
+    failed = failed_note(exported.output.producer.failed, exported.coverage.experiment)
+    notes = (*exported.output.notes, *failed, *tables.notes)
     return Prepared(values, answers, scan, setup, run_folder, source, notes)
 
 
