@@ -213,3 +213,73 @@ def test_names_far_apart_in_length_are_the_same_answer_as_when_compared():
         allowed = 2 if abs(len(name) - len(target)) <= 1 else 1
         expected = target if 0 < edits(name, target) <= allowed else None
         assert typing_error_of(name, {target: target}) == expected
+
+
+def test_the_stain_columns_of_fiberfeatures_are_settings_not_groups():
+    cells, fovs = _plate_tables()
+    fields = cells["image_file"].astype(str)
+    white = fields.map({f: f"{120 + i // 2},130,140" for i, f in enumerate(sorted(set(fields)))})
+    one = cells.assign(rgb_preset="he_eosin", rgb_white=white)  # a white estimated per image
+    accepted, check = _agree(one, fovs)
+    assert accepted and not any("rgb_" in t for t in _warning_titles(check))
+    assert any("stain setting 'he_eosin'" in line for line in check.understood)
+    # Two settings pooled, on the same fields or one per condition: said, not silent.
+    both = pd.concat([one, one.assign(rgb_preset="he_custom", area=one["area"] * 1.7)])
+    split = one.assign(rgb_preset=one["condition"].map(lambda c: f"preset_{c}"))
+    for mixed in (both, split):
+        accepted, check = _agree(mixed, fovs)
+        assert accepted
+        assert sum("2 stain settings" in t for t in _warning_titles(check)) == 1
+    _, check = _agree(split, fovs, group_cols=["condition", "biological_repeat", "rgb_preset"])
+    assert not any("stain settings" in t for t in _warning_titles(check))
+
+
+def _white_table(whites):
+    """The plate tables as he_eosin rows; ``whites`` gives each field's white from its number."""
+    cells, fovs = _plate_tables()
+    fields = cells["image_file"].astype(str)
+    number = fields.map({f: i for i, f in enumerate(sorted(set(fields)))})
+    return cells.assign(rgb_preset="he_eosin", rgb_white=number.map(whites)), fovs
+
+
+def _white_warnings(cells, fovs, **arguments):
+    accepted, check = _agree(cells, fovs, **arguments)
+    assert accepted
+    named = [line for line in check.understood if "rgb_white" in line]
+    return [t for t in _warning_titles(check) if "white" in t], named
+
+
+def test_one_image_with_two_whites_is_warned_about():
+    cells, fovs = _white_table(lambda i: "240,240,240")
+    again = cells.assign(rgb_white="200,205,210", area=cells["area"] * 1.3)
+    said, named = _white_warnings(pd.concat([cells, again]), fovs)
+    assert len(said) == 1 and "converted with more than one white" in said[0]
+    assert "'200,205,210' and '240,240,240'" in named[0]
+
+
+@pytest.mark.parametrize("absent", [None, float("nan"), ""])
+def test_a_white_in_some_rows_only_is_warned_about(absent):
+    said, _ = _white_warnings(*_white_table(lambda i: "240,240,240" if i % 2 else absent))
+    assert len(said) == 1 and "without one" in said[0]
+    # Without a white anywhere (its column empty), nothing is said.
+    assert _white_warnings(*_white_table(lambda i: absent)) == ([], [])
+
+
+def test_one_white_per_condition_is_named_not_warned_about():
+    cells, fovs = _white_table(lambda i: "240,240,240")
+    per = {c: f"24{i},240,240" for i, c in enumerate(sorted(set(cells["condition"])))}
+    said, named = _white_warnings(cells.assign(rgb_white=cells["condition"].map(per)), fovs)
+    assert said == [] and all(white in named[0] for white in per.values())
+
+
+def test_two_stated_whites_within_one_group_are_named():
+    said, named = _white_warnings(*_white_table(lambda i: ("240,240,240", "200,205,210")[i % 2]))
+    assert said == [] and "'200,205,210' and '240,240,240'" in named[0]
+
+
+def test_whites_estimated_per_image_or_time_point_are_not_warned_about():
+    cells, fovs = _white_table(lambda i: f"{200 + i},210,220")
+    assert _white_warnings(cells, fovs)[0] == []
+    later = cells.assign(t=1, rgb_white="190,200,210", area=cells["area"] * 1.1)
+    both = pd.concat([cells.assign(t=0), later])
+    assert _white_warnings(both, fovs, observation_unit="frame")[0] == []
