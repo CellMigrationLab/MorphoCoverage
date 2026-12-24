@@ -90,10 +90,6 @@
    "sampling_unit.variability:FOVVariability.summary"
   ],
   [
-   "sampling_unit.whole_table:WholeTable.significant",
-   "workflows._whole_table:_significant"
-  ],
-  [
    "schema:canonical_fields",
    "strategies.support_novelty:_fov_names"
   ],
