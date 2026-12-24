@@ -144,6 +144,25 @@ jobs:
       - name: ADR 0014 G9 notebooks (every notebook runs, or is excluded in the register with a reason)
         run: python tools/gates/notebooks.py
 
+  windows:
+    # A new user's first step on Windows with a recent Python: a table is read and checked. There
+    # Python 3.13 and 3.14 gave the path and the open file different times, and every unchanged
+    # table was refused. One small job, not the suite.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Snapshot and entry tests
+        run: python -m pytest -rs tests/test_snapshot_generation.py tests/test_entry.py tests/test_entry_cli.py
+      - name: The command line checks a table
+        run: morphocoverage check data/morphobricks/made_up_patches.csv --settings data/morphobricks/made_up_settings.toml
+
   suite:
     # The whole suite, on demand and weekly, split over 4 machines (2026-12-22):
     # the test files shared out by how long they take (tools/suite_parts.py), all of them run
