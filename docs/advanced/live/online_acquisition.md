@@ -64,6 +64,51 @@ again once corrected.
 A zero-observation position is valid. Pass an empty DataFrame that still has
 the declared feature columns.
 
+## Several feature tables
+
+A new field can come with its features in several tables, as MorphoFeature writes them. Join them with
+the function that a report uses, then add the field:
+
+```python
+import pandas as pd
+
+from morphocoverage import FixedFOVStrategy, OnlineSession
+from morphocoverage.workflows import attach_feature_tables
+
+field = {"condition": "control", "biological_repeat": "R1", "position_id": "P018"}
+cells = pd.DataFrame([{**field, "label_id": label} for label in (1, 2, 3)])
+shape = cells.assign(area=[210.0, 250.0, 190.0], length=float("nan"))
+dino = cells.assign(f0=[0.1, 0.4, 0.2], f1=[1.2, 0.9, 1.1])
+
+joined = attach_feature_tables(
+    cells,
+    pd.DataFrame([field]),
+    {"shape": (shape, "explainable"), "DINOv2": dino},
+    one_field=True,
+)
+session = OnlineSession(
+    strategies=[FixedFOVStrategy(10)],
+    feature_cols=["area", "length", "f0", "f1"],
+    observation_unit="cell",
+)
+results = session.add_fov(joined.objects, field)
+print(results[0].n_fovs, results[0].decision.value)
+```
+
+```text
+1 continue
+```
+
+- `one_field=True` lets a feature have no value in this field (`length` above). Without it such a
+  column is refused, as it should be for a whole experiment. The values stay missing.
+- The cells are matched by field and `label_id`, never by row order. Cells of two segmentations, or cells
+  and patches, are two sessions.
+- Column names must be the same for every field. The session's `feature_cols` are fixed before the
+  first field.
+- A report gives each table the same weight in its combined maps. A live session does **not**: a rule reads the
+  columns it is given. To weigh the tables in the definition of "new", give that rule the transform
+  `morphocoverage.transforms.BlockWeights` with the columns of each table.
+
 ## Conditions and repeats
 
 The same session can receive FOVs from several analysis groups. With the

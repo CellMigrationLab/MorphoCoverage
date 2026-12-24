@@ -1,12 +1,5 @@
 [
  {
-  "a": "_control:reference_population",
-  "b": "workflows._contrasts:reference_control",
-  "source": "jscpd-semantic",
-  "verdict": "overlap-kept",
-  "reason": "the analyses' reference from control/comparisons vs the Setup's own controls"
- },
- {
   "a": "_data_rules:_attach",
   "b": "schema:_attach_fov_metadata",
   "source": "jscpd-semantic",
@@ -915,13 +908,6 @@
   "source": "audit12",
   "verdict": "helper",
   "reason": "reading_text.chance_words; the table cell keeps its '–' for a missing range (audit 12, H3)"
- },
- {
-  "a": "sampling_unit.cells_text:cells_headline",
-  "b": "sampling_unit.reading_text:_cells_headline",
-  "source": "jscpd-semantic",
-  "verdict": "overlap-kept",
-  "reason": "different headlines"
  },
  {
   "a": "sampling_unit.clustering:<module>",
