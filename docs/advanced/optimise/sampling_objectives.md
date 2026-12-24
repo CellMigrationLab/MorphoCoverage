@@ -107,6 +107,36 @@ paired images of the same sample at both magnifications.
 
 A rare phenotype is also not automatically equivalent to a single outlier. Independent recurrence, coherent feature-space structure, annotation, or other evidence may be required to distinguish biology from segmentation or imaging artifacts.
 
+### When some labels are wrong
+
+The rules count a field as holding the phenotype when one of its cells carries the label. A classifier
+that mislabels a few cells therefore finds the phenotype everywhere, and more so the more cells a field
+holds. In simulated samples **without a single cell of the phenotype**, with the goal "seen in 3 fields"
+(`data/simulations/label_errors.py`):
+
+| Cells wrongly given the label | 10 cells a field | 40 cells a field | 200 cells a field |
+|---|---|---|---|
+| none | 0% of samples say "seen" | 0% | 0% |
+| 1 in 1,000 | 2% | 35% | 99% |
+| 1 in 100 | 89% | **100%, after 9 fields** | **100%, after 3 fields** |
+
+The opposite error is milder: missing 30% of the true cells lowers the share of samples that reach the goal
+from about 90% to 84%, when 10% of the fields hold the phenotype.
+
+- **Check the label first**: on control images without the phenotype, how many cells get it? Compare that
+  with the number of cells in a field.
+- **Look at the images** of the fields said to hold the phenotype. Three fields take a minute.
+- Asking for more labelled cells per field than mislabelling explains removes the false finds (at most
+  0.6% of samples) but loses most true ones: with 40 cells a field and 1 in 100 wrong, it finds a real
+  phenotype of one to a few cells per field in 36% of samples instead of 90%. A better label helps
+  more than this simple correction, so none is offered.
+- In this simulation each cell is mislabelled independently of the others. Real errors may gather in some
+  fields (out of focus, badly stained), and then fewer fields are wrongly counted.
+
+The counts of states not yet seen (Chao2, coverage) suffer too. With 40 cells a field and 1 in 100
+labels wrong, 10.4 states are seen on average and Chao2 estimates about twelve: the eight real states
+plus the four false ones that the simulation offers. The coverage still reads 99%.
+
 ## Balanced sampling, and the objectives that combine targets
 
 Question:

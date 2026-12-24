@@ -37,6 +37,7 @@ def _check_features(
             "No feature column was named.",
             "feature_cols names no column.",
             "Name the numeric phenotype columns, e.g. feature_cols=['area'] (or Setup.readout).",
+            code="no_feature",
         )
         return
     _check_feature_roles(c, feature_cols, taken)
@@ -57,6 +58,7 @@ def _check_feature_roles(c: Collector, feature_cols: Sequence[str], taken: set[s
             "A feature column is named twice.",
             f"feature_cols: {_names(duplicates)}.",
             "Name each feature once.",
+            code="feature_named_twice",
         )
     overlap = sorted(set(feature_cols) & taken, key=str)
     if overlap:
@@ -64,6 +66,7 @@ def _check_feature_roles(c: Collector, feature_cols: Sequence[str], taken: set[s
             "A column is used both as a feature and as a group or field identifier.",
             f"columns {_names(overlap)}.",
             "Give each column one role: remove it from feature_cols or from group_cols/fov_col.",
+            code="feature_is_identifier",
         )
     planes = plane_features(feature_cols)
     if planes:
@@ -71,6 +74,7 @@ def _check_feature_roles(c: Collector, feature_cols: Sequence[str], taken: set[s
             "A within-field coordinate is named as a feature.",
             f"feature_cols: {_names(planes)}.",
             PLANE_FEATURE_ADVICE[0].upper() + PLANE_FEATURE_ADVICE[1:] + ".",
+            code="feature_is_coordinate",
         )
 
 
@@ -90,6 +94,7 @@ def _check_missing_features(
         + (f"; the table has {', '.join(hints)}" if hints else "")
         + ".",
         "Check the spelling (spaces and case count), or add the columns to the observation table.",
+        code="feature_absent",
     )
 
 
@@ -103,6 +108,7 @@ def _check_feature_values(c: Collector, objects: pd.DataFrame, feature: Any) -> 
             f"observation table, column {feature!r}.",
             "Keep one real number per feature: split it into its real and imaginary parts "
             "(or its modulus and phase), each a feature of its own.",
+            code="feature_complex",
         )
         return
     if problem is not None:
@@ -116,6 +122,7 @@ def _check_feature_values(c: Collector, objects: pd.DataFrame, feature: Any) -> 
             f"observation table, {_examples(objects, infinite, [feature])}.",
             "Replace infinite values by missing values (NaN) or fix their computation, for "
             "example a division by zero.",
+            code="feature_infinite",
         )
     nan = pd.Series(np.isnan(numbers), index=objects.index)
     if nan.any():
@@ -124,6 +131,7 @@ def _check_feature_values(c: Collector, objects: pd.DataFrame, feature: Any) -> 
             f"observation table, {_examples(objects, nan, [feature])}.",
             "Missing values are kept and never imputed; check they are expected (for "
             "example, a measurement that failed).",
+            code="feature_values_missing",
         )
 
 
@@ -167,6 +175,7 @@ def _check_generators(c: Collector, objects: pd.DataFrame, feature_cols: Sequenc
             f"{more}.",
             "Check that they are not placeholder or simulated values left in by mistake. "
             "In simulated or example data this is expected. No value was removed.",
+            code="feature_looks_random",
         )
     if compared > len(names):
         c.understood.append(
@@ -210,6 +219,7 @@ def _report_not_numeric(c: Collector, objects: pd.DataFrame, feature: Any) -> No
             if bad.any()
             else f", e.g. objects[{feature!r}] = pd.to_numeric(objects[{feature!r}])."
         ),
+        code="feature_not_numeric",
     )
 
 

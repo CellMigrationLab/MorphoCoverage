@@ -30,6 +30,7 @@ SCRIPTS = (
     "report_steps_idr0028.py",
     "heldout_idr0139.py",
     "benchmark.py",
+    "evidence_at_fixed_fields.py",
     "objects_vs_fields.py",
     "jcs_effect_fovs.py",
 )

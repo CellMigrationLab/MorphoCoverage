@@ -206,10 +206,7 @@ def _check_declared_conditions(fovs: pd.DataFrame, setup: Setup) -> None:
 
 def _states_the_design(problem: Problem) -> bool:
     """Whether a data-check warning restates the design (an assumed unit, empty fields)."""
-    empty_fields = " field of the FOV table holds no observation." in problem.title or (
-        " fields of the FOV table hold no observation." in problem.title
-    )
-    return problem.where == "observation_unit=None." or empty_fields
+    return problem.code in ("observation_unit_undeclared", "fields_without_observations")
 
 
 class _Unjudged(OutcomeMetric):

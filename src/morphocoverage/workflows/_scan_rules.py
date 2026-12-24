@@ -20,7 +20,7 @@ from ..schema import unit_plural
 from .scan import GOALS, DesignScan, Finding, Question
 
 # Data-check warnings the scan turns into a suggestion or a question instead.
-_ASKED = {"No FOV table was given.", "The observation unit is not declared."}
+_ASKED = {"no_fov_table", "observation_unit_undeclared"}
 _UNITS = ("cell", "nucleus", "track", "patch", "object")
 _UNIT_HINTS = (
     ("track", re.compile(r"track|speed|displacement", re.IGNORECASE)),
@@ -107,7 +107,7 @@ def _check_findings(scan: DesignScan) -> list[Finding]:
     found += [
         Finding(Status.CAUTION, "loaded", f"{p.title} Fix: {p.fix}")
         for p in check.warnings
-        if p.title not in _ASKED
+        if p.code not in _ASKED
     ]
     if not found:
         found.append(Finding(Status.OK, "loaded", "The data check found nothing to fix."))

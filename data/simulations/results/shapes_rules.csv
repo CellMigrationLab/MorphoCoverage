@@ -1,0 +1,65 @@
+shape,fields,rule,stopped,false_stop,fields_at_stop,quantiles_too_large_at_stop,tail_relative_error_at_stop
+uniform,independent,mean,1.0,0.0125,8.495,0.145,
+uniform,independent,quantiles,1.0,0.0325,18.2575,0.0325,
+uniform,fields differ,mean,0.995,0.0475,43.6181,0.1884,
+uniform,fields differ,quantiles,0.15,0.025,57.5,0.1667,
+uniform,neighbours alike,mean,0.995,0.6625,20.2538,0.794,
+uniform,neighbours alike,quantiles,0.72,0.5425,41.3715,0.7535,
+uniform,uneven counts,mean,0.415,0.0425,48.0602,0.3253,
+uniform,uneven counts,quantiles,0.025,0.01,49.5,0.4,
+normal,independent,mean,1.0,0.02,8.365,0.2575,0.5748
+normal,independent,quantiles,1.0,0.0425,21.89,0.0425,0.3362
+normal,fields differ,mean,0.9925,0.045,45.1965,0.1436,0.3189
+normal,fields differ,quantiles,0.4475,0.035,56.3966,0.0782,0.2888
+normal,neighbours alike,mean,0.985,0.6825,19.8376,0.8782,0.8583
+normal,neighbours alike,quantiles,0.8275,0.6775,38.8973,0.8187,0.7358
+normal,uneven counts,mean,0.425,0.0375,44.7059,0.3353,0.3874
+normal,uneven counts,quantiles,0.11,0.035,53.75,0.3182,0.292
+poisson,independent,mean,1.0,0.0125,8.7075,0.0925,0.406
+poisson,independent,quantiles,0.86,0.0075,26.814,0.0087,0.2582
+poisson,fields differ,mean,0.9825,0.045,43.9796,0.112,0.2652
+poisson,fields differ,quantiles,0.2625,0.0,47.1429,0.0,0.2684
+poisson,neighbours alike,mean,0.995,0.625,20.6658,0.5704,0.7039
+poisson,neighbours alike,quantiles,0.425,0.0675,33.6118,0.1588,0.4838
+poisson,uneven counts,mean,0.49,0.045,47.6429,0.0867,0.2806
+poisson,uneven counts,quantiles,0.1325,0.0,45.6604,0.0,0.3153
+gamma,independent,mean,1.0,0.005,8.3875,0.3125,0.2731
+gamma,independent,quantiles,0.985,0.0475,37.1574,0.0482,0.1334
+gamma,fields differ,mean,0.985,0.0575,42.3832,0.2817,0.2095
+gamma,fields differ,quantiles,0.0175,0.0,53.5714,0.0,0.1478
+gamma,neighbours alike,mean,0.995,0.6725,19.1658,0.8794,0.6324
+gamma,neighbours alike,quantiles,0.3425,0.275,43.6642,0.8029,0.5358
+gamma,uneven counts,mean,0.525,0.0575,45.1952,0.4143,0.2604
+gamma,uneven counts,quantiles,0.0025,0.0,60.0,0.0,0.3713
+exponential,independent,mean,1.0,0.015,8.4925,0.3875,0.2639
+exponential,independent,quantiles,0.91,0.0475,42.3764,0.0522,0.1117
+exponential,fields differ,mean,0.995,0.055,39.1809,0.3317,0.1984
+exponential,fields differ,quantiles,0.01,0.01,48.75,1.0,0.4538
+exponential,neighbours alike,mean,0.9825,0.645,17.5318,0.8753,0.6008
+exponential,neighbours alike,quantiles,0.24,0.215,40.3958,0.8958,0.6039
+exponential,uneven counts,mean,0.6025,0.0925,43.6722,0.5062,0.2509
+exponential,uneven counts,quantiles,0.0,0.0,,,
+log-normal,independent,mean,1.0,0.01,8.575,0.3275,0.2619
+log-normal,independent,quantiles,0.9625,0.05,40.1299,0.0519,0.1194
+log-normal,fields differ,mean,0.9925,0.0575,40.1184,0.3199,0.2084
+log-normal,fields differ,quantiles,0.0225,0.005,55.0,0.2222,0.2098
+log-normal,neighbours alike,mean,0.9925,0.615,18.3098,0.8186,0.5719
+log-normal,neighbours alike,quantiles,0.285,0.25,41.7368,0.8772,0.559
+log-normal,uneven counts,mean,0.575,0.07,42.9609,0.4304,0.2506
+log-normal,uneven counts,quantiles,0.0,0.0,,,
+bimodal,independent,mean,1.0,0.01,8.63,0.36,0.2536
+bimodal,independent,quantiles,0.955,0.0475,39.288,0.0497,0.1334
+bimodal,fields differ,mean,0.995,0.0575,40.4271,0.3216,0.2051
+bimodal,fields differ,quantiles,0.025,0.005,58.5,0.2,0.1217
+bimodal,neighbours alike,mean,0.99,0.6225,18.1389,0.8308,0.6294
+bimodal,neighbours alike,quantiles,0.4925,0.435,33.9695,0.8832,0.8001
+bimodal,uneven counts,mean,0.56,0.075,42.8527,0.4732,0.2426
+bimodal,uneven counts,quantiles,0.015,0.0075,40.8333,0.5,0.1398
+pareto,independent,mean,1.0,0.0075,8.47,0.395,0.2738
+pareto,independent,quantiles,0.9525,0.06,40.1312,0.063,0.1409
+pareto,fields differ,mean,1.0,0.0825,29.0425,0.4225,0.2573
+pareto,fields differ,quantiles,0.0225,0.015,53.3333,0.6667,0.3619
+pareto,neighbours alike,mean,0.9875,0.5125,17.1899,0.7392,0.5696
+pareto,neighbours alike,quantiles,0.3475,0.2975,36.1007,0.8561,0.5784
+pareto,uneven counts,mean,0.81,0.115,35.0833,0.463,0.2934
+pareto,uneven counts,quantiles,0.0175,0.01,40.7143,0.5714,0.3579

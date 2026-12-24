@@ -98,6 +98,7 @@ def check_copies(
             f"observation table, {_examples(objects, copies, list(objects.columns[:4]))}.",
             "A file read or appended twice counts every cell twice; remove the copies, or keep "
             "them if identical rows are real.",
+            code="repeated_rows",
         )
     if c.has_errors():
         # A misspelt group column already breaks field identity; rows would repeat.
@@ -126,8 +127,13 @@ def check_copies(
             "Image table with a Channel column), or appended to itself and saved with a fresh "
             "index, repeats every object; merge on one row per field and object, or keep the "
             "rows if these objects really are identical.",
+            code="repeated_observations",
         )
-    labels = kept[~repeats.to_numpy()]
+    _check_labels(c, kept[~repeats.to_numpy()], field)
+
+
+def _check_labels(c: Collector, labels: pd.DataFrame, field: list) -> None:
+    """A label given twice within one ``field`` (its key, file and plane)."""
     for label in (col for col in LABEL_COLUMNS if col in labels.columns):
         twice = labels.duplicated([*field, label], keep="first") & labels[label].notna()
         if twice.any():
@@ -138,6 +144,7 @@ def check_copies(
                 "A label names one segmented object of a field; check for a file appended "
                 "twice, a field identifier shared by two images, or a plane or frame column "
                 "not called z, c or t (name it so: 't' for a 'timepoint' column).",
+                code="label_twice_in_field",
             )
 
 
