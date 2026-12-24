@@ -296,7 +296,7 @@ def refusal_reasons(
     section says which test was skipped, with the same code (``screen_reason``). ``positive``: the
     declared positive control, which was not checked (``positive_reason``)."""
     reason = f"not compared ({refused.code}): {refused}"
-    controls = {} if positive is None else {"controls": positive_reason(positive, refused)}
+    controls = {} if positive is None else {"controls": positive_reason(positive)}
     if not screened:
         return {**dict.fromkeys(PAIRED_SECTIONS, reason), **controls}
     return {
@@ -306,12 +306,12 @@ def refusal_reasons(
     }
 
 
-def positive_reason(positive: Any, refused: PairingRefused) -> str:
+def positive_reason(positive: Any) -> str:
     """Why question 1 did not check a declared positive control: never "needs a positive
     control" when one is declared and only the pairing is missing."""
     return (
         f"the positive control, {control_name(positive.selector)}, is declared but was not "
-        f"checked ({refused.code}): the report checks it only when the biological repeats can "
+        "checked: the report checks it only when the biological repeats can "
         "be paired with the control's (how to pair them: “Do the conditions differ?”)"
     )
 
