@@ -513,7 +513,8 @@ columns (several cells of one field need a `label_id`). Each table must:
   observation, never features (#603);
 - hold numeric feature columns only: every column but the identity, none named
   like MorphoBricks metadata (`condition`, `z`, `label_id`, ...), and none
-  without a single value;
+  without a single value (one field of a [live session](../advanced/live/online_acquisition.md#several-feature-tables)
+  may have one: `one_field=True`);
 - hold no infinite value; missing values are kept and counted, never imputed:
   each analysis that reads the table leaves out the observations missing one of
   its values, and says how many;
