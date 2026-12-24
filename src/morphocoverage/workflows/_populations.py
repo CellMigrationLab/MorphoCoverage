@@ -100,6 +100,22 @@ def _context(row: dict[str, Any], marked: pd.DataFrame, several: bool) -> dict[s
     return {"mostly": mostly, "few": few_valued(row, marked)}
 
 
+def marked_observations(
+    populations: Populations, objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup
+) -> pd.DataFrame:
+    """The observations a space assessed, with one column per population: 1 in it, 0 not,
+    missing unknown (what the enrichment tests and the shares per condition count)."""
+    # The validated observations: group columns only in the FOV table are attached to them.
+    # Embedding-only (no explainable feature, #649): the other tables' columns, all of them.
+    columns = list(setup.columns) or table_columns(setup)
+    data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
+    # Each group known where its space assessed the cell: 1 in it, 0 not, missing unknown.
+    shares = {name: populations.membership(name) for name in populations.names}
+    marks = pd.DataFrame(shares).reindex(data.objects.index)
+    complete = data.objects.loc[marks.notna().any(axis=1)]
+    return complete.assign(**marks.loc[complete.index])
+
+
 def populations_in_report(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, raw: pd.DataFrame | None = None
 ) -> PopulationsResult | None:
@@ -115,15 +131,7 @@ def populations_in_report(
         return None
     if not populations.names:
         return PopulationsResult(populations, None, None, None, **found)
-    # The validated observations: group columns only in the FOV table are attached to them.
-    # Embedding-only (no explainable feature, #649): the other tables' columns, all of them.
-    columns = list(setup.columns) or table_columns(setup)
-    data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
-    # Each group known where its space assessed the cell: 1 in it, 0 not, missing unknown.
-    shares = {name: populations.membership(name) for name in populations.names}
-    marks = pd.DataFrame(shares).reindex(data.objects.index)
-    complete = data.objects.loc[marks.notna().any(axis=1)]
-    marked = complete.assign(**marks.loc[complete.index])
+    marked = marked_observations(populations, objects, fovs, setup)
     control = (setup.single_control or {}).get(CONDITION_COLUMN)
     if setup.comparisons is not None:  # several controls: each condition against its own
         control = setup.comparisons
@@ -133,10 +141,10 @@ def populations_in_report(
 
     pooled = pooled_columns(marked, fovs, setup, [CONDITION_COLUMN, REPEAT_COLUMN])
     label = None
-    if setup.rare_label is not None and setup.rare_label in complete:
+    if setup.rare_label is not None and setup.rare_label in marked:
         # A missing label is unknown, out of both shares (owner, 2026-10-05).
-        known = complete[setup.rare_label].notna()
-        flag = complete[setup.rare_label].where(known, False).astype(bool)
+        known = marked[setup.rare_label].notna()
+        flag = marked[setup.rare_label].where(known, False).astype(bool)
         rows = []
         for name in populations.names:
             inside = marked[name].eq(1) & known
@@ -529,6 +537,7 @@ __all__ = [
     "enrichment_tests",
     "label_words",
     "labelled_populations",
+    "marked_observations",
     "one_sided",
     "only_labelled",
     "population_of",
