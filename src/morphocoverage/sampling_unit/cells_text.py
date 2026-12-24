@@ -9,8 +9,7 @@ between repeats seen here. When the data are unbalanced, a second table gives
 the same balanced over the repeats; a repeat too small to balance to is named
 instead. The full form adds the observations per repeat each balanced draw
 takes. The notes state the assumptions and limitations of the test, of the
-normalisation and of the balancing. ``cells_headline`` gives the "At a glance"
-words.
+normalisation and of the balancing.
 """
 
 from __future__ import annotations
@@ -493,32 +492,8 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
     return notes
 
 
-def _passing(cells: pd.DataFrame, column: str) -> str:
-    tested = cells[cells[column].notna()]
-    return f"{int((tested[column.replace('p_', 'q_', 1)] <= ALPHA).sum())}"
-
-
-def cells_headline(contrast: Any) -> str | None:
-    """``cell-level test, raw / normalised: 9 / 10 of 12 at q ≤ 0.05 (balanced
-    over the repeats: 10 / 11)``, or ``None``."""
-    cells = _cells(contrast)
-    if cells.empty or contrast.settings.get("repeat_col") is None:
-        return None
-    text = (
-        f"{_unit(contrast)}-level test, raw / normalised: {_passing(cells, 'p_cells')} / "
-        f"{_passing(cells, 'p_cells_normalised')} of {len(cells)} at q ≤ {ALPHA:g}"
-    )
-    if cells["p_balanced"].notna().any():
-        text += (
-            f" (balanced over the repeats: {_passing(cells, 'p_balanced')} / "
-            f"{_passing(cells, 'p_balanced_normalised')})"
-        )
-    return text
-
-
 __all__ = [
     "balance_lines",
-    "cells_headline",
     "cells_parts",
     "few_not_run",
     "not_run_lines",
