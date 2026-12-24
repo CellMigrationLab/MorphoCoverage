@@ -290,15 +290,20 @@ def _problem(declared: Declared, value: object, allowed: tuple | None) -> Invali
     outside = [] if allowed is None else [v for v in items if v not in allowed]
     if outside:
         shown = " | ".join(str(v) for v in allowed)
-        fix = _FIX if declared.from_export != "feature_columns" else _closest(outside[0], allowed)
-        return InvalidSetting(key, f"{outside[0]!r} is not one of {shown}", fix)
+        if key == FEATURES and isinstance(value, list) and ALL in outside:
+            return InvalidSetting(
+                key, f"{ALL!r} is not one of {shown}", f'Write features = "{ALL}".'
+            )
+        close = _closest(outside[0], allowed) if declared.from_export == "feature_columns" else ""
+        among = f"the feature names. The closest names: {close}. All the names: " if close else ""
+        return InvalidSetting(key, f"{outside[0]!r} is not one of {among}{shown}", _FIX)
     return None
 
 
 def _closest(name: object, allowed: tuple) -> str:
-    """The fix of a feature name that is not there: the names most like it, when any is."""
+    """The names most like a feature name that is not there; empty when none is."""
     close = get_close_matches(str(name), [str(v) for v in allowed], n=5, cutoff=0.5)
-    return f"The closest names: {', '.join(close)}." if close else _FIX
+    return ", ".join(close)
 
 
 def required(declared: Declared, values: Mapping[str, object]) -> bool:
@@ -446,6 +451,9 @@ def template(allowed_of: Allowed, absent: Mapping[str, str] = MappingProxyType({
             continue
         sections.setdefault(section, {})[name] = value
     text = brick.dumps(sections)
+    if FEATURES not in absent:
+        note = f'# Instead of a list, features = "{ALL}" names every feature of the object set.'
+        text += f"\n{note}\n"
     if later:
         heading = "# Required with some values above: add each that applies under [entry]:"
         text += f"\n{heading}\n" + "\n".join(later) + "\n"
