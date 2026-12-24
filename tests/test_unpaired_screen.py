@@ -41,6 +41,7 @@ from test_paired_identity import (
     _with_empty_field,
 )
 
+from morphocoverage import _repeat_checks as rc
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
@@ -143,9 +144,9 @@ def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said()
     assert not discovery.tests["confirmed"].any()
     assert contrast.settings["repeat_col"] is None  # compared over the whole table
     for name in ("contrast", "discovery", "ranking"):
-        assert result.results[name].settings["repeats_unpaired"] == rg.ABSENT
+        assert result.results[name].settings["repeats_unpaired"] == rc.ABSENT
     reason = result.not_assessed["conditions"]
-    assert reason.startswith(f"exploratory screen only ({rg.ABSENT})")
+    assert reason.startswith(f"exploratory screen only ({rc.ABSENT})")
     # The two roles, in the words of ``_statistics_roles`` (owner decisions 67, 69 and 71): the
     # screen exploratory with its false-positive caveat, the paired test the one skipped.
     assert roles.screen_role("observation") in reason
@@ -154,7 +155,7 @@ def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said()
     assert "Add a 'repeat_group' column" in reason  # which column is missing, and the fix
     # The analyses against the control of the same repeat are still not run, with the code.
     for section in ("unit", "profile"):
-        assert result.not_assessed[section].startswith(f"not compared ({rg.ABSENT})")
+        assert result.not_assessed[section].startswith(f"not compared ({rc.ABSENT})")
     assert "object_rules" not in result.results and "unusual" not in result.results
 
 
@@ -164,10 +165,10 @@ def test_the_reports_words_name_the_skipped_test_never_one_repeat():
     short = re.sub(r"\s+", " ", result.summary())
     unpaired = "could not be paired"
     assert (
-        f"the paired test across repeats was skipped: the repeats {unpaired}, {rg.ABSENT}" in short
+        f"the paired test across repeats was skipped: the repeats {unpaired}, {rc.ABSENT}" in short
     )
     assert (
-        f"No paired test: the biological repeats {unpaired} with the control ({rg.ABSENT})" in flat
+        f"No paired test: the biological repeats {unpaired} with the control ({rc.ABSENT})" in flat
     )
     assert "drug_a — no repeats paired: higher than the control over the whole table" in flat
     assert "exploratory" in flat and "one None" not in flat
@@ -209,14 +210,14 @@ def test_the_plan_never_says_one_repeat_of_three_folders_it_could_not_pair(three
     assert int(result.discovery.tests["repeats"].max()) == 1  # what the plan read as "1 repeat"
     assert "With 1 biological repeat" not in page and "Plan at least 3" not in page
     said = (
-        f"The biological repeats could not be paired with the control ({rg.ABSENT}), so no "
+        f"The biological repeats could not be paired with the control ({rc.ABSENT}), so no "
         "difference can be called reproducible across repeats: the paired t-test on the repeat "
         "means was skipped. Declare which folders are one biological repeat (a 'repeat_group' "
         "column in the FOV table"
     )
     line = _repeats_line(result.discovery)
     assert line.startswith(said) and "1 biological repeat" not in line
-    unpaired = f"could not be paired with the control ({rg.ABSENT})"
+    unpaired = f"could not be paired with the control ({rc.ABSENT})"
     assert f"{unpaired}, so no difference can be called reproducible across repeats" in page
     assert "Declare which folders are one biological repeat (a 'repeat_group' column" in page
     # Nor does the tab of the test across repeats give rows of "1 of 1" repeat.
@@ -256,13 +257,13 @@ def test_the_evidence_note_gives_the_code_of_the_pairing_never_few_repeats(three
     tests = result.discovery.tests
     exploratory = tests[tests[roles.EVIDENCE_COLUMN] == roles.EXPLORATORY_SCREEN]
     assert len(exploratory)
-    note = f"{roles.NOT_ASSESSED}: {rg.ABSENT}"
+    note = f"{roles.NOT_ASSESSED}: {rc.ABSENT}"
     assert exploratory[roles.EVIDENCE_NOTE_COLUMN].tolist() == [note] * len(exploratory)
     assert not tests[roles.EVIDENCE_NOTE_COLUMN].astype(str).str.contains("few_repeats").any()
     assert set(tests[roles.EVIDENCE_COLUMN]) <= {roles.EXPLORATORY_SCREEN, roles.NOT_A_CANDIDATE}
     # A paired table keeps the notes of ``_statistics_roles`` (two repeats: few_repeats).
     paired = _report(*_design()).discovery.tests[roles.EVIDENCE_NOTE_COLUMN].astype(str)
-    assert not paired.str.contains(rg.ABSENT).any()
+    assert not paired.str.contains(rc.ABSENT).any()
 
 
 def test_a_table_that_holds_the_screens_column_is_refused_by_name():
@@ -341,7 +342,7 @@ def test_the_check_warns_of_repeats_it_cannot_pair():
     check = _checked(objects, fovs, control=CONTROL)
     assert check.ok and not check.errors
     (warning,) = [p for p in check.warnings if TITLE in p.title]
-    assert warning.title == f"{TITLE} ({rg.ABSENT}): only the exploratory screen can run."
+    assert warning.title == f"{TITLE} ({rc.ABSENT}): only the exploratory screen can run."
     assert "has no 'repeat_group' column" in warning.fix
     assert "exploratory screen still runs" in warning.fix and "is skipped" in warning.fix
     assert roles.screen_role("observation") in warning.fix  # with its false-positive caveat
@@ -355,7 +356,7 @@ def test_the_scan_warns_and_goes_on():
         warnings.simplefilter("ignore")
         scan = scan_design(objects, fovs, feature_cols=FEATURES, control=CONTROL)
     assert scan.data_check.ok
-    assert [p for p in scan.data_check.warnings if rg.ABSENT in p.title]
+    assert [p for p in scan.data_check.warnings if rc.ABSENT in p.title]
     entry.refuse_unreadable(scan, _setup(control=CONTROL), "tables")  # the preflight passes
 
 
@@ -387,11 +388,11 @@ def test_a_table_whose_repeats_cannot_be_paired_is_checked_and_run_alike(tmp_pat
             "entry": {**{k: TABLE_RUN[k] for k in ("features", "control")}, **TABLE_READ},
         }
         found = check_table(table, settings)
-        assert found.ok and [p for p in found.warnings if f"({rg.ABSENT})" in p.title]
+        assert found.ok and [p for p in found.warnings if f"({rc.ABSENT})" in p.title]
         return
     output = entry.run_folder(table, settings=TABLE_SETTINGS).output
     text = re.sub(r"\s+", " ", (output / "report_full.txt").read_text(encoding="utf-8"))
-    assert f"Exploratory screen only ({rg.ABSENT})" in text
+    assert f"Exploratory screen only ({rc.ABSENT})" in text
     assert "screen (exploratory) q" in text and (output / "report.html").is_file()
 
 
@@ -409,7 +410,7 @@ def test_an_undescribed_feature_output_with_a_control_runs_the_screen(tmp_path, 
         assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
         return
     text = re.sub(r"\s+", " ", (result.output / "report_full.txt").read_text(encoding="utf-8"))
-    assert f"Exploratory screen only ({rg.ABSENT})" in text
+    assert f"Exploratory screen only ({rc.ABSENT})" in text
     assert f"which {roles.REPRODUCIBILITY_ROLE}, was skipped" in text
     assert "screen (exploratory)" in text  # the screen's result, labelled
 
@@ -421,10 +422,10 @@ def test_the_report_says_the_folder_names_were_read_as_the_repeat_identity(tmp_p
     objects, fovs = _unpaired()
     result = _report(objects, fovs)
     note = result.settings["folder_repeats"]
-    assert f"could not be paired ({rg.ABSENT})" in note
+    assert f"could not be paired ({rc.ABSENT})" in note
     assert "folder names in 'biological_repeat' as the repeat identity" in note
     assert "separation" in note and "centring" in note
-    assert result.settings["repeats_unpaired"] == rg.ABSENT
+    assert result.settings["repeats_unpaired"] == rc.ABSENT
     assert note in re.sub(r"\s+", " ", result.summary(detail="full"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -444,8 +445,8 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
         warnings.simplefilter("ignore")
         page = _page_text(html_report(result, objects, fovs, tmp_path))
     unpaired = "could not be paired with the control"
-    assert f"{unpaired} ({rg.ABSENT}), so no feature can be called" in page
-    assert f"{unpaired}, {rg.ABSENT}: the paired test" in page
+    assert f"{unpaired} ({rc.ABSENT}), so no feature can be called" in page
+    assert f"{unpaired}, {rc.ABSENT}: the paired test" in page
     assert "compared over the whole table" in page  # the legend's n: no repeat counted
     assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
     assert "its one None" not in page and "in one None" not in page
@@ -511,7 +512,7 @@ def test_the_planning_workflow_still_refuses_repeats_it_cannot_pair():
     with pytest.raises(rg.PairingRefused) as refused, warnings.catch_warnings():
         warnings.simplefilter("ignore")
         optimise(objects, fovs, _setup(control=CONTROL), fov_counts=[2], reservoir_fraction=0.5)
-    assert refused.value.code == rg.ABSENT
+    assert refused.value.code == rc.ABSENT
 
 
 # --- a comparison over the whole table is said as one ------------------------------------------
@@ -558,7 +559,7 @@ def test_a_report_without_a_control_says_the_folder_names_were_read_as_the_repea
     result = _report(objects, fovs, _setup())
     assert result.results["separation"] is not None  # still read by folder, as 77.1 allows
     note = result.settings["folder_repeats"]
-    assert f"could not be paired ({rg.ABSENT})" in note
+    assert f"could not be paired ({rc.ABSENT})" in note
     assert "folder names in 'biological_repeat' as the repeat identity" in note
     assert note in re.sub(r"\s+", " ", result.summary(detail="full"))
     with warnings.catch_warnings():
@@ -567,7 +568,7 @@ def test_a_report_without_a_control_says_the_folder_names_were_read_as_the_repea
     assert "folder names in 'biological_repeat' as the repeat identity" in page
     # Nothing was compared, so no comparison is said to be skipped.
     assert "repeats_unpaired" not in result.settings
-    assert rg.ABSENT not in result.not_assessed.get("conditions", "")
+    assert rc.ABSENT not in result.not_assessed.get("conditions", "")
     # Paired tables, or tables without a repeat column, say nothing of it.
     assert "folder_repeats" not in _report(*_design(), _setup()).settings
     drop = ["biological_repeat"]

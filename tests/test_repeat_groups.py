@@ -17,6 +17,8 @@ import pandas as pd
 import pytest
 from _helpers_reports import shared_report
 
+from morphocoverage import _condition_ids as ci
+from morphocoverage import _repeat_checks as rc
 from morphocoverage import _repeat_groups as rg
 from morphocoverage.normalize import normalize_to_control
 from morphocoverage.retrospective import effect_preservation
@@ -196,14 +198,14 @@ def _refused(code: str, objects: pd.DataFrame, fovs: pd.DataFrame, analysis=None
 @pytest.mark.parametrize("name", sorted(PAIRED_ANALYSES))
 def test_without_the_column_every_paired_analysis_is_refused(name):
     objects, fovs = _tables({})
-    message = _refused(rg.ABSENT, objects, fovs.drop(columns="repeat_group"), PAIRED_ANALYSES[name])
+    message = _refused(rc.ABSENT, objects, fovs.drop(columns="repeat_group"), PAIRED_ANALYSES[name])
     assert "'repeat_group'" in message and "never by the folder label" in message
 
 
 def test_without_the_column_labels_that_happen_to_match_are_still_not_paired():
     # No fallback to the folder label, even when every label is shared.
     objects, fovs = _tables({})
-    _refused(rg.ABSENT, objects, fovs.drop(columns="repeat_group"))
+    _refused(rc.ABSENT, objects, fovs.drop(columns="repeat_group"))
 
 
 def test_a_folder_in_two_repeat_groups_is_refused():
@@ -218,16 +220,16 @@ def test_a_repeat_group_holding_two_folders_of_one_condition_is_refused():
     objects, fovs = _tables({})
     merged = (fovs["condition"] == "CTRL") & (fovs["repeat_group"] == "Day3")
     fovs.loc[merged, "repeat_group"] = "Day2"
-    message = _refused(rg.MERGED, objects, fovs)
+    message = _refused(rc.MERGED, objects, fovs)
     assert "'Day2' holds 2 folders of condition 'CTRL' ('Day2', 'Day3')" in message
 
 
 def test_a_field_without_a_repeat_group_is_refused():
     objects, fovs = _tables({})
     fovs.loc[fovs.index[5], "repeat_group"] = ""
-    assert "1 of the 48 fields have no 'repeat_group' value" in _refused(rg.EMPTY, objects, fovs)
+    assert "1 of the 48 fields have no 'repeat_group' value" in _refused(rc.EMPTY, objects, fovs)
     fovs.loc[fovs.index[5], "repeat_group"] = np.nan
-    _refused(rg.EMPTY, objects, fovs)
+    _refused(rc.EMPTY, objects, fovs)
 
 
 def test_an_observation_table_that_disagrees_is_refused():
@@ -236,13 +238,13 @@ def test_an_observation_table_that_disagrees_is_refused():
     objects["repeat_group"] = objects["image_file"].map(groups)
     _contrast(objects, fovs)  # agreeing copies are fine
     objects.loc[objects["biological_repeat"] == "Day1", "repeat_group"] = "Day3"
-    _refused(rg.DISAGREES, objects, fovs)
+    _refused(rc.DISAGREES, objects, fovs)
 
 
 def test_a_repeat_group_without_the_folder_label_is_refused():
     objects, fovs = _tables({})
     _refused(
-        rg.NO_SOURCE,
+        rc.NO_SOURCE,
         objects.drop(columns="biological_repeat"),
         fovs.drop(columns="biological_repeat"),
     )
@@ -306,10 +308,10 @@ def test_the_report_without_the_column_runs_what_needs_no_pairing_and_says_why()
     assert {"overview", "variability", "inspection"} <= set(result.results)
     for section in ("unit", "profile"):
         reason = result.not_assessed[section]
-        assert reason.startswith(f"not compared ({rg.ABSENT}): the FOV table has no")
+        assert reason.startswith(f"not compared ({rc.ABSENT}): the FOV table has no")
         assert "cannot be paired" in reason
     screened = result.not_assessed["conditions"]
-    assert screened.startswith(f"exploratory screen only ({rg.ABSENT})")
+    assert screened.startswith(f"exploratory screen only ({rc.ABSENT})")
     assert "cannot be paired" in screened
     text = result.summary(detail="full")
     assert "cannot be paired" in text and "never by the folder label" in text
@@ -322,7 +324,7 @@ def test_the_report_with_an_ambiguous_column_says_which():
     merged = (fovs["condition"] == "CTRL") & (fovs["repeat_group"] == "Day3")
     fovs.loc[merged, "repeat_group"] = "Day2"
     result = report(objects, fovs, _setup())
-    assert rg.MERGED in result.not_assessed["conditions"]
+    assert rc.MERGED in result.not_assessed["conditions"]
 
 
 def test_a_setup_that_compares_nothing_reads_the_tables_as_given():
@@ -374,7 +376,7 @@ def test_the_benchmark_and_the_distributions_refuse_without_the_column():
     objects, fovs = _tables({})
     absent = fovs.drop(columns="repeat_group")
     _refused(
-        rg.ABSENT,
+        rc.ABSENT,
         objects,
         absent,
         lambda o, f: distribution_contrast(o, f, features=["x"], control=CONTROL),
@@ -441,13 +443,13 @@ def test_conditions_are_named_by_their_id_and_the_contrast_matches_the_folder_la
 @pytest.mark.parametrize(
     ("change", "code"),
     [
-        (lambda f: f.assign(condition_id=f["condition_id"].where(f.index > 0, "")), rg.ID_EMPTY),
+        (lambda f: f.assign(condition_id=f["condition_id"].where(f.index > 0, "")), ci.ID_EMPTY),
         (
             lambda f: f.assign(condition_id=f["condition_id"].where(f.index > 0, "other")),
-            rg.ID_SPLIT,
+            ci.ID_SPLIT,
         ),
-        (lambda f: f.assign(condition_id="one"), rg.ID_MERGED),
-        (lambda f: f.drop(columns="condition"), rg.ID_NO_SOURCE),
+        (lambda f: f.assign(condition_id="one"), ci.ID_MERGED),
+        (lambda f: f.drop(columns="condition"), ci.ID_NO_SOURCE),
     ],
     ids=["empty", "split", "merged", "no_condition"],
 )
@@ -463,7 +465,7 @@ def test_an_observation_table_disagreeing_on_the_condition_id_is_refused():
     wrong = _with_ids(objects, {"CTRL": "drug_a", "DrugA": "ctrl"})
     with pytest.raises(rg.PairingRefused) as caught:
         rg.paired_tables(wrong, _with_ids(fovs))
-    assert caught.value.code == rg.ID_DISAGREES
+    assert caught.value.code == ci.ID_DISAGREES
 
 
 def test_a_folder_label_that_is_another_conditions_id_is_that_id():

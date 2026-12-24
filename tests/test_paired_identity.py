@@ -35,6 +35,7 @@ from _helpers_entry import SET, certain_identity, feature_output, write_manifest
 from _helpers_entry import SETTINGS as OUTPUT_SETTINGS
 from _helpers_table import TABLE_READ, TABLE_RUN, fiber_table
 
+from morphocoverage import _condition_ids as ci
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import check_tables, described
 from morphocoverage.workflows import Setup, entry, optimise, report, scan_design
@@ -304,7 +305,7 @@ def test_a_condition_id_that_is_not_a_label_is_refused_by_name():
     fovs["condition_id"] = [[value] for value in fovs["condition_id"]]
     with pytest.raises(rg.PairingRefused) as refused:
         rg.named_by_id(objects, fovs)
-    assert refused.value.code == rg.ID_INVALID
+    assert refused.value.code == ci.ID_INVALID
     assert _codes(_checked(objects, fovs)) == [
         "The condition IDs cannot be read (condition_id_invalid)."
     ]
