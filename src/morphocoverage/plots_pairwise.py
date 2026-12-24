@@ -43,7 +43,7 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._palette import MUTED
-from ._plain_words import REPLICATE_NOTE, REPLICATE_TITLE, plain
+from ._plain_words import plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
@@ -417,12 +417,12 @@ def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
     return format_p(value), p_colour(value), "bold" if value <= ALPHA else "normal"
 
 
-def _title(panel: str, side: float, titles: Mapping[str, str] = PANEL_TITLES) -> str:
+def _title(panel: str, side: float) -> str:
     """A panel's title and the key of its triangles, wrapped to its width (``side`` inches at
     9.5 pt), so it never runs into the panel beside it."""
     width = max(16, int(side / 0.075))
     # One line per triangle, so a glyph never parts from its words.
-    parts = [*titles[panel].split(": ", 1), *PANEL_KEYS[panel].split(" · ")]
+    parts = [*PANEL_TITLES[panel].split(": ", 1), *PANEL_KEYS[panel].split(" · ")]
     return "\n".join(line for part in parts for line in textwrap.wrap(part, width))
 
 
@@ -434,7 +434,6 @@ def _matrix(
     *,
     ylabels: bool,
     side: float,
-    titles: Mapping[str, str] = PANEL_TITLES,
 ) -> None:
     """Draw panel ``"B"`` (d and the randomization q) or ``"C"`` (the paired p and q)."""
     n = len(conditions)
@@ -483,7 +482,7 @@ def _matrix(
         ax.set_ylabel("condition", fontsize=font, color=MUTED, labelpad=4)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title(_title(panel, side, titles), fontsize=9.5, loc="left", color=MUTED, pad=8)
+    ax.set_title(_title(panel, side), fontsize=9.5, loc="left", color=MUTED, pad=8)
 
 
 def add_pairwise(
@@ -493,7 +492,7 @@ def add_pairwise(
     several: bool = False,
     verdicts: Mapping[Any, float] | None = None,
     rows: tuple[str, str] | None = None,
-    replicates: bool = False,
+    across: bool = True,
 ) -> None:
     """Panels B (d and the randomization test) and C (the paired t-test on the repeats'
     means) under the figure's plot, side by side when the figure is wide enough, else one
@@ -501,9 +500,8 @@ def add_pairwise(
     ``PAIR_NOTE_SEVERAL``) and, with ``verdicts`` (each condition's verdict q against its
     control, the feature's family), those q beside panel C's (``verdict_note``). ``rows``, the
     unit in words, singular and plural, when each row is its own sampling unit
-    (``_plain_words``): the legend then names no image; with ``replicates`` too, those rows
-    are the declared replicates and panel B stands alone. Nothing with fewer than two
-    conditions."""
+    (``_plain_words``): the legend then names no image. Without ``across`` (no biological
+    repeat is declared), panel B stands alone. Nothing with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
@@ -518,9 +516,7 @@ def add_pairwise(
     width = figure.get_size_inches()[0]
     beside = label_w + 0.3 + 2 * side + 0.7 <= width - 0.2
     # The cells, the slanted labels and the panel title (two lines, more when it wraps).
-    alone = rows is not None and replicates
-    titles = {"B": REPLICATE_TITLE.format(unit=rows[0])} if alone else PANEL_TITLES
-    lines = max(_title(p, side, titles).count("\n") + 1 for p in titles)
+    lines = max(_title(p, side).count("\n") + 1 for p in ("B", "C"))
     # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
     # A's tick labels; below them, the slanted labels and "against". With two conditions the
     # cells are narrow, the title wraps to many lines, and the old fixed gap let it overprint
@@ -528,18 +524,19 @@ def add_pairwise(
     above = 0.16 * lines + 0.45
     below = label_w * 0.6 + 0.4
     row_h = side + above + below
-    extra = row_h if beside or alone else 2 * row_h
+    extra = row_h if beside or not across else 2 * row_h
     grow_bottom(figure, extra)
     total = figure.get_size_inches()[1]
     left = label_w + 0.3
     bottom_b = (extra - above - side) / total
     ax_b = figure.add_axes([left / width, bottom_b, side / width, side / total])
-    _matrix(ax_b, conditions, table, "B", ylabels=True, side=side, titles=titles)
+    _matrix(ax_b, conditions, table, "B", ylabels=True, side=side)
     panel_letter(figure.axes[0], "A", pad=22)
     panel_letter(ax_b, "B", pad=8)
-    if alone:
-        words = REPLICATE_NOTE.format(unit=rows[0], units=rows[1])
-        set_legend(figure, [sentences(caption), words])
+    units = rows[1] if rows else None
+    legend = [sentences(caption), plain(pair_note(table, several), units)]
+    if not across:
+        set_legend(figure, legend)
         return
     if beside:
         ax_c = figure.add_axes([(left + side + 0.7) / width, bottom_b, side / width, side / total])
@@ -547,10 +544,8 @@ def add_pairwise(
         ax_c = figure.add_axes([left / width, bottom_b - row_h / total, side / width, side / total])
     _matrix(ax_c, conditions, table, "C", ylabels=not beside, side=side)
     panel_letter(ax_c, "C", pad=8)
-    note = pair_note(table, several)
     paired = " ".join(filter(None, [PAIRED_NOTE, verdict_note(verdicts or {})]))
-    units = rows[1] if rows else None
-    set_legend(figure, [sentences(caption), plain(note, units), plain(paired, units)])
+    set_legend(figure, [*legend, plain(paired, units)])
 
 
 def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBboxPatch:

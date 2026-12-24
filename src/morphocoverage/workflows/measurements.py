@@ -7,17 +7,19 @@ takes that declaration and builds the two linked tables the package reads, each 
 sampling unit; the figures and legends then name the rows, never a field or an image. Nothing
 is guessed: the feature columns, the condition column and the design are arguments.
 
-The design says what the replicates are:
+The design says what the replicates are, and the comparison is then the report's own:
 
 - ``"paired"``: ``repeat`` names the experiment (day, donor, batch) in which each row was
-  measured, and a repeat holds several conditions. The test is the paired t-test on the repeat
-  means; beside it, the exploratory test on the rows, balanced when the repeats are not.
+  measured, and a repeat holds several conditions. ``feature_discovery`` gives the paired t-test
+  on the repeat means and, beside it, the exploratory test on the rows.
 - ``"unpaired"``: ``repeat`` names the replicate a row belongs to, and each replicate has one
   condition. Repeat 1 of one condition is another replicate than repeat 1 of the next one. The
-  test is Welch's t-test on the repeat means.
+  route is that of ``Setup(design="unpaired")``: Welch's t-test on the repeat means and, beside
+  it, the exploratory test on the rows.
 - ``"independent"``: no ``repeat``; the user declares each row an independent sample (a mouse, a
-  well). The test is Welch's t-test on the rows. Rows that share an animal, a dish or a day are
-  not independent samples: name what they share as ``repeat`` instead.
+  well), whatever it is called, and the legend says so. The test is Welch's t-test on the rows.
+  Rows that share an animal, a dish or a day are not independent samples: name what they share
+  as ``repeat`` instead.
 - none (the default): no biological repeat is declared. The table is read as MorphoCoverage reads
   one without a repeat column (``_single_levels``): one biological repeat. The comparison is the
   cell-level one of ``feature_discovery``, whatever the rows are called: it describes the cells
@@ -38,17 +40,13 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._checks import check_seed
+from .._figure_layout import sentences, set_legend
 from .._frozen import owned
-from .._observation_units import (
-    OBJECT_LIKE_UNITS,
-    normalize_observation_unit,
-    observation_words,
-    unit_plural,
-)
-from .._plain_words import MEASUREMENT_COLUMN
-from .._seeds import group_rng
+from .._observation_units import normalize_observation_unit, observation_words
+from .._plain_words import DECLARED_INDEPENDENT, MEASUREMENT_COLUMN, plain
 from .._single_levels import with_single_levels
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN
+from .._unpaired_declared import PAIRED, UNPAIRED_DESIGN
 from .._wording import count
 from ..metadata import (
     CONDITION_COLUMN,
@@ -64,28 +62,25 @@ from ..metadata import (
 )
 from ..normalize import normalize_to_control
 from ..plots import plots_of_data
-from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
-from ..sampling_unit.contrast_cells import for_correction, refined, trusted_test
+from ..plots_pairwise import add_pairwise, pairwise_contrasts
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import unpaired_contrast
 from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
-from ..statistics import (
-    benjamini_hochberg,
-    cohen_d,
-    log_scale,
-    paired_t,
-    repeat_effect,
-    repeat_values,
-)
+from ..schema import feature_dtype_problem
+from ..statistics import cohen_d
+from ._pairing import paired_inputs, screen_inputs, screen_recorded
+from ._sampling_unit import rows_screened
+from ._scan_fields import row_names
+from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
+from .setup import Setup
 
-PAIRED, UNPAIRED, INDEPENDENT = "paired", "unpaired", "independent"
+UNPAIRED = UNPAIRED_DESIGN
+INDEPENDENT = "independent"
 DESIGNS = (PAIRED, UNPAIRED, INDEPENDENT)
 TESTS = {PAIRED: "paired t-test", UNPAIRED: "Welch's t-test", INDEPENDENT: "Welch's t-test"}
 # The test and the replicate of a table without a declared repeat (``feature_discovery``).
 CELL_LEVEL_TEST, NO_REPEAT = "randomization test on Cohen's d", "no biological repeat declared"
-N_PERMUTATIONS = 1999
 RELATIVE = "relative to control"
-UNRESOLVED_WORDS = "numerically unresolved"
 TEST_COLUMNS = [
     "feature",
     "condition",
@@ -102,20 +97,16 @@ TEST_COLUMNS = [
     "p",
     "q",
     "status",
+    EVIDENCE_COLUMN,
+    EVIDENCE_NOTE_COLUMN,
 ]
-ROW_TEST_COLUMNS = [
-    "feature",
-    "condition",
-    "control",
-    "rows",
-    "control_rows",
-    "d",
-    "p",
-    "q",
-    "normalised",
-    "balanced",
-    "status",
-]
+# Where ``TEST_COLUMNS`` come from: ``feature_discovery``'s cell-level test or its paired one,
+# and ``unpaired_contrast``.
+_CONTROL = {"control_condition": "control"}
+_CELLS = {"observations": "n", "control_observations": "control_n", "p_cells": "p", "q_cells": "q"}
+_REPEATS = {"repeats": "n", "p_paired": "p", "q_paired": "q"}
+_DISCOVERED = {**_CONTROL, "paired_values": "values", "change": "effect"}
+_WELCH = {**_CONTROL, "n_condition": "n", "n_control": "control_n"}
 # The table's own columns, which no feature may be named after.
 _RESERVED = frozenset(
     (
@@ -137,8 +128,9 @@ class Measurements:
     with ``common`` as their keyword arguments: ``embed(m.objects, m.fovs,
     features=m.features, **m.common)``. Their rows are the table's, in its order. ``renamed``
     maps a feature's column in the user's table to its name here, where they differ
-    (``"t"``, a time coordinate in microscopy, becomes ``"t (value)"``). ``value_note`` says
-    what the values are after ``normalize_measurements``."""
+    (``"t"``, a time coordinate in microscopy, becomes ``"t (value)"``). ``scales`` are the
+    declared scales, read by the comparison and the figures alike. ``value_note`` says what the
+    values are after ``normalize_measurements``."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
@@ -146,6 +138,7 @@ class Measurements:
     design: str | None
     unit: str
     renamed: dict[str, str] = field(default_factory=dict)
+    scales: dict[str, str] = field(default_factory=dict)
     value_note: str | None = None
 
     @property
@@ -159,9 +152,14 @@ class Measurements:
         }
 
     @property
+    def words(self) -> tuple[str, str]:
+        """What a row is, in the singular and the plural (``mouse``, ``mice``)."""
+        return observation_words({"observation_unit": self.unit})
+
+    @property
     def units(self) -> str:
-        """What the rows are, in the plural (``mice``)."""
-        return observation_words({"observation_unit": self.unit})[1]
+        """What the rows are, in the plural."""
+        return self.words[1]
 
     @property
     def conditions(self) -> list[Any]:
@@ -193,8 +191,8 @@ def _named_column(table: pd.DataFrame, column: str, what: str) -> pd.Series:
     return values
 
 
-def _check_design(design: str | None, condition: str | None, repeat: str | None, unit: str) -> None:
-    """Refuse a design that the columns named, or what the rows are, do not carry."""
+def _check_design(design: str | None, condition: str | None, repeat: str | None) -> None:
+    """Refuse a design that the columns named do not carry."""
     if design is None:
         if repeat is not None:
             raise ValueError(f"with the repeats in {repeat!r}, say the design: {DESIGNS[:2]}")
@@ -206,15 +204,20 @@ def _check_design(design: str | None, condition: str | None, repeat: str | None,
             "design 'independent' says each row is its own sample, so it takes no repeat; "
             f"with the repeats in {repeat!r}, the design is 'paired' or 'unpaired'"
         )
-    if design == INDEPENDENT and unit in OBJECT_LIKE_UNITS:
-        raise ValueError(
-            f"design 'independent' is for samples such as mice or wells; the {unit_plural(unit)} "
-            "are compared without a design, or with the repeats they come from (repeat)"
-        )
     if design != INDEPENDENT and repeat is None:
         raise ValueError(f"design {design!r} needs the column that holds the repeats (repeat)")
     if design == UNPAIRED and condition is None:
         raise ValueError("design 'unpaired' compares conditions: name their column (condition)")
+
+
+def _numbers(table: pd.DataFrame, names: list[str]) -> pd.DataFrame:
+    """The columns ``names`` of the user's table, refused unless they hold finite numbers."""
+    for name in names:
+        if problem := feature_dtype_problem(table[name]):
+            raise ValueError(f"the column {name!r} is {problem}: a feature holds numbers")
+        if np.isinf(table[name].to_numpy(dtype=float, na_value=np.nan)).any():
+            raise ValueError(f"the column {name!r} holds infinite values: leave them empty")
+    return table[names]
 
 
 def measurement_tables(
@@ -225,23 +228,28 @@ def measurement_tables(
     design: str | None = None,
     repeat: str | None = None,
     unit: str = "row",
+    scales: Mapping[str, str] | None = None,
 ) -> Measurements:
     """The declared ``table`` as the two linked tables the package reads (see the module).
 
     ``features`` are the measured columns, ``condition`` the column naming each row's
     condition (``None``: the table has none), ``design`` one of ``DESIGNS``, or ``None`` when
     no biological repeat is declared, and ``repeat`` its repeats' column. ``unit`` is what one
-    row is, for the legends (``"mouse"``). Only these columns are read. A row without a
-    condition or a repeat is refused; a missing measurement stays missing."""
+    row is, for the legends (``"mouse"``). ``scales`` declares a feature ``"ratio"`` or
+    ``"difference"``; undeclared, one whose every value is positive is compared as a ratio.
+    Only these columns are read. A row without a condition or a repeat is refused; a missing
+    measurement stays missing."""
     names = list(dict.fromkeys(column_names(features, "features") or ()))
     if not names:
         raise ValueError("features must name at least one column")
     unit = normalize_observation_unit(unit)
-    _check_design(design, condition, repeat, unit)
+    _check_design(design, condition, repeat)
     if used := [f for f in names if f in (condition, repeat)]:
         raise ValueError(f"{used[0]!r} cannot be both a feature and the condition or the repeat")
     if absent := [f for f in names if f not in table.columns]:
         raise ValueError(f"the table has no feature columns {absent}")
+    if unknown := [f for f in scales or {} if f not in names]:
+        raise ValueError(f"scales names {unknown[0]!r}, which is not one of the features")
     if table.empty:
         raise ValueError("the table has no rows")
     if repeated := [c for c in (*names, condition, repeat) if list(table.columns).count(c) > 1]:
@@ -258,14 +266,12 @@ def measurement_tables(
             if design == UNPAIRED
             else repeats
         ).to_numpy()
-    columns[MEASUREMENT_COLUMN] = [f"row {i}" for i in range(1, len(table) + 1)]
+    columns[MEASUREMENT_COLUMN] = row_names(len(table))
     fovs = pd.DataFrame(columns)
     renamed = _feature_names(names)
     if len(set(renamed.values())) < len(renamed):
         raise ValueError("two features would share a name; rename one of them in the table")
-    values = table[names].set_axis(list(renamed.values()), axis=1).reset_index(drop=True)
-    if design is None and condition is not None:
-        fovs = with_single_levels(fovs, None)[0]  # one biological repeat, as the report reads it
+    values = _numbers(table, names).set_axis(list(renamed.values()), axis=1).reset_index(drop=True)
     return Measurements(
         objects=pd.concat([fovs, values], axis=1),
         fovs=fovs,
@@ -273,15 +279,15 @@ def measurement_tables(
         design=design,
         unit=unit,
         renamed={old: new for old, new in renamed.items() if old != new},
+        scales={renamed[feature]: scale for feature, scale in (scales or {}).items()},
     )
 
 
-def _check_control(measured: Measurements, control: Any) -> list[Any]:
-    """The other conditions, once ``control`` is one of the table's."""
+def _check_control(measured: Measurements, control: Any) -> None:
+    """Refuse a ``control`` that is not one of the table's conditions."""
     held = measured.conditions
     if control not in held:
         raise ValueError(f"the control {control!r} is not a condition of the table: {held}")
-    return [c for c in held if c != control]
 
 
 def normalize_measurements(measured: Measurements, control: Any) -> Measurements:
@@ -300,234 +306,133 @@ def normalize_measurements(measured: Measurements, control: Any) -> Measurements
     return replace(measured, objects=objects, value_note=RELATIVE)
 
 
-@owned("tests", "row_tests")
+@owned("tests")
 @dataclass(frozen=True)
 class MeasurementComparison:
     """Each condition against the control (``compare_measurements``).
 
-    - ``tests``: the result to report, one row per feature and condition (``TEST_COLUMNS``):
-      the test on the replicates, how many there are on each side, the ``effect`` (a fold
-      change when every value of the feature is positive, else a difference of means) with its
-      95% interval, Cohen's ``d`` on the rows (of the shared repeats, when paired), ``p``, and
-      ``q`` adjusted over the whole table (Benjamini-Hochberg). ``status`` says
-      why a comparison has no p. Without a declared repeat, it is the cell-level comparison
-      of ``feature_discovery`` with its ``evidence_level`` and ``evidence_note``, ``n`` the rows.
-    - ``row_tests``: exploratory, paired designs only (``ROW_TEST_COLUMNS``): the
-      randomization test on the rows, balanced when the repeats hold different numbers. It
-      counts every row as a replicate, so it finds candidates; it does not show that an effect
-      repeats.
-    - ``discovery``: without a declared repeat, that comparison as the report gives it, with
-      its sentences (``discovery.summary()``)."""
+    - ``tests``: the result to report, one row per feature and condition compared
+      (``TEST_COLUMNS``): the test on the replicates, how many there are on each side, the
+      ``effect`` (a fold change when every value of the feature is positive, else a difference
+      of means) with its 95% interval, Cohen's ``d``, ``p``, and ``q`` adjusted as the report
+      adjusts it, ``status`` (why a comparison has no p), and the report's ``evidence_level``
+      and ``evidence_note`` (empty for rows declared independent).
+    - ``discovery``: the report's comparison of the features that ``tests`` is read from, with
+      the exploratory test on the rows and its sentences (``discovery.summary()``); ``None`` for
+      rows declared independent."""
 
     tests: pd.DataFrame
-    row_tests: pd.DataFrame
     discovery: FeatureDiscovery | None = None
 
 
-def _by_repeat(measured: Measurements, feature: str) -> dict[Any, dict[Any, np.ndarray]]:
-    """The values of ``feature`` per condition and repeat, missing values out."""
-    known = measured.objects[measured.objects[feature].notna()]
-    held: dict[Any, dict[Any, np.ndarray]] = {c: {} for c in measured.conditions}
-    repeat = REPEAT_GROUP_COLUMN if REPEAT_GROUP_COLUMN in known else MEASUREMENT_COLUMN
-    keys = [CONDITION_COLUMN, repeat]
-    for (condition, repeat), block in known.groupby(keys, sort=True):
-        held[condition][repeat] = block[feature].to_numpy(dtype=float)
-    return held
-
-
-def _paired_test(
-    treated: Mapping[Any, np.ndarray], control: Mapping[Any, np.ndarray], log: bool
-) -> dict[str, Any]:
-    """The paired t-test on the means of the repeats that hold both sides."""
-    shared = [r for r in treated if r in control]
-    found = dict.fromkeys(("effect", "ci_low", "ci_high", "p"), np.nan)
-    found |= {"n": len(shared), "control_n": len(shared), "status": "ok"}
-    if not shared:
-        return found | {"status": "not tested: no repeat holds both conditions"}
-    sides = [np.array([side[r].mean() for r in shared]) for side in (treated, control)]
-    values, compared, effect = repeat_values(*sides, log)
-    found["effect"] = effect
-    if len(shared) < MIN_REPEATS:
-        few = f"{count(len(shared), 'repeat')} with both conditions"
-        return found | {"status": f"not tested: {few}, at least {MIN_REPEATS} needed"}
-    interval = repeat_effect(values, compared)
-    p = paired_t(compared)
-    status = "ok" if np.isfinite(p) else "not tested: the difference is the same in every repeat"
-    return found | {k: interval[k] for k in ("ci_low", "ci_high")} | {"p": p, "status": status}
-
-
-def _row_d(
-    treated: Mapping[Any, np.ndarray], control: Mapping[Any, np.ndarray], design: str
-) -> float:
-    """Cohen's d on the rows: of the repeats that hold both sides when they are paired."""
-    kept = [r for r in treated if r in control]
-    sides = [
-        [side[r] for r in kept] if design == PAIRED else list(side.values())
-        for side in (treated, control)
-    ]
-    return cohen_d(*(np.concatenate(side) if side else np.empty(0) for side in sides))
-
-
-def _paired_rows(
-    measured: Measurements, control: Any, others: list[Any], logs: dict[str, bool], seed: int
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Every comparison of a paired design: the tests on the repeat means and on the rows."""
-    tests, row_tests = [], []
-    for feature in measured.features:
-        held = _by_repeat(measured, feature)
-        for condition in others:
-            named = {"feature": feature, "condition": condition, "control": control}
-            tests.append(named | _paired_test(held[condition], held[control], logs[feature]))
-            shared = [r for r in held[condition] if r in held[control]]
-            if not shared:
-                continue
-            sides = [{r: held[c][r] for r in shared} for c in (condition, control)]
-            rng = group_rng(seed, {**named, "test": "rows"})
-            # The control of the shared repeats only, so each row meets its own repeat's.
-            found = trusted_test(*sides, sides[1], N_PERMUTATIONS, rng)
-            row_tests.append(named | _row_test(found, sides))
-    return tests, row_tests
-
-
-def _row_test(found: Mapping[str, Any], sides: list[dict[Any, np.ndarray]]) -> dict[str, Any]:
-    """One exploratory comparison of the rows (``ROW_TEST_COLUMNS`` but its names and q)."""
-    status = "ok"
-    if found["unresolved"]:
-        status = UNRESOLVED_WORDS
-    elif not np.isfinite(found["p"]):
-        status = "not tested: too few rows, or one value everywhere"
-    return {
-        "rows": sum(map(len, sides[0].values())),
-        "control_rows": sum(map(len, sides[1].values())),
-        "d": found["d"],
-        "p": found["p"],
-        "normalised": found["normalised"],
-        "balanced": found["balanced"],
-        "status": status,
-        "retest": found["retest"],
-        "permutations": found["permutations"],
-    }
-
-
-def _corrected_rows(row_tests: list[dict[str, Any]], seed: int) -> pd.DataFrame:
-    """The exploratory tests with their q over the whole table, a small p first rerun with
-    the shuffles a table of that size needs (``refined``)."""
-    rows = pd.DataFrame(row_tests, columns=[*ROW_TEST_COLUMNS, "retest", "permutations"])
-    unresolved = (rows["status"] == UNRESOLVED_WORDS).to_numpy(dtype=bool, copy=True)
-    names = ["feature", "condition", "control"]
-    p, _ = refined(
-        rows["p"].astype(float),
-        pd.Series(0, index=rows.index),
-        rows["permutations"].astype(float),
-        rows["retest"].to_dict(),
-        lambda index: group_rng(seed, {**rows.loc[index, names], "test": "rows refined"}),
-        unresolved=unresolved,
+def _discovered(measured: Measurements, control: Any, seed: int) -> dict[str, Any]:
+    """The report's comparison of the declared table, by the report's own steps: the
+    ``discovery`` and, for an unpaired design, Welch's t-test (``unpaired``) with the evidence
+    read from both."""
+    setup = Setup(
+        readout=measured.features[0],
+        features=measured.features,
+        control={CONDITION_COLUMN: control},
+        design=measured.design or PAIRED,
+        scales=measured.scales or None,
+        random_state=seed,
+        fov_col=MEASUREMENT_COLUMN,
+        observation_unit=measured.unit,
     )
-    rows["p"] = p
-    rows.loc[unresolved, "status"] = UNRESOLVED_WORDS
-    rows["q"] = np.where(unresolved, np.nan, benjamini_hochberg(for_correction(p, unresolved)))
-    return rows[ROW_TEST_COLUMNS]
-
-
-# Why an unpaired comparison has no p, in the words of a table without fields.
-_UNPAIRED_STATUS = {
-    "few_repeats_per_arm": "not tested: at least {least} {many} needed on each side",
-    "no_variance": "not tested: the {many} of each side all have the same value",
-}
-
-
-def _unpaired_rows(
-    measured: Measurements, control: Any, scales: Mapping[str, str] | None, replicates: str
-) -> list[dict[str, Any]]:
-    """Every comparison of an unpaired design, or of rows that are the replicates."""
-    objects, fovs, common = measured.objects, measured.fovs, measured.common
-    if measured.design == INDEPENDENT:
-        # Each row its own repeat, as declared.
-        own = {c: fovs[MEASUREMENT_COLUMN] for c in (REPEAT_COLUMN, REPEAT_GROUP_COLUMN)}
-        objects, fovs = objects.assign(**own), fovs.assign(**own)
-        common |= {"group_cols": [CONDITION_COLUMN, REPEAT_COLUMN]}
-    table = unpaired_contrast(
+    # Without a declared repeat, one biological repeat, as the report reads the table.
+    paired = paired_inputs(*with_single_levels(measured.objects, measured.fovs), setup)
+    screen = screen_inputs(paired, paired.objects, paired.fovs, paired.setup)
+    objects, fovs, read = screen[:3] if screen else (paired.objects, paired.fovs, paired.setup)
+    found = feature_discovery(
         objects,
         fovs,
         features=measured.features,
-        control={CONDITION_COLUMN: control},
-        scales=scales,
-        **common,
-    ).tests
-    rows = []
-    for row in table.to_dict("records"):
-        status = _UNPAIRED_STATUS.get(row["code"], row["status"])
-        rows.append(
-            {
-                **{k: row[k] for k in ("feature", "condition", "effect", "ci_low", "ci_high", "p")},
-                "control": control,
-                "n": row["n_condition"],
-                "control_n": row["n_control"],
-                "status": status.format(least=MIN_REPEATS, many=replicates),
-            }
-        )
-    return rows
+        random_state=seed,
+        scales=read.scales,
+        **read.contrast_arguments,
+        **read.common,
+    )
+    results: dict[str, Any] = {"discovery": rows_screened(found)}
+    if screen is not None:
+        results["unpaired"] = unpaired_in_report(paired, paired.objects, paired.fovs, setup)
+        screen_recorded(results, ["discovery"], results["unpaired"], screen[3])
+        with_unpaired_evidence(results)
+    return results
 
 
-def _without_repeats(
-    measured: Measurements, control: Any, scales: Mapping[str, str] | None, seed: int
-) -> MeasurementComparison:
-    """The cell-level comparison of the report (``feature_discovery``) for a table without a
-    declared repeat, its columns under the names of ``TEST_COLUMNS``."""
-    found = feature_discovery(
-        measured.objects,
-        measured.fovs,
+def _paired_status(row: Any) -> str:
+    """Why a paired comparison has no p, in words; ``ok`` when it has one."""
+    if np.isfinite(row.p):
+        return "ok"
+    if row.n < MIN_REPEATS:
+        few = f"{count(int(row.n), 'repeat')} with both conditions"
+        return f"not tested: {few}, at least {MIN_REPEATS} needed"
+    return "not tested: the difference is the same in every repeat"
+
+
+def _discovery_rows(tests: pd.DataFrame, design: str | None) -> pd.DataFrame:
+    """The discovery's ``tests`` under the names of ``TEST_COLUMNS``: the paired t-test, or
+    without a declared repeat the cell-level test."""
+    if design is None:
+        return tests.rename(columns=_DISCOVERED | _CELLS)
+    table = tests.rename(columns=_DISCOVERED | _REPEATS)
+    status = [_paired_status(row) for row in table.itertuples()]
+    return table.assign(control_n=table["n"], status=status)
+
+
+def _unpaired_rows(results: Mapping[str, Any]) -> pd.DataFrame:
+    """Welch's t-test beside the discovery's d and evidence, per feature and condition."""
+    keys = ["feature", "condition"]
+    beside = results["discovery"].tests[[*keys, "d", EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN]]
+    return results["unpaired"].tests.rename(columns=_WELCH).merge(beside, how="left", on=keys)
+
+
+def _independent_rows(measured: Measurements, control: Any) -> pd.DataFrame:
+    """Welch's t-test on the rows, each its own repeat as the user declared, with Cohen's d."""
+    own = dict.fromkeys(
+        (REPEAT_COLUMN, REPEAT_GROUP_COLUMN), measured.fovs[MEASUREMENT_COLUMN].to_numpy()
+    )
+    table = unpaired_contrast(
+        measured.objects.assign(**own),
+        measured.fovs.assign(**own),
         features=measured.features,
         control={CONDITION_COLUMN: control},
-        random_state=seed,
-        scales=scales,
-        **measured.common,
-    )
-    names = {"control_condition": "control", "observations": "n", "paired_values": "values"}
-    names |= {"control_observations": "control_n", "change": "effect", "p_cells": "p"}
-    table = found.tests.rename(columns=names | {"q_cells": "q"})
-    table["test"], table["replicate"] = CELL_LEVEL_TEST, NO_REPEAT
-    ratio = table["values"] == "normalised"
-    table["values"] = np.where(ratio, "fold change", "difference")
-    columns = [*TEST_COLUMNS, EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN]
-    return MeasurementComparison(table[columns], pd.DataFrame(columns=ROW_TEST_COLUMNS), found)
+        scales=measured.scales,
+        **{**measured.common, "group_cols": [CONDITION_COLUMN, REPEAT_COLUMN]},
+    ).tests.rename(columns=_WELCH)
+    held = dict(list(measured.objects.groupby(CONDITION_COLUMN)))
+    sides = [
+        [held[c][row.feature].dropna().to_numpy(dtype=float) for c in (row.condition, control)]
+        for row in table.itertuples()
+    ]
+    one, many = measured.words
+    said = table["status"].str.replace("biological repeats", many, regex=False)
+    said = said.str.replace("biological repeat", one, regex=False)
+    return table.assign(d=[cohen_d(*side) for side in sides], status=said)
 
 
 def compare_measurements(
-    measured: Measurements,
-    control: Any,
-    *,
-    scales: Mapping[str, str] | None = None,
-    random_state: int = 0,
+    measured: Measurements, control: Any, *, random_state: int = 0
 ) -> MeasurementComparison:
     """Each condition against ``control``, feature by feature, by the test the declared design
-    allows (see the module). ``scales`` declares a feature ``"ratio"`` or ``"difference"``;
-    undeclared, a feature whose every value is positive is compared as a ratio."""
-    others = _check_control(measured, control)
-    seed = check_seed(random_state)
-    if measured.design is None:
-        return _without_repeats(measured, control, scales, seed)
-    logs = {
-        f: log_scale(measured.objects[f].to_numpy(float), (scales or {}).get(f), repr(f))
-        for f in measured.features
-    }
-    row_tests: list[dict[str, Any]] = []
-    replicate = measured.unit if measured.design == INDEPENDENT else "repeat"
-    if measured.design == PAIRED:
-        tests, row_tests = _paired_rows(measured, control, others, logs, seed)
+    allows (see the module)."""
+    _check_control(measured, control)
+    seed, design = check_seed(random_state), measured.design
+    discovery = None
+    if design == INDEPENDENT:
+        table = _independent_rows(measured, control)
     else:
-        many = measured.units if measured.design == INDEPENDENT else "repeats"
-        tests = _unpaired_rows(measured, control, scales, many)
-    table = pd.DataFrame(tests).reindex(columns=TEST_COLUMNS)
-    table["test"], table["replicate"] = TESTS[measured.design], replicate
-    table["values"] = ["fold change" if logs[f] else "difference" for f in table["feature"]]
-    held = {feature: _by_repeat(measured, feature) for feature in measured.features}
-    table["d"] = [
-        _row_d(held[row.feature][row.condition], held[row.feature][control], measured.design)
-        for row in table.itertuples()
-    ]
-    table["q"] = benjamini_hochberg(table["p"].to_numpy(float))
-    return MeasurementComparison(table, _corrected_rows(row_tests, seed))
+        results = _discovered(measured, control, seed)
+        discovery = results["discovery"]
+        unpaired = design == UNPAIRED
+        table = _unpaired_rows(results) if unpaired else _discovery_rows(discovery.tests, design)
+    replicate = measured.words[0] if design == INDEPENDENT else "repeat"
+    table = table.assign(
+        test=CELL_LEVEL_TEST if design is None else TESTS[design],
+        replicate=NO_REPEAT if design is None else replicate,
+        values=np.where(table["values"] == "normalised", "fold change", "difference"),
+    )
+    return MeasurementComparison(table.reindex(columns=TEST_COLUMNS), discovery)
 
 
 def measurement_figures(
@@ -540,9 +445,11 @@ def measurement_figures(
     random_state: int = 0,
 ) -> dict[str, list[Figure]]:
     """Every row a point, the repeats side by side, the ``summary`` with its 95% interval
-    (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrix
-    of every pair of conditions under it (``plots_pairwise``), its table kept as the figure's
-    ``pairwise``; an unpaired design has none, since no repeat holds two conditions."""
+    (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
+    of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
+    ``pairwise``: the exploratory test on the rows and, with paired repeats, the test on the
+    repeat means. An unpaired design has none, since no repeat holds two conditions, nor have
+    rows declared independent, whose legend says who declared it."""
     chosen = list(column_names(features, "features") or measured.features)
     figures = plots_of_data(
         measured.objects,
@@ -554,9 +461,17 @@ def measurement_figures(
         random_state=random_state,
         **measured.common,
     )
-    if not pairwise or measured.design == UNPAIRED or CONDITION_COLUMN not in measured.fovs:
+    one, many = measured.words
+    if measured.design == INDEPENDENT:
+        for figure in (figure for parts in figures.values() for figure in parts):
+            figure.caption += f"\n{DECLARED_INDEPENDENT.format(unit=one)}"
+            set_legend(figure, [sentences(figure.caption)])
+    if (
+        not pairwise
+        or measured.design in (UNPAIRED, INDEPENDENT)
+        or CONDITION_COLUMN not in measured.fovs
+    ):
         return figures
-    words = observation_words({"observation_unit": measured.unit})
     for feature, parts in figures.items():
         for figure in parts:
             conditions = list(dict.fromkeys(figure.cluster_summaries["condition"]))
@@ -567,24 +482,17 @@ def measurement_figures(
                 conditions=conditions,
                 control=control,
                 random_state=random_state,
+                scale=measured.scales.get(feature),
                 **measured.common,
             )
-            figure.pairwise = table.replace(
-                {"status": {DIFFERENT_REPEATS: DIFFERENT_REPEATS.replace("imaged", "measured")}}
-            )
-            add_pairwise(
-                figure,
-                table,
-                conditions,
-                rows=words,
-                replicates=measured.design == INDEPENDENT,
-            )
+            figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
+            across = measured.design == PAIRED
+            add_pairwise(figure, table, conditions, rows=(one, many), across=across)
     return figures
 
 
 __all__ = [
     "DESIGNS",
-    "ROW_TEST_COLUMNS",
     "TEST_COLUMNS",
     "MeasurementComparison",
     "Measurements",

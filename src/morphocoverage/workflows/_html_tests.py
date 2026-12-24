@@ -71,6 +71,7 @@ from ._html_across import _across, _direction, _order, _table, across_frame, d_p
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
 from ._rare_share import share_column, with_share
+from ._sampling_unit import UNIT_KEY, no_field
 from ._unpaired_screen import report_inputs
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
@@ -479,11 +480,12 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
     unit, one = result.setup.unit_words, result.setup.unit_word
     unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
     evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
+    in_fields = not no_field((getattr(result, "settings", None) or {}).get(UNIT_KEY))
     screen = (
         f"Cohen's d of every {one} against the control's, and a randomization test that "
         f"shuffles the condition labels over them (as Plot&Stats). It {compares_the(unit)}. "
         "It finds candidates, and runs with one or two repeats. "
-        f"{comparing_observations(unit)} {_versions(result)} {evidence}"
+        f"{comparing_observations(unit, in_fields)} {_versions(result)} {evidence}"
     )
     parts = [
         _across_explained(unit, unpaired),

@@ -16,8 +16,8 @@ from morphocoverage.embedding import embed
 from morphocoverage.plots_pairwise import PAIR_NOTE, PAIR_NOTE_SEVERAL, PAIRED_NOTE
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.populations import find_populations
+from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows.measurements import (
-    ROW_TEST_COLUMNS,
     TEST_COLUMNS,
     compare_measurements,
     measurement_figures,
@@ -39,11 +39,14 @@ def _mice(repeats=4, rows=8, shift=2.0, seed=0) -> pd.DataFrame:
     return pd.DataFrame(made, columns=["Treatment", "Day", "weight", "score", "t"])
 
 
-def _declared(table: pd.DataFrame, design: str, features=("weight",)):
+def _declared(table: pd.DataFrame, design: str, features=("weight",), **changes):
     repeat = None if design == "independent" else "Day"
-    return measurement_tables(
-        table, features=features, condition="Treatment", design=design, repeat=repeat, unit="mouse"
-    )
+    given = {"condition": "Treatment", "design": design, "repeat": repeat, "unit": "mouse"}
+    return measurement_tables(table, features=features, **{**given, **changes})
+
+
+def _words(figure) -> str:
+    return " ".join(" ".join(t.get_text() for t in figure.findobj(Text)).split())
 
 
 def _sides(table: pd.DataFrame, by_day: bool) -> list[np.ndarray]:
@@ -70,12 +73,115 @@ def test_the_design_decides_the_test(design):
     )
 
 
-def test_the_test_on_the_rows_is_balanced_and_for_paired_designs_only():
-    rows = compare_measurements(_declared(_mice(), "paired"), "vehicle").row_tests
-    assert list(rows.columns) == ROW_TEST_COLUMNS
-    assert rows.loc[0, "balanced"] and rows.loc[0, "rows"] == 48 and rows.loc[0, "q"] <= 0.05
-    for design in ("unpaired", "independent"):
-        assert compare_measurements(_declared(_mice(), design), "vehicle").row_tests.empty
+def _as_the_report_reads(table: pd.DataFrame, design: str) -> tuple:
+    """The report's discovery of the same table under its own column names."""
+    named = table.rename(columns={"Treatment": "condition", "Day": "biological_repeat"})
+    repeat = named["biological_repeat"].astype(str)
+    if design == "unpaired":
+        repeat = named["condition"] + ": " + repeat
+    setup = Setup(
+        readout="weight",
+        features=("weight", "score"),
+        control={"condition": "vehicle"},
+        design=design,
+        observation_unit="mouse",
+        n_jobs=1,
+    )
+    found = report(named.drop(columns="t").assign(repeat_group=repeat), None, setup)
+    return found.discovery.tests, found.results.get("unpaired")
+
+
+@pytest.mark.parametrize("design", ["paired", "unpaired"])
+def test_tables_with_repeats_show_what_the_report_shows(design):
+    """One route: the d, p, q, interval and evidence of the report, none computed here."""
+    table = _mice(shift=0.8)
+    found = compare_measurements(_declared(table, design, ["weight", "score"]), "vehicle")
+    theirs, welch = _as_the_report_reads(table, design)
+    for column in ("d", "p_cells", "q_cells", "evidence_level", "evidence_note"):
+        assert found.discovery.tests[column].tolist() == theirs[column].tolist()
+    for column in ("d", "evidence_level", "evidence_note"):
+        assert found.tests[column].tolist() == theirs[column].tolist()
+    paired = {"p": "p_paired", "q": "q_paired", "effect": "change", "n": "repeats"}
+    unpaired = {"p": "p", "q": "q", "effect": "effect", "n": "n_condition"}
+    across = theirs if design == "paired" else welch.tests
+    for mine, column in (paired if design == "paired" else unpaired).items():
+        assert found.tests[mine].tolist() == pytest.approx(across[column].tolist())
+    for column in ("ci_low", "ci_high"):
+        assert found.tests[column].tolist() == pytest.approx(across[column].tolist())
+
+
+def test_q_is_adjusted_within_each_sub_experiment():
+    """Two drugs, each with a control of its own days: two families, as in the report."""
+    second = _mice(shift=0.3, seed=1)
+    second["Day"] += 10
+    second["Treatment"] = second["Treatment"].replace("drug", "other")
+    table = pd.concat([_mice(shift=0.3), second], ignore_index=True)
+    tests = compare_measurements(_declared(table, "paired"), "vehicle").tests
+    assert len(tests) == 2 and tests["q"].tolist() == pytest.approx(tests["p"].tolist())
+
+
+@pytest.mark.parametrize("unit", ["cell", "neuron", "mouse"])
+def test_rows_declared_independent_are_trusted_whatever_they_are_called(unit):
+    measured = _declared(_mice(), "independent", unit=unit)
+    found = compare_measurements(measured, "vehicle")
+    assert np.isfinite(found.tests.loc[0, "p"]) and found.discovery is None
+    (figure,) = measurement_figures(measured, control="vehicle")["weight"]
+    assert f"Each {unit} is an independent sample, as the user declared." in _words(figure)
+
+
+def test_only_rows_declared_independent_are_called_so():
+    for design in ("paired", "unpaired"):
+        (figure,) = measurement_figures(_declared(_mice(), design), control="vehicle")["weight"]
+        assert "independent sample" not in _words(figure)
+
+
+def test_the_figure_and_the_table_use_the_declared_scale():
+    for scale in ("ratio", "difference"):
+        measured = _declared(_mice(shift=0.4), "paired", scales={"weight": scale})
+        row = compare_measurements(measured, "vehicle").tests.iloc[0]
+        (figure,) = measurement_figures(measured, control="vehicle")["weight"]
+        assert figure.pairwise.loc[0, "p_paired"] == pytest.approx(row["p"])
+        assert row["values"] == {"ratio": "fold change", "difference": "difference"}[scale]
+    with pytest.raises(ValueError, match="scales names 'mass'"):
+        _declared(_mice(), "paired", scales={"mass": "ratio"})
+
+
+@pytest.mark.parametrize(
+    ("values", "words"),
+    [(lambda v: v.astype(str), "'weight' is not numeric"), (lambda v: v / 0, "infinite")],
+)
+def test_a_column_without_numbers_is_refused_in_the_words_of_the_table(values, words):
+    table = _mice()
+    table["weight"] = values(table["weight"])
+    with pytest.raises(ValueError, match=words) as refused:
+        _declared(table, "paired")
+    assert not MICROSCOPY.search(str(refused.value))
+
+
+def test_what_a_repeat_shares_without_fields_is_its_conditions():
+    """Owner, 23 December 2026; the report of a table without fields says the same."""
+    plain_words, fields = "share that repeat's conditions", "culture, staining and imaging"
+    table = _mice()
+    for design in ("paired", "unpaired"):
+        found = compare_measurements(_declared(table, design), "vehicle").discovery
+        said = " ".join(found.summary(detail="full").split())
+        assert plain_words in said and fields not in said
+    named = table.rename(columns={"Treatment": "condition", "Day": "biological_repeat"})
+    named = named.drop(columns="t").assign(repeat_group=named["biological_repeat"])
+    setup = Setup(
+        readout="weight",
+        features=("weight", "score"),
+        control={"condition": "vehicle"},
+        observation_unit="mouse",
+        n_jobs=1,
+    )
+    said = " ".join(report(named, None, setup).summary(detail="full").split())
+    assert plain_words in said and fields not in said
+    fovs = named.assign(position_id=[f"site {i}" for i in range(len(named))])
+    said = " ".join(
+        report(fovs, fovs.drop(columns=["weight", "score"]), setup).summary(detail="full").split()
+    )
+    assert fields in said and plain_words not in said
 
 
 def _one_day(units: int = 200) -> pd.DataFrame:
@@ -138,14 +244,15 @@ def test_the_comparison_does_not_depend_on_the_name_of_the_rows(unit):
     pd.testing.assert_frame_equal(tested(unit), tested("cell"))
 
 
-def test_the_figure_of_one_day_has_the_words_of_the_package():
+def test_the_figure_of_one_day_speaks_of_no_repeat():
     measured = measurement_tables(
         _one_day(40), features=["area"], condition="condition", unit="cell"
     )
     (figure,) = measurement_figures(measured, control="control")["area"]
-    words = " ".join(" ".join(t.get_text() for t in figure.findobj(Text)).split())
-    assert plain(PAIR_NOTE, "cells") in words and plain(PAIRED_NOTE, "cells") in words
-    assert "independent sample" not in words
+    words = _words(figure)
+    assert plain(PAIR_NOTE, "cells") in words and "independent sample" not in words
+    assert "side by side" not in words and plain(PAIRED_NOTE, "cells") not in words
+    assert len(figure.axes) == 2
 
 
 def test_a_batch_effect_is_not_an_effect_across_repeats():
@@ -170,7 +277,8 @@ def test_the_q_adjusts_over_every_feature_and_condition():
 @pytest.mark.parametrize("design", ["paired", "unpaired"])
 def test_too_few_repeats_describe_and_do_not_test(design):
     row = compare_measurements(_declared(_mice(repeats=2), design), "vehicle").tests.iloc[0]
-    assert np.isnan(row["p"]) and row["status"].startswith("not tested") and row["n"] == 2
+    assert np.isnan(row["p"]) and re.match("not (tested|assessed)", row["status"])
+    assert row["n"] == 2
     assert np.isfinite(row["d"]) and not MICROSCOPY.search(row["status"])
 
 
@@ -178,8 +286,8 @@ def test_a_condition_without_the_control_in_its_repeats_is_not_tested():
     table = _mice()
     table.loc[table["Treatment"] == "drug", "Day"] += 10
     found = compare_measurements(_declared(table, "paired"), "vehicle")
-    assert found.tests.loc[0, "status"] == "not tested: no repeat holds both conditions"
-    assert found.row_tests.empty
+    assert found.tests.empty
+    assert "drug" in " ".join(found.discovery.summary().split())
 
 
 @pytest.mark.parametrize("design", ["paired", "unpaired", "independent"])
@@ -192,8 +300,8 @@ def test_no_figure_names_a_field_or_an_image(design, normalised):
     words = " ".join(text.get_text() for text in figure.findobj(Text))
     assert "mice" in words and not MICROSCOPY.findall(words)
     assert ("across repeats" in figure.caption) == (design != "independent")
-    assert hasattr(figure, "pairwise") == (design != "unpaired")
-    assert len(figure.axes) == {"paired": 3, "unpaired": 1, "independent": 2}[design]
+    assert hasattr(figure, "pairwise") == (design == "paired")
+    assert len(figure.axes) == {"paired": 3, "unpaired": 1, "independent": 1}[design]
 
 
 def test_the_notes_have_no_microscopy_words_left():
@@ -243,7 +351,6 @@ def test_the_tables_feed_the_maps_and_the_populations():
         ({"design": "paired", "repeat": None}, "needs the column"),
         ({"design": "independent"}, "takes no repeat"),
         ({"design": None}, "say the design"),
-        ({"design": "independent", "repeat": None, "unit": "cells"}, "samples such as mice"),
         ({"features": ["weight", "Day"]}, "both a feature"),
         ({"features": ["mass"]}, "no feature columns"),
         ({"condition": "Group"}, "no condition column"),

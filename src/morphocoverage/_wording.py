@@ -137,11 +137,11 @@ def features_counted(
 # Plurals that do not follow the English rules below, for the words this package prints.
 _PLURALS = {
     "nucleus": "nuclei",
+    "mouse": "mice",
     "fov_summary": "field summaries",
     "field summary": "field summaries",
     "index": "indices",
     "stratum": "strata",
-    "mouse": "mice",
     "leaf": "leaves",
     "fish": "fish",
     "larva": "larvae",
@@ -246,6 +246,8 @@ UNPAIRED_COLUMN = "repeat_folder"
 # A contrast's setting: a biological repeat is in several of its folders, so they are not
 # independent (#737); ``_unpaired_declared.SPLIT_FOLDERS`` says what that changes.
 SPLIT_FOLDERS_KEY = "split_folders"
+# The setting of a screen on rows that each are their own sampling unit: no field was recorded.
+NO_FIELD_KEY = "no_field_recorded"
 FOLDER_WORDS = ("repeat folder", "repeat folders")
 # The same under a declared unpaired design whose ``repeat_group`` is valid: each is a confirmed
 # biological repeat, and is called one.
@@ -325,6 +327,7 @@ def rows_of(frame: pd.DataFrame, group: Mapping[str, Any]) -> pd.DataFrame:
 __all__ = [
     "FOLDER_WORDS",
     "NEEDS_PAIRED_DESIGN",
+    "NO_FIELD_KEY",
     "SPLIT_FOLDERS_KEY",
     "UNPAIRED_COLUMN",
     "UNPAIRED_KEY",

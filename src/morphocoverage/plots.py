@@ -446,9 +446,10 @@ def _figure(
     figure = Figure(figsize=(max(6.5, INCHES_PER_SLOT * slots.span + 2.0), 4.8))
     ax = figure.add_subplot(111)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, per_field, slots, colours)
+    longest, slant = _label_axes(figure, ax, slots, repeat_labels)
     rows = row_units(plot.data)
-    everything = f"all {rows[1]}" if rows else "all fields"
-    longest, slant = _label_axes(figure, ax, slots, repeat_labels, everything)
+    if rows and chunk == [None]:  # one group: the rows, never "all fields"
+        ax.set_xticklabels([f"all {rows[1]}"])
     ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
     words = title(
         feature,
@@ -550,22 +551,17 @@ def _draw_clusters(
 
 
 def _label_axes(
-    figure: Figure,
-    ax: Axes,
-    slots: _Slots,
-    repeat_labels: list[tuple[float, str]],
-    everything: str = "all fields",
+    figure: Figure, ax: Axes, slots: _Slots, repeat_labels: list[tuple[float, str]]
 ) -> tuple[int, bool]:
     """The condition names under the axis and the repeat names above it; the longest repeat
-    name, and whether the names are slanted. ``everything`` names the one group of a table
-    without conditions."""
+    name, and whether the names are slanted."""
     chunk, present, starts, span = slots
     many = len(chunk) > 4
     ax.set_xticks([b + max(len(p), 1) / 2 for b, p in zip(starts, present, strict=True)])
     ax.set_xlim(-0.4, span + 0.4)
     # A long name is cut (the figure's data holds it whole), so the plot keeps its room.
     ax.set_xticklabels(
-        [everything if c is None else shortened(c, NAME_CHARACTERS) for c in chunk],
+        ["all fields" if c is None else shortened(c, NAME_CHARACTERS) for c in chunk],
         rotation=30 if many else 0,
         ha="right" if many else "center",
     )

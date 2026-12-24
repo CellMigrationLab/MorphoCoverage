@@ -16,6 +16,7 @@ MEASUREMENT_COLUMN = "measurement_id"
 
 # In order: the longer phrases first.
 _PLAIN = (
+    ("the observations imaged", "the {units} measured"),
     ("biological repeats with all their fields", "repeats with all their {units}"),
     ("whole fields", "the {units}"),
     ("the repeats that imaged both", "the repeats that hold both"),
@@ -26,19 +27,8 @@ _PLAIN = (
     ("biological repeat", "repeat"),
 )
 
-# The matrix of a table whose rows are independent samples: one panel, since no repeat pairs them.
-REPLICATE_TITLE = "d · randomization test: each {unit} an independent sample"
-REPLICATE_NOTE = (
-    "Every pair of conditions, each {unit} counted as one independent sample, as declared; "
-    "the row and the column of the control answer the question, the other squares describe. "
-    "Lower left: Cohen's d, the row's condition minus the column's (blue lower, red higher, "
-    "full colour at |d| ≥ 2). Upper right: the randomization test on d (the condition labels "
-    "shuffled over the {units}), adjusted over the pairs of this figure (Benjamini-Hochberg; "
-    "green at ≤ 0.05, darker the smaller); the tests table adjusts over every feature and "
-    "condition, so its values differ. –: not tested (fewer than 2 {units} of a condition, or "
-    "one value everywhere). ?: numerically unresolved, no p; counted in the adjustment as a "
-    "test that rejects nothing."
-)
+# Said in the legend of rows the user declared independent (owner, 23 December 2026).
+DECLARED_INDEPENDENT = "each {unit} is an independent sample, as the user declared"
 
 
 def row_units(data: Any) -> tuple[str, str] | None:
@@ -58,9 +48,8 @@ def plain(text: str, units: str | None) -> str:
 
 
 __all__ = [
+    "DECLARED_INDEPENDENT",
     "MEASUREMENT_COLUMN",
-    "REPLICATE_NOTE",
-    "REPLICATE_TITLE",
     "plain",
     "row_units",
 ]
