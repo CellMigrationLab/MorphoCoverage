@@ -5,8 +5,8 @@ near-miss column of a feature table is (``metadata.near_miss_advice``)."""
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from functools import lru_cache
+from collections.abc import Callable, Mapping
+from functools import lru_cache, wraps
 
 from ._brick_settings import _toml_key as toml_key
 
@@ -42,7 +42,21 @@ def typing_error_of(name: str, targets: Mapping[str, str]) -> str | None:
     return None
 
 
-__all__ = ["edits", "typing_error_of"]
+def remembered_by_name(answer: Callable[[str], str | None]) -> Callable[[object], str | None]:
+    """``answer``, a function of a column name alone, kept by the name's text (at most 65,536
+    names, as ``edits``); ``None`` for a label that is not text. A report checks the same names
+    some hundred times, thousands of them with an embedding. Nothing is kept about a table, so
+    a column renamed in place is judged by its new name."""
+    remembered = lru_cache(maxsize=65536)(answer)
+
+    @wraps(answer)
+    def of(column: object) -> str | None:
+        return remembered(column) if isinstance(column, str) else None
+
+    return of
+
+
+__all__ = ["edits", "remembered_by_name", "typing_error_of"]
 
 
 def table_settings_line(column: str, meant: str, *, coordinate: bool) -> str:

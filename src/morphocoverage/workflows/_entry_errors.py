@@ -73,7 +73,7 @@ def entry_setting_missing(brick: str, missing: Sequence[MissingSetting]) -> Entr
     listed = "; ".join(item.shown() for item in missing)
     return EntryError(
         SETTING_MISSING,
-        f"{SETTING_MISSING}: {brick} needs {len(missing)} setting(s) that have no default: "
+        f"{SETTING_MISSING}: {brick} needs {len(missing)} setting(s) you must choose: "
         f"{listed}. {fix} {_NOTHING}",
         fix,
         tuple(item.key for item in missing),
