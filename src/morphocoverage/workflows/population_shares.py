@@ -31,11 +31,13 @@ from .._single_levels import single_levels
 from .._style import span
 from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words, validate_input_tables
 from ._feature_space import analysed_tables, attached
 from ._pairing import paired_inputs
 from ._populations import (
     PopulationsResult,
+    labelled_populations,
     marked_observations,
     populations_in_report,
     populations_text,
@@ -50,6 +52,7 @@ PANELS = 3  # panels in a row
 PANEL_INCHES = (3.6, 3.4)
 # How far the points of one condition spread around its place, as a share of the space it has.
 SPREAD = 0.24
+LABELS_OWN = "its cells carry the declared label, whose share the report compares"
 
 
 @owned("table", "tests", "settings")
@@ -114,12 +117,17 @@ class PopulationShares:
         )
         if repeats > 1:
             said += (
-                f"Point: one biological repeat ({sizes} {units}); grey line: the same repeat; "
+                f"Point: one biological repeat ({sizes} {units}); {self._line()}"
                 "bar: the mean of the repeats. "
             )
         else:
             said += f"Point: all the {units} of the condition ({sizes}). "
         return said + self._tested()
+
+    def _line(self) -> str:
+        """The grey line in the legend's words, where one is drawn."""
+        held = self.table.groupby(REPEAT_COLUMN)[CONDITION_COLUMN].nunique()
+        return "grey line: the same repeat; " if held.gt(1).any() else ""
 
     def _tested(self) -> str:
         """The test in the legend's words, or why there is none."""
@@ -128,15 +136,36 @@ class PopulationShares:
             return f"Not tested: {why}."
         run = tests[tests["p_paired"].notna()]
         if not len(run):
-            return "Not tested: fewer than 3 biological repeats hold a condition and its control."
+            return self._untested()
         ranked = run.sort_values("q_paired", kind="stable")
         rows = [f"{r.feature}, {r.condition} {p_value(r.q_paired)}" for r in ranked.itertuples()]
         within = " within each sub-experiment" if run["experiment"].nunique() > 1 else ""
         return (
             f"Adjusted p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
             f"share in each repeat, n = {span(list(run['repeats']))} biological repeats, "
-            f"Benjamini-Hochberg over {count(len(run), 'test')}{within})."
-        )
+            f"Benjamini-Hochberg over {count(len(run), 'test')}{within}). {self._untested()}"
+        ).rstrip()
+
+    def _untested(self) -> str:
+        """What is drawn and not tested, each with its reason."""
+        bare = self.tests[self.tests["p_paired"].isna()]
+        few = bare["repeats"] < MIN_REPEATS
+        reasons = [
+            (self.settings["unpaired"], "no biological repeat holds it and its control"),
+            (
+                list(dict.fromkeys(bare.loc[few, "condition"])),
+                f"fewer than {MIN_REPEATS} biological repeats hold it and its control",
+            ),
+            (
+                [f"{r.feature}, {r.condition}" for r in bare[~few].itertuples()],
+                "the change is the same in every repeat",
+            ),
+            (self.settings["labelled"], LABELS_OWN),
+        ]
+        said = [
+            f"Not tested: {listing(map(str, names), 8)} ({why})." for names, why in reasons if names
+        ]
+        return " ".join(said)
 
 
 def _draw(ax: Any, rows: pd.DataFrame, conditions: list[Any], colours: Mapping[Any, str]) -> None:
@@ -193,17 +222,27 @@ def _counted(marked: pd.DataFrame, groups: list[str], control: Any) -> pd.DataFr
     return table.iloc[order].reset_index(drop=True)
 
 
-def _why_not(result: PopulationsResult, setup: Setup, refused: Any) -> str | None:
+def _why_not(
+    result: PopulationsResult, setup: Setup, refused: Any, groups: list[str], conditions: int
+) -> str | None:
     """Why no condition was compared, or ``None`` when some were."""
+    if not groups:
+        return "no group was found"
     if refused is not None:
         return f"the biological repeats could not be paired with the control ({refused.code})"
     if setup.reference_control is None:
         return "no control is declared"
+    if conditions < 2:
+        return "the table holds one condition only"
     if result.enrichment is None:
-        return "the declared control does not compare single conditions"
-    if not len(result.enrichment):
-        return "no biological repeat holds a condition and its control"
-    return None
+        if setup.comparisons is None and CONDITION_COLUMN not in (setup.single_control or {}):
+            return "the declared control does not compare single conditions"
+        return "conditions or biological repeats are pooled (group_cols)"
+    if len(result.enrichment):
+        return None
+    if set(groups) <= set(labelled_populations(result.label)):
+        return LABELS_OWN
+    return "no biological repeat holds a condition and its control"
 
 
 def population_shares(
@@ -248,7 +287,13 @@ def population_shares(
         "rules": {g: rules[g] or "" for g in groups},
         "control": control,
         "words": observation_words(populations.settings),
-        "not_tested": _why_not(result, setup, refused) if groups else "no group was found",
+        "not_tested": _why_not(
+            result, setup, refused, groups, table[CONDITION_COLUMN].nunique(dropna=False)
+        ),
+        # Drawn and not compared: the conditions without their control in any repeat, and the
+        # groups of the declared label.
+        "unpaired": [] if result.enrichment is None else result.enrichment.attrs["unpaired"],
+        "labelled": [g for g in groups if g in labelled_populations(result.label)],
         "said": populations_text(result, setup)[2],
     }
     tests = pd.DataFrame() if result.enrichment is None else result.enrichment

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
 
-from morphocoverage.workflows import population_shares
+from morphocoverage.workflows import population_shares, report
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +63,65 @@ def test_repeats_that_each_hold_one_condition_are_drawn_and_not_tested():
         table["biological_repeat"] = table["repeat_group"] = own
     found = population_shares(objects, fovs, _setup(**PLAIN))
     assert not len(found.tests) and "no biological repeat holds" in found.settings["not_tested"]
-    assert len(found.table) == 9
+    assert len(found.table) == 9 and "grey line" not in _legend(found)
+
+
+def _legend(found):
+    return " ".join(found.figure().legend_artist.get_text().split())
+
+
+def test_several_controls_are_each_compared_with_their_own_as_in_the_report():
+    objects, fovs = _screen()
+    objects, fovs = (
+        pd.concat([t, t[t["condition"].eq("siCTRL")].assign(condition="vehicle")])
+        for t in (objects, fovs)
+    )
+    objects = objects.reset_index(drop=True)
+    for table in (objects, fovs):
+        copied = table["condition"].eq("vehicle")
+        table.loc[copied, "image_file"] = "v" + table.loc[copied, "image_file"]
+    rng = np.random.default_rng(1)
+    objects[["area", "dna", "ratio"]] *= rng.normal(1, 1e-3, (len(objects), 3))
+    control = {"condition": {"siCTRL": ["arrest"], "vehicle": ["narrow"]}}
+    setup = _setup(**PLAIN, control=control)
+    found = population_shares(objects, fovs, setup)
+    pd.testing.assert_frame_equal(
+        found.tests, report(objects, fovs, setup).results["populations"].enrichment
+    )
+    assert set(found.tests["condition"]) == {"arrest vs siCTRL", "narrow vs vehicle"}
+    assert "arrest vs siCTRL" in _legend(found) and set(found.table["condition"]) == {
+        "siCTRL",
+        "vehicle",
+        "arrest",
+        "narrow",
+    }
+
+
+def test_the_reason_without_a_test_is_the_true_one():
+    objects, fovs = _screen()
+    # The only group is the declared rare label's: the report compares the label's share.
+    labelled = population_shares(objects, fovs, _setup(fingerprint=()))
+    assert labelled.groups == ["G1"] and not len(labelled.tests)
+    assert "Not tested: its cells carry the declared label" in _legend(labelled)
+    # One condition only.
+    one = [t[t["condition"].eq("arrest")] for t in (objects, fovs)]
+    alone = population_shares(*one, _setup(**PLAIN, control=None))
+    assert "no control is declared" in _legend(alone)
+    one = [t[t["condition"].eq("siCTRL")] for t in (objects, fovs)]
+    alone = population_shares(*one, _setup(**PLAIN))
+    assert alone.groups and "the table holds one condition only" in _legend(alone)
+    assert "grey line" not in _legend(alone)
+
+
+def test_a_condition_without_its_control_in_any_repeat_is_named_as_not_tested():
+    objects, fovs = _screen()
+    for table in (objects, fovs):
+        apart = table["condition"].eq("narrow")
+        other = "other_" + table.loc[apart, "biological_repeat"]
+        table.loc[apart, "biological_repeat"] = table.loc[apart, "repeat_group"] = other
+    legend = _legend(population_shares(objects, fovs, _setup(**PLAIN)))
+    assert "G1, arrest" in legend and "grey line" in legend
+    assert "Not tested: narrow (no biological repeat holds it and its control)." in legend
 
 
 def test_the_files_are_saved(tmp_path):
