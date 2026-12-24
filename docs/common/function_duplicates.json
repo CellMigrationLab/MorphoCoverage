@@ -665,10 +665,6 @@
     "retrospective._control_rates = 0.95",
     "retrospective.protocol = 0.95"
    ],
-   "_COUNTS": [
-    "_stopping_settings = (FixedObjectStrategy, FixedObservationStrategy, PlannedObjectCountStrategy)",
-    "workflows._html_next = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96)"
-   ],
    "_FIRST_ROWS": [
     "_generator_match = 1000",
     "workflows._html_enough = 20"

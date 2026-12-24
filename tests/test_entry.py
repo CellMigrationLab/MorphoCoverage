@@ -445,7 +445,9 @@ def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -
     for section in ("objective", "rare", "calibration", "stopping"):
         for key, value in CONFIGURED[section].items():
             recorded = settings[f"{section}.{key}"]
-            assert recorded["source"] == "given" and recorded["affects_values"] is True
+            # The watched rules are only shown by a live session: no output reads them.
+            affects = (section, key) != ("stopping", "watched")
+            assert recorded["source"] == "given" and recorded["affects_values"] is affects
             found = recorded["value"]
             assert (list(found) if isinstance(value, list) else found) == value
     used = (configured.output / entry.SETTINGS_USED).read_text(encoding="utf-8")
@@ -499,6 +501,15 @@ def test_the_other_sections_rerun_reuse_and_a_changed_value_is_named(configured)
             "ENTRY_OUTPUT_EXISTS", source, configured.output, settings=changed, check=True
         )
         assert f"settings.{section}.{key}" in error.subjects
+
+
+def test_the_watched_rules_are_not_identity_and_a_run_says_they_are_unused(configured) -> None:
+    watched = [{"rule": "FixedFOVStrategy", "target_fovs": 9}]
+    changed = {**CONFIGURED, "stopping": {**CONFIGURED["stopping"], "watched": watched}}
+    source = configured.record["run_folder"]["path"]
+    with pytest.warns(UserWarning, match=r"\[stopping\] watched is not used here"):
+        again = entry.run_folder(source, configured.output, settings=changed)
+    assert again.reused
 
 
 def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) -> None:

@@ -124,7 +124,11 @@ def live_session(
     positions. The check flags; it never changes a decision.
 
     ``setup.watched_rules`` run beside the rules: each update shows them (``LiveUpdate.watched``)
-    and they never decide.
+    and they never decide; one that cannot read the fields says "no answer" and why.
+
+    Refused here (``ValueError``): a rule that counts cells among those that decide, the default
+    pair apart (it can be watched), and a deciding rule on a feature the session does not read.
+    A column it needs (an area, a label, an order) is looked for in the first field.
     """
     declared = setup
     setup, rules, objective = live_parts(setup, rules, objective)

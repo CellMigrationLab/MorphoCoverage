@@ -113,6 +113,11 @@ class _GroupSession:
                 replay.step(new, self.visible, record=False, setup_seconds=0.0)
 
     @property
+    def parts(self) -> tuple[ValidatedInput, ...]:
+        """Every FOV added so far, each as validated."""
+        return tuple(self._parts)
+
+    @property
     def newest(self) -> ValidatedInput:
         """The FOV added last."""
         return self._parts[-1]

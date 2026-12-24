@@ -17,13 +17,16 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from .._stopping_settings import counting_problem
 from .._style import rule_label
+from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..online import OnlineSession, _GroupSession
 from ..order_check import OrderCheck, _order_ranks, _positions, check_acquisition_order
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
 from ._feature_space import table_columns
+from ._watched_rules import WatchedRules
 
 if TYPE_CHECKING:
     from .sampling_plan import SamplingPlan
@@ -48,14 +51,21 @@ class _CheckedSession(OnlineSession):
     ) -> None:
         if not strategies:
             raise ValueError("a live session needs at least one rule that decides")
+        problem = counting_problem(strategies)
+        if problem is not None:
+            raise ValueError(
+                f"the rule {problem}. Give it as Setup(watched_rules=(...)): it is then shown and "
+                "recorded; a replay (optimise, benchmark) compares every rule"
+            )
         for rule in watched:
             if rule.config_id in {decides.config_id for decides in strategies}:
                 raise ValueError(
                     f"the rule {rule_label(rule)!r} already decides here: take it out of the "
                     "watched rules"
                 )
-        super().__init__(strategies=(*strategies, *watched), **session)
-        self.n_deciding = len(strategies)
+        super().__init__(strategies=strategies, **session)
+        _refuse_unread_features(self.strategies, self.feature_cols)
+        self.watched = WatchedRules(watched, self.objective)
         self.watched_results: list[StrategyResult] = []
         self.declared = declared
         self.readout = readout
@@ -65,12 +75,16 @@ class _CheckedSession(OnlineSession):
     def add_fov(
         self, observations: pd.DataFrame, fov_metadata: Mapping[str, Any] | pd.DataFrame
     ) -> list[StrategyResult]:
-        """``OnlineSession.add_fov``: the results of the rules that decide; those of the watched
-        rules are kept apart (``watched_results``), so nothing that reads an answer can take
-        one for a decision."""
+        """``OnlineSession.add_fov``: the results of the rules that decide. Once they have the
+        field, the watched rules read it (``watched_results``): nothing that reads an answer can
+        take one for a decision, and none can refuse the field."""
+        if not self._groups:
+            objects = self._as_observations(observations)
+            _refuse_missing_columns(self.strategies, objects, self._metadata_frame(fov_metadata))
         results = super().add_fov(observations, fov_metadata)
-        self.watched_results = results[self.n_deciding :]
-        return results[: self.n_deciding]
+        group = self._groups[tuple(results[0].group.values())]
+        self.watched_results = self.watched.judge(group, results[0])
+        return results
 
     def repeats_seen(self, group: Mapping[str, Any]) -> int | None:
         """The biological repeats of ``group``'s condition with a field so far; ``None``
@@ -116,6 +130,39 @@ class _CheckedSession(OnlineSession):
         _order_ranks(group.visible()[0].fovs, self.acquisition_order_col)
         if self.stage_cols is not None:  # its own row: beside numbers, True would read as 1
             _positions(group.newest.fovs, self.stage_cols)
+
+
+def _refuse_unread_features(rules: Sequence[SamplingStrategy], feature_cols: Sequence[str]) -> None:
+    """Refuse, before any field, a deciding rule on a feature the session does not read."""
+    for rule in rules:
+        named = getattr(rule, "features", None) or [getattr(rule, "feature", None)]
+        unread = [name for name in named if name is not None and name not in feature_cols]
+        if unread:
+            raise ValueError(
+                f"the rule {rule_label(rule)!r} needs the feature {unread[0]!r}, and this session "
+                f"reads only {listing(list(feature_cols), 6)}: name one of these, or declare the "
+                "feature in Setup(features=(...))"
+            )
+
+
+def _refuse_missing_columns(
+    rules: Sequence[SamplingStrategy], objects: pd.DataFrame, fov: pd.DataFrame
+) -> None:
+    """Refuse, at the first field (the columns are not known before it), a deciding rule whose
+    column the tables do not have. The label is looked for in a field with observations."""
+    tables = [(fov, "the fields' metadata", ("area_col", "order_col", "block_col"))]
+    if len(objects):
+        tables.append((objects, "the observations", ("label_col",)))
+    for rule in rules:
+        for table, where, settings in tables:
+            for setting in settings:
+                column = getattr(rule, setting, None)
+                if column is not None and column not in table.columns:
+                    raise ValueError(
+                        f"the rule {rule_label(rule)!r} needs the column {column!r} "
+                        f"({setting}) in {where}, and the first field does not have it: add it "
+                        "to every field, or start a new session with another rule"
+                    )
 
 
 def _order_check(session: OnlineSession, results: list[StrategyResult]) -> OrderCheck | None:

@@ -171,18 +171,9 @@ class StrategyResult:
 
     @property
     def treats_observations_as_independent(self) -> bool:
-        """Whether the rule reads the observations (cells) as independent samples: its
-        estimate says so, or it stops at a number of observations."""
-        diagnostics = self.evidence.diagnostics
-        if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
-            "assumes_random_object_sampling"
-        ):
-            return True
-        return any(
-            policy.get("name") == "planned_count"
-            or policy.get("parameters", {}).get("effort") in ("n_objects", "n_observations")
-            for policy in self.configuration.get("policies", [])
-        )
+        """Whether the rule reads the observations (cells) as independent samples
+        (``_counts_observations``)."""
+        return _counts_observations(self.configuration)
 
     def _decision_words(self) -> str:
         """The decision, with the rule's own verdict when the objective's differs."""
@@ -438,6 +429,22 @@ def _check_one_state(results: Sequence[StrategyResult]) -> None:
             "decision_view reads the rules at one moment of one acquisition; these results were "
             f"computed on different fields or observations (numbers of fields: {fields})"
         )
+
+
+def _counts_observations(configuration: Mapping[str, Any]) -> bool:
+    """Whether the rule of this ``configuration`` (``SamplingStrategy.configuration``, kept by
+    its results) counts or redraws single observations (cells) where the microscope samples
+    fields: a fixed or a planned number of them, or an estimate per cell. The one definition
+    (shared-private): a result's note reads it, and ``_stopping_settings`` to refuse a stop."""
+    parts = {
+        kind: [part.get("parameters", {}) for part in configuration.get(kind, [])]
+        for kind in ("estimators", "policies")
+    }
+    return (
+        any(p.get("resampling_unit") == "object" for p in parts["estimators"])
+        or any(p.get("effort") in ("n_objects", "n_observations") for p in parts["policies"])
+        or any(p.get("name") == "planned_count" for p in configuration.get("policies", []))
+    )
 
 
 def _target_decisions(

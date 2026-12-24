@@ -11,10 +11,15 @@ import pytest
 from morphocoverage import RareTarget
 from morphocoverage.results import Decision
 from morphocoverage.strategies import (
+    DescriptorPlateauStrategy,
+    FixedAreaStrategy,
     FixedFOVStrategy,
     FixedObjectStrategy,
     FixedObservationStrategy,
+    FOVBootstrapStrategy,
     FOVIncidencePlanStrategy,
+    RareIncidenceStrategy,
+    ScalarPrecisionStrategy,
 )
 from morphocoverage.workflows import (
     LiveFolder,
@@ -190,9 +195,8 @@ def test_a_stop_says_how_many_repeats_were_seen(tmp_path):
 @pytest.mark.parametrize("rule", [FixedObjectStrategy(50), FixedObservationStrategy(50)])
 def test_a_number_of_cells_says_its_count_and_its_assumption(tmp_path, rule):
     _write(tmp_path, 1, 3)
-    updates = _live(tmp_path, rule).poll()
-    assert "unknown" not in updates[0].summary() and "20 cells" in updates[0].summary()
-    assert "30 more cells" in updates[0].summary()
+    updates = _live(tmp_path, FixedFOVStrategy(9), watched=(rule,)).poll()
+    assert "unknown" not in updates[0].summary() and "≥50" in updates[0].summary()
     assert "independent" not in updates[0].summary()
     for detail in ("short", "full"):
         said = " ".join(updates[-1].summary(detail).split())
@@ -245,3 +249,127 @@ def test_tables_in_memory_show_the_watched_rules_too():
     objects = pd.DataFrame({"area": [1.0, 2.0], **fov})
     update = LiveTables(live_session(setup)).update(objects, pd.DataFrame([fov]))[0]
     assert update.watched[0].rule_decision is Decision.STOP and update.repeats_seen == 1
+
+
+RARE = RareTarget(
+    detection_probability=0.95, min_fov_occurrences=1, fov_incidence=0.5, phenotype="mitotic"
+)
+UNREADABLE = {
+    "area_um2": FixedAreaStrategy(100.0, "area_um2"),
+    "mitotic": RareIncidenceStrategy("mitotic", 1.0, 1.0, 0.05),
+    "length": ScalarPrecisionStrategy("length", 0.05, "fov", "upper_95"),
+}
+
+
+@pytest.mark.parametrize("lacks", UNREADABLE)
+def test_a_watched_rule_that_fails_never_blocks_the_others(tmp_path, lacks):
+    from morphocoverage import ObjectiveConfig
+
+    _write(tmp_path, 1, 3)
+    setup = Setup(
+        readout="area",
+        observation_unit="cell",
+        rules=(FixedFOVStrategy(2),),
+        watched_rules=(UNREADABLE[lacks], FixedFOVStrategy(3)),
+    )
+    # The label is only read for a declared rare target.
+    objective = ObjectiveConfig("distribution_rare", rare=RARE) if lacks == "mitotic" else None
+    updates = LiveFolder(tmp_path, live_session(setup, objective=objective)).poll()
+    assert [u.results[0].rule_decision for u in updates] == [
+        Decision.CONTINUE,
+        Decision.STOP,
+        Decision.STOP,
+    ]
+    for update in updates:
+        assert update.watched[0].decision is None and update.watched[0].rule_decision is None
+        for detail in ("short", "full"):
+            said = " ".join(update.summary(detail).split())
+            assert "no answer: " in said and repr(lacks) in said
+    assert updates[-1].watched[1].rule_decision is Decision.STOP
+    lines = _lines(tmp_path)
+    failed = lines[lines["config_id"] == UNREADABLE[lacks].config_id]
+    assert list(failed["field"]) == [1, 2, 3] and set(failed["role"]) == {"watched"}
+    assert failed["says"].str.startswith("no answer: ").all()
+    assert failed["value"].isna().all() and failed["limit"].notna().all()
+
+
+def test_a_watched_rule_answers_again_once_it_can():
+    """The answer is the one a session without the failure gives: no field is forgotten."""
+    rule = ScalarPrecisionStrategy("area", 0.05, "fov", "upper_95")
+    setup = Setup(readout="area", rules=(FixedFOVStrategy(9),), watched_rules=(rule,), **COLUMNS)
+    rng = np.random.default_rng(0)
+    session, whole = live_session(setup), live_session(setup)
+    for number in range(4):
+        objects = pd.DataFrame({"area": rng.normal(100, 10, 20)})
+        field = {"condition": "drug", "biological_repeat": "R1", "position_id": f"p{number}"}
+        session.add_fov(objects, field)
+        whole.add_fov(objects, field)
+        if number == 1:  # as if the rule had failed at this field
+            session.watched._replays.clear()
+    found, expected = session.watched_results[0], whole.watched_results[0]
+    assert found.rule_decision is not None
+    assert found.without_timing() == expected.without_timing()
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        UNREADABLE["length"],
+        FOVBootstrapStrategy("centroid", 1.0, None, 100, 0, 3, features=("area", "length")),
+    ],
+)
+def test_a_feature_the_session_does_not_read_is_refused_before_any_field(rule):
+    with pytest.raises(ValueError, match="needs the feature 'length'.*reads only area"):
+        live_session(Setup(readout="area", rules=(rule,)))
+
+
+def test_a_column_the_first_field_does_not_have_is_refused(tmp_path):
+    _write(tmp_path, 1, 1)
+    with pytest.raises(ValueError, match="needs the column 'area_um2'.*metadata"):
+        _live(tmp_path, UNREADABLE["area_um2"]).poll()
+    with pytest.raises(ValueError, match="needs the column 'mitotic'.*observations"):
+        _live(tmp_path, UNREADABLE["mitotic"]).poll()
+
+
+def test_a_rule_that_counts_cells_may_not_decide_in_a_live_session():
+    from morphocoverage import workflows
+
+    per_cell = ScalarPrecisionStrategy("area", 0.05, "object", "upper_95")
+    for rule in (FixedObjectStrategy(50), per_cell):
+        setup = Setup(readout="area", rules=(rule,), **COLUMNS)
+        plan = SamplingPlan.from_json(sampling_plan(setup).to_json())
+        for given in (setup, plan):
+            with pytest.raises(ValueError, match="counts cells.*samples fields. Give it as"):
+                workflows.live_session(given)
+    live_session(Setup(readout="area", observation_unit="cell"))  # the default pair
+
+
+def test_every_field_in_the_folder_counts_as_seen_when_a_rule_is_changed(tmp_path):
+    _write(tmp_path, 1, 5)
+    first = _live(tmp_path, FixedFOVStrategy(2))
+    assert len(first.watch(until_stop=True, timeout=0, on_update=None)) == 2
+    assert set(_lines(tmp_path)["chosen_after"]) == {0}
+    # Three more fields were measured; the first session never judged them.
+    for _ in range(2):  # and a later session reads the same number back
+        assert _live(tmp_path, FixedFOVStrategy(3)).poll()[-1].rule_changes == (5,)
+    lines = _lines(tmp_path)
+    assert set(lines.loc[lines["rule_set"] == 2, "chosen_after"]) == {5}
+
+
+def test_a_stop_on_the_average_alone_does_not_contradict_itself(tmp_path):
+    """A plateau of the average and of the spread, where a stop needs the average only."""
+    for number, spread in enumerate((1, 1, 1, 30), 1):
+        write_fov(
+            tmp_path,
+            pd.DataFrame({"area": [100.0 - spread, 100.0, 100.0 + spread] * 5}),
+            {"condition": "drug", "position_id": f"p{number}", "order": number},
+        )
+    rule = DescriptorPlateauStrategy("area", 1.0, 2, "order", ("mean", "sd"))
+    setup = Setup(readout="area", observation_unit="cell", rules=(rule,))
+    session = live_session(setup)
+    update = LiveFolder(tmp_path, session, metadata_dtypes={"order": int}).poll()[-1]
+    assert update.results[0].decision is Decision.STOP
+    assert update.results[0].rule_decision is Decision.CONTINUE
+    said = " ".join(update.summary().split())
+    assert "stop: the rule says enough for the population summary, all a stop needs here" in said
+    assert "does not yet say" not in said

@@ -199,7 +199,8 @@ class Setup:
       well are not independent of each other, unless this is ``True``.
     - ``fov_col``, ``group_cols``, ``observation_unit``: as for ``validate_input_tables``
       (MorphoBricks defaults when ``None``).
-    - ``rules``: the stopping rules to assess, calibrate and run live; by
+    - ``rules``: the stopping rules to assess, calibrate and run live (a live session refuses a
+      rule that counts cells, which it can only watch); by
       default the mean-precision rule (upper-95 SD, first tolerance) per observation and
       per FOV, per FOV only for observations other than objects such as patches or tracks
       (the declaration names them and marks the default).

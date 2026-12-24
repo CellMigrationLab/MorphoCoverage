@@ -14,13 +14,14 @@ as they are (another transform is ``{type = "...", settings = {...}}``, as a sam
 writes it). Without ``rules`` the default rules decide.
 
 **A rule that counts cells may not decide** (owner, 24 December 2026): the microscope samples
-fields, and the cells of one field are measured together, so in ``rules`` it is refused and in
-``watched`` it is shown. ``counts_cells`` says which rules these are. The one exception is the
-default pair: the mean-precision rule per cell beside the same rule per field, since a stop
-then needs the fields to agree. ``Setup(rules=...)`` in Python takes every rule, to compare
-them.
+fields, so in ``rules`` it is refused and in ``watched`` it is shown
+(``results._counts_observations`` says which rules these are). The one exception is the default
+pair: the mean-precision rule per cell beside the same rule per field, since a stop then needs
+the fields to agree. A live session refuses the same rules, from Python and from a plan
+(``counting_problem``); a replay and ``benchmark`` take every rule, to compare them.
 
-Shared-private: used by ``settings`` and, through it, by the entry.
+Shared-private: used by ``settings`` and, through it, by the entry; ``counting_problem`` by
+``workflows._live_order``.
 """
 
 from __future__ import annotations
@@ -33,27 +34,14 @@ from ._brick_settings import SettingsError
 from ._packaged_rules import RULES, loaded
 from ._style import rule_label
 from ._wording import listing
-from .strategies import (
-    FixedObjectStrategy,
-    FixedObservationStrategy,
-    PlannedObjectCountStrategy,
-    ScalarPrecisionStrategy,
-)
+from .results import _counts_observations
+from .strategies import ScalarPrecisionStrategy
 from .strategies.base import SamplingStrategy
 
 STOPPING = "stopping"
 DECIDE, WATCHED = "rules", "watched"
 RULE = "rule"
 NO_TRANSFORM = "none"  # a rule on several features that takes them as they are: TOML has no null
-_PER_CELL = "object"  # the ``resampling_unit`` of a rule that draws or counts single cells
-_COUNTS = (FixedObjectStrategy, FixedObservationStrategy, PlannedObjectCountStrategy)
-
-
-def counts_cells(rule: SamplingStrategy) -> bool:
-    """Whether ``rule`` counts or redraws single cells (or another observation) where the
-    microscope samples fields: the fixed and the planned numbers of cells, and the
-    mean-precision and descriptor-spread rules per cell."""
-    return isinstance(rule, _COUNTS) or getattr(rule, "resampling_unit", None) == _PER_CELL
 
 
 def _paired_with_fields(rule: SamplingStrategy, rules: Sequence[SamplingStrategy]) -> bool:
@@ -63,6 +51,18 @@ def _paired_with_fields(rule: SamplingStrategy, rules: Sequence[SamplingStrategy
         return False
     per_field = replace(rule, resampling_unit="fov").config_id
     return any(other.config_id == per_field for other in rules)
+
+
+def counting_problem(rules: Sequence[SamplingStrategy]) -> str | None:
+    """Why ``rules`` may not decide when to stop: the first of them that counts cells, the
+    default pair apart; ``None`` when they may."""
+    for rule in rules:
+        if _counts_observations(rule.configuration) and not _paired_with_fields(rule, rules):
+            return (
+                f"{rule_label(rule)!r} counts cells, so it may not decide when to stop: "
+                "the microscope samples fields"
+            )
+    return None
 
 
 def _entries(value: object, where: str) -> list[Mapping[str, Any]]:
@@ -120,21 +120,21 @@ def stopping_rules(
     decide, watched = found[DECIDE], found[WATCHED]
     if DECIDE in section and not decide:
         raise SettingsError(f"[{STOPPING}] {DECIDE} is empty: name a rule, or remove the line")
-    for rule in decide:
-        if counts_cells(rule) and not _paired_with_fields(rule, decide):
-            raise SettingsError(
-                f"[{STOPPING}] {DECIDE}: {rule_label(rule)!r} counts cells, so it may not decide "
-                "when to stop: the microscope samples fields, and the cells of one field are "
-                f"measured together. Put it under {WATCHED}: it is then shown and recorded"
-            )
-    refuse_repeated(decide, watched)
+    problem = counting_problem(decide)
+    if problem is not None:
+        raise SettingsError(
+            f"[{STOPPING}] {DECIDE}: {problem}. Put it under {WATCHED}: it is then shown and "
+            "recorded"
+        )
+    _refuse_repeated(decide, watched)
     return (decide or None), watched
 
 
-def refuse_repeated(
+def _refuse_repeated(
     decide: Sequence[SamplingStrategy], watched: Sequence[SamplingStrategy]
 ) -> None:
-    """Refuse (``ValueError``) a rule given twice, with the same settings."""
+    """Refuse (``SettingsError``) a rule named twice with the same settings, in one list or
+    in both."""
     seen: set[str] = set()
     for rule in (*decide, *watched):
         if rule.config_id in seen:
@@ -142,4 +142,4 @@ def refuse_repeated(
         seen.add(rule.config_id)
 
 
-__all__ = ["RULE", "STOPPING", "counts_cells", "refuse_repeated", "stopping_rules"]
+__all__ = ["RULE", "STOPPING", "counting_problem", "stopping_rules"]

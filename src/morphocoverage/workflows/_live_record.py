@@ -10,7 +10,10 @@ Two files beside the fields:
 **Changing a rule is allowed and never hidden.** A new session on the same folder reads its
 fields again from the first. With the rules of the last session nothing is written twice; with
 others, ``rule_set`` goes up by one and ``chosen_after`` holds how many fields had been seen when
-that rule took its role: a line whose ``field`` is not above it was judged afterwards.
+that rule took its role: a line whose ``field`` is not above it was judged afterwards. Every field
+then in the folder counts as seen, also one measured but not recorded yet.
+
+A watched rule that gave no answer ``says`` so, with its reason (``no answer: ...``).
 
 A file that cannot be written (a full disk, a table open in another program) never stops the
 acquisition: it is said once in a warning, and the lines are tried again with the next field.
@@ -35,6 +38,8 @@ from ..results import Decision, StrategyResult, _target_decisions
 from ._live_order import _CheckedSession
 from ._live_text import readings
 from ._live_update import LiveUpdate
+from ._manifest import fields_listed
+from ._watched_rules import no_answer
 from .sampling_plan import SamplingPlan, sampling_plan
 
 DECISIONS, PLAN = "decisions.csv", "sampling_plan.json"
@@ -121,13 +126,17 @@ class LiveRecord:
         except (OSError, ValueError) as error:  # fallback: the acquisition goes on, unrecorded
             self._stop(f"{error}; the answers are not recorded")
             return
-        seen = max((int(line["field"]) for line in lines), default=0)
         self._sets, starts = _rule_sets(lines)
         self._where = {int(line["field"]): (line["group"], line["position"]) for line in lines}
         now = _RuleSet(";".join(sorted(c.value for c in session.objective.required_components)))
         last = self._sets[-1] if self._sets else None
-        for position, rule in enumerate(session.strategies):
-            key = (DECIDES if position < session.n_deciding else WATCHED, rule.config_id)
+        # Rules changed on the way: every field measured by now was there to be looked at.
+        recorded = max((int(line["field"]) for line in lines), default=0)
+        seen = 0 if last is None else max(recorded, fields_listed(self.folder))
+        roles = [(DECIDES, rule) for rule in session.strategies]
+        roles += [(WATCHED, rule) for rule in session.watched.rules]
+        for role, rule in roles:
+            key = (role, rule.config_id)
             kept = None
             if last is not None and last.cover == now.cover:
                 kept = last.chosen_after.get(key)
@@ -180,7 +189,7 @@ class LiveRecord:
                         "role": role,
                         "rule": rule_label(_row(result), update.observation_unit),
                         "config_id": result.config_id,
-                        "says": _SAYS.get(result.rule_decision, _NOT_DECIDED),
+                        "says": no_answer(result) or _SAYS.get(result.rule_decision, _NOT_DECIDED),
                         "quantity": reading.quantity,
                         "value": reading.value,
                         "limit": reading.limit,
@@ -224,8 +233,7 @@ def _plan_of(session: _CheckedSession) -> SamplingPlan:
         return declared
     assert declared is not None
     named = replace(declared, fov_col=session.fov_col, group_cols=session.group_cols)
-    rules = session.strategies[: session.n_deciding]
-    return sampling_plan(named, rules, objective=session.objective)
+    return sampling_plan(named, session.strategies, objective=session.objective)
 
 
 def _place(result: StrategyResult, metadata: Mapping[str, Any]) -> tuple[str, str]:
@@ -257,6 +265,8 @@ def _rule_sets(lines: Sequence[Mapping[str, str]]) -> tuple[list[_RuleSet], list
         key = (line["role"], line["config_id"])
         sets[number].chosen_after[key] = int(line["chosen_after"])
         seen = max(seen, int(line["field"]))
+    for number, rules in sets.items():  # fields measured by then, but not recorded before it
+        starts[number] = max(starts[number], *rules.chosen_after.values())
     return list(sets.values()), list(starts.values())
 
 

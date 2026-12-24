@@ -23,7 +23,8 @@ default) is compact:
   under "Assumptions:". The full form states them beside every stop, as
   ``explain`` does. An overall stop also says how many biological repeats of the
   condition were seen, and whether the rules were changed on the way;
-- the watched rules, if any, in a table of their own: they never decide.
+- the watched rules, if any, in a table of their own: they never decide. One that could
+  not read the fields says ``no answer``, and why.
 
 The full form keeps every line the view printed before: the field's
 metadata, every rule's ``StrategyResult.explain`` line and every entry of
@@ -36,7 +37,7 @@ counts): a replay of the same fields gives the same results
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -68,6 +69,7 @@ from ..results import (
     stop_caution_parts,
 )
 from ._manifest import OBJECTS_FILE
+from ._watched_rules import no_answer
 
 if TYPE_CHECKING:
     from .live import LiveUpdate
@@ -143,7 +145,10 @@ def readings(result: StrategyResult) -> list[Reading]:
     for policy in result.configuration.get("policies", []):
         parameters, name = policy.get("parameters", {}), policy.get("name", "policy")
         quantity = quantities.get(parameters.get("quantity"))
-        if quantity is not None and "threshold" in parameters:
+        if no_answer(result):  # nothing measured: the limit alone
+            name = parameters.get("quantity", name)
+            found.append(Reading(name, limit=parameters.get("threshold")))
+        elif quantity is not None and "threshold" in parameters:
             lower = quantity.direction.value == "lower_is_better"
             limit, reason = parameters["threshold"], quantity.reason or ""
             found.append(
@@ -210,6 +215,26 @@ def _saying(k: int, n: int) -> str:
     return f"none of {n} rules say" if k == 0 else f"{k} of {n} rules say"
 
 
+def _enough(
+    results: Sequence[StrategyResult],
+    required: Collection[Component],
+    overall: Decision | None,
+) -> str:
+    """``the rule says enough``: how many rules say it. At an overall stop where a rule's own
+    verdict asks for more than the stop needs (a plateau also of the spread, where only the
+    average must be covered): how many say enough for the targets required."""
+    stops = [r for r in results if r.rule_decision is Decision.STOP]
+    deciding = [
+        r
+        for r in results
+        if any(r.component_decisions.get(c.value) is Decision.STOP for c in required)
+    ]
+    if overall is not Decision.STOP or all(r.rule_decision is Decision.STOP for r in deciding):
+        return f"{_saying(len(stops), len(results))} enough"
+    targets = listing([COMPONENT_WORDS[c].lower() for c in Component if c in required])
+    return f"{_saying(len(deciding), len(results))} enough for the {targets}, all a stop needs here"
+
+
 def headline(update: LiveUpdate) -> str:
     """``✅ field 8 · MOCK · 1A · B6 — stop: all 3 rules say enough`` (see the module)."""
     results = update.results
@@ -219,8 +244,7 @@ def headline(update: LiveUpdate) -> str:
     entries = _target_decisions(results, update.order_check)
     overall = entries[-1].decision
     required = results[0].objective.required_components
-    stops = sum(r.rule_decision is Decision.STOP for r in results)
-    saying = f"{_saying(stops, len(results))} enough"
+    saying = _enough(results, required, overall)
     waiting = []
     for result in results:
         if any(_needs(result, c) for c in required):
@@ -379,8 +403,12 @@ def _rule_rows(results: Sequence[StrategyResult], unit: str) -> tuple[list[list[
     """One table row per rule, and why a quantity is not yet computable."""
     rows, notes = [], []
     for result in results:
-        now, stop_at, _, unavailable = _evidence(result, unit)
         label = _label(result, unit)
+        if why := no_answer(result):
+            rows.append([label, f"{NOT_ASSESSED} no answer", DASH, DASH])
+            notes.append(f"{label}: {why}")
+            continue
+        now, stop_at, _, unavailable = _evidence(result, unit)
         rows.append([label, _says(result.rule_decision), now, stop_at])
         notes += [f"{label}: {reason}" for reason in unavailable]
     return rows, notes

@@ -163,6 +163,12 @@ ANSWER_SETTINGS = (
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version", "sampling_unit")
 
 
+WATCHED_UNUSED = (
+    "[stopping] watched is not used here: its rules are only shown by a live session, and the "
+    "report does not change"
+)
+
+
 class ProducerRecordWarning(UserWarning):
     """The feature output's own run record is there but cannot be used (information only)."""
 
@@ -458,6 +464,8 @@ def run_folder(
     if isinstance(source, FeatureOutput):  # said of these features, an output reused too
         for note in source.notes:
             warnings.warn(note, ProducerRecordWarning, stacklevel=2)
+    if prepared.setup.watched_rules:
+        warnings.warn(WATCHED_UNUSED, UserWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})

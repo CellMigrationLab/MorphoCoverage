@@ -219,6 +219,6 @@
   "stopping.watched": {
     "type": "list[table]",
     "required": "never",
-    "affects_values": true
+    "affects_values": false
   }
 }

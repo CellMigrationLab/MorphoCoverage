@@ -1,2 +1,2 @@
-- Every overall stop of a live session says how many biological repeats of the condition were seen, and that the stop says nothing about whether a result would repeat.
+- Every overall stop of a live session says how many biological repeats of the condition were seen (when the fields name their repeat), and that the stop says nothing about whether a result would repeat.
 - The sampling plan's file has format 2, with the watched rules; a file of format 1 is refused.
