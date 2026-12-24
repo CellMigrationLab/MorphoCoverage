@@ -313,6 +313,7 @@ src/morphocoverage/
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
     _unpaired.py           # private: the unpaired design's words (no repeat holds a condition and its control; W_REFERENCE_UNPAIRED), and why question 6 did not assess influence (no or one paired repeat)
     _too_few.py            # private: the fewest values the cell-level test runs with (2 a typical repeat, 5 in all)
+    _unpaired_tables.py    # private: tables read without biological repeats, for the exploratory screen (the report's and feature_discovery's)
     _unpaired_declared.py  # private: the declared design (Spec ADR 0017): its two values, its codes, what is not assessed under it, and the data check's lines
     _within_identity.py    # private: label_id and patch_id as a feature table's within-field identity (#404), an all-empty one read as absent
     _observation_keys.py   # private: each observation's identity as one collision-free text for the feature tables: typed field key, within-field ids as text, filled in every row, patch identity checked
@@ -439,6 +440,7 @@ src/morphocoverage/
         discovery.py       # the same question by the cell-level gate (BH), the paired t on repeat means beside it
         _discovery_gate.py  # private: its cell-level gate refined where the family needs more shuffles, then corrected per sub-experiment
         _discovery_ranking.py  # private: its ranking, the features reproducible across repeats first, then the other candidates
+        _whole_discovery.py  # private: feature_discovery when no repeat holds a condition and its control: over the whole table, exploratory (#793)
         _discovery_tests.py  # private: its tests per feature and condition, the features in worker processes (n_jobs)
         distribution.py    # beyond the mean: spread and 10/50/90% quantiles per repeat on field-balanced subsamples, tested across repeats
         whole_table.py     # the whole-table test: a table's centre shifted the same way in every repeat (leave-one-repeat-out projections, paired t corrected), a field-level permutation beside it

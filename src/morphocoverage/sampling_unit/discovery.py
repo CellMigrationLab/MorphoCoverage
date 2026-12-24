@@ -43,27 +43,23 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
-from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import assumption, caveat_lines
 from .._control import compared_name, control_name
 from .._frozen import owned
 from .._parallel import check_n_jobs
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, Q_UNPAIRED, screen_caution
-from .._style import check_detail, low_to_high, span, table, wrap
+from .._style import check_detail, span, table, wrap
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
     NO_FIELD_KEY,
     change,
     column_word,
-    contrasts_words,
     count,
     features_counted,
     listing,
-    p_value,
     unpaired_code,
 )
 from ..metadata import (
@@ -71,15 +67,19 @@ from ..metadata import (
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
 )
-from ..schema import observation_words
+from ..schema import ValidatedInput, observation_words
 from ._discovery_gate import _gated
 from ._discovery_ranking import RANKING_COLUMNS, none_screened, rank_features, ranked
 from ._discovery_tests import (
     control_only_repeats,
+    declared_scales,
+    limited_cells,
     opposite_words,
     paired_test_note,
+    q_text,
     resting,
     resting_words,
+    screen_wide,
     tested_rows,
     uncompared_repeats,
 )
@@ -88,6 +88,7 @@ from ._null_counts import family_rows
 from ._reading_cells import decided_for, too_few_words
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import contrasts_of
+from ._whole_discovery import as_unpaired, nothing_paired, whole_table
 from .contrast_cells import BALANCED_PERMUTATIONS
 from .contrast_repeats import MIN_REPEATS
 from .ranking import GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
@@ -139,37 +140,6 @@ TEST_COLUMNS = [
 ]
 
 
-# The ranking's columns, also those of an empty ranking when nothing was compared.
-def declared_scales(scales: Mapping[str, str] | None) -> str:
-    """``; declared in the Setup: velocity, the difference``: the scales the Setup declares
-    (plan v2, owner, 2026-10-06), which replace the rule; empty without."""
-    named = [f"{feature}, the {scale}" for feature, scale in (scales or {}).items()]
-    return f"; declared in the Setup: {'; '.join(named[:6])}" if named else ""
-
-
-def _limited(row: Mapping[str, Any]) -> list[str]:
-    """Each repeat's change and the 95% t interval of a ranked row on exactly 3 repeats."""
-    values = row["paired_values"]
-    if row["repeats"] != MIN_REPEATS or not row["repeat_contrasts"]:
-        return ["–", "–"]
-    low, high = row["ci_low"], row["ci_high"]
-    interval = low_to_high(change(low, values), change(high, values)) if np.isfinite(low) else "–"
-    return [contrasts_words(row["repeat_contrasts"], values), interval]
-
-
-def _screen(row: Any) -> str:
-    """`` (screen-wide q 0.054)`` beside a verdict whose control label is shared by several
-    families (audit 10, owner, 2026-10-06); empty otherwise."""
-    q = getattr(row, "q_screen", np.nan)
-    return f" (screen-wide q {p_value(q)})" if pd.notna(q) else ""
-
-
-def _q(value: float) -> str:
-    if not np.isfinite(value):
-        return "–"
-    return p_value(value)
-
-
 @owned("tests", "ranking", "settings")
 @dataclass(frozen=True)
 class FeatureDiscovery:
@@ -202,7 +172,7 @@ class FeatureDiscovery:
             mine = tests[(tests["feature"] == feature) & tests["confirmed"]]
             conditions = listing(
                 [
-                    f"{r.condition} {change(r.change, r.paired_values)}{_screen(r)}"
+                    f"{r.condition} {change(r.change, r.paired_values)}{screen_wide(r)}"
                     for r in mine.itertuples()
                 ],
                 3,
@@ -403,9 +373,9 @@ class FeatureDiscovery:
                 f"{row['d']:+.2f}" if pd.notna(row["d"]) else "–",
                 f"{row['condition']}",
                 change(row["change"], row["paired_values"]),
-                *(_limited(row) if three else []),
-                _q(row["q_cells"]),
-                _q(row.get(Q_UNPAIRED, row["q_paired"])),
+                *(limited_cells(row) if three else []),
+                q_text(row["q_cells"]),
+                q_text(row.get(Q_UNPAIRED, row["q_paired"])),
                 str(row["direction"]).split()[-1] if whole else row["direction"],
             ]
             for rank, row in enumerate(ranked.head(max_rows).to_dict("records"), start=1)
@@ -540,7 +510,8 @@ def feature_discovery(
     module). Arguments follow ``condition_contrast``; ``n_jobs`` worker processes test the
     features, with the same results for every value (``_parallel``); ``scales``, each
     feature's declared scale (``Setup.scales``), else the automatic rule; ``families``, each
-    condition's declared experiment (``Setup.experiment``), else the sub-experiments."""
+    condition's declared experiment (``Setup.experiment``), else the sub-experiments. When no
+    biological repeat holds a condition and its control, see ``_whole_discovery``."""
     request = ScreenRequest(
         features,
         control,
@@ -555,29 +526,41 @@ def feature_discovery(
         observation_unit,
         comparisons,
     )
+    run = (dict(scales or {}), families, check_n_jobs(n_jobs))
+    found, data = _discovered(objects, fovs, request, *run)
+    if not nothing_paired(found.settings, request):
+        return found
+    # No repeat holds a condition and its control: compared over the whole table, as the report.
+    whole = _discovered(*whole_table(data, request), *run)[0]
+    return as_unpaired(whole, found.settings)
+
+
+def _discovered(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    request: ScreenRequest,
+    scales: dict[str, str],
+    families: Mapping[Any, Any] | None,
+    workers: int,
+) -> tuple[FeatureDiscovery, ValidatedInput]:
+    """The discovery of one ``request`` on the tables, and the tables validated (paired)."""
+    control, alpha = request.control, request.alpha
     screen = screen_opening(objects, fovs, request)
-    data, features, comparisons, n_permutations, random_state = screen[:5]
+    data, features, _, n_permutations, random_state = screen[:5]
     repeat_col, technical_col, all_groups, described = screen[5:]
     settings: dict[str, Any] = {
-        ACQUISITION: acquisition_identity(data),
-        "features": features,
-        "n_features": len(features),
-        "control": dict(control or {}),
-        "comparisons": list(comparisons or []),
-        "condition_col": condition_col,
-        "repeat_col": repeat_col,
+        **screen.compared(request),
         "n_permutations": n_permutations,
         "alpha": alpha,
         "random_state": random_state,
         "declared_experiments": bool(families),
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
-        "scales": dict(scales or {}),
+        "scales": scales,
     }
     contrasts = contrasts_of(described)
-    workers = check_n_jobs(n_jobs)
     rows, retests, held = tested_rows(
-        (all_groups, described, contrasts, technical_col, dict(scales or {})),
+        (all_groups, described, contrasts, technical_col, scales),
         features,
         (n_permutations, random_state, alpha),
         workers,
@@ -591,10 +574,10 @@ def feature_discovery(
     if not rows:
         settings["reason"] = f"No condition to compare with the control, {control_name(control)}."
         empty = pd.DataFrame(columns=RANKING_COLUMNS)  # its columns, for top and the page
-        return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings)
+        return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings), data
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
     tests = _gated(tests, held, retests, families, random_state, alpha, workers)
-    return FeatureDiscovery(tests, rank_features(tests, features), settings)
+    return FeatureDiscovery(tests, rank_features(tests, features), settings), data
 
 
 __all__ = ["TOP_FEATURES", "FeatureDiscovery", "feature_discovery"]

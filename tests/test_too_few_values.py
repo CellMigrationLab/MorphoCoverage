@@ -251,8 +251,12 @@ def test_the_contrast_and_the_discovery_agree_with_missing_values():
         cells, test = _both_answers(treated, control)
         few = bool(cells["too_few_values"])
         seen[few] += 1
-        if test is None:  # no repeat holds a value of both
-            assert few and cells["repeats"] == 0
+        if cells["repeats"] == 0:  # no repeat holds a value of both
+            assert few
+            if test is not None:  # the discovery then compares over the whole table (#793)
+                held = [[n for n in side if n > 0] for side in (treated, control)]
+                under = any(sum(n) < 5 or np.median(n) < 2 for n in held)
+                assert under == (test["status"] == TOO_FEW), (treated, control)
             continue
         assert few == (test["status"] == TOO_FEW), (treated, control)
         assert not few or cells["repeats"] == test["repeats"], (treated, control)

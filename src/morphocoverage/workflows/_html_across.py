@@ -22,8 +22,8 @@ from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, contrasts_words, p_value, unpaired_code
+from ..sampling_unit._discovery_tests import declared_scales
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
-from ..sampling_unit.discovery import declared_scales
 from ..sampling_unit.reading_text import (
     CONFIRMED,
     CONSISTENT,

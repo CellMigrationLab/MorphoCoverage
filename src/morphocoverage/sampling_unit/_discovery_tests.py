@@ -8,6 +8,7 @@ its feature and condition, so its row is the same in any worker and for any ``n_
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -17,9 +18,10 @@ from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
+from .._style import low_to_high
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
-from .._wording import listing
+from .._wording import change, contrasts_words, listing, p_value
 from ..statistics import (
     cohen_d,
     contrasts_text,
@@ -375,13 +377,48 @@ def control_only_repeats(described: list, repeat_col: str | None) -> list:
     return sorted({d["repeat"] for d in described if d["is_control"]} - compared, key=str)
 
 
+def declared_scales(scales: Mapping[str, str] | None) -> str:
+    """``; declared in the Setup: velocity, the difference``: the scales the Setup declares
+    (plan v2, owner, 2026-10-06), which replace the rule; empty without."""
+    named = [f"{feature}, the {scale}" for feature, scale in (scales or {}).items()]
+    return f"; declared in the Setup: {'; '.join(named[:6])}" if named else ""
+
+
+def limited_cells(row: Mapping[str, Any]) -> list[str]:
+    """Each repeat's change and the 95% t interval of a ranked row on exactly 3 repeats."""
+    values = row["paired_values"]
+    if row["repeats"] != MIN_REPEATS or not row["repeat_contrasts"]:
+        return ["–", "–"]
+    low, high = row["ci_low"], row["ci_high"]
+    interval = low_to_high(change(low, values), change(high, values)) if np.isfinite(low) else "–"
+    return [contrasts_words(row["repeat_contrasts"], values), interval]
+
+
+def screen_wide(row: Any) -> str:
+    """`` (screen-wide q 0.054)`` beside a verdict whose control label is shared by several
+    families (audit 10, owner, 2026-10-06); empty otherwise."""
+    q = getattr(row, "q_screen", np.nan)
+    return f" (screen-wide q {p_value(q)})" if pd.notna(q) else ""
+
+
+def q_text(value: float) -> str:
+    """A q in the table, a dash where none was computed."""
+    if not np.isfinite(value):
+        return "–"
+    return p_value(value)
+
+
 __all__ = [
     "NO_SPREAD",
     "POOLED_CONTROL",
     "TOO_FEW",
     "UNRESOLVED",
     "control_only_repeats",
+    "declared_scales",
+    "limited_cells",
     "paired_test_note",
+    "q_text",
+    "screen_wide",
     "tested_rows",
     "uncompared_repeats",
 ]
