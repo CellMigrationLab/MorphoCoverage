@@ -115,8 +115,8 @@ _PLANNING = ("next_time", "bought", "effort", "order")
 # What the markers mean: what each answer found (owner, 2026-10-01).
 GLANCE_KEY = (
     "Key: ✅ yes, or a clear answer · ⚠️ partly, a trend only, or something to look at · ❌ "
-    "check the data first · ➖ no conclusion possible here. The word beside each marker says "
-    "which."
+    "not yet, or check the data first · ➖ no conclusion possible here. The word beside each "
+    "marker says which."
 )
 
 

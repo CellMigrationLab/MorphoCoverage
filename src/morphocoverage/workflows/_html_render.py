@@ -190,6 +190,9 @@ def _found_word(status: Status, key: str, answer: str, default: str) -> str:
     word = RESULT_WORDS.get((key, status), default)
     if key == "enough" and status is Status.CAUTION and "shown in 0 of" in answer:
         word = "Not yet"
+    if key == "enough" and status is Status.PROBLEM and "no rule met in" in answer:
+        # Nothing is wrong with the data; a weak representation is still to be checked first.
+        word = default if answer.startswith("weak representation") else "Not yet"
     few = re.search(r"\bn = ([12])\b", answer) if key in ("conditions", "populations") else None
     if few:
         return f"No conclusion (n = {few.group(1)})"
