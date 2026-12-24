@@ -153,7 +153,7 @@ def _run_setup(monkeypatch, folder: Path, *, installed=(), colab=False, fails=""
 def _example_commands(folder: Path) -> list[str]:
     root = folder / "MorphoCoverage_example_data"
     tables = (
-        "data/crick_idr/idr0028_screenB_nuclei.csv.gz data/crick_idr/idr0028_screenB_fovs.csv.gz"
+        "data/crick_idr/idr0028_screenB_fovs.csv.gz data/crick_idr/idr0028_screenB_nuclei.csv.gz"
     )
     return [
         f"git init -q {root}",
