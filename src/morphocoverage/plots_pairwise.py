@@ -43,6 +43,7 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._palette import MUTED
+from ._plain_words import plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
@@ -490,13 +491,17 @@ def add_pairwise(
     conditions: Sequence[Any],
     several: bool = False,
     verdicts: Mapping[Any, float] | None = None,
+    rows: tuple[str, str] | None = None,
+    across: bool = True,
 ) -> None:
     """Panels B (d and the randomization test) and C (the paired t-test on the repeats'
     means) under the figure's plot, side by side when the figure is wide enough, else one
     under the other; the legend says what each shows (``several``: with several controls,
     ``PAIR_NOTE_SEVERAL``) and, with ``verdicts`` (each condition's verdict q against its
-    control, the feature's family), those q beside panel C's (``verdict_note``). Nothing
-    with fewer than two conditions."""
+    control, the feature's family), those q beside panel C's (``verdict_note``). ``rows``, the
+    unit in words, singular and plural, when each row is its own sampling unit
+    (``_plain_words``): the legend then names no image. Without ``across`` (no biological
+    repeat is declared), panel B stands alone. Nothing with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
@@ -519,24 +524,28 @@ def add_pairwise(
     above = 0.16 * lines + 0.45
     below = label_w * 0.6 + 0.4
     row_h = side + above + below
-    extra = row_h if beside else 2 * row_h
+    extra = row_h if beside or not across else 2 * row_h
     grow_bottom(figure, extra)
     total = figure.get_size_inches()[1]
     left = label_w + 0.3
     bottom_b = (extra - above - side) / total
     ax_b = figure.add_axes([left / width, bottom_b, side / width, side / total])
+    _matrix(ax_b, conditions, table, "B", ylabels=True, side=side)
+    panel_letter(figure.axes[0], "A", pad=22)
+    panel_letter(ax_b, "B", pad=8)
+    units = rows[1] if rows else None
+    legend = [sentences(caption), plain(pair_note(table, several), units)]
+    if not across:
+        set_legend(figure, legend)
+        return
     if beside:
         ax_c = figure.add_axes([(left + side + 0.7) / width, bottom_b, side / width, side / total])
     else:
         ax_c = figure.add_axes([left / width, bottom_b - row_h / total, side / width, side / total])
-    _matrix(ax_b, conditions, table, "B", ylabels=True, side=side)
     _matrix(ax_c, conditions, table, "C", ylabels=not beside, side=side)
-    panel_letter(figure.axes[0], "A", pad=22)
-    panel_letter(ax_b, "B", pad=8)
     panel_letter(ax_c, "C", pad=8)
-    note = pair_note(table, several)
     paired = " ".join(filter(None, [PAIRED_NOTE, verdict_note(verdicts or {})]))
-    set_legend(figure, [sentences(caption), note, paired])
+    set_legend(figure, [*legend, plain(paired, units)])
 
 
 def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBboxPatch:

@@ -177,7 +177,8 @@
    "DESIGNS": [
     "_unpaired_declared = (PAIRED, UNPAIRED_DESIGN)",
     "data.simulations.beyond_the_mean = {'equal': (3, 20, 3, 20), 'control one field of 60': (1, 60, 3, 20), 'control on",
-    "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa"
+    "data.simulations.unusual_calibration = {'3 groups, equal': ((10, 10, 10), False), '3 groups, unequal': ((3, 10, 30), Fa",
+    "workflows.measurements = (PAIRED, UNPAIRED_DESIGN, INDEPENDENT)"
    ],
    "DISAGREES": [
     "_described_shape = 'experiment_block_disagrees_with_fovs'",
@@ -551,9 +552,14 @@
     "plots = {'median': np.median, 'mean': np.mean}",
     "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
    ],
+   "TESTS": [
+    "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
+    "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED_DESIGN: \"Welch's t-test\", INDEPENDENT: \"Welch"
+   ],
    "TEST_COLUMNS": [
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
-    "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati"
+    "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati",
+    "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
