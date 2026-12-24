@@ -37,13 +37,7 @@ def _headline(result: Any) -> str:
         return headline(
             Status.NOT_ASSESSED, TITLE, f"cannot tell for {among(len(by['unknown']), n)}: {words}."
         )
-    # Each reason with the groups it is true of: "every position was imaged" is said of no other.
-    held = by["supported"]["why"].value_counts(sort=False)
-    words = (
-        held.index[0]
-        if len(held) == 1
-        else "; ".join(f"in {among(int(k), n)}, {why}" for why, k in held.items())
-    )
+    words = listing(list(dict.fromkeys(by["supported"]["why"])))
     return headline(Status.OK, TITLE, f"yes, as declared: {words}.")
 
 

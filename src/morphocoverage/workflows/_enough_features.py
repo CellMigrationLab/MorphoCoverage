@@ -90,11 +90,10 @@ def _order(features: list[str], discovery: Any) -> list[str]:
 
 def _precision(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str]
-) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+) -> dict[str, dict[str, Any]]:
     """The mean-precision tally of ``features``: the readout's own mean-precision rules, read
     on each feature in turn. "Met with the fields acquired" does not depend on the order, so
-    no order is replayed: where a rule was first met is said for the readout only. Then, for each
-    feature whose rules are undefined in every group, why."""
+    no order is replayed: where a rule was first met is said for the readout only."""
     template = [r for r in setup.stopping_rules() if getattr(r, "feature", None) == setup.readout]
     rules, owner = [], {}
     for feature in features:
@@ -103,7 +102,7 @@ def _precision(
             rules.append(own)
             owner[own.config_id] = feature
     if not rules:
-        return {}, {}
+        return {}
     acquired = rules_on_acquired(
         objects,
         fovs,
@@ -119,27 +118,12 @@ def _precision(
         if defined and feature not in tallies:
             del tally["lost"]  # met and then lost: known from a replay only
             tallies[feature] = tally
-    reasons = {
-        owner[config]: rows["undefined_reason"].dropna().astype(str)
-        for config, rows in acquired.final.groupby("config_id", sort=False)
-        if owner[config] not in tallies
-    }
-    undefined = {f: _why_undefined(reasons[f]) for f in features if f in reasons}
-    return {f: tallies[f] for f in features if f in tallies}, undefined
+    return {f: tallies[f] for f in features if f in tallies}
 
 
-def _why_undefined(reasons: pd.Series) -> str:
-    """Why a feature's rule could not be worked out in any group, in plain words."""
-    if reasons.str.startswith("missing values").any():
-        return "some values were not measured"
-    return reasons.iloc[0].split(";")[0] if len(reasons) else "the rule is not defined here"
-
-
-def _row(
-    feature: str, contrast: Any, tally: dict[str, Any] | None, undefined: str | None = None
-) -> dict[str, Any]:
+def _row(feature: str, contrast: Any, tally: dict[str, Any] | None) -> dict[str, Any]:
     """One feature's row: its comparisons, those shown, its verdict, the fields to resolve the
-    rest, and its mean-precision ``tally`` or why its rule is ``undefined`` in every group."""
+    rest, and its mean-precision ``tally``."""
     rows = _table(contrast)
     shown, small, wells = _resolved_counts(rows)
     needing = _needing(rows) if len(rows) else rows
@@ -160,7 +144,6 @@ def _row(
         "precision_rule": tally["label"] if tally else None,
         "precision_met": tally["met"] if tally else np.nan,
         "precision_groups": tally["groups"] if tally else np.nan,
-        "precision_undefined": undefined,
     }
 
 
@@ -222,8 +205,8 @@ def enough_by_feature(
     from ._families import shared_family
 
     contrasts = {f: shared_family(c, discovery, f) for f, c in contrasts.items()}
-    precision, undefined = _precision(objects, fovs, setup, list(contrasts))
-    rows = [_row(f, c, precision.get(f), undefined.get(f)) for f, c in contrasts.items()]
+    precision = _precision(objects, fovs, setup, list(contrasts))
+    rows = [_row(f, c, precision.get(f)) for f, c in contrasts.items()]
     # The fields to show a difference are projected only for a feature that differs, a
     # candidate or significant: never for a null one (audit 10, owner, 2026-10-06, C25).
     flagged = set(discovery.top(len(features))) if discovery is not None else set(contrasts)
@@ -255,15 +238,9 @@ def _needed(row: dict[str, Any], fields: str) -> str:
     return "; ".join(parts) or "–"
 
 
-def precision_rule(rows: pd.DataFrame) -> str | None:
-    """The mean-precision rule's name: that of the first feature it could be worked out for."""
-    named = rows["precision_rule"].dropna()
-    return str(named.iloc[0]) if len(named) else None
-
-
 def _precision_cell(row: dict[str, Any], word: str) -> str:
     if pd.isna(row["precision_met"]):
-        return "–" if pd.isna(row.get("precision_undefined")) else "could not be worked out"
+        return "–"
     return f"{int(row['precision_met'])} of {count(int(row['precision_groups']), word)}"
 
 
@@ -271,7 +248,7 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
     """One row per feature: the comparisons shown within single repeats, what more would
     show the others, and the wells whose own mean meets the precision asked."""
     fields = _fields(features)
-    rule = precision_rule(features.table)
+    rule = next((r for r in features.table["precision_rule"] if r), None)
     rows = [
         [
             r["feature"],
@@ -337,13 +314,7 @@ def _too_small(small: pd.DataFrame, features: int, fields: str) -> str:
 def _precision_part(precise: pd.DataFrame, word: str, default: bool) -> str:
     """For how many features each well's own mean meets the precision rule in every well."""
     every = int((precise["precision_met"] == precise["precision_groups"]).sum())
-    named = f"{'the default' if default else 'the'} {precise['precision_rule'].iloc[0]}"
-    if len(precise) == 1:
-        meets = "meets" if every else "does not meet"
-        return (
-            f"; for {precise['feature'].iloc[0]}, each {word}'s own mean {meets} {named} in every "
-            f"{word}, a different goal from the comparison"
-        )
+    rule = precise["precision_rule"].iloc[0]
     share = (
         f"all {len(precise)}"
         if every == len(precise)
@@ -352,19 +323,8 @@ def _precision_part(precise: pd.DataFrame, word: str, default: bool) -> str:
         else f"{every} of {len(precise)}"
     )
     return (
-        f"; each {word}'s own mean meets {named} in "
+        f"; each {word}'s own mean meets {'the default' if default else 'the'} {rule} in "
         f"every {word} for {share} features, a different goal from the comparison"
-    )
-
-
-def _undefined_part(rows: pd.DataFrame, word: str) -> str:
-    """The features for which no well's own mean could be judged, and why."""
-    if "precision_undefined" not in rows:
-        return ""
-    return "".join(
-        f"; how precise each {word}'s own mean is could not be worked out for "
-        f"{listing(list(those['feature'].astype(str)), 3)}: {why}"
-        for why, those in rows.groupby("precision_undefined", sort=False)
     )
 
 
@@ -408,7 +368,6 @@ def features_status(
     precise = rows[rows["precision_met"].notna()]
     if len(precise):
         text += _precision_part(precise, word, default)
-    text += _undefined_part(rows, word)
     status = Status.OK if (rows["verdict"] == ENOUGH).all() else Status.CAUTION
     return status, units_said(text, next(iter(features.contrasts.values()), None))
 
@@ -440,7 +399,7 @@ def with_features(
         return _default_named(document, default)
     answer = features_status(features, word, default)
     status, headline = answer if gate is None else gate.answer(answer)
-    rule = precision_rule(features.table)
+    rule = next((r for r in features.table["precision_rule"] if r), None)
     own = f"; the rule of the last column: the {rule}" if rule else ""
     intro = wrap(
         "Each feature alike, " + count(len(features.table), "feature") + ", ordered as in "

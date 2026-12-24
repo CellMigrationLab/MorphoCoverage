@@ -150,20 +150,6 @@ def test_every_eligible_position_imaged_needs_no_declaration():
     assert row["excluded_without_reason"] == 0 and "as_far" not in found.table
 
 
-def test_each_reason_is_said_of_the_groups_it_is_true_of():
-    """ "Every eligible position was imaged" stood above "28 fields imaged of 32"."""
-    table = _frame(wells=2).groupby("technical_repeat").head(16).reset_index(drop=True)
-    table["eligible"] = True
-    some, every = np.arange(28), np.arange(32)
-    said = " ".join(
-        sampling_frame(table, _imaged(table, some), selection="random").summary().split()
-    )
-    assert "in 1 of 2 groups, every eligible position was imaged; in 1 of 2 groups, the " in said
-    assert "positions were chosen at random. 28 fields imaged of 32 eligible positions" in said
-    said = " ".join(sampling_frame(table, _imaged(table, every)).summary().split())
-    assert "yes, as declared: every eligible position was imaged. 32 fields" in said
-
-
 def test_an_exclusion_is_not_a_preference_and_one_without_a_reason_is_said():
     table = _frame()
     table["eligible"] = table["x"] < 10

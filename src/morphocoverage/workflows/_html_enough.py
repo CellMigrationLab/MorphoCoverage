@@ -433,7 +433,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
         )
     tabs = [*items, *((n, m, annotate(t)) for n, m, t in target_tabs)]
     pointer = f"Each tab gives the comparisons and how precise each {word}'s own mean is."
-    labels = set(features.table["precision_rule"].dropna())
+    labels = {r for r in features.table["precision_rule"] if r}
     return (
         f'<div class="reading">{annotate(top)}</div>{shown}<h3>One feature at a time</h3>'
         f'<p class="note">{html.escape(pointer)}</p>'

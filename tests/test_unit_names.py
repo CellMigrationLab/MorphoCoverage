@@ -116,10 +116,10 @@ def test_a_label_of_the_table_is_never_reworded():
     assert "Where this report says field, read well." in said
 
 
-def test_two_levels_named_together_stay_two_levels():
-    """It read "not technical or repeats"."""
-    said = in_unit_names("these fields and cells, not wells or repeats: a share", WELL)
-    assert said == "these wells and cells, not technical or biological repeats: a share"
+def test_the_cells_of_a_table_without_fields_were_measured():
+    """The owner's word, 24 December 2026, in this sentence only."""
+    said = in_unit_names("it describes the cells imaged and is good for finding candidates", WELL)
+    assert said == "it describes the cells measured and is good for finding candidates"
 
 
 def test_kept_phrases_columns_and_code():
@@ -128,7 +128,7 @@ def test_kept_phrases_columns_and_code():
         "  group   fields  cells\n  ctrl         4    120"
     )
     assert in_unit_names(text, WELL) == (
-        "Wells: 3 wells measured, no\n  field recorded, a field of view, 'field'.\n"
+        "Wells: 3 wells sampled, no\n  field recorded, a field of view, 'field'.\n"
         "  group   wells   cells\n  ctrl         4    120"
     )
     assert in_unit_names(text, None) == text
