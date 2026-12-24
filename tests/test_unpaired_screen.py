@@ -53,7 +53,7 @@ from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
-from morphocoverage.workflows.setup import Setup
+from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
 from morphocoverage.workflows.table_input import check_table
 
 IDS = {"CTRL": "ctrl", "DrugA": "drug_a"}
@@ -135,6 +135,25 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
     if cells == 1 and len(features) == 1:
         html_report(result, objects, fovs, tmp_path)
         assert "➖ No conclusion" in _page_text(tmp_path / "report.html")
+
+
+def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
+    """The page said "needs a positive control" although one was declared: without the pairing
+    the report drops it, and question 1 must say that it was not checked, and why."""
+    objects, fovs = _unpaired()
+    declared = {"positive": PositiveControl({"condition": "drug_a"}, fovs_seen=5)}
+    result = _report(
+        objects, fovs, _setup(control=CONTROL, novelty=default_novelty(FEATURES), **declared)
+    )
+    document = result.document
+    assert document.statuses["controls"] is Status.NOT_ASSESSED
+    said = document.headlines["controls"]
+    assert said.startswith("the positive control, drug_a, is declared but was not checked")
+    assert rc.ABSENT in said
+    html_report(result, objects, fovs, tmp_path)
+    page = _page_text(tmp_path / "report.html")
+    assert "needs a positive control" not in page
+    assert "name a condition known to change the phenotype" not in page
 
 
 def test_only_the_paired_test_across_repeats_is_skipped_and_the_reason_is_said():

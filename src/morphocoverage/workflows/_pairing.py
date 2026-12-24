@@ -43,6 +43,7 @@ from typing import Any, NamedTuple
 import pandas as pd
 
 from .._acquisition import ACQUISITION, recorded, result_identity
+from .._control import control_name
 from .._repeat_groups import (
     Pairing,
     PairingRefused,
@@ -287,14 +288,32 @@ def unpaired_setup(setup: Setup) -> Setup:
     )
 
 
-def refusal_reasons(refused: PairingRefused, screened: bool = False) -> dict[str, str]:
+def refusal_reasons(
+    refused: PairingRefused, screened: bool = False, positive: Any = None
+) -> dict[str, str]:
     """The reason each section of the report that pairs repeats gives: not compared, and why.
     ``screened``, the conditions were compared by the exploratory screen (``screen_inputs``): their
-    section says which test was skipped, with the same code (``screen_reason``)."""
+    section says which test was skipped, with the same code (``screen_reason``). ``positive``: the
+    declared positive control, which was not checked (``positive_reason``)."""
     reason = f"not compared ({refused.code}): {refused}"
+    controls = {} if positive is None else {"controls": positive_reason(positive, refused)}
     if not screened:
-        return dict.fromkeys(PAIRED_SECTIONS, reason)
-    return {**dict.fromkeys(UNPAIRED_SECTIONS, reason), "conditions": screen_reason(refused)}
+        return {**dict.fromkeys(PAIRED_SECTIONS, reason), **controls}
+    return {
+        **dict.fromkeys(UNPAIRED_SECTIONS, reason),
+        "conditions": screen_reason(refused),
+        **controls,
+    }
+
+
+def positive_reason(positive: Any, refused: PairingRefused) -> str:
+    """Why question 1 did not check a declared positive control: never "needs a positive
+    control" when one is declared and only the pairing is missing."""
+    return (
+        f"the positive control, {control_name(positive.selector)}, is declared but was not "
+        f"checked ({refused.code}): the report checks it only when the biological repeats can "
+        "be paired with the control's (how to pair them: “Do the conditions differ?”)"
+    )
 
 
 def declared_reasons(given: Setup) -> dict[str, str]:
@@ -451,7 +470,7 @@ def pairing_said(
     if paired.given.design == UNPAIRED_DESIGN:  # whatever refused the design's own test
         reasons.update(declared_reasons(paired.given))
     else:
-        reasons.update(refusal_reasons(paired.refused, screened))
+        reasons.update(refusal_reasons(paired.refused, screened, paired.given.positive))
     # What attaching the tables recorded (``_feature_space.attached``) stays, so the page maps
     # the same tables and leaves out the same features as the report.
     attached = ("feature_tables", "explainable_tables", "left_out_features")
