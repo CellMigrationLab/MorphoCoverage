@@ -552,10 +552,6 @@
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
    ],
-   "SETTING_INVALID": [
-    "_brick_settings = 'ENTRY_SETTING_INVALID'",
-    "workflows._entry_errors = 'ENTRY_SETTING_INVALID'"
-   ],
    "SHARE": [
     "data.simulations.shapes = 0.2",
     "workflows._fingerprint_space = 5"

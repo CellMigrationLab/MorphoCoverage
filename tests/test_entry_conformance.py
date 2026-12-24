@@ -8,9 +8,7 @@ library" of 19 November 2026):
   public names only (those of its ``__all__``), never a private module or name;
 - importing ``morphocoverage`` or ``morphocoverage.workflows`` loads no MorphoBricks library: the
   entry machinery is loaded on first use of the entry (``run_folder``, the command line);
-- the shim kept until GR1 publishes the setting refusals (``_entry_errors``) gives preprocessing's
-  constructors' texts for the same arguments, and the record written passes preprocessing's
-  checker.
+- the record written passes preprocessing's checker.
 """
 
 from __future__ import annotations
@@ -26,10 +24,6 @@ from pathlib import Path
 import morphobricks_preprocessing as preprocessing
 from _helpers_entry import SETTINGS, certain_identity, feature_output
 
-# The constructors the shim copies, not yet in preprocessing's __all__: compared here only.
-from morphobricks_preprocessing import entry_errors as theirs
-
-from morphocoverage.workflows import _entry_errors as ours
 from morphocoverage.workflows import entry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,32 +82,6 @@ def test_importing_the_package_loads_no_morphobricks_library() -> None:
         [sys.executable, "-c", script], capture_output=True, text=True, env=env, check=True
     )
     assert json.loads(done.stdout.strip().splitlines()[-1]) == []
-
-
-def _cases(module) -> list:
-    """The same arguments to every constructor the shim keeps."""
-    missing = [
-        module.MissingSetting("entry.aim", ("population", "both"), "What to compare."),
-        module.MissingSetting("entry.features", (), "The features."),
-    ]
-    invalid = [
-        module.InvalidSetting("entry.aim", "'most' is not one of population", "Give one."),
-        module.InvalidSetting("settings", "unknown key", "Correct the settings file."),
-    ]
-    return [
-        module.entry_setting_missing("morphocoverage", missing),
-        module.entry_setting_invalid(invalid),
-        module.entry_setting_invalid(invalid[:1]),
-    ]
-
-
-def test_the_shim_texts_equal_preprocessings_constructors() -> None:
-    """Guards the shim against drift until GR1 publishes the constructors (then delete it)."""
-    for mine, reference in zip(_cases(ours), _cases(theirs), strict=True):
-        assert type(mine) is preprocessing.EntryError
-        assert mine.as_json() == reference.as_json()
-        assert str(mine) == str(reference)
-    assert {ours.SETTING_MISSING, ours.SETTING_INVALID} <= set(preprocessing.ENTRY_CODES)
 
 
 def test_the_record_passes_preprocessings_checker(tmp_path, monkeypatch) -> None:

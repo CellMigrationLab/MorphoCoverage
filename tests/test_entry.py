@@ -31,6 +31,7 @@ from morphobricks_preprocessing import (
     EntryIdentityWarning,
     brick_identity,
     check_entry_record,
+    output_files,
     publish,
     staging_folder,
 )
@@ -38,7 +39,6 @@ from morphobricks_preprocessing import (
 import morphocoverage
 from morphocoverage import described
 from morphocoverage.workflows import entry
-from morphocoverage.workflows._entry_record import output_files
 from morphocoverage.workflows._entry_report import SCAN_FILE
 from morphocoverage.workflows._entry_settings import declaration
 from morphocoverage.workflows.guided import ANSWERS_FILE, Answers, load_answers
