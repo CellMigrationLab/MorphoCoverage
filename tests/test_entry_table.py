@@ -641,7 +641,7 @@ def _check_json(check: DataCheck) -> dict:
         "ok": check.ok,
         "understood": list(check.understood),
         "problems": [
-            {"level": p.level, "title": p.title, "where": p.where, "fix": p.fix}
+            {"level": p.level, "title": p.title, "where": p.where, "fix": p.fix, "code": p.code}
             for p in check.problems
         ],
         "summary": check.summary(detail="full"),

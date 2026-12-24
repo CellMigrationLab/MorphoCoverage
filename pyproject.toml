@@ -101,6 +101,7 @@ extend-select = ["E501"]
 "morphocoverage._data_check_steps" = "pure"
 "morphocoverage._data_problems" = "pure"
 "morphocoverage._data_rules" = "pure"
+"morphocoverage._design_rules" = "pure"
 "morphocoverage._described_shape" = "pure"
 "morphocoverage._feature_rules" = "pure"
 "morphocoverage._field_identity" = "pure"

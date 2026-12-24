@@ -561,7 +561,7 @@ def fov_table_from_observations(
         f"FOV table reconstructed from observations ({len(table)} FOVs): acquired FOVs "
         "without observations are missing, so effort is undercounted and sampling "
         "answers are optimistic. Provide the acquisition's FOV table if it exists.",
-        UserWarning,
+        MissingFovTableWarning,
         stacklevel=2,
     )
     return table

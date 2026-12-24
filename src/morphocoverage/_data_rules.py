@@ -6,7 +6,7 @@ Each rule reads the tables, records problems on a ``Collector`` in plain words
 Shared-private: every ``_check_*`` rule, ``_attach``, ``_resolve_fov_col``,
 ``_resolve_groups``, ``_names`` and ``_tables``, used by ``data_check``; ``_loose``
 (labels that print alike) by ``retrospective.overview``. The feature-column rule is in
-``_feature_rules``.
+``_feature_rules``, those on the repeats and their controls in ``_design_rules``.
 """
 
 from __future__ import annotations
@@ -19,8 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ._condition_ids import PairingRefused
-from ._control import control_mask, control_name, control_text
+from ._control import control_mask, control_text
 from ._copy_rules import check_copies
 from ._data_problems import (  # noqa: F401  (re-exported)
     ERROR,
@@ -32,23 +31,12 @@ from ._data_problems import (  # noqa: F401  (re-exported)
     _names,
     _value,
 )
-from ._repeat_groups import pairs_nothing_declared
-from ._unpaired import unpaired_check
-from ._unpaired_declared import (
-    DECLARE_UNPAIRED,
-    near_identical,
-    shared_repeats,
-    uncounted,
-    understood_design,
-)
 from ._wording import count
 from .metadata import (
-    CONDITION_COLUMN,
     EMPTY_MEANS_ABSENT,
     MORPHOBRICKS_FOV_CANDIDATES,
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
-    REPEAT_GROUP_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
     attach_mapping,
     canonical_spelling,
@@ -87,6 +75,7 @@ def _check_spellings(
                     "but is spelt differently, so it would be ignored.",
                     f"{name}, column {column!r}.",
                     near_miss_advice(column, meant),
+                    code="column_misspelt",
                 )
 
 
@@ -102,6 +91,7 @@ def _resolve_fov_col(
                 f"{' and the '.join(missing)}.",
                 f"columns present: {_names(list(objects.columns))}.",
                 "Pass the name of the column that identifies each acquired field.",
+                code="field_identifier_absent",
             )
             return None
         return fov_col
@@ -121,6 +111,7 @@ def _resolve_fov_col(
                 f"{present}, column {candidate!r}.",
                 f"Add {candidate!r} to the {absent} so each observation can be matched to its "
                 "field.",
+                code="field_identifier_in_one_table",
             )
             return None
         return candidate
@@ -130,6 +121,7 @@ def _resolve_fov_col(
         "Add 'position_id' (one value per stage position), or 'image_file' when one file is "
         "one field, or name your column (a field, a well, an animal) with fov_col=... Without any, "
         "report(objects, None, setup) reads each row as its own sampling unit.",
+        code="no_field_identifier",
     )
     return None
 
@@ -151,6 +143,7 @@ def _resolve_groups(
                 "A group column is named more than once.",
                 f"group_cols={list(group_cols)}: {_names(repeated)} repeated.",
                 "Name each group column once.",
+                code="group_named_twice",
             )
     else:
         groups = [g for g in MORPHOBRICKS_GROUP_COLUMNS if _in_either(g, objects, fovs)]
@@ -184,6 +177,7 @@ def _check_group_column(
             f"The group column {column!r} is in neither table.",
             f"group_cols={list(group_cols or [])}.",
             f"Add {column!r} to the FOV table, or leave it out of group_cols.",
+            code="group_column_absent",
         )
     elif in_objects and fovs is not None and not in_fovs:
         # A named group column too: the validator requires every key column in the FOV table.
@@ -192,6 +186,7 @@ def _check_group_column(
             f"observation table, column {column!r}.",
             f"Add {column!r} to the FOV table too, so fields without observations keep their "
             "group.",
+            code="group_column_not_in_fovs",
         )
 
 
@@ -242,6 +237,7 @@ def _attach(
                     "Some observations belong to fields that are not in the FOV table.",
                     f"observation table, {_examples(enriched, unknown, key)}.",
                     _unlisted_fix(f"{fov_col!r} is"),
+                    code="field_not_in_fovs",
                 )
         reused = mapping[key].duplicated(keep=False)
         if reused.any():
@@ -251,6 +247,7 @@ def _attach(
                 f"FOV table, {_examples(mapping, reused, [*key, column])}.",
                 f"Add {column!r} to the observation table, or make {fov_col!r} unique across "
                 f"{column!r} values.",
+                code="field_with_several_groups",
             )
             continue
         attached = [*enriched.attrs["attached"], column]
@@ -350,6 +347,7 @@ def _check_label_variants(
                 "If they name one group, write them the same way in every row (strip the spaces, "
                 "use one case, read the column as text in every file); if they are different "
                 "groups, give them names that differ clearly.",
+                code="labels_almost_alike",
             )
 
 
@@ -373,6 +371,7 @@ def _check_key_values(
                 f"The {role} {column!r} is empty in some rows, so their field or group is unknown.",
                 f"{name}, {_examples(table, empty, [column])}.",
                 fix,
+                code="identity_empty",
             )
 
 
@@ -397,6 +396,7 @@ def _check_fov_table(
             "The FOV table lists a field more than once.",
             f"FOV table, {_examples(fovs, repeated, key)}.",
             "Keep exactly one row per acquired field (identified by " + ", ".join(key) + ").",
+            code="field_listed_twice",
         )
     listed = set(zip(*(fovs[k].tolist() for k in key)))
     observed = pd.Series(
@@ -409,6 +409,7 @@ def _check_fov_table(
             f"observation table, {_examples(objects, observed, key)}."
             + _near_values(objects[observed], fovs, key),
             _unlisted_fix("condition, repeat and the field identifier are"),
+            code="field_not_in_fovs",
         )
     seen = set(zip(*(objects[k].tolist() for k in key)))
     empty = pd.Series(
@@ -421,6 +422,7 @@ def _check_fov_table(
             f"FOV table, {_examples(fovs, empty, key)}.",
             "An empty field is a real result and counts as effort; if an image failed "
             "(unreadable, failed segmentation), mark it instead of listing it as empty.",
+            code="fields_without_observations",
         )
 
 
@@ -439,6 +441,7 @@ def _check_control(
             "The control does not name a column and its value.",
             f"control={control!r}.",
             "Name the control by a column and its value, e.g. control={'condition': 'MOCK'}.",
+            code="control_invalid",
         )
         return
     missing = [k for k in control if k not in fovs.columns]
@@ -447,6 +450,7 @@ def _check_control(
             f"The control names a column that is not in the {table}.",
             f"control={dict(control)}, missing: {_names(missing)}.",
             f"Name the control by {table} columns, e.g. control={{'condition': 'MOCK'}}.",
+            code="control_column_absent",
         )
         return
     # A tuple of labels is several controls pooled (a Setup's reference population).
@@ -461,6 +465,7 @@ def _check_control(
             "The control gives a column several values, or a value that is not one label.",
             f"control={dict(control)}, column {_names(listed)}.",
             "Name one value per column, e.g. control={'condition': 'MOCK'}.",
+            code="control_invalid",
         )
         return
     read = [*control, *([REPEAT_COLUMN] if REPEAT_COLUMN in fovs.columns else [])]
@@ -473,120 +478,6 @@ def _check_control(
             f"No field matches the control {control_text(control)}.",
             f"values present: {_names(values)}.",
             "Check the spelling of the control condition.",
+            code="control_not_found",
         )
         return
-
-
-def check_unpaired_design(
-    c: Collector, fovs: pd.DataFrame, control: Mapping[str, Any], refused: PairingRefused | None
-) -> None:
-    """The check of the repeats under a declared unpaired design (Spec ADR 0017, UD6 and
-    UD9), in place of the pairing's: the design understood, with the biological repeats that
-    hold both a condition and a control named, and those whose names are nearly identical; or
-    why the repeats cannot be counted (``refused``, why they could not be paired), so that the
-    test is not run."""
-    if refused is not None:
-        why = uncounted(refused)
-        c.understood.append(understood_design(False, refused=why.code))
-        c.warning(
-            f"The biological repeats cannot be counted ({why.code}): Welch's t-test is not run, "
-            "only the exploratory screen can run.",
-            f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.",
-            f"{str(why)[0].upper()}{str(why)[1:]}.",
-        )
-        return
-    is_control = control_mask(fovs, control)
-    both = set(fovs.loc[is_control, REPEAT_COLUMN]) & set(fovs.loc[~is_control, REPEAT_COLUMN])
-    c.understood.append(understood_design(not both))
-    if both:
-        several = isinstance(control.get(CONDITION_COLUMN), (list, tuple, set))
-        issue, fix = shared_repeats(sorted(map(str, both)), several)
-        c.warning(issue, f"biological repeats: {_names(sorted(map(str, both)))}.", fix)
-    spelled: dict[str, list[Any]] = {}
-    for repeat in fovs[REPEAT_COLUMN].drop_duplicates():
-        whole = isinstance(repeat, float) and repeat.is_integer()
-        text = "".join(str(int(repeat) if whole else repeat).split()).casefold()
-        spelled.setdefault(text, []).append(repeat)
-    if alike := [names for names in spelled.values() if len(names) > 1]:
-        issue, fix = near_identical([" and ".join(map(repr, names)) for names in alike])
-        c.warning(issue, f"the '{REPEAT_GROUP_COLUMN}' column of the FOV table.", fix)
-
-
-def _check_control_repeats(
-    c: Collector,
-    fovs: pd.DataFrame,
-    control: Mapping[str, Any],
-    pairing: Any,
-    own: Mapping[Any, Any] | None = None,
-) -> None:
-    """Warn of the biological repeats without a control field. ``fovs`` is the paired working
-    table (``_repeat_groups.paired_tables``): its conditions named by their IDs and its
-    repeats by their confirmed repeat groups, so ``CTRL/rep1`` and ``DrugA/experiment_23`` of
-    one repeat group are one repeat with its control, and two ``rep1`` folders of two repeat
-    groups are two (ChatGPT review bx, B3). The control is the declaration as given (one
-    label, or several controls pooled); never read from a folder label. With several controls,
-    ``own`` names each condition's own, the one it is compared with
-    (``_check_own_controls``, #732)."""
-    if REPEAT_COLUMN not in fovs.columns or any(k not in fovs.columns for k in control):
-        return
-    if own is not None:
-        _check_own_controls(c, fovs, own)
-        return
-    is_control = control_mask(fovs, control)
-    with_control = set(fovs.loc[is_control, REPEAT_COLUMN])
-    lacking = [r for r in fovs[REPEAT_COLUMN].drop_duplicates() if r not in with_control]
-    if not lacking:
-        return
-    folders = [
-        f"{group}: {'/'.join(str(part) for part in folder)}"
-        for (_, group), folder in pairing.folders.items()
-        if group in lacking and folder[1] is not None
-    ]
-    detail = f"repeats without {control_name(control)}: {_names(lacking)}" + (
-        f" (folders, by repeat group: {'; '.join(folders)})." if folders else "."
-    )
-    if not set(fovs.loc[~is_control, REPEAT_COLUMN]) & with_control:
-        # No repeat holds both a condition and its control: the design pairs nothing, and
-        # leaving the repeats out would leave nothing (W_REFERENCE_UNPAIRED).
-        issue, fix = unpaired_check(len(lacking))
-        c.warning(issue, detail, f"{fix} {DECLARE_UNPAIRED}")
-        return
-    c.warning(
-        f"{count(len(lacking), 'repeat')} {'has' if len(lacking) == 1 else 'have'} no "
-        f"control field.",
-        detail,
-        "Normalising to the control and comparing conditions work within a repeat; add "
-        "the control to those repeats or leave them out.",
-    )
-
-
-def _check_own_controls(c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any]) -> None:
-    """With several controls, warn of the repeats that hold a condition without its own
-    control (``own``), as the report compares them, whatever other control is there (#732)."""
-    repeats = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(
-        lambda held: list(dict.fromkeys(held))
-    )
-    lacking = {
-        condition: [r for r in held if r not in repeats.get(own[condition], [])]
-        for condition, held in repeats.items()
-        if own.get(condition, condition) != condition
-    }
-    lacking = {condition: missing for condition, missing in lacking.items() if missing}
-    if not lacking:
-        return
-    detail = "; ".join(
-        f"{condition} without {own[condition]}: {_names(missing)}"
-        for condition, missing in lacking.items()
-    )
-    if pairs_nothing_declared(fovs, None, dict(own)):
-        without = {r for missing in lacking.values() for r in missing}
-        issue, fix = unpaired_check(len(without), several=True)
-        c.warning(issue, f"{detail}.", f"{fix} {DECLARE_UNPAIRED}")
-        return
-    c.warning(
-        f"{count(len(lacking), 'condition')} {'has' if len(lacking) == 1 else 'have'} repeats "
-        "without the control declared for it.",
-        f"{detail}.",
-        "Each condition is compared with its own control within a repeat; add that control to "
-        "those repeats, or leave them out.",
-    )

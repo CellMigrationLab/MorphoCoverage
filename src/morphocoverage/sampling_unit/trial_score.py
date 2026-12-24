@@ -6,7 +6,7 @@ needs a score per trial. ``score_parameter_trial`` reads one trial's observation
 gives one of three scores (``_trial_methods``), all within a biological repeat, so a batch
 between repeats never reads as a separation:
 
-- ``neighbour`` (A, the default until the three are benchmarked): the field-weighted lift of
+- ``neighbour`` (A, the default; none did clearly better, #606): the field-weighted lift of
   the share of nearest neighbours that share an observation's condition over chance;
 - ``energy`` (B): the energy distance between the two conditions' field means;
 - ``whole_table`` (C): the whole-table test's mean projection of the repeats' shifts.

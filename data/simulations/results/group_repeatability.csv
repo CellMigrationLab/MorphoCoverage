@@ -1,0 +1,25 @@
+scenario,fields,groups,agreement,agreement_other_seed,anchor_labelled,states_missed,both_found_two,groups_not_assessable,recurring,real
+three states,5,1.767,0.973,0.993,0.959,0.367,1.0,0.0,0.925,1.0
+three states,10,2.0,0.992,1.0,0.981,0.0,1.0,0.0,1.0,1.0
+three states,20,2.0,0.994,1.0,0.984,0.0,1.0,0.0,1.0,1.0
+small state,5,0.083,,1.0,0.0,1.0,0.0,0.0,0.0,1.0
+small state,10,0.75,0.978,1.0,0.558,0.433,0.567,0.0,0.756,1.0
+small state,20,1.0,0.992,1.0,0.986,0.0,1.0,0.0,1.0,1.0
+state in a fifth of the fields,5,0.667,0.987,1.0,0.489,0.5,0.5,0.05,0.737,1.0
+state in a fifth of the fields,10,0.683,0.994,1.0,0.425,0.533,0.433,0.024,0.65,1.0
+state in a fifth of the fields,20,1.0,0.995,1.0,0.982,0.033,1.0,0.0,1.0,0.983
+one shifted field,5,0.483,,1.0,0.0,0.0,0.0,1.0,,
+one shifted field,10,0.5,,1.0,0.0,0.0,0.0,1.0,,
+one shifted field,20,0.45,,,0.0,0.0,0.0,1.0,,
+two stainings,5,0.933,0.979,0.999,0.841,0.0,0.867,0.0,0.929,0.0
+two stainings,10,1.083,0.984,1.0,0.977,0.0,1.0,0.0,1.0,0.0
+two stainings,20,1.05,0.99,1.0,0.982,0.0,1.0,0.0,1.0,0.0
+even cloud,5,0.0,,,0.0,0.0,0.0,,,
+even cloud,10,0.0,,,0.0,0.0,0.0,,,
+even cloud,20,0.0,,,0.0,0.0,0.0,,,
+bent gradient,5,0.0,,,0.0,0.0,0.0,,,
+bent gradient,10,0.0,,,0.0,0.0,0.0,,,
+bent gradient,20,0.0,,,0.0,0.0,0.0,,,
+state never imaged,5,0.733,0.981,1.0,0.52,1.467,0.533,0.0,0.727,1.0
+state never imaged,10,1.0,0.992,1.0,0.98,1.0,1.0,0.0,1.0,1.0
+state never imaged,20,1.0,0.993,1.0,0.985,1.0,1.0,0.0,1.0,1.0

@@ -314,6 +314,22 @@ point per biological repeat (`figure()`). With `folder="results"` it saves the f
 tables. A table without fields of view is read with `fovs=None`; without biological repeats the
 shares are shown and nothing is tested.
 
+**Would other fields have shown the same groups?** The report does not answer this apart, because in made-up
+tissues the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,
+on two sets of 5, 10 or 20 fields with none in common:
+
+- In these made-up tissues, nearly every group found was a real state, and came back in the other fields: in all cases from 20
+  fields, less often for a state of 6% of the cells or one in a fifth of the fields.
+- **A group can come back and still be an artefact.** Half of the fields stained otherwise gave a group
+  every time, in both sets. This was the one kind of artefact tested that spreads over many fields. Here, coming back did not tell real groups from false ones. In how many
+  fields a group lies, which the report prints, did better.
+- An even cloud and a bent gradient gave no group. A single field shifted as a whole gave one nearly every time;
+  it lay in that field only, as the report says of such a group.
+- Finding no group does not show that there is none: with 10 fields, a state of 6% of the
+  cells was missed by at least one of the two sets in about 45% of the runs.
+
+So look at the images of a group, and check that it does not follow the staining, the plate or the day.
+
 ### Do the conditions differ?
 
 Question 9, each condition against its control: [Do the conditions

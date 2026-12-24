@@ -1,0 +1,25 @@
+tolerance,rule,plate,fields,fields_10,fields_90,right
+0.010,fixed number of fields,1A,9.000,9.000,9.000,0.768
+0.010,fixed number of fields,2A,10.000,10.000,10.000,0.837
+0.010,fixed number of fields,2B,10.000,10.000,10.000,0.828
+0.010,number of cells,1A,8.487,6.000,10.000,0.745
+0.010,number of cells,2A,9.063,7.000,12.000,0.803
+0.010,number of cells,2B,9.914,8.000,11.000,0.825
+0.010,"mean precision, cells as units (JCB)",1A,9.332,5.000,13.000,0.782
+0.010,"mean precision, cells as units (JCB)",2A,8.961,5.000,13.000,0.793
+0.010,"mean precision, cells as units (JCB)",2B,9.958,8.000,13.000,0.843
+0.010,"mean precision, fields as units",1A,9.705,6.000,14.000,0.774
+0.010,"mean precision, fields as units",2A,9.619,6.000,14.000,0.803
+0.010,"mean precision, fields as units",2B,9.201,6.000,13.000,0.825
+0.010,"descriptor spread, cells (JCS)",1A,10.800,5.000,14.000,0.800
+0.010,"descriptor spread, cells (JCS)",2A,9.499,4.000,14.000,0.798
+0.010,"descriptor spread, cells (JCS)",2B,10.167,6.000,14.000,0.807
+0.010,"descriptor spread, fields",1A,11.234,5.000,14.000,0.792
+0.010,"descriptor spread, fields",2A,10.604,5.000,14.000,0.811
+0.010,"descriptor spread, fields",2B,10.496,5.000,14.000,0.809
+0.010,"bootstrap of the mean, fields",1A,10.503,4.000,14.000,0.779
+0.010,"bootstrap of the mean, fields",2A,10.113,4.000,14.000,0.785
+0.010,"bootstrap of the mean, fields",2B,11.154,6.000,14.000,0.820
+0.010,new states between fields,1A,9.350,9.000,9.000,0.779
+0.010,new states between fields,2A,10.352,10.000,10.000,0.837
+0.010,new states between fields,2B,10.264,10.000,10.000,0.822
