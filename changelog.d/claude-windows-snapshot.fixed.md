@@ -1,0 +1,1 @@
+- Windows with a recent Python (seen with 3.13 and 3.14): unchanged tables are read again. They were refused with "changed while it was read", because Windows then gives two different creation times for the same file; the creation time is no longer compared there. A table that really changes while it is read is still refused on every system.
