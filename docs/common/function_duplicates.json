@@ -13,6 +13,10 @@
    "data.simulations.decisions.p2_contrasts:simulate"
   ],
   [
+   "data.simulations.decisions.p4_sequential:points",
+   "data.simulations.decisions.p6_rare_frequency:points"
+  ],
+  [
    "data.simulations.settings_search.summarise:mixed.one",
    "data.simulations.settings_search.summarise:simple_regret.one"
   ],
@@ -46,7 +50,8 @@
   ],
   [
    "data.simulations.decisions.embedding:embedding_from",
-   "data.simulations.decisions.populations:population_from"
+   "data.simulations.decisions.populations:population_from",
+   "data.simulations.decisions.tissue:tissue_from"
   ],
   [
    "data.simulations.decisions.p1_repeat_inference:paired_t_auto",
@@ -135,7 +140,8 @@
    ],
    "CENTRE": [
     "data.simulations.decisions.p1_repeat_inference = {'distribution': 'lognormal', 'cv': 0.3}",
-    "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '"
+    "data.simulations.decisions.p4_sequential = {'repeats': 1, 'conditions': (CONTROL,), 'fields': MAX_FIELDS, 'distribution': '",
+    "data.simulations.decisions.p6_rare_frequency = {'structure': 'correlated', 'prevalence': 0.02, 'fields': 30}"
    ],
    "CHANNELS": [
     "data.simulations.settings_search.fetch = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')",
@@ -161,7 +167,8 @@
    ],
    "DEPARTURES": [
     "data.simulations.decisions.p1_repeat_inference = {'centre': {}, 'wells2': {'wells': 2}, 'fields5': {'fields': 5}, 'fields30': {'f",
-    "data.simulations.decisions.p4_sequential = {'centre': {}, 'two_wells': {'wells': 2}, 'cells5': {'cells': 5.0}, 'cells80': {"
+    "data.simulations.decisions.p4_sequential = {'centre': {}, 'two_wells': {'wells': 2}, 'cells5': {'cells': 5.0}, 'cells80': {",
+    "data.simulations.decisions.p6_rare_frequency = {'uniform': {'structure': 'uniform'}, 'patchy': {}, 'gradient': {'structure': 'g"
    ],
    "DESIGN": [
     "data.crick_idr.frequency_control = (('1A', 'B6', 'M23'), ('2A', 'K16', 'N23'))",
@@ -301,6 +308,10 @@
     "plots = 8",
     "sampling_unit.repeat_plan = 30"
    ],
+   "MEAN": [
+    "data.simulations.decisions.p3_embedding = (('whole_table', whole_table, 'ours', 1), ('loo_unscaled', loo_unscaled, 'candid",
+    "data.simulations.decisions.p4_tissue = 2.0"
+   ],
    "MEMBER": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = 'Tracking_data_CCT8_CCT7_silencing_Glioma.csv'",
     "data.lab.cct8_cdm_morphology.convert = 'Fig5 and FigS5/Fig5DE 231 CDM - shape/Cell Morphology 231s CDMs.xlsx'",
@@ -316,7 +327,10 @@
     "data.simulations.decisions.p2_contrasts = (Method('direct', direct, role='ours', simplicity=1), Method('fixed_block', mode",
     "data.simulations.decisions.p3_embedding = (*(Method(n, _with_invariance(f), role=r, question='mean', simplicity=s) for n, ",
     "data.simulations.decisions.p4_sequential = tuple((Method(name, _process(function), role=role, simplicity=simplicity, primar",
+    "data.simulations.decisions.p4_tissue = (*(Method(name, _process(run), _ROLES[name][0], 'main', _ROLES[name][1], 'fields",
     "data.simulations.decisions.p5_multiple_testing = (Method('bh_all', bh_all, role='ours', simplicity=1, primary='fdp'), Method('bh_",
+    "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
+    "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
     "sampling_unit.trial_score = ('neighbour', 'energy', 'whole_table')"
    ],
@@ -340,7 +354,10 @@
     "data.simulations.decisions.p2_contrasts = Module(name='p2', title='incomplete and complex contrasts', simulate=simulate, p",
     "data.simulations.decisions.p3_embedding = Module(name='p3', title='whole-embedding inference', simulate=simulate, points=p",
     "data.simulations.decisions.p4_sequential = Module(name='p4', title='sequential mean sufficiency', simulate=simulate, points",
-    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='multiple testing', simulate=simulate, points=points(), "
+    "data.simulations.decisions.p4_tissue = Module(name='p4_tissue', title='sequential mean sufficiency in structured tissue",
+    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='multiple testing', simulate=simulate, points=points(), ",
+    "data.simulations.decisions.p6_rare_frequency = Module(name='p6', title='rare frequency', simulate=simulate, points=points(), me",
+    "data.simulations.decisions.scout = Module(name='scout', title='fields chosen from an overview', simulate=simulate, "
    ],
    "NAME": [
     "data.simulations.decisions.manifest = 'run.json'",
@@ -381,6 +398,7 @@
    ],
    "N_BOOT": [
     "data.simulations.decisions.p4_sequential = 200",
+    "data.simulations.decisions.p6_rare_frequency = 1000",
     "data.simulations.test_choice = 1000",
     "sampling_unit.contrast_sampling = 400"
    ],
@@ -449,11 +467,16 @@
     "data.simulations.beyond_the_mean = 0.3",
     "data.simulations.whole_table = 1.0"
    ],
+   "REPLICATES": [
+    "data.crick_idr.frequency_control = 50",
+    "data.simulations.tissue = 1000"
+   ],
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
+    "data.simulations.tissue = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
@@ -467,6 +490,8 @@
     "data.scenarios.scenario_axes = [lambda i=i: axes_scenario(i) for i in range(len(AXES))]",
     "data.scenarios.scenario_edges = [two_repeats, control_elsewhere, one_condition, screen, no_shared_condition, par",
     "data.scenarios.scenario_options = [declared_scales, trend_six_repeats, acquisition_block, whole_distribution_not_a",
+    "data.simulations.decisions.p4_tissue = {'independent': {'feature_share': 0.0}, 'short_range': {'length': 1.0}, 'patchy'",
+    "data.simulations.decisions.scout = {'even_tissue': {'structure': 'uniform', 'prevalence': 0.002, 'predictive': 0.9}",
     "data.simulations.settings_search.simulate = {'clean': CLEAN, 'null': NULL, 'batch': replace(NULL, repeat_shift=4 * REPEAT), ",
     "data.simulations.unbalanced = {'equal': ((30, 30, 30), 0), 'one 2x': ((60, 30, 30), 0), 'one 4x': ((120, 30, 3"
    ],
@@ -511,7 +536,12 @@
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
-    "data.simulations.decisions.p4_sequential = {'unrecorded_wells': {'wells': 2, 'wells_recorded': False, 'icc_well': 0.15}, 'a"
+    "data.simulations.decisions.p4_sequential = {'unrecorded_wells': {'wells': 2, 'wells_recorded': False, 'icc_well': 0.15}, 'a",
+    "data.simulations.decisions.p6_rare_frequency = {'raster': {'placement': 'raster'}, 'dispersed': {'placement': 'dispersed'}, 'sm"
+   ],
+   "STRUCTURES": [
+    "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
+    "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
    ],
    "SUMMARIES": [
     "plots = {'median': np.median, 'mean': np.mean}",
@@ -529,6 +559,7 @@
    "TOLERANCE": [
     "_integrity_match = 1e-05",
     "data.simulations.decisions.p4_sequential = 0.05",
+    "data.simulations.decisions.p4_tissue = 0.1",
     "retrospective._feature_relations = 0.0001"
    ],
    "UNDEFINED_TOLERANCE": [
@@ -628,6 +659,10 @@
    ]
   },
   "literals": {
+   "0.999": [
+    "data.simulations.decisions.p6_rare_frequency: 0.999",
+    "retrospective._feature_relations: 0.999"
+   ],
    "1.02": [
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
@@ -662,6 +697,7 @@
    ],
    "128": [
     "data.simulations.decisions.p3_embedding: 128",
+    "data.simulations.decisions.tissue: 128",
     "data.simulations.settings_search.run_simulations: 128",
     "data.simulations.settings_search.scores: 128",
     "data.simulations.settings_search.simulate: 128"

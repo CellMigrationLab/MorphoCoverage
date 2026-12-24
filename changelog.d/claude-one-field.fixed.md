@@ -1,0 +1,1 @@
+- `attach_feature_tables(one_field=True)` refuses cells of another field than the one given, instead of leaving it to the live session, and names the features that have no value in the field.
