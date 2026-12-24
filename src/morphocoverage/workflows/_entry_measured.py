@@ -151,7 +151,7 @@ def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[s
     )
     note = (
         f"{count(len(images), 'image')} failed when the features were measured, and what could not "
-        f"be measured is missing from this report. {where}. A failed image is not counted as an "
+        f"be measured is missing from this report: {where}. A failed image is not counted as an "
         "empty field. The feature output says why each one failed."
     )
     return (note,)

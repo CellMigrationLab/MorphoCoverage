@@ -685,7 +685,7 @@ def test_the_images_that_failed_are_named_with_their_condition_and_repeat(tmp_pa
     assert said == [
         (
             "3 images failed when the features were measured, and what could not be measured is "
-            "missing from this report. loose.tif; condition DrugA, biological repeat Day1: a.tif "
+            "missing from this report: loose.tif; condition DrugA, biological repeat Day1: a.tif "
             "and b.tif. A failed image is not counted as an empty field. The feature output says "
             "why each one failed."
         )
