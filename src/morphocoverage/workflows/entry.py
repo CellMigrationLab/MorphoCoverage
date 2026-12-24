@@ -24,9 +24,7 @@ The steps; every refusal comes before anything is computed or written:
    feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;
    ``entry.n_jobs``, an execution setting, keeps its default when not given. A feature table's
    keys (``entry.format``, ``fovs``, ``columns``, ``group_cols``, ``select``) are refused with a
-   feature output, ``entry.object_set`` with a feature table. A key in its place before Spec ADR
-   0013 (``[common]``, ``[table]``) is refused with its new place; an earlier output's recorded
-   keys are read under their new names (``moved_settings``).
+   feature output, ``entry.object_set`` with a feature table.
 3. The set's structure: its ``coverage.json`` and tables (``DescriptionRefused`` with its
    codes), the experiment description against the FOV table (``read_experiment``), the data
    check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
@@ -87,10 +85,9 @@ from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
-from ..moved_settings import ENTRY, OLD_SETTINGS
 from ..objectives import RareTarget
 from ..provenance import table_checksum
-from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
+from ..settings import CALIBRATION, ENTRY, OBJECTIVE, RARE, calibration_settings, default_settings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -113,7 +110,6 @@ from ._entry_settings import (
     EntrySettings,
     changes_of,
     given_values,
-    moved_on_the_command_line,
     recorded_problems,
     resolve,
     template,
@@ -179,8 +175,7 @@ def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict |
         return settings, None
     path = Path(settings)
     if path.is_dir():
-        recorded = recorded_settings(check_entry_record(path / ENTRY_FILENAME))
-        return None, OLD_SETTINGS.renamed(recorded)
+        return None, recorded_settings(check_entry_record(path / ENTRY_FILENAME))
     return path, None
 
 
@@ -544,7 +539,6 @@ __all__ = [
     "check_table",
     "configured",
     "load_table",
-    "moved_on_the_command_line",
     "prepare",
     "resolve_settings",
     "run_folder",

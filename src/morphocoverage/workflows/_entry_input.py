@@ -23,7 +23,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
-from ..moved_settings import ENTRY, TABLE_KEYS
+from ..settings import ENTRY
 from ._entry_export import COVERAGE_DIR, FeatureOutput, exported_sets, open_feature_output
 from ._sampling_unit import rows_are_units
 from .table_input import TABLE_ABSENT, LoadedTable
@@ -35,7 +35,7 @@ OUTPUT_ABSENT = MappingProxyType(
         f"{ENTRY}.{key}": (
             "a feature table's setting; a feature output's tables are read as exported"
         )
-        for key in TABLE_KEYS
+        for key in ("format", "fovs", "columns", "group_cols", "select")
     }
 )
 TABLE_ABSENT_SETTINGS = MappingProxyType(TABLE_ABSENT)

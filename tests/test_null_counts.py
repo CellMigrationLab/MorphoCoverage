@@ -9,12 +9,21 @@ from __future__ import annotations
 
 import copy
 import warnings
+from fractions import Fraction
 from itertools import combinations
 
 import numpy as np
 import pytest
+from _helpers_exact_p import (
+    NEAR_CONSTANT_TABLES,
+    TIE_ABSOLUTE,
+    TIE_RELATIVE,
+    at_least_within_allowance,
+    exact_field_means,
+    exact_row,
+)
 
-from morphocoverage.sampling_unit import _null_counts
+from morphocoverage.sampling_unit import _null_counts, feature_ranking
 from morphocoverage.sampling_unit._balanced import BalancedDesign
 from morphocoverage.sampling_unit._null_counts import magnitude
 from morphocoverage.sampling_unit._units import (
@@ -290,3 +299,62 @@ def test_the_kept_0_2_0_floor_refuses_a_draw_cohen_d_defines():
     assert np.isfinite(cohen_d(treated, control))
     d, p = balanced_draws([treated], [control], np.random.default_rng(0))[:2]
     assert np.isnan(d) and np.isnan(p)
+
+
+# --- The exact p by rational enumeration (``_helpers_exact_p``) ------------------------------
+
+
+def test_the_exact_reference_enumerates_with_exact_ties():
+    # three distinct field means a side: only the observed assignment and its mirror
+    row = exact_row(
+        [Fraction(0), Fraction(1, 10), Fraction(2, 10)], [Fraction(10), Fraction(11), Fraction(12)]
+    )
+    assert row["total"] == 20 and row["extreme_exact"] == 2 and row["p_exact"] == 0.1
+    # every field mean equal: no test (the flat feature)
+    assert exact_row([Fraction(1)] * 3, [Fraction(1)] * 3) is None
+
+
+def test_the_allowance_boundary_is_decided_exactly():
+    observed = Fraction(9, 4)  # |d| = 3/2
+    limit = Fraction(3, 2) * (1 - TIE_RELATIVE) - TIE_ABSOLUTE
+    assert at_least_within_allowance(limit**2, observed)
+    below = limit**2 - Fraction(1, 10**60)
+    assert not at_least_within_allowance(below, observed)
+    assert at_least_within_allowance(observed, observed)
+    # An observed |d| inside the allowance of 0: everything counts.
+    assert at_least_within_allowance(Fraction(0), Fraction(1, 10**30))
+
+
+# Fields of 8 (or 4, 8 and 20) cells at offsets of 1, 1e3 and 1e6 with a spread of 3e-12 of the
+# level: the rows whose p an absolute tie rule alone gave wrong (issue #678 among them).
+NEAR_CONSTANT_ROWS = [
+    ("offsets", "near_1e6_effect", "r2"),
+    ("offsets", "near_1e6_effect", "r3"),
+    ("offsets", "near_1e3", "r2"),
+    ("near_constant", "near", "r2"),
+    ("near_constant", "near", "r3"),
+    ("outliers", "near", "r1"),
+    ("outliers", "near", "r2"),
+]
+
+
+@pytest.mark.parametrize(("name", "feature", "repeat"), NEAR_CONSTANT_ROWS)
+def test_multi_observation_fields_at_their_offsets_give_the_exact_p(name, feature, repeat):
+    objects = NEAR_CONSTANT_TABLES[name]()
+    exact = exact_row(
+        exact_field_means(objects, feature, "drug", repeat),
+        exact_field_means(objects, feature, "ctrl", repeat),
+    )
+    fields = ["condition", "biological_repeat", "repeat_group", "position_id"]
+    tests = feature_ranking(
+        objects,
+        objects[fields].drop_duplicates().reset_index(drop=True),
+        features=[feature],
+        n_permutations=499,
+        fields_independent=True,
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        random_state=0,
+    ).tests.set_index("biological_repeat")
+    assert bool(tests.loc[repeat, "p_exact"])
+    assert tests.loc[repeat, "p_value"] == exact["p_allowance"] == exact["p_exact"]

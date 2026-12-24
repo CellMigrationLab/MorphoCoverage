@@ -114,3 +114,10 @@ def test_a_none_is_refused_in_toml(tmp_path) -> None:
     with pytest.raises(mcs.SettingsError, match="null"):
         mcs.save_settings(settings, tmp_path / "s.toml")
     assert not (tmp_path / "s.toml").exists()
+
+
+def test_entry_settings_are_read_and_written_with_common_empty(tmp_path) -> None:
+    loaded = mcs.load_settings({"entry": {"aim": "both", "fovs": "fovs.csv"}})
+    assert loaded["common"] == {} and loaded["entry"]["aim"] == "both"
+    path = mcs.save_settings(loaded, tmp_path / "settings.toml")
+    assert mcs.load_settings(path) == loaded

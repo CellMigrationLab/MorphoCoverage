@@ -14,13 +14,11 @@ with the settings' ``[entry]``), never a preprocessing run folder. ``check`` on 
 is ``check_table`` (Spec ADR 0007 T8): it needs the ``[entry]`` settings that say how to read the
 table and the ones the check reads, no other, and prints its ``DataCheck``. ``--settings`` is a
 settings file or an earlier output (its recorded settings); ``--set`` changes one value on the
-command line, after the file's; one naming a key's place before Spec ADR 0013 (``common.aim``,
-``table.fovs``) is refused with the ``--set`` to write (``moved_settings``). ``settings -o
-FILE`` writes every setting at its default (ADR 0011); with
-``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a ``"<CHOOSE: ...>"``
-placeholder for each required setting. ``--run-folder``, the name of the one contract in every
-brick, is accepted as its other name (owner decision of 2 December 2026, B7 Q5); giving both is
-refused (``ENTRY_SETTING_INVALID``).
+command line, after the file's. ``settings -o FILE`` writes every setting at its default (ADR
+0011); with ``--feature-output FEATURE_OUTPUT``, the file to fill for that output, with a
+``"<CHOOSE: ...>"`` placeholder for each required setting. ``--run-folder``, the name of the one
+contract in every brick, is accepted as its other name (owner decision of 2 December 2026, B7
+Q5); giving both is refused (``ENTRY_SETTING_INVALID``).
 
 Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
 ``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
@@ -56,7 +54,6 @@ from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from ._entry_record import EntryResult
 from .entry import (
     changes_of,
-    moved_on_the_command_line,
     run_folder,
     with_changes,
     write_settings,
@@ -120,14 +117,10 @@ def _read(path: Path) -> dict[str, Any]:
 
 
 def _settings(arguments: argparse.Namespace) -> Any:
-    """What the entry is given: the file or earlier output, with the ``--set`` changes; a key in
-    its place before Spec ADR 0013, in the file or a ``--set``, refused with every other one."""
+    """What the entry is given: the file or earlier output, with the ``--set`` changes."""
     if not arguments.set:
         return arguments.settings
-    changes = changes_of(arguments.set)
-    moved = moved_on_the_command_line(arguments.settings, changes)
-    if moved:
-        raise entry_setting_invalid(moved)
+    changes_of(arguments.set)
     if arguments.settings is not None and Path(arguments.settings).is_dir():
         reason = "--set changes a settings file, not an earlier output"
         fix = "Write a settings file (settings -o FILE); give it with --settings, then --set."

@@ -24,10 +24,6 @@ The sections (ADR 0011, migration row 7; ADR 0013 as amended on 16 December 2026
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
   ``sufficiency_report(..., calibration=...)``.
 
-Until 0.3 the entry's keys were in ``[common]`` and ``[table]``: settings that still name one
-there are refused, a line for each key with its new place (``morphocoverage.moved_settings``),
-by ``load_settings``, ``update_settings`` and ``save_settings`` (which then writes nothing).
-
 Every key of ``objective``, ``rare`` and ``calibration`` is off by default (no ``default`` in
 ``defaults.toml``): ``objective_config`` gives ``ObjectiveConfig``'s own default objective
 (population) when ``[objective]`` is absent, and the entry then follows the objective the
@@ -53,12 +49,12 @@ from typing import Any
 
 from . import _brick_settings as brick
 from ._brick_settings import SettingsError
-from .moved_settings import ENTRY, OLD_SETTINGS
 from .objectives import ObjectiveConfig, RareTarget
 from .sufficiency import CalibrationSettings
 
 DEFAULTS_FILE = "defaults.toml"
 COMMON = brick.COMMON
+ENTRY = "entry"
 OBJECTIVE, RARE, CALIBRATION = "objective", "rare", "calibration"
 SECTIONS = (COMMON, ENTRY, OBJECTIVE, RARE, CALIBRATION)
 CALIBRATION_KEYS = ("fov_counts", "draws", "random_state")
@@ -75,13 +71,6 @@ def _declared() -> Mapping[str, Mapping[str, brick.Entry]]:
 def declared() -> dict[str, dict[str, brick.Entry]]:
     """Every declared setting with its default, unit and help, ``{section: {key: Entry}}``."""
     return {section: dict(entries) for section, entries in _declared().items()}
-
-
-def _refuse_moved(source: object) -> None:
-    """Refuse settings that still name a key's place before Spec ADR 0013, a line for each key."""
-    problems = OLD_SETTINGS.problems(source)
-    if problems:
-        raise SettingsError(OLD_SETTINGS.message(problems))
 
 
 def _checked(settings: dict[str, Any]) -> dict[str, Any]:
@@ -101,11 +90,9 @@ def load_settings(
 ) -> dict[str, Any]:
     """A settings file (TOML, or JSON by suffix) or mapping merged onto the defaults.
 
-    None gives the defaults. A key in its place before Spec ADR 0013 is refused, naming its new
-    place, and so is an unknown section or key and a value ``ObjectiveConfig``, ``RareTarget``
-    or ``CalibrationSettings`` refuses (``SettingsError``).
+    None gives the defaults. An unknown section or key is refused, and so is a value
+    ``ObjectiveConfig``, ``RareTarget`` or ``CalibrationSettings`` refuses (``SettingsError``).
     """
-    _refuse_moved(source)
     if source is None:
         return default_settings(sections)
     return _checked(brick.load_settings(source, _declared(), sections))
@@ -114,17 +101,14 @@ def load_settings(
 def update_settings(settings: Mapping, changes: Mapping) -> dict[str, Any]:
     """``settings`` with ``changes`` (``{section: {key: value}}``) merged in, checked; the
     "modify" step: ``settings`` is left as it was, and nothing changes on a refusal."""
-    _refuse_moved(changes)
     return _checked(brick.update_settings(settings, changes, _declared()))
 
 
 def save_settings(settings: Mapping, path: str | os.PathLike) -> Path:
     """Write the whole ``settings`` to ``path`` (TOML, or JSON by suffix), checked; return it.
 
-    TOML has no null: a setting set to None is refused for a ``.toml`` path (leave it out). A key
-    in its place before Spec ADR 0013 is refused, naming its new place, and nothing is written.
+    TOML has no null: a setting set to None is refused for a ``.toml`` path (leave it out).
     """
-    _refuse_moved(settings)
     _checked(dict(settings))
     return brick.save_settings(settings, path)
 
