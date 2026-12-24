@@ -26,19 +26,20 @@ class ChangedWhileRead(OSError):
     """A file was replaced, edited or removed while ``snapshot`` read it."""
 
 
+# On Windows ``st_ctime`` is documented as the creation time, which proves nothing about a change,
+# and a recent Python (seen with 3.13 and 3.14) gives different ones for the path (``os.stat``) and
+# for the same file, unchanged, once open (``os.fstat``): it is left out of the stamp there.
+_WINDOWS = os.name == "nt"
+
+
 def _stamp(status: os.stat_result) -> tuple[int, ...]:
-    """What tells a file's state: its device, inode, size, modification and change times. On
-    POSIX the change time moves with any write or ``utime``, so a restored modification time
-    is seen; on Windows ``st_ctime`` is the creation time and does not move, and a network or
-    layered file system (NFS, SMB, an old overlayfs) may give the path and the open file
-    different stamps, or cache them: a best-effort check, never a guarantee."""
-    return (
-        status.st_dev,
-        status.st_ino,
-        status.st_size,
-        status.st_mtime_ns,
-        status.st_ctime_ns,
-    )
+    """What tells a file's state: its device, inode, size and modification time, and, except on
+    Windows (``_WINDOWS``), its change time. That one moves with any write or ``utime``, so a
+    restored modification time is seen. A network or layered file system (NFS, SMB, an old
+    overlayfs) may give the path and the open file different stamps, or cache them: a
+    best-effort check, never a guarantee."""
+    seen = (status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns)
+    return seen if _WINDOWS else (*seen, status.st_ctime_ns)
 
 
 def _regular(status: os.stat_result, path: Path) -> None:
@@ -93,20 +94,20 @@ def snapshot(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     changed).
 
     What is detected, best effort only (review bq B3): a change while the file is read. The
-    file's state (device, inode, size, modification and change times, ``_stamp``) is taken from
-    the path before it is opened, from the open descriptor before and after its bytes are
-    read, and from the path again after; any difference, or a byte count other than its size,
-    is ``ChangedWhileRead``, and so is a file removed while it was read. A descriptor that is
-    not the file first seen is refused before a byte of it is read, and a file that grows as
-    soon as it holds more bytes than its size (#729). On POSIX the change
-    time catches a same-length edit whose modification time was restored (not on Windows,
-    where ``st_ctime`` is the creation time), and the inode a file replaced while it was read,
-    as long as the replacement is still in place when a stamp is taken. Not every transient
-    change is seen: a file replaced and put back between two stamps (the same pathname and
-    descriptor identity when each stamp is taken), or a change that leaves every stamp equal
-    (a write within one tick of a file system that keeps coarse times) cannot be seen by any
-    stamp. On NFS, SMB or an old overlayfs, ``stat`` and ``fstat`` may differ or be cached, so
-    a change can be missed there, or a file seen as changed and read again.
+    file's state (device, inode, size, modification time and, except on Windows, change time:
+    ``_stamp``) is taken from the path before it is opened, from the open descriptor before and
+    after its bytes are read, and from the path again after; any difference, or a byte count
+    other than its size, is ``ChangedWhileRead``, and so is a file removed while it was read. A
+    descriptor that is not the file first seen is refused before a byte of it is read, and a
+    file that grows as soon as it holds more bytes than its size (#729). On POSIX the change
+    time catches a same-length edit whose modification time was restored (not on Windows, where
+    it is not compared), and the inode a file replaced while it was read, as long as the
+    replacement is still in place when a stamp is taken. Not every transient change is seen: a
+    file replaced and put back between two stamps (the same pathname and descriptor identity
+    when each stamp is taken), or a change that leaves every stamp equal (a write within one
+    tick of a file system that keeps coarse times) cannot be seen by any stamp. On NFS, SMB or
+    an old overlayfs, ``stat`` and ``fstat`` may differ or be cached, so a change can be missed
+    there, or a file seen as changed and read again.
 
     Each file is one snapshot: there is no atomic snapshot of several files, so the files of
     one input are each read as they were when it was read. The inputs must be complete and
