@@ -1,0 +1,1 @@
+- The data check knows fiberfeatures' stain columns: it names the stain setting of a table made from RGB images (`rgb_preset`), and warns when the table mixes several, which were pooled without a word. The white estimated for each image (`rgb_white`) is no longer taken for a well, a plate or a repeat. No number changes.

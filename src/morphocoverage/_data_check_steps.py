@@ -30,6 +30,7 @@ from ._data_rules import (
 from ._input_traps import (
     InvalidRowsWarning,
     _check_container_files,
+    _check_stain_settings,
     _check_undeclared_groups,
     _check_unimaged_technical_repeats,
     _check_well_names,
@@ -218,6 +219,7 @@ def _check_fields(
     c.understood.append(
         "Analysis groups: " + (", ".join(shown) if shown else "none (all fields pooled)") + "."
     )
+    _check_stain_settings(c, objects, groups)
     if _identity_hashable(c, objects, fovs, key):
         feature_cols = arguments.feature_cols
         objects = _attach(c, objects, fovs, resolved, identity)

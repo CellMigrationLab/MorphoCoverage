@@ -195,3 +195,22 @@ def test_names_far_apart_in_length_are_the_same_answer_as_when_compared():
         allowed = 2 if abs(len(name) - len(target)) <= 1 else 1
         expected = target if 0 < edits(name, target) <= allowed else None
         assert typing_error_of(name, {target: target}) == expected
+
+
+def test_the_stain_columns_of_fiberfeatures_are_settings_not_groups():
+    cells, fovs = _plate_tables()
+    fields = cells["image_file"].astype(str)
+    white = fields.map({f: f"{120 + i // 2},130,140" for i, f in enumerate(sorted(set(fields)))})
+    one = cells.assign(rgb_preset="he_eosin", rgb_white=white)  # a white estimated per image
+    accepted, check = _agree(one, fovs)
+    assert accepted and not any("rgb_" in t for t in _warning_titles(check))
+    assert any("stain setting 'he_eosin'" in line for line in check.understood)
+    # Two settings pooled, on the same fields or one per condition: said, not silent.
+    both = pd.concat([one, one.assign(rgb_preset="he_custom", area=one["area"] * 1.7)])
+    split = one.assign(rgb_preset=one["condition"].map(lambda c: f"preset_{c}"))
+    for mixed in (both, split):
+        accepted, check = _agree(mixed, fovs)
+        assert accepted
+        assert sum("2 stain settings" in t for t in _warning_titles(check)) == 1
+    _, check = _agree(split, fovs, group_cols=["condition", "biological_repeat", "rgb_preset"])
+    assert not any("stain settings" in t for t in _warning_titles(check))

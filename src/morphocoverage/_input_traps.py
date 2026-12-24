@@ -35,6 +35,9 @@ from .metadata import (
     WITHIN_FOV_METADATA_COLUMNS,
 )
 
+# How fiberfeatures converted an RGB image to one stain: the preset, and the white of the image
+# (``"R,G,B"``, estimated per image or stated). Settings of a row, never a group or a feature.
+STAIN_COLUMNS = ("rgb_preset", "rgb_white")
 # Files that usually hold several stage positions (series, scenes, points).
 CONTAINER_EXTENSIONS = (".nd2", ".czi", ".lif", ".vsi", ".ims", ".oib", ".lsm")
 # A plate well: a row (A to Z, then AA to AF on 1536 wells) and a column, zero-padded or not.
@@ -143,6 +146,7 @@ def _check_undeclared_groups(
         *MORPHOBRICKS_SHARED_COLUMNS,
         *MORPHOBRICKS_FOV_CANDIDATES,
         *WITHIN_FOV_METADATA_COLUMNS,
+        *STAIN_COLUMNS,
         "label_id",
     }
     groups = [g for g in groups if g in key]
@@ -187,6 +191,29 @@ def _check_undeclared_groups(
                 "name it in group_cols. If it only describes the field (a quality flag, a date), "
                 "nothing needs to change.",
             )
+
+
+def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[str]) -> None:
+    """The stain setting of a table made from RGB images, or a warning when it holds several.
+
+    Two settings give two different images of the same tissue: their rows are not more
+    observations, and conditions measured with different ones are not comparable.
+    """
+    preset = STAIN_COLUMNS[0]
+    if preset not in objects.columns or preset in groups:
+        return
+    found = sorted(map(str, objects[preset].dropna().unique()))
+    if len(found) == 1:
+        c.understood.append(f"RGB images converted with the stain setting {found[0]!r} ({preset}).")
+    elif found:
+        c.warning(
+            f"The rows come from {len(found)} stain settings, analysed together: a difference "
+            "between conditions can be the setting, and a field measured with each is counted "
+            "with all its rows.",
+            f"observation table, column {preset!r}: {_names(found)}.",
+            "Analyse one setting at a time: keep its rows, for a feature table with "
+            f"select = {{{preset} = {found[0]!r}}} in its settings.",
+        )
 
 
 def _check_unimaged_technical_repeats(
