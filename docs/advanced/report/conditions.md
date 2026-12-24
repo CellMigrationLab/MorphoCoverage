@@ -600,10 +600,13 @@ found = class_contrast(
 print(found.summary())
 ```
 
-- **Only the fields that hold both classes are read**, and the table says how many there are. Classes
-  that never share a field are not compared, because their fields may differ for another reason.
-- **The cells you imaged are compared first**, with Cohen's d and the same exploratory test as in the
-  report. This works with one or two biological repeats and shows which features are worth following.
+- **The classes are compared inside each field**, then the differences are averaged over the fields of a
+  biological repeat. A field with few cells of a class counts less. So a class that is commoner in dense or
+  bright fields is not called different for that reason.
+- **A field that holds only one of the classes gives no difference.** The table counts these fields. Classes
+  that never share a field are not compared.
+- **The cells you imaged are compared first**, with Cohen's d inside the fields and an
+  exploratory test that shuffles the classes inside each field only. This works with one or two biological repeats and shows which features are worth following.
 - **Whether a difference is reproducible is asked across biological repeats.** In every repeat the mean
   of the class is compared with the mean of the reference class. The paired t-test needs at least 3
   repeats that hold both, and n is the number of repeats, never the number of cells.
@@ -614,8 +617,12 @@ print(found.summary())
 - **A class defined by a marker differs in that marker by construction**, and in any channel its stain leaks
   into. Name these features in `defined_by`: they are shown, but not tested, and do not enter the
   correction of the others.
-- **If the mix of the classes varies between fields**, part of a difference between fields still appears
-  as one between classes.
+- **The size of the difference need not equal the one the report gives.** The report pools the cells of all
+  fields of a repeat, so its difference also holds what differs between fields. In a made-up case where
+  positive cells sit mostly in dense, brighter fields and the classes are alike inside every field,
+  pooling called them different in most runs; comparing inside the fields did so in about 5%.
+- **Inside a field, a class may still sit where the cells are crowded** or the light is uneven. Look at the
+  images.
 
 The class never enters the features, the fields or the groups, so the number of fields stays right.
 To compare the *conditions* for one class, keep the rows of that class, keep the whole table of fields (a field

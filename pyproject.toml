@@ -258,6 +258,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit.acquisition" = "pure"
 "morphocoverage.sampling_unit.across_text" = "pure"
 "morphocoverage.sampling_unit.cells_text" = "pure"
+"morphocoverage.sampling_unit._within_fields" = "pure"
 "morphocoverage.sampling_unit.class_contrast" = "pure"
 "morphocoverage.sampling_unit.clustering" = "pure"
 "morphocoverage.sampling_unit.contrast" = "pure"

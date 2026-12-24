@@ -1,7 +1,9 @@
 """Classes compared within the same fields: the biological repeat is the replicate, and an absent
 class is a zero for its share and no value for its features."""
 
+import importlib
 import re
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +12,9 @@ import pytest
 from scipy import stats
 
 from morphocoverage.sampling_unit import class_contrast, feature_discovery
+from morphocoverage.sampling_unit._within_fields import Pairs, field_test
+
+contrast_module = importlib.import_module("morphocoverage.sampling_unit.class_contrast")
 
 
 def _tables(repeats: int = 4, fields: int = 3, ratio: float = 1.5):
@@ -87,8 +92,83 @@ def test_classes_that_never_share_a_field_are_not_compared():
         pd.concat([apart[~mixed.loc[apart.index]], objects[mixed]]), fovs, **ASKED
     )
     alone = class_contrast(objects[mixed], fovs, **ASKED)
-    assert found.tests["fields"].eq(4).all()
-    pd.testing.assert_frame_equal(found.tests, alone.tests)
+    assert found.tests["fields"].eq(4).all() and found.tests["fields_one_class"].eq(8).all()
+    column = "fields_one_class"  # the only difference
+    pd.testing.assert_frame_equal(
+        found.tests.drop(columns=column), alone.tests.drop(columns=column)
+    )
+
+
+def _dense_fields(seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Positive cells sit mostly in dense fields, where every cell is brighter. Inside a field the
+    two classes are alike."""
+    rng = np.random.default_rng(seed)
+    cells = []
+    for patient in range(4):
+        level = rng.normal(0, 0.1)
+        for field in range(6):
+            dense = field % 2
+            key = {"condition": "dcis", "biological_repeat": f"p{patient}"}
+            key["position_id"] = f"p{patient}_{field}"
+            label = np.where(rng.random(40) < (0.5 if dense else 0.1), "ki67", "negative")
+            area = np.exp(3 + level + 0.5 * dense + rng.normal(0, 0.2) + rng.normal(0, 0.2, 40))
+            cells += [{**key, "object_class": c, "area": a} for c, a in zip(label, area)]
+    objects = pd.DataFrame(cells)
+    keys = ["condition", "biological_repeat", "position_id"]
+    return objects, objects[keys].drop_duplicates()
+
+
+def test_a_class_commoner_in_dense_fields_is_not_called_different(monkeypatch):
+    """No difference inside any field: pooling the fields of a repeat finds one, this does not."""
+    monkeypatch.setattr(contrast_module, "N_PERMUTATIONS", 199)
+    pooled, cells, repeats = [], [], []
+    for seed in range(60):
+        objects, fovs = _dense_fields(seed)
+        row = class_contrast(objects, fovs, **ASKED).tests.iloc[0]
+        cells.append(row["p_cells"] <= 0.05)
+        repeats.append(row["p"] <= 0.05)
+        means = objects.groupby(["biological_repeat", "object_class"])["area"].mean().unstack()
+        pooled.append(stats.ttest_rel(*np.log(means).T.to_numpy()).pvalue <= 0.05)
+    assert np.mean(pooled) > 0.6
+    assert np.mean(cells) <= 0.12 and np.mean(repeats) <= 0.12
+
+
+def test_the_difference_is_taken_inside_each_field_then_averaged():
+    """By hand: two fields that differ in level, one of them with a single positive cell."""
+    rows = [("a", "ki67", v) for v in (3.0, 5.0)] + [("a", "negative", v) for v in (1.0, 3.0)]
+    rows += [("b", "ki67", -8.0), ("b", "negative", -10.0), ("b", "negative", -12.0)]
+    rows += [("c", "negative", 90.0), ("d", "ki67", -90.0)]
+    objects = pd.DataFrame(rows, columns=["position_id", "object_class", "area"])
+    objects = objects.assign(condition="dcis", biological_repeat="p0")
+    fovs = objects[["condition", "biological_repeat", "position_id"]].drop_duplicates()
+    row = class_contrast(objects, fovs, **ASKED).by_repeat.iloc[0]
+    # Differences 2 and 3, weights 2*2/4 = 1 and 1*2/3; fields c and d hold one class.
+    assert row["effect"] == pytest.approx((2 * 1 + 3 * 2 / 3) / (1 + 2 / 3))
+    assert row[["fields", "fields_one_class"]].tolist() == [2, 2]
+    test = class_contrast(objects, fovs, **ASKED).tests.iloc[0]
+    assert test["cells_status"].startswith("too few") and test["fields_one_class"] == 2
+
+
+def test_the_shuffles_inside_the_fields_give_the_exact_p():
+    """Two fields small enough to list every labelling."""
+    values = np.array([1.0, 2.5, 7.0, 4.0, 11.0, 13.0, 12.0])
+    is_class = np.array([1, 0, 1, 0, 0, 1, 1], dtype=bool)
+    field = np.array([0, 0, 0, 0, 1, 1, 1])
+    d, p, _ = field_test({"r": Pairs(values, is_class, field)}, 20000, np.random.default_rng(1))
+
+    def one(chosen: tuple[int, ...]) -> float:
+        mask = np.isin(np.arange(7), chosen)
+        total = squares = weights = 0.0
+        for here in (field == 0, field == 1):
+            a, b = values[here & mask], values[here & ~mask]
+            weight = len(a) * len(b) / (len(a) + len(b))
+            total, weights = total + weight * (a.mean() - b.mean()), weights + weight
+            squares += ((a - a.mean()) ** 2).sum() + ((b - b.mean()) ** 2).sum()
+        return total / weights / np.sqrt(squares / (7 - 4))
+
+    every = [one((*a, *b)) for a in combinations(range(4), 2) for b in combinations((4, 5, 6), 2)]
+    assert d == pytest.approx(one((0, 2, 5, 6)))
+    assert p == pytest.approx(np.mean(np.abs(every) >= abs(d) - 1e-9), abs=0.015)
 
 
 def test_the_marker_that_makes_the_class_is_shown_and_leaves_the_correction():
