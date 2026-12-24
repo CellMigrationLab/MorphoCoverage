@@ -514,10 +514,6 @@
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
    ],
-   "ROWS": [
-    "workflows._entry_measured = 'applicability_rows'",
-    "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
-   ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
     "data.simulations.decisions.scalar = ('ratio', 'difference')",
@@ -563,10 +559,6 @@
     "retrospective.report_resolved = 8",
     "sampling_unit.unpaired_text = 10"
    ],
-   "SHOWN": [
-    "workflows._effect_plan = 12",
-    "workflows._unshared_repeats = 12"
-   ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
     "sampling_unit.trial_score = 'single biological repeat: within-repeat separation only, not its reproducibilit"
@@ -605,7 +597,6 @@
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
-    "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'"
    ],
    "TOLERANCE": [
@@ -652,9 +643,9 @@
     "_generator_match = 1000",
     "workflows._html_enough = 20"
    ],
-   "_KEYS": [
-    "data.simulations.decisions.manifest = ['point', 'replicate', 'method']",
-    "workflows.sampling_plan = {FORMAT, 'checksum', 'chosen', 'evidence', 'made_with', 'objective', 'rules', 's"
+   "_KEPT": [
+    "_style = '\\xa0·\\xa0'",
+    "workflows._unit_names = (\"(?<!\\\\w)(?:'|&#x27;)[\\\\w.]+(?:'|&#x27;)\", 'fields?\\\\s+of\\\\s+view', 'no\\\\s+fiel"
    ],
    "_KINDS": [
     "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
@@ -689,17 +680,12 @@
     "calibration = ObjectiveConfig(SamplingObjective.POPULATION)",
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
-   "_REASONS": [
-    "retrospective.report_status = {'count': 'unusual count', 'neighbours': 'unlike neighbours'}",
-    "workflows._entry_measured = 5"
-   ],
    "_RUN": [
     "retrospective.frontier_families = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [
     "_observation_keys = 3",
-    "applicability = 4",
     "feature_tables = 3"
    ],
    "_UNITS": [
@@ -721,6 +707,7 @@
    ],
    "_WORDS": [
     "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
+    "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE",
     "workflows.html_report = {}"
    ]
   },
@@ -808,7 +795,6 @@
     "_generator_match: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",
-    "retrospective.sampling_frame: 999",
     "sampling_unit.clustering: 999",
     "sampling_unit.contrast_cells: 999",
     "sampling_unit.whole_table: 999"

@@ -34,16 +34,14 @@ from ..retrospective.report import NO_FIELD
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
+from ._unit_names import UNIT_NAMES, row_names_for, unit_names
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
 UNIT_KEY = "sampling_unit"  # the setting that says it
-ROWS = (
-    "Sampling unit: each row, as no column names a field of view and none was chosen. Where "
-    "this report says field, read row."
-)
+ROWS = "Sampling unit: each row, as no column names a field of view and none was chosen."
 # The answers on the fields themselves, by question, and what the report says in their place.
 FIELD_ANSWERS = ("unit", "enough")
 FIELD_RESULTS = ("variability", "object_rules", "sufficiency")
@@ -70,15 +68,18 @@ class SampledTables(NamedTuple):
     fovs: Any
     rebuilt: bool
     said: str | None
+    names: tuple[str, str] | None = None  # the unit's words, where the report can use them
 
     def now(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> SampledTables:
         """The same reading of the tables as a later step completed them."""
         return self._replace(objects=objects, fovs=fovs)
 
     @property
-    def settings(self) -> dict[str, str]:
-        """What the report's settings record: ``UNIT_KEY``, or nothing."""
-        return {} if self.said is None else {UNIT_KEY: self.said}
+    def settings(self) -> dict[str, Any]:
+        """What the report's settings record: ``UNIT_KEY`` and ``UNIT_NAMES``, or nothing."""
+        if self.said is None:
+            return {}
+        return {UNIT_KEY: self.said} | ({UNIT_NAMES: self.names} if self.names else {})
 
 
 def each_row(objects: pd.DataFrame) -> pd.DataFrame:
@@ -110,6 +111,8 @@ def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
         )
     if empty:
         found += f" The table's {listing([repr(c) for c in empty], 3)} is empty."
+    if row_names_for(objects) is None:  # the report keeps its own words
+        found = f" Where this report says field, read row.{found}"
     return ROWS + found
 
 
@@ -173,7 +176,11 @@ def with_sampling_unit(
         return SampledTables(objects, fovs, rebuilt, None)
     if fovs is not None:
         if isinstance(fovs, pd.DataFrame) and rows_are_units(objects, fovs):
-            return SampledTables(objects, fovs, False, _rows_said(objects, setup))
+            return SampledTables(
+                objects, fovs, False, _rows_said(objects, setup), row_names_for(objects)
+            )
+        if rebuilt and setup.fov_col is not None:  # as the design scan completes the tables
+            return SampledTables(objects, fovs, rebuilt, *_unit_said(setup.fov_col, objects))
         return SampledTables(objects, fovs, rebuilt, None)
     column = fov_column(objects, setup.fov_col)
     if column is not None and column not in objects.columns:
@@ -184,11 +191,19 @@ def with_sampling_unit(
         column, objects = ADDED_FOV_COLUMN, each_row(objects)
     fovs = _units_table(objects, column, setup)
     if rows:
-        return SampledTables(objects, fovs, False, said)
-    said = None
-    if column not in MORPHOBRICKS_FOV_CANDIDATES:
-        said = f"Sampling unit: {column!r}. Where this report says field, read {column}."
-    return SampledTables(objects, fovs, True, said)
+        return SampledTables(objects, fovs, False, said, row_names_for(objects))
+    return SampledTables(objects, fovs, True, *_unit_said(column, objects))
+
+
+def _unit_said(column: str, objects: pd.DataFrame) -> tuple[str | None, Any]:
+    """What the report says of the unit ``column``, and its words; neither for a field of
+    view."""
+    if column in MORPHOBRICKS_FOV_CANDIDATES:
+        return None, None
+    names, said = unit_names(column, objects), f"Sampling unit: {column!r}"
+    if names is None:
+        return f"{said}. Where this report says field, read {column}.", None
+    return f"{said}, in place of the field of view.", names
 
 
 def _units_table(objects: pd.DataFrame, column: str, setup: Setup) -> pd.DataFrame:
