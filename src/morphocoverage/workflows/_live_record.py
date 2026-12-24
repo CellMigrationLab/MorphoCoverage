@@ -26,7 +26,7 @@ import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from .._input_traps import caller_stacklevel
 from .._style import rule_label
@@ -34,10 +34,8 @@ from ..online import OnlineSession
 from ..results import Decision, StrategyResult, _target_decisions
 from ._live_order import _CheckedSession
 from ._live_text import readings
+from ._live_update import LiveUpdate
 from .sampling_plan import SamplingPlan, sampling_plan
-
-if TYPE_CHECKING:
-    from ._live_update import LiveUpdate
 
 DECISIONS, PLAN = "decisions.csv", "sampling_plan.json"
 DECIDES, WATCHED = "decides", "watched"

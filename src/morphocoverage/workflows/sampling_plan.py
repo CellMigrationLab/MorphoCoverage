@@ -4,8 +4,9 @@ A ``SamplingPlan`` holds what the live session needs and nothing it could change
 reads, each feature by name, the stopping rules with every setting (those that decide and those
 only shown), the objective a stop must cover, how the rules were chosen and how far they were
 checked. It is made once (``sampling_plan(setup)``, or ``optimise(...).sampling_plan()``), saved
-as one JSON file, and read on the computer of the microscope: ``live_session(SamplingPlan.load(path))``. Later
-changes of a default rule, of the Setup or of the incoming tables never change it.
+as one JSON file, and read on the computer of the microscope:
+``live_session(SamplingPlan.load(path))``. Later changes of a default rule, of the Setup or of the
+incoming tables never change it.
 
 **The columns are named.** A session that is told no field or group column reads them off the
 first field, so another column in the tables (a well) would change the groups; a plan therefore

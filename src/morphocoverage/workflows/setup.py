@@ -82,10 +82,12 @@ from ._setup_parts import (
     check_scales,
     default_novelty,
     experiment_families,
+    judged_criteria,
+    novelty_bound_rule,
+    resolved_rules,
     setup_objective,
     warn_novelty_dimension,
 )
-from ._setup_rules import judged_criteria, novelty_bound_rule, resolved_rules
 
 
 @own_setup_fields
