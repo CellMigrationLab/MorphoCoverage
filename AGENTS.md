@@ -559,6 +559,7 @@ src/morphocoverage/
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)
         _population_spaces.py # private: question 10's groups found in each feature space and merged by Jaccard index
+        population_shares.py  # population_shares: each group's share per condition and repeat, the report's enrichment tests and a figure (#796)
         _population_tests.py  # private: question 10's enrichment tests across repeats
         _population_text_parts.py  # private: parts of question 10's text: how the groups were searched, the answer without a group, the conditions not compared, the assumptions
         _population_context.py  # private: question 10's groups against the conditions: mostly one condition, against the compared control, normalised values with several controls, rules on few values, ranking

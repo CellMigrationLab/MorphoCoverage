@@ -307,6 +307,13 @@ one condition. Both defaults are kept: this 10% suggestion, and with several con
 no `normalize` the groups found on values normalised to each own control (owner,
 2026-10-06).
 
+**Each group's share, without the report.** `workflows.population_shares(objects, fovs, setup)`
+finds the same groups and gives, per group, condition and biological repeat, the number of cells
+and the share in the group (`table`), the same exploratory test (`tests`) and a figure with one
+point per biological repeat (`figure()`). With `folder="results"` it saves the figure and both
+tables. A table without fields of view is read with `fovs=None`; without biological repeats the
+shares are shown and nothing is tested.
+
 **Would other fields have shown the same groups?** The report does not answer this apart, because in made-up
 tissues the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,
 on two sets of 5, 10 or 20 fields with none in common:

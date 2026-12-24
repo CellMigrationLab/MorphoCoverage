@@ -29,7 +29,10 @@ Declare the dataset once with a ``Setup``, then:
   resampling whole technical repeats with their fields as acquired (not
   reliable with only 2-3 technical repeats, which the title says);
   ``embedding_plots(objects, fovs, setup, discovery=result.discovery)``: the PCA
-  biplot and the UMAP of the declared features, coloured by condition.
+  biplot and the UMAP of the declared features, coloured by condition;
+  ``population_shares(objects, fovs, setup)``: each group of cells of question 10,
+  its share per condition and biological repeat, the report's exploratory test and a
+  figure.
 
 Each returns its results with a ``summary()`` in sentences;
 ``html_report(result, objects, fovs, folder)`` writes a report as one HTML page
@@ -49,6 +52,7 @@ from .figures import embedding_plots, plots
 from .guided import Answers, GuidedResult, guide, load_answers, save_answers
 from .html_report import html_report, zip_results
 from .live import LiveFolder, LiveTables, LiveUpdate, live_session, write_fov
+from .population_shares import PopulationShares, population_shares
 from .retrospective import (
     Benchmark,
     Family,
@@ -75,6 +79,7 @@ __all__ = [
     "LiveTables",
     "LiveUpdate",
     "Plan",
+    "PopulationShares",
     "PositiveControl",
     "Report",
     "SamplingPlan",
@@ -92,6 +97,7 @@ __all__ = [
     "load_answers",
     "optimise",
     "plots",
+    "population_shares",
     "report",
     "sampling_plan",
     "save_answers",

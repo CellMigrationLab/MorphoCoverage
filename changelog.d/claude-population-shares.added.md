@@ -1,0 +1,1 @@
+- `workflows.population_shares`: each group of cells, its share per condition and biological repeat, with the exploratory test of the report and a figure, also for tables without fields of view (#796).
