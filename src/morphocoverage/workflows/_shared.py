@@ -452,14 +452,14 @@ def conditions(
             "the condition contrast and the feature ranking are", setup, pooled
         )
         return {}
-    results = {"contrast": _readout_contrast(objects, fovs, setup)}
+    results = {"contrast": readout_contrast(objects, fovs, setup)}
     compared = compared_columns(setup)
     if len(compared) > 1:
         results.update(feature_results(objects, fovs, setup, results["contrast"], compared))
     return results
 
 
-def _readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:
+def readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:
     """The readout's contrasts: against one control, or the contrast table's main verdicts
     and its secondary rows."""
     table = setup.contrast_table
@@ -499,6 +499,7 @@ __all__ = [
     "orders",
     "pooled_columns",
     "rare_clustering",
+    "readout_contrast",
     "replay_rules",
     "report_only",
     "reservoir_sizes",

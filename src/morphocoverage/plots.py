@@ -83,6 +83,7 @@ from ._palette import (
     condition_palette,
     style_axes,
 )
+from ._plain_words import row_units
 from ._plots_clusters import _cluster_units, _draw_cluster, _mask
 from ._plots_text import legend, title, without_objects
 from ._repeat_alias import refuse_repeat_alias
@@ -446,6 +447,9 @@ def _figure(
     ax = figure.add_subplot(111)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, per_field, slots, colours)
     longest, slant = _label_axes(figure, ax, slots, repeat_labels)
+    rows = row_units(plot.data)
+    if rows and chunk == [None]:  # one group: the rows, never "all fields"
+        ax.set_xticklabels([f"all {rows[1]}"])
     ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
     words = title(
         feature,
@@ -455,6 +459,7 @@ def _figure(
         plot.summary,
         plot.confidence,
         clusters,
+        rows[1] if rows else None,
     )
     # The feature on top; what the figure shows is its legend, at the bottom.
     pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names

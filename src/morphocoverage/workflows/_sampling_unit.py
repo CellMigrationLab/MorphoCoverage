@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import pandas as pd
 
 from .._style import Status, wrap
-from .._wording import listing
+from .._wording import NO_FIELD_KEY, listing
 from ..metadata import (
     CANONICAL_ID_COLUMNS,
     MORPHOBRICKS_FOV_CANDIDATES,
@@ -128,9 +128,19 @@ def refuse_rows(objects: Any, fovs: Any, workflow: str) -> tuple[Any, Any]:
 
 def without_field_results(results: dict[str, Any], said: str | None) -> None:
     """Leave out of ``results`` (in place) what was measured on rows read as fields, when no
-    field was recorded (``no_field``)."""
-    for key in FIELD_RESULTS if no_field(said) else ():
+    field was recorded (``no_field``); the discovery then says what the rows of a repeat share
+    in the words of such a table (``NO_FIELD_KEY``)."""
+    if not no_field(said):
+        return
+    for key in FIELD_RESULTS:
         results.pop(key, None)
+    if results.get("discovery") is not None:
+        results["discovery"] = rows_screened(results["discovery"])
+
+
+def rows_screened(discovery: Any) -> Any:
+    """``discovery`` of rows that each are their own sampling unit, recorded as such."""
+    return replace(discovery, settings={**discovery.settings, NO_FIELD_KEY: True})
 
 
 def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:
@@ -210,6 +220,7 @@ __all__ = [
     "no_field",
     "refuse_rows",
     "rows_are_units",
+    "rows_screened",
     "with_sampling_unit",
     "with_unit_note",
     "without_field_results",
