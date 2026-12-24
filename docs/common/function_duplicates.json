@@ -121,6 +121,10 @@
     "data.simulations.unpaired_welch = 0.05",
     "statistics = 0.05"
    ],
+   "APART": [
+    "data.simulations.group_repeatability = 6.0",
+    "plots_pairwise = 'different references: not compared'"
+   ],
    "ARCHIVE_MD5": [
     "data.lab.cct8_cdm_morphology.convert = 'b27b7c7ce0118f79e6b74b62955e0fe6'",
     "data.lab.cct8_filopodia_screen.convert = '354a7ffd888bcb55e193bd7c6f9ae697'"
@@ -134,8 +138,10 @@
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
    ],
    "CELLS": [
+    "data.simulations.group_repeatability = 40",
     "data.simulations.settings_search.fetch = 40",
     "data.simulations.settings_search.real = 20",
+    "data.simulations.shapes = 40",
     "data.simulations.unusual_calibration = 40"
    ],
    "CENTRE": [
@@ -216,6 +222,7 @@
    "FEATURES": [
     "data.morphobricks.make_made_up = {'linearity_mean': (0.55, 0.01, 0.02), 'entropy_mean': (0.84, 0.005, 0.01), 'bun",
     "data.simulations.beyond_the_mean = 5",
+    "data.simulations.group_repeatability = [f'f{i}' for i in range(5)]",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
    ],
    "FEW_NOTE": [
@@ -225,6 +232,11 @@
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
     "retrospective.report_status_plan = 5"
+   ],
+   "FIELDS": [
+    "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
+    "data.simulations.group_repeatability = (5, 10, 20)",
+    "data.simulations.shapes = ('independent', 'fields differ', 'neighbours alike', 'uneven counts')"
    ],
    "FIELD_KEY": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = ['experiment', 'condition', 'biological_repeat', 'technical_repeat', 'position_i",
@@ -369,6 +381,7 @@
     "workflows._acquisition_gap = 'Controls apart in intensity'"
    ],
    "NEIGHBOURS": [
+    "data.simulations.group_repeatability = 15",
     "sampling_unit.populations = 10",
     "workflows._html_map_text = f\"Under each map: of each observation's {K} nearest neighbours among the other o",
     "workflows._label_control = 64"
@@ -413,6 +426,8 @@
    ],
    "N_REPLICATES": [
     "data.simulations.beyond_the_mean = 400",
+    "data.simulations.group_repeatability = 30",
+    "data.simulations.shapes = 400",
     "data.simulations.unusual_calibration = 400",
     "data.simulations.whole_table = 400"
    ],
@@ -438,6 +453,7 @@
     "data.crick_idr.frequency_control = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
    "QUANTILES": [
+    "data.simulations.shapes = (0.1, 0.5, 0.9)",
     "data.simulations.unusual_calibration = (0.05, 0.01)",
     "sampling_unit.distribution = (0.1, 0.5, 0.9)"
    ],
@@ -480,7 +496,9 @@
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
+    "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
+    "data.simulations.shapes = Path(__file__).resolve().parent / 'results'",
     "data.simulations.test_choice = Path(__file__).resolve().parent / 'results'",
     "data.simulations.tissue = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
@@ -498,6 +516,7 @@
     "data.scenarios.scenario_options = [declared_scales, trend_six_repeats, acquisition_block, whole_distribution_not_a",
     "data.simulations.decisions.p4_tissue = {'independent': {'feature_share': 0.0}, 'short_range': {'length': 1.0}, 'patchy'",
     "data.simulations.decisions.scout = {'even_tissue': {'structure': 'uniform', 'prevalence': 0.002, 'predictive': 0.9}",
+    "data.simulations.group_repeatability = ('three states', 'small state', 'state in a fifth of the fields', 'one shifted f",
     "data.simulations.settings_search.simulate = {'clean': CLEAN, 'null': NULL, 'batch': replace(NULL, repeat_shift=4 * REPEAT), ",
     "data.simulations.unbalanced = {'equal': ((30, 30, 30), 0), 'one 2x': ((60, 30, 30), 0), 'one 4x': ((120, 30, 3"
    ],
@@ -516,6 +535,10 @@
    "SETTING_INVALID": [
     "_brick_settings = 'ENTRY_SETTING_INVALID'",
     "workflows._entry_errors = 'ENTRY_SETTING_INVALID'"
+   ],
+   "SHARE": [
+    "data.simulations.shapes = 0.2",
+    "workflows._fingerprint_space = 5"
    ],
    "SHIFTS": [
     "data.scenarios.scenario_axes = {'a': 0.8, 'a1': 0.8, 'cB': 0.2}",
@@ -570,6 +593,7 @@
     "_integrity_match = 1e-05",
     "data.simulations.decisions.p4_sequential = 0.05",
     "data.simulations.decisions.p4_tissue = 0.1",
+    "data.simulations.shapes = 0.15",
     "retrospective._feature_relations = 0.0001"
    ],
    "UNDEFINED_TOLERANCE": [
@@ -683,6 +707,7 @@
    ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
+    "data.simulations.shapes: 1.96",
     "data.synthetic.make_synthetic: 1.96",
     "sampling_unit.variability: 1.96"
    ],
