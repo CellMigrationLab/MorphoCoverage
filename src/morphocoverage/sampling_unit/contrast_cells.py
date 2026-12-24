@@ -185,10 +185,14 @@ def balanced_draws(
     rng: np.random.Generator,
     normalise: bool = False,
 ) -> tuple[float, float, int, int, Callable[[int, np.random.Generator], float]]:
-    """``balanced_test`` and its rerun: ``rerun(B, rng)`` is its p over ``B`` new labellings,
-    the observed d and the draws kept (``refined``). ``normalise`` divides each repeat by the
-    mean of its control, as labelled in each labelling (see the module). Values must be
-    finite (``ValueError`` otherwise; missing values are dropped before the test)."""
+    """``(d, p, cells, control cells, rerun)`` of the balanced permutation test: d the median
+    over ``BALANCED_DRAWS`` draws taking the same number of observations from every repeat (the
+    fewest any repeat holds), p over ``BALANCED_PERMUTATIONS`` labellings shuffled within each
+    repeat (see the module); NaN when a repeat holds fewer than 2 on a side. ``rerun(B, rng)``
+    is its p over ``B`` new labellings, the observed d and the draws kept (``refined``).
+    ``normalise`` divides each repeat by the mean of its control, as labelled in each labelling
+    (see the module). Values must be finite (``ValueError`` otherwise; missing values are
+    dropped before the test)."""
     if not all(np.isfinite(np.asarray(x, dtype=float)).all() for x in [*treated, *control]):
         raise ValueError("the balanced test needs finite values; drop missing values first")
     per_t, per_c = min(len(t) for t in treated), min(len(c) for c in control)
@@ -206,16 +210,6 @@ def balanced_draws(
     observed = design.observed(taken)
     p = design.p_value(observed, BALANCED_PERMUTATIONS, rng, taken)
     return observed, p, per_t, per_c, BalancedRerun(design, observed)
-
-
-def balanced_test(
-    treated: list[np.ndarray], control: list[np.ndarray], rng: np.random.Generator
-) -> tuple[float, float, int, int]:
-    """``(d, p, cells, control cells)`` of the balanced permutation test: d the median over
-    ``BALANCED_DRAWS`` draws taking the same number of observations from every repeat (the
-    fewest any repeat holds), p over ``BALANCED_PERMUTATIONS`` labellings shuffled within
-    each repeat (see the module); NaN when a repeat holds fewer than 2 on a side."""
-    return balanced_draws(treated, control, rng)[:4]
 
 
 def repeats_to_balance(by_t: Mapping[Any, Any], small: Any, unbalanced: bool) -> list[Any]:
@@ -583,7 +577,6 @@ __all__ = [
     "UNRESOLVED",
     "CellTest",
     "balanced_draws",
-    "balanced_test",
     "cell_randomization",
     "cell_table",
     "cell_test",

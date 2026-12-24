@@ -1,0 +1,1 @@
+- `morphocoverage.field_summary.summarise_fields` gives one row per image (#602): the number of cells, those cut by the border included, their density over the analysed area, and the average of each feature by its declared kind (angles as angles; positions and embeddings never averaged). Images without cells are listed, and each missing number has its reason.
