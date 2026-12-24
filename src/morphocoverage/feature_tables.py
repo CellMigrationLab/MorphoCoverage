@@ -74,6 +74,8 @@ import pandas as pd
 from ._checks import check_flag
 from ._observation_keys import (
     IDENTITY_METADATA,
+    check_one_field,
+    check_one_row,
     identity_text,
     match_problems,
     metadata_columns,
@@ -173,6 +175,9 @@ class FeatureTables:
                 if missing
                 else "no missing value"
             )
+            empty = [c for c in columns if missing and self.objects[c].isna().all()]
+            if empty:
+                gaps += f"; no value at all in {listing(empty, _SHOWN)}"
             constant = self.constant.get(name, ())
             if constant:
                 gaps += (
@@ -384,14 +389,16 @@ def attach_feature_tables(
         )
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
-    if check_flag(one_field, "one_field"):
-        _check_one_field(fovs)
     refuse_repeat_alias(objects=objects, fovs=fovs)
     tables = {name: table for name, (table, _) in given.items()}
     for name, table in tables.items():
         refuse_repeat_alias(**{f"feature table {name!r}": table})
+    if check_flag(one_field, "one_field"):
+        check_one_row(fovs)
     identity = observation_identity(objects, fovs, fov_col=fov_col, group_cols=group_cols)
     observed = observed_keys(objects, identity, duplicate_identity_text())
+    if one_field:
+        check_one_field(objects, fovs, identity)
     usable = _usable_tables(tables, objects, identity, problems)
     finals = _final_names(objects, {name: features for name, (_, features) in usable.items()})
     found = _blocks(usable, finals, identity, observed, objects, problems, one_field)
@@ -405,13 +412,6 @@ def attach_feature_tables(
     return FeatureTables(
         merged, columns, found.missing, found.incomplete, identity, found.constant, tags, renamed
     )
-
-
-def _check_one_field(fovs: pd.DataFrame | None) -> None:
-    """Refuse ``one_field=True`` for anything but a FOV table of one row."""
-    if not isinstance(fovs, pd.DataFrame) or len(fovs) != 1:
-        rows = "no table" if fovs is None else f"{len(fovs)} rows"
-        raise ValueError(f"one_field=True needs fovs with the one row of that field, not {rows}")
 
 
 class _Blocks(NamedTuple):
