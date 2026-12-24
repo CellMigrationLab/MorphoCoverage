@@ -211,3 +211,12 @@ def test_without_the_example_the_notebook_goes_on_and_says_so(tmp_path, monkeypa
     log = _run_setup(monkeypatch, tmp_path, fails="fetch")
     assert len(log) == 3  # nothing is checked out after a failed download
     assert "use your own CSV files" in capsys.readouterr().out
+
+
+def test_a_download_that_was_cut_short_is_made_again(tmp_path, monkeypatch):
+    """The folder and its first file were there, so running the cell again did nothing."""
+    data = tmp_path / "MorphoCoverage_example_data" / "data" / "crick_idr"
+    data.mkdir(parents=True)
+    (data / "datasets.py").touch()
+    log = _run_setup(monkeypatch, tmp_path, installed=["morphocoverage", "ipywidgets"])
+    assert log == _example_commands(tmp_path)

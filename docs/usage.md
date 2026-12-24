@@ -6,12 +6,13 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 or newer and Git. On a Mac, you need an Apple chip (M1 or later): a package
-MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or masks
-and does not measure features: it reads the features another tool measured (fiberfeatures, MorphoObjects,
-MorphoFeature, CellProfiler or any other), one row per observation, with the field of view (FOV) each row
-came from. The microscope samples FOVs: the FOV is the sampling unit, and the cell or object is the
-observation unit (the FOV itself, for FOV-level measurements).
+You need Python 3.11 or newer and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
+refuses unchanged tables (corrected in the next release). On a Mac, you need an Apple chip (M1 or later): a
+package MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or
+masks and does not measure features: it reads the features another tool measured (fiberfeatures,
+MorphoObjects, MorphoFeature, CellProfiler or any other), one row per observation, with the field of view
+(FOV) each row came from. The microscope samples FOVs: the FOV is the sampling unit, and the cell or object
+is the observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
