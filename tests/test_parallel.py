@@ -243,11 +243,11 @@ def test_the_processes_fit_in_the_memory_and_a_small_table_gets_one(machine):
         assert workers_for(SETUP, *table) == expected
     machine(32, 8 * GIB)
     assert workers_for(SETUP, *table, table[0]) == 4  # another feature table is copied too
-    machine(8)
-    assert workers_for(SETUP, *_table(10)) == 7  # they start fast enough for any table
-    machine(8, method="spawn")
-    tables = (_table(29_999), _table(30_000), _table(1_000, fields=280), _table(1_000, fields=300))
-    assert [workers_for(SETUP, *table) for table in tables] == [1, 7, 1, 7]
+    for method, small in (("forkserver", 10_000), ("spawn", 30_000)):
+        machine(8, method=method)
+        sizes = ((small - 1, 0), (small, 0), (99, small // 100 - 1), (0, small // 100))
+        tables = [_table(rows, fields=fields) for rows, fields in sizes]  # a field counts as 100
+        assert [workers_for(SETUP, *table) for table in tables] == [1, 7, 1, 7]
 
 
 def test_text_columns_count_with_their_letters(machine):
