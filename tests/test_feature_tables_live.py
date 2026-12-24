@@ -116,6 +116,8 @@ def test_a_feature_without_a_value_is_refused_unless_the_table_is_one_field():
         joined = attach_feature_tables(cells, row, own, one_field=True)
     assert joined.objects["late"].isna().all()
     assert joined.missing["shape"] == len(cells) and "late" not in joined.constant.get("shape", ())
+    # A feature that fails in every field would otherwise show only as a count.
+    assert "no value at all in late" in " ".join(joined.lines())
     # One cell without its features is still refused: nothing is filled in.
     short = {"DINOv2": own["DINOv2"].iloc[1:]}
     with pytest.raises(ValueError, match="DINOv2"):
@@ -135,3 +137,22 @@ def test_one_field_is_true_or_false():
     objects, fovs, tables = _experiment()
     with pytest.raises(TypeError, match="one_field"):
         attach_feature_tables(objects, fovs, tables, one_field="yes")
+
+
+def test_the_cells_of_one_field_must_be_of_that_field():
+    """Refused by the join, before a live session is given them."""
+    objects, fovs, tables = _experiment()
+    first, second = (_of_field(fovs.iloc[i], objects, tables) for i in (0, 1))
+    row = fovs.iloc[:1]
+    both = pd.concat([first[0], second[0]])
+    own = {name: _both(first[1][name], second[1][name]) for name in first[1]}
+    for cells, given in ((second[0], second[1]), (both, own)):
+        with pytest.raises(ValueError, match="1 other field than the one of fovs is"):
+            attach_feature_tables(cells, row, given, one_field=True)
+
+
+def _both(one, two):
+    """A feature table of two fields, its tag kept."""
+    if isinstance(one, tuple):
+        return pd.concat([one[0], two[0]]), one[1]
+    return pd.concat([one, two])

@@ -71,6 +71,7 @@ import numpy as np
 import pandas as pd
 
 from ._checks import check_flag
+from ._identity import row_keys
 from ._observation_keys import (
     IDENTITY_METADATA,
     identity_text,
@@ -172,6 +173,9 @@ class FeatureTables:
                 if missing
                 else "no missing value"
             )
+            empty = [c for c in columns if missing and self.objects[c].isna().all()]
+            if empty:
+                gaps += f"; no value at all in {listing(empty, _SHOWN)}"
             constant = self.constant.get(name, ())
             if constant:
                 gaps += (
@@ -383,13 +387,15 @@ def attach_feature_tables(
         )
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
-    if check_flag(one_field, "one_field"):
-        _check_one_field(fovs)
     refuse_repeat_alias(objects=objects, fovs=fovs)
     tables = {name: table for name, (table, _) in given.items()}
     for name, table in tables.items():
         refuse_repeat_alias(**{f"feature table {name!r}": table})
+    if check_flag(one_field, "one_field"):
+        _check_one_row(fovs)
     identity = observation_identity(objects, fovs, fov_col=fov_col, group_cols=group_cols)
+    if one_field:
+        _check_one_field(objects, fovs, identity)
     observed = observed_keys(objects, identity, duplicate_identity_text())
     usable = _usable_tables(tables, objects, identity, problems)
     finals = _final_names(objects, {name: features for name, (_, features) in usable.items()})
@@ -406,11 +412,22 @@ def attach_feature_tables(
     )
 
 
-def _check_one_field(fovs: pd.DataFrame | None) -> None:
+def _check_one_row(fovs: pd.DataFrame | None) -> None:
     """Refuse ``one_field=True`` for anything but a FOV table of one row."""
     if not isinstance(fovs, pd.DataFrame) or len(fovs) != 1:
         rows = "no table" if fovs is None else f"{len(fovs)} rows"
         raise ValueError(f"one_field=True needs fovs with the one row of that field, not {rows}")
+
+
+def _check_one_field(objects: pd.DataFrame, fovs: pd.DataFrame, identity: Sequence[str]) -> None:
+    """Refuse observations of another field than the one row of ``fovs`` (typed values)."""
+    key = [c for c in identity if c in fovs.columns]
+    other = set(row_keys(objects, key)).difference(row_keys(fovs, key))
+    if key and other:
+        raise ValueError(
+            f"one_field=True, but {count(len(other), 'other field')} than the one of fovs "
+            f"{'is' if len(other) == 1 else 'are'} in the observation table (columns {key})"
+        )
 
 
 class _Blocks(NamedTuple):
