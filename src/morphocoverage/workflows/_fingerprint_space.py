@@ -102,7 +102,7 @@ def fingerprint_line(setup: Setup, unassessed: Sequence[str], short: bool) -> st
     )
     named = "; ".join(plain(c) for c in setup.fingerprint)
     if unassessed and all(label(c) in unassessed for c in setup.fingerprint):
-        return f'{title}: {named} (not assessable here, see "Did I image enough?").'
+        return f'{title}: {named} (not assessable here, see "Did I sample enough?").'
     if short:
         return f"{title}: {named} (judged on held-back fields by optimise)."
     return f"{title}: {named}; judged on held-back fields."

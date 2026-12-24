@@ -69,7 +69,7 @@ row per test, shown in the report and saved as `contrasts.csv`:
 - `own_control`, **the main verdicts**: each condition against its own control, and each
   control against its parent, raw and normalised, paired per biological repeat, exactly as
   with one control (the paired test across repeats, the cell-level screen, the per-repeat d,
-  "Did I image enough?", the feature discovery and the heatmap use these rows only),
+  "Did I sample enough?", the feature discovery and the heatmap use these rows only),
   Benjamini-Hochberg within each sub-experiment as before. A row reads
   `THBS5_SiCol6a1 vs THBS5_SiNC`.
 - `across_normalised`: two links with the same treatment key under different controls (or

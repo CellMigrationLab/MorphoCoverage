@@ -66,7 +66,7 @@ OCCURRENCES = 3
 LIVE_FOLDER = "live"
 
 
-# The headings the stopping rules sit under in the text report's "Did I image enough?".
+# The headings the stopping rules sit under in the text report's "Did I sample enough?".
 _RULES_HEADS = (
     "The stopping rules, as optimise and live run them (on the readout):",
     "The precision of each group's own mean:",
@@ -75,7 +75,7 @@ _RULES_HEADS = (
 
 def _rules_note(result: Any) -> str:
     """How the stopping rules did on these fields, on the readout: the table the text report
-    gives in "Did I image enough?", its assumptions left there."""
+    gives in "Did I sample enough?", its assumptions left there."""
     text = result.document.short.get("enough", "")
     head = next((h for h in _RULES_HEADS if h in text), None)
     if head is None:

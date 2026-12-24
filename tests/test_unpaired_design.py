@@ -328,7 +328,7 @@ def test_question_2_says_the_exploratory_screen_only_on_the_screen_paths(reports
         assert "(the exploratory screen)" not in short
     else:
         assert screen in headline
-        assert f"Did I image enough? — to compare with the control, {screen}" in short
+        assert f"Did I sample enough? — to compare with the control, {screen}" in short
 
 
 @pytest.mark.parametrize("held_in", ["observations", "fovs", "both"])

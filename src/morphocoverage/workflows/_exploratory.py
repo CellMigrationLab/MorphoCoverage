@@ -69,7 +69,7 @@ def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[s
 
 def exploratory_html(result: Any, key: str) -> str:
     """The exploratory line of section ``key`` as a paragraph of the page, for the cards that
-    do not print the section's text (the per-feature "Did I image enough?", beyond the mean);
+    do not print the section's text (the per-feature "Did I sample enough?", beyond the mean);
     empty when nothing there is exploratory."""
     names = exploratory_names(getattr(result, "results", {}) or {}, result.setup).get(key)
     return f'<p class="note">{escape(exploratory_line(names))}</p>' if names else ""

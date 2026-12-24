@@ -75,7 +75,7 @@ def test_new_is_judged_across_fields(cdm):
     assert (field.min_novel_observations, field.min_other_fovs) == (1, 1)
     assert "enough" not in one_per_field_reasons(setup)
     assert "controls" not in one_per_field_reasons(setup)
-    enough = " ".join(result.summary().split("2. Did I image enough?")[2].split())
+    enough = " ".join(result.summary().split("2. Did I sample enough?")[2].split())
     assert "nothing new (≤5%)" in enough
     assert "'New': a cell that no other field shows" in enough
     declaration = " ".join(result.summary().split("What this acquisition was asked")[1].split())

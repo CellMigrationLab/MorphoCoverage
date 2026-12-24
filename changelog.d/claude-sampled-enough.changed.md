@@ -1,0 +1,1 @@
+- The question "Did I image enough?" of the report, the page and the documentation is now "Did I sample enough?", so that it also fits samples that are not images. The answers and the numbers are the same.

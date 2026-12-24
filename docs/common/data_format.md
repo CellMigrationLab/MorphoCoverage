@@ -66,7 +66,7 @@ and `morphocoverage run` on a table then use:
 3. else each row.
 
 The report says which unit it used. When it is each row, no field was recorded: a row counts as one
-field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
+field for comparing the conditions only, and "Did I sample enough?" and "Why count fields?" say "not
 assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
 `benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
 fields, still need the FOV table in Python.
@@ -492,7 +492,7 @@ before the tags gives the same report.
 - An **explainable** table's columns are explainable features, as the
   observation table's own numeric columns are: each is declared in
   `Setup.features` (or as the readout) under its name in the report, and tested
-  one by one (the discovery, the heatmap, the SuperPlots, "Did I image
+  one by one (the discovery, the heatmap, the SuperPlots, "Did I sample
   enough?" per feature), one Benjamini-Hochberg family over the explainable
   features of every table. With no features declared, every column of the
   explainable tables is a feature; the readout is always declared. See

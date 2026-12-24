@@ -10,7 +10,7 @@
   page (its reason stays in "What this dataset cannot tell me").
 - ``what_checked``: what the run checked, in short lines, instead of the declaration's
   sentences (kept under "Full detail"); ``not_declared``: what it could not check.
-- ``enough_reading``: "Did I image enough?" answered in plain sentences, with what to do.
+- ``enough_reading``: "Did I sample enough?" answered in plain sentences, with what to do.
 - ``unnumbered``: the text report's question numbers replaced by these titles.
 - ``heatmap``: Cohen's d of every feature and condition against the control, as an SVG, with
   the discovery's gates marked.
@@ -68,7 +68,7 @@ TITLES = {
     "dataset": "The whole dataset at once",
     "conditions": "Do the conditions differ?",
     "populations": "Are there populations or groups of cells?",
-    "enough": "Did I image enough?",
+    "enough": "Did I sample enough?",
     "profile": "What limits the sampling?",
     "unit": "Why count fields, and not only cells?",
     "controls": "Can these features detect what I care about?",
@@ -116,7 +116,7 @@ INTROS = {
 def enough_intro(
     single_repeat: bool = False, group: str = "group", listed: bool = True, compared: bool = True
 ) -> str:
-    """The "?" of "Did I image enough?": what a comparison is, that the answer is per repeat
+    """The "?" of "Did I sample enough?": what a comparison is, that the answer is per repeat
     (not with one biological repeat, where there is nothing across repeats to answer), what
     each group's own mean is for, and, when a tab lists only the comparisons not yet shown
     (``listed``), where every one is. Without a comparison with the control (``compared``),
@@ -170,7 +170,7 @@ def intros_for(
     compared: bool = True,
 ) -> dict[str, str]:
     """``INTROS`` in the report's own words for its observations (tracks, patches), the "?"
-    of "Did I image enough?" for its design (``enough_intro``)."""
+    of "Did I sample enough?" for its design (``enough_intro``)."""
     intros = {**INTROS, "enough": enough_intro(single_repeat, group, listed, compared)}
     return {key: in_units(text, units, one) for key, text in intros.items()}
 
@@ -387,7 +387,7 @@ def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
 
 
 def enough_reading(result: Any) -> list[str]:
-    """ "Did I image enough?" in plain sentences, one question each: enough to compare with
+    """ "Did I sample enough?" in plain sentences, one question each: enough to compare with
     the control, to pin down each well's mean, to have seen every phenotype; each with its
     lever."""
     results = getattr(result, "results", {}) or {}

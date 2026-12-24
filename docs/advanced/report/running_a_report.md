@@ -66,7 +66,7 @@ or "rare", ...)` builds a Setup without a readout
 ([the setup](../../common/setup.md#embedding-only-reports-no-explainable-features)). The report
 then answers "Do the conditions differ?" with the
 [whole-table test](conditions.md#the-whole-table-test-other-feature-tables) of each table,
-"Did I image enough?" with the fingerprint of each table and the labelled phenotype, and
+"Did I sample enough?" with the fingerprint of each table and the labelled phenotype, and
 says once per section what needs explainable features ("not applicable: no explainable
 features", ➖); a question with several reasons gives them in one sentence, "not applicable"
 once and no second ➖, and the closing section repeats that reason, never a list of functions

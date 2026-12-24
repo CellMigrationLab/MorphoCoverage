@@ -39,7 +39,7 @@ REPORT_QUESTIONS = (
     "populations",
 )
 PLAN_QUESTIONS = ("next_time", "bought", "effort", "order")
-# The random orders in which the report replays each rule for "Did I image enough?".
+# The random orders in which the report replays each rule for "Did I sample enough?".
 REPORT_ORDERS = 5
 
 

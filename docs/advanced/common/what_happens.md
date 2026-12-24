@@ -37,7 +37,7 @@ answers are known.
   run on the rows as fields (owner, 2026-10-06, replacing the earlier "not applicable"): the
   Foundation's spread over fields (the SD over fields, a design effect of 1 by
   construction), unusual images, novelty across fields, the positive control and "Did I
-  image enough?" per field. A definition of new needing `m` similar observations in one field
+  sample enough?" per field. A definition of new needing `m` similar observations in one field
   is read across fields: a field's observation is new when no other field holds one within
   the radius, a state seen once (scattered outliers are then new too), exploratory until
   module P10. The estimator applies this version itself on such data
@@ -158,7 +158,7 @@ the contrast table, or the one control.
 | Ranking within repeats | field means within each repeat | wells, or fields with `fields_independent` | one family over all its tests | no well and fields not declared independent: no test |
 | Heatmap | the discovery's d and q | observation, repeat | the discovery's | no discovery |
 | SuperPlots and pairwise panels | divided by the own control with `normalize`, else raw; pairwise d with 1999 shuffles; panel C's q labelled "adjusted over this figure only", the verdict's q beside it (audit 10, owner, 2026-10-06) | points per observation, intervals over wells and fields | the pairs of one figure | normalised: pairs under different controls are not compared |
-| "Did I image enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); the mean-precision rules on raw values | repeat and condition; each analysis group | none | fewer than 2 explainable columns: the readout's answer only; no control |
+| "Did I sample enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); the mean-precision rules on raw values | repeat and condition; each analysis group | none | fewer than 2 explainable columns: the readout's answer only; no control |
 | Mean-precision stopping rules | the raw readout, upper 95% bound at the first tolerance; the count across groups says how many were judged, "0 of 27 judged; 12 too few fields; 1 undefined" (audit 10, owner, 2026-10-06) | analysis group, per object and per field | none | no readout |
 | Fingerprint | as declared, or on the first k principal components when wider than a fifth of the median judged group; divided by the own control with `normalize`, whatever the number of controls | analysis group of at least 4 fields | none | groups of fewer than 4 fields: not judged; on components, groups of fewer than 5 k observations: not assessable, named |
 | Beyond the mean | the explainable features the fingerprint reads, per repeat against the own control on field-balanced subsamples (owner, 2026-10-06): SD ratio, 10%, 50% and 90% quantile shifts beyond the mean's shift, on the feature's scale, in control SDs; "not significant", never "no difference"; a trend from 6 repeats, "lower in both repeats" at 2 (audit 10, owner, 2026-10-06) | biological repeat | its own family per sub-experiment | no fingerprint; a fingerprint reading no explainable feature, said once; no control |
@@ -318,7 +318,7 @@ features=(...), control={"condition": "ctrl"}, normalize="control_mean")`.
   stopping rules and the fields to check.
 - Per feature: the paired t on log ratios, the cell-level screen, the discovery, the
   heatmap and the SuperPlots of normalised values, in one family per sub-experiment.
-- "Did I image enough?" per feature and the mean-precision rules on the raw readout.
+- "Did I sample enough?" per feature and the mean-precision rules on the raw readout.
 - Unusual observations, exploratory, on the normalised `features` against the control,
   and their clustering in fields; the acquisition anomalies on the test scales, apart.
 - The maps raw and normalised, the populations and the separation on normalised values.

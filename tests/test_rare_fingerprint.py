@@ -1,6 +1,6 @@
 """The rare phenotype and the fingerprint in the report (owner, 2026-10-02, after reading a
 synthetic screen with both declared): the labelled share is compared like a feature, the
-distributions are compared beyond the mean, both targets are answered in "Did I image
+distributions are compared beyond the mean, both targets are answered in "Did I sample
 enough?", and the label checks the features."""
 
 from __future__ import annotations
@@ -131,7 +131,7 @@ def test_the_page_has_a_tab_beyond_the_mean(screen, tmp_path):
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
-    # Each declared target answers in a line at the top of "Did I image enough?" and in its
+    # Each declared target answers in a line at the top of "Did I sample enough?" and in its
     # own tab after the features; what optimise's held-back fields can confirm is for the
     # plan of the next experiment (owner, 2026-10-02).
     import html

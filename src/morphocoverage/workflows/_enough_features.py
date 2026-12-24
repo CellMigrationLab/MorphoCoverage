@@ -1,4 +1,4 @@
-"""Did I image enough? for every feature alike (private; ``retrospective``, ``_document``).
+"""Did I sample enough? for every feature alike (private; ``retrospective``, ``_document``).
 
 The report is neutral (owner, 2026-10-01): the readout is what optimise and live target, not
 the report's answer, so with several features question 2 asks each of them the same two

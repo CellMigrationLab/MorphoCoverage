@@ -8,7 +8,7 @@ space for the hyphen (``"non_explainable"``); any other tag is refused.
 
 - An **explainable** table's columns are explainable features, as the observation table's own
   numeric columns are (an implicit explainable table): declared in ``Setup.features``, each is
-  tested one by one (the discovery, the heatmap, SuperPlots, "Did I image enough?").
+  tested one by one (the discovery, the heatmap, SuperPlots, "Did I sample enough?").
 - A **non-explainable** table, such as the deep-learning embeddings of a DINO model, is never
   tested feature by feature; with the explainable features it makes the maps, the
   populations, the copy checks and a fingerprint of its own, never novelty, which reads the

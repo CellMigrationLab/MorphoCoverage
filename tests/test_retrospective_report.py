@@ -734,7 +734,7 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     closing = short.split(LIMITS_TITLE)[1]
     # With a contrast, question 2 is answered from it (the difference resolved or not).
     assert f"{NOT_ASSESSED} 1. Can the features see the phenotype? — not assessed" in closing
-    assert "2. Did I image enough? — not assessed" not in closing
+    assert "2. Did I sample enough? — not assessed" not in closing
     # A standing assumption of every answer: listed under "Assumptions:", not marked.
     assert "Assumptions: Every answer holds for the stated features" in _flat_text(closing)
     assert f"{CAUTION} Every answer holds" not in closing
