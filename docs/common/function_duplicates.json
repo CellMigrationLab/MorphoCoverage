@@ -458,6 +458,10 @@
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
    ],
+   "ROWS": [
+    "workflows._entry_measured = 'applicability_rows'",
+    "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
+   ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
     "data.simulations.decisions.scalar = ('ratio', 'difference')",
