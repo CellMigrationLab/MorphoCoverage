@@ -223,10 +223,10 @@ def side_units(
     (``canonical_fields``) and each field's values sorted, so every draw made
     from these arrays is the same for the same data.
     """
-    by_key = {group_key(g): d for g, d in all_groups}
     units, acquired = [], 0
-    for key in sorted(group_key(group) for group in chosen):
-        data = by_key[key]
+    for key, group in sorted(((group_key(g), g) for g in chosen), key=lambda pair: pair[0]):
+        # The key tells 1 from "1" or 1.0 but is slow, so it is read of equal groups only.
+        data = next(d for g, d in all_groups if g == group and group_key(g) == key)
         order = canonical_fields(data)
         values = fov_values(data, data.feature_values(feature))
         per_field = [np.sort(values[i]) for i in order]

@@ -90,10 +90,6 @@
    "sampling_unit.variability:FOVVariability.summary"
   ],
   [
-   "schema:canonical_fields",
-   "strategies.support_novelty:_fov_names"
-  ],
-  [
    "transforms:RobustStandardize.apply_matrix",
    "transforms:Standardize.apply_matrix"
   ],

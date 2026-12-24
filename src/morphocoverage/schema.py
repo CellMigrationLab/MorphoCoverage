@@ -88,7 +88,7 @@ class ValidatedInput:
     observation_unit: str = DEFAULT_OBSERVATION_UNIT
     observation_unit_declared: bool = False
     fovs_from_observations: bool = False
-    # The feature matrix and FOV positions, computed once per input (resampling reads them
+    # The feature matrix, FOV positions and order, computed once per input (resampling reads them
     # thousands of times). Inputs are immutable: the framework hands every estimator call a
     # fresh copy with an empty cache; code editing ``objects`` in place calls ``clear_cache``.
     # Never passed in, so ``dataclasses.replace`` gives every copy an empty cache.
@@ -175,7 +175,9 @@ def canonical_fields(data: ValidatedInput) -> np.ndarray:
     categorical column's category order cannot change the order, and integer
     ``1`` and text ``"1"`` are two FOVs, not a tie broken by the row order.
     """
-    return canonical_order(data.fovs, list(data.fov_key))
+    if "canonical" not in data._feature_cache:
+        data._feature_cache["canonical"] = canonical_order(data.fovs, list(data.fov_key))
+    return data._feature_cache["canonical"].copy()
 
 
 def technical_repeat_columns(fovs: pd.DataFrame) -> list[str] | None:
