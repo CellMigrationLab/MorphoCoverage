@@ -576,6 +576,60 @@ Not in this first version, to be added later: panel A of the figures does not dr
 of this test, and the planning of the next experiment does not give its power. The report, the
 page, the legends and the CSV files give the interval.
 
+## Classes of cells within the same fields
+
+Many tables carry a class for each cell: a cell type, or a marker state such as Ki67-positive. Two
+questions can be asked of them:
+
+| Question | Function |
+|---|---|
+| Do the **conditions** differ in a feature? | `report`, or `feature_discovery` alone |
+| Do the **classes you already have** differ in a feature? | `class_contrast`, below |
+
+```python
+from morphocoverage.sampling_unit import class_contrast
+
+found = class_contrast(
+    objects,
+    fovs,
+    features=["area"],
+    class_col="object_class",
+    class_reference="negative",
+    defined_by=[],  # name here the features that the classes were made from
+)
+print(found.summary())
+```
+
+- **The classes are compared inside each field**, then the differences are averaged over the fields of a
+  biological repeat. A field with few cells of a class counts less. So a class that is commoner in dense or
+  bright fields is not called different for that reason.
+- **A field that holds only one of the classes gives no difference.** The table counts these fields. Classes
+  that never share a field are not compared.
+- **The cells you imaged are compared first**, with Cohen's d inside the fields and an
+  exploratory test that shuffles the classes inside each field only. This works with one or two biological repeats and shows which features are worth following.
+- **Whether a difference is reproducible is asked across biological repeats.** In every repeat the mean
+  of the class is compared with the mean of the reference class. The paired t-test needs at least 3
+  repeats that hold both, and n is the number of repeats, never the number of cells.
+- **Each condition is read alone**, so it also works when every condition comes from different patients.
+- **The p-values of each test are corrected together** over every feature, class and condition you ask
+  for.
+- **The shares of the classes are shown, not tested.** A field without the class counts as zero.
+- **A class defined by a marker differs in that marker by construction**, and in any channel its stain leaks
+  into. Name these features in `defined_by`: they are shown, but not tested, and do not enter the
+  correction of the others.
+- **The size of the difference need not equal the one the report gives.** The report pools the cells of all
+  fields of a repeat, so its difference also holds what differs between fields. In a made-up case where
+  positive cells sit mostly in dense, brighter fields and the classes are alike inside every field,
+  pooling called them different in most runs; comparing inside the fields did so in about 5%.
+- **Inside a field, a class may still sit where the cells are crowded** or the light is uneven. Look at the
+  images.
+
+The class never enters the features, the fields or the groups, so the number of fields stays right.
+To compare the *conditions* for one class, keep the rows of that class, keep the whole table of fields (a field
+without that class is a real zero), and run the report. Not in this first version: whether the
+difference between classes itself changes between conditions, and how many fields a rare class needs.
+The report does not call this comparison.
+
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,

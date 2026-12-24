@@ -13,6 +13,10 @@
    "data.simulations.decisions.p2_contrasts:simulate"
   ],
   [
+   "data.simulations.decisions.p4_sequential:points",
+   "data.simulations.decisions.p6_rare_frequency:points"
+  ],
+  [
    "data.simulations.settings_search.summarise:mixed.one",
    "data.simulations.settings_search.summarise:simple_regret.one"
   ],
@@ -232,6 +236,10 @@
     "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
     "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
    ],
+   "FEW_REPEATS": [
+    "sampling_unit.class_contrast = f'fewer than {MIN_REPEATS} biological repeats hold both classes'",
+    "sampling_unit.contrast_repeats = f'fewer than {MIN_REPEATS} biological repeats hold both the condition and the co"
+   ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
     "retrospective.report_status_plan = 5"
@@ -414,6 +422,7 @@
    "NO_SPREAD": [
     "plots_pairwise = 'one value everywhere'",
     "sampling_unit._discovery_tests = 'no spread within the condition and the control'",
+    "sampling_unit.class_contrast = 'the values do not vary inside the fields, or each field holds one cell of each ",
     "sampling_unit.contrast_repeats = 'the repeat effects are identical, so the paired test has no variance to test wi"
    ],
    "N_BOOT": [
@@ -425,6 +434,7 @@
    "N_PERMUTATIONS": [
     "data.simulations.decisions.p1_few_values = 1999",
     "plots_pairwise = 1999",
+    "sampling_unit.class_contrast = 9999",
     "sampling_unit.discovery = 9999"
    ],
    "N_REPLICATES": [
@@ -488,6 +498,10 @@
     "data.simulations.whole_table = (3, 4, 6)",
     "data.synthetic.make_synthetic = ('2026_01_05', '2026_01_12', '2026_01_19')"
    ],
+   "REPEAT_COLUMNS": [
+    "sampling_unit.class_contrast = ['feature', 'condition', REPEAT_COLUMN, 'class', 'fields', 'fields_one_class', '",
+    "sampling_unit.contrast_repeats = ['condition', 'control_condition', 'repeats', 'lower', 'higher', 'mean_differenc"
+   ],
    "REPEAT_SD": [
     "data.simulations.beyond_the_mean = 0.3",
     "data.simulations.whole_table = 1.0"
@@ -509,10 +523,6 @@
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
-   ],
-   "ROWS": [
-    "workflows._entry_measured = 'applicability_rows'",
-    "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
    ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
@@ -559,10 +569,6 @@
     "retrospective.report_resolved = 8",
     "sampling_unit.unpaired_text = 10"
    ],
-   "SHOWN": [
-    "workflows._effect_plan = 12",
-    "workflows._unshared_repeats = 12"
-   ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
     "sampling_unit.trial_score = 'single biological repeat: within-repeat separation only, not its reproducibilit"
@@ -595,13 +601,13 @@
     "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED_DESIGN: \"Welch's t-test\", INDEPENDENT: \"Welch"
    ],
    "TEST_COLUMNS": [
+    "sampling_unit.class_contrast = ['feature', 'condition', 'class', 'reference', 'fields', 'fields_one_class', 'd'",
     "sampling_unit.contrast_unpaired = ['feature', 'comparison', 'kind', 'condition', 'control_condition', 'n_condition",
     "sampling_unit.discovery = ['feature', 'condition', 'control_condition', 'observations', 'control_observati",
     "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
-    "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'"
    ],
    "TOLERANCE": [
@@ -634,9 +640,9 @@
     "data.synthetic.make_synthetic = {'repeat': 9.0, 'well': 16.0, 'field': 25.0, 'cell': 100.0}",
     "sampling_unit.populations = 0.9"
    ],
-   "WELLS": [
-    "data.simulations.decisions.p4_sequential = (1, 2, 3, 6)",
-    "data.synthetic.make_synthetic = {'control': ('B02', 'B03', 'B04', 'B05', 'B06'), 'drug': ('D02', 'D03', 'D04', '"
+   "_CHUNK": [
+    "sampling_unit._units = 4096",
+    "sampling_unit._within_fields = 2000000"
    ],
    "_COLUMNS": [
     "sampling_unit.contrast = [REPEAT_COLUMN, 'condition', 'control_condition', 'fields', 'observations', 'con",
@@ -651,14 +657,6 @@
    "_FIRST_ROWS": [
     "_generator_match = 1000",
     "workflows._html_enough = 20"
-   ],
-   "_KEPT": [
-    "_style = '\\xa0·\\xa0'",
-    "workflows._unit_names = (\"(?<!\\\\w)(?:'|&#x27;)[\\\\w.]+(?:'|&#x27;)\", 'fields?\\\\s+of\\\\s+view', 'no\\\\s+fiel"
-   ],
-   "_KEYS": [
-    "data.simulations.decisions.manifest = ['point', 'replicate', 'method']",
-    "workflows.sampling_plan = {FORMAT, 'checksum', 'chosen', 'evidence', 'made_with', 'objective', 'rules', 's"
    ],
    "_KINDS": [
     "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
@@ -693,17 +691,12 @@
     "calibration = ObjectiveConfig(SamplingObjective.POPULATION)",
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
-   "_REASONS": [
-    "retrospective.report_status = {'count': 'unusual count', 'neighbours': 'unlike neighbours'}",
-    "workflows._entry_measured = 5"
-   ],
    "_RUN": [
     "retrospective.frontier_families = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [
     "_observation_keys = 3",
-    "applicability = 4",
     "feature_tables = 3"
    ],
    "_UNITS": [
@@ -725,7 +718,6 @@
    ],
    "_WORDS": [
     "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
-    "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE",
     "workflows.html_report = {}"
    ]
   },
@@ -813,13 +805,13 @@
     "_generator_match: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",
-    "retrospective.sampling_frame: 999",
     "sampling_unit.clustering: 999",
     "sampling_unit.contrast_cells: 999",
     "sampling_unit.whole_table: 999"
    ],
    "9999": [
     "_generator_match: 9999",
+    "sampling_unit.class_contrast: 9999",
     "sampling_unit.discovery: 9999"
    ]
   }
