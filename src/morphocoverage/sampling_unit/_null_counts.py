@@ -149,17 +149,6 @@ def count_extreme(statistic: np.ndarray, observed: float, undefined_extreme: boo
     return int(np.count_nonzero(hit))
 
 
-def same_statistic(fast: float, direct: float) -> bool:
-    """Whether the fast sums and the direct computation give one observed |d| (see the
-    module): both undefined, both a perfect separation, or finite and within the tie
-    allowance of each other."""
-    if np.isnan(fast) or np.isnan(direct):
-        return bool(np.isnan(fast) and np.isnan(direct))
-    if np.isinf(fast) or np.isinf(direct):
-        return bool(fast == direct)
-    return bool(abs(fast - direct) <= allowance(direct))
-
-
 def resolves(observed: float, canonical: float) -> bool:
     """Whether a test's observed |d| and its reported d (``statistics.cohen_d`` or
     ``_units.separation_d``) agree on the kind of result: both finite, or both a perfect
@@ -338,7 +327,6 @@ __all__ = [
     "in_family",
     "magnitude",
     "resolves",
-    "same_statistic",
     "scored",
     "separations",
     "sum_error",
