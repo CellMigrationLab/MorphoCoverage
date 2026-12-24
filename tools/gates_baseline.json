@@ -963,14 +963,6 @@
    "size": 10,
    "what": "body ~ src/morphocoverage/workflows/_declaration.py::_order_short"
   },
-  "G5 src/morphocoverage/workflows/_declaration_rare.py::rare_line body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short": {
-   "file": "src/morphocoverage/workflows/_declaration_rare.py",
-   "function": "rare_line",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 19,
-   "what": "body ~ src/morphocoverage/workflows/_declaration_rare.py::rare_short"
-  },
   "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
    "file": "src/morphocoverage/workflows/_html_across.py",
    "function": "_tests_frame",
