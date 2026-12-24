@@ -51,7 +51,7 @@ from morphobricks_preprocessing import (
 )
 
 from .. import _brick_settings as brick
-from ..moved_settings import ENTRY, moved_problems, problems_of, written
+from ..moved_settings import ENTRY, OLD_SETTINGS
 from ..settings import DEFAULTS_FILE
 
 DECLARATION_FILE = "entry_settings.json"
@@ -173,9 +173,9 @@ def given_values(source: str | os.PathLike | Mapping | None) -> tuple[dict, list
     in its place before ADR 0013 is one, naming its new place (``moved_settings``)."""
     if source is None:
         return {}, []
-    moved = problems_of(source)
+    moved = OLD_SETTINGS.problems(source)
     if moved:
-        return {}, [InvalidSetting(*problem) for problem in moved]
+        return {}, moved
     package = files("morphocoverage").joinpath(DEFAULTS_FILE).read_text(encoding="utf-8")
     try:
         found = brick.set_values(source, brick.read_defaults(tomllib.loads(package)))
@@ -215,9 +215,12 @@ def moved_on_the_command_line(
     """Each key of a settings file and of the ``--set`` changes in its place before ADR 0013,
     with its new place: the file's line to write (not its folder's: a folder takes no
     ``--set``), and the ``--set`` to write."""
-    found = moved_problems(written(settings)[0])
-    found += moved_problems(changes, command_line=True)
-    return [InvalidSetting(*problem) for problem in found]
+    try:
+        written = {} if settings is None else brick._read(settings)
+    except (OSError, ValueError):  # fallback: the reader that follows refuses the file
+        written = {}
+    found = OLD_SETTINGS.problems(written)
+    return found + OLD_SETTINGS.problems(changes, command_line=True)
 
 
 def given_checked(

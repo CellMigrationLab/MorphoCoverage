@@ -1,2 +1,2 @@
-- **`morphobricks-preprocessing` is pinned to its alpha v0.12.0a1** (commit `2cb6a2882233c9c7fd9bb98526a13b767a19130e`; before, v0.11.3), so that the MorphoBricks programs can be tested together on it. It pins the same commit of morphobricks-normalization as v0.11.3 did.
+- **`morphobricks-preprocessing` is pinned to a commit after its alpha v0.12.0a1** (`30a58a105540a3d6ffb97d768e1302532cb99c95`; before, v0.11.3), so that the MorphoBricks programs can be tested together on it. It pins the same commit of morphobricks-normalization as v0.11.3 did.
 - The refusal of a missing setting reads "setting(s) you must choose" instead of "setting(s) that have no default", as preprocessing words it since that version. Its code is the same (`ENTRY_SETTING_MISSING`).

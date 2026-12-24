@@ -1,0 +1,1 @@
+- Settings files that still use the names of 0.3 (`[common]`, `[table]`) are refused by the routine the MorphoBricks programs share, instead of MorphoCoverage's own copy. The same keys are refused, with the same code; the text now reads, for example, "fovs is now entry.fovs" and "Write --set 'entry.aim=\"population\"' instead."
