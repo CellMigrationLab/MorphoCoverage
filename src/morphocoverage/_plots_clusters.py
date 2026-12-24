@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 
+from ._figure_layout import DRAWN
 from ._identity import identity_key
 from ._palette import INK, MARKERS, OTHER_MARKER
 from .statistics import bootstrap_nested
@@ -93,6 +94,8 @@ def _draw_cluster(
             continue
         marker = MARKERS[rank] if rank < len(MARKERS) else OTHER_MARKER
         jitter = rng.uniform(-half, half, size=len(y))
+        if not DRAWN.get():
+            continue
         ax.scatter(
             x + jitter,
             y,
@@ -113,6 +116,8 @@ def _draw_cluster(
     point, low, high = bootstrap_nested(
         units_resampled, statistic, n_boot=n_boot, rng=rng, confidence=confidence
     )
+    if not DRAWN.get():
+        return float(point), float(low), float(high)
     if np.isfinite(low) and np.isfinite(high):
         # The interval as an error bar with caps, so a narrow one stays visible.
         ax.vlines(x, low, high, color=INK, lw=1.8, zorder=3)

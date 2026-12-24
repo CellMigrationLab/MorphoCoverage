@@ -10,7 +10,9 @@ between the plot and its legend.
 from __future__ import annotations
 
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from matplotlib.figure import Figure
@@ -18,6 +20,8 @@ from matplotlib.transforms import offset_copy
 
 from ._palette import INK, MUTED
 
+# Whether figures are drawn (``numbers_only``).
+DRAWN: ContextVar[bool] = ContextVar("drawn", default=True)
 LEGEND_FONT = 9.5
 # Characters per inch of a line of the legend, and the height of a line in inches.
 CHARS_PER_INCH = 14.5
@@ -25,6 +29,16 @@ LINE_INCHES = LEGEND_FONT * 1.38 / 72
 MARGIN = 0.18
 # How the legend, and the words set beside it, are written.
 LEGEND_TEXT = {"fontsize": LEGEND_FONT, "linespacing": 1.3}
+
+
+@contextmanager
+def numbers_only() -> Iterator[None]:
+    """Figures made here are never saved: the same random draws and statistics, no drawing."""
+    token = DRAWN.set(False)
+    try:
+        yield
+    finally:
+        DRAWN.reset(token)
 
 
 def sentences(caption: str) -> str:

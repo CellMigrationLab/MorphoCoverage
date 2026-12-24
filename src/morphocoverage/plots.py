@@ -73,7 +73,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from ._checks import as_count, is_integer
-from ._figure_layout import sentences, set_legend
+from ._figure_layout import DRAWN, sentences, set_legend
 from ._identity import canonical_order
 from ._palette import (
     FONT,
@@ -446,10 +446,7 @@ def _figure(
     figure = Figure(figsize=(max(6.5, INCHES_PER_SLOT * slots.span + 2.0), 4.8))
     ax = figure.add_subplot(111)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, per_field, slots, colours)
-    longest, slant = _label_axes(figure, ax, slots, repeat_labels)
     rows = row_units(plot.data)
-    if rows and chunk == [None]:  # one group: the rows, never "all fields"
-        ax.set_xticklabels([f"all {rows[1]}"])
     ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
     words = title(
         feature,
@@ -461,13 +458,6 @@ def _figure(
         clusters,
         rows[1] if rows else None,
     )
-    # The feature on top; what the figure shows is its legend, at the bottom.
-    pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names
-    ax.set_title(f"{feature}{part}", fontsize=13, weight="bold", loc="left", pad=pad)
-    legend(ax, layout, plot.shapes, n_technical)
-    style_axes(ax)
-    ax.tick_params(axis="x", labelsize=FONT + 1)
-    figure.tight_layout()
     greyed = sum(colour == GREY for colour in colours.values())
     if greyed:
         words += (
@@ -477,6 +467,18 @@ def _figure(
     figure.cluster_summaries = pd.DataFrame(summaries)
     figure.caption = words
     figure.colours = colours
+    if not DRAWN.get():
+        return figure
+    longest, slant = _label_axes(figure, ax, slots, repeat_labels)
+    if rows and chunk == [None]:  # one group: the rows, never "all fields"
+        ax.set_xticklabels([f"all {rows[1]}"])
+    # The feature on top; what the figure shows is its legend, at the bottom.
+    pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names
+    ax.set_title(f"{feature}{part}", fontsize=13, weight="bold", loc="left", pad=pad)
+    legend(ax, layout, plot.shapes, n_technical)
+    style_axes(ax)
+    ax.tick_params(axis="x", labelsize=FONT + 1)
+    figure.tight_layout()
     set_legend(figure, [sentences(words)])
     return figure
 

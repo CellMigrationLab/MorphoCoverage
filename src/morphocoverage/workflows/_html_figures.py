@@ -16,6 +16,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._figure_layout import numbers_only
 from .._palette import condition_palette
 from .._parallel import at_once
 from ..metadata import CONDITION_COLUMN, sorted_labels
@@ -120,8 +121,9 @@ def feature_figures(
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
     views = _views(setup, checked, checked_fovs)
     figures_by_view = {views[0][0]: drawn}
-    for key, view in views[1:]:
-        figures_by_view[key] = plots(objects, fovs, view, features=list(drawn))
+    with numbers_only():  # the page reads the other view's numbers; its files are not saved
+        for key, view in views[1:]:
+            figures_by_view[key] = plots(objects, fovs, view, features=list(drawn))
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}

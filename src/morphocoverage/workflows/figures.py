@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 from matplotlib.figure import Figure
 
+from .._figure_layout import DRAWN
 from .._palette import COLOURS, GREY
 from .._repeat_groups import pairs_nothing_declared
 from .._unpaired_declared import UNPAIRED_DESIGN
@@ -193,6 +194,8 @@ def _add_pairwise(
                 table = table.iloc[:0]  # no pair of conditions is compared within a repeat
             figure.pairwise = table.reset_index(drop=True)
             figure.pairwise_verdicts = verdicts(ranking, feature, conditions)
+            if not DRAWN.get():
+                continue
             add_pairwise(
                 figure,
                 table,
