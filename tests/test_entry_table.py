@@ -776,6 +776,14 @@ def test_the_check_of_a_table_still_refuses_a_setting_of_the_wrong_type(tmp_path
     assert error.subjects == ("entry.features",)
 
 
+@pytest.mark.parametrize("check", [True, False])
+def test_all_the_features_of_a_table_is_refused_as_it_does_not_list_them(tmp_path, check) -> None:
+    table = fiber_table(tmp_path / "t")
+    every = {**CHECK_SETTINGS, "entry": {**CHECK_SETTINGS["entry"], "features": "all"}}
+    error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=every, check=check)
+    assert "a table does not say which columns are features. Name each one." in str(error)
+
+
 # --- T8, RE1: check refuses what run would refuse (repeats that cannot be paired) -------------
 
 

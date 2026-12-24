@@ -68,6 +68,7 @@ from morphobricks_preprocessing import ENTRY_FILENAME
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ..feature_tables import EXPLAINABLE_TAG
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -174,6 +175,12 @@ class ExportedSet:
     def feature_columns(self) -> tuple[str, ...]:
         """Every feature column the set's tables hold, in ``coverage.json``'s order."""
         tables = self.record["tables"].values()
+        return tuple(column for entry in tables for column in entry["units"])
+
+    @property
+    def explainable_columns(self) -> tuple[str, ...]:
+        """The feature columns ``entry.features`` can name: those of the explainable tables."""
+        tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]
         return tuple(column for entry in tables for column in entry["units"])
 
     @property

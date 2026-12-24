@@ -110,6 +110,8 @@ from ._entry_input import (
 from ._entry_record import EntryResult, default_output, reuse_or_refuse
 from ._entry_report import write_report
 from ._entry_settings import (
+    ALL,
+    FEATURES,
     EntrySettings,
     changes_of,
     given_values,
@@ -214,6 +216,9 @@ def resolve_settings(
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
+    if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
+        known = chosen in output.sets
+        given[FEATURES] = list(read_set(output, chosen).explainable_columns) if known else []
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 

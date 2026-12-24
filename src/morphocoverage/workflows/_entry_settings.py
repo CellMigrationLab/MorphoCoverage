@@ -19,6 +19,8 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   ``execution_default`` (``n_jobs``, an execution setting,
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
+  ``entry.features = "all"`` is the list of every explainable feature column of the object set
+  chosen, and is recorded as that list (``entry.resolve_settings``).
   A key in its place before ADR 0013 (``[common]``, ``[table]``) is refused, a problem for each
   with its new place (``moved_settings``); an earlier output's recorded keys are read under
   their new names. ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like
@@ -37,6 +39,7 @@ import os
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from functools import cache
 from importlib.resources import files
 from types import MappingProxyType
@@ -61,6 +64,7 @@ EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
 TYPES = ("string", "integer", "number", "boolean", "table", "list[string]", "list[integer]")
 _FIELDS = {"type", "allowed", "required", "affects_values", "default", "spec"}
 _FIX = "Give one of the allowed values."
+FEATURES, ALL = f"{ENTRY}.features", "all"
 Allowed = Callable[[str], tuple | None]
 
 
@@ -277,14 +281,24 @@ def _problem(declared: Declared, value: object, allowed: tuple | None) -> Invali
     if isinstance(value, str) and value.startswith(PLACEHOLDER):
         reason = "still a placeholder; it is not required here"
         return InvalidSetting(key, reason, "Choose a value or remove the line.")
+    if key == FEATURES and value == ALL:  # entry.resolve_settings names them for a feature output
+        reason = '"all" is for a feature output, which lists its features; a table does not say '
+        return InvalidSetting(key, f"{reason}which columns are features", "Name each one.")
     if not _type_ok(declared, value):
         return InvalidSetting(key, f"{value!r} is not of type {declared.type}", _FIX)
     items = value if isinstance(value, list) else [value]
     outside = [] if allowed is None else [v for v in items if v not in allowed]
     if outside:
         shown = " | ".join(str(v) for v in allowed)
-        return InvalidSetting(key, f"{outside[0]!r} is not one of {shown}", _FIX)
+        fix = _FIX if declared.from_export != "feature_columns" else _closest(outside[0], allowed)
+        return InvalidSetting(key, f"{outside[0]!r} is not one of {shown}", fix)
     return None
+
+
+def _closest(name: object, allowed: tuple) -> str:
+    """The fix of a feature name that is not there: the names most like it, when any is."""
+    close = get_close_matches(str(name), [str(v) for v in allowed], n=5, cutoff=0.5)
+    return f"The closest names: {', '.join(close)}." if close else _FIX
 
 
 def required(declared: Declared, values: Mapping[str, object]) -> bool:
