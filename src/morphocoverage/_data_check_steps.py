@@ -67,6 +67,7 @@ def _not_tables(c: Collector, objects: Any, fovs: Any) -> bool:
             "The observation table is not a table.",
             f"objects is a {type(objects).__name__}.",
             "Pass a pandas DataFrame, e.g. pd.read_csv('cells.csv').",
+            code="observations_not_a_table",
         )
         return True
     if fovs is not None and not isinstance(fovs, pd.DataFrame):
@@ -74,6 +75,7 @@ def _not_tables(c: Collector, objects: Any, fovs: Any) -> bool:
             "The FOV table is not a table.",
             f"fovs is a {type(fovs).__name__}.",
             "Pass a pandas DataFrame with one row per acquired field.",
+            code="fovs_not_a_table",
         )
         return True
     return False
@@ -86,6 +88,7 @@ def _report_former_repeat(c: Collector, error: ValueError) -> None:
         f"{error}",
         "Rename the 'repeat' column (or control key) to 'biological_repeat', the biological "
         "repeat.",
+        code="former_repeat_column",
     )
 
 
@@ -99,6 +102,7 @@ def _check_repeated_columns(c: Collector, objects: pd.DataFrame, fovs: pd.DataFr
                 f"{name}, columns {_names(repeated)}.",
                 "Give every column its own name (a table joined side by side, e.g. with "
                 "pd.concat(axis=1), can repeat one).",
+                code="repeated_column",
             )
 
 
@@ -121,6 +125,7 @@ def _read_arguments(
                 "The observation unit is not a word.",
                 f"observation_unit={observation_unit!r}.",
                 "Say what one row is in words, e.g. observation_unit='cell', 'nucleus' or 'patch'.",
+                code="observation_unit_invalid",
             )
             observation_unit = None
     fov_col_usable = fov_col is None or isinstance(fov_col, str)
@@ -129,6 +134,7 @@ def _read_arguments(
             "fov_col is not a column name.",
             f"fov_col={fov_col!r}.",
             "Name the one column that identifies each acquired field, e.g. fov_col='position_id'.",
+            code="fov_col_invalid",
         )
     explicit = [*(group_cols or ()), *([fov_col] if fov_col_usable and fov_col else [])]
     return _Arguments(
@@ -174,6 +180,7 @@ def _understand_sizes(
             "without it, empty fields are missing and every sampling answer is optimistic. "
             "The workflows (report, optimise, benchmark, plots) need it; "
             "schema.fov_table_from_observations rebuilds one, without the empty fields.",
+            code="no_fov_table",
         )
     if objects.empty:
         c.warning(
@@ -181,6 +188,7 @@ def _understand_sizes(
             "0 observations.",
             "Nothing was measured, so no feature can be analysed; check that the right file was "
             "read (a live session may start empty).",
+            code="no_observations",
         )
     if not arguments.unit_given:
         c.warning(
@@ -188,6 +196,7 @@ def _understand_sizes(
             "observation_unit=None.",
             "Say what one row is, e.g. observation_unit='cell', 'nucleus' or 'patch'; the report "
             "otherwise says 'object' and records that the unit was assumed.",
+            code="observation_unit_undeclared",
         )
 
 
@@ -280,6 +289,7 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
                 message[0].upper() + message[1:],
                 "observation table, column 'valid'.",
                 "Keep only the valid rows, or rename the column if it means something else.",
+                code="invalid_rows",
             )
             continue
         c.warning(
@@ -288,6 +298,7 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
             "Give every plane, channel or frame of one stage position the same "
             "'position_id'; if each row really is one stage position, pass fov_col "
             "explicitly.",
+            code="planes_as_fields",
         )
 
 
@@ -308,6 +319,7 @@ def _report_validator_error(c: Collector, exc: Exception) -> None:
         "'position_id', and a z/c/t value that tells its files apart."
         if planes
         else "Correct what the message names; every rule is in docs/common/data_format.md.",
+        code="tables_refused",
     )
 
 
@@ -351,6 +363,7 @@ def _identity_hashable(
                     f"{name}, {_examples(table, bad, [column])}.",
                     "Store one text or number per row (for example the file name, not a list "
                     "of files).",
+                    code="identity_not_a_label",
                 )
     return usable
 
@@ -366,6 +379,7 @@ def _column_list(c: Collector, columns: object, name: str) -> list | None:
             f"{name} is a single string, not a list of column names.",
             f"{name}={columns!r}.",
             f"Pass a list: {name}=[{columns!r}].",
+            code="columns_not_a_list",
         )
         return [columns]
     try:
@@ -375,6 +389,7 @@ def _column_list(c: Collector, columns: object, name: str) -> list | None:
             f"{name} is not a list of column names.",
             f"{name}={columns!r}: {error}.",
             f"Pass a list of column names, e.g. {name}=['area'].",
+            code="columns_not_a_list",
         )
         return None
     return None if names is None else list(names)

@@ -52,7 +52,10 @@ Assumptions and limits:
   it is acquired for live use;
 - FOVs are exchangeable and independent; clustering across neighbouring FOVs
   makes the posterior overconfident;
-- detection within a positive FOV is certain;
+- the labels are right: detection within a positive FOV is certain, and no other cell carries the
+  label. With 40 cells a field, 1% of wrongly labelled cells make a third of the fields count as
+  positive, and a state that does not exist is "seen" in 3 fields after about 9
+  (``data/simulations/label_errors.py``, #195);
 - the prior is explicit and part of the result's provenance.
 
 A target without ``fov_incidence`` gives ``not_applicable``: object prevalence

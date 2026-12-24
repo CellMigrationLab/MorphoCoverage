@@ -22,12 +22,17 @@ EXAMPLES = 3
 
 @dataclass(frozen=True)
 class Problem:
-    """One finding: ``level`` (error or warning), what is wrong, where, and how to fix it."""
+    """One finding: ``level`` (error or warning), what is wrong, where, and how to fix it.
+
+    ``code`` names the kind of problem in one stable word (``feature_not_numeric``), for a program
+    that reads the check: the texts are for people and may be reworded. A refusal with a code of
+    its own keeps it (``repeat_group_absent``)."""
 
     level: str
     title: str
     where: str
     fix: str
+    code: str = ""
 
 
 def _value(value: Any) -> str:
@@ -70,13 +75,13 @@ class Collector:
         self.problems: list[Problem] = []
         self.understood: list[str] = []
 
-    def error(self, title: str, where: str, fix: str) -> None:
+    def error(self, title: str, where: str, fix: str, *, code: str) -> None:
         """Record a problem that stops the analysis."""
-        self.problems.append(Problem(ERROR, title, where, fix))
+        self.problems.append(Problem(ERROR, title, where, fix, code))
 
-    def warning(self, title: str, where: str, fix: str) -> None:
+    def warning(self, title: str, where: str, fix: str, *, code: str) -> None:
         """Record a problem that does not stop the analysis."""
-        self.problems.append(Problem(WARNING, title, where, fix))
+        self.problems.append(Problem(WARNING, title, where, fix, code))
 
     def has_errors(self) -> bool:
         """Whether an error was recorded."""
