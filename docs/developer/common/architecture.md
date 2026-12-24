@@ -133,7 +133,7 @@ The framework builds every result; strategies never construct one. A `StrategyRe
 - resolved condition/biological-repeat group identity;
 - strategy parameters, and `configuration` (name, type, `config_id` and parameters of each estimator and policy);
 - feature columns and FOV key;
-- `compute_seconds`, with `runtime_seconds` as an alias, and `timing`, which breaks the whole decision down (see below).
+- `compute_seconds` and `timing`, which breaks the whole decision down (see below).
 
 Effort is framework-owned: estimators cannot report `n_fovs` or `n_objects` as quantities, so a count that drops zero-observation FOVs cannot enter a decision. `compute_seconds` times the estimators' own calls only.
 

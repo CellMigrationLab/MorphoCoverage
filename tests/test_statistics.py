@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import numpy as np
 import pandas as pd
@@ -38,7 +39,7 @@ from morphocoverage.statistics import (
     repeat_values,
 )
 from morphocoverage.strategies import FOVBootstrapStrategy, stabilization
-from morphocoverage.strategies.rare_planning import first_detection_fovs, fovs_to_detect
+from morphocoverage.strategies.rare_planning import fovs_to_detect
 from morphocoverage.strategies.scalar_precision import required_objects
 
 
@@ -118,13 +119,12 @@ def test_benjamini_hochberg_adjusts_in_rank_order_and_keeps_nan():
 def test_j13_shared_statistics_are_defined_once_and_re_exported():
     from morphocoverage.outcomes import srs_relative_rmse
     from morphocoverage.retrospective.effort import nested_variance_components
-    from morphocoverage.strategies.rare_planning import first_detection_fovs, fovs_to_detect
+    from morphocoverage.strategies.rare_planning import fovs_to_detect
     from morphocoverage.strategies.scalar_precision import sd_upper_bound_factor
 
     assert srs_relative_rmse is statistics.srs_relative_rmse
     assert nested_variance_components is statistics.nested_variance_components
     assert fovs_to_detect is statistics.fovs_to_detect
-    assert first_detection_fovs is statistics.first_detection_fovs
     assert sd_upper_bound_factor is statistics.sd_upper_bound_factor
 
 
@@ -474,11 +474,15 @@ def test_p4_4_the_bootstrap_stopping_se_is_widened_for_few_fields():
     assert raw < 0.1 and early.rule_decision == "continue"
 
 
-def test_d5_the_one_occurrence_closed_form_equals_the_plan_everywhere():
-    grid = np.round(np.arange(0.01, 0.99, 0.01), 2)
+def test_d5_the_plan_for_one_occurrence_is_exact_up_to_a_tie():
+    """The smallest n with 1 - (1 - p)^n >= beta in exact arithmetic; where the two sides are
+    equal, rounding may ask for one FOV more (p = 0.7, beta = 0.91: 3, exactly 2)."""
+    grid = [Fraction(i, 100) for i in range(1, 99)]
     for p in grid:
         for beta in grid:
-            assert first_detection_fovs(p, beta) == fovs_to_detect(p, beta, 1)
+            planned = fovs_to_detect(float(p), float(beta), 1)
+            assert (1 - p) ** planned <= 1 - beta
+            assert planned == 1 or (1 - p) ** (planned - 1) >= 1 - beta
 
 
 @pytest.mark.parametrize("values", ["normalised", "raw"])

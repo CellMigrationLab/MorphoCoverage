@@ -96,7 +96,6 @@ from .protocol import ProtocolResult
 from .reliability import ReliabilityResult
 from .report_answers import limits_text
 from .report_needs import _NEEDS
-from .report_profile import sampling_profile  # noqa: F401  (re-exported for callers)
 from .report_status import (
     integrity_status,
     overview_status,
@@ -156,7 +155,6 @@ def short_questions_for(units: str = "cells") -> dict[str, str]:
 
 
 QUESTIONS = questions_for()
-SHORT_QUESTIONS = short_questions_for()
 
 
 @owned("sections", "profile", "inputs", "short", "statuses", "headlines")
@@ -474,7 +472,6 @@ __all__ = [
     "OVERVIEW_TITLE",
     "QUESTIONS",
     "REPORT_TITLE",
-    "SHORT_QUESTIONS",
     "MicroscopistReport",
     "microscopist_report",
     "opening",
