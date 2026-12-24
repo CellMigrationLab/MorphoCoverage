@@ -47,8 +47,8 @@ The rules, question by question:
   otherwise. The rates are pooled over the control's strata, and the headline says so (owner,
   2026-10-05).
 - **2. Did I sample enough?** (``enough_status``): over the rules that judge
-  the data (not the fixed amounts of effort), each by its own threshold: ❌
-  when none was met in any group; ✅ when every one was met in every group,
+  the data (not the fixed amounts of effort), each by its own threshold: ⚠️
+  "Not yet" when none was met in any group; ✅ when every one was met in every group,
   none carries a caution of its own where it was met (a non-normal readout,
   field size related to field mean), the order check flagged no group, no
   rule was met and then lost, and in the held-back check (calibration) no
@@ -451,7 +451,7 @@ def _data_rules_status(
     nowhere = [t for t in data if t["met"] == 0]
     if len(nowhere) == len(data):
         where = f"the {word}" if groups == 1 else f"any of the {count(groups, word)}"
-        return Status.PROBLEM, f"no rule met in {where}"  # not "any of all 6" (audit 10, C19)
+        return Status.CAUTION, f"no rule met in {where}"  # not "any of all 6" (audit 10, C19)
     cautions = any(t["warned"] or t["flagged"] or t["lost"] for t in data)
     status = Status.OK if len(everywhere) == len(data) and not cautions else Status.CAUTION
     if late:

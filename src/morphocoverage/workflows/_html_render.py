@@ -184,15 +184,16 @@ def chip(status: Status | None, key: str = "", answer: str = "", word: str | Non
     return f'<span class="chip {kind}">{icon} {word}</span>'
 
 
+# No comparison shown, or no stopping rule met: "Did I sample enough?" is "Not yet".
+_NOT_YET = re.compile("shown in 0 of|no rule met in")
+
+
 def _found_word(status: Status, key: str, answer: str, default: str) -> str:
     """The chip's word for what the answer to question ``key`` found: the question's word for
     the status, or the answer's own (``_answer_word``)."""
     word = RESULT_WORDS.get((key, status), default)
-    if key == "enough" and status is Status.CAUTION and "shown in 0 of" in answer:
+    if key == "enough" and status is Status.CAUTION and _NOT_YET.search(answer):
         word = "Not yet"
-    if key == "enough" and status is Status.PROBLEM and "no rule met in" in answer:
-        # Nothing is wrong with the data; a weak representation is still to be checked first.
-        word = default if answer.startswith("weak representation") else "Not yet"
     few = re.search(r"\bn = ([12])\b", answer) if key in ("conditions", "populations") else None
     if few:
         return f"No conclusion (n = {few.group(1)})"

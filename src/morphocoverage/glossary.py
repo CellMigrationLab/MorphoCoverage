@@ -81,8 +81,8 @@ GLOSSARY: tuple[Term, ...] = (
         "Reading the report",
         "Status markers",
         "What each answer found: ✅ yes or a clear answer (a condition differs across "
-        "repeats, enough was imaged, the data are clean); ⚠️ partly, a trend only, or "
-        "something to look at; ❌ not yet, or check the data first; ➖ no conclusion possible "
+        "repeats, enough was imaged, the data are clean); ⚠️ partly, not yet, a trend "
+        "only, or something to look at; ❌ check the data first; ➖ no conclusion possible "
         "here (not assessed, one biological repeat, or no candidate group of cells passed the "
         "check). The word beside the marker says which.",
         "At a glance, every answer",
