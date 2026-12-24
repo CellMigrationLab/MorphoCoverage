@@ -12,9 +12,9 @@ import ast
 import importlib
 import importlib.util
 import json
-import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -104,58 +104,110 @@ def test_the_workflows_example_pairs_the_positive_control_by_repeat_group_640():
         )
 
 
-def _install_cell() -> str:
+def _cell(title: str) -> str:
     path = next(p for p in NOTEBOOKS if p.stem == "MorphoCoverage_Workflows_Example")
-    return next(s for s in _code_cells(path) if "PINNED_COMMIT =" in s)
+    return next(s for s in _code_cells(path) if s.splitlines()[0].endswith(title))
 
 
-def _run_install(tmp_path, monkeypatch, *, git="exit 0"):
-    """The notebook's own install commands, with a ``git`` and a Python that only record them."""
-    log, bin_dir = tmp_path / "log", tmp_path / "bin"
-    bin_dir.mkdir()
-    for name, end in (("git", git), ("python", "exit 0")):
-        program = bin_dir / name
-        program.write_text(f'#!/bin/bash\necho "{name} $*" >> "{log}"\n{end}\n')
-        program.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
-    colab = next(node for node in ast.parse(_install_cell()).body if isinstance(node, ast.If))
-    steps = [
-        node
-        for node in colab.body
-        if (isinstance(node, ast.Assign) and node.targets[0].id == "install")
-        or "subprocess" in ast.dump(node)
+INSTALL = "Initialize Environment & Install Dependencies"
+EXAMPLE = "Find the example data, or download them once (2 MB)"
+COMMIT = "c" * 40
+URL = "https://github.com/CellMigrationLab/MorphoCoverage"
+PINNED = f"morphocoverage @ git+{URL}.git@{COMMIT}"
+PIP = "python -m pip install -q --disable-pip-version-check"
+
+
+def _pinned_commit() -> str:
+    return re.search(r'^PINNED_COMMIT = "([0-9a-f]{40})"$', _cell(INSTALL), re.MULTILINE).group(1)
+
+
+def _run_setup(monkeypatch, folder: Path, *, installed=(), colab=False, fails="") -> list[str]:
+    """The notebook's own setup, up to its imports, run from ``folder`` on a computer that has
+    the packages ``installed``; the commands it runs are recorded, never run."""
+    tree = ast.parse(_cell(INSTALL).replace(_pinned_commit(), COMMIT))
+    tree.body = tree.body[: next(n for n, x in enumerate(tree.body) if "tempfile" in ast.dump(x))]
+    present, log = set(installed), []
+
+    def run(command, check):
+        assert check  # a failed command is never passed over
+        line = " ".join(command).replace(sys.executable, "python")
+        log.append(line)
+        if fails and fails in line:
+            raise subprocess.CalledProcessError(1, command)
+        present.update({"morphocoverage", "ipywidgets"} if " install " in line else ())
+
+    folder.mkdir(parents=True, exist_ok=True)
+    monkeypatch.chdir(folder)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: name in present or None)
+    if colab:
+        output = SimpleNamespace(enable_custom_widget_manager=lambda: log.append("widgets"))
+        monkeypatch.setitem(sys.modules, "google.colab", SimpleNamespace(output=output))
+    scope: dict = {}
+    exec(compile(tree, "install cell", "exec"), scope)  # noqa: S102 - the notebook's own
+    exec(compile(_cell(EXAMPLE), "example cell", "exec"), scope)  # noqa: S102
+    return log
+
+
+def _example_commands(folder: Path) -> list[str]:
+    root = folder / "MorphoCoverage_example_data"
+    tables = (
+        "data/crick_idr/idr0028_screenB_nuclei.csv.gz data/crick_idr/idr0028_screenB_fovs.csv.gz"
+    )
+    return [
+        f"git init -q {root}",
+        f"git -C {root} fetch -q --depth 1 --filter=blob:none {URL} {COMMIT}",
+        f"git -C {root} checkout -q {COMMIT} -- data/crick_idr/datasets.py {tables}",
     ]
-    assert len(steps) == 2
-    (tmp_path / "clone").mkdir()
-    scope = {
-        "subprocess": subprocess,
-        "sys": SimpleNamespace(executable=str(bin_dir / "python")),
-        "PINNED_COMMIT": "c" * 40,
-        "data_search_start": tmp_path / "clone",
-    }
-    exec(compile(ast.Module(steps, []), "cell", "exec"), scope)  # noqa: S102 - the notebook's own
-    return log.read_text().splitlines()
+
+
+def test_a_fresh_environment_gets_the_pinned_commit_its_widgets_and_the_example(
+    tmp_path, monkeypatch
+):
+    """Regression: outside Colab the first cell installed nothing, and the next one stopped with
+    "No module named 'pandas'"; the example tables were in a copy of the repository only."""
+    log = _run_setup(monkeypatch, tmp_path)
+    assert log == [f"{PIP} {PINNED} ipywidgets>=8", *_example_commands(tmp_path)]
+
+
+def test_an_installed_morphocoverage_is_never_replaced(tmp_path, monkeypatch):
+    only_widgets = _run_setup(monkeypatch, tmp_path / "a", installed=["morphocoverage"])
+    assert only_widgets[0] == f"{PIP} ipywidgets>=8"
+    both = _run_setup(monkeypatch, tmp_path / "b", installed=["morphocoverage", "ipywidgets"])
+    assert both == _example_commands(tmp_path / "b")
+
+
+def test_in_a_copy_of_the_repository_the_copy_and_its_example_are_used(tmp_path, monkeypatch):
+    data = tmp_path / "data" / "crick_idr"
+    data.mkdir(parents=True)
+    (data / "datasets.py").touch()
+    log = _run_setup(monkeypatch, tmp_path / "notebooks" / "example")
+    assert log == [f"{PIP} -e {tmp_path} ipywidgets>=8"]
+    assert sys.path[0] == str(data)
 
 
 def test_colab_installs_one_full_commit_and_nothing_unpinned(tmp_path, monkeypatch):
     """Colab installed whatever the default branch held, so a saved notebook could run another
     version than the one it was written for (#641)."""
-    cell = _install_cell()
-    assert re.search(r'^PINNED_COMMIT = "[0-9a-f]{40}"$', cell, re.MULTILINE)
-    assert not [line for line in cell.splitlines() if line.lstrip().startswith(("!", "%"))]
-    log = _run_install(tmp_path, monkeypatch)
-    url = "https://github.com/CellMigrationLab/MorphoCoverage"
+    assert not [x for x in _cell(INSTALL).splitlines() if x.lstrip().startswith(("!", "%"))]
+    log = _run_setup(monkeypatch, tmp_path, installed=["morphocoverage", "ipywidgets"], colab=True)
     assert log == [
-        f"git init -q {tmp_path / 'clone'}",
-        f"git fetch -q --depth 1 {url} {'c' * 40}",
-        f"git checkout -q {'c' * 40}",
-        "python -m pip install -q --force-reinstall --no-deps .",
-        "python -m pip install -q .",
+        f"{PIP} --force-reinstall --no-deps {PINNED}",
+        f"{PIP} {PINNED}",
+        "widgets",
+        *_example_commands(tmp_path),
     ]
 
 
-def test_a_failed_step_of_the_colab_install_stops_the_cell(tmp_path, monkeypatch):
-    """Never another version in its place: pip does not run when the commit was not fetched."""
-    with pytest.raises(subprocess.CalledProcessError):
-        _run_install(tmp_path, monkeypatch, git='[ "$1" != fetch ]')
-    assert not "pip" in (tmp_path / "log").read_text()
+@pytest.mark.parametrize("colab", [False, True])
+def test_a_failed_installation_stops_the_cell_and_says_what_it_needs(tmp_path, monkeypatch, colab):
+    """Never another version in its place."""
+    with pytest.raises(RuntimeError, match="needs Python 3.11 or newer, Git and internet access"):
+        _run_setup(monkeypatch, tmp_path, colab=colab, fails="pip")
+
+
+def test_without_the_example_the_notebook_goes_on_and_says_so(tmp_path, monkeypatch, capsys):
+    log = _run_setup(monkeypatch, tmp_path, fails="fetch")
+    assert len(log) == 3  # nothing is checked out after a failed download
+    assert "use your own CSV files" in capsys.readouterr().out

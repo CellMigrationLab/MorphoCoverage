@@ -6,11 +6,12 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 or newer and Git. MorphoCoverage does not read images or masks and does not measure
-features: it reads the features another tool measured (fiberfeatures, MorphoObjects, MorphoFeature,
-CellProfiler or any other), one row per observation, with the field of view (FOV) each row came from. The
-microscope samples FOVs: the FOV is the sampling unit, and the cell or object is the observation unit (the
-FOV itself, for FOV-level measurements).
+You need Python 3.11 or newer and Git. On a Mac, you need an Apple chip (M1 or later): a package
+MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or masks
+and does not measure features: it reads the features another tool measured (fiberfeatures, MorphoObjects,
+MorphoFeature, CellProfiler or any other), one row per observation, with the field of view (FOV) each row
+came from. The microscope samples FOVs: the FOV is the sampling unit, and the cell or object is the
+observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
@@ -82,14 +83,18 @@ print(result.output)
 ```
 
 `check_table` reports every problem of the tables with where it is and how to fix it, and writes nothing.
-`run_folder` refuses the same tables before anything is computed or written; otherwise it writes the report
-into `features__morphocoverage` next to the table. The command line runs the same analysis
-(`morphocoverage check`, then `morphocoverage run`;
+`run_folder` refuses the same tables before anything is computed or written; otherwise it writes the
+report into `features__morphocoverage` next to the table. The first report takes 50 to 90 seconds on small
+tables and prints nothing until it is done; larger tables take longer
+([times](advanced/report/running_a_report.md#run-time-on-real-data)). The command line runs the same
+analysis (`morphocoverage check`, then `morphocoverage run`;
 [workflow](advanced/workflow.md#run-on-a-feature-table-from-any-brick)).
 
 The notebook [MorphoCoverage_Workflows_Example.ipynb](../notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb)
-runs the three workflows, REPORT, OPTIMISE and LIVE, on the example dataset or your own tables, locally or
-on Google Colab.
+runs the three workflows, REPORT, OPTIMISE and LIVE, on the example dataset or your own tables, in
+JupyterLab or on Google Colab. It needs Git and internet access the first time: its first cell installs
+MorphoCoverage and `ipywidgets` when they are missing, and its second cell downloads the example tables
+(2 MB) unless the notebook is in a copy of the repository.
 
 ## Change the settings
 
