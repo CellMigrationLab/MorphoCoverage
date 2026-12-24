@@ -1,0 +1,1 @@
+- A benchmark on 1,144 wells of a public screen (#84): with the same number of fields, a precision rule's own number tells right from wrong well means a little (84% against 70% right), but stopping on it needed as many fields as a fixed number. `docs/advanced/optimise/benchmarking.md` has the table.
