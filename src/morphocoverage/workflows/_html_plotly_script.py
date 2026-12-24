@@ -468,8 +468,9 @@ PLOTLY_SCRIPT = r"""
       (set.arrows || []).forEach(function (a) {
         annotations.push({ x: a[1], y: a[2], ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        annotations.push({ x: a[1], y: a[2], text: '<b>' + escape(cutName(a[0], 30)) + '</b>',
-          hovertext: escape(a[0]),
+        var name = cutName(a[0], 30);
+        annotations.push({ x: a[1], y: a[2], text: '<b>' + escape(name) + '</b>',
+          name: name, hovertext: escape(a[0]),
           showarrow: false, xanchor: a[1] >= 0 ? 'left' : 'right', yanchor: 'bottom',
           font: { size: 13, color: t.text }, bgcolor: t.surface, opacity: 0.9 });
       });
@@ -485,8 +486,38 @@ PLOTLY_SCRIPT = r"""
       viz.querySelector('.caption').textContent = set.caption;
       light.describe(set);
       Plotly.react(node, traces, layout, config);
+      // Raised labels can widen the axis, which draws the arrows closer: looked at again.
+      for (var i = 0; i < 4 && spread(annotations); i += 1) {
+        layout.annotations = annotations.map(function (a) { return merge({}, a); });
+        Plotly.react(node, traces, layout, config);
+      }
       drawn = null;
       describe(null);
+    }
+    // The labels of arrows that end close together are raised above one another, the lowest
+    // staying, so each can be read; whether one was moved.
+    function spread(annotations) {
+      var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
+      var tall = 20, placed = [], moved = false;
+      pen.font = 'bold 13px ' + axes.font.family;
+      annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
+        var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
+        var left = a.xanchor === 'left' ? x : x - wide;
+        return { label: a, left: left, right: left + wide, y: axes.yaxis.l2p(a.y) };
+      }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
+        var y = box.y;
+        function covers(other) {
+          return box.left < other.right && other.left < box.right &&
+            Math.abs(y - other.y) < tall - 0.5;
+        }
+        for (var under = placed.find(covers); under; under = placed.find(covers)) {
+          y = under.y - tall;
+        }
+        placed.push({ left: box.left, right: box.right, y: y });
+        moved = moved || Math.abs((box.label.yshift || 0) - (box.y - y)) > 1;
+        box.label.yshift = box.y - y;
+      });
+      return moved;
     }
     // The values views: "raw" and the corrected ones (the methods of the dropdown, shown only
     // when the Normalised button is on and there is more than one); a view a table lacks (the

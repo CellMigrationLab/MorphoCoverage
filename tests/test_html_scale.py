@@ -426,3 +426,11 @@ def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
     assert keys[1][-1] == ["1", "int"] and keys[2][-1] == ["1", "str"]
     assert drawn["labels"][0] == "r1 · A · 1"  # the hover names the well
     assert "fields[set.fov[i]]" in PLOTLY_SCRIPT and "Save these points (CSV)" in PLOTLY_SCRIPT
+
+
+def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
+    """Labels of arrows that end close together covered one another on the interactive map (the
+    static map moves its own, ``plots_embedding._spread_labels``)."""
+    drawn = PLOTLY_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
+    assert PLOTLY_SCRIPT.index("spread(annotations); i += 1") > drawn
+    assert "function spread(annotations)" in PLOTLY_SCRIPT and "yshift" in PLOTLY_SCRIPT
