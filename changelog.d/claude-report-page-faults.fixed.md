@@ -1,1 +1,2 @@
 - A declared positive control is no longer reported as missing when the biological repeats cannot be paired: "Can these features detect what I care about?" says that it is declared, that it was not checked, and why.
+- The heatmap of a report with few features shows its side label whole ("feature, best-ranked first" was cut).

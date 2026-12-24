@@ -257,6 +257,26 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
     ]
 
 
+@pytest.mark.parametrize("n_features", [1, 2, 5, 40])
+def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
+    """With few features the title up the side was cut at the bottom of the picture."""
+    names = [f"f{i}" for i in range(n_features)]
+    tests = pd.DataFrame({"feature": names, "condition": "drug", "control_condition": "ctrl"})
+    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok")
+
+    class Discovery:
+        ranking = pd.DataFrame({"feature": names})
+
+    Discovery.tests = tests
+    svg = heatmap(Discovery, ["drug"])
+    width, height = map(int, re.search(r'viewBox="0 0 (\d+) (\d+)"', svg).groups())
+    axes = re.findall(r'class="hm-axis" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)<', svg)
+    assert len(axes) == 2
+    for (x, y, title), along, room in zip(axes, (0, 1), (width, height), strict=True):
+        middle, half = float((x, y)[along]), 7 * len(title) / 2  # 13 px, semi-bold
+        assert half <= middle <= room - half, title
+
+
 def _contrast(fields):
     class Contrast:
         table = pd.DataFrame(
