@@ -30,7 +30,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ._identity import identity_key
+from ._identity import identity_key, row_keys
+from ._seeds import plain
 from ._within_identity import EMPTY_MEANS_ABSENT_WITHIN, filled_within_columns
 from ._wording import count, listing
 from .metadata import (
@@ -152,6 +153,35 @@ def observed_keys(objects: pd.DataFrame, identity: Sequence[str], advice: str) -
             f"({shown_keys(twice)}): {advice}"
         )
     return observed
+
+
+def check_one_row(fovs: pd.DataFrame | None) -> None:
+    """Refuse ``one_field=True`` for anything but a FOV table of one row."""
+    if not isinstance(fovs, pd.DataFrame) or len(fovs) != 1:
+        rows = "no table" if fovs is None else f"{len(fovs)} rows"
+        raise ValueError(f"one_field=True needs fovs with the one row of that field, not {rows}")
+
+
+def check_one_field(objects: pd.DataFrame, fovs: pd.DataFrame, identity: Sequence[str]) -> None:
+    """Refuse observations of another field than the one row of ``fovs``: its key (the groups and
+    the field identifier) by typed values, never a plane, a stage height or a label."""
+    key = [c for c in identity if c in fovs.columns and c not in WITHIN_COLUMNS]
+    empty = [c for c in key if empty_values(fovs[c]).any()]
+    if empty:
+        raise ValueError(f"one_field=True, but the row of fovs has no {listing(empty, _SHOWN)}")
+    ours, held = row_keys(fovs, key)[:1], row_keys(objects, key)  # both empty without a key
+    other = {k for k in held if k not in ours}
+    if other:
+        first = objects[key].iloc[next(i for i, k in enumerate(held) if k in other)]
+        differ = [c for c in key if identity_key(first[c]) != identity_key(fovs[c].iloc[0])]
+        shown = [
+            f"{c} {plain(first[c])!r}, where fovs has {plain(fovs[c].iloc[0])!r}" for c in differ
+        ]
+        more = f", and {count(len(other) - 1, 'more field')}" if len(other) > 1 else ""
+        raise ValueError(
+            "one_field=True, but the observation table holds another field: "
+            f"{listing(shown, _SHOWN)}{more}"
+        )
 
 
 def match_problems(

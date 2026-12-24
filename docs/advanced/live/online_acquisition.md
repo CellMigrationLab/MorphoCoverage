@@ -100,7 +100,8 @@ print(results[0].n_fovs, results[0].decision.value)
 ```
 
 - `one_field=True` lets a feature have no value in this field (`length` above). Without it such a
-  column is refused, as it should be for a whole experiment. The values stay missing.
+  column is refused, as it should be for a whole experiment. The values stay missing, and `lines()` names
+  the features without any value. Cells of another field than the one row of the FOV table are refused.
 - The cells are matched by field and `label_id`, never by row order. Cells of two segmentations, or cells
   and patches, are two sessions.
 - Column names must be the same for every field. The session's `feature_cols` are fixed before the
