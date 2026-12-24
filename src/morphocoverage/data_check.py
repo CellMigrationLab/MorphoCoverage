@@ -483,6 +483,8 @@ def validate_input_tables(
       ``z``/``c``/``t``; with an automatically chosen file-level identifier,
       fields that each hold one plane of a varying ``z``/``c``/``t`` are
       refused (a warning with one row per field).
+    - A table made from RGB images holds one stain setting (``rgb_preset``),
+      unless that column is a group.
     - ``fovs`` lists every observation's field exactly once. Without it the
       FOV table is rebuilt from the observations, with a warning and
       ``ValidatedInput.fovs_from_observations=True``: fields without

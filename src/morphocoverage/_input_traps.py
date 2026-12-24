@@ -7,10 +7,12 @@ like an analysis group but is not one (``_check_undeclared_groups``), a well
 that holds no observation in any field (``_check_unimaged_technical_repeats``),
 a plate well named in two conditions of one repeat (``_check_well_names``),
 and multi-position files that repeat a ``label_id`` (``_check_container_files``).
-Each warns; none refuses, since each pattern can also be real.
+Each warns; none refuses, since each pattern can also be real, except a table made
+with several stain settings: the validator, the live session and the check refuse it
+(``refuse_mixed_stains``).
 
-Shared-private: ``warn_invalid_rows`` is used by ``schema``, the ``_check_*``
-rules by ``data_check``.
+Shared-private: ``warn_invalid_rows`` is used by ``schema``, ``refuse_mixed_stains`` by it and
+``online``, the ``_check_*`` rules by ``data_check``.
 """
 
 from __future__ import annotations
@@ -195,28 +197,56 @@ def _check_undeclared_groups(
             )
 
 
+def stain_settings(objects: pd.DataFrame, groups: Sequence[str]) -> list[str]:
+    """The stain settings of a table made from RGB images, in a fixed order; none without the
+    column, or when it is a declared group (its settings are then never pooled)."""
+    preset = STAIN_COLUMNS[0]
+    if preset not in objects.columns or preset in groups:
+        return []
+    return sorted(map(str, objects.loc[~empty_values(objects[preset]), preset].unique()))
+
+
+def _mixed_stains(found: Sequence[str]) -> tuple[str, str, str]:
+    """What is wrong with several stain settings in one table, where, and how to fix it."""
+    preset = STAIN_COLUMNS[0]
+    title = (
+        f"The rows come from {len(found)} stain settings, which are not analysed together: a "
+        "difference between conditions could be the setting, and a field measured with each "
+        "would be counted with all its rows."
+    )
+    fix = (
+        f"Analyse one setting at a time: keep its rows (objects[objects[{preset!r}] == "
+        f"{found[0]!r}]), for a feature table with select = {{{preset} = {found[0]!r}}} in its "
+        "settings."
+    )
+    return title, f"observation table, column {preset!r}: {_names(found)}.", fix
+
+
+def refuse_mixed_stains(
+    objects: pd.DataFrame, groups: Sequence[str], before: Sequence[str] = ()
+) -> list[str]:
+    """The stain settings of ``objects`` and those ``before`` (of a live session's earlier
+    fields); refused when there are several (owner, 2026-12-24)."""
+    found = sorted({*before, *stain_settings(objects, groups)})
+    if len(found) > 1:
+        title, where, fix = _mixed_stains(found)
+        raise ValueError(f"{title} Where: {where} Fix: {fix}")
+    return found
+
+
 def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[str]) -> None:
-    """The stain setting of a table made from RGB images, or a warning when it holds several.
+    """The stain setting of a table made from RGB images, or an error when it holds several.
 
     Two settings give two different images of the same tissue: their rows are not more
     observations, and conditions measured with different ones are not comparable.
     """
-    preset = STAIN_COLUMNS[0]
-    if preset not in objects.columns or preset in groups:
-        return
-    found = sorted(map(str, objects[preset].dropna().unique()))
+    found = stain_settings(objects, groups)
     if len(found) == 1:
-        c.understood.append(f"RGB images converted with the stain setting {found[0]!r} ({preset}).")
-    elif found:
-        c.warning(
-            f"The rows come from {len(found)} stain settings, analysed together: a difference "
-            "between conditions can be the setting, and a field measured with each is counted "
-            "with all its rows.",
-            f"observation table, column {preset!r}: {_names(found)}.",
-            "Analyse one setting at a time: keep its rows, for a feature table with "
-            f"select = {{{preset} = {found[0]!r}}} in its settings.",
-            code="stain_settings_mixed",
+        c.understood.append(
+            f"RGB images converted with the stain setting {found[0]!r} ({STAIN_COLUMNS[0]})."
         )
+    elif found:
+        c.error(*_mixed_stains(found), code="stain_settings_mixed")
 
 
 def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> None:
