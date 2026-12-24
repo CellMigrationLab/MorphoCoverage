@@ -196,6 +196,11 @@ file written with the old name must be written again).
   whole plane). Turn each feature into one per plane with
   [`planes_as_features`](#features-measured-per-plane), keep one plane, or
   declare the plane-level unit.
+- **One stain setting at a time.** A table made from RGB images whose `rgb_preset`
+  holds several settings is refused, also one field at a time in a live session: a
+  difference between conditions could be the setting. Keep one setting's rows,
+  `objects[objects["rgb_preset"] == ...]`. A table that names `rgb_preset` in
+  `group_cols` is accepted, since its settings are then never pooled.
 - **One field is one stage position.** When the field identifier was chosen
   automatically and a position-like column (`series`, `scene`, `site`,
   `position`, with or without `Metadata_`) varies within a field, one file

@@ -16,6 +16,12 @@ from _helpers_tables import (
     _warning_titles,
 )
 
+from morphocoverage import (
+    FixedFOVStrategy,
+    ObjectiveConfig,
+    OnlineSession,
+    validate_input_tables,
+)
 from morphocoverage.metadata import canonical_spelling, column_names, empty_values
 
 
@@ -223,15 +229,40 @@ def test_the_stain_columns_of_fiberfeatures_are_settings_not_groups():
     accepted, check = _agree(one, fovs)
     assert accepted and not any("rgb_" in t for t in _warning_titles(check))
     assert any("stain setting 'he_eosin'" in line for line in check.understood)
-    # Two settings pooled, on the same fields or one per condition: said, not silent.
+    # Two settings in one table, on the same fields or one per condition: refused (owner,
+    # 24 December 2026), unless they are groups, which are never pooled.
     both = pd.concat([one, one.assign(rgb_preset="he_custom", area=one["area"] * 1.7)])
     split = one.assign(rgb_preset=one["condition"].map(lambda c: f"preset_{c}"))
     for mixed in (both, split):
         accepted, check = _agree(mixed, fovs)
-        assert accepted
-        assert sum("2 stain settings" in t for t in _warning_titles(check)) == 1
-    _, check = _agree(split, fovs, group_cols=["condition", "biological_repeat", "rgb_preset"])
-    assert not any("stain settings" in t for t in _warning_titles(check))
+        assert not accepted
+        assert [p.code for p in check.problems if p.level == "error"] == ["stain_settings_mixed"]
+        with pytest.raises(ValueError, match="2 stain settings, which are not analysed together"):
+            validate_input_tables(mixed, fovs=fovs, feature_cols=["area"], observation_unit="cell")
+    kept = both[both["rgb_preset"] == "he_custom"]  # as the message says
+    assert _agree(kept, fovs)[0]
+    assert _agree(one.assign(rgb_preset=one["rgb_preset"].where(one.index > 5, " ")), fovs)[0]
+    groups = ["condition", "biological_repeat", "rgb_preset"]
+    named = fovs.assign(rgb_preset=fovs["condition"].map(lambda c: f"preset_{c}"))
+    accepted, check = _agree(split, named, group_cols=groups)
+    assert accepted and not any("stain settings" in t for t in _warning_titles(check))
+
+
+def test_the_live_session_refuses_a_second_stain_setting():
+    """The field is refused, and the session goes on as it was."""
+    cells, fovs = _plate_tables()
+    session = OnlineSession(
+        strategies=[FixedFOVStrategy(3)],
+        feature_cols=["area"],
+        objective=ObjectiveConfig("population"),
+        observation_unit="cell",
+    )
+    first, second, *_ = (row for _, row in fovs.iterrows())
+    rows = [cells[cells["image_file"] == row["image_file"]] for row in (first, second)]
+    session.add_fov(rows[0].assign(rgb_preset="he_eosin"), dict(first))
+    with pytest.raises(ValueError, match="2 stain settings"):
+        session.add_fov(rows[1].assign(rgb_preset="he_custom"), dict(second))
+    session.add_fov(rows[1].assign(rgb_preset="he_eosin"), dict(second))
 
 
 def _white_table(whites):
