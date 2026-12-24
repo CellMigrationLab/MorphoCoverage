@@ -74,11 +74,15 @@ the label and 30 fields of about 40 cells are imaged. A 95% interval should hold
 | cells spread evenly | 96% | 96% |
 | cells in patches | 73% | 92% |
 | all in one niche, 5% of the area | **41%** | 92% |
+| crowded patches: more cells where the phenotype is | **34%** | **75%** |
 | patches, fields imaged side by side | **45%** | **61%** |
 | patches, 1% of the other cells labelled by mistake | **43%** | **68%** |
 
 Counting cells as independent is too confident as soon as the labelled cells sit together. Counting
-fields is close, unless the fields are neighbours or the labels are wrong. Label errors matter most for
+fields is closer, but not when the fields are neighbours, when the cells crowd where the phenotype
+is, or when the labels are wrong. In patches, with 30 fields at random positions, every method that
+counts fields misses the truth more often than the benchmark allows (8 to 12% of samples; the limit is
+7%), so the benchmark may end without a method it can recommend. With 60 fields it is 6 to 10%. Label errors matter most for
 the share of fields: with 40 cells a field and 1% false positives, about a third of the fields without
 the phenotype seem to hold it. These are development runs (`data/simulations/tissue.py`). They choose
 nothing, so no such interval is in the reports before the benchmark is run in full.
@@ -95,8 +99,9 @@ the area holds every labelled cell, 0.2% of all, and ten fields are imaged out o
 | in turn, one at random and one by score | **100%** | 23% | 17% |
 
 Choosing by the overview finds a phenotype the overview shows, and is worse than chance when something
-else stands out. It also changes what the fields can say: the share of labelled cells in 40 fields chosen
-by score was 14 times the true one. Only the fields chosen at random gave the right share, so a
+else stands out. The 100% assumes that the niche is strongly visible in the overview. It also changes
+what the fields can say: the share of labelled cells in 40 fields chosen by score was 14 times the
+true one. Only the fields chosen at random gave the right share, so a
 mixture keeps both answers apart. Nothing here shows that a real overview predicts a phenotype; that needs
 paired images of the same sample at both magnifications.
 

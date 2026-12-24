@@ -370,7 +370,8 @@ Written before any confirmatory run; exploratory until it is run.
   labelled cell is imaged. No labelled cell gives an upper bound, never a relative precision.
 - **Classes**: each core design is its own class.
 
-`p4_tissue.py` runs P4's stopping rules in the same tissue, as a stress test that selects nothing.
+`p4_tissue.py` runs P4's stopping rules, and those a live session runs by default, in the same tissue: a
+stress test that selects nothing.
 Development numbers of both are in `data/simulations/results/` (`data/simulations/tissue.py`).
 
 ### P7-P11 (later)
@@ -476,6 +477,10 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   also reports its two checks, which it did not, so that it is judged like the others.
 - **2026-12-23, P6 written and a stress test of P4 in structured tissue, before any
   confirmatory run.** P6 was listed as "later". P4's designs, methods and rule do not change.
+  P6 was written with development results of its methods already in the repository. What was planned
+  and changed: the target is how common the phenotype is ("rare frequency"), not whether enough
+  was imaged ("rare sufficiency"); the hierarchical logistic model was dropped; the shares are 2%
+  and 5%, with 0.2% as a stress test only, instead of 0.1 to 5%.
 
 ## References
 

@@ -308,6 +308,10 @@
     "plots = 8",
     "sampling_unit.repeat_plan = 30"
    ],
+   "MEAN": [
+    "data.simulations.decisions.p3_embedding = (('whole_table', whole_table, 'ours', 1), ('loo_unscaled', loo_unscaled, 'candid",
+    "data.simulations.decisions.p4_tissue = 2.0"
+   ],
    "MEMBER": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = 'Tracking_data_CCT8_CCT7_silencing_Glioma.csv'",
     "data.lab.cct8_cdm_morphology.convert = 'Fig5 and FigS5/Fig5DE 231 CDM - shape/Cell Morphology 231s CDMs.xlsx'",

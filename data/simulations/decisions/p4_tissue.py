@@ -5,8 +5,15 @@ Aim: a stress test of P4; it selects nothing. A piece of tissue (``tissue``) is 
 field, at random, side by side (``raster``) or spread out (``dispersed``). At P4's looks (after
 ``FIRST`` fields, then every ``EVERY``, up to ``MAX_FIELDS``) each rule computes its interval of
 the feature's mean and stops when the half-width is at most ``TOLERANCE`` SD of the cells.
-The rules are P4's own, with ``fixed_fields`` (always ``FIXED`` fields, its interval that of
-``cluster_se``) as the simplest alternative.
+The rules are P4's own candidates, with ``fixed_fields`` (always ``FIXED`` fields, its interval
+that of ``cluster_se``) as the simplest alternative.
+
+Beside them, the rules a live session runs by default (``Setup.stopping_rules``;
+``ScalarPrecisionStrategy``, upper bound), called ``live_per_cell`` and ``live_per_field``: after
+every field from the second, they stop when the upper bound of one standard error of the mean, not
+of a 95% half-width, is at most 5% (or 2.5%) of the mean. The feature is read with a mean of
+``MEAN`` SD, so 5% of the mean is ``TOLERANCE``; a stop is wrong when it misses by more than the
+rule's own tolerance. They give no interval.
 
 Outputs: ``stopped``, ``fields``, ``false_stop`` (a stop whose mean misses the tissue's by more
 than the tolerance), ``covered`` (the truth inside the interval at the stop) and
@@ -22,6 +29,8 @@ from typing import Any
 
 import numpy as np
 
+from morphocoverage.strategies.scalar_precision import fov_averaging_cv, object_averaging_cv
+
 from .candidates import sequential_rules as rules
 from .p4_sequential import EVERY, FIRST, MAX_FIELDS, N_BOOT
 from .p4_sequential import METHODS as P4_METHODS
@@ -31,6 +40,7 @@ from .tissue import Imaged, acquire, tissue_from
 
 TOLERANCE = 0.1
 FIXED = 20
+MEAN = 2.0  # of the feature, in SD of the cells: a coefficient of variation of 50%
 Interval = Callable[[list[np.ndarray], int, dict[str, Any]], tuple[float, float, float]]
 
 
@@ -66,6 +76,33 @@ def _process(interval: Interval, fixed: int | None = None) -> Callable:
     return run
 
 
+def _live(unit: str, tolerance: float) -> Callable:
+    """The process of a live session's rule per ``unit`` (see the module)."""
+
+    def run(data: Imaged, context: dict[str, Any]) -> dict[str, float]:
+        values, truth = [v + MEAN for v in data.field_values()], data.truth["mean"] + MEAN
+        sums = np.array([v.sum() for v in values])
+        counts = np.array([len(v) for v in values])
+        stopped, k = False, 1
+        while not stopped and k < len(values):
+            k += 1
+            if unit == "field":
+                found = fov_averaging_cv(sums[:k], counts[:k])
+            else:
+                found = object_averaging_cv(np.concatenate(values[:k]))
+            stopped = bool(found["cv_mean_upper_95"] <= tolerance)  # no bound yet: NaN, go on
+        missed = abs(sums[:k].sum() / counts[:k].sum() - truth) > tolerance * truth
+        return {
+            "stopped": float(stopped),
+            "fields": float(k),
+            "false_stop": float(stopped and missed),
+            "covered": np.nan,
+            "covered_always": np.nan,
+        }
+
+    return run
+
+
 def _boot(context: dict[str, Any]) -> int:
     return 20 if context["smoke"] else N_BOOT
 
@@ -80,6 +117,11 @@ INTERVALS: dict[str, Interval] = {
     ),
     "confidence_sequence": lambda v, k, c: rules.confidence_sequence(v, c["alpha"]),
 }
+LIVE = {
+    f"live_per_{unit}_{name}": _live(unit, tolerance)
+    for unit in ("cell", "field")
+    for name, tolerance in (("5", 0.05), ("2_5", 0.025))
+}
 _ROLES = {m.name: (m.role, m.simplicity) for m in P4_METHODS}
 
 METHODS = (
@@ -89,6 +131,10 @@ METHODS = (
     ),
     Method(
         "fixed_fields", _process(INTERVALS["cluster_se"], FIXED), "comparator", "main", 1, "fields"
+    ),
+    *(
+        Method(name, run, "ours", "main", 1, "fields", intervals=False)
+        for name, run in LIVE.items()
     ),
 )
 

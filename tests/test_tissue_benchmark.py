@@ -5,14 +5,20 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy import stats
 
+from morphocoverage import ObjectiveConfig, SamplingObjective
+from morphocoverage.sequential import evaluate_acquisition_prefixes
+from morphocoverage.strategies.scalar_precision import ScalarPrecisionStrategy
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "simulations"))
 
-from decisions import scout
+from decisions import p4_tissue, scout
 from decisions.candidates import share_intervals as intervals
 from decisions.tissue import STRUCTURES, Tissue, acquire, chance_map
 
@@ -143,3 +149,24 @@ def test_the_highest_scores_find_the_niche_and_overstate_its_share():
 def test_an_overview_that_does_not_show_the_phenotype_says_nothing_about_it():
     seen = _overview(predictive=0.0)
     assert abs(np.corrcoef(seen.score, seen.tissue.chance_per_field)[0, 1]) < 0.15
+
+
+@pytest.mark.parametrize(("unit", "resampled"), [("cell", "object"), ("field", "fov")])
+def test_the_live_rules_of_the_stress_test_stop_where_the_packages_rule_does(unit, resampled):
+    data = acquire(Tissue(fields=30, length=3.0), np.random.default_rng(5))
+    values = [np.maximum(v, -p4_tissue.MEAN) for v in data.field_values()]  # none negative
+    same = SimpleNamespace(field_values=lambda: values, truth=data.truth)
+    stop = p4_tissue.LIVE[f"live_per_{unit}_5"](same, {})
+    position = np.repeat(np.arange(30), [len(v) for v in values])
+    cells = pd.DataFrame({"position_id": position, "area": np.concatenate(values)})
+    cells["area"] += p4_tissue.MEAN
+    replay = evaluate_acquisition_prefixes(
+        cells,
+        fovs=pd.DataFrame({"position_id": np.arange(30), "order": np.arange(30)}),
+        strategies=[ScalarPrecisionStrategy("area", 0.05, resampled, "upper_95")],
+        feature_cols=["area"],
+        acquisition_order_col="order",
+        objective=ObjectiveConfig(SamplingObjective.POPULATION),
+    )
+    first = next(r.result.n_fovs for r in replay if r.result.decision == "stop")
+    assert stop["stopped"] == 1 and stop["fields"] == first
