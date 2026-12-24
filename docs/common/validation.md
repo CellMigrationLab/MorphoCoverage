@@ -325,17 +325,22 @@ on data with one value per row, such as western blots.
   wells, 5 or 80 cells, field share 0.02 or 0.3, overdispersed counts, CV 0.8). Stress:
   unrecorded wells, autocorrelated fields along the order (0.6), informative cluster size,
   MNAR loss, empty fields recorded or omitted, t3 tails, wells imaged one after the other.
-- **Estimand**: the sample's cell-weighted mean over the wells that could have been
-  sampled, not only the wells imaged (a deviation of 2026-10-13); the stop asks for a
-  relative precision of 5%.
+- **Two questions** (owner, 2026-12-24), each with its own estimand; the stop asks for a relative
+  precision of 5%:
+  1. *Enough fields for the wells imaged?* The cell-weighted mean of those wells. The gate and the
+     choice of a rule read this one.
+  2. *Enough wells for the sample?* The mean over the wells that could have been sampled. Reported for
+     1, 2, 3 and 6 wells (`wells_1` to `wells_6`), without a pass mark: more fields cannot
+     repair a difference between wells.
 - **Methods**: ours, the package's bootstrap of wells then fields, widened for the units
   resampled (Ren et al. 2010); the ratio-estimator SE with a t quantile; a two-stage
   bootstrap; a moving-block bootstrap along the acquisition order (Künsch 1989); the
   ratio-estimator interval at `1 - 0.05 / K` for `K` looks (Bonferroni over looks);
   Lan-DeMets O'Brien-Fleming spending (Lan and DeMets 1983; O'Brien and Fleming 1979);
   a normal-mixture confidence sequence (Howard et al. 2021).
-- **Performance**: the false-stop rate (a stop whose estimate misses the truth by more
-  than the tolerance; the gate), the coverage at the stop, the expected fields at the stop
+- **Performance**: the false-stop rate (a stop whose estimate misses the mean of the wells imaged by
+  more than the tolerance; the gate); the same against the sample's mean, and how often the imaged wells
+  known perfectly would miss it (`false_stop_sample`, `wells_miss`; reported); the coverage at the stop, the expected fields at the stop
   (the objective), the share never stopping.
 - **Classes**: each core design is its own class.
 
@@ -485,6 +490,12 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
 - **2026-12-24, P4's estimand in the code, before any confirmatory run.** `sequential.Sequence.truth`
   is now that mean. With one well, its own effect counts as an error of the stop, as it does in a
   real sample.
+- **2026-12-24, P4 asks two questions, before any confirmatory run**
+  ([owner](https://github.com/CellMigrationLab/MorphoCoverage/pull/864#issuecomment-8023899975)). Judged
+  against the wells that could have been sampled, no rule could pass: with one well, even perfect
+  knowledge of it is more than 5% off in 44% of the samples. So the gate reads the mean of the wells
+  imaged, as before 2026-10-13, and the sample's mean is reported for 1, 2, 3 and 6 wells. The
+  bound, the methods and the gated designs do not change; the four `wells_*` points are new.
 - **2026-12-24, an addition to P1, before any confirmatory run** (owner, 2026-12-22): the fewest
   values the exploratory test runs with (P1, "The fewest values"). It is a module of its own
   whose points are all stress points, so nothing else in P1 changes and it selects nothing.

@@ -358,6 +358,8 @@ def summarise(script: str, out: Path) -> list[Path]:
                 "fdp",
                 "tdp",
                 "false_stop",
+                "false_stop_sample",
+                "wells_miss",
                 "fields",
                 "biology_error",
             )

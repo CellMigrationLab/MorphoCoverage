@@ -1,0 +1,1 @@
+- The benchmark's module P4 asks two questions: enough fields for the wells imaged (with its pass mark), and enough wells for the sample (reported for 1, 2, 3 and 6 wells, without one). No report changes.

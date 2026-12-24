@@ -5,10 +5,15 @@ Aim: choose the interval behind the mean-precision stop. One sample (one conditi
 repeat, with its wells) is acquired field by field (``sequential``); at each look (after
 ``FIRST`` fields, then every ``EVERY``, up to ``MAX_FIELDS``) a rule computes an interval for
 the sample's cell-weighted mean and stops when its relative half-width is at most
-``TOLERANCE``. Outputs: ``stopped``, ``fields`` (at the stop, else all), ``false_stop`` (a
-stop whose estimate misses the sample's true mean by more than the tolerance; the gate),
-``covered`` (the truth inside the interval at the stop) and ``relative_error``. ``MAX_FIELDS``
-is per well.
+``TOLERANCE``. ``MAX_FIELDS`` is per well. It answers two questions (owner, 2026-12-24):
+
+- **Enough fields for the wells imaged?** ``false_stop``: a stop whose estimate misses the mean of
+  those wells by more than the tolerance. This is the gate. Beside it ``stopped``, ``fields`` (at
+  the stop, else all), ``covered`` (that mean inside the interval at the stop), ``relative_error``.
+- **Enough wells for the sample?** ``false_stop_sample``: the same against the mean over the wells
+  the sample could have had. ``wells_miss``: whether the wells imaged, known perfectly, miss it by
+  more than the tolerance, whatever the rule. Reported for ``WELLS`` wells, without a pass
+  mark: no number of fields can repair it.
 
 Methods: ``nested_bootstrap`` (ours: the package's wells-then-fields bootstrap, widened),
 ``cluster_se``, ``two_stage_bootstrap``, ``block_bootstrap``, ``bonferroni_looks``,
@@ -32,6 +37,7 @@ from .sequential import Sequence, schedule, sequence
 TOLERANCE = 0.05
 FIRST, EVERY, MAX_FIELDS = 5, 5, 60
 N_BOOT = 200
+WELLS = (1, 2, 3, 6)  # reported for the second question
 CENTRE: dict[str, Any] = {
     "repeats": 1,
     "conditions": (CONTROL,),
@@ -50,6 +56,11 @@ def simulate(params: dict[str, Any], rng: np.random.Generator) -> Sequence:
 Interval = Callable[[list[np.ndarray], Sequence, int, dict[str, Any]], tuple[float, float, float]]
 
 
+def _error(estimate: float, truth: float) -> float:
+    """The relative error of ``estimate``; NaN without one."""
+    return abs(estimate - truth) / truth if np.isfinite(estimate) else np.nan
+
+
 def _process(interval: Interval) -> Callable[[Sequence, dict[str, Any]], dict[str, float]]:
     """The sequential process of one interval rule (see the module)."""
 
@@ -64,13 +75,15 @@ def _process(interval: Interval) -> Callable[[Sequence, dict[str, Any]], dict[st
             if np.isfinite(half) and estimate > 0 and half <= TOLERANCE * estimate:
                 fields, stopped = k, True
                 break
-        error = abs(estimate - data.truth) / data.truth if np.isfinite(estimate) else np.nan
+        error = _error(estimate, data.truth)
         return {
             "stopped": float(stopped),
             "fields": float(fields),
             "false_stop": float(stopped and error > TOLERANCE),
             "covered": float(low <= data.truth <= high) if np.isfinite(low) else np.nan,
             "relative_error": error,
+            "false_stop_sample": float(stopped and _error(estimate, data.truth_sample) > TOLERANCE),
+            "wells_miss": float(_error(data.truth, data.truth_sample) > TOLERANCE),
         }
 
     return run
@@ -155,12 +168,14 @@ STRESS = {
 
 
 def points() -> tuple[Point, ...]:
-    """The design points of P4: each core point is gated and is its own class."""
+    """The design points of P4: each core point is gated and is its own class; ``wells_*``, the
+    centre with ``WELLS`` wells, are for the second question and never gated."""
     out = [
         Point(f"core_{name}", "core", {**CENTRE, **change}, True, name)
         for name, change in DEPARTURES.items()
     ]
     out += [Point(f"stress_{n}", "stress", {**CENTRE, **c}) for n, c in STRESS.items()]
+    out += [Point(f"wells_{n}", "stress", {**CENTRE, "wells": n}) for n in WELLS]
     return tuple(out)
 
 
