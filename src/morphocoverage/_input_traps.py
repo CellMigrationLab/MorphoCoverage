@@ -33,8 +33,12 @@ from .metadata import (
     REPEAT_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
+    empty_values,
 )
 
+# How fiberfeatures converted an RGB image to one stain: the preset, and the white of the image
+# (``"R,G,B"``, estimated per image or stated). Settings of a row, never a group or a feature.
+STAIN_COLUMNS = ("rgb_preset", "rgb_white")
 # Files that usually hold several stage positions (series, scenes, points).
 CONTAINER_EXTENSIONS = (".nd2", ".czi", ".lif", ".vsi", ".ims", ".oib", ".lsm")
 # A plate well: a row (A to Z, then AA to AF on 1536 wells) and a column, zero-padded or not.
@@ -143,6 +147,7 @@ def _check_undeclared_groups(
         *MORPHOBRICKS_SHARED_COLUMNS,
         *MORPHOBRICKS_FOV_CANDIDATES,
         *WITHIN_FOV_METADATA_COLUMNS,
+        *STAIN_COLUMNS,
         "label_id",
     }
     groups = [g for g in groups if g in key]
@@ -187,6 +192,69 @@ def _check_undeclared_groups(
                 "name it in group_cols. If it only describes the field (a quality flag, a date), "
                 "nothing needs to change.",
             )
+
+
+def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[str]) -> None:
+    """The stain setting of a table made from RGB images, or a warning when it holds several.
+
+    Two settings give two different images of the same tissue: their rows are not more
+    observations, and conditions measured with different ones are not comparable.
+    """
+    preset = STAIN_COLUMNS[0]
+    if preset not in objects.columns or preset in groups:
+        return
+    found = sorted(map(str, objects[preset].dropna().unique()))
+    if len(found) == 1:
+        c.understood.append(f"RGB images converted with the stain setting {found[0]!r} ({preset}).")
+    elif found:
+        c.warning(
+            f"The rows come from {len(found)} stain settings, analysed together: a difference "
+            "between conditions can be the setting, and a field measured with each is counted "
+            "with all its rows.",
+            f"observation table, column {preset!r}: {_names(found)}.",
+            "Analyse one setting at a time: keep its rows, for a feature table with "
+            f"select = {{{preset} = {found[0]!r}}} in its settings.",
+        )
+
+
+def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> None:
+    """The whites the RGB images were converted with, and a warning when they surely differ.
+
+    A white can be estimated for each image, so several whites in a table, or in one plane or
+    time point each, are named only. One image with two whites was measured twice, and rows
+    with a white beside rows without one, under one stain setting, are two conversions.
+    """
+    preset, white = STAIN_COLUMNS
+    if preset not in objects.columns or white not in objects.columns or white in key:
+        return
+    rows = objects.loc[objects[preset].notna()]
+    missing = empty_values(rows[white])
+    found = sorted(map(str, rows.loc[~missing, white].unique()))
+    if not found:
+        return
+    c.understood.append(f"White the RGB images were converted with ({white}): {_names(found)}.")
+    where = f"observation table, column {white!r}: {_names(found)}"
+    fix = (
+        "Analyse the rows of one conversion, or measure every image again with the same choice "
+        "of white."
+    )
+    names = (*key, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADATA_COLUMNS)
+    image = [col for col in dict.fromkeys((*names, preset)) if col in rows.columns]
+    whites = rows.loc[~missing].groupby(image, dropna=False, observed=True)[white].nunique()
+    if (whites > 1).any():
+        c.warning(
+            f"{count(int((whites > 1).sum()), 'image')} converted with more than one white: the "
+            "same tissue is counted once for each.",
+            f"{where}.",
+            fix,
+        )
+    if (missing.groupby(rows[preset], observed=True).nunique() > 1).any():
+        c.warning(
+            "Some rows were converted with a white and others, of the same stain setting, "
+            "without one: their values are not comparable.",
+            f"{where}; none in {count(int(missing.sum()), 'row')}.",
+            fix,
+        )
 
 
 def _check_unimaged_technical_repeats(
