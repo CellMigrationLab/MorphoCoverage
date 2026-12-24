@@ -147,15 +147,3 @@ def reference_of(
     if pairs is not None:
         return str(pairs[condition][1])
     return str((control or {})[condition_col])
-
-
-__all__ = [
-    "NO_CONTROL",
-    "Described",
-    "contrasts_of",
-    "control_label",
-    "describe_groups",
-    "lacks_control",
-    "reference_of",
-    "sides",
-]

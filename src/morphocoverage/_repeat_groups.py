@@ -33,7 +33,7 @@ the ID to use). The analyses that pair take ``repeat_col="repeat_group"`` by def
 ``repeat_group`` asks to pair by folder label and is refused. The given tables are never changed,
 and ``Pairing`` keeps every folder label beside its ID, for the outputs to name both
 (experiment-v1 section 3.4: the source label is never replaced in what the user reads).
-The IDs are read and the declared names checked in ``_condition_ids`` (re-exported here);
+The IDs are read and the declared names checked in ``_condition_ids``;
 ``named_by_id`` names the conditions by their IDs, the repeats as given, for the analyses
 that do not pair (#628).
 
@@ -55,34 +55,22 @@ import pandas as pd
 
 from ._condition_ids import (
     FOLDER_CONTROL,
-    ID_DISAGREES,
-    ID_EMPTY,
     ID_INCOMPLETE,
-    ID_INVALID,
-    ID_MERGED,
-    ID_NO_SOURCE,
-    ID_SPLIT,
     NOT_FOUND,
     PairingRefused,
     checked_condition_ids,
     declared_conditions,
     held_conditions,
     refuse_folder_names,
-    refuse_not_labels,
     refuse_unmatched,
 )
 from ._control import VS, control_mask
 from ._field_identity import with_field_identity
 from ._repeat_checks import (
     _BY_GROUP,
-    ABSENT,
-    DISAGREES,
-    EMPTY,
     FOLDER_PAIRING,
     INCOMPLETE,
     INVALID,
-    MERGED,
-    NO_SOURCE,
     SCREEN_COLUMN,
     SPLIT,
     _checked_groups,
@@ -95,28 +83,6 @@ from .metadata import (
     CONDITION_ID_COLUMN,
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
-)
-
-CODES = (
-    ABSENT,
-    EMPTY,
-    SPLIT,
-    MERGED,
-    DISAGREES,
-    NO_SOURCE,
-    INVALID,
-    INCOMPLETE,
-    FOLDER_PAIRING,
-    SCREEN_COLUMN,
-    ID_EMPTY,
-    ID_SPLIT,
-    ID_MERGED,
-    ID_DISAGREES,
-    ID_NO_SOURCE,
-    ID_INVALID,
-    ID_INCOMPLETE,
-    FOLDER_CONTROL,
-    NOT_FOUND,
 )
 
 # The columns a figure's biological-repeat level can be, the canonical one first (``repeat_level``).
@@ -523,50 +489,3 @@ def pairing_note(pairing: Pairing) -> str | None:
             f"label: {'; '.join(parts)}."
         )
     return " ".join(sentences) or None
-
-
-__all__ = [
-    "ABSENT",
-    "CODES",
-    "DISAGREES",
-    "EMPTY",
-    "FOLDER_CONTROL",
-    "FOLDER_PAIRING",
-    "ID_DISAGREES",
-    "ID_EMPTY",
-    "ID_INCOMPLETE",
-    "ID_INVALID",
-    "ID_MERGED",
-    "ID_NO_SOURCE",
-    "ID_SPLIT",
-    "INCOMPLETE",
-    "INVALID",
-    "MERGED",
-    "NOT_FOUND",
-    "NO_SOURCE",
-    "REPEAT_GROUP_COLUMN",
-    "REPEAT_LEVEL_COLUMNS",
-    "SCREEN",
-    "SCREEN_COLUMN",
-    "SPLIT",
-    "UNREADABLE",
-    "Pairing",
-    "PairingRefused",
-    "checked_condition_ids",
-    "declared_conditions",
-    "held_conditions",
-    "named_by_id",
-    "pair_by_repeat_group",
-    "paired_or_named",
-    "paired_tables",
-    "pairing_note",
-    "pairs_nothing",
-    "pairs_nothing_declared",
-    "refuse_folder_names",
-    "refuse_not_labels",
-    "refuse_screen_column",
-    "refuse_unmatched",
-    "repeat_groups",
-    "repeat_level",
-    "with_folders",
-]

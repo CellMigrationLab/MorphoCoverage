@@ -168,16 +168,3 @@ def relabelled_whole_table_values(
         )
         for row in rows
     }
-
-
-__all__ = [
-    "MIN_FIELDS",
-    "Trial",
-    "energy_values",
-    "neighbour_lift",
-    "neighbour_values",
-    "relabelled_whole_table_values",
-    "scaled",
-    "varies",
-    "whole_table_values",
-]

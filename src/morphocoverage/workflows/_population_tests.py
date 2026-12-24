@@ -138,6 +138,3 @@ def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | 
         "share": totals["t"][0] / totals["t"][1] if totals["t"][1] else np.nan,
         "control_share": totals["c"][0] / totals["c"][1] if totals["c"][1] else np.nan,
     }
-
-
-__all__ = ["enrichment_tests", "one_sided"]

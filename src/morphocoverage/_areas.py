@@ -60,6 +60,3 @@ def _total(values: np.ndarray) -> float:
     """
     largest = float(values.max())
     return largest * float((values / largest).sum())
-
-
-__all__ = ["area_problem"]

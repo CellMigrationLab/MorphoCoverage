@@ -557,25 +557,3 @@ def _rebuilt(
         else:
             rebuilt[name] = paired[name]
     return rebuilt
-
-
-__all__ = [
-    "PAIRED_SECTIONS",
-    "Paired",
-    "compared_inputs",
-    "figure_inputs",
-    "folder_repeats_note",
-    "needs_pairing",
-    "paired_inputs",
-    "pairing_said",
-    "reference_conditions",
-    "refusal_reasons",
-    "said_alone",
-    "screen_inputs",
-    "screen_reason",
-    "screen_recorded",
-    "selected_conditions",
-    "setup_conditions",
-    "unpaired_setup",
-    "with_folder_labels",
-]

@@ -217,22 +217,3 @@ def unpaired_plan(unit: str, screened: bool = True) -> str:
         "paired t-test on the repeat means needs a condition and its control in the same "
         "biological repeat." + features_to_watch(unit, screened)
     )
-
-
-__all__ = [
-    "INFLUENCE_ONE_REPEAT",
-    "INFLUENCE_UNPAIRED",
-    "NOTHING_COMPARED",
-    "ONE_REPEAT_GROUP",
-    "SCREEN_WORDS",
-    "UNPAIRED",
-    "UNPAIRED_GROUP",
-    "UNPAIRED_WHY",
-    "features_to_watch",
-    "influence_note",
-    "one_repeat_group",
-    "unpaired_check",
-    "unpaired_design",
-    "unpaired_plan",
-    "unpaired_screen_reason",
-]

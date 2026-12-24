@@ -532,15 +532,3 @@ def descriptor_spread_full(result: Any, indent: int = 0) -> str:
     if cells:
         lines.append(table(cells, ["group", *descriptors], indent=indent + 2))
     return join(lines, _spread_cautions(result, words), indent, "full")
-
-
-__all__ = [
-    "descriptor_spread_full",
-    "descriptor_spread_parts",
-    "join",
-    "object_rule_full",
-    "object_rule_parts",
-    "rule_reference",
-    "variability_full",
-    "variability_parts",
-]

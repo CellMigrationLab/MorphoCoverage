@@ -86,13 +86,3 @@ def plotted_values(
     if feature != share_column(setup) or feature not in prepared.columns:
         return prepared
     return share_by_field(prepared, fovs, setup)
-
-
-__all__ = [
-    "compared_columns",
-    "plotted_values",
-    "share_by_field",
-    "share_column",
-    "unlabelled_note",
-    "with_share",
-]

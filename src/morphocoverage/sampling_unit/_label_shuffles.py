@@ -73,12 +73,3 @@ def every_assignment(labels: np.ndarray, repeat: np.ndarray) -> Iterator[np.ndar
 def count_at_least(shuffled: np.ndarray, observed: float) -> int:
     """How many ``shuffled`` statistics are at least ``observed``, ties included."""
     return int((shuffled >= observed - 1e-12 * max(observed, 1.0)).sum())
-
-
-__all__ = [
-    "MIN_ASSIGNMENTS",
-    "assignments",
-    "count_at_least",
-    "every_assignment",
-    "permuted_within",
-]

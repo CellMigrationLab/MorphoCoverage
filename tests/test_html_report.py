@@ -23,6 +23,7 @@ from _helpers_reports import shared_report
 from _helpers_workflows import _report, _scenario_report, make_scenarios
 
 from morphocoverage import FixedFOVStrategy
+from morphocoverage._palette import COLOURS
 from morphocoverage._parallel import work_beside
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
@@ -31,7 +32,7 @@ from morphocoverage.retrospective.report_status_conditions import conditions_sta
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
 from morphocoverage.workflows._html_data import json_island
-from morphocoverage.workflows._html_figures import COLOURS, file_stem
+from morphocoverage.workflows._html_figures import file_stem
 from morphocoverage.workflows._html_render import Terms, adjusted_p, chip, text_html
 from morphocoverage.workflows._html_sections import heatmap, hidden, unnumbered, what_checked
 

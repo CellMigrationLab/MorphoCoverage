@@ -201,19 +201,3 @@ def by_evidence(tests: pd.DataFrame) -> pd.DataFrame:
     return tests.assign(_effect=-tests["d"].abs()).sort_values(
         ["q_paired", "_effect", "p_paired"], na_position="last"
     )
-
-
-__all__ = [
-    "AGAINST_WORDS",
-    "EXPERIMENTS_DIFFER",
-    "MOSTLY",
-    "NOT_NORMALISED",
-    "RARE_SHARE",
-    "against_controls",
-    "by_evidence",
-    "compared_values",
-    "composition",
-    "few_valued",
-    "few_words",
-    "mostly_words",
-]

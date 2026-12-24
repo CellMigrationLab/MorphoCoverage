@@ -387,34 +387,3 @@ def noted(say: Say, make: Callable[..., Any], *args: Any, **fields: Any) -> Any:
     for text in dict.fromkeys(str(w.message) for w in given):
         say(f"Note: {text}")
     return made
-
-
-__all__ = [
-    "AIMS",
-    "AIM_LABELS",
-    "AIM_QUESTION",
-    "AIM_TEXT",
-    "RATIO_WORDS",
-    "TABLE_AIMS",
-    "Ask",
-    "Say",
-    "ask_aim",
-    "ask_control",
-    "ask_features",
-    "ask_positive",
-    "ask_rare_label",
-    "ask_readout",
-    "ask_run",
-    "ask_scales",
-    "ask_table_aim",
-    "ask_tolerance",
-    "ask_unit",
-    "choose",
-    "choose_many",
-    "label_columns",
-    "noted",
-    "number",
-    "scale_lines",
-    "text",
-    "yes_no",
-]

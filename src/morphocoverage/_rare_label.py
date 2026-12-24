@@ -32,6 +32,3 @@ def known_flags(values: pd.Series, name: str) -> tuple[np.ndarray, np.ndarray]:
     known = values.notna().to_numpy()
     flags = known & values.where(values.notna(), False).astype(bool).to_numpy()
     return known, flags
-
-
-__all__ = ["check_rare_labels", "known_flags"]

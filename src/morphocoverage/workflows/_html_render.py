@@ -353,14 +353,3 @@ def first_sentence(text: str) -> str:
             break
         parts.append(line.strip())
     return " ".join(parts)
-
-
-__all__ = [
-    "STATUS_WORDS",
-    "Terms",
-    "adjusted_p",
-    "chip",
-    "first_sentence",
-    "in_units",
-    "text_html",
-]

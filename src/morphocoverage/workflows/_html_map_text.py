@@ -19,8 +19,6 @@ from ..separation import K, Separation
 from ._contrasts import left_out_sentence
 from ._html_sections import TITLES
 
-# The values views, as their buttons name them.
-VALUE_WORDS = {"raw": "Raw", "normalised": "Normalised", "centred": "Centred per repeat"}
 # The Normalisation menu: the normalised view first, then the raw values, the centred last.
 # The methods behind the Normalised button, named by what they do.
 METHOD_WORDS = {
@@ -171,17 +169,3 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
         "each condition divided by its own control's mean in its repeat, the raw values being "
         f"where levels across experiments are read{'; ' + left if left else ''}"
     )
-
-
-__all__ = [
-    "CENTRED",
-    "METHOD_NAMES",
-    "METHOD_WORDS",
-    "NEIGHBOURS",
-    "VALUE_WORDS",
-    "combined_words",
-    "comparison_table",
-    "divided_words",
-    "no_map_line",
-    "share_lines",
-]

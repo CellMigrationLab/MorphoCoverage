@@ -102,6 +102,3 @@ def report_inputs(
         if screen is not None:
             return screen[0], screen[1], screen[2].common
     return compared_inputs(objects, fovs, setup)
-
-
-__all__ = ["described_only", "report_inputs", "unpaired_design", "unpaired_said", "unpaired_screen"]

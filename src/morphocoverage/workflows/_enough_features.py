@@ -442,13 +442,3 @@ def _default_named(document: MicroscopistReport, default: bool) -> MicroscopistR
         return document
     named = headline[: match.end()] + "default " + headline[match.end() :]
     return replace(document, headlines={**document.headlines, "enough": named})
-
-
-__all__ = [
-    "FeatureEnough",
-    "default_precision",
-    "enough_by_feature",
-    "features_status",
-    "features_table",
-    "with_features",
-]

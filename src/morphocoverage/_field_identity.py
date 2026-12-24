@@ -50,6 +50,3 @@ def with_field_identity(
         return table
     found = {c: attached[c] for c in lacking if c in attached.columns}
     return table.assign(**found) if found else table
-
-
-__all__ = ["with_field_identity"]

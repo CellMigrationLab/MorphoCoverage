@@ -334,18 +334,3 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
     )
     frame = with_table(frame, setup) if setup is not None else frame
     return [(write_csv(frame, folder, ACROSS_CSV), "Data (CSV)")]
-
-
-__all__ = [
-    "EMBED_BUDGET",
-    "across_data",
-    "data_buttons",
-    "download",
-    "embedding_data",
-    "feature_data",
-    "heatmap_data",
-    "inline_images",
-    "json_island",
-    "page_files",
-    "write_csv",
-]

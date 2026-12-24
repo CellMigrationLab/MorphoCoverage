@@ -299,6 +299,3 @@ def feature_specs(
             }
             specs.append(spec)
     return specs
-
-
-__all__ = ["MAX_POINTS", "feature_specs", "interactive_caption", "plotly_js"]

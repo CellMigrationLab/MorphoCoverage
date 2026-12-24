@@ -154,6 +154,3 @@ def _check_own_controls(c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any]
         "those repeats, or leave them out.",
         code="repeats_without_control",
     )
-
-
-__all__ = ["check_control_repeats", "check_unpaired_design"]

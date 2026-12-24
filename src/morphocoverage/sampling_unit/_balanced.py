@@ -270,6 +270,3 @@ class BalancedRerun:
         if self.design is None:
             return np.nan
         return self.design.p_value(self.observed, count, rng)
-
-
-__all__ = ["BalancedDesign", "BalancedRerun", "picks"]

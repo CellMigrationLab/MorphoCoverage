@@ -101,6 +101,3 @@ def fields(
         fovs = objects[fov_key].drop_duplicates().reset_index(drop=True)
     checked = named if declared else None
     return Fields(found_fov, added_fov, groups, fov_key, fovs, given, observations, checked)
-
-
-__all__ = ["ADDED_FOV_COLUMN", "Fields", "fields", "fov_column", "row_names", "rows_are_units"]

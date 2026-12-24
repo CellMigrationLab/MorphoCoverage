@@ -20,6 +20,3 @@ class CodedRefusal(ValueError):
         parent as the same refusal (``BaseException`` alone would rebuild it from the message
         only, which this constructor cannot take)."""
         return (type(self), (self.code, str(self)))
-
-
-__all__ = ["CodedRefusal"]

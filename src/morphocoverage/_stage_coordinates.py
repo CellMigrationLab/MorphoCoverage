@@ -133,6 +133,3 @@ def check_xy(xy: Any, name: str = "xy", *, missing: Missing = "refuse") -> np.nd
         _check_exact(array, floats, name)
     _check_values(floats, missing)
     return floats
-
-
-__all__ = ["Missing", "check_xy", "stage_matrix", "stage_names"]

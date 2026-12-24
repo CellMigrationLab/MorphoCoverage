@@ -344,16 +344,3 @@ def contrast_lines(control: Any, parents: Any, master: Any) -> list[str]:
         + ("" if row["kind"] == "own_control" else f", corrected in the family {row['family']}")
         for row in found.to_dict("records")
     ]
-
-
-__all__ = [
-    "ask_controls",
-    "ask_experiment",
-    "ask_gate",
-    "ask_several",
-    "contrast_lines",
-    "image_table",
-    "most_imaged",
-    "proposed_controls",
-    "treatment_key",
-]

@@ -311,17 +311,3 @@ def spaces_method(populations: Populations, setup: Setup) -> str:
             what = f"{name}, {count(numbers['features'], 'column')}"
         parts.append(f"{what} ({cells})")
     return f"in each feature space apart: {listing(parts, 8)}"
-
-
-__all__ = [
-    "SAME_GROUP",
-    "SPACE_MAX_POINTS",
-    "described",
-    "found_words",
-    "no_own_control_words",
-    "populations_in_spaces",
-    "rule_tables",
-    "space_words",
-    "spaces_method",
-    "undescribed_line",
-]

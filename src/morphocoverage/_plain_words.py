@@ -45,11 +45,3 @@ def plain(text: str, units: str | None) -> str:
     for microscopy, general in _PLAIN:
         text = text.replace(microscopy, general.format(units=units))
     return text
-
-
-__all__ = [
-    "DECLARED_INDEPENDENT",
-    "MEASUREMENT_COLUMN",
-    "plain",
-    "row_units",
-]

@@ -59,6 +59,3 @@ def as_unpaired(found: Found, known: Mapping[str, Any]) -> Found:
     acquisition of ``known``: the same fields, one of their columns under another name."""
     settings = {**found.settings, ACQUISITION: known[ACQUISITION], UNPAIRED_KEY: UNPAIRED}
     return replace(found, tests=unpaired_note(found.tests, UNPAIRED), settings=settings)
-
-
-__all__ = ["as_unpaired", "nothing_paired", "whole_table"]

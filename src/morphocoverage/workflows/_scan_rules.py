@@ -474,17 +474,3 @@ def technical_line(scan: DesignScan) -> str | None:
     low, high = technical["low"], technical["high"]
     spread = f"{low}" if low == high else f"{low} to {high}"
     return f"Technical repeats: {spread} per condition and biological repeat."
-
-
-__all__ = [
-    "compared",
-    "copy_tables",
-    "fields_line",
-    "findings",
-    "questions",
-    "repeat_lines",
-    "suggestions",
-    "technical_line",
-    "unit_words",
-    "with_tables",
-]

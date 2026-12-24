@@ -133,6 +133,3 @@ def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None
         else ""
     )
     return f"{_who_has(contrast, few)}, {counted}.{also}"
-
-
-__all__ = ["few_in_plan", "few_in_test", "few_observations"]

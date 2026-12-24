@@ -60,6 +60,3 @@ def _mismatch(
 def _groups(columns: Sequence[str]) -> str:
     """``the groups condition, repeat``, or ``whole strata`` when there are none."""
     return f"the groups {', '.join(columns)}" if len(columns) else "whole strata"
-
-
-__all__ = ["_CONFIDENCE", "_control_rate", "_false_alarm_rate", "_groups", "_mismatch"]

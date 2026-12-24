@@ -113,13 +113,3 @@ def set_legend(figure: Figure, entries: Sequence[str]) -> None:
         **LEGEND_TEXT,
     )
     figure.legend_inches = inches
-
-
-__all__ = [
-    "grow_bottom",
-    "line_inches",
-    "panel_letter",
-    "remove_legend",
-    "sentences",
-    "set_legend",
-]

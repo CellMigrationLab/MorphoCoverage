@@ -149,13 +149,3 @@ def check_declared_columns(setup: Setup) -> None:
     names = [c.name for c in setup.criteria()]
     if len(set(names)) != len(names):
         raise ValueError("the declared criteria must be distinct (same metric and features)")
-
-
-__all__ = [
-    "check_declared_columns",
-    "check_declared_types",
-    "check_normalize",
-    "check_tolerances_and_control",
-    "check_unpaired",
-    "normalise_sequences",
-]

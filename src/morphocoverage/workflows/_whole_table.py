@@ -279,17 +279,6 @@ def whole_table_html(
     )
 
 
-__all__ = [
-    "WHOLE_CSV",
-    "table_pairs",
-    "whole_headline",
-    "whole_table_html",
-    "whole_table_in_report",
-    "whole_table_lines",
-    "with_whole_table",
-]
-
-
 def whole_summary_html(result: WholeTable) -> str:
     """One line for the top of "Do the conditions differ?", so the chip and the lead agree:
     the whole-table result in words (``whole_headline``), empty without a tested table."""

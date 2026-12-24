@@ -182,15 +182,3 @@ def choose(name: str, label: str, items: Sequence[tuple[str, str]], empty: str =
         f'<div class="choose"><label for="{name}-pick">{html.escape(label)}</label>'
         f'<select id="{name}-pick">{options}</select>{panels}</div>'
     )
-
-
-__all__ = [
-    "NOTHING",
-    "NOTHING_LIVE",
-    "OFF_PAGE",
-    "TABS_AT_MOST",
-    "TEST_KINDS",
-    "choose",
-    "tabs_html",
-    "test_blocks",
-]
