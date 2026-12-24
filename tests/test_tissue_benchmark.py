@@ -151,22 +151,32 @@ def test_an_overview_that_does_not_show_the_phenotype_says_nothing_about_it():
     assert abs(np.corrcoef(seen.score, seen.tissue.chance_per_field)[0, 1]) < 0.15
 
 
-@pytest.mark.parametrize(("unit", "resampled"), [("cell", "object"), ("field", "fov")])
-def test_the_live_rules_of_the_stress_test_stop_where_the_packages_rule_does(unit, resampled):
-    data = acquire(Tissue(fields=30, length=3.0), np.random.default_rng(5))
+@pytest.mark.parametrize("tolerance", ["5", "2_5"])
+def test_the_live_rules_of_the_stress_test_stop_where_the_packages_rules_do(tolerance):
+    n = 60
+    data = acquire(Tissue(fields=n, feature_share=0.02), np.random.default_rng(5))
     values = [np.maximum(v, -p4_tissue.MEAN) for v in data.field_values()]  # none negative
     same = SimpleNamespace(field_values=lambda: values, truth=data.truth)
-    stop = p4_tissue.LIVE[f"live_per_{unit}_5"](same, {})
-    position = np.repeat(np.arange(30), [len(v) for v in values])
+    position = np.repeat(np.arange(n), [len(v) for v in values])
     cells = pd.DataFrame({"position_id": position, "area": np.concatenate(values)})
     cells["area"] += p4_tissue.MEAN
+    target = float(tolerance.replace("_", ".")) / 100
+    units = {"cell": "object", "field": "fov"}
     replay = evaluate_acquisition_prefixes(
         cells,
-        fovs=pd.DataFrame({"position_id": np.arange(30), "order": np.arange(30)}),
-        strategies=[ScalarPrecisionStrategy("area", 0.05, resampled, "upper_95")],
+        fovs=pd.DataFrame({"position_id": np.arange(n), "order": np.arange(n)}),
+        strategies=[ScalarPrecisionStrategy("area", target, u, "upper_95") for u in units.values()],
         feature_cols=["area"],
         acquisition_order_col="order",
         objective=ObjectiveConfig(SamplingObjective.POPULATION),
     )
-    first = next(r.result.n_fovs for r in replay if r.result.decision == "stop")
-    assert stop["stopped"] == 1 and stop["fields"] == first
+    stops = {
+        unit: {r.result.n_fovs for r in replay if f"_{u}" in r.result.strategy and
+               r.result.decision == "stop"}
+        for unit, u in units.items()
+    }  # fmt: skip
+    stops["both"] = stops["cell"] & stops["field"]
+    for unit, fields in stops.items():
+        name = "live_both" if unit == "both" else f"live_per_{unit}"
+        found = p4_tissue.LIVE[f"{name}_{tolerance}"](same, {})
+        assert found["stopped"] == 1 and found["fields"] == min(fields), unit

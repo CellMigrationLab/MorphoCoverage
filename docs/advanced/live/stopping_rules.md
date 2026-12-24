@@ -58,17 +58,21 @@ The same holds without a trend, when neighbouring fields simply look alike. In s
 patches about three fields wide (a tenth of the variance between cells), each rule stopped on a mean
 that was too far off (more than 5% of the mean, 0.1 of the cells' SD here) this often:
 
-| Fields imaged | Live rule per cell | Live rule per field | Always 20 fields | The benchmark's 95% interval | Interval valid at every look |
+| Fields imaged | Live session | Its rule per cell, alone | Always 20 fields | The benchmark's 95% interval | Interval valid at every look |
 |---|---|---|---|---|---|
-| at random | 58%, after 4 fields | 21%, after 22 | 22% | 6%, after 49 | 0%, but 99.6% never stopped within 60 |
-| spread out | 66%, after 4 | 17%, after 22 | 15% | 2%, after 49 | 1%, 99.2% never stopped |
-| side by side | **73%**, after 4 | **51%**, after 18 | **48%** | **40%**, after 40 | 8%, 84.6% never stopped |
+| at random | 21%, after 22 fields | 58%, after 4 | 22% | 6%, after 49 | 0%, but 99.6% never stopped within 60 |
+| spread out | 17%, after 22 | 66%, after 4 | 15% | 2%, after 49 | 1%, 99.2% never stopped |
+| side by side | **51%**, after 18 | **73%**, after 4 | **48%** | **40%**, after 40 | 8%, 84.6% never stopped |
 
-- **The first two columns are what a live session runs by default**: "enough" is one standard error
-  of at most 5% of the mean (its upper bound), not a 95% certainty. So they stop early and are wrong
-  more often, even with independent fields: 22% per cell and 6% per field. At 2.5% of the mean,
-  against that stricter limit, it is 28% and 17%.
-- **The rule per cell counts cells as independent.** When fields differ, read the rule per field.
+- **A live session runs two rules by default, per cell and per field, and says stop when both agree.**
+  In these samples that was the moment the rule per field was met. Read alone, the rule per cell stops
+  far too early: it counts cells as independent.
+- **"Enough" there is one standard error of at most 5% of the mean** (its upper bound), not a 95%
+  certainty. So the session stops earlier than the 95% interval and is wrong more often, also with
+  independent fields: 6%.
+- **At 2.5% of the mean**, judged against that stricter limit, it is wrong in 16% of samples with
+  independent fields. In patches it seldom stops within 60 fields: 29% of samples at random positions
+  (9% of all samples stopped wrongly), 22% spread out (3%) and 61% side by side (**42%**).
 - The 95% interval is a candidate of [the benchmark](../../common/validation.md) (P4). It is not offered yet.
 - An interval that stays valid however often you look (a confidence sequence, Howard et al. 2021) works
   when the fields are independent: 23 fields instead of 14, 1.3% wrong stops instead of 2.9%, and the
