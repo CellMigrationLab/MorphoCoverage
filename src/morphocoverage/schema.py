@@ -24,7 +24,6 @@ from ._identity import canonical_order, check_one_type
 from ._input_invariants import check_input, trusted_input
 from ._input_traps import caller_stacklevel, refuse_mixed_stains, warn_invalid_rows
 from ._observation_units import (  # noqa: F401  (re-exported: the observation unit)
-    _UNIT_ALIASES,
     DEFAULT_OBSERVATION_UNIT,
     DEFAULT_UNIT_WORD,
     OBJECT_LIKE_UNITS,
@@ -37,7 +36,6 @@ from ._observation_units import (  # noqa: F401  (re-exported: the observation u
 from ._plane_rules import (  # noqa: F401  (re-exported: the plane rule)
     PLANE_FEATURE_ADVICE,
     PLANE_LEVEL_UNITS,
-    _check_planes_as_fields,
     _check_planes_within_fields,
     _check_positions_within_fields,
     _check_within_fov_axes,
