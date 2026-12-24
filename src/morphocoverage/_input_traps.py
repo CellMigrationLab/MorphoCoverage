@@ -191,6 +191,7 @@ def _check_undeclared_groups(
                 "'technical_repeat' (a well or dish within a repeat) or 'biological_repeat', or "
                 "name it in group_cols. If it only describes the field (a quality flag, a date), "
                 "nothing needs to change.",
+                code="group_column_undeclared",
             )
 
 
@@ -214,6 +215,7 @@ def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[
             f"observation table, column {preset!r}: {_names(found)}.",
             "Analyse one setting at a time: keep its rows, for a feature table with "
             f"select = {{{preset} = {found[0]!r}}} in its settings.",
+            code="stain_settings_mixed",
         )
 
 
@@ -247,6 +249,7 @@ def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> No
             "same tissue is counted once for each.",
             f"{where}.",
             fix,
+            code="image_converted_twice",
         )
     if (missing.groupby(rows[preset], observed=True).nunique() > 1).any():
         c.warning(
@@ -254,6 +257,7 @@ def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> No
             "without one: their values are not comparable.",
             f"{where}; none in {count(int(missing.sum()), 'row')}.",
             fix,
+            code="white_partly_missing",
         )
 
 
@@ -291,6 +295,7 @@ def _check_unimaged_technical_repeats(
         "A whole well or dish without one observation was probably never imaged (a FOV table "
         "copied from the plate map?) or failed; every listed field counts as effort, so leave "
         "out the wells that were not imaged and mark the failed ones.",
+        code="technical_repeats_without_observations",
     )
 
 
@@ -332,6 +337,7 @@ def _check_well_names(
         f"{_examples(pairs, shared, columns)}.",
         "One well holds one condition: check the plate map (a well typed under the wrong "
         "condition); if these are different plates or dishes, give them different names.",
+        code="well_in_several_conditions",
     )
 
 
@@ -363,4 +369,5 @@ def _check_container_files(c: Collector, objects: pd.DataFrame, key: Sequence[st
             f"observation table, {_examples(objects, twice, [*key, 'label_id'])}.",
             "A .nd2, .czi or .lif file often holds several positions (series, scenes); give each "
             "position its own 'position_id' (for example the file and the series together).",
+            code="file_with_several_positions",
         )

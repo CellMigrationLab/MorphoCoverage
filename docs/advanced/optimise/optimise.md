@@ -124,6 +124,23 @@ Fields picked to *find* a phenotype still find it; they do not say how common it
 
 `order_efficiency` answers another question: the order of the positions that were imaged.
 
+## From fields to cells, area and hours
+
+The plan counts fields, since that is what your pilot measured. The rest follows from your own numbers:
+
+| To know | Multiply the fields by |
+|---|---|
+| cells | the cells per field of your pilot (the report's first section); use the fewest and the most among your wells, not only the average |
+| area | the area of one field |
+| time | the time you measured per field, plus the time to change wells |
+
+For example, 12 fields per well, 6 wells and 90 seconds per field take 108 minutes, plus 5 changes of well.
+
+MorphoCoverage does not guess these numbers. An objective, a camera and a tissue decide how many cells a field
+holds, so a table by magnification would be invented. For the same reason the plan holds for
+the pilot's objective, field size and density: with another objective, image a new pilot. The plan also says nothing beyond the
+most fields it could judge.
+
 ## Held-back outcomes
 
 `morphocoverage.retrospective.sampling_reliability` answers the planning question without any stopping rule (P1 above). For each analysis group and outer split it holds back a fixed reservoir of whole FOVs (`ReservoirSplit`), draws `k` random FOVs from the rest, and assesses each declared `OutcomeCriterion` (an outcome metric with a tolerance and direction, for example the well mean within 5%) against the same reservoir for every `k`. The curve gives, per `k`, the share of draws in which the criterion was preserved (averaged over splits, with its spread and the Monte Carlo standard error of that mean, `preserved_mc_se`, clustered on the hold-out: splits that held back the same fields count as one, so it stops shrinking once the distinct hold-outs are used up; owner, 2026-10-05), the metric's median and 10–90% range, and the gain from the previous `k`. The ceiling table gives how often the whole stream preserved the criterion: the reservoir is itself a finite sample, so the curve cannot be read above it, and its own error adds to that of the `k` fields, so the curve understates how often `k` fields preserve the sample's true value and a field count read from it errs high. `summary()` states the curve in sentences. Draws and splits describe one sample and are not independent replicates; statements across samples count samples or repeats (P2). With few blocks the splits repeat hold-outs, which differ only by the random draws, so the summary says how many of the splits were distinct hold-outs. A group too small to split (fewer than two FOVs or blocks) is skipped and listed with its reason in `ReliabilityResult.skipped` (and `ReplayResult.skipped` for replays); the other groups are analysed as usual. `SamplingHierarchy` declares which columns are the FOV, the sample and the independent unit; nothing is inferred from column names.

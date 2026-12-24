@@ -1,0 +1,69 @@
+tolerance,fields,rule,wells,right,quarter_1,quarter_2,quarter_3,quarter_4,brier_gain
+0.010,4,number of cells,1144,0.681,0.697,0.706,0.698,0.622,-0.004
+0.010,4,"mean precision, cells as units (JCB)",1144,0.681,0.753,0.710,0.688,0.573,0.011
+0.010,4,"mean precision, fields as units",1126,0.686,0.721,0.693,0.657,0.671,-0.007
+0.010,4,"descriptor spread, cells (JCS)",1144,0.681,0.763,0.696,0.660,0.605,0.011
+0.010,4,"bootstrap of the mean, fields",1144,0.681,0.780,0.703,0.663,0.577,0.015
+0.010,4,new states between fields,1143,0.682,0.682,0.689,0.691,0.664,-0.003
+0.010,6,number of cells,1144,0.743,0.753,0.776,0.716,0.727,-0.003
+0.010,6,"mean precision, cells as units (JCB)",1144,0.743,0.798,0.762,0.740,0.671,-0.006
+0.010,6,"mean precision, fields as units",1142,0.743,0.815,0.752,0.729,0.675,-0.010
+0.010,6,"descriptor spread, cells (JCS)",1144,0.743,0.787,0.776,0.730,0.678,-0.007
+0.010,6,"descriptor spread, fields",1139,0.745,0.796,0.744,0.764,0.677,-0.003
+0.010,6,"bootstrap of the mean, fields",1144,0.743,0.798,0.776,0.740,0.657,0.005
+0.010,6,new states between fields,1144,0.743,0.711,0.755,0.772,0.734,-0.006
+0.010,8,number of cells,1144,0.768,0.801,0.759,0.765,0.748,-0.003
+0.010,8,"mean precision, cells as units (JCB)",1144,0.768,0.847,0.762,0.765,0.699,-0.004
+0.010,8,"mean precision, fields as units",1143,0.768,0.850,0.745,0.772,0.706,0.003
+0.010,8,"descriptor spread, cells (JCS)",1144,0.768,0.808,0.808,0.765,0.692,0.004
+0.010,8,"descriptor spread, fields",1143,0.768,0.825,0.794,0.786,0.668,0.017
+0.010,8,"bootstrap of the mean, fields",1144,0.768,0.836,0.783,0.765,0.689,-0.003
+0.010,8,new states between fields,1144,0.768,0.749,0.783,0.786,0.755,-0.004
+0.010,12,number of cells,1144,0.839,0.847,0.867,0.842,0.801,-0.001
+0.010,12,"mean precision, cells as units (JCB)",1144,0.839,0.913,0.850,0.835,0.759,0.017
+0.010,12,"mean precision, fields as units",1144,0.839,0.930,0.839,0.825,0.762,0.014
+0.010,12,"descriptor spread, cells (JCS)",1144,0.839,0.906,0.871,0.818,0.762,0.019
+0.010,12,"descriptor spread, fields",1144,0.839,0.892,0.857,0.860,0.748,0.014
+0.010,12,"bootstrap of the mean, fields",1144,0.839,0.902,0.857,0.839,0.759,0.005
+0.010,12,new states between fields,1144,0.839,0.847,0.818,0.860,0.832,-0.009
+0.010,14,number of cells,1144,0.836,0.822,0.885,0.856,0.780,0.006
+0.010,14,"mean precision, cells as units (JCB)",1144,0.836,0.885,0.867,0.846,0.745,0.011
+0.010,14,"mean precision, fields as units",1144,0.836,0.899,0.853,0.821,0.769,-0.004
+0.010,14,"descriptor spread, cells (JCS)",1144,0.836,0.878,0.864,0.832,0.769,0.006
+0.010,14,"descriptor spread, fields",1144,0.836,0.895,0.839,0.870,0.738,0.018
+0.010,14,"bootstrap of the mean, fields",1144,0.836,0.916,0.836,0.842,0.748,0.012
+0.010,14,new states between fields,1144,0.836,0.843,0.832,0.860,0.808,-0.004
+0.025,4,number of cells,1144,0.966,0.965,0.962,0.993,0.944,0.006
+0.025,4,"mean precision, cells as units (JCB)",1144,0.966,0.986,0.972,0.986,0.920,0.018
+0.025,4,"mean precision, fields as units",1126,0.971,0.982,0.996,0.957,0.947,0.012
+0.025,4,"descriptor spread, cells (JCS)",1144,0.966,0.986,0.979,0.958,0.941,0.007
+0.025,4,"bootstrap of the mean, fields",1144,0.966,0.986,0.983,0.975,0.920,0.013
+0.025,4,new states between fields,1143,0.967,0.979,0.976,0.986,0.927,0.009
+0.025,6,number of cells,1144,0.984,0.990,0.990,0.993,0.965,0.003
+0.025,6,"mean precision, cells as units (JCB)",1144,0.984,1.000,0.997,1.000,0.941,0.024
+0.025,6,"mean precision, fields as units",1142,0.984,0.997,0.993,0.993,0.955,0.007
+0.025,6,"descriptor spread, cells (JCS)",1144,0.984,0.993,1.000,0.989,0.955,0.007
+0.025,6,"descriptor spread, fields",1139,0.987,0.996,0.996,0.996,0.958,0.020
+0.025,6,"bootstrap of the mean, fields",1144,0.984,0.997,0.993,1.000,0.948,0.014
+0.025,6,new states between fields,1144,0.984,0.972,0.993,1.000,0.972,-0.012
+0.025,8,number of cells,1144,0.990,0.993,0.993,0.993,0.979,-0.000
+0.025,8,"mean precision, cells as units (JCB)",1144,0.990,0.997,0.997,1.000,0.965,-0.011
+0.025,8,"mean precision, fields as units",1143,0.990,1.000,1.000,0.993,0.965,0.004
+0.025,8,"descriptor spread, cells (JCS)",1144,0.990,0.997,0.997,0.996,0.969,-0.007
+0.025,8,"descriptor spread, fields",1143,0.990,0.997,0.997,1.000,0.965,0.002
+0.025,8,"bootstrap of the mean, fields",1144,0.990,1.000,0.997,0.996,0.965,0.002
+0.025,8,new states between fields,1144,0.990,0.983,0.997,1.000,0.979,-0.007
+0.025,12,number of cells,1144,0.991,0.993,0.997,1.000,0.976,-0.005
+0.025,12,"mean precision, cells as units (JCB)",1144,0.991,0.997,1.000,0.996,0.972,-0.006
+0.025,12,"mean precision, fields as units",1144,0.991,1.000,1.000,1.000,0.965,0.008
+0.025,12,"descriptor spread, cells (JCS)",1144,0.991,0.993,0.997,1.000,0.976,-0.002
+0.025,12,"descriptor spread, fields",1144,0.991,1.000,0.997,1.000,0.969,0.001
+0.025,12,"bootstrap of the mean, fields",1144,0.991,1.000,1.000,0.996,0.969,0.001
+0.025,12,new states between fields,1144,0.991,0.993,0.997,1.000,0.976,0.003
+0.025,14,number of cells,1144,0.990,0.993,0.993,1.000,0.972,0.002
+0.025,14,"mean precision, cells as units (JCB)",1144,0.990,0.997,1.000,0.996,0.965,-0.002
+0.025,14,"mean precision, fields as units",1144,0.990,1.000,1.000,0.996,0.962,0.004
+0.025,14,"descriptor spread, cells (JCS)",1144,0.990,0.997,1.000,0.996,0.965,-0.002
+0.025,14,"descriptor spread, fields",1144,0.990,1.000,1.000,0.996,0.962,0.004
+0.025,14,"bootstrap of the mean, fields",1144,0.990,1.000,1.000,0.996,0.962,0.004
+0.025,14,new states between fields,1144,0.990,0.990,0.997,1.000,0.972,0.001
