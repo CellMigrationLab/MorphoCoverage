@@ -74,7 +74,8 @@ installation are in [Workflow: the entry, its settings and development](docs/adv
 
 The notebook [`notebooks/MorphoCoverage_Workflows_Example`](notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb)
 runs the three workflows in turn, REPORT, OPTIMISE with its benchmark, and LIVE, on the example dataset
-or your own tables, locally or on Google Colab.
+or your own tables, in JupyterLab or on Google Colab. Its first two cells install what is missing and
+fetch the example dataset.
 
 ## Limitations
 
@@ -114,7 +115,7 @@ format, the setup, the tests behind each answer, and the developer pages.
 - [What happens for what you provide](docs/advanced/common/what_happens.md) and the [glossary](docs/advanced/common/glossary.md)
 - [Optimise](docs/advanced/optimise/optimise.md), [the live session](docs/advanced/live/live_session.md) and
   [benchmarking](docs/advanced/optimise/benchmarking.md)
-- Developer pages: [architecture](docs/developer/common/architecture.md), [roadmap](https://github.com/CellMigrationLab/MorphoFeature/blob/main/docs/developer/morphobricks-roadmap.md) (in MorphoFeature),
+- Developer pages: [architecture](docs/developer/common/architecture.md),
   [open work](docs/developer/common/open_work.md) and [`AGENTS.md`](AGENTS.md)
 
 ## License

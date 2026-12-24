@@ -165,7 +165,6 @@ extend-select = ["E501"]
 "morphocoverage.glossary" = "pure"
 "morphocoverage.integrity" = "pure"
 "morphocoverage.metadata" = "pure"
-"morphocoverage.moved_settings" = "pure"
 "morphocoverage.multivariate_outcomes" = "pure"
 "morphocoverage.normalize" = "pure"
 "morphocoverage.objectives" = "pure"

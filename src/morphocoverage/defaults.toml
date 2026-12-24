@@ -8,7 +8,7 @@
 # worker processes and, for a feature table (T2-T6), how to read it: its format, its FOV table,
 # columns under other names, columns analysed apart or selected (format, fovs, columns,
 # group_cols, select: off by default, and refused with a feature output, whose tables are read
-# as exported). Until 0.3 these keys were in [common] and [table] (morphocoverage.moved_settings).
+# as exported).
 # [objective] and [rare]: ObjectiveConfig and its RareTarget (sufficiency_report, live sessions;
 # in the entry, Setup.sampling_objective and Setup.rare).
 # [calibration]: CalibrationSettings (sufficiency_report(..., calibration=...); in the entry,
