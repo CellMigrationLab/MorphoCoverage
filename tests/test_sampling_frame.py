@@ -101,10 +101,11 @@ def test_nothing_eligible_or_nothing_imaged_is_never_a_yes():
     assert found.summary().startswith("➖")
 
 
-def test_the_table_of_fields_given_as_its_own_candidates_proves_nothing():
+@pytest.mark.parametrize("selection", [None, "random", "systematic", "probability"])
+def test_the_table_of_fields_given_as_its_own_candidates_proves_nothing(selection):
     table = _frame()
-    fovs = _imaged(table, _random(table))
-    found = sampling_frame(fovs, fovs)
+    fovs = _imaged(table, _random(table)).assign(selection_chance=np.linspace(0.1, 0.9, 16))
+    found = sampling_frame(fovs, fovs, selection=selection)
     assert found.table.iloc[0]["verdict"] == "unknown"
     assert "all listed positions were imaged" in " ".join(found.summary().split())
 

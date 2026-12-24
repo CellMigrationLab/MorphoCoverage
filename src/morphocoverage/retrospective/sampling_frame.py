@@ -175,15 +175,16 @@ def _verdict(
         return "unknown", "fields that were not eligible were imaged"
     if found.unexplained[at].any():
         return "unknown", "some positions were excluded without a reason"
-    if complete and eligible_known:
-        return "supported", "every eligible position was imaged"
+    if complete:
+        if eligible_known:
+            return "supported", "every eligible position was imaged"
+        return "unknown", "all listed positions were imaged, and nothing says they are all"
     if selection not in FAIR:
-        if complete:
-            return "unknown", "all listed positions were imaged, and nothing says they are all"
         return "unknown", "how the positions were chosen is not declared"
     return "supported", {
         "random": "the positions were chosen at random",
-        "systematic": "the positions were fixed before looking at the cells",
+        "systematic": "the positions were fixed before looking at the cells, which is fair when "
+        "they are not in step with a pattern of the sample",
         "probability": "every eligible position had the same chance",
     }[selection]
 
