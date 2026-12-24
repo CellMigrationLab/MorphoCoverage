@@ -97,7 +97,7 @@ from ._html_sections import (
 )
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._results import PLAN_TITLE
-from ._sampling_unit import UNIT_KEY, with_sampling_unit
+from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
@@ -458,7 +458,8 @@ def _use_words(result: Report) -> tuple[str, str]:
     _WORDS.clear()
     _WORDS.update(chip_words(result))
     _UNITS.update(words=units, one=one)
-    _TERMS.use(units, one, declared_unpaired(unpaired_code(result.settings)))
+    in_fields = not no_field((result.settings or {}).get(UNIT_KEY))
+    _TERMS.use(units, one, declared_unpaired(unpaired_code(result.settings)), in_fields)
     return units, one
 
 
