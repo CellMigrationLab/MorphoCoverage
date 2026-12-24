@@ -1,4 +1,4 @@
-# The benchmark (P0-P5)
+# The benchmark (P0-P6)
 
 The code behind [the validation protocol](../../../docs/common/validation.md): it chooses,
 by a fair benchmark fixed in advance, the rules MorphoCoverage ships. Nothing here is part
@@ -13,13 +13,15 @@ run. No result is stored here until the owner's confirmatory runs.
 | `design.py` | the common skeleton: repeats, conditions, wells (recorded or not), fields, cells, missingness, sessions, acquisition order |
 | `scalar.py` | scalar features, with the truth of every estimand by quadrature (P1, P2, P4) |
 | `embedding.py` | embeddings: spectrum, global basis, mean or covariance shifts, batches; `rotate`; `semi_synthetic` (P3) |
-| `populations.py` | groups of cells: none, clear, weak, rare, split, batch-only (P6, P7, later) |
+| `populations.py` | groups of cells: none, clear, weak, rare, split, batch-only (P7, later) |
+| `tissue.py` | a piece of tissue with known truth (patches, a gradient, a niche) and the fields imaged in it, their size and place apart (P6, P4 in tissue, and `scout.py`) |
+| `scout.py` | fields chosen from an overview at low magnification: at random, spread out, by strata, by score, or in turn; selects nothing |
 | `sequential.py` | one sample acquired field by field, the looks (P4) |
 | `runner.py` | seeds, the same dataset for every method, chunks, resume, workers, the command line |
 | `manifest.py` | `run.json`: what a folder was run with, so two different runs are never mixed |
 | `summary.py` | rates and Monte Carlo SEs, the selection rule, `summary.csv` and `summary.md` |
-| `p1_repeat_inference.py` ... `p5_multiple_testing.py` | one module each: its points (core, stress, screening), methods and rules, as data |
-| `candidates/` | methods the package does not hold yet: the fixed-block engine and estimability, repeat means, high-dimensional tests, centrings, sequential rules, multiplicity |
+| `p1_repeat_inference.py` ... `p6_rare_frequency.py`, `p4_tissue.py` | one module each: its points (core, stress, screening), methods and rules, as data |
+| `candidates/` | methods the package does not hold yet: the fixed-block engine and estimability, repeat means, high-dimensional tests, centrings, sequential rules, multiplicity, intervals of a rare share |
 | `real_parameters.py` | summary statistics of real tables for the provenance table; `results/real_parameters.csv` |
 | `colab.py`, `benchmark_colab.ipynb` | what the owner runs the benchmark with |
 
