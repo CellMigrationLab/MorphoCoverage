@@ -94,7 +94,9 @@ criterion say enough?"), computed on the group's acquired fields.
 
 A rule that watches the mean stops when the mean is known. In simulations of eight distributions
 (`data/simulations/shapes.py`, #615, suggested by [Pfannenstill and colleagues](https://doi.org/10.1038/s41592-026-03297-2)),
-with fields in random positions and a tolerance of 0.15 SD, resampling whole fields:
+with fields in random positions and a tolerance of 0.15 SD. The rule here resamples whole fields and
+stops when 1.96 standard errors are within the tolerance. **It is not the rule a live session uses by
+default**, so these rates say nothing about that rule:
 
 | | Stop on the mean | Stop on the 10%, 50% and 90% quantiles |
 |---|---|---|
@@ -102,6 +104,8 @@ with fields in random positions and a tolerance of 0.15 SD, resampling whole fie
 | Stopped within 60 fields | almost always, after about 41 fields | 1 to 45% of the samples |
 | Quantiles still wrong at the stop | 11 to 42% of the stops | |
 
+- The rule on the quantiles is safer mostly because it rarely stops: in 1 to 45% of the samples within 60
+  fields.
 - **Say what you need.** If the spread or the extremes matter, declare the fingerprint (`Setup(fingerprint=...)`): a stop on the
   mean does not cover them. The share of extreme cells was still off by 20 to 32% of its value at
   that stop.

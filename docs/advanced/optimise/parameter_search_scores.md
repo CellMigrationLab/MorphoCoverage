@@ -51,9 +51,8 @@ embeddings.
 ones, but it is noisier: over a whole search the mean over the conditions found better settings
 (error 0.42 against 0.50; 0 is the best setting, 1 is no better than picking at random). Read both.
 
-**Many conditions** cost little more, since each is compared with the control only: 100 conditions of 18
-fields and 540 cells each took 3 seconds and 220 MB, and one condition hidden among 98 easy ones still scored
-0 by itself in `found.pairs`.
+**Many conditions** cost little more, since each is compared with the control only. `found.pairs` gives each
+condition's own score, so one that does not differ is not hidden by the others.
 
 **No score sees through a bad layout.** When each condition sits on its own plate, every score rewards
 the plate. Check the winning setting on fields the search never saw, against your default setting.
