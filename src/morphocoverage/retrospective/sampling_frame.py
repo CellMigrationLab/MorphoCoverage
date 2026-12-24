@@ -12,19 +12,24 @@ have been imaged), a *selected* one (``selected`` true: it was meant to be) and 
 How the positions were chosen is declared (``selection``), never guessed:
 
 - ``"random"``: at random among the eligible positions; ``"systematic"``: a grid or a spread-out
-  order fixed before looking at the cells; ``"probability"``: at random with the chances in
-  ``inclusion_probability``; ``"ranked"``: by a score, density or appearance; ``"by_eye"``.
+  order fixed before looking at the cells, and not in step with a pattern of the sample;
+  ``"probability"``: at random with the chances in ``selection_chance``; ``"ranked"``: by a score,
+  density or appearance; ``"by_eye"``.
 
 Per analysis group the ``verdict`` is ``"supported"`` (every eligible position was imaged, or the
 declared choice does not look at the cells), ``"preferential"`` (ranked, by eye, or with unequal
 chances: means and shares of the imaged fields describe the choice as well as the sample) or
-``"unknown"`` (no choice declared). It is not a score of quality, and no result is corrected.
+``"unknown"``: no choice declared, nothing eligible or nothing imaged, a field imaged that was not
+eligible, or a position excluded without a reason. Without the column ``eligible`` nothing says
+that the table lists more than the fields imaged, so imaging every listed position is not enough.
+It is not a score of quality, and no result is corrected.
 
-Beside it, two descriptions against ``N_RANDOM`` random choices of as many eligible positions:
-how far a position is from the nearest imaged field (``stage_cols``), and for each of
-``score_cols`` how often an imaged field scores above one that was not imaged (50% when the score
-played no part). Only the positions and the scores of the candidate table are read; what the
-fields left out would have shown cannot be known from it.
+Beside it, two descriptions, with the same of ``N_RANDOM`` random choices of as many eligible
+positions: how far a position is from the nearest imaged field (``stage_cols``), and for each of
+``score_cols`` how often an imaged field scores above one that was not imaged (50% on average when
+the score played no part). They are numbers to read, not tests: no cut-off is applied, and they
+never change the verdict. Only the positions and the scores of the candidate table are read; what
+the fields left out would have shown cannot be known from it.
 """
 
 from __future__ import annotations
@@ -58,7 +63,7 @@ FAIR = ("random", "systematic", "probability")
 PREFERENTIAL = ("ranked", "by_eye")
 SELECTIONS = (*FAIR, *PREFERENTIAL)
 ELIGIBLE, REASON, SELECTED = "eligible", "exclusion_reason", "selected"
-PROBABILITY, POLICY = "inclusion_probability", "selection_policy"
+CHANCE = "selection_chance"
 N_RANDOM = 999
 
 
@@ -74,7 +79,8 @@ class SamplingFrame:
     (the median of the same over random choices) and ``as_far`` (the share of random choices
     that leave positions at least as far). ``scores`` has a row per group and score:
     ``imaged_higher`` (how often an imaged field scores above one left out) and ``as_uneven``
-    (the share of random choices at least as far from one half). ``settings`` holds the
+    (the share of random choices at least as far from one half); a score ``empty`` at some eligible
+    positions of a group has their number, and is not compared there. ``settings`` holds the
     declared selection, the columns and ``missing``: what the candidate table does not say.
     """
 
@@ -128,29 +134,53 @@ def _keyed(
 
 def _probabilities(table: pd.DataFrame, eligible: np.ndarray) -> np.ndarray:
     """The chance of each eligible position; refused when one is absent or impossible."""
-    if PROBABILITY not in table.columns:
-        raise ValueError(f'selection="probability" needs a column {PROBABILITY!r}')
-    values = pd.to_numeric(table[PROBABILITY], errors="coerce").to_numpy(dtype=float)
+    if CHANCE not in table.columns:
+        raise ValueError(f'selection="probability" needs a column {CHANCE!r}')
+    values = pd.to_numeric(table[CHANCE], errors="coerce").to_numpy(dtype=float)
     if not ((values[eligible] > 0) & (values[eligible] <= 1)).all():
-        raise ValueError(f"{PROBABILITY!r} must be above 0 and at most 1 for eligible positions")
+        raise ValueError(f"{CHANCE!r} must be above 0 and at most 1 for eligible positions")
     return values
 
 
+@dataclass(frozen=True)
+class _Positions:
+    """The candidate positions, read and checked: one entry per row in every array."""
+
+    keys: list
+    eligible: np.ndarray
+    acquired: np.ndarray
+    selected: np.ndarray | None
+    unexplained: np.ndarray
+    chances: np.ndarray | None
+    xy: np.ndarray | None
+    scores: dict[str, np.ndarray]
+
+
 def _verdict(
-    selection: str | None, eligible: np.ndarray, acquired: np.ndarray, chances: np.ndarray | None
+    selection: str | None, found: _Positions, at: np.ndarray, eligible_known: bool
 ) -> tuple[str, str]:
-    """The verdict of one group and its reason (see the module)."""
-    if acquired[eligible].all():
-        return "supported", "every eligible position was imaged"
-    if selection is None:
-        return "unknown", "how the positions were chosen is not declared"
-    if selection in PREFERENTIAL:
+    """The verdict of the group at the rows ``at``, and its reason (see the module)."""
+    eligible, acquired = found.eligible[at], found.acquired[at]
+    if not eligible.any():
+        return "unknown", "no position was eligible"
+    if not acquired.any():
+        return "unknown", "no field was imaged"
+    complete = bool(acquired[eligible].all())
+    if selection in PREFERENTIAL and not complete:
         how = "by a ranking" if selection == "ranked" else "by eye"
         return "preferential", f"the positions were chosen {how}"
-    if chances is not None and np.ptp(chances[eligible]) > 1e-9:
+    if found.chances is not None and not complete and np.ptp(found.chances[at][eligible]) > 1e-9:
         return "preferential", "the positions had unequal chances to be chosen"
     if (acquired & ~eligible).any():
         return "unknown", "fields that were not eligible were imaged"
+    if found.unexplained[at].any():
+        return "unknown", "some positions were excluded without a reason"
+    if complete and eligible_known:
+        return "supported", "every eligible position was imaged"
+    if selection not in FAIR:
+        if complete:
+            return "unknown", "all listed positions were imaged, and nothing says they are all"
+        return "unknown", "how the positions were chosen is not declared"
     return "supported", {
         "random": "the positions were chosen at random",
         "systematic": "the positions were fixed before looking at the cells",
@@ -179,11 +209,14 @@ def _against_random(
         }
     for name, values in scores.items():
         if np.isnan(values).any():
+            unread = {"imaged_higher": np.nan, "as_uneven": np.nan}
+            rows.append({"score": name, **unread, "empty": int(np.isnan(values).sum())})
             continue
         own, others = share_above(values, imaged[None])[0], share_above(values, draws)
         uneven = int((np.abs(others - 0.5) >= abs(own - 0.5) - 1e-12).sum())
         as_uneven = monte_carlo_p(uneven, N_RANDOM)
-        rows.append({"score": name, "imaged_higher": float(own), "as_uneven": as_uneven})
+        shares = {"imaged_higher": float(own), "as_uneven": as_uneven}
+        rows.append({"score": name, **shares, "empty": 0})
     return found, rows
 
 
@@ -204,24 +237,9 @@ def _missing(table: pd.DataFrame, selection: str | None, stage: bool, reasons: i
         (ELIGIBLE not in table.columns, f"which positions could be imaged (column `{ELIGIBLE}`)"),
         (reasons > 0, f"why some positions were excluded (column `{REASON}`)"),
         (SELECTED not in table.columns, f"which positions were chosen (column `{SELECTED}`)"),
-        (POLICY not in table.columns, f"the rule or settings used (column `{POLICY}`)"),
         (not stage, "where the positions are (`stage_cols`)"),
     )
     return [words for absent, words in checks if absent]
-
-
-@dataclass(frozen=True)
-class _Positions:
-    """The candidate positions, read and checked: one entry per row in every array."""
-
-    keys: list
-    eligible: np.ndarray
-    acquired: np.ndarray
-    selected: np.ndarray | None
-    unexplained: np.ndarray
-    chances: np.ndarray | None
-    xy: np.ndarray | None
-    scores: dict[str, np.ndarray]
 
 
 def _read(
@@ -248,12 +266,15 @@ def _read(
 
 
 def _group_row(
-    all_: _Positions, at: np.ndarray, selection: str | None, rng: np.random.Generator
+    all_: _Positions,
+    at: np.ndarray,
+    selection: str | None,
+    eligible_known: bool,
+    rng: np.random.Generator,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The row of ``SamplingFrame.table`` and the rows of ``scores`` of the positions ``at``."""
     eligible, acquired = all_.eligible[at], all_.acquired[at]
-    chances = None if all_.chances is None else all_.chances[at]
-    verdict, why = _verdict(selection, eligible, acquired, chances)
+    verdict, why = _verdict(selection, all_, at, eligible_known)
     # In the order of their names, so that no random choice depends on the order of the rows.
     order = np.array(sorted(at[eligible], key=lambda i: all_.keys[i]), dtype=int)
     xy = None if all_.xy is None else all_.xy[order]
@@ -294,8 +315,8 @@ def sampling_frame(
     """Compare the fields imaged (``fovs``) with every position that could have been
     (``candidates``, one row each, with the same identity columns); see the module.
 
-    ``candidates`` may hold ``eligible``, ``exclusion_reason``, ``selected``,
-    ``selection_policy`` and ``inclusion_probability``. Every imaged field must be in it. A
+    ``candidates`` may hold ``eligible``, ``exclusion_reason``, ``selected`` and
+    ``selection_chance``. Every imaged field must be in it. A
     group without an imaged field is kept, with 0 acquired.
     """
     if selection is not None and selection not in SELECTIONS:
@@ -310,11 +331,12 @@ def sampling_frame(
     parts = {(): np.arange(len(candidates))}
     if groups:
         parts = candidates.groupby(list(groups), sort=False).indices
+    known = ELIGIBLE in candidates.columns
     rows, score_rows = [], []
     for label in sorted(parts, key=_group_order):
         at = parts[label]
         group = dict(zip(groups, label if isinstance(label, tuple) else (label,), strict=True))
-        row, scored = _group_row(found, at, selection, group_rng(random_state, group))
+        row, scored = _group_row(found, at, selection, known, group_rng(random_state, group))
         rows.append({**group, **row})
         score_rows += [{**group, **score} for score in scored]
     reasons = int(found.unexplained.sum())

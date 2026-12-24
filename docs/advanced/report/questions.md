@@ -92,7 +92,7 @@ audit 10); and, where stage
 coordinates exist, the distance over which neighbouring fields are alike
 (`redundancy_distance`, reported under P7; not yet run by the `report`
 workflow). Whether the imaged positions were the right ones is a separate
-question that needs every candidate position (P9, a gap). Its conclusion is
+question that needs a table of every candidate position (P9, `sampling_frame`). Its conclusion is
 descriptive, in measured quantities, not a verdict: on this data, a mean from
 whole fields varies so many times as much as one from as many random
 objects, and the published object count met or missed its own target when

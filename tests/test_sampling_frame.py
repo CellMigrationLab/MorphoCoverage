@@ -65,15 +65,69 @@ def test_the_highest_scores_are_a_preference_and_the_text_says_what_it_does_to_a
     assert found.table.iloc[0]["verdict"] == "preferential"
     assert found.scores.iloc[0]["imaged_higher"] == 1 and found.scores.iloc[0]["as_uneven"] <= 0.002
     text = " ".join(found.summary().split())
-    assert text.startswith("⚠️") and "in 100% of pairs (50% for a random choice)" in text
+    assert text.startswith("⚠️") and "in 100% of pairs (random choices: 50% on average)" in text
     assert "describe the choice as well as the sample; nothing is corrected" in text
 
 
-def test_a_choice_declared_random_that_follows_a_score_is_pointed_out():
+def test_the_numbers_beside_random_choices_never_change_the_answer():
+    """A cut-off would be a test, repeated for every group and score: about 1 in 20 truly random
+    choices would be called unfair by each."""
     table = _frame()
     top = np.argsort(-table["density"].to_numpy())[:16]
     text = sampling_frame(table, _imaged(table, top), selection="random", **LOOK).summary()
-    assert text.startswith("⚠️") and "but look at this" in " ".join(text.split())
+    said = " ".join(text.split())
+    assert text.startswith("✅")
+    assert "density: an imaged field scores above one left out in 100%" in said
+
+
+def test_a_grid_in_step_with_the_sample_shows_in_its_score():
+    """Fixed beforehand, yet every field lies on a ridge of a density with the grid's period."""
+    table = _frame()
+    table["density"] = np.where(table["x"] % 4 == 0, 1.0, 0.0)
+    grid = np.flatnonzero((table["x"] % 4 == 0) & (table["y"] % 4 == 0))
+    found = sampling_frame(table, _imaged(table, grid), selection="systematic", **LOOK)
+    assert found.table.iloc[0]["verdict"] == "supported"
+    assert found.scores.iloc[0]["imaged_higher"] > 0.85
+    assert "scores above one left out" in " ".join(found.summary().split())
+
+
+def test_nothing_eligible_or_nothing_imaged_is_never_a_yes():
+    table = _frame(wells=3)
+    table["eligible"] = table["technical_repeat"] != "W1"
+    table["exclusion_reason"] = np.where(table["eligible"], None, "bubble")
+    found = sampling_frame(table, _imaged(table, _random(table.iloc[:144])), selection="random")
+    assert list(found.table["verdict"]) == ["supported", "unknown", "unknown"]
+    assert list(found.table["why"][1:]) == ["no position was eligible", "no field was imaged"]
+    assert found.summary().startswith("➖")
+
+
+def test_the_table_of_fields_given_as_its_own_candidates_proves_nothing():
+    table = _frame()
+    fovs = _imaged(table, _random(table))
+    found = sampling_frame(fovs, fovs)
+    assert found.table.iloc[0]["verdict"] == "unknown"
+    assert "all listed positions were imaged" in " ".join(found.summary().split())
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [("no reason", "excluded without a reason"), ("imaged", "not eligible were imaged")],
+)
+def test_unclear_exclusions_stay_unknown_once_every_eligible_position_is_imaged(change, says):
+    table = _frame()
+    table["eligible"] = table["x"] < 10
+    table["exclusion_reason"] = None if change == "no reason" else "bubble"
+    imaged = np.flatnonzero(table["eligible"]) if change == "no reason" else range(SIDE**2)
+    found = sampling_frame(table, _imaged(table, imaged), selection="random")
+    assert found.table.iloc[0]["verdict"] == "unknown" and says in found.table.iloc[0]["why"]
+
+
+def test_a_score_with_an_empty_value_is_not_compared_and_said():
+    table = _frame()
+    table.loc[5, "density"] = np.nan
+    found = sampling_frame(table, _imaged(table, _random(table)), selection="random", **LOOK)
+    assert found.scores.iloc[0]["empty"] == 1 and np.isnan(found.scores.iloc[0]["imaged_higher"])
+    assert "density is empty at 1 eligible position" in " ".join(found.summary().split())
 
 
 def test_without_a_declared_choice_nothing_is_claimed_even_when_it_looks_random():
@@ -82,7 +136,7 @@ def test_without_a_declared_choice_nothing_is_claimed_even_when_it_looks_random(
     assert found.table.iloc[0]["verdict"] == "unknown"
     assert found.summary().startswith("➖") and "not declared" in found.summary()
     assert any("selection" in m for m in found.settings["missing"])
-    assert len(found.settings["missing"]) == 5
+    assert len(found.settings["missing"]) == 4
 
 
 def test_every_eligible_position_imaged_needs_no_declaration():
@@ -102,10 +156,13 @@ def test_an_exclusion_is_not_a_preference_and_one_without_a_reason_is_said():
     chosen = np.random.default_rng(4).permutation(eligible)[:16]
     found = sampling_frame(table, _imaged(table, chosen), selection="random", **LOOK)
     row = found.table.iloc[0]
-    assert row["verdict"] == "supported" and row["excluded_without_reason"] == 24
+    assert row["verdict"] == "unknown" and row["excluded_without_reason"] == 24
     # Compared with the eligible positions only: the excluded right edge is not "left out".
     assert found.scores.iloc[0]["as_uneven"] > 0.05
     assert "exclusion_reason" in found.summary()
+    table["exclusion_reason"] = np.where(table["eligible"], None, "bubble")
+    explained = sampling_frame(table, _imaged(table, chosen), selection="random")
+    assert explained.table.iloc[0]["verdict"] == "supported"
 
 
 def test_fields_side_by_side_leave_parts_of_the_well_far_away():
@@ -113,7 +170,8 @@ def test_fields_side_by_side_leave_parts_of_the_well_far_away():
     found = sampling_frame(table, _imaged(table, range(16)), selection="systematic", **LOOK)
     row = found.table.iloc[0]
     assert row["distance"] > 2 * row["random_distance"] and row["as_far"] <= 0.002
-    assert "far from any of them" in " ".join(found.summary().split())
+    text = " ".join(found.summary().split())
+    assert "Half of the positions are within" in text and "random choices of as many" in text
 
 
 def test_a_ranking_over_all_wells_can_leave_a_well_without_a_field():
@@ -126,7 +184,7 @@ def test_a_ranking_over_all_wells_can_leave_a_well_without_a_field():
 @pytest.mark.parametrize(("chances", "verdict"), [(0.1, "supported"), (None, "preferential")])
 def test_known_chances_are_fair_only_when_they_are_equal(chances, verdict):
     table = _frame()
-    table["inclusion_probability"] = chances or (table["x"] + 1) / 20
+    table["selection_chance"] = chances or (table["x"] + 1) / 20
     found = sampling_frame(table, _imaged(table, _random(table)), selection="probability")
     assert found.table.iloc[0]["verdict"] == verdict
 
@@ -161,7 +219,7 @@ def test_neither_the_order_nor_the_index_of_the_rows_changes_the_answer():
         (lambda t: t.drop(columns="technical_repeat"), {}, "no column 'technical_repeat'"),
         (lambda t: t.assign(eligible="yes"), {}, "must hold true or false"),
         (lambda t: t, {"selection": "nicest"}, "selection must be one of"),
-        (lambda t: t, {"selection": "probability"}, "inclusion_probability"),
+        (lambda t: t, {"selection": "probability"}, "selection_chance"),
         (lambda t: t, {"score_cols": ["focus"]}, "no score column 'focus'"),
     ],
 )
@@ -174,7 +232,7 @@ def test_a_table_that_cannot_be_compared_is_refused(change, options, says):
 def test_the_full_text_has_a_row_per_group():
     table = _frame(wells=2)
     found = sampling_frame(table, _imaged(table, _random(table, 30)), selection="random", **LOOK)
-    assert found.summary("full").count("control · repeat R1 · W") == 2
+    assert found.summary("full").count("control · repeat R1 · W") == 4  # two tables
 
 
 def test_the_share_of_pairs_is_the_mann_whitney_u_over_its_pairs():
