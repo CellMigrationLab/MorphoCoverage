@@ -170,7 +170,7 @@ def test_the_conditions_are_compared_as_with_each_row_named(cells):
 def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
     """The report's own sentence, and no other beside it."""
     said, blots = (" ".join(r.summary().split()) for r in (cells, blot))
-    sentence = "It describes the cells imaged and is good for finding candidates"
+    sentence = "It describes the cells sampled and is good for finding candidates"
     assert sentence.lower() in said.lower()
     assert "good for finding candidates" not in blots
     assert "resemble each other" not in said + blots
@@ -180,7 +180,7 @@ def test_a_chosen_column_is_the_unit():
     table = pd.concat([_blot(well="a"), _blot(well="b")], ignore_index=True)
     sampled = with_sampling_unit(table, None, _setup(fov_col="well"))
     assert len(sampled.fovs) == 16 and "repeat_group" in sampled.fovs
-    assert sampled.rebuilt and "read well" in sampled.said
+    assert sampled.rebuilt and sampled.names == ("well", "wells")
     # Two rows of a well, one unit.
     doubled = pd.concat([table, table], ignore_index=True)
     assert len(with_sampling_unit(doubled, None, _setup(fov_col="well")).fovs) == 16
@@ -215,7 +215,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
     assert "each row is read as its own sampling unit" in said
-    assert "undercounted" not in said and "8 bands in 8 fields" in said
+    assert "undercounted" not in said and "8 bands in 8 rows" in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 
 

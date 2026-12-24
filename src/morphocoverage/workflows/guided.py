@@ -122,6 +122,7 @@ class Answers:
     separate experiments, or one screen (``ask_experiment``; audit 10, owner, 2026-10-06).
     ``targets``: the grouping confirmed from the description's suggestions (#631); with a
     description (``dataset["description"]``) and no ``control``, its references are the controls.
+    ``sampling_unit``: the column naming the samples, or ``None`` (``ask_sampling_unit``).
     ``design``: ``Setup.design``, declared by the caller; never asked nor guessed.
     """
 
@@ -143,6 +144,7 @@ class Answers:
     experiment: dict[str, Any] | None = None
     targets: dict[str, str] | None = None
     design: str = PAIRED
+    sampling_unit: str | None = None  # the column chosen when no field was recorded
 
     def __post_init__(self) -> None:
         if self.control_parents:
@@ -272,6 +274,7 @@ class Answers:
             ),
             f"Readout: {self.readout or 'none'}.",
             f"One row is a {self.observation_unit}.",
+            *([f"Sampling unit: {self.sampling_unit}."] if self.sampling_unit else []),
         ]
         tables = [
             f"{e['name']} ({tag_of(e)}, {e['path'] or 'a DataFrame'})"
@@ -422,7 +425,7 @@ def _questions(
     say: q.Say,
     scan: DesignScan,
     dataset: dict[str, Any],
-    rescan: Callable[[str], DesignScan],
+    rescan: Callable[[str, str | None], DesignScan],
 ) -> tuple[Answers | None, DesignScan]:
     if not scan.data_check.ok:
         say("The tables cannot be analysed until the errors above are fixed.")
@@ -435,7 +438,9 @@ def _questions(
     if unit is None:
         hint = next((x.suggested for x in scan.questions if x.key == "observation_unit"), None)
         unit = q.ask_unit(ask, say, hint)
-        scan = rescan(unit)
+    sampled = q.ask_sampling_unit(ask, say, scan)
+    if sampled or scan.settings["observation_unit"] is None:
+        scan = rescan(unit, sampled)
     # The description's controls are not asked when it gives them (#631).
     control, parents, master, asked = ask_any_controls(ask, say, scan)
     experiment = ask_experiment(ask, say, scan, asked)
@@ -475,6 +480,7 @@ def _questions(
         scales=scales or None,
         experiment=experiment,
         targets=targets,
+        sampling_unit=sampled,
     ), scan
 
 
@@ -520,19 +526,19 @@ def guide(
     if stop:
         say(f"Stopped: {stop}.")
         return GuidedResult(folder, None, None, None, None, stop)
-    observation_unit = answers.observation_unit if answers else None
+    known = (answers.observation_unit, answers.sampling_unit) if answers else (None, None)
 
-    def scanned(unit: str | None) -> DesignScan:
-        return scan_design(objects, fovs, observation_unit=unit, feature_tables=others,
-                           description=description)  # fmt: skip
+    def scanned(unit: str | None, sampled: str | None = None) -> DesignScan:
+        return scan_design(objects, fovs, observation_unit=unit, fov_col=sampled,
+                           feature_tables=others, description=description)  # fmt: skip
 
-    scan = scanned(observation_unit)
+    scan = scanned(*known)
     (folder / "scan.txt").write_text(scan.summary() + "\n")
     if answers is None:
         say(scan.summary(questions=False))
 
-        def rescan(unit: str) -> DesignScan:
-            again = scanned(unit)
+        def rescan(unit: str, sampled: str | None) -> DesignScan:
+            again = scanned(unit, sampled)
             (folder / "scan.txt").write_text(again.summary() + "\n")
             return again
 

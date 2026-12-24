@@ -17,6 +17,7 @@ from ..retrospective.report import LIMITS_TITLE
 from ..retrospective.report_status import calibration_status
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ._document import plan_settings, report_settings
+from ._unit_names import in_unit_names, names_of
 from .setup import Setup
 
 # The plan's title, in the text and on the page (owner, 2026-10-12).
@@ -71,7 +72,7 @@ class Report:
         if said := report_settings(self.settings):
             parts.append(said)
         parts.append(made_with(self.version))
-        return fitted("\n\n".join(parts))
+        return fitted(in_unit_names("\n\n".join(parts), names_of(self.settings)))
 
     @property
     def ranking(self) -> FeatureRanking | None:

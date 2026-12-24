@@ -9,6 +9,8 @@ import warnings
 from collections.abc import Callable, Sequence
 from typing import Any
 
+import pandas as pd
+
 from .._wording import listing
 
 Ask = Callable[[str], str]
@@ -256,6 +258,32 @@ def label_columns(objects: Any, taken: Sequence[str]) -> list[str]:
         if boolean and values.astype(bool).nunique() == 2:
             found.append(column)
     return found
+
+
+def ask_sampling_unit(ask: Ask, say: Say, scan: Any) -> str | None:
+    """The column naming what was sampled, when no field was recorded and no FOV table given
+    (owner, 2026-12-23): a well, an animal, a lane; ``None`` when each row is its own, or when
+    no column holds a value several rows share."""
+    if not scan.settings["fov_added"] or scan.settings["fovs_given"]:
+        return None
+    objects, taken = scan.objects, {*scan.settings["group_cols"], scan.settings["fov_col"]}
+    shared = [
+        c
+        for c in objects.columns
+        if c not in taken
+        and not pd.api.types.is_float_dtype(objects[c])
+        and 2 < objects[c].nunique() < len(objects)
+        and not objects[c].isna().any()
+    ]
+    if not shared:
+        return None
+    each = "each row"
+    prompt = (
+        "No column names a field of view. What was sampled (a well, an animal, a lane)? Rows "
+        "with the same value count as one sample."
+    )
+    choice = choose(ask, say, prompt, [*shared, each], each)
+    return None if choice == each else choice
 
 
 def ask_rare_label(ask: Ask, say: Say, candidates: Sequence[str]) -> str | None:

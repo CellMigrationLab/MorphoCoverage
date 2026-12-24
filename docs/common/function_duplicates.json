@@ -600,6 +600,10 @@
     "_generator_match = 1000",
     "workflows._html_enough = 20"
    ],
+   "_KEPT": [
+    "_style = '\\xa0·\\xa0'",
+    "workflows._unit_names = (\"(?<!\\\\w)(?:'|&#x27;)[\\\\w.]+(?:'|&#x27;)\", 'fields?\\\\s+of\\\\s+view', 'no\\\\s+fiel"
+   ],
    "_KINDS": [
     "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
     "retrospective.controls_text = (('positive', 'positive_lofo'), ('planted', 'planted_lofo'), ('reference', 'refe"
@@ -660,6 +664,7 @@
    ],
    "_WORDS": [
     "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
+    "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE",
     "workflows.html_report = {}"
    ]
   },

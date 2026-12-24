@@ -65,7 +65,11 @@ and `morphocoverage run` on a table then use:
    `position_id = "well"` in `[entry.columns]` of the settings file;
 3. else each row.
 
-The report says which unit it used. When it is each row, no field was recorded: a row counts as one
+The report says which unit it used, and names it: with `Setup(fov_col="well")` it asks "Which wells
+should I look at?", and with each row "Which rows". It keeps the word "field" when the column's name
+makes no plain word (`fov_nr`, `w1`), when a label in the table itself holds the word "field" or
+"imaged", and when `[entry.columns]` renames the column to `position_id`. The files of the figures
+keep it too. The guided session asks for the column when no field was recorded. When it is each row, no field was recorded: a row counts as one
 field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
 assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
 `benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
