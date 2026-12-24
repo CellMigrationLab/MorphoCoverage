@@ -514,6 +514,10 @@
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'"
    ],
+   "ROWS": [
+    "workflows._entry_measured = 'applicability_rows'",
+    "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
+   ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
     "data.simulations.decisions.scalar = ('ratio', 'difference')",
@@ -676,12 +680,17 @@
     "calibration = ObjectiveConfig(SamplingObjective.POPULATION)",
     "retrospective._field_reasons = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
+   "_REASONS": [
+    "retrospective.report_status = {'count': 'unusual count', 'neighbours': 'unlike neighbours'}",
+    "workflows._entry_measured = 5"
+   ],
    "_RUN": [
     "retrospective.frontier_families = ['split', 'order_id']",
     "retrospective.replay = ('split', 'order_id', 'order', 'order_seed')"
    ],
    "_SHOWN": [
     "_observation_keys = 3",
+    "applicability = 4",
     "feature_tables = 3"
    ],
    "_UNITS": [
