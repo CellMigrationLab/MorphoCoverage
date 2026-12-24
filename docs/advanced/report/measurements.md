@@ -47,6 +47,11 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 
 - The t-tests need at least 3 repeats, or independent samples, on each side; below that,
   `status` says so and only the effect is given.
+- With `paired` repeats, a condition that shares no repeat with the control is compared over every
+  repeat, as in the report: its row says `test` "randomization test on Cohen's d" and is
+  exploratory. The difference between the repeats is part of these numbers.
+  Beside conditions that are paired, such a row has d, p and q but no `effect`, as in the report.
+- A feature without a value in a condition keeps its row; `status` says why it has no p.
 - `effect` is a fold change when every value of the feature is positive, else a difference of
   means. Declare it in `measurement_tables` with `scales={"score": "difference"}`; the table and
   the figure then both use it.

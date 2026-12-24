@@ -73,8 +73,8 @@ def test_the_design_decides_the_test(design):
     )
 
 
-def _as_the_report_reads(table: pd.DataFrame, design: str) -> tuple:
-    """The report's discovery of the same table under its own column names."""
+def _report(table: pd.DataFrame, design: str):
+    """The report of the same table under its own column names."""
     named = table.rename(columns={"Treatment": "condition", "Day": "biological_repeat"})
     repeat = named["biological_repeat"].astype(str)
     if design == "unpaired":
@@ -87,7 +87,12 @@ def _as_the_report_reads(table: pd.DataFrame, design: str) -> tuple:
         observation_unit="mouse",
         n_jobs=1,
     )
-    found = report(named.drop(columns="t").assign(repeat_group=repeat), None, setup)
+    return report(named.drop(columns="t").assign(repeat_group=repeat), None, setup)
+
+
+def _as_the_report_reads(table: pd.DataFrame, design: str) -> tuple:
+    """The report's discovery of the table, and its unpaired test."""
+    found = _report(table, design)
     return found.discovery.tests, found.results.get("unpaired")
 
 
@@ -282,18 +287,81 @@ def test_too_few_repeats_describe_and_do_not_test(design):
     assert np.isfinite(row["d"]) and not MICROSCOPY.search(row["status"])
 
 
-def test_a_condition_without_the_control_in_its_repeats_is_not_tested():
-    table = _mice()
+CELL_LEVEL = {"d": "d", "p": "p_cells", "q": "q_cells", "n": "observations"}
+
+
+def _same(mine: pd.DataFrame, theirs: pd.DataFrame, names: dict[str, str]) -> None:
+    keys = ["feature", "condition"]
+    mine, theirs = mine.set_index(keys), theirs.set_index(keys)
+    assert set(mine.index) == set(theirs.index) and len(mine)
+    for column, theirs_named in names.items():
+        expected = theirs.loc[mine.index, theirs_named].tolist()
+        assert mine[column].tolist() == pytest.approx(expected, nan_ok=True), column
+
+
+def _on_other_days(name: str, shift: float = 0.8) -> pd.DataFrame:
+    """A drug whose four repeats are all on days without the control."""
+    table = _mice(shift=shift, seed=5)
+    drug = table[table["Treatment"] == "drug"]
+    return drug.assign(Treatment=name, Day=drug["Day"] + 10)
+
+
+def test_repeats_that_pair_nothing_get_the_exploratory_comparison_of_the_report():
+    """Owner, 12 December 2026: no repeat holds a condition and the control."""
+    table = _mice(shift=0.8)
     table.loc[table["Treatment"] == "drug", "Day"] += 10
-    found = compare_measurements(_declared(table, "paired"), "vehicle")
-    row = found.tests.iloc[0]
-    assert (row["condition"], row["n"]) == ("drug", 0) and np.isnan(row["p"])
-    assert row["status"] == "not tested: no repeat holds both conditions"
-    # Beside a condition that is compared, which keeps its numbers.
-    both = pd.concat([_mice(), table[table["Treatment"] == "drug"].assign(Treatment="other")])
-    tests = compare_measurements(_declared(both, "paired"), "vehicle").tests
-    assert tests["condition"].tolist() == ["drug", "other"]
-    assert np.isfinite(tests.loc[0, "p"]) and np.isnan(tests.loc[1, "p"])
+    measured = _declared(table, "paired", ["weight", "score"])
+    tests = compare_measurements(measured, "vehicle").tests
+    theirs, _ = _as_the_report_reads(table, "paired")
+    _same(tests, theirs, CELL_LEVEL | {"effect": "change"})
+    assert tests["evidence_level"].tolist() == theirs["evidence_level"].tolist()
+    assert tests["evidence_note"].tolist() == theirs["evidence_note"].tolist()
+    assert tests.loc[0, "evidence_level"] == "exploratory" and np.isfinite(tests.loc[0, "d"])
+    assert tests.loc[0, "replicate"] == "no repeat shared with the control"
+    # No pair is drawn from different repeats, as under the report's figures.
+    (figure,) = measurement_figures(measured, control="vehicle")["weight"]
+    assert figure.pairwise.empty and len(figure.axes) == 1
+
+
+def test_a_condition_sharing_no_repeat_with_the_control_gets_the_report_s_comparison():
+    """Owner, 23 December 2026: beside a condition that is paired, which keeps its numbers."""
+    table = pd.concat([_mice(shift=0.8), _on_other_days("other")], ignore_index=True)
+    found = compare_measurements(_declared(table, "paired", ["weight", "score"]), "vehicle")
+    results = _report(table, "paired").results
+    alone = found.tests["condition"] == "other"
+    unshared = results["unshared"].tests
+    _same(found.tests[alone], unshared, CELL_LEVEL)
+    assert (
+        found.tests[alone]["evidence_level"].tolist()
+        == unshared.set_index("feature").loc[["weight", "score"], "evidence_level"].tolist()
+    )
+    assert found.tests.loc[alone, "evidence_level"].iloc[0] == "exploratory"
+    paired = {"p": "p_paired", "q": "q_paired", "d": "d", "n": "repeats"}
+    _same(found.tests[~alone], results["discovery"].tests, paired)
+    assert set(found.tests.loc[~alone, "test"]) == {"paired t-test"}
+    assert set(found.tests.loc[alone, "test"]) == {"randomization test on Cohen's d"}
+
+
+@pytest.mark.parametrize("design", ["paired", None, "unpaired", "independent"])
+def test_a_feature_without_a_value_in_a_condition_keeps_a_row_that_says_so(design):
+    table = pd.concat([_mice(), _on_other_days("other").assign(Day=1)], ignore_index=True)
+    table.loc[table["Treatment"] == "drug", "score"] = np.nan
+    repeat = "Day" if design in ("paired", "unpaired") else None
+    measured = _declared(table, design, ["weight", "score"], repeat=repeat)
+    tests = compare_measurements(measured, "vehicle").tests
+    named = list(zip(tests["feature"], tests["condition"], strict=True))
+    assert named == [(f, c) for f in ("weight", "score") for c in ("drug", "other")]
+    row = tests.iloc[2]
+    assert np.isnan(row["p"]) and re.match("not (tested|assessed)", row["status"])
+    if design in ("paired", None):
+        assert row["status"] == "not tested: no value in drug"
+
+
+def test_conditions_named_by_numbers_keep_their_results():
+    table = _mice()
+    table["Treatment"] = table["Treatment"].map({"vehicle": 0, "drug": 1})
+    for design in ("paired", "unpaired", "independent"):
+        assert np.isfinite(compare_measurements(_declared(table, design), 0).tests.loc[0, "p"])
 
 
 @pytest.mark.parametrize("design", ["paired", "unpaired", "independent"])

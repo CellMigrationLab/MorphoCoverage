@@ -47,7 +47,7 @@ from .._plain_words import DECLARED_INDEPENDENT, MEASUREMENT_COLUMN, plain
 from .._single_levels import with_single_levels
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN
 from .._unpaired_declared import PAIRED, UNPAIRED_DESIGN
-from .._wording import count
+from .._wording import count, unpaired_code
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_FOV_CANDIDATES,
@@ -71,14 +71,22 @@ from ..statistics import cohen_d
 from ._pairing import paired_inputs, screen_inputs, screen_recorded
 from ._sampling_unit import rows_screened
 from ._scan_fields import row_names
+from ._shared import readout_contrast
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
+from ._unpaired_screen import unpaired_design, unpaired_screen
+from ._unshared_repeats import unshared_in_report
+from .figures import paired_only
 from .setup import Setup
+
+Tables = tuple[pd.DataFrame, pd.DataFrame, Setup]  # objects, fields and how to read them
 
 INDEPENDENT = "independent"
 DESIGNS = (PAIRED, UNPAIRED_DESIGN, INDEPENDENT)
 TESTS = {PAIRED: "paired t-test", UNPAIRED_DESIGN: "Welch's t-test", INDEPENDENT: "Welch's t-test"}
 # The test and the replicate of a table without a declared repeat (``feature_discovery``).
 CELL_LEVEL_TEST, NO_REPEAT = "randomization test on Cohen's d", "no biological repeat declared"
+# The replicate of a condition that no repeat holds beside the control.
+NO_SHARED_REPEAT = "no repeat shared with the control"
 RELATIVE = "relative to control"
 VALUES = {"normalised": "fold change", "raw": "difference"}
 TEST_COLUMNS = [
@@ -324,16 +332,42 @@ class MeasurementComparison:
       and ``evidence_note`` (empty for rows declared independent).
     - ``discovery``: the report's comparison of the features that ``tests`` is read from, with
       the exploratory test on the rows and its sentences (``discovery.summary()``); ``None`` for
-      rows declared independent."""
+      rows declared independent.
+
+    With paired repeats, a condition that shares no repeat with the control is compared over
+    every repeat, as the report does: its row holds the exploratory test (``test``,
+    ``replicate``, ``evidence_level``), and the difference between the repeats is part of it."""
 
     tests: pd.DataFrame
     discovery: FeatureDiscovery | None = None
 
 
-def _discovered(measured: Measurements, control: Any, seed: int) -> dict[str, Any]:
-    """The report's comparison of the declared table, by the report's own steps: the
-    ``discovery`` and, for an unpaired design, Welch's t-test (``unpaired``) with the evidence
-    read from both."""
+def _discovered(read: Tables, features: Sequence[str]) -> FeatureDiscovery:
+    """The report's discovery of the tables and the Setup ``read``."""
+    objects, fovs, setup = read
+    return feature_discovery(
+        objects,
+        fovs,
+        features=features,
+        random_state=setup.random_state,
+        scales=setup.scales,
+        **setup.contrast_arguments,
+        **setup.common,
+    )
+
+
+def _shares_no_repeat(discovery: FeatureDiscovery, measured: Measurements, control: Any) -> bool:
+    """Whether a condition has no repeat with the control for the first feature, which the
+    report reads the design from."""
+    tests = discovery.tests
+    held = tests[(tests["feature"] == measured.features[0]) & (tests["repeats"] > 0)]
+    return bool(set(measured.conditions) - {control} - set(held["condition"]))
+
+
+def _compared_as_reported(measured: Measurements, control: Any, seed: int) -> dict[str, Any]:
+    """The report's comparison of the declared table, by the report's own functions: the
+    ``discovery``; for a declared unpaired design Welch's t-test (``unpaired``); and, with
+    paired repeats, the conditions that share none with the control (``unshared``)."""
     setup = Setup(
         readout=measured.features[0],
         features=measured.features,
@@ -346,22 +380,25 @@ def _discovered(measured: Measurements, control: Any, seed: int) -> dict[str, An
     )
     # Without a declared repeat, one biological repeat, as the report reads the table.
     paired = paired_inputs(*with_single_levels(measured.objects, measured.fovs), setup)
-    screen = screen_inputs(paired, paired.objects, paired.fovs, paired.setup)
-    objects, fovs, read = screen[:3] if screen else (paired.objects, paired.fovs, paired.setup)
-    found = feature_discovery(
-        objects,
-        fovs,
-        features=measured.features,
-        random_state=seed,
-        scales=read.scales,
-        **read.contrast_arguments,
-        **read.common,
-    )
-    results: dict[str, Any] = {"discovery": rows_screened(found)}
+    tables = paired.objects, paired.fovs, paired.setup
+    screen = screen_inputs(paired, *tables)
+    results: dict[str, Any] = {
+        "discovery": _discovered(tables if screen is None else screen[:3], measured.features),
+        "unpaired": unpaired_in_report(paired, *tables),
+    }
+    known = results["unpaired"] or results["discovery"]
+    # The contrast costs more than the discovery: made only where it changes the answer.
+    if screen is None and _shares_no_repeat(results["discovery"], measured, control):
+        contrast = readout_contrast(*tables)
+        design = unpaired_design(paired, {"contrast": contrast})
+        if design is None:
+            results["unshared"] = unshared_in_report(paired, contrast, *tables)
+        elif (screen := unpaired_screen(paired, design, tables, {})) is not None:
+            results["discovery"] = _discovered(screen[:3], measured.features)
     if screen is not None:
-        results["unpaired"] = unpaired_in_report(paired, paired.objects, paired.fovs, setup)
-        screen_recorded(results, ["discovery"], results["unpaired"], screen[3])
+        screen_recorded(results, ["discovery"], known, screen[3])
         with_unpaired_evidence(results)
+    results["discovery"] = rows_screened(results["discovery"])
     return results
 
 
@@ -375,25 +412,45 @@ def _paired_status(row: Any) -> str:
     return "not tested: the difference is the same in every repeat"
 
 
-def _discovery_rows(found: FeatureDiscovery, control: Any, design: str | None) -> pd.DataFrame:
-    """The discovery's tests under the names of ``TEST_COLUMNS``: the paired t-test, or
-    without a declared repeat the cell-level test. A condition that no repeat holds beside the
-    control, which the discovery never compares, keeps a row that says so."""
-    tests = found.tests
+def _exploratory(tests: pd.DataFrame, replicate: str) -> pd.DataFrame:
+    """The report's cell-level ``tests`` under the names of ``TEST_COLUMNS``."""
+    named = tests.rename(columns=_DISCOVERED | _CELL_NAMES)
+    return named.assign(test=CELL_LEVEL_TEST, replicate=replicate)
+
+
+def _discovery_rows(results: Mapping[str, Any], design: str | None) -> pd.DataFrame:
+    """The report's tests under the names of ``TEST_COLUMNS``: the paired t-test on the
+    repeats; the exploratory one without a declared repeat, and for the conditions that share
+    no repeat with the control, all of them or some (``unshared``)."""
+    tests, unshared = results["discovery"].tests, results.get("unshared")
     if design is None:
-        return tests.rename(columns=_DISCOVERED | _CELL_NAMES)
+        return _exploratory(tests, NO_REPEAT)
+    if unpaired_code(results["discovery"].settings) is not None:
+        return _exploratory(tests, NO_SHARED_REPEAT)
     table = tests.rename(columns=_DISCOVERED | _REPEAT_NAMES)
     status = [_paired_status(row) for row in table.itertuples()]
-    table = table.assign(control_n=table["n"], status=status)
-    apart = [
-        {"feature": feature, "condition": condition, "control": control, "n": 0, "control_n": 0}
-        for feature in found.settings["features"]
-        for condition in found.settings["unpaired"]
-    ]
-    if not apart:
+    table = table.assign(control_n=table["n"], status=status, test=TESTS[PAIRED])
+    if unshared is None:
         return table
-    alone = pd.DataFrame(apart).assign(status="not tested: no repeat holds both conditions")
-    return pd.concat([table, alone], ignore_index=True) if len(table) else alone
+    return pd.concat([table, _exploratory(unshared.tests, NO_SHARED_REPEAT)], ignore_index=True)
+
+
+def _with_every_row(table: pd.DataFrame, measured: Measurements, control: Any) -> pd.DataFrame:
+    """``table`` with a row that says why for each feature and condition the report has no test
+    of, in the order of the features, then of the conditions."""
+    index = pd.MultiIndex.from_product(
+        [measured.features, [c for c in measured.conditions if c != control]],
+        names=["feature", "condition"],
+    )
+    table = table.reindex(columns=TEST_COLUMNS).set_index(["feature", "condition"])
+    table = table.reindex(index)
+    held = measured.objects.groupby(CONDITION_COLUMN)[list(measured.features)].count()
+    for feature, condition in index[table["status"].isna()]:
+        empty = [str(c) for c in (condition, control) if not held.loc[c, feature]]
+        why = f"no value in {' and '.join(empty)}" if empty else "no repeat holds both conditions"
+        said = [control, 0, 0, f"not tested: {why}"]
+        table.loc[(feature, condition), ["control", "n", "control_n", "status"]] = said
+    return table.astype({"n": int, "control_n": int}).reset_index()
 
 
 def _unpaired_rows(results: Mapping[str, Any]) -> pd.DataFrame:
@@ -438,17 +495,18 @@ def compare_measurements(
     if design == INDEPENDENT:
         table = _independent_rows(measured, control)
     else:
-        results = _discovered(measured, control, seed)
+        results = _compared_as_reported(measured, control, seed)
         discovery = results["discovery"]
         unpaired = design == UNPAIRED_DESIGN
-        table = _unpaired_rows(results) if unpaired else _discovery_rows(discovery, control, design)
+        table = _unpaired_rows(results) if unpaired else _discovery_rows(results, design)
+    table = _with_every_row(table, measured, control)
     replicate = measured.words[0] if design == INDEPENDENT else "repeat"
     table = table.assign(
-        test=CELL_LEVEL_TEST if design is None else TESTS[design],
-        replicate=NO_REPEAT if design is None else replicate,
-        values=table.get("values", pd.Series("", index=table.index)).map(VALUES),
+        test=table["test"].fillna(CELL_LEVEL_TEST if design is None else TESTS[design]),
+        replicate=table["replicate"].fillna(NO_REPEAT if design is None else replicate),
+        values=table["values"].map(VALUES),
     )
-    return MeasurementComparison(table.reindex(columns=TEST_COLUMNS), discovery)
+    return MeasurementComparison(table[TEST_COLUMNS], discovery)
 
 
 def measurement_figures(
@@ -501,6 +559,7 @@ def measurement_figures(
                 scale=measured.scales.get(feature),
                 **measured.common,
             )
+            table = paired_only(table, control, None)  # as under the report's figures
             figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
             across = measured.design == PAIRED
             add_pairwise(figure, table, conditions, rows=(one, many), across=across)
