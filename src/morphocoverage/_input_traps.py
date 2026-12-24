@@ -215,6 +215,7 @@ def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[
             f"observation table, column {preset!r}: {_names(found)}.",
             "Analyse one setting at a time: keep its rows, for a feature table with "
             f"select = {{{preset} = {found[0]!r}}} in its settings.",
+            code="stain_settings_mixed",
         )
 
 
@@ -248,6 +249,7 @@ def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> No
             "same tissue is counted once for each.",
             f"{where}.",
             fix,
+            code="image_converted_twice",
         )
     if (missing.groupby(rows[preset], observed=True).nunique() > 1).any():
         c.warning(
@@ -255,6 +257,7 @@ def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> No
             "without one: their values are not comparable.",
             f"{where}; none in {count(int(missing.sum()), 'row')}.",
             fix,
+            code="white_partly_missing",
         )
 
 

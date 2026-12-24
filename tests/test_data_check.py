@@ -1175,6 +1175,8 @@ def _written_codes() -> set[str]:
                 "error",
                 "warning",
             ):
+                named = getattr(call.func.value, "id", "") == "c"  # the collector
+                assert not named or any(k.arg == "code" for k in call.keywords), (path, call.lineno)
                 for code in (k.value for k in call.keywords if k.arg == "code"):
                     if isinstance(code, ast.Constant):
                         found.add(code.value)

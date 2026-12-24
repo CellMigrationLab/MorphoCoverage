@@ -400,14 +400,14 @@ is reworded. These are the codes that the check gives itself:
 `field_listed_twice`, `field_not_in_fovs`, `field_with_several_groups`,
 `fields_without_observations`, `file_with_several_positions`, `former_repeat_column`,
 `fov_col_invalid`, `fovs_not_a_table`, `group_column_absent`, `group_column_not_in_fovs`,
-`group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`,
+`group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`, `image_converted_twice`,
 `invalid_rows`, `label_twice_in_field`, `labels_almost_alike`, `level_not_recorded`,
 `no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`,
 `observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
 `planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
 `repeats_almost_alike`, `repeats_without_control`, `tables_refused`,
-`technical_repeats_without_observations`, `unpaired_repeat_in_both_arms`,
-`W_REFERENCE_UNPAIRED`, `well_in_several_conditions`.
+`stain_settings_mixed`, `technical_repeats_without_observations`, `unpaired_repeat_in_both_arms`,
+`W_REFERENCE_UNPAIRED`, `well_in_several_conditions`, `white_partly_missing`.
 
 When the biological repeats or the condition IDs cannot be read, the problem has the code of that refusal,
 the same as in `morphocoverage run`:
