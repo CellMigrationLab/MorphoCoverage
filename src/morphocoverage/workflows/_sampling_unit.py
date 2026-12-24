@@ -31,7 +31,7 @@ from ..metadata import (
     column_has_values,
 )
 from ..retrospective.report import NO_FIELD
-from ..schema import fov_table_from_observations
+from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
 
@@ -189,7 +189,7 @@ def _units_table(objects: pd.DataFrame, column: str, setup: Setup) -> pd.DataFra
     carry = [c for c in dict.fromkeys(named) if c not in key and column_has_values(objects, c)]
     with warnings.catch_warnings():
         # fallback: the report says it, among the notes every answer is read with
-        warnings.simplefilter("ignore", UserWarning)
+        warnings.simplefilter("ignore", MissingFovTableWarning)
         return fov_table_from_observations(objects, key, carry=carry)
 
 

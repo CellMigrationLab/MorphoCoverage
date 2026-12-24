@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import datetime
 import importlib
+import re
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -1158,3 +1161,33 @@ def test_one_control_written_with_its_conditions_is_one_control():
     for members in (["A"], ["A", "C"], {"drug": "A"}):
         listed = _own_check(tables, {"condition": {"ctrlA": members}})
         assert listed.problems == plain.problems
+
+
+def _written_codes() -> set[str]:
+    """Every code the rules of the check write themselves."""
+    found = set()
+    for path in Path(mc.__file__).parent.glob("*.py"):
+        for call in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(call, ast.Call) and getattr(call.func, "attr", "") in (
+                "error",
+                "warning",
+            ):
+                codes = [k.value for k in call.keywords if k.arg == "code"]
+                found |= {code.value for code in codes if isinstance(code, ast.Constant)}
+    return found
+
+
+def test_every_code_of_a_problem_is_one_plain_word_in_the_documentation():
+    """A program reads the code, not the sentence, which may be reworded (#658)."""
+    codes = _written_codes()
+    assert len(codes) > 40 and all(re.fullmatch(r"[a-z]+(_[a-z]+)*", code) for code in codes)
+    page = Path(__file__).parents[1] / "docs/common/data_format.md"
+    listed = page.read_text(encoding="utf-8").split("**For a program.**")[1].split("\n\n")[1]
+    assert set(re.findall(r"`(\w+)`", listed)) == codes
+
+
+def test_a_problem_carries_the_code_of_its_kind():
+    objects = pd.DataFrame({"position_id": ["a", "a", "b"], "area": ["1", "x", "3"]})
+    check = check_tables(objects, None, feature_cols=["area"])
+    codes = [p.code for p in check.problems]
+    assert "feature_not_numeric" in codes and "no_fov_table" in codes and all(codes)

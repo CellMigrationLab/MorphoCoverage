@@ -261,10 +261,11 @@ src/morphocoverage/
     data_check.py          # check_tables: every data problem at once, where and how to fix it
     _data_check_steps.py   # private: the steps of check_tables in order: tables, arguments, sizes, fields, the validator's own rules
     _data_rules.py         # private: the rules behind check_tables, one function per kind of problem
+    _design_rules.py       # private: its rules on the design: the repeats without a control, a declared unpaired design
     _feature_rules.py      # private: its feature-column rule: named once, one role, present, numeric, finite, no generator's output
     _generator_match.py    # private: whether a column equals the draws of a common random number generator, shifted and scaled
     _copy_rules.py         # private: its copy rule: repeated rows, observations repeated within a field, labels twice in a field
-    _data_problems.py      # private: the problems a data check reports (Problem, Collector) and their wording
+    _data_problems.py      # private: the problems a data check reports (Problem with its stable `code`, Collector) and their wording
     _input_traps.py        # private: tables that validate but are probably not meant: invalid rows, undeclared groups, unimaged wells; `caller_stacklevel`
     objectives.py          # sampling objectives and RareTarget, independent of strategies
     evidence.py            # Evidence and Quantity: estimates with direction, units, component

@@ -388,6 +388,26 @@ is expected. No value is removed and no statistic changes.
   others are looked for up to draw 5,000,000 of the same generator, and values
   beyond that draw are not compared (the message says how many were).
 
+**For a program.** Each problem of `check_tables(...).problems`, and of the JSON that
+`morphocoverage check` prints, has a `code`: one word for its kind that stays the same when the sentence
+is reworded. A refusal with a code of its own keeps it, such as `repeat_group_absent`. The others are:
+
+`column_misspelt`, `columns_not_a_list`, `condition_not_found`, `condition_without_control`,
+`control_column_absent`, `control_invalid`, `control_not_found`, `controls_invalid`,
+`feature_absent`, `feature_complex`, `feature_infinite`, `feature_is_coordinate`,
+`feature_is_identifier`, `feature_looks_random`, `feature_named_twice`, `feature_not_numeric`,
+`feature_values_missing`, `field_identifier_absent`, `field_identifier_in_one_table`,
+`field_listed_twice`, `field_not_in_fovs`, `field_with_several_groups`,
+`fields_without_observations`, `file_with_several_positions`, `former_repeat_column`,
+`fov_col_invalid`, `fovs_not_a_table`, `group_column_absent`, `group_column_not_in_fovs`,
+`group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`,
+`invalid_rows`, `label_twice_in_field`, `labels_almost_alike`, `level_not_recorded`,
+`no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`,
+`observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
+`planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
+`repeats_almost_alike`, `repeats_without_control`, `tables_refused`,
+`technical_repeats_without_observations`, `well_in_several_conditions`.
+
 **Features that repeat one measurement** (owner, 2026-10-05). The report's
 "The data" also compares the declared features of the observation table pair
 by pair, on the rows where both are finite. A copy, an exact affine relation
