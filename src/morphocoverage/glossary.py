@@ -443,12 +443,17 @@ def _under_unpaired(term: Term) -> Term | None:
     return replace(term, name=name, meaning=said[term.name], where="Do the conditions differ?")
 
 
-def glossary_terms(unpaired: bool = False) -> tuple[Term, ...]:
+def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term, ...]:
     """The glossary a page reads: with ``unpaired`` (a declared unpaired design), the terms
-    defined by the paired t-test defined by Welch's."""
+    defined by the paired t-test defined by Welch's; ``in_fields`` as for
+    ``comparing_observations_meaning``."""
+    terms = GLOSSARY
+    if not in_fields:
+        said = comparing_observations_meaning(), comparing_observations_meaning(in_fields=False)
+        terms = tuple(replace(t, meaning=t.meaning.replace(*said)) for t in terms)
     if not unpaired:
-        return GLOSSARY
-    return tuple(said for term in GLOSSARY if (said := _under_unpaired(term)) is not None)
+        return terms
+    return tuple(said for term in terms if (said := _under_unpaired(term)) is not None)
 
 
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term

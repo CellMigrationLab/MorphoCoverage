@@ -105,6 +105,9 @@ def test_the_page_says_no_field_was_recorded_too(cells, tmp_path):
     page = html_report(cells, _cells(), None, tmp_path).read_text("utf-8")
     assert NO_FIELD in page and "run sufficiency_report" not in page
     assert "Enough cells to compare" not in page
+    # What a repeat shares, without a field (owner, 2026-12-23).
+    said = html.unescape(page)
+    assert "share that repeat's conditions" in said and "culture, staining" not in said
 
 
 def test_the_page_plans_repeats_only(cells, tmp_path):
