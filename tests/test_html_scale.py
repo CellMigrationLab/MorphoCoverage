@@ -19,7 +19,7 @@ from morphocoverage.plots_pairwise import pairwise_contrasts
 from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import LINKED, files_card, inline_images, page_files
-from morphocoverage.workflows._html_enough import _needs
+from morphocoverage.workflows._html_enough import _needs, shown_note
 from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._html_sections import heatmap
@@ -434,3 +434,11 @@ def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
     drawn = PLOTLY_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
     assert PLOTLY_SCRIPT.index("spread(annotations); i += 1") > drawn
     assert "function spread(annotations)" in PLOTLY_SCRIPT and "yshift" in PLOTLY_SCRIPT
+
+
+def test_a_feature_shown_that_is_no_candidate_comes_with_why():
+    """The page said "enough" of a feature and listed no candidate, and nothing said why."""
+    table = pd.DataFrame({"feature": ["a", "b"], "shown": [1, 0], "flagged": [False, False]})
+    assert "a feature can be shown here and not be a candidate" in shown_note(table)
+    assert shown_note(table.assign(flagged=True)) == ""
+    assert shown_note(table.assign(shown=0)) == ""

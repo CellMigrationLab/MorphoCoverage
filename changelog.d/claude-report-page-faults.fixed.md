@@ -4,3 +4,4 @@
 - Without a control, "Do the conditions differ?" says "needs a control condition and another condition to compare with it" instead of naming a function of the program.
 - The objects the feature extraction left out are listed by reason, the most first: "too small" is one reason, no longer one line per size.
 - The labels of arrows that end close together on the interactive map no longer cover one another.
+- "Did I sample enough?" explains how a feature can be shown there and not be a candidate: a candidate must also pass a test adjusted over all features.
