@@ -136,12 +136,6 @@ def explainable_blocks(setup: Setup) -> Blocks:
     return blocks
 
 
-def several_explainable(setup: Setup) -> bool:
-    """Whether the declared explainable features come from two tables or more: they are then
-    weighted by MFA across them, mapped and named by table (owner, 2026-10-06)."""
-    return len(explainable_blocks(setup)) > 1
-
-
 def table_of(setup: Setup) -> dict[str, str]:
     """Each declared explainable feature's table, with explainable tables; empty without."""
     if not setup.explainable_tables:
@@ -573,7 +567,6 @@ __all__ = [
     "features_words",
     "novelty_space",
     "separation_in_report",
-    "several_explainable",
     "space",
     "space_names",
     "table_columns",
