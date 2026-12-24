@@ -38,7 +38,8 @@ with one empty cell is read as decimals; ``_observation_keys``). A table must:
 - agree with the observation table on the identity metadata both hold (``patch_set``,
   ``object_set``, ``parent_id``: MorphoFeature's patch identity, #603), never features;
 - hold numeric feature columns only (every column but the identity), none named like
-  MorphoBricks metadata (``condition``, ``z``, ``label_id``, ...), and none without a value;
+  MorphoBricks metadata (``condition``, ``z``, ``label_id``, ...), and none without a value
+  (``one_field=True``, a live session's next field, keeps such a column as missing);
 - hold no infinite value; missing values are kept and counted (``missing``), never
   imputed, and each analysis that reads the table leaves out the observations missing one
   of its values, and says how many;
@@ -69,6 +70,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from ._checks import check_flag
 from ._observation_keys import (
     IDENTITY_METADATA,
     identity_text,
@@ -273,9 +275,10 @@ def _column_problems(
     final: Mapping[Any, str],
     objects: pd.DataFrame,
     taken: Mapping[str, str],
+    one_field: bool,
 ) -> list[str]:
-    """Whether the feature columns of ``table`` are numeric, finite, and, by their final
-    names (``final``), its own."""
+    """Whether the feature columns of ``table`` are numeric, finite, by their final names
+    (``final``) its own, and, unless ``one_field``, hold a value."""
     problems = []
     if not columns:
         problems.append(f"{name!r} holds no feature column beside the identity columns")
@@ -320,7 +323,7 @@ def _column_problems(
             "(a missing value is allowed)"
         )
     empty = [c for c, none in zip(numeric, np.isnan(values).all(axis=0), strict=True) if none]
-    if empty and len(values):
+    if empty and len(values) and not one_field:
         problems.append(
             f"{name!r} has columns without a single value: {listing(empty, _SHOWN)}; leave "
             "them out of the table"
@@ -351,8 +354,10 @@ def _constant(block: pd.DataFrame) -> tuple[str, ...]:
     values = block.to_numpy(dtype=float)
     if not len(values):
         return ()
-    spread = np.nanmax(values, axis=0) - np.nanmin(values, axis=0)
-    return tuple(c for c, s in zip(block.columns, spread, strict=True) if not s > 0)
+    # Infinities stand in for missing values, so a column without a value (one field) is quiet.
+    low = np.where(np.isnan(values), np.inf, values).min(axis=0)
+    high = np.where(np.isnan(values), -np.inf, values).max(axis=0)
+    return tuple(c for c, s in zip(block.columns, high - low, strict=True) if s == 0)
 
 
 def attach_feature_tables(
@@ -362,11 +367,13 @@ def attach_feature_tables(
     *,
     fov_col: str | None = None,
     group_cols: Sequence[str] | None = None,
+    one_field: bool = False,
 ) -> FeatureTables:
     """Validate ``feature_tables`` (a name for each table, its DataFrame or ``(DataFrame,
     tag)``) against the observation table and attach their columns to it (see the module).
     ``fov_col`` and ``group_cols`` are as for ``validate_input_tables``, which identify the
-    fields."""
+    fields. ``one_field=True`` is for a live session: the tables hold one field, in which a
+    feature may have no value at all (it may have one in the next field), kept as missing."""
     if not isinstance(objects, pd.DataFrame):
         raise TypeError("objects must be a pandas DataFrame")
     if not isinstance(feature_tables, Mapping) or not feature_tables:
@@ -376,6 +383,8 @@ def attach_feature_tables(
         )
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
+    if check_flag(one_field, "one_field"):
+        _check_one_field(fovs)
     refuse_repeat_alias(objects=objects, fovs=fovs)
     tables = {name: table for name, (table, _) in given.items()}
     for name, table in tables.items():
@@ -384,7 +393,7 @@ def attach_feature_tables(
     observed = observed_keys(objects, identity, duplicate_identity_text())
     usable = _usable_tables(tables, objects, identity, problems)
     finals = _final_names(objects, {name: features for name, (_, features) in usable.items()})
-    found = _blocks(usable, finals, identity, observed, objects, problems)
+    found = _blocks(usable, finals, identity, observed, objects, problems, one_field)
     if problems:
         raise ValueError("the other feature tables cannot be used: " + "; ".join(problems))
     merged = pd.concat([objects, *found.blocks], axis=1)
@@ -395,6 +404,13 @@ def attach_feature_tables(
     return FeatureTables(
         merged, columns, found.missing, found.incomplete, identity, found.constant, tags, renamed
     )
+
+
+def _check_one_field(fovs: pd.DataFrame | None) -> None:
+    """Refuse ``one_field=True`` for anything but a FOV table of one row."""
+    if not isinstance(fovs, pd.DataFrame) or len(fovs) != 1:
+        rows = "no table" if fovs is None else f"{len(fovs)} rows"
+        raise ValueError(f"one_field=True needs fovs with the one row of that field, not {rows}")
 
 
 class _Blocks(NamedTuple):
@@ -463,6 +479,7 @@ def _blocks(
     observed: pd.Series,
     objects: pd.DataFrame,
     problems: list[str],
+    one_field: bool,
 ) -> _Blocks:
     """Each usable table matched to the observations and checked; its columns, by their
     final names, as a block in the observations' order. The problems added to ``problems``."""
@@ -473,7 +490,7 @@ def _blocks(
         wrong, keys = match_problems(label, table, identity, observed)
         if keys is not None and not wrong:
             wrong += metadata_problems(label, table, keys, objects, observed)
-        wrong += _column_problems(label, table, features, final, objects, taken)
+        wrong += _column_problems(label, table, features, final, objects, taken, one_field)
         taken.update({final[c]: label for c in features})
         problems += wrong
         if wrong:
