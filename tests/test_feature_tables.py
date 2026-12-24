@@ -24,6 +24,7 @@ from _helpers_feature_tables import (
 from _helpers_feature_tables import _cells as _table_cells
 from _helpers_tables import _four_cell_tables
 
+from morphocoverage import feature_tables
 from morphocoverage.feature_tables import (
     FeatureTables,
     attach_feature_tables,
@@ -490,6 +491,32 @@ def test_the_mfa_weights_do_not_depend_on_the_order_of_the_tables():
         assert top**2 / (len(z) - 1) == pytest.approx(1.0)
     # One table: nothing weighted, as before.
     np.testing.assert_allclose(mfa_weights(z, names, {"A": names}), np.ones(6))
+
+
+def test_a_tables_weight_is_computed_once_and_again_when_its_values_change_in_place(monkeypatch):
+    monkeypatch.setattr(feature_tables, "_SINGULAR", {})
+    computed, svd = [], np.linalg.svd
+
+    def counted(part, **options):
+        computed.append(part.shape)
+        return svd(part, **options)
+
+    monkeypatch.setattr(np.linalg, "svd", counted)
+    z, names = _two_tables()
+    blocks = {"A": names[:4], "B": names[4:]}
+    first = mfa_weights(z, names, blocks)
+    assert len(computed) == 2
+    # The same values in another array: remembered, bit for bit.
+    np.testing.assert_array_equal(mfa_weights(z.copy(), names, blocks), first)
+    assert len(computed) == 2
+    z[3, 5] += 1e-9  # one value of B, in place: B alone is computed again
+    changed = mfa_weights(z, names, blocks)
+    assert len(computed) == 3
+    np.testing.assert_array_equal(changed[:4], first[:4])
+    part = z[:, [4, 5]] - z[:, [4, 5]].mean(axis=0)
+    expected = np.sqrt(len(z) - 1) / svd(part, compute_uv=False)[0]
+    np.testing.assert_array_equal(changed[4:], np.full(2, expected))
+    assert changed[4] != first[4]
 
 
 def test_a_readout_without_features_beside_a_table_reads_unusual_observations_on_it_alone():

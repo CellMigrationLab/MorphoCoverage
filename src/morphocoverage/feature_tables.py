@@ -62,6 +62,7 @@ nothing is weighted and every analysis is as before.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -73,6 +74,8 @@ import pandas as pd
 from ._checks import check_flag
 from ._observation_keys import (
     IDENTITY_METADATA,
+    check_one_field,
+    check_one_row,
     identity_text,
     match_problems,
     metadata_columns,
@@ -172,6 +175,9 @@ class FeatureTables:
                 if missing
                 else "no missing value"
             )
+            empty = [c for c in columns if missing and self.objects[c].isna().all()]
+            if empty:
+                gaps += f"; no value at all in {listing(empty, _SHOWN)}"
             constant = self.constant.get(name, ())
             if constant:
                 gaps += (
@@ -383,14 +389,16 @@ def attach_feature_tables(
         )
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
-    if check_flag(one_field, "one_field"):
-        _check_one_field(fovs)
     refuse_repeat_alias(objects=objects, fovs=fovs)
     tables = {name: table for name, (table, _) in given.items()}
     for name, table in tables.items():
         refuse_repeat_alias(**{f"feature table {name!r}": table})
+    if check_flag(one_field, "one_field"):
+        check_one_row(fovs)
     identity = observation_identity(objects, fovs, fov_col=fov_col, group_cols=group_cols)
     observed = observed_keys(objects, identity, duplicate_identity_text())
+    if one_field:
+        check_one_field(objects, fovs, identity)
     usable = _usable_tables(tables, objects, identity, problems)
     finals = _final_names(objects, {name: features for name, (_, features) in usable.items()})
     found = _blocks(usable, finals, identity, observed, objects, problems, one_field)
@@ -404,13 +412,6 @@ def attach_feature_tables(
     return FeatureTables(
         merged, columns, found.missing, found.incomplete, identity, found.constant, tags, renamed
     )
-
-
-def _check_one_field(fovs: pd.DataFrame | None) -> None:
-    """Refuse ``one_field=True`` for anything but a FOV table of one row."""
-    if not isinstance(fovs, pd.DataFrame) or len(fovs) != 1:
-        rows = "no table" if fovs is None else f"{len(fovs)} rows"
-        raise ValueError(f"one_field=True needs fovs with the one row of that field, not {rows}")
 
 
 class _Blocks(NamedTuple):
@@ -506,6 +507,28 @@ def _blocks(
     return found
 
 
+# The first singular values already computed (``_first_singular``), by the digest of the values.
+_SINGULAR: dict[tuple[Any, ...], float] = {}
+_MAX_SINGULAR = 1024
+
+
+def _first_singular(part: np.ndarray) -> float:
+    """The first singular value of ``part``, kept for the length of the program: a report
+    weighs the same wide table for its maps, its groups and its separation, seconds each time.
+
+    It is kept under the SHA-256 of every value of ``part``, read again at each call (and its
+    shape and type), never under the table: a table changed in place has another digest and is
+    computed. Only the number is kept, never the values."""
+    key = (part.shape, part.dtype.str, hashlib.sha256(np.ascontiguousarray(part)).digest())
+    found = _SINGULAR.get(key)
+    if found is None:
+        found = float(np.linalg.svd(part, compute_uv=False)[0])
+        if len(_SINGULAR) >= _MAX_SINGULAR:
+            _SINGULAR.clear()
+        _SINGULAR[key] = found
+    return found
+
+
 def mfa_weights(
     z: np.ndarray, features: Sequence[str], blocks: Mapping[str, Sequence[str]]
 ) -> np.ndarray:
@@ -523,7 +546,7 @@ def mfa_weights(
         return weights
     for index in tables:
         part = z[:, index] - z[:, index].mean(axis=0)
-        singular = float(np.linalg.svd(part, compute_uv=False)[0]) if len(z) else 0.0
+        singular = _first_singular(part) if len(z) else 0.0
         if singular > 0:
             weights[index] = np.sqrt(len(z) - 1) / singular
     return weights

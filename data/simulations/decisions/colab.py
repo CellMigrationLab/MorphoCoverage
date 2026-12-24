@@ -25,6 +25,9 @@ MODULES = {
     "P3": "decisions.p3_embedding",
     "P4": "decisions.p4_sequential",
     "P5": "decisions.p5_multiple_testing",
+    "P4-TISSUE": "decisions.p4_tissue",
+    "P6": "decisions.p6_rare_frequency",
+    "SCOUT": "decisions.scout",
 }
 P0_TESTS = "tests/test_validation_p0.py"
 
