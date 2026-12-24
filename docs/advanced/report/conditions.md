@@ -578,8 +578,13 @@ page, the legends and the CSV files give the interval.
 
 ## Classes of cells within the same fields
 
-Many tables carry a class for each cell: a cell type, or a marker state such as Ki67-positive. To ask
-whether the cells of one class differ from another, compare them in the same fields:
+Many tables carry a class for each cell: a cell type, or a marker state such as Ki67-positive. Two
+questions can be asked of them:
+
+| Question | Function |
+|---|---|
+| Do the **conditions** differ in a feature? | `report`, or `feature_discovery` alone |
+| Do the **classes you already have** differ in a feature? | `class_contrast`, below |
 
 ```python
 from morphocoverage.sampling_unit import class_contrast
@@ -590,19 +595,27 @@ found = class_contrast(
     features=["area"],
     class_col="object_class",
     class_reference="negative",
+    defined_by=[],  # name here the features that the classes were made from
 )
 print(found.summary())
 ```
 
-- **Each condition is read alone.** In every biological repeat the mean of the class is compared with
-  the mean of the reference class. The paired t-test over the repeats needs at least 3 that hold both, and n
-  is the number of repeats, never the number of cells. So it also works when every condition comes from
-  different patients.
-- **The p-values are corrected together** over every feature, class and condition you ask for.
+- **Only the fields that hold both classes are read**, and the table says how many there are. Classes
+  that never share a field are not compared, because their fields may differ for another reason.
+- **The cells you imaged are compared first**, with Cohen's d and the same exploratory test as in the
+  report. This works with one or two biological repeats and shows which features are worth following.
+- **Whether a difference is reproducible is asked across biological repeats.** In every repeat the mean
+  of the class is compared with the mean of the reference class. The paired t-test needs at least 3
+  repeats that hold both, and n is the number of repeats, never the number of cells.
+- **Each condition is read alone**, so it also works when every condition comes from different patients.
+- **The p-values of each test are corrected together** over every feature, class and condition you ask
+  for.
 - **The shares of the classes are shown, not tested.** A field without the class counts as zero.
 - **A class defined by a marker differs in that marker by construction**, and in any channel its stain leaks
-  into. Compare features the class was not made from.
-- **If a class sits in some fields only**, a difference between fields also appears as one between classes.
+  into. Name these features in `defined_by`: they are shown, but not tested, and do not enter the
+  correction of the others.
+- **If the mix of the classes varies between fields**, part of a difference between fields still appears
+  as one between classes.
 
 The class never enters the features, the fields or the groups, so the number of fields stays right.
 To compare the *conditions* for one class, keep the rows of that class, keep the whole table of fields (a field

@@ -4,24 +4,29 @@ A class is a property of each observation, called upstream: a cell type, a marke
 (Ki67-positive or not). It is never a feature, a field, a repeat or a condition, so the fields and
 their counts stay as they are: every field holds observations of several classes.
 
-``class_contrast`` compares each class with a reference class, one condition at a time:
+``class_contrast`` compares each class with a reference class, one condition at a time. For each
+feature it reads only the **fields that hold a value of both classes** (``fields`` counts them), so
+two classes that never share a field are not compared. It answers twice, as ``feature_discovery``
+does for conditions:
 
-- in each biological repeat, the mean of the class's observations against the mean of the
-  reference's, from the same fields: a fold change when every value of the feature is positive or
-  it is declared a ratio, else a difference (``statistics.log_scale``);
-- across repeats, the paired t-test on these (``statistics.paired_t``) with its 95% interval, from
-  ``MIN_REPEATS`` biological repeats that hold both classes. n is the number of biological repeats,
-  never of fields or cells;
-- the p-values are corrected together (Benjamini-Hochberg, ``q``) over every feature, class and
-  condition of the call.
+- **The cells imaged** (exploratory, with one or two biological repeats too): Cohen's d and the
+  cell-level test (``contrast_cells.trusted_test``), each value relative to the mean of the
+  reference in its repeat, balanced over the repeats when they hold unequal numbers.
+- **Across repeats**: in each biological repeat, the mean of the class against the mean of the
+  reference, a fold change when every value of the feature is positive or it is declared a ratio,
+  else a difference (``statistics.log_scale``); then the paired t-test on these
+  (``statistics.paired_t``) with its 95% interval, from ``MIN_REPEATS`` biological repeats that hold
+  both classes. n is the number of biological repeats, never of fields or cells.
 
-Because both classes come from the same repeat, conditions need not share their repeats: each
-condition is read alone. The classes' shares (``composition``) are described, not tested. A field
-without a class counts as a zero for its share, and gives no value for its features.
+Each kind of p-value is corrected (Benjamini-Hochberg) over every feature, class and condition of
+the call, and ``evidence_level`` reads the two together. Because both classes come from the same
+repeat, conditions need not share their repeats: each condition is read alone. The classes' shares
+(``composition``) are described, not tested. A field without a class counts as a zero for its share.
 
-Two limits hold for every result. A class defined by a marker differs in that marker, and in what
-the marker's stain leaks into, by construction. And when a class sits in some fields only, a
-difference between fields reads as one between classes.
+Two limits hold for every result. A class made from a marker differs in that marker, and in what the
+marker's stain leaks into, by construction: name those features in ``defined_by`` and they are
+shown, not tested, and leave the correction. And when the mix of the classes varies between
+the fields that hold both, part of a difference between fields is read as one between classes.
 """
 
 from __future__ import annotations
@@ -37,8 +42,18 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._frozen import owned
 from .._identity import check_labels, identity_key
 from .._repeat_groups import named_by_id
+from .._seeds import group_rng
+from .._statistics_roles import (
+    DESCRIBED_ONLY,
+    EVIDENCE_COLUMN,
+    EXPLORATORY_SCREEN,
+    NOT_A_CANDIDATE,
+    REPRODUCIBLE,
+    evidence_level,
+)
 from .._style import table as text_table
 from .._style import wrap
+from .._too_few import TOO_FEW
 from .._wording import change, count, listing, p_value, percent
 from ..metadata import (
     CONDITION_COLUMN,
@@ -63,7 +78,12 @@ from ..statistics import (
     repeat_values,
     stable_mean,
 )
+from ._null_counts import UNRESOLVED, for_correction
+from ._refine import refined
+from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS, untested_reason
+
+N_PERMUTATIONS = 9999  # the shuffles of the cell-level test, as in ``discovery``
 
 # Columns that say where an observation comes from, so never its class.
 _WHERE = {
@@ -72,11 +92,18 @@ _WHERE = {
     *WITHIN_FOV_METADATA_COLUMNS,
 }
 FEW_REPEATS = f"fewer than {MIN_REPEATS} biological repeats hold both classes"
+NO_SHARED_FIELD = "no field holds both classes"
+DEFINES_THE_CLASS = "the classes were made from this feature"
 TEST_COLUMNS = [
     "feature",
     "condition",
     "class",
     "reference",
+    "fields",
+    "d",
+    "p_cells",
+    "q_cells",
+    "cells_status",
     "repeats",
     "higher",
     "lower",
@@ -87,12 +114,14 @@ TEST_COLUMNS = [
     "p",
     "q",
     "status",
+    EVIDENCE_COLUMN,
 ]
 REPEAT_COLUMNS = [
     "feature",
     "condition",
     REPEAT_COLUMN,
     "class",
+    "fields",
     "observations",
     "reference_observations",
     "mean",
@@ -115,11 +144,14 @@ SHARE_COLUMNS = [
 class ClassContrast:
     """Each class against the reference class within the same fields.
 
-    - ``tests``: one row per feature, condition and class (``TEST_COLUMNS``): the biological
-      repeats that hold both classes, in how many the class is higher or lower, the scale
-      (``values``: ``normalised`` for a fold change, else ``raw``), the ``effect`` with its 95%
-      interval, ``p``, the corrected ``q``, and a ``status`` (``ok``, or why there is no p).
-    - ``by_repeat``: the means and the effect in each biological repeat (``REPEAT_COLUMNS``).
+    - ``tests``: one row per feature, condition and class (``TEST_COLUMNS``): the ``fields`` that
+      hold both classes; the exploratory comparison of the cells (``d``, ``p_cells``, the corrected
+      ``q_cells`` and ``cells_status``); the biological repeats, in how many the class is higher or
+      lower, the scale (``values``: ``normalised`` for a fold change, else ``raw``), the ``effect``
+      with its 95% interval, ``p``, the corrected ``q`` and a ``status`` (``ok``, or why there is no
+      p); and the ``evidence_level``, in the words of ``feature_discovery``.
+    - ``by_repeat``: the fields, the means and the effect in each biological repeat
+      (``REPEAT_COLUMNS``), over the fields that hold both classes.
     - ``composition``: each class's observations and share in each repeat, and the fields that
       hold it (``SHARE_COLUMNS``); described, never tested.
     - ``settings``: the classes, the features, the observations without a class, the unit and the
@@ -198,6 +230,11 @@ def _shares(
     return pd.DataFrame(rows, columns=SHARE_COLUMNS)
 
 
+def _shared(position: np.ndarray, is_class: np.ndarray, is_base: np.ndarray) -> np.ndarray:
+    """The fields that hold an observation of both classes."""
+    return np.intersect1d(position[is_class], position[is_base])
+
+
 def _by_repeat(
     data: ValidatedInput,
     members: list,
@@ -205,45 +242,104 @@ def _by_repeat(
     others: list[Any],
     reference: Any,
     logs: Mapping[str, bool],
-) -> pd.DataFrame:
-    """Each class's mean and the reference's in every repeat, with the effect where both have
-    values."""
-    rows = []
+) -> tuple[pd.DataFrame, dict[Any, tuple[dict, dict]]]:
+    """Each class's mean and the reference's in every repeat, over the fields that hold a value of
+    both, with the effect; and each comparison's values by repeat (class, reference)."""
+    rows, sides = [], {}
+    position = fov_positions(data, data.fovs)
     for feature, log in logs.items():
         values = data.feature_values(feature)
         for condition, repeat, mine, _ in members:
             mine = mine[~np.isnan(values[mine])]
-            base = values[mine[labels[mine] == reference]]
+            at, held, kind = position[mine], values[mine], labels[mine]
             for name in others:
-                of_class = values[mine[labels[mine] == name]]
+                fields = _shared(at, kind == name, kind == reference)
+                kept = np.isin(at, fields)
+                of_class, base = held[kept & (kind == name)], held[kept & (kind == reference)]
                 means = stable_mean(of_class), stable_mean(base)
                 effect = np.nan
-                if len(of_class) and len(base):
+                by_t, by_c = sides.setdefault((feature, condition, name), ({}, {}))
+                if len(fields):
                     effect = repeat_values([means[0]], [means[1]], log)[2]
-                sizes = len(of_class), len(base)
+                    by_t[repeat], by_c[repeat] = of_class, base
+                sizes = len(fields), len(of_class), len(base)
                 rows.append((feature, condition, repeat, name, *sizes, *means, effect))
-    return pd.DataFrame(rows, columns=REPEAT_COLUMNS)
+    return pd.DataFrame(rows, columns=REPEAT_COLUMNS), sides
 
 
 def _tested(block: pd.DataFrame, log: bool) -> dict[str, Any]:
     """The paired test of one feature, condition and class over its repeats."""
     both = block[block["effect"].notna()]
+    if both.empty:
+        nothing = dict.fromkeys(("effect", "ci_low", "ci_high", "p"), np.nan)
+        counts = dict.fromkeys(("fields", "repeats", "higher", "lower"), 0)
+        scale = "normalised" if log else "raw"
+        return {**counts, "values": scale, **nothing, "status": NO_SHARED_FIELD}
     means = (both[c].to_numpy(dtype=float) for c in ("mean", "reference_mean"))
     values, compared, effect = repeat_values(*means, log)
     p = paired_t(compared) if len(both) >= MIN_REPEATS else np.nan
     reason = untested_reason(len(both), p)
     interval = repeat_effect(values, compared)
     return {
+        "fields": int(block["fields"].sum()),
         "repeats": len(both),
         "higher": int((compared > 0).sum()),
         "lower": int((compared < 0).sum()),
         "values": values,
-        "effect": effect if len(both) else np.nan,
+        "effect": effect,
         "ci_low": interval["ci_low"],
         "ci_high": interval["ci_high"],
         "p": p,
         "status": "ok" if reason is None else FEW_REPEATS if len(both) < MIN_REPEATS else reason,
     }
+
+
+def _cells(sides: tuple[dict, dict], rng: np.random.Generator) -> tuple[dict[str, Any], list]:
+    """The exploratory comparison of the cells of one test, and what ``refined`` may rerun."""
+    by_t, by_c = sides
+    nothing = {"d": np.nan, "p_cells": np.nan, "permutations": np.nan}
+    if not by_t:
+        return {**nothing, "cells_status": NO_SHARED_FIELD}, []
+    if np.ptp(np.concatenate([*by_t.values(), *by_c.values()])) == 0:
+        return {**nothing, "cells_status": "one value everywhere"}, []
+    test = trusted_test(by_t, by_c, by_c, N_PERMUTATIONS, rng)
+    status = "ok"
+    if test["too_few"]:
+        status = TOO_FEW
+    elif not np.isfinite(test["p"]):
+        status = UNRESOLVED if test["unresolved"] else "the values do not vary"
+    found = {"d": test["d"], "p_cells": test["p"], "permutations": test["permutations"]}
+    return {**found, "cells_status": status}, test["retest"]
+
+
+def _corrected(
+    tests: pd.DataFrame, retests: Mapping[int, list], defined_by: Sequence[str], seed: int
+) -> pd.DataFrame:
+    """Both corrections over the whole call and the evidence level; a feature the classes were made
+    from keeps its description, without a test."""
+    named = tests["feature"].isin(defined_by)
+    tests.loc[named, ["p", "p_cells", "permutations"]] = np.nan
+    tests.loc[named, ["status", "cells_status"]] = DEFINES_THE_CLASS
+    unresolved = tests["cells_status"].eq(UNRESOLVED).to_numpy(dtype=bool, copy=True)
+
+    def again(index: int) -> np.random.Generator:
+        row = tests.loc[index, ["feature", "condition", "class"]].to_dict()
+        return group_rng(seed, {**row, "test": "refined"})
+
+    one_family = pd.Series(0, index=tests.index)
+    tests["p_cells"], _ = refined(
+        tests["p_cells"], one_family, tests["permutations"], retests, again, unresolved=unresolved
+    )
+    tests.loc[unresolved, "cells_status"] = UNRESOLVED
+    p_cells = for_correction(tests["p_cells"].to_numpy(dtype=float), unresolved)
+    tests["q_cells"] = np.where(unresolved, np.nan, benjamini_hochberg(p_cells))
+    tests["q"] = benjamini_hochberg(tests["p"].to_numpy(dtype=float))
+    not_run = tests["cells_status"].eq(TOO_FEW)
+    passes = tests["q_cells"].le(ALPHA)
+    confirmed = (passes | not_run) & tests["q"].le(ALPHA)
+    level = evidence_level(passes, confirmed, not_run, tests["repeats"].ge(MIN_REPEATS))
+    tests[EVIDENCE_COLUMN] = level.mask(named | tests["fields"].eq(0), DESCRIBED_ONLY)
+    return tests
 
 
 def class_contrast(
@@ -253,18 +349,24 @@ def class_contrast(
     features: Sequence[str],
     class_col: str,
     class_reference: Any,
+    defined_by: Sequence[str] = (),
     scales: Mapping[str, str] | None = None,
+    random_state: int = 0,
     **common: Any,
 ) -> ClassContrast:
-    """Each class of ``class_col`` against ``class_reference`` in the same fields, one condition
-    at a time, the biological repeat as the replicate (see the module).
+    """Each class of ``class_col`` against ``class_reference`` in the fields that hold both, one
+    condition at a time (see the module).
 
-    An observation without a class is left out and counted. ``scales`` declares a feature's scale
+    An observation without a class is left out and counted. ``defined_by`` names the ``features``
+    the classes were made from: shown, never tested. ``scales`` declares a feature's scale
     (``"ratio"`` or ``"difference"``, as ``Setup.scales``). ``common`` are the arguments of
     ``validate_input_tables`` (``fov_col``, ``group_cols``, ``observation_unit``). To compare the
     *conditions* for one class, keep that class's rows and the whole FOV table, and run
     ``report``."""
     features = list(column_names(features, "features"))
+    defined_by = list(column_names(defined_by, "defined_by")) if len(defined_by) else []
+    if unknown := [f for f in defined_by if f not in features]:
+        raise ValueError(f"defined_by names no declared feature: {listing(unknown, 6)}")
     _checked_column(objects, class_col, features)
     objects, fovs, _ = named_by_id(objects, fovs)
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
@@ -275,27 +377,30 @@ def class_contrast(
     labels = data.observations[class_col].astype(object).to_numpy()
     members = _members(data)
     logs = {f: log_scale(data.feature_values(f), (scales or {}).get(f), repr(f)) for f in features}
-    by_repeat = _by_repeat(data, members, labels, others, class_reference, logs)
-    rows = []
+    by_repeat, sides = _by_repeat(data, members, labels, others, class_reference, logs)
+    rows, retests = [], {}
     keys = ["feature", "condition", "class"]
-    for (feature, condition, name), block in by_repeat.groupby(keys, sort=False):
-        named = {"feature": feature, "condition": condition, "class": name}
-        rows.append({**named, "reference": class_reference, **_tested(block, logs[feature])})
-    tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
-    tests["q"] = benjamini_hochberg(tests["p"].to_numpy(dtype=float))
+    for key, block in by_repeat.groupby(keys, sort=False):
+        named = dict(zip(keys, key, strict=True))
+        cells, retests[len(rows)] = _cells(sides[key], group_rng(random_state, named))
+        across = _tested(block, logs[named["feature"]])
+        rows.append({**named, "reference": class_reference, **across, **cells})
+    tests = _corrected(pd.DataFrame(rows), retests, defined_by, random_state)
     settings = {
         ACQUISITION: acquisition_identity(data),
         "class_col": class_col,
         "class_reference": class_reference,
         "classes": [class_reference, *others],
         "features": features,
+        "defined_by": defined_by,
         "scales": dict(scales or {}),
+        "random_state": random_state,
         "without_class": int(pd.isna(labels).sum()),
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
     }
     shares = _shares(data, members, labels, [class_reference, *others])
-    return ClassContrast(tests, by_repeat, shares, settings)
+    return ClassContrast(tests.reindex(columns=TEST_COLUMNS), by_repeat, shares, settings)
 
 
 def _share_lines(result: ClassContrast, units: str) -> list[str]:
@@ -315,9 +420,16 @@ def _share_lines(result: ClassContrast, units: str) -> list[str]:
 
 def _reading(row: Mapping[str, Any]) -> str:
     """What a comparison found, in words."""
-    if row["status"] != "ok":
-        return f"not tested: {row['status']}"
-    return "significant across repeats" if row["q"] <= ALPHA else "not significant across repeats"
+    level = row[EVIDENCE_COLUMN]
+    if row["cells_status"] in (DEFINES_THE_CLASS, NO_SHARED_FIELD):
+        return f"not tested: {row['cells_status']}"
+    if level == REPRODUCIBLE:
+        return "reproducible across repeats"
+    if level == EXPLORATORY_SCREEN and row["repeats"] < MIN_REPEATS:
+        return f"differs here ({EXPLORATORY_SCREEN})"
+    if level == EXPLORATORY_SCREEN:
+        return f"differs here ({EXPLORATORY_SCREEN}), not shown to be reproducible"
+    return "no clear difference" if level == NOT_A_CANDIDATE else level
 
 
 def _test_lines(result: ClassContrast) -> list[str]:
@@ -334,17 +446,19 @@ def _test_lines(result: ClassContrast) -> list[str]:
                 (
                     row["condition"],
                     f"{row['class']} / {row['reference']}",
-                    row["repeats"],
-                    f"{row['higher']} higher, {row['lower']} lower",
+                    row["fields"],
+                    f"{row['d']:.2f}" if np.isfinite(row["d"]) else "–",
+                    p_value(row["q_cells"]) if np.isfinite(row["q_cells"]) else "–",
+                    f"{row['higher']} of {row['repeats']}",
                     change(row["effect"], row["values"]),
                     interval,
-                    p_value(row["p"]) if np.isfinite(row["p"]) else "–",
                     p_value(row["q"]) if np.isfinite(row["q"]) else "–",
                     _reading(row),
                 )
             )
-        heads = ("condition", "class", "n", "repeats", "change", "95% interval", "p", "q", "")
-        lines += ["", f"{feature}:", text_table(rows, heads, align="llr")]
+        heads = ("condition", "class", "fields", "d", "q cells", "higher in", "change")
+        heads = (*heads, "95% interval", "q repeats", "")
+        lines += ["", f"{feature}:", text_table(rows, heads, align="llrrr")]
     return lines
 
 
@@ -355,7 +469,10 @@ def _text(result: ClassContrast) -> str:
     lines = [
         wrap(
             f"Classes of {settings['class_col']}, each against {settings['class_reference']} in "
-            "the same fields. n: the biological repeats that hold both."
+            f"the fields that hold both. d and q cells compare the {units} imaged, which is "
+            f"{EXPLORATORY_SCREEN}; q repeats is the paired t-test on the means of the biological "
+            "repeats that hold both. Higher in: how many of these repeats have the higher mean in "
+            "the class."
         ),
         "",
         *_share_lines(result, units),
@@ -363,12 +480,23 @@ def _text(result: ClassContrast) -> str:
     if left := settings["without_class"]:
         lines.append(wrap(f"Left out, without a class: {count(left, one, units)}.", 2))
     lines += _test_lines(result)
-    limits = (
-        "A class defined by a marker differs in that marker by construction. If a class sits in "
-        "some fields only, a difference between fields also shows here: look at the fields that "
-        "hold it. The shares are described, not tested."
+    notes = []
+    if result.tests["repeats"].between(1, MIN_REPEATS - 1).any():
+        notes.append(
+            f"With 1 or 2 biological repeats, the comparison of the {units} imaged shows which "
+            "features are worth following. To know whether a difference is reproducible, image at "
+            f"least {MIN_REPEATS} biological repeats that hold both classes."
+        )
+    if not settings["defined_by"]:
+        notes.append(
+            "A class made from a marker differs in that marker by construction: name such features "
+            "in defined_by, so that they are not tested."
+        )
+    notes.append(
+        "If the mix of the classes varies between fields, part of a difference between fields also "
+        "shows here. The shares are described, not tested."
     )
-    return "\n".join([*lines, "", wrap(limits)])
+    return "\n".join([*lines, *(line for note in notes for line in ("", wrap(note)))])
 
 
 __all__ = [
