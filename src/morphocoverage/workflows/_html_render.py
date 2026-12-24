@@ -49,12 +49,13 @@ class Terms:
     def __init__(self, units: str = "cells", one: str = "cell") -> None:
         self.use(units, one)
 
-    def use(self, units: str, one: str, unpaired: bool = False) -> None:
+    def use(self, units: str, one: str, unpaired: bool = False, in_fields: bool = True) -> None:
         """Link the phrases as the page writes them for its observations (``in_units``:
         "patch-level test" as well as "cell-level test"); ``unpaired``: the page's design is
-        declared unpaired, so "reproducible" is defined by Welch's t-test."""
+        declared unpaired, so "reproducible" is defined by Welch's t-test; ``in_fields=False``:
+        no field of view was recorded."""
         self.units, self.one = units, one
-        self.glossary = glossary_terms(unpaired)
+        self.glossary = glossary_terms(unpaired, in_fields)
         by_name = {term.name: term for term in self.glossary}
         self.lookup: dict[str, Term] = {}
         for name, phrases in ((n, p) for n, p in PHRASES.items() if n in by_name):

@@ -78,6 +78,8 @@ guide is the first run:
    - [Figures](report/figures.md) and [Feature tables and maps](report/feature_tables_and_maps.md),
      with the separation score;
    - [Data integrity](report/integrity.md);
+   - [Tables without fields of view](report/measurements.md): mice, wells, samples or any
+     other measurements, plotted and compared with no field declared;
    - [Objects or fields?](report/objects_or_fields.md), the Foundation's results in plain
      language.
 4. OPTIMISE, in `optimise/`:

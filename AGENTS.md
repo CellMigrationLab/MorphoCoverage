@@ -343,6 +343,7 @@ src/morphocoverage/
     separation.py          # how far the conditions, and the repeats, separate in a feature space: the share of each observation's neighbours, outside its field, with its condition (repeat) against chance (descriptive)
     plots_embedding.py     # the PCA biplot (the top features as arrows) and the UMAP, coloured by condition
     plots_pairwise.py      # every pair of conditions: signed d and the paired test, the panel under a plot
+    _plain_words.py        # private: the figures' words for a table without fields (each row its own sampling unit)
     _plots_text.py         # private: a plot's title (what is plotted, what the interval resamples), legend
     _plots_clusters.py     # private: a plot's clusters: one drawn (points by technical repeat, summary, interval), their units
     _palette.py            # private: the colour per condition, technical-repeat shapes, axis style
@@ -564,6 +565,7 @@ src/morphocoverage/
         _live_watch.py     # private: when LiveFolder.watch stops: its arguments checked, a field's results ending its group
         _live_text.py      # private: the text of one live update (LiveUpdate.summary)
         notebook_steps.py  # the example notebook's steps that are not one workflow call: its boxes read, the positive control, the overview, the CSVs saved, the LIVE replay (S5)
+        measurements.py    # any table with one row per unit and no field: measurement_tables, its figures, normalisation and comparison
         notebook_figures.py  # the example notebook's figures, built without pyplot (display only)
         _shared.py         # private: input checks, orders, rule replays on raw values, outcomes on normalised ones
         _shared_parts.py   # private: steps of the analyses in _shared: unusual observations and their clustering, the feature discovery and ranking

@@ -56,6 +56,7 @@ from .._style import check_detail, low_to_high, span, table, wrap
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import (
+    NO_FIELD_KEY,
     change,
     column_word,
     contrasts_words,
@@ -470,6 +471,7 @@ class FeatureDiscovery:
         code = unpaired_code(self.settings)
         words = (*observation_words(self.settings), MIN_REPEATS)
         role = {"unpaired": declared_unpaired(code), "screened": not none_screened(self.tests)}
+        role["in_fields"] = not self.settings.get(NO_FIELD_KEY, False)
         cautions = [assumption(screen_caution(*words, **role))]
         if note := paired_test_note(self.tests, code):
             cautions.append(note)
