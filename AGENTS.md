@@ -469,6 +469,7 @@ src/morphocoverage/
         __init__.py        # the subpackage's public names
         setup.py           # Setup: every scientific choice of the workflows, declared once
         _setup_parts.py    # private: the positive control, the default definition of new and the presets' checks, re-exported by setup
+        _setup_rules.py    # private: the stopping rules and the outcome criteria a Setup makes
         _setup_checks.py   # private: the checks Setup.__post_init__ runs, in its order, with the messages the user reads
         _feature_space.py  # private: the Setup's feature tables: explainable ones by table, the weighted combined space, the centred view, the tables attached, the space of unusual observations
         _fingerprint_space.py  # private: a wide table's fingerprint on its first k principal components (k at most a fifth of the median judged group), or not assessable
@@ -571,6 +572,8 @@ src/morphocoverage/
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
         _live_order.py     # private: the live session that runs the order check of each group's fields so far
+        _live_update.py    # private: LiveUpdate and its printing, re-exported by live
+        _live_tables.py    # private: LiveTables, a live session fed from tables in memory, re-exported by live
         _read_rows.py      # private: LiveTables' rows already read: refused when a value the session judged was changed (#465), the last 5 million values compared at each update
         _live_watch.py     # private: when LiveFolder.watch stops: its arguments checked, a field's results ending its group
         _live_text.py      # private: the text of one live update (LiveUpdate.summary)

@@ -1,0 +1,54 @@
+"""One update of a live session and its printing (private, split out of ``workflows.live``).
+
+Shared-private: re-exported by ``workflows.live``, where they are imported from.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from ..order_check import OrderCheck
+from ..results import StrategyResult
+from ._live_text import live_summary
+
+
+@dataclass(frozen=True)
+class LiveUpdate:
+    """One field added to the session: its metadata, object count and the rules' results.
+
+    ``order_check`` is the acquisition-order check of the field's group so far
+    (``live_session``), or ``None`` when none was run.
+    """
+
+    fov_metadata: dict[str, Any]
+    n_objects: int
+    results: list[StrategyResult]
+    read_seconds: float
+    pending_objects: int = 0
+    observation_unit: str = "object"
+    order_check: OrderCheck | None = None
+
+    def summary(self, detail: str = "short") -> str:
+        """The field's block of the live view: ``"short"`` (the default) or ``"full"``.
+
+        Short: ``✅ field 8 · MOCK · 1A · B6 — stop: all 3 rules say enough``
+        (``⏳ continue: ...`` while a target is not yet met, with what it still
+        needs), the field's counts, one table of the rules (each one's verdict,
+        evidence and threshold), and at a stop what it rests on (the order
+        check's caution, or the assumption that the fields are a random sample
+        of the well's positions), each caveat once. Full: every rule's
+        ``StrategyResult.explain`` line and every entry of ``decision_view``,
+        one per line with its marker (``workflows._live_text``). A pure function
+        of the update.
+        """
+        return live_summary(self, detail)
+
+
+def print_update(update: LiveUpdate, detail: str = "short") -> None:
+    """Print one update's summary (the default ``on_update`` of ``watch``; ``detail`` as
+    ``LiveUpdate.summary``)."""
+    print(update.summary(detail), flush=True)
+
+
+__all__ = ["LiveUpdate", "print_update"]
