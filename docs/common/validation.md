@@ -458,8 +458,8 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   mean "given its wells", the wells imaged. It becomes the mean over the wells that could
   have been sampled, the quantity the package's bootstrap of wells then fields targets.
   `sequential.Sequence.truth` changes to it before P4's pilot (roadmap BENCH-1).
-- **2026-12-24, P4's estimand in the code, before any P4 run.** `sequential.Sequence.truth` is now
-  that mean. With one well, its own effect counts as an error of the stop, as it does in a
+- **2026-12-24, P4's estimand in the code, before any confirmatory run.** `sequential.Sequence.truth`
+  is now that mean. With one well, its own effect counts as an error of the stop, as it does in a
   real sample.
 - **2026-12-24, an addition to P1, before any confirmatory run** (owner, 2026-12-22): the fewest
   values the exploratory test runs with (P1, "The fewest values"). It is a module of its own
