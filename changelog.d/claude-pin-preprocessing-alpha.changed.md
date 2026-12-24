@@ -1,0 +1,1 @@
+- **`morphobricks-preprocessing` is pinned to its alpha v0.12.0a1** (commit `2cb6a2882233c9c7fd9bb98526a13b767a19130e`; before, v0.11.3), so that the MorphoBricks programs can be tested together on it. It pins the same commit of morphobricks-normalization as v0.11.3 did.
