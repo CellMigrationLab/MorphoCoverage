@@ -190,12 +190,13 @@ def test_an_embeddings_names_are_compared_with_the_shared_columns_once():
 def test_remembered_spellings_are_the_computed_ones_and_follow_a_renamed_table():
     # An answer is kept by the name's text, never by the table: a column renamed in place is
     # judged by its new name.
-    from morphocoverage.metadata import _misspelt, check_canonical_spellings
+    from morphocoverage.metadata import check_canonical_spellings
 
     names = ["Z", "z", "Conditions", "condition", "conditon", "Metadata_Z", "Repeat.1", "area", ""]
     for _ in range(2):  # computed, then remembered
-        assert [canonical_spelling(n) for n in names] == [_misspelt.__wrapped__(n) for n in names]
-    assert _misspelt.cache_info().maxsize is not None
+        assert [canonical_spelling(n) for n in names] == [
+            canonical_spelling.__wrapped__(n) for n in names
+        ]
     assert [canonical_spelling(n) for n in (1, None, ["Z"], ("Z",))] == [None] * 4
     table = pd.DataFrame({"area": [1.0]})
     check_canonical_spellings(table, None, ())

@@ -12,13 +12,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Hashable, Iterable, Mapping, Sequence
-from functools import lru_cache
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from ._spelling import table_settings_line, typing_error_of
+from ._spelling import remembered_by_name, table_settings_line, typing_error_of
 
 # The canonical IDs of the experiment description, beside the folder labels of the FOV key
 # (MorphoBricks-Spec experiment-v1 section 3.4): repeats pair and conditions are named by them
@@ -313,7 +312,8 @@ _PLANE_SYNONYMS = {
 _METADATA_PREFIX = re.compile(r"^metadata[\s_.-]*", re.IGNORECASE)
 
 
-def canonical_spelling(column: object) -> str | None:
+@remembered_by_name
+def canonical_spelling(column: str) -> str | None:
     """The MorphoBricks column or within-field coordinate that ``column`` misspells, or ``None``.
 
     A near miss of a shared column differs only in case, in spaces, hyphens,
@@ -335,16 +335,6 @@ def canonical_spelling(column: object) -> str | None:
     otherwise be ignored: its groups pooled, or its planes counted as fields, without a word.
     The exact name is not a near miss.
     """
-    return _misspelt(column) if isinstance(column, str) else None
-
-
-@lru_cache(maxsize=65536)
-def _misspelt(column: str) -> str | None:
-    """``canonical_spelling`` of a text column name.
-
-    Cached by the name's text, at most 65,536 names, as ``_spelling.edits`` is: a report
-    checks the same names some hundred times, thousands of them with an embedding, and the
-    answer depends on the name alone, never on a table."""
     cleaned = column.replace("\ufeff", "").replace("\u200b", "")
     # CellProfiler's Metadata_ prefix is forgiven only before a name that is then a near miss.
     unprefixed = _METADATA_PREFIX.sub("", cleaned) or cleaned
