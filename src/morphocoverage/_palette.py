@@ -67,17 +67,3 @@ def style_axes(ax: Any, *, grid: str = "y") -> None:
     ax.tick_params(colors=INK, labelsize=FONT, length=0, pad=6)
     ax.yaxis.label.set_size(FONT + 1)
     ax.xaxis.label.set_size(FONT + 1)
-
-
-__all__ = [
-    "COLOURS",
-    "FONT",
-    "GREY",
-    "GRID",
-    "INK",
-    "MARKERS",
-    "MUTED",
-    "OTHER_MARKER",
-    "condition_palette",
-    "style_axes",
-]

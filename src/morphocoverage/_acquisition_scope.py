@@ -66,14 +66,3 @@ def refuse_result_names(
             "beside its groups, which would overwrite their labels; rename "
             f"{'them' if len(clash) > 1 else 'it'} in the tables and in {argument}"
         )
-
-
-__all__ = [
-    "ACQUIRED_FIELDS",
-    "OBSERVED_FIELDS",
-    "PROVENANCE_COLUMNS",
-    "REBUILT_LIMIT",
-    "acquisition_scope",
-    "refuse_result_names",
-    "with_scope",
-]

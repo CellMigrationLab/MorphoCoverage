@@ -44,9 +44,15 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from morphobricks_preprocessing import (
+    EntryError,
+    InvalidSetting,
+    entry_error_json,
+    entry_setting_invalid,
+)
+
 from .._condition_ids import PairingRefused
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
-from ._entry_errors import EntryError, InvalidSetting, entry_setting_invalid
 from ._entry_record import EntryResult
 from .entry import (
     changes_of,
@@ -136,16 +142,6 @@ def _settings(arguments: argparse.Namespace) -> Any:
     return with_changes(base, arguments.set)
 
 
-def _refusal(error: Exception) -> str:
-    """The one JSON object written on stderr for a refusal (canonical: sorted keys, compact)."""
-    if isinstance(error, EntryError):
-        data = error.as_json()
-    else:
-        code = getattr(error, "code", None)
-        data = {"code": code, "message": str(error), "fix": "", "subjects": []}
-    return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-
-
 def _checked(result: EntryResult, path: str) -> dict[str, Any]:
     """The JSON object of a feature table's check (T8); refused as ``run`` refuses it when the
     check finds an error, after the check is printed."""
@@ -192,7 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         found = _run(arguments)
     except REFUSALS as error:  # fallback: the refusal is the JSON on stderr, exit 1
-        print(_refusal(error), file=sys.stderr)
+        print(entry_error_json(error), file=sys.stderr)
         return 1
     print(json.dumps(found, sort_keys=True))
     return 0

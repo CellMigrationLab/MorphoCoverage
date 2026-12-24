@@ -243,14 +243,3 @@ def unshared_html(result: UnsharedScreen | None, folder: Path) -> str:
         f"<h3>{HEAD}</h3><p>{html.escape(_head(result).removeprefix(f'{HEAD}: '))}.</p>"
         f'{drawn}{more}<p class="tools">{saved}</p>'
     )
-
-
-__all__ = [
-    "CSV",
-    "HEAD",
-    "UnsharedScreen",
-    "unshared_html",
-    "unshared_in_report",
-    "unshared_pairs",
-    "with_unshared",
-]

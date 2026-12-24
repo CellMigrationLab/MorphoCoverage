@@ -7,8 +7,7 @@ folders of one condition, tables that disagree, and repeat groups carried by the
 table alone that do not name every folder of the FOV table (a field acquired without
 observations has no known group, and its folder label is not one).
 
-Split out of ``_repeat_groups`` (module docstring there), which re-exports the codes;
-shared-private: used by ``_repeat_groups``.
+Shared-private: used by ``_repeat_groups`` (module docstring there).
 """
 
 from __future__ import annotations
@@ -188,17 +187,3 @@ def _refuse_disagreeing(
 def _of(condition: Any) -> str:
     """`` of condition 'CTRL'`` (empty without a condition column)."""
     return "" if condition is None else f" of condition {condition!r}"
-
-
-__all__ = [
-    "ABSENT",
-    "DISAGREES",
-    "EMPTY",
-    "FOLDER_PAIRING",
-    "INCOMPLETE",
-    "INVALID",
-    "MERGED",
-    "NO_SOURCE",
-    "ONE_FOLDER",
-    "SPLIT",
-]

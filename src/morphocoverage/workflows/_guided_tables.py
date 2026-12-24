@@ -227,21 +227,3 @@ def changed(saved: Mapping[str, Any], dataset: Mapping[str, Any]) -> list[str]:
     if saved.get("description") != dataset.get("description"):
         found.append("the experiment description")
     return found
-
-
-__all__ = [
-    "QUESTION",
-    "TAG_QUESTION",
-    "TEXT_IDENTITY",
-    "Tables",
-    "ask_tables",
-    "changed",
-    "entries",
-    "identity",
-    "read_given",
-    "read_table",
-    "read_tables",
-    "tag_of",
-    "tagged",
-    "text_identity",
-]

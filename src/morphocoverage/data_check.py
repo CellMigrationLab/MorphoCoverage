@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
+from ._condition_ids import refuse_not_labels
 from ._control import _accepted, split_controls
 from ._data_check_steps import (
     _check_as_validator,
@@ -52,7 +53,6 @@ from ._repeat_groups import (
     paired_or_named,
     pairs_nothing,
     pairs_nothing_declared,
-    refuse_not_labels,
     refuse_screen_column,
 )
 from ._single_levels import ask_line, assumed_line, missing_levels
@@ -483,6 +483,8 @@ def validate_input_tables(
       ``z``/``c``/``t``; with an automatically chosen file-level identifier,
       fields that each hold one plane of a varying ``z``/``c``/``t`` are
       refused (a warning with one row per field).
+    - A table made from RGB images holds one stain setting (``rgb_preset``),
+      unless that column is a group.
     - ``fovs`` lists every observation's field exactly once. Without it the
       FOV table is rebuilt from the observations, with a warning and
       ``ValidatedInput.fovs_from_observations=True``: fields without

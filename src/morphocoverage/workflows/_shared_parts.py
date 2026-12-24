@@ -127,6 +127,3 @@ def feature_results(
     # The share counted apart (C20).
     ranking = replace(ranking, settings={**ranking.settings, "share": share_column(setup)})
     return {"discovery": discovery, "contrast": contrast, "ranking": ranking}
-
-
-__all__ = ["feature_results", "unusual_clustering", "unusual_result"]

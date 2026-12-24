@@ -723,14 +723,6 @@
    "size": 52,
    "what": "clone ~ src/morphocoverage/workflows/_live_text.py::_cautions"
   },
-  "G5 src/morphocoverage/retrospective/_replay_parts.py::_replayable clone ~ src/morphocoverage/retrospective/reliability.py::_usable_groups": {
-   "file": "src/morphocoverage/retrospective/_replay_parts.py",
-   "function": "_replayable",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 71,
-   "what": "clone ~ src/morphocoverage/retrospective/reliability.py::_usable_groups"
-  },
   "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/calibration.py::StoppingCalibration": {
    "file": "src/morphocoverage/retrospective/adequacy.py",
    "function": "AdequacyResult",
@@ -1050,14 +1042,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 1,
    "what": "imports morphocoverage._described_shape"
-  },
-  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_errors": {
-   "file": "src/morphocoverage/workflows/cli.py",
-   "function": "<imports>",
-   "gate": "G8",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "imports morphocoverage.workflows._entry_errors"
   },
   "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_record": {
    "file": "src/morphocoverage/workflows/cli.py",

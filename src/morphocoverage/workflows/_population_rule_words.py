@@ -49,6 +49,3 @@ def rule_words(row: Any, units: str) -> str:
         f"picked by {rule}, fitted on all the {units}; the procedure, {held}, "
         f"{percent(row['rule_precision'])} of those it picks being in it"
     )
-
-
-__all__ = ["rule_cell", "rule_words"]

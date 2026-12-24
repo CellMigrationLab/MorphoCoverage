@@ -527,18 +527,3 @@ def clustering_parts(
         )
     lines += _technical_lines(result, indent, full)
     return lines, _clustering_cautions(result, words)
-
-
-__all__ = [
-    "CLUSTER_ALPHA",
-    "SEED_AGREEMENT_WARNING",
-    "background",
-    "clustered",
-    "clustering_parts",
-    "scored_shares",
-    "single_feature",
-    "state_words",
-    "tested",
-    "unusual_full",
-    "unusual_parts",
-]

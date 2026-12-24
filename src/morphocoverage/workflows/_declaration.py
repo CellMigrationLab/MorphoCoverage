@@ -189,7 +189,7 @@ NO_READOUT = (
 
 def novelty_runs(setup: Setup, per_field: bool = True) -> bool:
     """Whether new phenotypes are judged: a definition of new (with one observation per field,
-    its field version, ``_one_per_field.field_novelty``, plan v2)."""
+    its field version, ``support_novelty.per_field``, plan v2)."""
     return setup.novelty is not None
 
 
@@ -548,6 +548,3 @@ def _live_decision_short(setup: Setup) -> str:
         else f"Live decision: a stop needs {_needed(setup)} ({targets}); a target no "
         "rule decides stays unsupported, never assumed adequate."
     )
-
-
-__all__ = ["declaration", "declaration_short", "novelty_runs"]

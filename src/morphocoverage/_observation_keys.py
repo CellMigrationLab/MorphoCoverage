@@ -274,18 +274,3 @@ def metadata_problems(
                 "column must agree with the observation it names"
             )
     return problems
-
-
-__all__ = [
-    "IDENTITY_METADATA",
-    "WITHIN_COLUMNS",
-    "identity_text",
-    "match_problems",
-    "metadata_columns",
-    "metadata_problems",
-    "missing_identity",
-    "observation_identity",
-    "observation_keys",
-    "observed_keys",
-    "shown_keys",
-]

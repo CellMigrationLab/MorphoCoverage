@@ -145,6 +145,3 @@ def field_test(
         return design.p_value(observed, shuffles, again)
 
     return float(np.copysign(observed, difference[0])), rerun(count, rng), rerun
-
-
-__all__ = ["Pairs", "field_means", "field_test"]

@@ -177,6 +177,3 @@ def skip_doubles(rng: np.random.Generator, count: int) -> None:
         return
     for start in range(0, count, _SKIP_BLOCK):
         rng.random(min(_SKIP_BLOCK, count - start))
-
-
-__all__ = ["CellTest", "CentredSums", "cell_test", "skip_doubles"]

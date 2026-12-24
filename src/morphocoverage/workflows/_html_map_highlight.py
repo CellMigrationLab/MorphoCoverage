@@ -142,5 +142,3 @@ window.mcHighlight = function (viz, data, redraw) {
   };
 };
 """
-
-__all__ = ["HIGHLIGHT_COLUMNS", "HIGHLIGHT_CONTROL", "HIGHLIGHT_SCRIPT", "highlight_columns"]

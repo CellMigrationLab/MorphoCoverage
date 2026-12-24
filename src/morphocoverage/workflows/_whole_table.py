@@ -37,7 +37,6 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import TREND_REPEATS
 from ..sampling_unit.whole_table import (
-    ALPHA,
     FEW_CONTROL,
     MIN_REPEATS,
     NO_VARIATION,
@@ -201,16 +200,11 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
     return lines
 
 
-def _significant(result: WholeTable) -> pd.DataFrame:
-    """The rows reproducible across repeats (q at most ``ALPHA``)."""
-    return result.tests[result.tests["q_repeats"] <= ALPHA]
-
-
 def whole_headline(result: WholeTable) -> tuple[Status, str]:
     """The status and one-line answer of the whole-table tests: ✅ when a shift is
     reproducible across repeats, ⚠️ otherwise, ➖ when none could be tested."""
     tests = result.tests
-    significant = _significant(result)
+    significant = result.significant()
     if len(significant):
         parts = []
         for name, rows in significant.groupby("table", sort=False):
@@ -277,17 +271,6 @@ def whole_table_html(
         + render("\n".join(whole_table_lines(result, indent=0)))
         + f'<p class="tools">{files}</p>'
     )
-
-
-__all__ = [
-    "WHOLE_CSV",
-    "table_pairs",
-    "whole_headline",
-    "whole_table_html",
-    "whole_table_in_report",
-    "whole_table_lines",
-    "with_whole_table",
-]
 
 
 def whole_summary_html(result: WholeTable) -> str:

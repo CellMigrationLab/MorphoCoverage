@@ -531,22 +531,6 @@ def population_of(result: PopulationsResult | None, objects: pd.DataFrame) -> pd
     return result.populations.labels.reindex(objects.index)
 
 
-__all__ = [
-    "LABELLED",
-    "PopulationsResult",
-    "enrichment_tests",
-    "label_words",
-    "labelled_populations",
-    "marked_observations",
-    "one_sided",
-    "only_labelled",
-    "population_of",
-    "populations_in_report",
-    "populations_text",
-    "with_populations",
-]
-
-
 def with_populations(
     document: MicroscopistReport, result: PopulationsResult | None, setup: Setup
 ) -> MicroscopistReport:

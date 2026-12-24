@@ -32,7 +32,7 @@ from .._control import VS
 from .._identity import typed_labels
 from .._seeds import group_key
 from .._wording import features_counted, listing
-from ..statistics import ALPHA, benjamini_hochberg
+from ..statistics import benjamini_hochberg
 
 
 def experiments(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
@@ -206,21 +206,3 @@ def family_words(settings: Mapping[str, Any], own: bool = False) -> str:
         counted = features_counted(int(features), settings.get("family_share"), ", ")
         return f"within {where}, over its {counted} and their conditions"
     return f"within {where}"
-
-
-__all__ = [
-    "ALPHA",
-    "bridges",
-    "control_only",
-    "corrected",
-    "declared",
-    "experiments",
-    "family_noun",
-    "family_sizes",
-    "family_words",
-    "left_out",
-    "not_compared",
-    "repeat_experiments",
-    "same_experiment",
-    "screen_wide",
-]

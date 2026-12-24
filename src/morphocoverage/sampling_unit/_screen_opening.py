@@ -119,6 +119,3 @@ def screen_opening(
         all_groups,
         described,
     )
-
-
-__all__ = ["ScreenOpening", "ScreenRequest", "screen_opening"]

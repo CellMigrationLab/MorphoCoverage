@@ -406,19 +406,3 @@ def q_text(value: float) -> str:
     if not np.isfinite(value):
         return "–"
     return p_value(value)
-
-
-__all__ = [
-    "NO_SPREAD",
-    "POOLED_CONTROL",
-    "TOO_FEW",
-    "UNRESOLVED",
-    "control_only_repeats",
-    "declared_scales",
-    "limited_cells",
-    "paired_test_note",
-    "q_text",
-    "screen_wide",
-    "tested_rows",
-    "uncompared_repeats",
-]

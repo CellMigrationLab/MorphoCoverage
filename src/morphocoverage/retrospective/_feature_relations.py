@@ -334,16 +334,3 @@ def relation_checks(
         said = [place_sentence(place, groups) for place in places[:_GROUPS]]
         sentences += [sentence for sentence in said if sentence]
     return tuple(sentences)
-
-
-__all__ = [
-    "MIN_ROWS",
-    "NAME",
-    "NEAR_R",
-    "TOLERANCE",
-    "experiment_relations",
-    "group_sentence",
-    "place_sentence",
-    "related_features",
-    "relation_checks",
-]

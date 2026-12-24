@@ -11,14 +11,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .._stage_coordinates import stage_matrix, stage_names
-from ..evaluator import iter_analysis_groups
 from ..objectives import ObjectiveConfig
 from ..schema import ValidatedInput
 from ..sequential import REPLAY_ARGUMENT, REPLAY_PURPOSE, _Acquisition, _replay_strategies
 from ..strategies.base import SamplingStrategy, check_order_col
 from ._run_identity import HOLDOUT, RUN_FINGERPRINT, holdout_identity, run_fingerprint
 from .criteria import OutcomeCriterion
-from .reliability import _skip_reason
+from .reliability import _usable_groups
 from .stage import stage_travel
 
 
@@ -113,18 +112,12 @@ def _replayable(
 ) -> tuple[list[tuple[dict[str, Any], ValidatedInput]], list[dict[str, Any]]]:
     """The groups that can hold out a reservoir and keep a stream, and the others with why.
 
-    The skip rule of ``sampling_reliability`` (``reliability._skip_reason``):
+    The skip rule of ``sampling_reliability`` (``reliability._usable_groups``):
     a group with a single FOV (or block) cannot be split. It is skipped with
     its reason rather than failing every other group; with no group left the
     replay raises, since there would be nothing to report.
     """
-    groups, skipped = [], []
-    for group, group_data in iter_analysis_groups(data):
-        reason = _skip_reason(group_data, reservoir_fraction, block_col)
-        if reason is None:
-            groups.append((group, group_data))
-        else:
-            skipped.append({**group, "fovs": len(group_data.fovs), "reason": reason})
+    groups, skipped = _usable_groups(data, reservoir_fraction, block_col)
     if not groups:
         raise ValueError(
             f"no analysis group has two or more {'FOVs' if block_col is None else 'blocks'} "
@@ -151,6 +144,3 @@ def _check_tables(
         if any(c in feature_cols for c in stage_cols):
             raise ValueError("stage coordinates cannot also be phenotype features")
     return stage_cols
-
-
-__all__ = ["_check_tables", "_decide", "_replayable", "_score"]

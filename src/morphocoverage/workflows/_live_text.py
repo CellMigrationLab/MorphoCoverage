@@ -343,6 +343,3 @@ def live_summary(update: LiveUpdate, detail: str = "short") -> str:
     """The update's text: ``"short"`` (the default) or ``"full"`` (see the module)."""
     check_detail(detail)
     return _short(update) if detail == "short" else _full(update)
-
-
-__all__: list[str] = []

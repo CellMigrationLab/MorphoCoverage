@@ -176,6 +176,3 @@ def novelty_short(setup: Setup, in_fields: bool = True) -> str:
         f"Report-only rule: nothing new ≤{target}, judged by the report only (not live, not "
         f"calibrated by optimise and benchmark){few}."
     )
-
-
-__all__ = ["NO_RULES", "novelty_line", "novelty_short", "rare_line", "rare_short"]

@@ -378,6 +378,3 @@ def with_result_influence(
         "one_repeat_conditions": [] if single else [str(c) for c in _every_lone(named, lone)],
     }
     return replace(inspection, fovs=frame, settings=settings)
-
-
-__all__ = ["THRESHOLD", "influence_on_result", "with_result_influence"]

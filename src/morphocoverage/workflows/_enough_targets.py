@@ -553,18 +553,3 @@ def with_targets(
         headlines=headlines,
         statuses={**document.statuses, "enough": status},
     )
-
-
-__all__ = [
-    "NO_TARGET",
-    "assessable_reason",
-    "fingerprint_lines",
-    "fingerprint_precision",
-    "fingerprint_title",
-    "held_back_note",
-    "no_target_judged",
-    "not_judged",
-    "partly_undefined",
-    "rare_lines",
-    "with_targets",
-]

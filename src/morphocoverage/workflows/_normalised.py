@@ -56,6 +56,3 @@ def not_assessed_note(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> 
         text += f" Not assessed on the values normalised to the control: {listing(named, 4)}."
     without = "it" if len(constant) + len(lost) == 1 else "them"
     return f"{text.strip()} The other features are normalised without {without}." if text else ""
-
-
-__all__ = ["normalised_values", "not_assessed_note"]

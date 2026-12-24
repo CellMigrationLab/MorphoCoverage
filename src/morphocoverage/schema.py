@@ -22,7 +22,7 @@ import pandas as pd
 
 from ._identity import canonical_order, check_one_type
 from ._input_invariants import check_input, trusted_input
-from ._input_traps import caller_stacklevel, warn_invalid_rows
+from ._input_traps import caller_stacklevel, refuse_mixed_stains, warn_invalid_rows
 from ._observation_units import (  # noqa: F401  (re-exported: the observation unit)
     _UNIT_ALIASES,
     DEFAULT_OBSERVATION_UNIT,
@@ -418,6 +418,7 @@ def _validate_input_tables(
         objects, fovs, group_cols, resolved_fov_col
     )
     _check_rows(objects, fovs, feature_cols, fov_key, fov_col is None, observation_unit)
+    refuse_mixed_stains(objects, resolved_group_cols)
     validated_fovs = _validated_fov_table(objects, fovs, fov_key)
     if fovs is None:
         warnings.warn(

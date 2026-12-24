@@ -126,13 +126,3 @@ def with_targets(fovs: pd.DataFrame, setup: Setup) -> pd.DataFrame:
             "give the reagent grouping once, in one of them"
         )
     return fovs.assign(**{TARGET_COLUMN: fovs[CONDITION_COLUMN].map(dict(setup.targets))})
-
-
-__all__ = [
-    "CONTROL_FIELDS",
-    "check_described",
-    "described_control",
-    "described_design",
-    "described_setup",
-    "with_targets",
-]

@@ -143,15 +143,3 @@ def value_checks(
     within each of several ``experiments`` too)."""
     found = tuple(text for text in (alike_fields(data), few_values(data)) if text)
     return (*found, *relation_checks(data, experiments, condition_col))
-
-
-__all__ = [
-    "ALIKE_P",
-    "COMMON_LEVEL",
-    "FEW_LEVELS",
-    "MIN_FIELDS",
-    "ONE_VALUE",
-    "alike_fields",
-    "few_values",
-    "value_checks",
-]

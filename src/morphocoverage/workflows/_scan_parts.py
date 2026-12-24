@@ -116,13 +116,3 @@ def observation_layout(
         layout = objects.groupby(CONDITION_COLUMN, sort=False).size().reindex(conditions)
         return layout.to_frame("observations")
     return pd.DataFrame()
-
-
-__all__ = [
-    "declared_controls",
-    "observation_layout",
-    "planes",
-    "tagged_tables",
-    "targets",
-    "with_fov_groups",
-]

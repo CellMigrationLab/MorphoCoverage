@@ -61,6 +61,3 @@ def _continues(line: str, pad: str, hang: str | None) -> bool:
         return False
     starts = ("- ", *(f"{x.marker} " for x in Status))
     return not _TABLE_GAP.search(body) and not body.startswith(starts)
-
-
-__all__ = ["fitted"]

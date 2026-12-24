@@ -30,6 +30,7 @@ import pandas as pd
 
 from ._data_problems import Collector
 from ._data_rules import _check_copies
+from ._input_traps import refuse_mixed_stains
 from ._repeat_alias import refuse_repeat_alias
 from .data_check import validate_input_tables
 from .evaluator import IncrementalReplay, restrict_input
@@ -179,6 +180,7 @@ class OnlineSession:
         # z/c/t values, for the validator's plane-as-FOV rule, which needs every
         # FOV at once.
         self._plane_rows: tuple[pd.DataFrame, pd.DataFrame] | None = None
+        self._stains: list[str] = []  # the stain setting of the fields so far
 
     @property
     def fov_col(self) -> str | None:
@@ -355,7 +357,8 @@ class OnlineSession:
         plane-as-FOV rule is applied to all FOVs added so far: FOVs that each
         hold a single, differing ``z``/``c``/``t`` value (on the observations or
         in ``fov_metadata``) are refused, or with one observation per FOV warned
-        about, as ``validate_input_tables`` does for those tables. An accepted
+        about, as ``validate_input_tables`` does for those tables. A FOV made with another
+        stain setting than those before it is refused. An accepted
         FOV whose rows repeat another row exactly, or repeat a ``label_id``, is
         warned about (``UserWarning``), as ``check_tables`` warns: the rules
         count those rows as they are. The former name ``repeat`` (a column of
@@ -379,6 +382,7 @@ class OnlineSession:
         if len(validated.fovs) != 1:
             raise ValueError("add_fov must resolve to exactly one spatial acquisition position")
         plane_rows = self._with_plane_rows(validated)
+        stains = refuse_mixed_stains(validated.objects, group_cols, self._stains)
         # What estimators receive: this FOV's rows only, as in a replay.
         new = _visible_part(validated)
 
@@ -410,7 +414,7 @@ class OnlineSession:
         # Accepted: only now does the FOV become part of the session.
         self._groups[group_values] = added
         self._resolved_fov_col, self._resolved_group_cols = fov_col, group_cols
-        self._plane_rows = plane_rows
+        self._plane_rows, self._stains = plane_rows, stains
         return results
 
     def _check_fields(self, group: _GroupSession) -> None:

@@ -165,16 +165,3 @@ def ask_line(level: str) -> tuple[str, str, str]:
             f"all rows are then read as one {word}, named {SINGLE_LEVEL!r}, and {then}."
         ),
     )
-
-
-__all__ = [
-    "LEVELS",
-    "ask_line",
-    "assumed_line",
-    "assumed_text",
-    "missing_levels",
-    "refuse_declared",
-    "single_levels",
-    "with_single_levels",
-    "written_columns",
-]

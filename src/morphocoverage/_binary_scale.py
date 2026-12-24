@@ -141,14 +141,3 @@ def stable_mean(values: np.ndarray) -> float:
     if math.isfinite(mean) or not np.isfinite(values).all():
         return mean
     return exact_mean(values)
-
-
-__all__ = [
-    "RELATIVE_TOLERANCE",
-    "binary_exponent",
-    "exact_mean",
-    "mean_and_var",
-    "scaled_by_power_of_two",
-    "scaled_exactly",
-    "stable_mean",
-]

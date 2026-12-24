@@ -42,7 +42,6 @@ from .._wording import count
 from ..data_check import validate_input_tables
 from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
 from ..strategies.support_novelty import (
-    SupportNoveltyEstimator,
     SupportNoveltyStrategy,
     per_field,
 )
@@ -72,13 +71,6 @@ def field_unit(setup: Setup) -> str | None:
     unit (a patch, a field summary)."""
     unit, declared = resolve_observation_unit(setup.observation_unit)
     return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.observation_unit
-
-
-def field_novelty(novelty: SupportNoveltyEstimator) -> SupportNoveltyEstimator:
-    """The definition of new on fields of one observation (``support_novelty.per_field``: new
-    when no other field holds one within the radius), the estimator's own, so the report,
-    ``optimise``, ``benchmark`` and a live session give one verdict."""
-    return per_field(novelty)
 
 
 def field_setup(setup: Setup) -> Setup:
@@ -149,14 +141,3 @@ def listed_once(
     settings = {**inspection.settings, "listed_elsewhere": sentence}
     kept = inspection.fovs[~drop].reset_index(drop=True)
     return replace(inspection, fovs=kept, settings=settings)
-
-
-__all__ = [
-    "FIELD_UNIT",
-    "field_novelty",
-    "field_setup",
-    "field_unit",
-    "listed_once",
-    "one_per_field",
-    "one_per_field_reasons",
-]

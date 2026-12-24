@@ -51,6 +51,3 @@ def reagent_groups(conditions: Sequence[Any], control: Any = None) -> dict[str, 
         target = _PREFIX.sub("", match["stem"])
         groups.setdefault(target, []).append(condition)
     return {t: members for t, members in groups.items() if len(members) > 1}
-
-
-__all__ = ["control_guess", "reagent_groups"]

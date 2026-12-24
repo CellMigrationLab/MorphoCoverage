@@ -16,7 +16,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._palette import COLOURS, condition_palette
+from .._palette import condition_palette
 from .._parallel import at_once
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
@@ -33,7 +33,6 @@ from ._html_plotly import feature_specs, interactive_caption
 from ._pairing import figure_inputs
 from ._rare_share import with_share
 from ._report_beside import panel_words, report_pointer, report_result, result_markup
-from ._shared import check_workflow_inputs
 from .figures import highlighted, plots
 from .retrospective import Report
 
@@ -118,8 +117,7 @@ def feature_figures(
     drawn = plots(objects, fovs, setup, ranking=result.discovery)
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
-    setup = paired.setup
-    checked, checked_fovs, _ = check_workflow_inputs(paired.objects, paired.fovs, setup)
+    checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
     views = _views(setup, checked, checked_fovs)
     figures_by_view = {views[0][0]: drawn}
     for key, view in views[1:]:
@@ -362,12 +360,3 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
     without control objects, a control mean zero, negative or undefined), or ``None``; any
     other error raises."""
     return normalisation_problem(setup, objects, fovs)
-
-
-__all__ = [
-    "COLOURS",
-    "condition_colours",
-    "feature_figures",
-    "figure_block",
-    "save",
-]

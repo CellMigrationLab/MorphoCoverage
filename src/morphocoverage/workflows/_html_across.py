@@ -278,6 +278,3 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     return caption + _table(
         columns, rows, "rows"
     ) + f'<p class="tools">{data_buttons(files)}</p>' + raw, len(rows)
-
-
-__all__ = ["across_frame", "d_per_repeat"]

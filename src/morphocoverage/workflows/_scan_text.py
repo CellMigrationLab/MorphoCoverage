@@ -183,6 +183,3 @@ def scan_summary(scan: Any, detail: str, questions: bool = True) -> str:
         if scan.integrity is not None:
             sections.append([scan.integrity.summary(detail="full")])
     return "\n\n".join("\n".join(section) for section in sections if section)
-
-
-__all__ = ["scan_summary"]

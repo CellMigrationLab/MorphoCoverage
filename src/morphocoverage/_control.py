@@ -332,30 +332,3 @@ def not_found(comparisons: Sequence[tuple[Any, Any]], conditions: Sequence[Any])
         f"{listing([repr(c) for c in dict.fromkeys(missing)], 6)} (values are matched "
         "exactly, case and spaces included)"
     )
-
-
-__all__ = [
-    "ACROSS",
-    "CONTRAST_COLUMNS",
-    "KINDS",
-    "MASTER_RAW",
-    "NO_CONTROL",
-    "OWN",
-    "VS",
-    "across_label",
-    "check_comparisons",
-    "check_contrast_table",
-    "compared_name",
-    "comparison_label",
-    "comparison_pairs",
-    "control_mask",
-    "control_name",
-    "control_text",
-    "group_matches",
-    "not_found",
-    "own_pairs",
-    "raw_label",
-    "table_conditions",
-    "under_none",
-    "versus",
-]

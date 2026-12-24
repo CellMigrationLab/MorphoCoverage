@@ -65,6 +65,3 @@ def smallest_spearman_p(first: np.ndarray, second: np.ndarray) -> float:
     """
     x, y = np.sort(first), np.sort(second)
     return min(spearman(x, y)[1], spearman(x, y[::-1])[1])
-
-
-__all__ = ["EXACT_MAX", "smallest_spearman_p", "spearman"]

@@ -58,7 +58,8 @@ def check_input(data: ValidatedInput) -> None:
     are lists or that would be taken for one another, a FOV table that is not one row per FOV,
     observations of FOVs it does not list, missing identifiers, the planes of a field counted
     as observations or a position's files without their plane, non-numeric or infinite
-    features (#422: the validator's own rules, in its order)."""
+    features, rows of several stain settings (#422: the validator's own rules, in its order)."""
+    from ._input_traps import refuse_mixed_stains
     from .schema import (
         _check_column_roles,
         _check_feature_values,
@@ -90,6 +91,7 @@ def check_input(data: ValidatedInput) -> None:
     _check_planes_within_fields(objects, key, features, data.observation_unit)
     _validated_fov_table(objects, fovs, key)  # one row per FOV, all listed
     _check_feature_values(objects, features)
+    refuse_mixed_stains(objects, data.group_cols)
 
 
 def trusted_input(cls: type[ValidatedInput], **fields: Any) -> ValidatedInput:
@@ -100,6 +102,3 @@ def trusted_input(cls: type[ValidatedInput], **fields: Any) -> ValidatedInput:
         object.__setattr__(instance, name, value)
     object.__setattr__(instance, "_feature_cache", {})
     return instance
-
-
-__all__ = ["check_input", "trusted_input"]

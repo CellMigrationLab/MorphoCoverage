@@ -43,10 +43,10 @@ if TYPE_CHECKING:
 
 # From this many features on, a radius of sqrt(d) links too few objects of a state.
 MANY_NOVELTY_FEATURES = 8
-# Where each worker starts anew (Windows), a report on fewer values than this (observations times
-# declared features, a field counting as ``FIELD_VALUES`` of them) is done before its workers
-# would have helped; elsewhere workers start fast enough for any table (measured, 3 workers).
-SMALL_TABLE = 30_000
+# A report on fewer values than this (observations times declared features, a field counting as
+# ``FIELD_VALUES`` of them) is done before its workers would have helped, by how they start
+# (measured, 3 workers): from one server, or each anew (Windows).
+SMALL_TABLE = {"forkserver": 10_000, "spawn": 30_000}
 FIELD_VALUES = 100
 # What a worker needs of its own, and the copies of the tables it was measured to hold, at most
 # (3 on 90,000 observations of 300 features).
@@ -195,11 +195,11 @@ def workers_for(
     """The worker processes of a report on ``objects`` and ``fovs`` with other feature
     ``tables``: ``Setup.n_jobs`` when given, else every CPU but one, left for the user's other
     work, and no more than the memory available holds copies of the tables; one process where
-    workers cannot start safely, and for a small table where they start slowly."""
+    workers cannot start safely, and for a small table."""
     if setup.n_jobs != 0:
         return check_n_jobs(setup.n_jobs)
     values = len(objects) * len(setup.columns) + FIELD_VALUES * len(fovs)
-    if start_method() == "spawn" and values < SMALL_TABLE or not workers_start_safely(setup):
+    if values < SMALL_TABLE[start_method()] or not workers_start_safely(setup):
         return 1
     # ``deep`` counts the letters of text columns, often ten times their references' size.
     size = sum(int(table.memory_usage(deep=True).sum()) for table in (objects, fovs, *tables))
@@ -455,24 +455,3 @@ def check_objective_and_calibration(setup: Setup) -> None:
             "declare novelty (or features with a fingerprint or a positive control)"
         )
     check_calibration(setup.novelty, setup.calibration)
-
-
-__all__ = [
-    "MANY_NOVELTY_FEATURES",
-    "NoveltyDimensionWarning",
-    "PositiveControl",
-    "check_embedding_only",
-    "check_experiment",
-    "check_few_fovs",
-    "check_objective_and_calibration",
-    "check_positive",
-    "check_presets",
-    "check_scales",
-    "default_novelty",
-    "experiment_families",
-    "from_answers",
-    "many_features_said",
-    "many_novelty_features",
-    "setup_objective",
-    "warn_novelty_dimension",
-]

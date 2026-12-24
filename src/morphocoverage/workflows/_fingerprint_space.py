@@ -337,21 +337,3 @@ def unassessed_criteria(precision: Any) -> tuple[str, ...]:
         return ()
     judged = precision.groupby("criterion")["not_assessable"].apply(lambda r: r.notna().all())
     return tuple(str(c) for c, none in judged.items() if none)
-
-
-__all__ = [
-    "MIN_COMPONENTS",
-    "MIN_FIELDS",
-    "SHARE",
-    "FingerprintSpace",
-    "Reading",
-    "criterion_columns",
-    "fingerprint_line",
-    "fingerprint_space",
-    "label",
-    "named",
-    "noun",
-    "plain",
-    "table_of",
-    "unassessed_criteria",
-]

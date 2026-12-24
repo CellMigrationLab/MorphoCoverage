@@ -10,9 +10,9 @@ import pytest
 import morphocoverage.workflows._one_per_field as one_module
 from morphocoverage._style import CAUTION
 from morphocoverage.sampling_unit.variability import ONE_PER_FIELD
+from morphocoverage.strategies.support_novelty import per_field
 from morphocoverage.workflows import Setup, default_novelty, report
 from morphocoverage.workflows._one_per_field import (
-    field_novelty,
     one_per_field,
     one_per_field_reasons,
 )
@@ -71,7 +71,7 @@ def test_new_is_judged_across_fields(cdm):
     _, setup, result = cdm
     # A new state needs 3 similar cells in one field: on fields of one cell, a cell no other
     # field holds within the radius, a state seen once (owner, 2026-10-06).
-    field = field_novelty(setup.novelty)
+    field = per_field(setup.novelty)
     assert (field.min_novel_observations, field.min_other_fovs) == (1, 1)
     assert "enough" not in one_per_field_reasons(setup)
     assert "controls" not in one_per_field_reasons(setup)

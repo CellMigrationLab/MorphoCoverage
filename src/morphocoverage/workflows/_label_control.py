@@ -280,9 +280,6 @@ def _assessed(check: LabelControl) -> str:
     return f"the {check.assessed} with a {check.unit} of another field and their condition"
 
 
-__all__ = ["LabelControl", "label_answer", "label_control", "with_label_check"]
-
-
 def with_label_check(
     document: MicroscopistReport, check: LabelControl | None, results: dict[str, Any]
 ) -> MicroscopistReport:

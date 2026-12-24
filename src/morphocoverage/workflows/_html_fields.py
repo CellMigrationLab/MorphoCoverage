@@ -104,13 +104,3 @@ def fields_cards(
         parts.append(f'<p class="note">{html.escape(reason)}.</p>')
     parts.append(f'<p class="note">{html.escape(exploratory_line(["novelty"]))}</p>')
     return cards + card(NEW_STATES, NEW_STATES_TITLE, "", "".join(parts))
-
-
-__all__ = [
-    "NEW_STATES",
-    "NEW_STATES_HELP",
-    "NEW_STATES_TITLE",
-    "fields_cards",
-    "given_identities",
-    "has_new_states",
-]

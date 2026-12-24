@@ -147,15 +147,3 @@ def verify_source(recorded: str | None, objects: pd.DataFrame, fovs: pd.DataFram
             "a value, a row or a column changed); the page would mix the report's answers with "
             "figures and data from other tables. Pass the tables given to report()"
         )
-
-
-__all__ = [
-    "labelled_by_position",
-    "rows_identity",
-    "same_source",
-    "source_identity",
-    "tables_source",
-    "verify_rows",
-    "verify_source",
-    "verify_tables",
-]

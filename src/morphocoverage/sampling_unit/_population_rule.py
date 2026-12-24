@@ -155,6 +155,3 @@ def population_rule(
     recall = hits / int(member.sum())
     precision = hits / int(picked.sum()) if picked.any() else 0.0
     return Rule(terms, float(recall), float(precision), held_out)
-
-
-__all__ = ["DEPTH", "FOLDS", "Rule", "population_rule", "terms_code"]

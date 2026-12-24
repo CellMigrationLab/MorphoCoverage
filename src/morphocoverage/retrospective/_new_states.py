@@ -125,6 +125,3 @@ def new_state_rows(
             "source": "inspect_fovs",
         }
     ]
-
-
-__all__ = ["chance_words", "new_state_rows"]
