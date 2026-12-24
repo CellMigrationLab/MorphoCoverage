@@ -62,6 +62,7 @@ nothing is weighted and every analysis is as before.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -506,6 +507,28 @@ def _blocks(
     return found
 
 
+# The first singular values already computed (``_first_singular``), by the digest of the values.
+_SINGULAR: dict[tuple[Any, ...], float] = {}
+_MAX_SINGULAR = 1024
+
+
+def _first_singular(part: np.ndarray) -> float:
+    """The first singular value of ``part``, kept for the length of the program: a report
+    weighs the same wide table for its maps, its groups and its separation, seconds each time.
+
+    It is kept under the SHA-256 of every value of ``part``, read again at each call (and its
+    shape and type), never under the table: a table changed in place has another digest and is
+    computed. Only the number is kept, never the values."""
+    key = (part.shape, part.dtype.str, hashlib.sha256(np.ascontiguousarray(part)).digest())
+    found = _SINGULAR.get(key)
+    if found is None:
+        found = float(np.linalg.svd(part, compute_uv=False)[0])
+        if len(_SINGULAR) >= _MAX_SINGULAR:
+            _SINGULAR.clear()
+        _SINGULAR[key] = found
+    return found
+
+
 def mfa_weights(
     z: np.ndarray, features: Sequence[str], blocks: Mapping[str, Sequence[str]]
 ) -> np.ndarray:
@@ -523,7 +546,7 @@ def mfa_weights(
         return weights
     for index in tables:
         part = z[:, index] - z[:, index].mean(axis=0)
-        singular = float(np.linalg.svd(part, compute_uv=False)[0]) if len(z) else 0.0
+        singular = _first_singular(part) if len(z) else 0.0
         if singular > 0:
             weights[index] = np.sqrt(len(z) - 1) / singular
     return weights

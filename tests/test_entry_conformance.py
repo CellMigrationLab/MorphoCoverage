@@ -34,10 +34,10 @@ from morphocoverage.workflows import entry
 
 ROOT = Path(__file__).resolve().parents[1]
 MORPHOBRICKS = ("morphobricks_preprocessing", "morphobricks_normalization", "morphofeature")
-# The commit of the tag v0.11.3, in the spelling every brick uses: pip refuses two side by side.
+# The commit of the tag v0.12.0a1, in the spelling every brick uses: pip refuses two side by side.
 PIN = (
     "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/"
-    "morphobricks-preprocessing@79c1ea6c15663d07726541279b5478e03bc91f16"
+    "morphobricks-preprocessing@2cb6a2882233c9c7fd9bb98526a13b767a19130e"
 )
 
 
@@ -56,7 +56,7 @@ def _imports(path: Path) -> list[tuple[str, str | None]]:
 def test_preprocessing_is_a_pinned_dependency() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert PIN in project["dependencies"]
-    assert preprocessing.__version__ == "0.11.3"
+    assert preprocessing.__version__ == "0.12.0a1"
 
 
 def test_the_package_imports_only_public_names_of_preprocessing() -> None:
