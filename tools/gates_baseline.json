@@ -1051,14 +1051,6 @@
    "size": 1,
    "what": "imports morphocoverage._described_shape"
   },
-  "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_errors": {
-   "file": "src/morphocoverage/workflows/cli.py",
-   "function": "<imports>",
-   "gate": "G8",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "imports morphocoverage.workflows._entry_errors"
-  },
   "G8 src/morphocoverage/workflows/cli.py::<imports> imports morphocoverage.workflows._entry_record": {
    "file": "src/morphocoverage/workflows/cli.py",
    "function": "<imports>",

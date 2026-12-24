@@ -51,6 +51,7 @@ from pathlib import Path
 from typing import IO, Any
 
 import pandas as pd
+from morphobricks_preprocessing import InvalidSetting, entry_setting_invalid
 
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
 from ..data_check import DataCheck, check_tables, validate_input_tables
@@ -61,7 +62,6 @@ from ..metadata import (
     column_has_values,
 )
 from ..schema import MissingFovTableWarning, fov_table_from_observations
-from ._entry_errors import InvalidSetting, entry_setting_invalid
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._sampling_unit import each_row

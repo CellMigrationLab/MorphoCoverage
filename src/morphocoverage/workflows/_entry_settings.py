@@ -42,18 +42,19 @@ from importlib.resources import files
 from types import MappingProxyType
 from typing import Any
 
-from .. import _brick_settings as brick
-from ..moved_settings import ENTRY, moved_problems, problems_of, written
-from ..settings import DEFAULTS_FILE
-from ._entry_errors import (
+from morphobricks_preprocessing import (
+    PLACEHOLDER,
     InvalidSetting,
     MissingSetting,
     entry_setting_invalid,
     entry_setting_missing,
 )
 
+from .. import _brick_settings as brick
+from ..moved_settings import ENTRY, moved_problems, problems_of, written
+from ..settings import DEFAULTS_FILE
+
 DECLARATION_FILE = "entry_settings.json"
-PLACEHOLDER = "<CHOOSE:"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
 SPEC_DEFAULT = "spec_default"
 EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
