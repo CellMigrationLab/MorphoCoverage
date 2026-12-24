@@ -1,0 +1,2 @@
+- The plurals of leaf, fish, larva and person, when an observation unit is named so.
+- Where no field of view was recorded, the report and the page say that the cells of a repeat share "that repeat's conditions", no longer its "culture, staining and imaging" (owner, 2026-12-23).
