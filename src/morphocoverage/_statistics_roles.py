@@ -137,13 +137,15 @@ def said_of_individuals(text: str, units: str) -> str:
     return text.replace(_INDIVIDUALS.format(units=units), pieces)
 
 
-def comparing_observations_meaning(units: str = "cells") -> str:
+def comparing_observations_meaning(units: str = "cells", in_fields: bool = True) -> str:
     """What comparing the observations themselves means, in plain words (``units``: the
-    observations' plural word; the glossary's meaning)."""
+    observations' plural word; the glossary's meaning). ``in_fields=False``: no field of view
+    was recorded, and what a repeat shares is its conditions (owner, 23 December 2026)."""
+    shared = "culture, staining and imaging" if in_fields else "conditions"
     sentences = exploratory_sentences(units)
     meaning = (
         f"{_INDIVIDUALS.format(units=units)} {units} of one field, and the "
-        "fields of one well or repeat, share that repeat's culture, staining and imaging, so "
+        f"fields of one well or repeat, share that repeat's {shared}, so "
         f"they are not biological repeats. A test on the {units} is "
         f"{sentences[0].lower()}{sentences[1:]} Its p and q are a check of the data's "
         "distribution, not of reproducibility."
@@ -151,10 +153,10 @@ def comparing_observations_meaning(units: str = "cells") -> str:
     return said_of_individuals(meaning, units)
 
 
-def comparing_observations(units: str = "cells") -> str:
+def comparing_observations(units: str = "cells", in_fields: bool = True) -> str:
     """Comparing the observations themselves, named and explained once in the report and on
-    the page."""
-    meaning = comparing_observations_meaning(units)
+    the page (``in_fields`` as for ``comparing_observations_meaning``)."""
+    meaning = comparing_observations_meaning(units, in_fields)
     return f"Comparing {units}: {meaning[0].lower()}{meaning[1:]}"
 
 
@@ -193,12 +195,19 @@ def compares_the(units: str) -> str:
 
 
 def screen_caution(
-    unit: str, units: str, min_repeats: int, *, unpaired: bool = False, screened: bool = True
+    unit: str,
+    units: str,
+    min_repeats: int,
+    *,
+    unpaired: bool = False,
+    screened: bool = True,
+    in_fields: bool = True,
 ) -> str:
     """The discovery's assumption: the two roles, what comparing observations means and the
     CSV's label, said once in the report (``unit``, ``units``: the words for one and several
     observations; ``unpaired``: the design is declared unpaired, so its test is Welch's;
-    ``screened``: False when the screen was run for no test, so nothing is said of it)."""
+    ``screened``: False when the screen was run for no test, so nothing is said of it;
+    ``in_fields``: False when no field of view was recorded)."""
     test, note, needed = "The paired t-test on the repeat means", EVIDENCE_NOTE, "repeats"
     role = REPRODUCIBILITY_ROLE
     if unpaired:
@@ -209,7 +218,7 @@ def screen_caution(
         return decides
     return (
         f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
-        f"{compares_the(units)}. {comparing_observations(units)} {decides}"
+        f"{compares_the(units)}. {comparing_observations(units, in_fields)} {decides}"
     )
 
 
