@@ -85,10 +85,13 @@ from about 90% to 84%, when 10% of the fields hold the phenotype.
 - Asking for more labelled cells per field than mislabelling explains removes the false finds (at most
   0.6% of samples) but loses most true ones: with 40 cells a field and 1 in 100 wrong, it finds a real
   phenotype of one to a few cells per field in 36% of samples instead of 90%. A better label helps
-  more than a correction, so none is offered.
+  more than this simple correction, so none is offered.
+- In this simulation each cell is mislabelled independently of the others. Real errors may gather in some
+  fields (out of focus, badly stained), and then fewer fields are wrongly counted.
 
 The counts of states not yet seen (Chao2, coverage) suffer too. With 40 cells a field and 1 in 100
-labels wrong, eight real states become twelve, and the coverage still reads 99%.
+labels wrong, the eight real states and all four false ones that the simulation offers are counted, twelve in all, and the
+coverage still reads 99%.
 
 ## Balanced sampling, and the objectives that combine targets
 
