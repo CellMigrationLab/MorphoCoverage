@@ -59,7 +59,8 @@ measured, and whether a difference is reproducible needs biological repeats, at 
   control in the same repeats (Benjamini-Hochberg); for `independent`, over the whole table. The
   matrix under a figure adjusts over that figure's pairs only, so its values differ.
 - `result.discovery.tests` also holds the exploratory test on the rows (`p_cells`, `q_cells`). It
-  finds candidates; it does not show that an effect repeats. `independent` has no such test.
+  finds candidates; it does not show that an effect repeats: the mice of one repeat share that
+  repeat's conditions. `independent` has no such test.
 - `normalize_measurements(mice, "vehicle")` divides each value by the control mean, of the same
   repeat when the design is paired.
 
@@ -68,5 +69,5 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 
 For the whole report of such a table, see
 [Tables without a field of view](../../common/data_format.md#tables-without-a-field-of-view).
-Whether enough fields were imaged, the stopping rules and the live session need the
+Whether enough was sampled, the stopping rules and the live session need the
 [microscopy tables](../../common/data_format.md).

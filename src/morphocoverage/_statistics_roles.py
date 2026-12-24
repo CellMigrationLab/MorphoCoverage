@@ -99,20 +99,25 @@ OPPOSITE_NOTE = "screen and repeat means in opposite directions"
 NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
 
-def exploratory_reading(units: str = "observations") -> tuple[str, str, str]:
+def exploratory_reading(
+    units: str = "observations", in_fields: bool = True
+) -> tuple[str, str, str]:
     """What an exploratory test at the cell level says, in the owner's words of 22 December
     2026 (``AGENTS.md``, section 0): three clauses (``units``: the observations' plural
-    word), joined here as sentences and in ``screen_role`` within one."""
+    word), joined here as sentences and in ``screen_role`` within one. ``in_fields=False``: no
+    field of view was recorded, so the observations were measured, not imaged (owner, 24 December
+    2026)."""
+    seen = "imaged" if in_fields else "measured"
     return (
-        f"it describes the {units} imaged and is good for finding candidates",
+        f"it describes the {units} {seen} and is good for finding candidates",
         "it gives more false positives when the averages change between repeats",
         "whether a difference is reproducible is tested on the biological repeats",
     )
 
 
-def exploratory_sentences(units: str = "observations") -> str:
+def exploratory_sentences(units: str = "observations", in_fields: bool = True) -> str:
     """``exploratory_reading`` as the owner wrote it, after the role's label."""
-    says, positives, reproducible = exploratory_reading(units)
+    says, positives, reproducible = exploratory_reading(units, in_fields)
     return (
         f"{EXPLORATORY_SCREEN.capitalize()}: {says}. {positives.capitalize()}. "
         f"{reproducible.capitalize()}."
@@ -140,13 +145,17 @@ def said_of_individuals(text: str, units: str) -> str:
 def comparing_observations_meaning(units: str = "cells", in_fields: bool = True) -> str:
     """What comparing the observations themselves means, in plain words (``units``: the
     observations' plural word; the glossary's meaning). ``in_fields=False``: no field of view
-    was recorded, and what a repeat shares is its conditions (owner, 23 December 2026)."""
-    shared = "culture, staining and imaging" if in_fields else "conditions"
-    sentences = exploratory_sentences(units)
+    was recorded, and what a repeat shares is its conditions (owner, 23 and 24 December 2026)."""
+    shared = (
+        f"{units} of one field, and the fields of one well or repeat, share that repeat's culture, "
+        "staining and imaging"
+        if in_fields
+        else f"{units} of one repeat share that repeat's conditions"
+    )
+    sentences = exploratory_sentences(units, in_fields)
     meaning = (
-        f"{_INDIVIDUALS.format(units=units)} {units} of one field, and the "
-        f"fields of one well or repeat, share that repeat's {shared}, so "
-        f"they are not biological repeats. A test on the {units} is "
+        f"{_INDIVIDUALS.format(units=units)} {shared}, so they are not biological repeats. "
+        f"A test on the {units} is "
         f"{sentences[0].lower()}{sentences[1:]} Its p and q are a check of the data's "
         "distribution, not of reproducibility."
     )

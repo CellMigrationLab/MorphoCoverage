@@ -61,6 +61,8 @@ _REWRITTEN = (
     (r"\bfields(?:'|&#x27;)", "{of_many}"),
     (r"\bfields\b", "{many}"),
     (r"\bfield\b", "{one}"),
+    # "It describes the cells measured and is good for ..." (owner, 24 December 2026).
+    (r"\bimaged(?=\s+and\s+is\s+good\s+for\s+finding\b)", "measured"),
     (r"\bimaged\b", "sampled"),
 )
 _REPLACED = re.compile(r"\b(fields?|imaged|wells?(?!\s+[A-P]?\d))\b", re.IGNORECASE)

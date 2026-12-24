@@ -64,6 +64,10 @@ that was too far off (more than 5% of the mean, 0.1 of the cells' SD here) this 
 | spread out | 17%, after 22 | 66%, after 4 | 15% | 2%, after 49 | 1%, 99.2% never stopped |
 | side by side | **51%**, after 18 | **73%**, after 4 | **48%** | **40%**, after 40 | 8%, 84.6% never stopped |
 
+**Spread your fields, and read "enough" as a rough guide.** When the live session said stop in this
+tissue, the mean was still more than 5% off in 21% of samples with fields at random positions, 17%
+with fields spread out and 51% with fields side by side.
+
 - **A live session runs two rules by default, per cell and per field, and says stop when both agree.**
   In these samples that was the moment the rule per field was met. Read alone, the rule per cell stops
   far too early: it counts cells as independent.

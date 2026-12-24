@@ -109,6 +109,9 @@ A rare phenotype is also not automatically equivalent to a single outlier. Indep
 
 ### When some labels are wrong
 
+The labels are taken as right: with 40 cells a field, 1 wrong label in 100 cells makes a third of the
+fields without the phenotype count as positive. The report says so beside a declared rare phenotype.
+
 The rules count a field as holding the phenotype when one of its cells carries the label. A classifier
 that mislabels a few cells therefore finds the phenotype everywhere, and more so the more cells a field
 holds. In simulated samples **without a single cell of the phenotype**, with the goal "seen in 3 fields"

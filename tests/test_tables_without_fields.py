@@ -170,7 +170,7 @@ def test_the_conditions_are_compared_as_with_each_row_named(cells):
 def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
     """The report's own sentence, and no other beside it."""
     said, blots = (" ".join(r.summary().split()) for r in (cells, blot))
-    sentence = "It describes the cells sampled and is good for finding candidates"
+    sentence = "It describes the cells measured and is good for finding candidates"
     assert sentence.lower() in said.lower()
     assert "good for finding candidates" not in blots
     assert "resemble each other" not in said + blots

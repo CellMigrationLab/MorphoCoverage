@@ -43,6 +43,11 @@ stays unsupported rather than assuming the target adequate. It has two sources o
 tables held in memory. Both give the same decisions as calling `add_fov`
 yourself with the same fields.
 
+**Spread your fields, and read "enough" as a rough guide.** In simulated patchy tissue the mean was
+still more than 5% off when the session said stop: in 21% of samples with fields at random positions,
+17% with fields spread out and 51% with fields side by side
+([Stopping rules](stopping_rules.md)).
+
 ### A frozen plan: `SamplingPlan`
 
 The plan is often made on one computer and run on another. `sampling_plan` writes down

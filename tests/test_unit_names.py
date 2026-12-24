@@ -116,6 +116,12 @@ def test_a_label_of_the_table_is_never_reworded():
     assert "Where this report says field, read well." in said
 
 
+def test_the_cells_of_a_table_without_fields_were_measured():
+    """The owner's word, 24 December 2026, in this sentence only."""
+    said = in_unit_names("it describes the cells imaged and is good for finding candidates", WELL)
+    assert said == "it describes the cells measured and is good for finding candidates"
+
+
 def test_kept_phrases_columns_and_code():
     text = (
         "Fields: 3 fields imaged, no\n  field recorded, a field of view, 'field'.\n"
