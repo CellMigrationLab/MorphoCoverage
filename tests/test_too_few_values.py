@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_html import _tables
 
 from morphocoverage._statistics_roles import (
     DESCRIBED_ONLY,
@@ -29,6 +30,7 @@ from morphocoverage.plots_pairwise import (
 )
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._html_enough import enough_body
 from morphocoverage.workflows._html_figures import _legend
 
 FEATURES = ("band", "loading", "ratio")
@@ -425,3 +427,33 @@ def test_a_dash_first_seen_in_a_later_figure_is_explained_there():
     few = html.escape(FEW_NOTE)
     assert few not in first and few in later and few not in again
     assert html.escape(PAIR_NOTE) not in later and "as in the first figure above" in later
+
+
+def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
+    """It read "the rule of the last column: the nan", and "for all 1 features"."""
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    objects.loc[objects["label_id"] == 1, "area"] = np.nan  # the readout, in every field
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        two = report(objects, fovs, setup)
+        objects.loc[objects["label_id"] == 1, "speed"] = np.nan
+        none = report(objects, fovs, setup)
+    short = " ".join(two.document.short["enough"].split())
+    assert "the rule of the last column: the mean-precision rule, per cell" in short
+    assert "could not be worked out" in short and "nan" not in short.split()
+    headline = two.document.headlines["enough"]
+    row = two.results["enough_features"].table.set_index("feature").loc["speed"]
+    met, groups = int(row["precision_met"]), int(row["precision_groups"])
+    assert f"; for speed, {met} of {groups} groups meet the default mean-precision" in headline
+    assert "1 features" not in headline
+    why = "own mean is could not be worked out for {}: some values were not measured"
+    assert why.format("area") in headline
+    assert why.format("area and speed") in none.document.headlines["enough"]
+    assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
+    assert "nan" not in re.sub("<[^>]+>", " ", enough_body(two, str)).split()

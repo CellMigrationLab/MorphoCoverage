@@ -213,7 +213,8 @@ def test_the_precision_of_every_feature_is_the_reports_own_without_a_replay(monk
         tallies = [t for t in rule_tallies(replayed) if t["undefined"] < t["groups"]]
         whole[feature] = {k: v for k, v in tallies[0].items() if k != "lost"}
     monkeypatch.setattr("morphocoverage.sufficiency_tables.run_benchmark", None)
-    alone = _enough_features._precision(objects, fovs, setup, features)
+    alone, undefined = _enough_features._precision(objects, fovs, setup, features)
+    assert not undefined
     assert list(alone) == features
     assert alone == whole
     assert len({t["met"] for t in whole.values()}) > 1  # the features do differ
