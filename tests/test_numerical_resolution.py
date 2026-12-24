@@ -14,16 +14,15 @@ nothing.
 from __future__ import annotations
 
 import copy
-import importlib.util
 import math
 from fractions import Fraction
 from itertools import combinations
 from math import comb
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_exact_p import exact_row
 
 from morphocoverage.sampling_unit import _discovery_tests, feature_ranking
 from morphocoverage.sampling_unit._cell_sums import CentredSums
@@ -272,20 +271,11 @@ def test_feature_ranking_withholds_the_unresolved_p_and_q():
 
 # --- Numerical validity beyond the observed labelling (ChatGPT review bs, blocker 1) ---------
 
-_TOOL = importlib.util.spec_from_file_location(
-    "compare_statistics_0_2_0",
-    Path(__file__).resolve().parents[1] / "tools" / "compare_statistics_0_2_0.py",
-)
-tool = importlib.util.module_from_spec(_TOOL)
-_TOOL.loader.exec_module(tool)
-
 
 def _exact_field_p(treated: np.ndarray, control: np.ndarray) -> float:
-    """The exact field-level p of one value a field, by the tool's rational reference (the
-    package's rules applied exactly, the tie allowance included)."""
-    row = tool._exact_row(
-        [Fraction(float(v)) for v in treated], [Fraction(float(v)) for v in control]
-    )
+    """The exact field-level p of one value a field, by ``_helpers_exact_p``'s rational reference:
+    the package's rules applied exactly, the tie allowance included."""
+    row = exact_row([Fraction(float(v)) for v in treated], [Fraction(float(v)) for v in control])
     return row["p_allowance"]
 
 
