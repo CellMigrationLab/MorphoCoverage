@@ -55,6 +55,7 @@ from ..schema import (
     validate_input_tables,
 )
 from ..statistics import (
+    ALPHA,
     benjamini_hochberg,
     log_scale,
     paired_t,
@@ -64,7 +65,6 @@ from ..statistics import (
 )
 from .contrast_repeats import MIN_REPEATS, untested_reason
 
-ALPHA = 0.05
 # Columns that say where an observation comes from, so never its class.
 _WHERE = {
     *MORPHOBRICKS_SHARED_COLUMNS,

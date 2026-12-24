@@ -114,7 +114,6 @@
    "ALPHA": [
     "data.simulations.test_choice = 0.05",
     "data.simulations.unpaired_welch = 0.05",
-    "sampling_unit.class_contrast = 0.05",
     "statistics = 0.05"
    ],
    "ARCHIVE_MD5": [

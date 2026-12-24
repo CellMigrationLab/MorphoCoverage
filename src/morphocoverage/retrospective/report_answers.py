@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -105,6 +106,11 @@ def _pointed(notes: Sequence[str], titles: Sequence[tuple[str, str]]) -> list[st
     return out
 
 
+def _own_reason(answer: str) -> bool:
+    """Whether a headline gives its own reason, not only that the question was not assessed."""
+    return bool(answer) and not re.match("not assessed(?!: )", answer)
+
+
 def limits_text(
     report: Any,
     questions: Sequence[str] | None,
@@ -133,7 +139,7 @@ def limits_text(
                 if full
                 else headline(Status.NOT_ASSESSED, short_titles[key], pointer)
             )
-        elif full and answer and not answer.startswith("not assessed"):
+        elif full and _own_reason(answer):
             # Its own reason, never what to run (audit, 2026-10-02; audit 10, C13).
             line = f"{NOT_ASSESSED} {title}: {answer}."
         elif full and report.inputs.get(key) == "not assessed":

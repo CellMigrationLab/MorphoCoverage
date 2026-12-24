@@ -275,7 +275,8 @@ def test_a_wrong_table_is_refused_in_the_reports_own_words(machine):
     objects = pd.DataFrame({"condition": ["ctrl"], "image_file": ["a"], "area": [1.0]})
     fovs = objects[["condition", "image_file"]]
     for wrong in (
-        {"fovs": None},
+        {"fovs": [1, 2]},
+        {"objects": None, "fovs": None},
         {"objects": None},
         {"objects": [1, 2]},
         {"feature_tables": ["not by name"]},
