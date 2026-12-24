@@ -24,7 +24,8 @@ warnings on (the report prints them at the end of its overview).
 | a field identifier: `position_id`, `image_file` or `fov_id` | both | string | Identifies the field, the unit that is counted, resampled and revealed whole. When `fov_col` is not given, the first of `position_id`, `image_file`, `fov_id` that holds values is used. Use `position_id` when one file is not one field (one file per z-plane, or several stage positions in one file). |
 | feature columns | observations | numeric | The phenotype. Always named explicitly (`feature_cols`, or `Setup.readout` and `Setup.features`), never inferred. Missing values (NaN) are kept and reported; infinite values are refused. |
 
-The FOV table itself is mandatory for the workflows. Without it, fields that
+Give the FOV table whenever fields were imaged (a table without fields, such as a western
+blot: see [Tables without a field of view](#tables-without-a-field-of-view)). Without it, fields that
 hold no observation vanish, effort is undercounted and every sampling answer
 is optimistic. If no acquisition record exists,
 `morphocoverage.schema.fov_table_from_observations` rebuilds one from the
@@ -52,6 +53,23 @@ result.
 | a rare-state label | observations | boolean or 0/1 | Named with `Setup.rare_label`. An independent label of the rare phenotype, so held-back fields can judge whether it was seen. A missing value means unknown: the observation is left out of every share (owner, 2026-10-05). |
 | `label_id`, `patch_id`, `mask_file`, `patch_file` | observations | any | Provenance, kept for tracing an observation back to its image; never features. `label_id` and `patch_id` also identify an observation within its field for the other feature tables. `check_tables` also reads CellProfiler's `ObjectNumber`, `object_id` or `label` as the object label. |
 | `valid`, `reason` | observations | boolean, text | CellPatcher marks a patch it could not cut with `valid=False`. Such rows are still analysed as observations, so the validator warns (`InvalidRowsWarning`); filter them out first if they are not meant. |
+
+## Tables without a field of view
+
+Every table has a sampling unit. By default it is the field of view. A western blot, or cells
+whose field was not recorded, has none; `report(objects, None, setup)`, `html_report`, the figures
+and `morphocoverage run` on a table then use:
+
+1. the field column, when there is one (`position_id`, `image_file` or `fov_id`);
+2. else the column you name, such as a well or an animal: `Setup(fov_col="well")` in Python, or
+   `position_id = "well"` in `[entry.columns]` of the settings file;
+3. else each row.
+
+The report says which unit it used. When it is each row, no field was recorded: a row counts as one
+field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
+assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
+`benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
+fields, still need the FOV table in Python.
 
 ## A level with one member: `single`
 
