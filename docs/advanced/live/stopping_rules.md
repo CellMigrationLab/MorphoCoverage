@@ -54,6 +54,35 @@ audit 4 (a 10 x 10 well, a gradient of ±20%), the overall stop was more than
 order; a rare state confined to the last rows was declared ruled out in every
 raster run before the raster reached it, and in no random-order run.
 
+The same holds without a trend, when neighbouring fields simply look alike. In simulated tissue with
+patches about three fields wide (a tenth of the variance between cells), each rule stopped on a mean
+that was too far off (more than 5% of the mean, 0.1 of the cells' SD here) this often:
+
+| Fields imaged | Live session | Its rule per cell, alone | Always 20 fields | The benchmark's 95% interval | Interval valid at every look |
+|---|---|---|---|---|---|
+| at random | 21%, after 22 fields | 58%, after 4 | 22% | 6%, after 49 | 0%, but 99.6% never stopped within 60 |
+| spread out | 17%, after 22 | 66%, after 4 | 15% | 2%, after 49 | 1%, 99.2% never stopped |
+| side by side | **51%**, after 18 | **73%**, after 4 | **48%** | **40%**, after 40 | 8%, 84.6% never stopped |
+
+- **A live session runs two rules by default, per cell and per field, and says stop when both agree.**
+  In these samples that was the moment the rule per field was met. Read alone, the rule per cell stops
+  far too early: it counts cells as independent.
+- **"Enough" there is one standard error of at most 5% of the mean** (its upper bound), not a 95%
+  certainty. So the session stops earlier than the 95% interval and is wrong more often, also with
+  independent fields: 6%.
+- **At 2.5% of the mean**, judged against that stricter limit, it is wrong in 16% of samples with
+  independent fields. In patches it seldom stops within 60 fields: 29% of samples at random positions
+  (9% of all samples stopped wrongly), 22% spread out (3%) and 61% side by side (**42%**).
+- The 95% interval is a candidate of [the benchmark](../../common/validation.md) (P4). It is not offered yet.
+- An interval that stays valid however often you look (a confidence sequence, Howard et al. 2021) works
+  when the fields are independent: 23 fields instead of 14, 1.3% wrong stops instead of 2.9%, and the
+  true mean inside at every look in 94% of samples instead of 76%. In patches it almost never stops, and
+  side by side it held the true mean in only 68% of samples: it does not replace good placement.
+
+These are simulations of one feature (`data/simulations/tissue.py`), at one tolerance and at most 60
+fields. With stronger patches (three tenths of the variance), the 95% interval almost never stops
+either (0.3% of samples at random positions).
+
 **Acquire fields in a random or dispersed order** (for example a random
 permutation of the planned positions, or a farthest-point order of them,
 `morphocoverage.retrospective.stage.dispersed_order`); that makes the rules' premise true instead of hoping
