@@ -57,6 +57,7 @@ from ._html_plan_repeats import (
 from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
 from ._populations import rule_words
+from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
 DETECTION = 0.95
@@ -532,6 +533,19 @@ def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]
     return option, _panel(sentence, code)
 
 
+def _repeats_only(result: Any) -> str:
+    """The body when no field was recorded: nothing planned in fields, only the repeats."""
+    said = (
+        f"<p>How many fields to image, and when the microscope should stop: {NO_FIELD}.</p>"
+        "<h3>What should the next experiment get right?</h3>"
+    )
+    difference = _difference_goal(result)
+    if difference is None:
+        return said + "<p>No number of repeats can be planned from these data.</p>"
+    option, panel = difference
+    return f"{said}<p><b>{html.escape(option)}</b></p>{panel}"
+
+
 def plan_card(
     result: Any,
     objects: pd.DataFrame | None,
@@ -542,6 +556,8 @@ def plan_card(
     """The section's body (see the module); ``notes`` are the report's own words to show
     with a choice, by default ``"rules"`` (how the stopping rules did, with the readout's
     mean) and ``"fingerprint"`` (what optimise's held-back fields can confirm of it)."""
+    if no_field((result.settings or {}).get(UNIT_KEY)):
+        return annotate(_repeats_only(result))
     notes = (
         {"rules": _rules_note(result), "fingerprint": _fingerprint_note(result)}
         if notes is None

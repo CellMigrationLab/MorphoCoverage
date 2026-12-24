@@ -474,6 +474,7 @@ src/morphocoverage/
         _acquisition_block.py  # private: the acquisition block of "What is in the dataset": anomalies and the gap, raw values
         _unusual_values.py   # private: the values biological unusualness reads, relative to each own control in its repeat
         _one_per_field.py    # private: one observation per field: the field questions on the rows, new judged across fields
+        _sampling_unit.py    # private: the sampling unit of tables without a FOV table: the field, the column the Setup names, or each row (owner, 2026-12-23)
         _pairing.py          # private: the workflows' tables paired by repeat group; without, the report runs what needs no pairing and says why, the planning workflows refuse (#617)
         _described.py        # private: `described_setup` (controls default to the description's references, a user override stated), the scan's described design, the confirmed targets for the contrast (MC-2)
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis
@@ -490,6 +491,7 @@ src/morphocoverage/
         _html_figures.py   # private: the feature figures as PNG/PDF, palette
         _html_maps.py      # private: the PCA/UMAP data and markup, a map per feature table and the combined one, with the neighbours line under each
         _html_map_sets.py  # private: one map's data: its points in drawing order, caption, axis titles, arrows and what rides on each point
+        _html_map_highlight.py  # private: the maps' Highlight control: repeats, technical repeats, conditions or populations kept in view, the other points dimmed, its script
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
         _html_plotly.py    # private: plotly.js (assets/) and the feature figures' data for it
@@ -530,7 +532,7 @@ src/morphocoverage/
         _entry_report.py   # private: write_report, the one writer of a report's files (scan, text, page, figures, the zip as an option) that run_folder and guide both call (owner decision 101)
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
-        _declaration_rare.py  # private: the rare phenotype's sentences of the declaration (split out of _declaration)
+        _declaration_rare.py  # private: the rare phenotype's and the novelty rule's sentences of the declaration (split out of _declaration)
         retrospective.py   # report, optimise, document: the analyses in question order
         _report_beside.py  # private: the values a figure's statistics use, and the report's result beside a raw plot
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses

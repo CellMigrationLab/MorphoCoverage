@@ -82,6 +82,7 @@ from ..metadata import (
 )
 from ._contrasts import declared_conditions as contrast_conditions
 from ._described import check_described
+from ._sampling_unit import with_sampling_unit
 from .setup import Setup
 
 # The sections of the report that pair repeats: the Foundation's object rule and the unusual
@@ -476,10 +477,12 @@ def pairing_said(
     return replace(paired.given, **{name: getattr(declared, name) for name in attached})
 
 
-def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Paired:
+def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame | None, setup: Setup) -> Paired:
     """``paired_inputs`` for the figures: under a declared unpaired design the control is kept,
     to be drawn first (the pairs under a figure are then left out, ``figures.paired_only``);
-    the values stay raw, as no repeat holds a control to divide by."""
+    the values stay raw, as no repeat holds a control to divide by. Tables without a FOV table
+    get the report's sampling unit (``_sampling_unit``)."""
+    objects, fovs = with_sampling_unit(objects, fovs, setup)[:2]
     paired = paired_inputs(objects, fovs, setup)
     if paired.refused is None or paired.refused.code != NEEDS_PAIRED_DESIGN:
         return paired
