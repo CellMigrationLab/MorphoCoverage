@@ -569,6 +569,10 @@
     "_generator_match = 1000",
     "workflows._html_enough = 20"
    ],
+   "_KINDS": [
+    "field_summary = ('linear', *_ANGLES, 'position', 'embedding', 'none')",
+    "retrospective.controls_text = (('positive', 'positive_lofo'), ('planted', 'planted_lofo'), ('reference', 'refe"
+   ],
    "_KIND_WORDS": [
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",
     "workflows._populations = {'main': 'main (the rest)', 'group': 'group'}"
