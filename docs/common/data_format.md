@@ -392,6 +392,37 @@ is expected. No value is removed and no statistic changes.
   others are looked for up to draw 5,000,000 of the same generator, and values
   beyond that draw are not compared (the message says how many were).
 
+**For a program.** Each problem of `check_tables(...).problems`, and of the JSON that
+`morphocoverage check` prints, has a `code`: one word for its kind that stays the same when the sentence
+is reworded. These are the codes that the check gives itself:
+
+`column_misspelt`, `columns_not_a_list`, `condition_not_found`, `condition_without_control`,
+`control_column_absent`, `control_invalid`, `control_not_found`,
+`feature_absent`, `feature_complex`, `feature_infinite`, `feature_is_coordinate`,
+`feature_is_identifier`, `feature_looks_random`, `feature_named_twice`, `feature_not_numeric`,
+`feature_values_missing`, `field_identifier_absent`, `field_identifier_in_one_table`,
+`field_listed_twice`, `field_not_in_fovs`, `field_with_several_groups`,
+`fields_without_observations`, `file_with_several_positions`, `former_repeat_column`,
+`fov_col_invalid`, `fovs_not_a_table`, `group_column_absent`, `group_column_not_in_fovs`,
+`group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`, `image_converted_twice`,
+`invalid_rows`, `label_twice_in_field`, `labels_almost_alike`, `level_not_recorded`,
+`no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`,
+`observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
+`planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
+`repeats_almost_alike`, `repeats_without_control`, `tables_refused`,
+`stain_settings_mixed`, `technical_repeats_without_observations`, `unpaired_repeat_in_both_arms`,
+`W_REFERENCE_UNPAIRED`, `well_in_several_conditions`, `white_partly_missing`.
+
+When the biological repeats or the condition IDs cannot be read, the problem has the code of that refusal,
+the same as in `morphocoverage run`:
+
+`condition_id_disagrees`, `condition_id_empty`, `condition_id_incomplete`, `condition_id_invalid`,
+`condition_id_merged`, `condition_id_split`, `condition_id_without_condition`,
+`condition_named_by_folder_label`, `repeat_col_pairs_by_folder_label`,
+`repeat_folder_column_held`, `repeat_group_absent`, `repeat_group_disagrees`,
+`repeat_group_empty`, `repeat_group_incomplete`, `repeat_group_invalid`, `repeat_group_merged`,
+`repeat_group_split`, `repeat_group_without_biological_repeat`, `unpaired_without_repeat_group`.
+
 **Features that repeat one measurement** (owner, 2026-10-05). The report's
 "The data" also compares the declared features of the observation table pair
 by pair, on the rows where both are finite. A copy, an exact affine relation

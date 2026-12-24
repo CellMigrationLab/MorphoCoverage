@@ -152,8 +152,9 @@ ANSWER_SETTINGS = (
     "targets",
     "design",
 )
-# The answers' fields that are not settings: the dataset they were given for and the file's own.
-ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
+# The answers' fields that are not settings: the dataset they were given for, the file's own, and
+# the column naming what was sampled, which the entry reads from [entry.columns] position_id.
+ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version", "sampling_unit")
 
 
 class ProducerRecordWarning(UserWarning):

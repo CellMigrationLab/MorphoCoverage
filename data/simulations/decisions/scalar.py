@@ -32,7 +32,8 @@ not for the field-balanced one; then the ``ratio`` (log of the ratio to the cont
 ``difference``. Acquisition effects (gap, segmentation loss, the faulty well, the extreme
 repeat) are not in the truth: they are what a stress design shows. ``conditional`` holds,
 per well, the mean of that well's population given its realised repeat, well, plate and
-effect (the target of the sequential rules of P4), cell-weighted and field-balanced.
+effect, cell-weighted and field-balanced, and the same over every well the sample could have
+had (``cell_sampled``, the target of the sequential rules of P4).
 """
 
 from __future__ import annotations
@@ -282,12 +283,10 @@ def generate(design: Design, spec: Scalar, rng: np.random.Generator) -> ScalarDa
     het = np.where(treated, spec.heteroscedastic, 1.0)
     for name, share, carries in zip(names, shares, carriers, strict=True):
         z = _level_effects(frame, share, rng)
-        fixed = (
-            np.sqrt(spec.icc_repeat) * z["z_repeat"]
-            + np.sqrt(spec.icc_well) * z["z_well"]
-            + plate
-            + faulty
-        )
+        repeat = np.sqrt(spec.icc_repeat) * z["z_repeat"]
+        fixed = repeat + np.sqrt(spec.icc_well) * z["z_well"] + plate + faulty
+        # One plate per well is a part of the well: only a plate the wells share is realised.
+        shared = repeat if design.sessions == "plates" else repeat + plate
         h = fixed + np.sqrt(spec.icc_field) * z["z_field"]
         if spec.distribution == "t3":
             r = rng.standard_t(3, size=len(rows)) / np.sqrt(3.0)
@@ -302,7 +301,9 @@ def generate(design: Design, spec: Scalar, rng: np.random.Generator) -> ScalarDa
             )
         if first_latent is None:
             first_latent, field_score = h[rows] + r, h + delta
-        conditional.append(_conditional(spec, design, frame, name, share, fixed, delta, het))
+        conditional.append(
+            _conditional(spec, design, frame, name, share, (fixed, shared), delta, het)
+        )
     for k in range(spec.duplicates):
         noise = 0.05 * spec.cv * spec.level * rng.standard_normal(len(rows))
         values[f"x0_copy{k + 1}"] = values["x0"] + noise
@@ -328,18 +329,25 @@ def _conditional(
     frame: pd.DataFrame,
     name: str,
     share: float,
-    fixed: np.ndarray,
+    levels: tuple[np.ndarray, np.ndarray],
     delta: np.ndarray,
     het: np.ndarray,
 ) -> pd.DataFrame:
     """Per well, the mean of its population given its realised repeat, well, plate and
-    effect: over the field effect (tilted for the cell-weighted mean) and the residual."""
+    effect: over the field effect (tilted for the cell-weighted mean) and the residual.
+    ``cell_sampled`` and ``field_sampled``: the same over every well the sample could have had,
+    given its repeat and shared plate alone, so equal in all its wells. ``levels``: each field's
+    realised effects, with and without its well."""
+    fixed, shared = levels
     first = frame.drop_duplicates("well").index.to_numpy()
     residual = 0.0 if spec.distribution == "gamma" else (1 - spec.hierarchical)
     variance = spec.icc_field + residual * het[first] ** 2
     tilt = design.informative_size * np.sqrt(share * spec.icc_field)
     cell = expected(spec, fixed[first] + tilt, variance, delta[first])
     field_mean = expected(spec, fixed[first], variance, delta[first])
+    over_wells = variance + spec.icc_well
+    if design.sessions == "plates":
+        over_wells = over_wells + spec.plate_sd**2
     return pd.DataFrame(
         {
             "feature": name,
@@ -348,6 +356,8 @@ def _conditional(
             "well": frame["well"].to_numpy()[first],
             "cell": cell,
             "field": field_mean,
+            "cell_sampled": expected(spec, shared[first] + tilt, over_wells, delta[first]),
+            "field_sampled": expected(spec, shared[first], over_wells, delta[first]),
         }
     )
 
