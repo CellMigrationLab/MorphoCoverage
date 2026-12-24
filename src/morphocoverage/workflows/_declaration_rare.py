@@ -22,11 +22,13 @@ if TYPE_CHECKING:
 NO_RULES = f"Stopping rules and live decision: {NO_FIELD}."
 
 
-# 1 - 0.99**40 = 33% (owner, 2026-12-24; docs/advanced/optimise/sampling_objectives.md).
-LABELS_TAKEN_AS_RIGHT = (
-    "The labels are taken as right: with 40 cells a field, 1 wrong label in 100 cells makes a "
-    "third of the fields without the phenotype count as positive."
-)
+def _labels_as_right(units: str) -> str:
+    """That the declared labels are taken as right, with an example (owner, 2026-12-24;
+    1 - 0.99**40 = 33%, docs/advanced/optimise/sampling_objectives.md)."""
+    return (
+        f"taken as right: with 40 {units} a field, 1 wrong label in 100 {units} makes a third of "
+        "the fields without the phenotype count as positive"
+    )
 
 
 def _shares(setup: Setup, target: RareTarget) -> str:
@@ -74,7 +76,7 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
             f" Judged with the label column {setup.rare_label!r}: in the report from the "
             "fields acquired (“Did I sample enough?”), on held-back fields by optimise "
             "and benchmark; the report also shows its clustering in few fields. "
-            f"{LABELS_TAKEN_AS_RIGHT}"
+            f"The labels are {_labels_as_right(setup.unit_words)}."
         )
     else:
         line += " No label column: stated and planned for, not judged on held-back fields."
@@ -109,9 +111,8 @@ def rare_short(setup: Setup, in_fields: bool = True) -> tuple[str | None, list[s
         line += "; the fields to see it are counted from the data"
     if setup.rare_label is not None:
         line += (
-            f"; judged on held-back fields with the label {setup.rare_label!r}, taken as right "
-            "(with 40 cells a field, 1 wrong label in 100 makes a third of the fields without the "
-            "phenotype count as positive)"
+            f"; judged on held-back fields with the label {setup.rare_label!r}; the labels are "
+            f"{_labels_as_right(setup.unit_words)}"
         )
     else:
         cautions.append(

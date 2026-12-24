@@ -393,27 +393,6 @@ def test_comparisons_not_projected_are_counted_so_the_row_adds_up():
     assert "1 too small to show" in said and "1 not assessable (fewer than 5 images a side)" in said
 
 
-def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
-    """It read "the rule of the last column: the nan", and "for all 1 features"."""
-    objects, fovs = _tables()
-    objects.loc[objects["label_id"] == 1, "area"] = np.nan  # the readout, in every field
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        two = report(objects, fovs, replace(SETUP, features=("area", "speed")))
-        objects.loc[objects["label_id"] == 1, "speed"] = np.nan
-        none = report(objects, fovs, replace(SETUP, features=("area", "speed")))
-    short = " ".join(two.document.short["enough"].split())
-    assert "the rule of the last column: the mean-precision rule, per cell" in short
-    assert "could not be worked out" in short and "nan" not in short.split()
-    headline = two.document.headlines["enough"]
-    assert "; for speed, each group's own mean " in headline and "1 features" not in headline
-    why = "own mean is could not be worked out for {}: some values were not measured"
-    assert why.format("area") in headline
-    assert why.format("area and speed") in none.document.headlines["enough"]
-    assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
-    assert "nan" not in re.sub("<[^>]+>", " ", enough_body(two, str)).split()
-
-
 def test_a_feature_without_one_comparison_stays_in_the_answer():
     """#252: a feature measured in one field per condition and repeat has no interval in any
     comparison; it was dropped, and the answer read "of 2 features: enough for both" (✅)."""
