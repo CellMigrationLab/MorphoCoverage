@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._figure_layout import sentences
 from .._palette import COLOURS
 from .._repeat_groups import repeat_level
 from ..data_check import validate_input_tables
@@ -240,8 +241,7 @@ def interactive_caption(figure: Any) -> str:
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
         lines[1] += "; hover for its repeat, well and field"
-    # The first line starts with the feature's own name, kept as written.
-    return ". ".join(lines[:1] + [line[:1].upper() + line[1:] for line in lines[1:]]) + "."
+    return sentences("\n".join(lines))
 
 
 def feature_specs(

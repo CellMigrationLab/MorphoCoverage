@@ -64,7 +64,7 @@ Limits, stated with every result:
 Shares are rounded to 12 decimals, so a share of exactly 90% is 0.9 and not
 0.8999999999999999 from the averaging over splits.
 
-Shared-private: ``_reservoir_split`` and ``_skip_reason`` (used by ``replay``).
+Shared-private: ``_reservoir_split`` and ``_usable_groups`` (used by ``replay``).
 """
 
 from __future__ import annotations
