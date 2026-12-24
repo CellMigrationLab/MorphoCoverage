@@ -261,8 +261,8 @@ def population_shares(
 def _save(found: PopulationShares, folder: Path) -> None:
     """The figure and both tables in ``folder``."""
     folder.mkdir(parents=True, exist_ok=True)
-    found.table.to_csv(folder / "population_shares.csv", index=False)
-    found.tests.to_csv(folder / "population_tests.csv", index=False)
+    found.table.to_csv(folder / "population_shares.csv", index=False, lineterminator="\n")
+    found.tests.to_csv(folder / "population_tests.csv", index=False, lineterminator="\n")
     if found.groups:
         found.figure().savefig(folder / "population_shares.png", dpi=150)
 
