@@ -290,12 +290,14 @@ def report_document(
     reasons: dict[str, str],
     gaps: list[dict],
     tables: SampledTables,
+    unused: str | None = None,
 ) -> MicroscopistReport:
     """The report's document: the assembled answers, the reasons, the acquisition block and
     the note on unlabelled observations; with a FOV table rebuilt from the observations, the
-    note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``)."""
+    note every answer is read with that the effort is undercounted (``REBUILT_LIMIT``).
+    ``unused``: ``_pairing.unused_control``."""
     without_field_results(results, tables.said)
-    document = assemble(results, setup, per_field, not no_field(tables.said))
+    document = assemble(results, setup, per_field, not no_field(tables.said), unused)
     if tables.rebuilt:  # said where the answers are, as the data check says it
         document = replace(document, notes=(*document.notes, REBUILT_LIMIT))
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))

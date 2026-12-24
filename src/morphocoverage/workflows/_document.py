@@ -116,7 +116,11 @@ def with_reasons(document: MicroscopistReport, reasons: Mapping[str, str]) -> Mi
 
 
 def assemble(
-    results: Mapping[str, Any], setup: Setup, per_field: bool = True, in_fields: bool = True
+    results: Mapping[str, Any],
+    setup: Setup,
+    per_field: bool = True,
+    in_fields: bool = True,
+    unused: str | None = None,
 ) -> MicroscopistReport:
     """The microscopist's report of ``results`` under the setup's declaration and presets.
 
@@ -125,7 +129,7 @@ def assemble(
     profile, how the positive control paired its fields, whether the
     unusual observations' reference pools repeats, and the fields the
     data-integrity checks name (in the overview, among the fields to look at
-    and in the limits).
+    and in the limits). ``unused``: ``_pairing.unused_control``.
     """
     unassessed = unassessed_criteria(results.get("fingerprint_precision"))
     document = microscopist_report(
@@ -156,13 +160,8 @@ def assemble(
             "Positive and reference fields were paired across the whole table (pair_cols=()): "
             "every repeat is pooled, so a shift between repeats can read as detection."
         )
-        document = with_text(
-            document,
-            "controls",
-            paired,
-            status=Status.CAUTION,
-            short_text="\n".join(caveat_lines([paired], indent=2)),
-        )
+        brief = "\n".join(caveat_lines([paired], indent=2))
+        document = with_text(document, "controls", paired, status=Status.CAUTION, short_text=brief)
     if results.get("effect") is not None:
         document = with_text(document, "next_time", effect_text(results["effect"]))
     document = _technical_repeats(document, results)
@@ -175,7 +174,7 @@ def assemble(
     # The rare and fingerprint targets, answered from the fields acquired.
     field = field_words(contrast)[0] if contrast is not None else "field"
     document = with_targets(document, results, setup, word, field)
-    document = with_populations(document, results.get("populations"), setup, contrast)
+    document = with_populations(document, results.get("populations"), setup, unused)
     document = with_label_check(document, results.get("label_control"), results)
     # Beyond the mean, with a fingerprint declared (question 9).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)

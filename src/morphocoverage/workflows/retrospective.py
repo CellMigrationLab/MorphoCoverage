@@ -80,7 +80,7 @@ from ._feature_space import (
 from ._fingerprint_space import fingerprint_space
 from ._label_control import label_control
 from ._one_per_field import field_setup, listed_once, one_per_field, one_per_field_reasons
-from ._pairing import paired_inputs, pairing_said, with_folder_labels
+from ._pairing import paired_inputs, pairing_said, unused_control, with_folder_labels
 from ._report_steps import (
     check_criteria,
     comparisons,
@@ -210,9 +210,8 @@ def report(
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
-    results: dict[str, Any] = {
-        "overview": overview(objects, fovs, setup, data_check, tables, **rebuilt)
-    }
+    results: dict[str, Any] = {}
+    results["overview"] = overview(objects, fovs, setup, data_check, tables, **rebuilt)
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).
@@ -246,7 +245,8 @@ def report(
     declared = pairing_said(paired, declared, settings, reasons, "contrast" in results)
     said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
-    document = report_document(results, setup, per_field, reasons, gaps, sampled.now(objects, fovs))
+    now_read, unused = sampled.now(objects, fovs), unused_control(paired)
+    document = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
     return Report(results, document, declared, reasons, settings, source, rows)
 
 

@@ -46,7 +46,7 @@ from ._feature_space import (
 )
 from ._missing_features import missing_notes, refuse_nothing_left
 from ._one_per_field import one_per_field, one_per_field_reasons
-from ._pairing import Paired, said_alone
+from ._pairing import Paired, said_alone, unused_control
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
@@ -208,7 +208,8 @@ def embedding_report(
         reasons["profile"] = side["profile"]
     declared, settings = said_alone(paired, setup, reasons, results)
     in_fields = not rows_are_units(objects, fovs)
-    document = with_reasons(assemble(results, setup, per_field, in_fields), reasons)
+    unused = unused_control(paired)
+    document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
     return Report(results, document, declared, reasons, settings)

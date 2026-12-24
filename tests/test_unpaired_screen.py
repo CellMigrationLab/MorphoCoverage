@@ -739,3 +739,30 @@ def test_a_declared_control_left_unused_is_never_said_missing_among_the_populati
     assert document.statuses["populations"] is Status.NOT_ASSESSED
     alone = _report(objects, fovs, _setup()).document
     assert "no control is declared" in " ".join(alone.sections["populations"].split())
+    # Grouped by repeat, nothing is screened: there is no contrast to read the reason from.
+    unpaired = "the control is declared, but was not used because the design is declared unpaired"
+    for design, why in (("paired", said), ("unpaired", unpaired)):
+        setup = _setup(control=CONTROL, group_cols=("biological_repeat",), design=design)
+        grouped = _report(objects, fovs, setup)
+        assert "contrast" not in grouped.results
+        section = " ".join(grouped.document.sections["populations"].split())
+        assert why in section and "no control is declared" not in section
+        assert why in grouped.document.headlines["populations"]
+
+
+def test_the_populations_of_feature_tables_alone_say_why_the_control_is_unused():
+    """Without a readout there is no contrast: the reason is the pairing's own."""
+    objects, fovs, table = _cells()
+    values = [c for c in table if c not in KEY]
+    table.loc[table["label_id"] <= 2, values] += 12.0  # two groups of cells to find
+    objects, fovs = (t.drop(columns="repeat_group", errors="ignore") for t in (objects, fovs))
+    said = "the control is declared, but was not used because the biological repeats could not"
+    for control, declared in ((CONTROL, True), (None, False)):
+        setup = Setup(control=control, observation_unit="cell")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = report(objects, fovs, setup, feature_tables={"DINO": table})
+        section = " ".join(result.document.sections["populations"].split())
+        assert (said in section) is declared
+        assert ("no control is declared" in section) is not declared
+        assert (said in result.document.headlines["populations"]) is declared

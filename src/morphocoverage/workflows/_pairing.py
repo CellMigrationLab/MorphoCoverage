@@ -489,6 +489,16 @@ def figure_inputs(objects: pd.DataFrame, fovs: pd.DataFrame | None, setup: Setup
     return paired._replace(setup=replace(paired.given, normalize=None, positive=None))
 
 
+def unused_control(paired: Paired | None) -> str | None:
+    """Why a declared control was left unused, for the sections the report writes without it:
+    the refusal's code, ``NEEDS_PAIRED_DESIGN`` under a declared unpaired design; ``None`` when
+    no control is declared or nothing was refused."""
+    if paired is None or paired.refused is None or paired.given.reference_control is None:
+        return None
+    unpaired = paired.given.design == UNPAIRED_DESIGN
+    return NEEDS_PAIRED_DESIGN if unpaired else paired.refused.code
+
+
 def design_evidence(paired: Paired) -> str:
     """What the tables show of a declared unpaired design: the Spec's warning code when no
     biological repeat holds a condition and its control, as the design says, else empty; read

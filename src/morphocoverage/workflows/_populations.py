@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._style import Status, table, wrap
-from .._wording import count, listing, p_value, percent, percent_fine, unpaired_code
+from .._wording import count, listing, p_value, percent, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.populations import Populations, defined_by, traits
@@ -544,16 +544,14 @@ def with_populations(
     document: MicroscopistReport,
     result: PopulationsResult | None,
     setup: Setup,
-    contrast: Any = None,
+    unused: str | None = None,
 ) -> MicroscopistReport:
-    """The report with question 10 answered (``populations_text``); ``contrast`` says whether
-    the control was declared and could not be paired."""
+    """The report with question 10 answered (``populations_text``); ``unused`` is why
+    a declared control was left unused (``_pairing.unused_control``)."""
     if result is None:
         return document
     from ._document import with_text  # the assembly imports this module
 
-    settings = getattr(contrast, "settings", None)
-    unused = unpaired_code(settings) if setup.reference_control is None else None
     status, headline, text = populations_text(result, setup, unused)
     if result.not_normalised:  # said, never a silent fallback (audit 12)
         text += "\n" + wrap(f"{NOT_NORMALISED}: {result.not_normalised}.", 2, hang=4)
