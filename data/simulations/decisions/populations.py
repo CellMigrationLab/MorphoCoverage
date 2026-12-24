@@ -1,5 +1,5 @@
-"""Populations of cells on a ``design.Layout``: the outcome generator of the population and
-rare-target modules (P6, P7; exploratory until validated).
+"""Populations of cells on a ``design.Layout``: the outcome generator of the population
+module (P7; exploratory until validated).
 
 Each cell belongs to a group (label 1) or not (0). A field's chance of a group cell is
 ``expit(logit(p_c) + prevalence_sd_repeat z_repeat + prevalence_sd_field z_field)``:
