@@ -320,15 +320,3 @@ def _statuses(
     for key in gate.weakened:
         statuses[key], headlines[key] = gate.gate.answer(answers[key])
     return statuses, headlines, sections, short
-
-
-__all__ = [
-    "AdequacyGate",
-    "_answer_parts",
-    "_closing_notes",
-    "_first_notes",
-    "_gate",
-    "_sections",
-    "_statuses",
-    "adequacy_gate",
-]

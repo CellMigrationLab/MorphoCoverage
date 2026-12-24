@@ -176,16 +176,3 @@ COMMAND_FLAGS = MappingProxyType(
         "settings": frozenset({"output", "feature_output", "run_folder"}),
     }
 )
-
-__all__ = [
-    "COMMAND_FLAGS",
-    "FIXED",
-    "FROM_EXPORT",
-    "FROM_SETTINGS",
-    "KINDS",
-    "OTHER_SETTINGS",
-    "RUN_FOLDER_PARAMETERS",
-    "SETTING",
-    "SETUP_FIELDS",
-    "Inventoried",
-]

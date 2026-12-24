@@ -226,6 +226,3 @@ def without_objects(plot: Any, chunk: Sequence[Any]) -> str:
         f"{' '.join(text for text, _ in key)} ({fields(number)})" for key, number in empty.items()
     ]
     return f"\nimaged, but without {word}: {listing(names, 6)}"
-
-
-__all__ = ["legend", "title", "without_objects"]

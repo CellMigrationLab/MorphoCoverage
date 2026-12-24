@@ -262,24 +262,3 @@ def check_one_type(tables: Sequence[tuple[str, pd.DataFrame]], columns: Sequence
             "each identifier with one type in every table (for example all integers, or all "
             "text)"
         )
-
-
-__all__ = [
-    "KEY_SEPARATOR",
-    "IdentityKey",
-    "ambiguous_values",
-    "canonical_codes",
-    "canonical_order",
-    "canonical_row_codes",
-    "check_labels",
-    "check_one_type",
-    "display",
-    "identity_key",
-    "is_among",
-    "key_labels",
-    "one_label_each",
-    "row_keys",
-    "typed_frame",
-    "typed_labels",
-    "unit_labels",
-]

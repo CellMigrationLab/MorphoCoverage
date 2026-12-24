@@ -31,6 +31,3 @@ def version_text() -> str:
 def made_with(version: str) -> str:
     """The closing line of a text report or plan."""
     return f"Made with {version}."
-
-
-__all__ = ["DEVELOPMENT_COPY", "DISTRIBUTION", "made_with", "version_text"]

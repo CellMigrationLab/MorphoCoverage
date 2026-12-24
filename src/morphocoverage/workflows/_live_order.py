@@ -103,6 +103,3 @@ def embedding_columns(setup: Any, rules: tuple[Any, ...] | None) -> list[str] | 
             "Setup(feature_tables={name: columns}), and send them with each field"
         )
     return columns
-
-
-__all__ = ["embedding_columns"]

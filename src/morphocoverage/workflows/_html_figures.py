@@ -16,7 +16,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._palette import COLOURS, condition_palette
+from .._palette import condition_palette
 from .._parallel import at_once
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
@@ -362,12 +362,3 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
     without control objects, a control mean zero, negative or undefined), or ``None``; any
     other error raises."""
     return normalisation_problem(setup, objects, fovs)
-
-
-__all__ = [
-    "COLOURS",
-    "condition_colours",
-    "feature_figures",
-    "figure_block",
-    "save",
-]

@@ -86,6 +86,3 @@ def integrity_by_table(
         [f"{name} ({count(n, 'column')})" for name, n in settings["tables"].items()], 8
     )
     return IntegrityResult(_findings(results), _checks(results), settings)
-
-
-__all__ = ["integrity_by_table"]

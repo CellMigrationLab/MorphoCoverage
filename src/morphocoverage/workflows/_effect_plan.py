@@ -116,6 +116,3 @@ def effect_text(effect: EffectPreservation) -> str:
     if more > 0:
         parts.append(f"{count(more, 'more condition')} in results['effect'].table.")
     return "\n".join([*parts, *_not_judged(frame, units), _wrapped(_LIMITS.format(units=units))])
-
-
-__all__ = ["effect_text"]

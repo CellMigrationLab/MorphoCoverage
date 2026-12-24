@@ -139,13 +139,3 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
             "feature extraction: not analysed, and not counted as empty."
         )
     return " ".join(parts) or None
-
-
-__all__ = [
-    "ROWS",
-    "checked_rows",
-    "malformed_keys",
-    "observations_note",
-    "removed_features",
-    "values_note",
-]

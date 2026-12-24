@@ -147,15 +147,3 @@ class Plan:
         if "protocol_threshold" in self.settings:  # a plan with a replay
             text = f"{text}\n\n{wrap(plan_settings(self.settings))}"
         return f"{text}\n\n{made_with(self.version)}"
-
-
-__all__ = [
-    "CALIBRATION_SHORT",
-    "CALIBRATION_TITLE",
-    "PLAN_QUESTIONS",
-    "PLAN_TITLE",
-    "REPORT_ORDERS",
-    "REPORT_QUESTIONS",
-    "Plan",
-    "Report",
-]

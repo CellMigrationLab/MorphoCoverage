@@ -255,12 +255,3 @@ def plan_document(
     unread = space.unread()
     unread += space.small_groups(setup.unit_word, setup.unit_words)  # audit 8
     return replace(with_reasons(document, reasons), title=title, notes=(*document.notes, *unread))
-
-
-__all__ = [
-    "NOT_APPLICABLE",
-    "embedding_plan",
-    "embedding_reasons",
-    "embedding_report",
-    "plan_document",
-]

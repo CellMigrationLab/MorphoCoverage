@@ -273,14 +273,3 @@ def _out_of_reach(settings: dict[str, Any]) -> str:
         "observations pasted into two or more other fields "
         "(they read as recurring)."
     )
-
-
-__all__ = [
-    "FIELD_COPY_CHECKS",
-    "PRECISION",
-    "SUMMARY_LINES",
-    "TITLE",
-    "integrity_status",
-    "integrity_summary",
-    "rows_only",
-]

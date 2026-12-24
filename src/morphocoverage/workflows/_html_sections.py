@@ -582,19 +582,3 @@ def _heatmap_key(one: str, unpaired: bool = False, few: str = "") -> str:
         f"q ≤ 0.05, exploratory. ✓ also {said}: {test}, "
         f"q ≤ 0.05{few}. Hover a square for its q-values.</p>"
     )
-
-
-__all__ = [
-    "INTROS",
-    "ORDER",
-    "TITLES",
-    "enough_intro",
-    "enough_reading",
-    "heatmap",
-    "hidden",
-    "intros_for",
-    "not_declared",
-    "titles_for",
-    "unnumbered",
-    "what_checked",
-]

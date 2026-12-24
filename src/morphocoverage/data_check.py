@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
+from ._condition_ids import refuse_not_labels
 from ._control import _accepted, split_controls
 from ._data_check_steps import (
     _check_as_validator,
@@ -52,7 +53,6 @@ from ._repeat_groups import (
     paired_or_named,
     pairs_nothing,
     pairs_nothing_declared,
-    refuse_not_labels,
     refuse_screen_column,
 )
 from ._single_levels import ask_line, assumed_line, missing_levels

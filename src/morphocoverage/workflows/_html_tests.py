@@ -67,7 +67,7 @@ from ..statistics import ALPHA
 from ._exploratory import exploratory_html
 from ._families import _CELL_VERSIONS
 from ._feature_space import with_table
-from ._html_across import _across, _direction, _order, _table, across_frame, d_per_repeat
+from ._html_across import _across, _direction, _order, _table, across_frame
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
 from ._rare_share import share_column, with_share
@@ -585,6 +585,3 @@ def _family(result: Any) -> str:
     what = f"{features} and {conditions}" if features else conditions
     noun = family_noun(getattr(discovery or contrast, "settings", None), plural=True)
     return f"{what} at once" + (f" in each of {len(sizes)} {noun}" if len(sizes) > 1 else "")
-
-
-__all__ = ["across_frame", "d_per_repeat", "figure_legends", "page_assumptions", "tests_section"]

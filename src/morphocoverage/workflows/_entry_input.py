@@ -103,15 +103,3 @@ def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
             f"{', '.join(loaded.dropped)}."
         )
     return tuple(notes)
-
-
-__all__ = [
-    "FEATURE_TABLE",
-    "OUTPUT_ABSENT",
-    "REBUILT_NOTE",
-    "TABLE_ABSENT_SETTINGS",
-    "FeatureTable",
-    "open_input",
-    "table_notes",
-    "table_parts",
-]

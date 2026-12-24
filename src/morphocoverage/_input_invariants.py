@@ -100,6 +100,3 @@ def trusted_input(cls: type[ValidatedInput], **fields: Any) -> ValidatedInput:
         object.__setattr__(instance, name, value)
     object.__setattr__(instance, "_feature_cache", {})
     return instance
-
-
-__all__ = ["check_input", "trusted_input"]

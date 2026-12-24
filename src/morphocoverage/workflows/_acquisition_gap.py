@@ -173,16 +173,3 @@ def with_gap_caution(document: MicroscopistReport, gaps: list[dict]) -> Microsco
     full = "\n".join(caveat_lines([POINTER], indent=0))
     short = "\n".join(caveat_lines([POINTER], indent=2))
     return with_text(document, "conditions", full, status=Status.CAUTION, short_text=short)
-
-
-__all__ = [
-    "GAP_FOLD",
-    "NAME",
-    "POINTER",
-    "acquisition_gaps",
-    "gap_caution",
-    "gap_features",
-    "gap_maps_line",
-    "with_gap_caution",
-    "with_gaps",
-]

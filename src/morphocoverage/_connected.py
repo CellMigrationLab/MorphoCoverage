@@ -29,6 +29,3 @@ def connected_groups(
         a, b = root(order[first]), root(order[second])
         parent[max(a, b)] = min(a, b)
     return {item: listed[root(position)] for item, position in order.items()}
-
-
-__all__ = ["connected_groups"]

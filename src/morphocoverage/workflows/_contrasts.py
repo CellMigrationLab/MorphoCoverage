@@ -548,28 +548,3 @@ def normalized_text(
         f"biological repeat (a control by its parent's, else by its own); "
         f"{normalised_readers(several=True)}" + (f"; {left}" if left else "")
     )
-
-
-__all__ = [
-    "check_controls",
-    "compares",
-    "comparisons",
-    "contrast_arguments",
-    "contrast_table",
-    "controls_sentence",
-    "declared_conditions",
-    "experiments",
-    "figure_control",
-    "generated",
-    "left_out",
-    "left_out_sentence",
-    "links",
-    "normalisation_problem",
-    "normalised_readers",
-    "normalized_text",
-    "not_divided",
-    "one_control",
-    "own_references",
-    "reference_control",
-    "single_control",
-]

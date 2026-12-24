@@ -93,6 +93,3 @@ def _scaled(units: list[list[np.ndarray]], scaled: np.ndarray) -> list[list[np.n
             start += len(field)
         out.append(fields)
     return out
-
-
-__all__ = ["CANCELLATION", "field_mean", "field_means"]

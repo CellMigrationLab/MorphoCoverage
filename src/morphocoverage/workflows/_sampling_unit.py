@@ -224,19 +224,3 @@ def _declared(setup: Setup) -> list[str]:
     named = [c for s in selectors if isinstance(s, Mapping) for c in s]
     one = [setup.acquisition_order_col, setup.experiment]
     return [*named, *(c for c in one if isinstance(c, str)), *(setup.stage_cols or ())]
-
-
-__all__ = [
-    "NO_FIELD",
-    "ROWS",
-    "UNIT_KEY",
-    "SampledTables",
-    "each_row",
-    "no_field",
-    "refuse_rows",
-    "rows_are_units",
-    "rows_screened",
-    "with_sampling_unit",
-    "with_unit_note",
-    "without_field_results",
-]

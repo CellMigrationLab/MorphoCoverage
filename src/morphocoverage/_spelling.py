@@ -56,9 +56,6 @@ def remembered_by_name(answer: Callable[[str], str | None]) -> Callable[[object]
     return of
 
 
-__all__ = ["edits", "remembered_by_name", "typing_error_of"]
-
-
 def table_settings_line(column: str, meant: str, *, coordinate: bool) -> str:
     """The settings line of a feature table given to the entry (Spec ADR 0007 T4, T6) that says
     what the near-miss ``column`` of ``meant`` is: a plane, channel or time ``coordinate``

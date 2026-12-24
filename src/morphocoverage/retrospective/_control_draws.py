@@ -355,6 +355,3 @@ def _measure_strata(run: _ControlRun, strata: list[dict[str, Any]]) -> _StrataCo
                 planted_skipped.append(gap)
             rows += own
     return _StrataCounts(rows, skipped, planted_skipped, positive_empty)
-
-
-__all__ = ["CANDIDATES", "_ControlRun", "_StrataCounts", "_measure_strata"]

@@ -285,5 +285,3 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
   section.card { break-inside: avoid-page; }
 }
 """
-
-__all__ = ["CSS"]

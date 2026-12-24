@@ -189,31 +189,3 @@ def near_identical(names: list[str]) -> tuple[str, str]:
         "everywhere; leave them if they are different individuals."
     )
     return issue, fix
-
-
-__all__ = [
-    "DECLARE_UNPAIRED",
-    "DESIGNS",
-    "DESIGN_LINE",
-    "DESIGN_WITHOUT_CONTROL",
-    "INFLUENCE_KEY",
-    "INFLUENCE_UNDER_UNPAIRED",
-    "NEEDS_PAIRED_DESIGN",
-    "NOT_UNDER_UNPAIRED",
-    "ONE_TEST",
-    "PAIRED",
-    "REPEAT_IN_BOTH_ARMS",
-    "UNPAIRED_DESIGN",
-    "WITHOUT_REPEAT_GROUP",
-    "check_design",
-    "counted_repeats",
-    "declared_plan",
-    "declared_unpaired",
-    "design_line",
-    "near_identical",
-    "not_paired",
-    "shared_repeats",
-    "uncounted",
-    "understood_design",
-    "without_repeat_group",
-]

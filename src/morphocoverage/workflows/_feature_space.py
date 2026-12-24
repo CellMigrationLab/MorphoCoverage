@@ -551,27 +551,3 @@ def centring_line(
     reads = f"{listing(readers)} read them" if setup.normalize is not None else ""
     reads = reads or "the centred map reads them"
     return f"Batch: the other tables {how}; {reads}, never a test."
-
-
-__all__ = [
-    "Centring",
-    "analysed_tables",
-    "attached",
-    "centred_tables",
-    "centring_line",
-    "check_feature_tables",
-    "copy_tables",
-    "explainable_blocks",
-    "explainable_line",
-    "explainable_space",
-    "features_words",
-    "novelty_space",
-    "separation_in_report",
-    "space",
-    "space_names",
-    "table_columns",
-    "table_lines",
-    "table_of",
-    "unusual_space",
-    "with_table",
-]

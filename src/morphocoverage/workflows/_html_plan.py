@@ -594,6 +594,3 @@ def plan_card(
         + '<p class="note">Live decides when to stop imaging a well, not where to image.</p>'
     )
     return annotate(body)
-
-
-__all__ = ["plan_card"]

@@ -24,7 +24,8 @@ import pandas as pd
 from .._control import ACROSS, MASTER_RAW, OWN, comparison_label
 from .._style import CAUTION, table, wrap
 from .._wording import change, column_word, count, listing, p_value
-from ._experiments import ALPHA, family_noun
+from ..statistics import ALPHA
+from ._experiments import family_noun
 from .contrast_across import NORMALISED, RAW
 from .contrast_repeats import MIN_REPEATS
 from .repeats_text import _direction

@@ -425,34 +425,3 @@ _TABLE_GAP = re.compile(r"\S {2,}\S")  # a table row: columns apart by two space
 def number_pattern(text: str) -> str:
     """``text`` with every number replaced by ``#``: sentences alike but for their numbers."""
     return _NUMBER.sub("#", text)
-
-
-__all__ = [
-    "CAUTION",
-    "DASH",
-    "DETAILS",
-    "MARKERS",
-    "MARKER_LINE",
-    "NOT_ASSESSED",
-    "OK",
-    "PROBLEM",
-    "SEPARATOR",
-    "Status",
-    "among",
-    "check_detail",
-    "group_columns",
-    "group_label",
-    "headline",
-    "indent_width",
-    "indented",
-    "low_to_high",
-    "merge_numbers",
-    "number_pattern",
-    "rule_label",
-    "span",
-    "table",
-    "varying_numbers",
-    "width",
-    "worst",
-    "wrap",
-]

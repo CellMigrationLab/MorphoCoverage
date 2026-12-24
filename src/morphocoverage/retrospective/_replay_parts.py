@@ -151,6 +151,3 @@ def _check_tables(
         if any(c in feature_cols for c in stage_cols):
             raise ValueError("stage coordinates cannot also be phenotype features")
     return stage_cols
-
-
-__all__ = ["_check_tables", "_decide", "_replayable", "_score"]

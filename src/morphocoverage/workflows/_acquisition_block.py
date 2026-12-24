@@ -97,6 +97,3 @@ def with_acquisition(
         statuses=statuses,
         headlines=headlines,
     )
-
-
-__all__ = ["HEADING", "acquisition_in_report", "gap_moved", "with_acquisition"]

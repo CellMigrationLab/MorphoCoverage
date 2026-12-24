@@ -122,13 +122,3 @@ def biological_values(
     if setup.normalize is not None:
         return values, NORMALISED_WORDS if setup.columns else BATCH_WORDS
     return centred_on_own_control(values, fovs, setup, columns), CENTRED_WORDS
-
-
-__all__ = [
-    "BATCH_WORDS",
-    "CENTRED_WORDS",
-    "NORMALISED_WORDS",
-    "biological_values",
-    "centred_on_own_control",
-    "ratio_scale",
-]

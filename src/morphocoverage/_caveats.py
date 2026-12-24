@@ -190,16 +190,3 @@ def has_caution(text: str) -> bool:
     """Whether ``text`` states a caution about these data (a ``⚠️`` line); the assumptions,
     printed without a marker, never count."""
     return any(line.lstrip().startswith(CAUTION) for line in text.splitlines())
-
-
-__all__ = [
-    "ASSUMPTIONS",
-    "Assumption",
-    "assumption",
-    "assumption_lines",
-    "caveat_lines",
-    "has_caution",
-    "is_assumption",
-    "once",
-    "pool_assumptions",
-]

@@ -45,6 +45,3 @@ def done(results: Sequence[StrategyResult], stop_on: str) -> bool:
     if stop_on == "rule":
         return all(r.rule_decision is Decision.STOP for r in results)
     return _target_decisions(results)[-1].decision is Decision.STOP
-
-
-__all__ = ["check_watch", "done"]

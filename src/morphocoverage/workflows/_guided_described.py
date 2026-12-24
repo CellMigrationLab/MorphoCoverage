@@ -111,12 +111,3 @@ def ask_targets(ask: Ask, say: Say, scan: Any) -> dict[str, str] | None:
         named = listing([f"{c}: {t}" for c, t in confirmed.items()], 8)
         say(f"Targets confirmed: {named}.")
     return confirmed or None
-
-
-__all__ = [
-    "ask_any_controls",
-    "ask_targets",
-    "described_default",
-    "described_lines",
-    "question_control",
-]

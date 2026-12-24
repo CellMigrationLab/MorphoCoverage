@@ -146,6 +146,3 @@ def _check_labels(c: Collector, labels: pd.DataFrame, field: list) -> None:
                 "not called z, c or t (name it so: 't' for a 'timepoint' column).",
                 code="label_twice_in_field",
             )
-
-
-__all__ = ["LABEL_COLUMNS", "check_copies"]

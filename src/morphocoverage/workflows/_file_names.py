@@ -29,6 +29,3 @@ def unique_name(stem: str, taken: set[str]) -> str:
         unique = f"{stem}_{n}"
     taken.add(_compared(unique))
     return unique
-
-
-__all__ = ["names_in", "unique_name"]

@@ -588,6 +588,3 @@ def _batch_words(
         "repeats; values normalised to each repeat's control mean would take it out, "
         f"but they are not shown: {html.escape(unnormalisable)}.</p></div>"
     )
-
-
-__all__ = ["MAP_FEATURES", "embeddings", "maps_body"]

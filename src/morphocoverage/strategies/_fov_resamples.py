@@ -101,12 +101,3 @@ def subspace_angles_to(covariances: np.ndarray, reference: np.ndarray, r: int) -
     target = np.linalg.eigh(reference)[1][:, ::-1][:, :r]
     vectors = np.linalg.eigh(covariances.reshape(-1, d, d))[1][:, :, ::-1][:, :, :r]
     return np.array([linalg.subspace_angles(v, target).max() for v in vectors])
-
-
-__all__ = [
-    "centroid_resamples",
-    "covariance_resamples",
-    "eigenspectrum_resamples",
-    "quantile_resamples",
-    "subspace_angles_to",
-]

@@ -273,24 +273,3 @@ def checked_version(record: Mapping, source: str) -> int:
             "FOV table to analyse",
         )
     return int(version)
-
-
-__all__ = [
-    "BLOCK_KEYS",
-    "COVERAGE_VERSION",
-    "COVERAGE_VERSION_UNKNOWN",
-    "DESCRIPTION_VERSION",
-    "DESCRIPTION_VERSION_UNKNOWN",
-    "DISAGREES",
-    "EXPORT_MALFORMED",
-    "EXPORT_MISSING",
-    "MALFORMED",
-    "MISSING",
-    "NOT_EXPORTED",
-    "TABLES_REFUSED",
-    "TWO_DESCRIPTIONS",
-    "UNCONFIRMED",
-    "DescriptionRefused",
-    "checked_version",
-    "parsed_block",
-]

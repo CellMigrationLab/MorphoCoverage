@@ -33,6 +33,3 @@ def reachable(floors: pd.Series, alpha: float = ALPHA) -> pd.Series:
             break
         keep = kept
     return keep
-
-
-__all__ = ["UNREACHABLE", "reachable", "with_test"]

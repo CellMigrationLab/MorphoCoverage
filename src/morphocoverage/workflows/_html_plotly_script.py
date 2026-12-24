@@ -566,5 +566,3 @@ PLOTLY_SCRIPT = r"""
   });
 })();
 """
-
-__all__ = ["PLOTLY_SCRIPT"]

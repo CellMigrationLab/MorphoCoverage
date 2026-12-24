@@ -121,6 +121,3 @@ def _flag_array(flags: object, size: int) -> bool:
         and flags.flags.writeable
         and (size <= 1 or abs(flags.strides[0]) >= flags.itemsize)
     )
-
-
-__all__ = ["Pair", "Retest", "permutations_for", "refined"]

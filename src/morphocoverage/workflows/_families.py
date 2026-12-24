@@ -137,6 +137,3 @@ def shared_across(
     across.attrs = contrast.across.attrs
     settings = {**contrast.settings, "across_features": every.reset_index(drop=True)}
     return replace(contrast, across=across, settings=settings)
-
-
-__all__ = ["shared_across", "shared_family"]

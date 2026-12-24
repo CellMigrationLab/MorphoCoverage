@@ -57,6 +57,3 @@ def write_report(
     if archive:
         zip_results(folder, since=started)
     return result
-
-
-__all__ = ["ANSWERS_FILE", "SCAN_FILE", "write_report"]

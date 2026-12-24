@@ -244,17 +244,3 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
         + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result, _PAGE_Q))
         + (f'<p class="tools">{data_buttons(files)}</p>' if len(result.tests) else "")
     )
-
-
-__all__ = [
-    "MEANS_CSV",
-    "TESTS_CSV",
-    "split_folders_html",
-    "unpaired_html",
-    "unpaired_in_report",
-    "with_one_test",
-    "with_split_folders",
-    "with_split_folders_recorded",
-    "with_unpaired",
-    "with_unpaired_evidence",
-]

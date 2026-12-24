@@ -455,24 +455,3 @@ def check_objective_and_calibration(setup: Setup) -> None:
             "declare novelty (or features with a fingerprint or a positive control)"
         )
     check_calibration(setup.novelty, setup.calibration)
-
-
-__all__ = [
-    "MANY_NOVELTY_FEATURES",
-    "NoveltyDimensionWarning",
-    "PositiveControl",
-    "check_embedding_only",
-    "check_experiment",
-    "check_few_fovs",
-    "check_objective_and_calibration",
-    "check_positive",
-    "check_presets",
-    "check_scales",
-    "default_novelty",
-    "experiment_families",
-    "from_answers",
-    "many_features_said",
-    "many_novelty_features",
-    "setup_objective",
-    "warn_novelty_dimension",
-]

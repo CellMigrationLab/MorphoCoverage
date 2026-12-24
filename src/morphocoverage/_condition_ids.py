@@ -12,8 +12,8 @@ with the ID to use (``refuse_folder_names``), and a name that matches no conditi
 refused listing the conditions (``refuse_unmatched``), so a selector never selects nothing
 without a word.
 
-Split out of ``_repeat_groups``, which re-exports every name here; shared-private: used by
-``_repeat_groups`` and, through it, by the paired analyses and the workflows.
+Shared-private: used by ``_repeat_groups`` and, through it, by the paired analyses and the
+workflows.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ NOT_FOUND = "condition_not_found"
 
 class PairingRefused(CodedRefusal):
     """The biological repeats cannot be paired across conditions; ``code`` names the reason
-    (one of ``CODES``) and the message says what to fix."""
+    (one of those above, or of ``_repeat_checks``) and the message says what to fix."""
 
 
 def _listed(values: Sequence[Any]) -> str:
@@ -240,24 +240,3 @@ def refuse_unmatched(names: Iterable[Any], conditions: Sequence[Any]) -> None:
                 f"{CONDITION_ID_COLUMN!r} when the tables hold it: {held}): declare one of "
                 "them (values are matched exactly, case and spaces included)",
             )
-
-
-__all__ = [
-    "FOLDER_CONTROL",
-    "ID_DISAGREES",
-    "ID_EMPTY",
-    "ID_INCOMPLETE",
-    "ID_INVALID",
-    "ID_MERGED",
-    "ID_NO_SOURCE",
-    "ID_SPLIT",
-    "NOT_FOUND",
-    "PairingRefused",
-    "checked_condition_ids",
-    "declared_conditions",
-    "held_conditions",
-    "refuse_folder_names",
-    "refuse_not_labels",
-    "refuse_uncovered",
-    "refuse_unmatched",
-]

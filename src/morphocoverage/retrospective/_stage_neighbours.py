@@ -110,6 +110,3 @@ def neighbour_rows(
                     }
                 )
     return rows
-
-
-__all__ = ["neighbour_rows", "stage_skipped"]
