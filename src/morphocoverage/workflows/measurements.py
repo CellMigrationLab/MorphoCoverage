@@ -450,7 +450,9 @@ def _with_every_row(table: pd.DataFrame, measured: Measurements, control: Any) -
         why = f"no value in {' and '.join(empty)}" if empty else "no repeat holds both conditions"
         said = [control, 0, 0, f"not tested: {why}"]
         table.loc[(feature, condition), ["control", "n", "control_n", "status"]] = said
-    return table.astype({"n": int, "control_n": int}).reset_index()
+    # The report counts nothing for a feature with one value everywhere: its n stays empty.
+    whole = [column for column in ("n", "control_n") if table[column].notna().all()]
+    return table.astype(dict.fromkeys(whole, int)).reset_index()
 
 
 def _unpaired_rows(results: Mapping[str, Any]) -> pd.DataFrame:

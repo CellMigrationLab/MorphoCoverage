@@ -357,6 +357,33 @@ def test_a_feature_without_a_value_in_a_condition_keeps_a_row_that_says_so(desig
         assert row["status"] == "not tested: no value in drug"
 
 
+@pytest.mark.parametrize("features", [["weight", "score"], ["score", "weight"], ["score"]])
+@pytest.mark.parametrize("repeats", ["shared", "some shared", "none shared"])
+@pytest.mark.parametrize("design", ["paired", None, "unpaired", "independent"])
+def test_a_feature_with_one_value_everywhere_keeps_a_row_without_a_p(design, repeats, features):
+    table = _mice(shift=0.8)
+    if repeats == "none shared":
+        table.loc[table["Treatment"] == "drug", "Day"] += 10
+    if repeats == "some shared":
+        table = pd.concat([table, _on_other_days("other")], ignore_index=True)
+    repeat = "Day" if design in ("paired", "unpaired") else None
+
+    def compared() -> pd.DataFrame:
+        measured = _declared(table, design, features, repeat=repeat)
+        return compare_measurements(measured, "vehicle").tests
+
+    # Without such a feature, the numbers of replicates are whole numbers.
+    assert {str(compared()[n].dtype) for n in ("n", "control_n")} == {"int64"}
+    table["score"] = 3.0
+    tests = compared()
+    assert len(tests) == len(features) * (table["Treatment"].nunique() - 1)
+    flat = tests["feature"] == "score"
+    assert tests.loc[flat, ["d", "p", "q"]].isna().all(axis=None)
+    assert tests.loc[flat, "status"].str.contains("one value|not tested|not assessed").all()
+    assert np.isfinite(tests.loc[~flat, ["n", "control_n", "d", "p"]].to_numpy(dtype=float)).all()
+    assert tests[["control", "test", "replicate", "status"]].notna().all(axis=None)
+
+
 def test_conditions_named_by_numbers_keep_their_results():
     table = _mice()
     table["Treatment"] = table["Treatment"].map({"vehicle": 0, "drug": 1})
