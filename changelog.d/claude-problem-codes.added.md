@@ -1,0 +1,1 @@
+- Every problem of the data check has a `code`, one word for its kind that stays the same when the sentence is reworded: in `check_tables(...).problems` and in the JSON of `morphocoverage check`. The scan and the planning workflows no longer recognise a problem by its sentence (#658).
