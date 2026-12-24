@@ -175,7 +175,7 @@ def assemble(
     # The rare and fingerprint targets, answered from the fields acquired.
     field = field_words(contrast)[0] if contrast is not None else "field"
     document = with_targets(document, results, setup, word, field)
-    document = with_populations(document, results.get("populations"), setup)
+    document = with_populations(document, results.get("populations"), setup, contrast)
     document = with_label_check(document, results.get("label_control"), results)
     # Beyond the mean, with a fingerprint declared (question 9).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)

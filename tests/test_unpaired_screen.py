@@ -716,3 +716,26 @@ def test_the_table_entry_refuses_the_screens_column_in_one_table_alone(tmp_path,
         entry.run_folder(table, settings=TABLE_SETTINGS)
     assert refused.value.code == described.TABLES_REFUSED and rg.SCREEN_COLUMN in str(refused.value)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["t"]  # nothing staged or written
+
+
+def test_a_declared_control_left_unused_is_never_said_missing_among_the_populations():
+    """The populations said "no control is declared" when only the pairing was missing."""
+    rng = np.random.default_rng(0)
+    rows = [
+        {"condition": c, "biological_repeat": r, "position_id": f"{c}{r}{f}", "label_id": k}
+        | dict(zip("abe", rng.normal(12.0 * (k % 5 == 0), 1, 3), strict=True))
+        for c in ("ctrl", "KD")
+        for r in ("r1", "r2")
+        for f in range(4)
+        for k in range(20)
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects[["condition", "biological_repeat", "position_id"]].drop_duplicates()
+    document = _report(objects, fovs).document
+    said = "the control is declared, but was not used because the biological repeats could not"
+    section = " ".join(document.sections["populations"].split())
+    assert said in section and "no control is declared" not in section
+    assert said in document.headlines["populations"]
+    assert document.statuses["populations"] is Status.NOT_ASSESSED
+    alone = _report(objects, fovs, _setup()).document
+    assert "no control is declared" in " ".join(alone.sections["populations"].split())

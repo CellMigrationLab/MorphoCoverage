@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._style import Status, table, wrap
-from .._wording import count, listing, p_value, percent, percent_fine
+from .._wording import count, listing, p_value, percent, percent_fine, unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.populations import Populations, defined_by, traits
@@ -56,6 +56,7 @@ from ._population_spaces import (
 )
 from ._population_tests import enrichment_tests, one_sided
 from ._population_text_parts import (
+    control_unused,
     no_group_answer,
     population_assumptions,
     population_method,
@@ -367,8 +368,11 @@ def _shares_line(pops: Populations, units: str) -> str:
     return f"{shares}; {percent_fine(max(none, 0.0))} of the {units} in none"
 
 
-def populations_text(result: PopulationsResult, setup: Setup) -> tuple[Status, str, str]:
-    """Question 10's status, headline and text (indented for the report)."""
+def populations_text(
+    result: PopulationsResult, setup: Setup, unpaired: str | None = None
+) -> tuple[Status, str, str]:
+    """Question 10's status, headline and text (indented for the report); ``unpaired``: why a
+    declared control was not used (``control_unused``)."""
     pops = result.populations
     settings = pops.settings
     units = setup.unit_words
@@ -391,8 +395,10 @@ def populations_text(result: PopulationsResult, setup: Setup) -> tuple[Status, s
         line = _label_line(result, setup.rare_label, units, said=bool(labelled))
         if line:
             lines.append(wrap(line, 4, hang=6))
-    lines.append(population_assumptions(setup, settings))
+    lines.append(population_assumptions(setup, settings, unpaired))
     status, headline = _headline(result, setup, labelled, significant, trend)
+    if unpaired and result.enrichment is None:
+        headline = headline.replace(NO_CONTROL, control_unused(unpaired))
     return status, headline, "\n".join(lines)
 
 
@@ -478,6 +484,9 @@ def _group_lines(result: PopulationsResult, units: str) -> list[str]:
     return lines
 
 
+NO_CONTROL = "no control to compare their shares"
+
+
 def _headline(
     result: PopulationsResult,
     setup: Setup,
@@ -503,7 +512,7 @@ def _headline(
         )
         status = Status.CAUTION
     elif result.enrichment is None:
-        headline = f"{found}; no control to compare their shares"
+        headline = f"{found}; {NO_CONTROL}"
         status = Status.NOT_ASSESSED
     elif trend:
         headline = f"{found}; " + "; ".join(
@@ -532,14 +541,20 @@ def population_of(result: PopulationsResult | None, objects: pd.DataFrame) -> pd
 
 
 def with_populations(
-    document: MicroscopistReport, result: PopulationsResult | None, setup: Setup
+    document: MicroscopistReport,
+    result: PopulationsResult | None,
+    setup: Setup,
+    contrast: Any = None,
 ) -> MicroscopistReport:
-    """The report with question 10 answered (``populations_text``)."""
+    """The report with question 10 answered (``populations_text``); ``contrast`` says whether
+    the control was declared and could not be paired."""
     if result is None:
         return document
     from ._document import with_text  # the assembly imports this module
 
-    status, headline, text = populations_text(result, setup)
+    settings = getattr(contrast, "settings", None)
+    unused = unpaired_code(settings) if setup.reference_control is None else None
+    status, headline, text = populations_text(result, setup, unused)
     if result.not_normalised:  # said, never a silent fallback (audit 12)
         text += "\n" + wrap(f"{NOT_NORMALISED}: {result.not_normalised}.", 2, hang=4)
     plain = "\n".join(line.removeprefix("  ") for line in text.splitlines())

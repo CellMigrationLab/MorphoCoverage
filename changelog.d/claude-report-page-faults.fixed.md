@@ -5,3 +5,4 @@
 - The objects the feature extraction left out are listed by reason, the most first: "too small" is one reason, no longer one line per size.
 - The labels of arrows that end close together on the interactive map no longer cover one another.
 - "Did I sample enough?" explains how a feature can be shown there and not be a candidate: a candidate must also pass a test adjusted over all features.
+- The populations section says that a declared control was not used, and why, when the biological repeats could not be paired, instead of "no control is declared".
