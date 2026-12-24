@@ -14,11 +14,11 @@ dependencies = [
     "matplotlib>=3.7",
     # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
     # the code identity, the output's place and its publication), imported from preprocessing,
-    # pinned to a release (owner decision D5 of 21 December 2026: reuse, do not copy): v0.11.3 by
+    # pinned to a release (owner decision D5 of 21 December 2026: reuse, do not copy): v0.12.0a1 by
     # its commit, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
-    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@79c1ea6c15663d07726541279b5478e03bc91f16",
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@2cb6a2882233c9c7fd9bb98526a13b767a19130e",
     # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
     "numpy>=2.0",
     "pandas>=2.0",
@@ -123,6 +123,7 @@ extend-select = ["E501"]
 "morphocoverage._palette" = "pure"
 "morphocoverage._parallel" = "pure"
 "morphocoverage._plane_rules" = "pure"
+"morphocoverage._plain_words" = "pure"
 "morphocoverage._plots_clusters" = "pure"
 "morphocoverage._plots_text" = "pure"
 "morphocoverage._rank_correlation" = "pure"
@@ -417,6 +418,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows.guided" = "orchestration"
 "morphocoverage.workflows.html_report" = "orchestration"
 "morphocoverage.workflows.live" = "orchestration"
+"morphocoverage.workflows.measurements" = "orchestration"
 "morphocoverage.workflows.notebook_figures" = "orchestration"
 "morphocoverage.workflows.notebook_steps" = "orchestration"
 "morphocoverage.workflows.retrospective" = "orchestration"
