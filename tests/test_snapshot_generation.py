@@ -3,8 +3,9 @@ generation of a feature output: its manifest, its producer's record and each set
 ``coverage.json`` are the bytes read when it was opened, until every table is read.
 
 Guaranteed: the digest is the digest of the bytes parsed. Detected, best effort: a change
-while a file is read, by the file's stamps (device, inode, size, modification and change
-times) from the path before, the open descriptor before and after reading, and the path after.
+while a file is read, by the file's stamps (device, inode, size, modification and, except on
+Windows, change times) from the path before, the open descriptor before and after reading, and
+the path after.
 
 Some expectations hold on POSIX only and are skipped elsewhere (``POSIX_ONLY``): a restored
 modification time is seen by the change time, which on Windows is the creation time, and a file
@@ -25,6 +26,7 @@ import threading
 import time
 import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from _helpers_entry import SET, SETTINGS, certain_identity, feature_output
@@ -268,6 +270,50 @@ def test_a_named_pipe_swapped_in_after_the_stat_is_refused_not_waited_on(
 def test_an_unchanged_file_reads_with_its_digest(tmp_path) -> None:
     path = _settled(tmp_path / "t.csv")
     assert _read(path) == hashlib.sha256(DATA).hexdigest()
+
+
+STAMP = ("st_mode", "st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+
+
+def _open_file_has_another_ctime(monkeypatch, windows: bool) -> None:
+    """``os.fstat`` gives another ``st_ctime`` than ``os.stat`` for the same file, as Python
+    3.13 and 3.14 do on Windows, on the system named."""
+    real = os.fstat
+
+    def fstat(descriptor):
+        status = {name: getattr(real(descriptor), name) for name in STAMP}
+        return SimpleNamespace(**{**status, "st_ctime_ns": status["st_ctime_ns"] + 1_203_900})
+
+    monkeypatch.setattr(_snapshot.os, "fstat", fstat)
+    monkeypatch.setattr(_snapshot, "_WINDOWS", windows)
+
+
+def test_on_windows_an_unchanged_file_is_read_whatever_its_ctime(tmp_path, monkeypatch) -> None:
+    """Regression: every unchanged table was refused as "changed while it was read"."""
+    path = _settled(tmp_path / "t.csv")
+    _open_file_has_another_ctime(monkeypatch, windows=True)
+    assert _read(path) == hashlib.sha256(DATA).hexdigest()
+
+
+def test_elsewhere_another_change_time_is_still_a_change(tmp_path, monkeypatch) -> None:
+    path = _settled(tmp_path / "t.csv")
+    _open_file_has_another_ctime(monkeypatch, windows=False)
+    with pytest.raises(ChangedWhileRead, match="changed while it was read"):
+        _read(path)
+
+
+@pytest.mark.parametrize("change", ["same length", "longer", "shorter"])
+def test_on_windows_a_file_that_changes_is_still_refused(tmp_path, monkeypatch, change) -> None:
+    path = _settled(tmp_path / "t.csv")
+    edits = {
+        "same length": lambda: _same_length_edit(path, restore_mtime=False),
+        "longer": lambda: path.write_bytes(DATA + b"drug,3.0\n"),
+        "shorter": lambda: path.write_bytes(DATA[:-9]),
+    }
+    _open_file_has_another_ctime(monkeypatch, windows=True)
+    _during_read(monkeypatch, path, edits[change])
+    with pytest.raises(ChangedWhileRead, match="changed while it was read"):
+        _read(path)
 
 
 # --- one generation of a feature output --------------------------------------------------------

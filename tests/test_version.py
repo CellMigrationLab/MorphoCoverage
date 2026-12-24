@@ -16,7 +16,8 @@ class _Installed:
         self.origin = origin
 
     def read_text(self, name):
-        assert name == "direct_url.json"
+        if name == "RECORD":
+            return "morphocoverage/__init__.py,,"
         return None if self.origin is None else json.dumps(self.origin)
 
 

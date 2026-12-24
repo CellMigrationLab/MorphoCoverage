@@ -6,11 +6,13 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 or newer and Git. MorphoCoverage does not read images or masks and does not measure
-features: it reads the features another tool measured (fiberfeatures, MorphoObjects, MorphoFeature,
-CellProfiler or any other), one row per observation, with the field of view (FOV) each row came from. The
-microscope samples FOVs: the FOV is the sampling unit, and the cell or object is the observation unit (the
-FOV itself, for FOV-level measurements).
+You need Python 3.11 or newer and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
+refuses unchanged tables (corrected in the next release). On a Mac, you need an Apple chip (M1 or later): a
+package MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or
+masks and does not measure features: it reads the features another tool measured (fiberfeatures,
+MorphoObjects, MorphoFeature, CellProfiler or any other), one row per observation, with the field of view
+(FOV) each row came from. The microscope samples FOVs: the FOV is the sampling unit, and the cell or object
+is the observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
@@ -82,14 +84,18 @@ print(result.output)
 ```
 
 `check_table` reports every problem of the tables with where it is and how to fix it, and writes nothing.
-`run_folder` refuses the same tables before anything is computed or written; otherwise it writes the report
-into `features__morphocoverage` next to the table. The command line runs the same analysis
-(`morphocoverage check`, then `morphocoverage run`;
+`run_folder` refuses the same tables before anything is computed or written; otherwise it writes the
+report into `features__morphocoverage` next to the table. The first report takes 50 to 90 seconds on small
+tables and prints nothing until it is done; larger tables take longer
+([times](advanced/report/running_a_report.md#run-time-on-real-data)). The command line runs the same
+analysis (`morphocoverage check`, then `morphocoverage run`;
 [workflow](advanced/workflow.md#run-on-a-feature-table-from-any-brick)).
 
 The notebook [MorphoCoverage_Workflows_Example.ipynb](../notebooks/MorphoCoverage_Workflows_Example/MorphoCoverage_Workflows_Example.ipynb)
-runs the three workflows, REPORT, OPTIMISE and LIVE, on the example dataset or your own tables, locally or
-on Google Colab.
+runs the three workflows, REPORT, OPTIMISE and LIVE, on the example dataset or your own tables, in
+JupyterLab or on Google Colab. It needs Git and internet access the first time: its first cell installs
+MorphoCoverage and `ipywidgets` when they are missing, and its second cell downloads the example tables
+(2 MB) unless the notebook is in a copy of the repository.
 
 ## Change the settings
 
@@ -133,9 +139,7 @@ and q values only check the distribution of the data. Every answer is explained 
   `select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
 - **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`entry.aim`,
-  `entry.features`) is not given, or a setting is outside its choices; the message names it. A file
-  written for 0.3 or earlier, with `[common]` and `[table]`, is refused with the line to write for
-  each key: move them all under `[entry]`, unchanged.
+  `entry.features`) is not given, or a setting is outside its choices; the message names it.
 - **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
   folder.
 - **The paired test across repeats is skipped** (`repeat_group_absent`): the table has no valid

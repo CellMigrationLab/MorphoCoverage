@@ -41,10 +41,12 @@ import morphocoverage
 from morphocoverage import _brick_settings as brick
 from morphocoverage import _statistics_roles as roles
 from morphocoverage import described
+from morphocoverage import settings as mcs
 from morphocoverage.data_check import DataCheck
 from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows import entry
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
+from morphocoverage.workflows._entry_settings import declaration, given_values
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
@@ -936,3 +938,90 @@ def test_several_controls_in_the_settings_are_checked_and_run_on_a_table(tmp_pat
     wrong = {"entry": {**settings["entry"], "control": {"condition": spelled}}}
     (error,) = check_table(table, wrong).errors
     assert "not in the tables" in error.title and "drug_x" in error.where
+
+
+# --- the settings, read from [entry] --------------------------------------------------------------
+
+
+def test_each_key_given_in_entry_is_read_from_there(tmp_path) -> None:
+    """Every key of ``[entry]``, written in a file, is a given value of that key."""
+    values = {
+        "object_set": "Cells",
+        "aim": "population",
+        "features": ["x"],
+        "readout": "x",
+        "observation_unit": "cell",
+        "control": {"condition": "ctrl"},
+        "control_parents": {"ctrl": "ctrl0"},
+        "master_control": "ctrl0",
+        "positive": {"condition": "drug"},
+        "fingerprint_tolerance": 0.2,
+        "rare_label": "mitotic",
+        "scales": {"x": "ratio"},
+        "experiment": {"drug": "e1"},
+        "design": "unpaired",
+        "targets": {"drug": ["t1"]},
+        "n_jobs": 2,
+        "format": "csv",
+        "fovs": "fovs.csv",
+        "columns": {"condition": "Treatment"},
+        "group_cols": ["channel"],
+        "select": {"channel": "collagen"},
+    }
+    assert {f"entry.{key}" for key in values} == {
+        k for k in declaration() if k.startswith("entry.")
+    }
+    path = brick.save_settings({"entry": values}, tmp_path / "settings.toml")
+    given, problems = given_values(path)
+    assert problems == []
+    assert given == {f"entry.{key}": value for key, value in values.items()}
+
+
+@pytest.mark.parametrize("check", [True, False])
+def test_an_unknown_setting_is_refused_with_the_known_names(tmp_path, capsys, check) -> None:
+    """In a file, a mapping or a ``--set``; the names of 0.3 (``[common]``, ``[table]``) alike."""
+    table = fiber_table(tmp_path / "t")
+    old = {"common": TABLE_RUN, "table": TABLE_READ}
+    for settings in (old, _settings_file(tmp_path, old)):
+        error = _refused("ENTRY_SETTING_INVALID", entry.run_folder, table, settings=settings)
+        assert "unknown section" in str(error) or "is not a setting" in str(error)
+        assert all(key in str(error) for key in declaration())
+    command = [("check" if check else "run"), str(table), "--set", 'common.aim="population"']
+    assert main(command) == 1
+    refusal = json.loads(capsys.readouterr().err)
+    assert refusal["code"] == "ENTRY_SETTING_INVALID" and "entry.aim" in refusal["fix"]
+    assert sorted(p.name for p in table.parent.iterdir()) == ["features.csv", "fovs.csv"]
+
+
+def test_the_run_records_and_writes_its_settings_in_entry(ran) -> None:
+    _, output = ran
+    record = _record(output)["settings"]
+    assert {key.split(".", 1)[0] for key in record} == {"entry"}
+    assert record["entry.fovs"]["source"] == "given" and record["entry.aim"]["source"] == "given"
+    used = mcs.load_settings(output / entry.SETTINGS_USED)
+    assert used["common"] == {} and used["entry"]["select"] == {"channel": "collagen"}
+
+
+def test_fovs_and_select_are_read_from_entry_with_the_tables(ran, tmp_path) -> None:
+    """Without ``entry.fovs`` the FOV table is rebuilt: the record and the report say so."""
+    table, output = ran
+    rebuilt = {"entry": {k: v for k, v in TABLE_SETTINGS["entry"].items() if k != "fovs"}}
+    source = entry.open_input(table)
+    values = entry.resolve_settings(source, rebuilt)
+    with pytest.warns(UserWarning, match="FOV table reconstructed"):
+        prepared = entry.prepare(source, values)
+    assert prepared.run_folder["fovs_from_observations"] is True
+    assert _record(output)["run_folder"]["fovs_from_observations"] is False
+    unselected = {"entry": {k: v for k, v in TABLE_SETTINGS["entry"].items() if k != "select"}}
+    found = entry.run_folder(table, tmp_path / "out", settings=unselected, check=True).check
+    assert not found.ok  # the channel neither selected nor grouped
+
+
+def test_design_is_read_from_entry_with_the_tables(ran, tmp_path) -> None:
+    table, _ = ran
+    unpaired = {"entry": {**TABLE_SETTINGS["entry"], "design": "unpaired"}}
+    result = entry.run_folder(table, tmp_path / "unpaired", settings=unpaired)
+    design = result.record["settings"]["entry.design"]
+    assert (design["value"], design["source"]) == ("unpaired", "given")
+    text = (result.output / "report_full.txt").read_text(encoding="utf-8")
+    assert 'design = "unpaired"' in text

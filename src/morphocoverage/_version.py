@@ -5,27 +5,22 @@ Shared-private: used by ``workflows._results``, which prints it in every report 
 
 from __future__ import annotations
 
-import json
-from importlib import metadata
-
 DISTRIBUTION = "morphocoverage"
 DEVELOPMENT_COPY = "development copy"
 
 
 def version_text() -> str:
     """``MorphoCoverage 0.4.0``; with the commit when it was installed from a git address, and
-    ``development copy`` when it runs from a folder, whose code may be newer than that version."""
-    try:
-        found = metadata.distribution(DISTRIBUTION)
-    # fallback: a source tree on the path without an install has no version to name
-    except metadata.PackageNotFoundError:
+    ``development copy`` for an editable install, whose code may be newer than that version."""
+    from morphobricks_preprocessing import entry_identity
+
+    found = entry_identity.library_identity(DISTRIBUTION)
+    if "version" not in found:  # a source tree on the path without an install
         return "MorphoCoverage (version unknown: not installed)"
-    origin = json.loads(found.read_text("direct_url.json") or "{}")
-    commit = origin.get("vcs_info", {}).get("commit_id")
-    if commit:
-        return f"MorphoCoverage {found.version} (commit {commit[:12]})"
-    copy = f" ({DEVELOPMENT_COPY})" if "dir_info" in origin else ""
-    return f"MorphoCoverage {found.version}{copy}"
+    commit = found["vcs_commit"]
+    editable = found.get("uncertain") == entry_identity.EDITABLE_INSTALL
+    detail = f" (commit {commit[:12]})" if commit else f" ({DEVELOPMENT_COPY})" if editable else ""
+    return f"MorphoCoverage {found['version']}{detail}"
 
 
 def made_with(version: str) -> str:
