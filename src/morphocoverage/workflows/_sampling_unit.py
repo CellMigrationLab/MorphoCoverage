@@ -4,7 +4,7 @@ Every analysis needs a sampling unit. It is the field of view by default (``posi
 ``image_file``, ``fov_id``), or the column ``Setup(fov_col=...)`` names, such as a well or an
 animal. When the tables have neither, each row is its own sampling unit: a western blot has no
 field, and one value per lane. A row stands in for a field where the conditions are compared, and
-only there: "Did I image enough?" and the Foundation say that no field was recorded
+only there: "Did I sample enough?" and the Foundation say that no field was recorded
 (``with_unit_note``).
 
 ``with_sampling_unit`` completes the tables given without a FOV table; tables with one are

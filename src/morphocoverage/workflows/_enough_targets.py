@@ -1,4 +1,4 @@
-"""The declared rare and fingerprint targets in "Did I image enough?" (private; ``retrospective``,
+"""The declared rare and fingerprint targets in "Did I sample enough?" (private; ``retrospective``,
 ``_document``).
 
 The report answers the targets declared beside the mean (owner, 2026-10-02), from the
@@ -309,7 +309,7 @@ def partly_undefined(judged: pd.DataFrame, word: str) -> str:
 def held_back_note(judged: pd.DataFrame, word: str, fields: str) -> str:
     """That optimise's held-back fields cannot confirm the fingerprint target, when their own
     error exceeds the tolerance in every group; empty otherwise. Said in the text report and,
-    on the page, by the plan of the next experiment, not by "Did I image enough?"."""
+    on the page, by the plan of the next experiment, not by "Did I sample enough?"."""
     if not len(judged) or not (judged["held_back_error"] > judged["tolerance"]).all():
         return ""
     return (

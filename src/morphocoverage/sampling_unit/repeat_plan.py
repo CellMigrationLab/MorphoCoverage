@@ -18,7 +18,7 @@ fields resampled as acquired, ``contrast_sampling``):
   repeats vary more than their sampling error, more fields per repeat help little. The
   report no longer prints it as a verdict (owner, 2026-10-02: from 3 repeats it
   contradicted the readings, and docs/advanced/optimise/optimise.md, P10, needs 5 or more units);
-  the column stays for the advice of "Did I image enough?" (``_html_sections``);
+  the column stays for the advice of "Did I sample enough?" (``_html_sections``);
 - **the repeats needed**: the fewest biological repeats (from ``MIN_REPEATS``, the paired
   test's minimum, to ``MAX_REPEATS``)
   for which a paired t-test on the repeat values reaches ``power`` at the

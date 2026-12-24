@@ -14,7 +14,7 @@ coincide, and the questions about fields are asked of the rows as fields:
   so the report, ``optimise``, ``benchmark`` and a live session agree) calls a field's
   observation new when no other field holds one within the radius: a state seen once,
   exploratory (module P10 of the validation protocol);
-- "Did I image enough?" per field, with that definition.
+- "Did I sample enough?" per field, with that definition.
 
 The acquisition anomalies then read single observations too, so a field they name is not
 listed again as a new state in question 6 (``listed_once``; owner, 2026-10-06, audit 10: 8

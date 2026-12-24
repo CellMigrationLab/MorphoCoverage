@@ -29,7 +29,7 @@ In one line each:
   assume a representative sample of objects; a microscope acquires objects
   through spatial fields. Does that difference matter for this dataset?
 - **REPORT: can I trust the experiment I already performed?** Can I detect
-  the phenotype? Did I image enough? What am I still missing? What limited me?
+  the phenotype? Did I sample enough? What am I still missing? What limited me?
   Which images should I inspect? What can these data not tell me? Do the
   conditions differ, and how confidently?
 - **OPTIMISE: how should I design the next experiment?** How many FOVs? How
@@ -72,7 +72,7 @@ guide is the first run:
    - [Running a report](report/running_a_report.md): the design scan, the guided
      session, `report`, the HTML page;
    - [The report's questions](report/questions.md), in the order of the page;
-   - [Did I image enough?](report/did_i_image_enough.md);
+   - [Did I sample enough?](report/did_i_image_enough.md);
    - [Do the conditions differ?](report/conditions.md): the tests, several controls and
      the contrast table;
    - [Figures](report/figures.md) and [Feature tables and maps](report/feature_tables_and_maps.md),

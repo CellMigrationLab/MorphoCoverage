@@ -518,7 +518,7 @@ def report_settings(settings: Mapping[str, Any]) -> str:
     said = [settings.get(k) for k in ("single_levels", "repeat_pairing", "folder_repeats")]
     if "random_state" in settings:  # an embedding-only report replays nothing
         orders = _orders_text(settings["recorded_order"], settings["permuted_orders"])
-        replays = f"'Did I image enough?' replays each rule in {orders} (seeded from random_state)"
+        replays = f"'Did I sample enough?' replays each rule in {orders} (seeded from random_state)"
         replays = "" if no_field(settings.get(UNIT_KEY)) else f"{replays}; "
         said.insert(0, f"Settings: {replays}random_state {settings['random_state']}.")
     return " ".join(note for note in said if note)

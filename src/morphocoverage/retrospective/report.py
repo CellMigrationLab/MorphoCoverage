@@ -11,7 +11,7 @@ foundation every other answer rests on, then answers the questions in order:
   held when its objects came as whole fields?
 
 1. Can these features detect what I care about? (``representation_control``)
-2. Did I image enough? (``sufficiency_report``, ``stopping_calibration``)
+2. Did I sample enough? (``sufficiency_report``, ``stopping_calibration``)
 3. What is limiting my sampling? (the sampling profile, below, and
    ``sampling_unit.fov_clustering`` of rare or unusual objects)
 4. How many fields next time? (``sampling_reliability``, ``protocol_reliability``)
@@ -125,7 +125,7 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
     return (
         ("unit", f"Foundation: why count fields, and not only {units}?"),
         ("controls", "1. Can these features detect what I care about?"),
-        ("enough", "2. Did I image enough?"),
+        ("enough", "2. Did I sample enough?"),
         ("profile", "3. What is limiting my sampling?"),
         ("next_time", "4. How many fields should I image next time?"),
         ("bought", "5. What did the extra fields buy?"),
@@ -143,7 +143,7 @@ def short_questions_for(units: str = "cells") -> dict[str, str]:
         "overview": "The data",
         "unit": "Foundation. Why count fields?",
         "controls": "1. Can the features see the phenotype?",
-        "enough": "2. Did I image enough?",
+        "enough": "2. Did I sample enough?",
         "profile": "3. What limits my sampling?",
         "next_time": "4. How many fields next time?",
         "bought": "5. What did the extra fields buy?",

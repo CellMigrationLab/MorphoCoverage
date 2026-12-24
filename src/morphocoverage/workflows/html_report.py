@@ -505,7 +505,7 @@ def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
 
 
 def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
-    """An answer's card: "Did I image enough?" in sentences and tables, the populations with
+    """An answer's card: "Did I sample enough?" in sentences and tables, the populations with
     what to do next, any other its text."""
     doc = result.document
     extra, answer, after = "", doc.headlines.get(key), ""

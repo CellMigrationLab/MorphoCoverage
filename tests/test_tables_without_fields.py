@@ -91,7 +91,7 @@ def cells():
 @pytest.mark.parametrize("key", ["enough", "unit"])
 def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
     """Each row counts as a field for comparing the conditions only (owner, 2026-12-23): the
-    report answered "Did I image enough?" and the Foundation was a green check."""
+    report answered "Did I sample enough?" and the Foundation was a green check."""
     for found in (blot, cells):
         document = found.document
         assert document.statuses[key] is Status.NOT_ASSESSED
@@ -224,7 +224,7 @@ def _without(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
 @pytest.mark.parametrize("change", ["dropped", "shuffled"])
 @pytest.mark.parametrize("listed", [True, False])
 def test_the_rows_stay_the_unit_when_one_is_left_out_or_they_are_shuffled(change, listed):
-    """The page's own code drops a row: the report then answered "Did I image enough?"."""
+    """The page's own code drops a row: the report then answered "Did I sample enough?"."""
     setup = _setup(observation_unit="cell")
     scan = scan_design(_cells(), None, feature_cols=["signal", "loading"], observation_unit="cell")
     objects = _without(scan.objects)[change]

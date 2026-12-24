@@ -12,7 +12,7 @@ same everywhere; the numbers inside go through ``_wording``.
   answered, but look at this (met in some groups only, a caution applies, an
   estimate is uncertain); ❌ a problem that changes how the answers are read
   or acted on; ➖ not assessed.
-- ``headline``: ``"⚠️ 2. Did I image enough? — ..."``, a marker, a title and
+- ``headline``: ``"⚠️ 2. Did I sample enough? — ..."``, a marker, a title and
   its one-line answer.
 - ``group_label`` (``"MOCK · 1A · B6"``) and ``group_columns`` (the columns,
   named once per section).

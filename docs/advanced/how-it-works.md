@@ -15,7 +15,7 @@ For a completed experiment, the aim is to tell a microscopist whether the imagin
 | Foundation: why count fields, and not only objects? How variable are my fields, and would the published object-count rules have held with whole fields? | `morphocoverage.sampling_unit`: `fov_variability` (design effect, fields that differ more than random objects would), `object_rule_check` and `descriptor_spread_check` (the JCB and JCS rules with random objects and with whole fields) |
 | Are rare or unusual objects clustered in a few fields? | `morphocoverage.sampling_unit`: `unusual_objects` against declared control groups, `fov_clustering` on any state labels (field incidence against random objects, fields needed) |
 | Can my features detect the phenotype I care about? | `morphocoverage.retrospective.representation_control`: detection and false-alarm rates for declared positive and reference controls, or "not assessed" |
-| Did I image enough, for common and for rare phenotypes? | `sufficiency_report`: criteria met, first stop points across acquisition orders, rare-state statements |
+| Did I sample enough, for common and for rare phenotypes? | `sufficiency_report`: criteria met, first stop points across acquisition orders, rare-state statements |
 | Would one more FOV show something new, and is that chance right? | `sufficiency_report` next-FOV chance and nominal bound, flagged cells, `calibrate_next_fov_novelty` |
 | What is limiting my sampling? | the sampling profile of `microscopist_report`: control detection, design effect, where the variance of the mean sits, spatial correlation distance, fields holding new states |
 | How many FOVs should I image next time? | `morphocoverage.retrospective.sampling_reliability`: how often k random fields preserve what you declared (for example the well mean within 5%) in fixed held-back fields, per sample; `protocol_reliability` across samples, counted by independent unit |
@@ -96,7 +96,7 @@ At a glance
      control was not imaged here) (exploratory)
   …
 
-⚠️ 2. Did I image enough?
+⚠️ 2. Did I sample enough?
   Each feature alike, 31 features, ordered as in “Do the conditions differ?” (reproducible across
     repeats first); the rule of the last column: the mean-precision rule, per nucleus, 5%:
     feature                                             difference from the control shown  to show the rest                             wells whose mean meets the rule

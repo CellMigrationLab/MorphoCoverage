@@ -1,4 +1,4 @@
-"""Did I image enough? for every feature alike (owner, 2026-10-01): the report is neutral, so
+"""Did I sample enough? for every feature alike (owner, 2026-10-01): the report is neutral, so
 question 2 asks each feature the same questions, a summary table first and then one feature
 at a time, and says when it is enough as well as when it is not."""
 
@@ -239,7 +239,7 @@ def test_the_rule_is_named_once_above_the_table(result):
 
 
 def _card(page: str) -> str:
-    """The markup of "Did I image enough?"."""
+    """The markup of "Did I sample enough?"."""
     start = page.index('<section class="card" id="enough"')
     return page[start : page.index("</section>", start)]
 

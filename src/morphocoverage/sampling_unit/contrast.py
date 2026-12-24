@@ -252,7 +252,7 @@ def condition_contrast(
     left out. ``target_col`` names what each condition acts on (default the ``target`` column,
     when the FOV table has it): the reagents of one target are then said to agree or not across
     the repeats. ``cell_test=False`` leaves out the cell-level test (``cells`` empty), the slow
-    part, when only the sampling of each feature is asked ("Did I image enough?" per feature).
+    part, when only the sampling of each feature is asked ("Did I sample enough?" per feature).
     ``comparisons``, ``(condition, reference)`` pairs, replace the single control (which may
     then be ``None``): each pair is compared per repeat, its rows labelled ``condition vs
     reference`` in the ``condition`` column (``_control``, owner 2026-10-05); the cell-level

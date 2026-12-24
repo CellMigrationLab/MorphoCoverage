@@ -244,7 +244,7 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
     if _labelled(populations, name, label):
         line = (
             f"Nothing to declare again for {name}: the label {label} already marks its "
-            f"{units}, and “Did I image enough?” says whether they were seen in enough fields."
+            f"{units}, and “Did I sample enough?” says whether they were seen in enough fields."
         )
         return _block([(line, "")])
     fields = _group_fields(result, populations, objects, fovs, name)
@@ -285,13 +285,13 @@ def _study(rule: str, units: str) -> str:
     if rule:
         return (
             f"If it is, label its {units} with its rule, {rule}, and declare it as the rare "
-            "phenotype: the report then says in “Did I image enough?” whether it was seen in "
+            "phenotype: the report then says in “Did I sample enough?” whether it was seen in "
             "enough fields of every well. The rule labels new acquisitions the same way; adjust "
             "its thresholds after looking at the images."
         )
     return (
         f"If it is, label its {units} (the clustering's labels) and declare it as the "
-        "rare phenotype: the report then says in “Did I image enough?” whether it was seen in "
+        "rare phenotype: the report then says in “Did I sample enough?” whether it was seen in "
         "enough fields of every well."
     )
 
