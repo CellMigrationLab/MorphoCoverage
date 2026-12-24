@@ -1,0 +1,1 @@
+- `feature_discovery`, called directly, compares conditions that share no biological repeat with their control over the whole table, as the report does: labelled exploratory, with no test across repeats and the reason why (`W_REFERENCE_UNPAIRED`). It answered "None could be tested" (#793).

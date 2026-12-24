@@ -73,12 +73,11 @@ from .._unpaired_declared import (
     uncounted,
     without_repeat_group,
 )
+from .._unpaired_tables import screen_groups, without_repeats
 from .._wording import UNPAIRED_COLUMN, UNPAIRED_KEY, UNPAIRED_REPEAT_COLUMN
 from ..metadata import (
     CONDITION_COLUMN,
-    MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
-    REPEAT_GROUP_COLUMN,
 )
 from ._contrasts import declared_conditions as contrast_conditions
 from ._described import check_described
@@ -354,11 +353,11 @@ def screen_inputs(
         control_parents=given.control_parents,
         experiment=given.experiment,
         scales=given.scales,
-        group_cols=_screen_groups(setup, fovs, column),
+        group_cols=screen_groups(setup.group_cols, fovs, column),
     )
     declared = given.design == UNPAIRED_DESIGN
     code = NEEDS_PAIRED_DESIGN if declared else paired.refused.code
-    return _unpaired(objects, column), _unpaired(fovs, column), restored, code
+    return without_repeats(objects, column), without_repeats(fovs, column), restored, code
 
 
 def _screen_column(paired: Paired) -> str:
@@ -416,24 +415,6 @@ def compared_inputs(
     if screen is None:
         return paired.objects, paired.fovs, paired.setup.common
     return screen[0], screen[1], screen[2].common
-
-
-def _unpaired(table: pd.DataFrame, column: str) -> pd.DataFrame:
-    """``table`` with its folder label in ``column`` and without ``repeat_group``."""
-    refuse_screen_column(table)  # the coded refusal, never a column overwritten
-    table = table.drop(columns=[c for c in (REPEAT_GROUP_COLUMN,) if c in table.columns])
-    return table.rename(columns={REPEAT_COLUMN: column})
-
-
-def _screen_groups(setup: Setup, fovs: pd.DataFrame, column: str) -> tuple[str, ...]:
-    """The analysis groups of the screen: the Setup's (by default the MorphoBricks columns
-    the FOV table holds), the folder label under its screen name (``column``), the repeat
-    group left out."""
-    groups = setup.group_cols
-    if groups is None:
-        groups = tuple(c for c in MORPHOBRICKS_GROUP_COLUMNS if c in fovs.columns)
-    renamed = (column if c == REPEAT_COLUMN else c for c in groups)
-    return tuple(dict.fromkeys(c for c in renamed if c != REPEAT_GROUP_COLUMN))
 
 
 def pairing_said(
