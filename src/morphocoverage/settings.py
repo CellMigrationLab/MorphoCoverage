@@ -105,11 +105,12 @@ def update_settings(settings: Mapping, changes: Mapping) -> dict[str, Any]:
 
 
 def save_settings(settings: Mapping, path: str | os.PathLike) -> Path:
-    """Write the whole ``settings`` to ``path`` (TOML, or JSON by suffix), checked; return it.
+    """Write the whole ``settings`` to ``path`` (TOML, or JSON by suffix), checked as
+    ``load_settings`` checks them (an unknown section or key is refused); return it.
 
     TOML has no null: a setting set to None is refused for a ``.toml`` path (leave it out).
     """
-    _checked(dict(settings))
+    load_settings(settings)
     return brick.save_settings(settings, path)
 
 

@@ -140,11 +140,8 @@ table with and without its FOV table (`table_fovs`, `table_rebuilt`). In
 distribution's version, the fixtures' digest and the SHA-256 of every output file, or the
 refusal code of a case) and one `comparison_<base>_<head>.json` per pair (the SHA-256 of both
 records; per case, every file and its first difference). The output trees are not committed:
-the records' digests identify them, and the tool writes them again.
+the records' digests identify them.
 Since #689, `diff` compares only two runs of one environment, platform included, and checks
-every output file against its record first; the records above were made before a run recorded
-its platform, so repeating their comparison means running both commits again.
-
-[`entry_outputs/statistics_rerun/`](entry_outputs/statistics_rerun) holds a second run, of October
-2026, of the comparison of the 0.2.0 statistics with their consolidation (PR #669, PR #680). The
-tool that made it was removed after 0.4.0; it is in the history, with its own records.
+every output file against its record first. The three records above date from 6 and 7 December
+2026, before a run recorded its platform and before the settings moved to `[entry]`: today's tool
+cannot repeat them. They stay as a record of that comparison.

@@ -16,6 +16,7 @@ import pytest
 from morphocoverage import ObjectiveConfig, RareTarget, SamplingObjective
 from morphocoverage import settings as mcs
 from morphocoverage.sufficiency import CalibrationSettings
+from morphocoverage.workflows._entry_settings import declaration
 
 RARE = {
     "detection_probability": 0.95,
@@ -36,6 +37,12 @@ def _field_defaults(kind: type) -> dict[str, object]:
 
 def test_the_defaults_file_has_the_sections_of_adr_0011_row_7() -> None:
     assert tuple(mcs.declared()) == mcs.SECTIONS
+
+
+def test_every_section_but_common_is_the_entrys() -> None:
+    """The entry declares keys of every section and of no other; ``common`` holds none."""
+    assert {key.split(".", 1)[0] for key in declaration()} == {*mcs.SECTIONS} - {mcs.COMMON}
+    assert mcs.declared()[mcs.COMMON] == {}
 
 
 @pytest.mark.parametrize(
@@ -99,6 +106,20 @@ def test_a_refusal_names_the_setting(changes, named) -> None:
         mcs.load_settings(changes)
     with pytest.raises(mcs.SettingsError, match=named):
         mcs.update_settings(mcs.load_settings(), changes)
+
+
+@pytest.mark.parametrize(
+    ("unknown", "named"), [({"entry": {"nope": 1}}, "entry.nope"), ({"elsewhere": {}}, "elsewhere")]
+)
+def test_an_unknown_name_is_refused_on_saving_as_on_loading(unknown, named, tmp_path) -> None:
+    with pytest.raises(mcs.SettingsError, match=named) as loading:
+        mcs.load_settings(unknown)
+    for suffix in (".toml", ".json"):
+        path = tmp_path / f"settings{suffix}"
+        with pytest.raises(mcs.SettingsError) as saving:
+            mcs.save_settings(unknown, path)
+        assert str(saving.value) == str(loading.value)
+        assert not path.exists()
 
 
 def test_another_settings_version_is_refused(tmp_path) -> None:
