@@ -22,7 +22,9 @@ The sections (ADR 0011, migration row 7; ADR 0013 as amended on 16 December 2026
 - ``objective`` and ``rare``: ``ObjectiveConfig`` and its ``RareTarget``
   (``objective_config``), for ``sufficiency_report``, ``run_strategies`` and the live session;
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
-  ``sufficiency_report(..., calibration=...)``.
+  ``sufficiency_report(..., calibration=...)``;
+- ``stopping``: the stopping rules (``stopping_rules``): ``rules`` decide, ``watched`` are only
+  shown by the live session. Off by default: the default rules then decide.
 
 Until 0.3 the entry's keys were in ``[common]`` and ``[table]``: settings that still name one
 there are refused, a line for each key with its new place (``morphocoverage.moved_settings``),
@@ -52,15 +54,18 @@ from types import MappingProxyType
 from typing import Any
 
 from . import _brick_settings as brick
+from . import _stopping_settings as _stopping
 from ._brick_settings import SettingsError
 from .moved_settings import ENTRY, OLD_SETTINGS
 from .objectives import ObjectiveConfig, RareTarget
+from .strategies.base import SamplingStrategy
 from .sufficiency import CalibrationSettings
 
 DEFAULTS_FILE = "defaults.toml"
 COMMON = brick.COMMON
 OBJECTIVE, RARE, CALIBRATION = "objective", "rare", "calibration"
-SECTIONS = (COMMON, ENTRY, OBJECTIVE, RARE, CALIBRATION)
+STOPPING = _stopping.STOPPING
+SECTIONS = (COMMON, ENTRY, OBJECTIVE, RARE, CALIBRATION, STOPPING)
 CALIBRATION_KEYS = ("fov_counts", "draws", "random_state")
 
 
@@ -88,6 +93,8 @@ def _checked(settings: dict[str, Any]) -> dict[str, Any]:
     """``settings`` once the configuration objects accept their sections, or refused."""
     objective_config(settings)
     calibration_settings(settings)
+    # Only whether the rules can be built: the readout may be named later.
+    stopping_rules(settings, (settings.get(ENTRY) or {}).get("readout") or "readout")
     return settings
 
 
@@ -168,6 +175,21 @@ def calibration_settings(settings: Mapping) -> CalibrationSettings | None:
     return _built(CalibrationSettings, {**values, "fov_counts": tuple(counts)}, CALIBRATION)
 
 
+def stopping_rules(
+    settings: Mapping, readout: str | None = None
+) -> tuple[tuple[SamplingStrategy, ...] | None, tuple[SamplingStrategy, ...]]:
+    """The stopping rules of ``[stopping]``: those that decide (``None`` when it gives none:
+    the default ones, as ``Setup(rules=None)``) and those only shown (``Setup.watched_rules``).
+
+    A rule read on one feature takes ``readout`` (default: ``[entry] readout``) unless it
+    names its own. A rule that counts cells is refused among those that decide
+    (``_stopping_settings``)."""
+    section = dict(settings.get(STOPPING) or {})
+    if readout is None:
+        readout = (settings.get(ENTRY) or {}).get("readout")
+    return _stopping.stopping_rules(section, readout)
+
+
 __all__ = [
     "CALIBRATION",
     "COMMON",
@@ -176,6 +198,7 @@ __all__ = [
     "OBJECTIVE",
     "RARE",
     "SECTIONS",
+    "STOPPING",
     "SettingsError",
     "calibration_settings",
     "declared",
@@ -184,5 +207,6 @@ __all__ = [
     "objective_config",
     "request_parameters",
     "save_settings",
+    "stopping_rules",
     "update_settings",
 ]

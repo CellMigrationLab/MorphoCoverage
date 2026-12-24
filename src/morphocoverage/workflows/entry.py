@@ -34,7 +34,8 @@ The steps; every refusal comes before anything is computed or written:
    are the settings of ``[entry]``: the saved answers are its recorded settings.
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
-   ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
+   ``rules`` and ``watched_rules`` (owner, 24 December 2026). Every other ``Setup`` field is
    made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
    setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
    (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
@@ -90,7 +91,15 @@ from ..described import read_experiment
 from ..moved_settings import ENTRY, OLD_SETTINGS
 from ..objectives import RareTarget
 from ..provenance import table_checksum
-from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
+from ..settings import (
+    CALIBRATION,
+    OBJECTIVE,
+    RARE,
+    STOPPING,
+    calibration_settings,
+    default_settings,
+    stopping_rules,
+)
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -252,9 +261,10 @@ def _invalid(error: Exception, subject: str = "settings") -> Exception:
 
 
 def configured(values: EntrySettings) -> dict[str, Any]:
-    """The ``Setup`` fields ``[objective]``, ``[rare]`` and ``[calibration]`` give, those given
-    only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``) and ``calibration``; a value
-    they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
+    """The ``Setup`` fields ``[objective]``, ``[rare]``, ``[calibration]`` and ``[stopping]`` give,
+    those given only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``), ``calibration``,
+    ``rules`` and ``watched_rules``; a value they refuse is an ``ENTRY_SETTING_INVALID`` item
+    naming the section."""
     sections = values.as_settings()
     found: dict[str, Any] = {}
     if OBJECTIVE in sections:
@@ -270,6 +280,11 @@ def configured(values: EntrySettings) -> dict[str, Any]:
         raise _invalid(error, CALIBRATION) from error
     if calibration is not None:
         found["calibration"] = calibration
+    if STOPPING in sections:
+        try:
+            found["rules"], found["watched_rules"] = stopping_rules(sections)
+        except ValueError as error:  # SettingsError
+            raise _invalid(error, STOPPING) from error
     return found
 
 

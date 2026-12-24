@@ -96,7 +96,8 @@ on Google Colab.
 One settings file (TOML) drives every route. `[entry]` holds the declaration: `aim`, `features`,
 `readout`, `observation_unit`, the controls, and how to read a feature table (`fovs`, its FOV table,
 `select` to keep the rows of one channel, `[entry.columns]` to map other column names). `[objective]`,
-`[rare]` and `[calibration]` are off unless given. From Python, `morphocoverage.settings` has
+`[rare]` and `[calibration]` are off unless given. `[stopping]` changes the stopping rules
+([Swap the stopping rule](advanced/live/live_session.md#swap-the-stopping-rule)). From Python, `morphocoverage.settings` has
 `load_settings`, `update_settings` and `save_settings`; `morphocoverage settings -o settings.toml` writes a
 file to fill.
 

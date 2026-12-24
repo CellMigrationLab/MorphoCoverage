@@ -210,5 +210,15 @@
     "type": "table",
     "required": "never",
     "affects_values": true
+  },
+  "stopping.rules": {
+    "type": "list[table]",
+    "required": "never",
+    "affects_values": true
+  },
+  "stopping.watched": {
+    "type": "list[table]",
+    "required": "never",
+    "affects_values": true
   }
 }

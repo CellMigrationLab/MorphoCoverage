@@ -201,6 +201,8 @@ class Setup:
       default the mean-precision rule (upper-95 SD, first tolerance) per observation and
       per FOV, per FOV only for observations other than objects such as patches or tracks
       (the declaration names them and marks the default).
+    - ``watched_rules``: rules the live session runs beside ``rules``, shows and records, and
+      never stops on; the report, ``optimise`` and ``benchmark`` do not read them.
     - ``random_state``: the seed of every random procedure the workflows run (subset draws,
       hold-outs, replay orders, the report's random orders, the default benchmark families'
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
@@ -255,6 +257,7 @@ class Setup:
     group_cols: tuple[str, ...] | None = None
     observation_unit: str | None = None
     rules: tuple[SamplingStrategy, ...] | None = None
+    watched_rules: tuple[SamplingStrategy, ...] = ()
     random_state: int = 0
     n_jobs: int = 0
     minimum_detection: float = 0.9
