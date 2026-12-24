@@ -12,17 +12,28 @@ embedding-only Setup's session reads, or why it is refused) are used by ``workfl
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
+import pandas as pd
+
+from .._style import rule_label
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..online import OnlineSession, _GroupSession
 from ..order_check import OrderCheck, _order_ranks, _positions, check_acquisition_order
 from ..results import StrategyResult
+from ..strategies.base import SamplingStrategy
 from ._feature_space import table_columns
+
+if TYPE_CHECKING:
+    from .sampling_plan import SamplingPlan
+    from .setup import Setup
 
 
 class _CheckedSession(OnlineSession):
-    """An ``OnlineSession`` that can check the acquisition order of a group's fields so far."""
+    """An ``OnlineSession`` that can check the acquisition order of a group's fields so far,
+    and runs ``watched`` rules beside those that decide. ``declared`` is what it was made from,
+    for the record of a live folder."""
 
     def __init__(
         self,
@@ -30,12 +41,46 @@ class _CheckedSession(OnlineSession):
         readout: str | None,
         acquisition_order_col: str | None,
         stage_cols: tuple[str, str] | None,
+        strategies: Sequence[SamplingStrategy],
+        watched: Sequence[SamplingStrategy] = (),
+        declared: Setup | SamplingPlan | None = None,
         **session: Any,
     ) -> None:
-        super().__init__(**session)
+        if not strategies:
+            raise ValueError("a live session needs at least one rule that decides")
+        for rule in watched:
+            if rule.config_id in {decides.config_id for decides in strategies}:
+                raise ValueError(
+                    f"the rule {rule_label(rule)!r} already decides here: take it out of the "
+                    "watched rules"
+                )
+        super().__init__(strategies=(*strategies, *watched), **session)
+        self.n_deciding = len(strategies)
+        self.watched_results: list[StrategyResult] = []
+        self.declared = declared
         self.readout = readout
         self.acquisition_order_col = acquisition_order_col
         self.stage_cols = stage_cols
+
+    def add_fov(
+        self, observations: pd.DataFrame, fov_metadata: Mapping[str, Any] | pd.DataFrame
+    ) -> list[StrategyResult]:
+        """``OnlineSession.add_fov``: the results of the rules that decide; those of the watched
+        rules are kept apart (``watched_results``), so nothing that reads an answer can take
+        one for a decision."""
+        results = super().add_fov(observations, fov_metadata)
+        self.watched_results = results[self.n_deciding :]
+        return results[: self.n_deciding]
+
+    def repeats_seen(self, group: Mapping[str, Any]) -> int | None:
+        """The biological repeats of ``group``'s condition with a field so far; ``None``
+        when the groups do not name their repeat."""
+        columns = self.group_cols or ()
+        if REPEAT_COLUMN not in columns:
+            return None
+        rows = [dict(zip(columns, values, strict=True)) for values in self._groups]
+        condition = group.get(CONDITION_COLUMN)
+        return len({r[REPEAT_COLUMN] for r in rows if r.get(CONDITION_COLUMN) == condition})
 
     def order_check(self, group: Mapping[str, Any]) -> OrderCheck | None:
         """The check of ``group``'s fields added so far; ``None`` with neither column declared.

@@ -5,6 +5,8 @@ decision, what a stop rests on (the order the fields were acquired in), and how 
 are checked on completed acquisitions: how often a rule stopped before held-back fields
 showed the target was met.
 
+To use another rule, see [Swap the stopping rule](live_session.md#swap-the-stopping-rule).
+
 ## Reading a decision
 
 Every `StrategyResult` has `explain()`: one line with the decision, each

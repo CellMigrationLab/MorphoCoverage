@@ -5,11 +5,13 @@ Shared-private: re-exported by ``workflows.live``, where they are imported from.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
+from ._live_order import _CheckedSession, _order_check
 from ._live_text import live_summary
 
 
@@ -18,7 +20,10 @@ class LiveUpdate:
     """One field added to the session: its metadata, object count and the rules' results.
 
     ``order_check`` is the acquisition-order check of the field's group so far
-    (``live_session``), or ``None`` when none was run.
+    (``live_session``), or ``None`` when none was run. ``results`` are the rules that decide
+    and ``watched`` those only shown. ``repeats_seen`` counts the biological repeats of the
+    group's condition so far (``None``: not named). ``rule_changes`` holds, for each change of
+    the rules that decide in this live folder, the number of fields already seen.
     """
 
     fov_metadata: dict[str, Any]
@@ -28,6 +33,9 @@ class LiveUpdate:
     pending_objects: int = 0
     observation_unit: str = "object"
     order_check: OrderCheck | None = None
+    watched: list[StrategyResult] = field(default_factory=list)
+    repeats_seen: int | None = None
+    rule_changes: tuple[int, ...] = ()
 
     def summary(self, detail: str = "short") -> str:
         """The field's block of the live view: ``"short"`` (the default) or ``"full"``.
@@ -45,10 +53,36 @@ class LiveUpdate:
         return live_summary(self, detail)
 
 
+def live_update(
+    session: OnlineSession,
+    fov_metadata: dict[str, Any],
+    n_objects: int,
+    results: list[StrategyResult],
+    read_seconds: float,
+    *,
+    pending: int = 0,
+    rule_changes: tuple[int, ...] = (),
+) -> LiveUpdate:
+    """The update of the field ``session`` has just added."""
+    checked = session if isinstance(session, _CheckedSession) else None
+    return LiveUpdate(
+        fov_metadata,
+        n_objects,
+        results,
+        read_seconds,
+        pending,
+        session.observation_unit,
+        _order_check(session, results),
+        [] if checked is None else checked.watched_results,
+        None if checked is None or not results else checked.repeats_seen(results[0].group),
+        rule_changes,
+    )
+
+
 def print_update(update: LiveUpdate, detail: str = "short") -> None:
     """Print one update's summary (the default ``on_update`` of ``watch``; ``detail`` as
     ``LiveUpdate.summary``)."""
     print(update.summary(detail), flush=True)
 
 
-__all__ = ["LiveUpdate", "print_update"]
+__all__ = ["LiveUpdate", "live_update", "print_update"]

@@ -155,7 +155,7 @@ class StrategyResult:
         reader can see when a stop rests on the number of FOVs alone.
 
         A rule that treats objects as independent says so
-        (``assumes_spatial_uniformity``). Beside a stop, the line says what the
+        (``treats_observations_as_independent``). Beside a stop, the line says what the
         stop rests on: the caution of ``order_check`` (the acquisition-order check
         of the fields seen so far), or without one the assumption that the fields
         are a random sample of the well's positions; a rule deciding the rare
@@ -163,14 +163,26 @@ class StrategyResult:
         """
         effort = f"after {self._fovs()}, {self._observations()}"
         line = f"{self._decision_words()}: {'; '.join(self._rules())}; {effort}"
-        diagnostics = self.evidence.diagnostics
-        if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
-            "assumes_random_object_sampling"
-        ):
+        if self.treats_observations_as_independent:
             line += "; treats observations as independent: assumes a spatially uniform sample"
         if Decision.STOP in (self.decision, self.rule_decision):
             line += f"; {stop_caution(order_check, rare=self.decides_rare)}"
         return line
+
+    @property
+    def treats_observations_as_independent(self) -> bool:
+        """Whether the rule reads the observations (cells) as independent samples: its
+        estimate says so, or it stops at a number of observations."""
+        diagnostics = self.evidence.diagnostics
+        if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
+            "assumes_random_object_sampling"
+        ):
+            return True
+        return any(
+            policy.get("name") == "planned_count"
+            or policy.get("parameters", {}).get("effort") in ("n_objects", "n_observations")
+            for policy in self.configuration.get("policies", [])
+        )
 
     def _decision_words(self) -> str:
         """The decision, with the rule's own verdict when the objective's differs."""

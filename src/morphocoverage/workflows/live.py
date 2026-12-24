@@ -82,9 +82,10 @@ from ..objectives import ObjectiveConfig
 from ..online import OnlineSession
 from ..strategies.base import SamplingStrategy
 from ._guided_tables import TEXT_IDENTITY, session_identity
-from ._live_order import _CheckedSession, _order_check, embedding_columns
+from ._live_order import _CheckedSession, embedding_columns
+from ._live_record import DECISIONS, PLAN, LiveRecord
 from ._live_tables import LiveTables
-from ._live_update import LiveUpdate, print_update
+from ._live_update import LiveUpdate, live_update, print_update
 from ._live_watch import check_watch, done
 from ._manifest import (
     MANIFEST,
@@ -121,11 +122,17 @@ def live_session(
     print the check's caution beside every stop; without either column, the
     stop states that it treats the fields as a random sample of the well's
     positions. The check flags; it never changes a decision.
+
+    ``setup.watched_rules`` run beside the rules: each update shows them (``LiveUpdate.watched``)
+    and they never decide.
     """
+    declared = setup
     setup, rules, objective = live_parts(setup, rules, objective)
     columns = embedding_columns(setup, rules)
     return _CheckedSession(
-        strategies=list(setup.stopping_rules() if rules is None else rules),
+        strategies=tuple(setup.stopping_rules() if rules is None else rules),
+        watched=setup.watched_rules,
+        declared=declared,
         feature_cols=columns or setup.columns,
         objective=setup.objective() if objective is None else objective,
         fov_col=setup.fov_col,
@@ -145,6 +152,9 @@ class LiveFolder:
     session only compares them; the session's stage columns are read as numbers). ``reader``
     reads one object file (default ``pandas.read_csv``). An object file must be inside the
     folder unless ``outside_files=True`` (#360).
+
+    With a ``live_session``, every answer is written beside the fields, in ``decisions.csv``,
+    and the rules in force in ``sampling_plan.json`` (``_live_record``).
     """
 
     def __init__(
@@ -165,6 +175,7 @@ class LiveFolder:
         self.metadata_dtypes = dict(metadata_dtypes or {})
         self._manifest = ManifestReader(self.folder)
         self.updates: list[LiveUpdate] = []
+        self._record = LiveRecord(self.folder, session)
 
     def _typed(self, row: dict[str, str]) -> dict[str, Any]:
         typed: dict[str, Any] = {}
@@ -227,6 +238,7 @@ class LiveFolder:
             # read again on the next poll instead of being skipped.
             manifest.accept(row, raw)
             self.updates.append(update)
+            self._record.write(update, len(self.updates))
             yield update
 
     def _add(self, row: dict[str, str], line: int) -> LiveUpdate:
@@ -264,13 +276,9 @@ class LiveFolder:
                 f"{self.folder / MANIFEST}; the watcher reads it again on the next poll."
             )
             raise
-        return LiveUpdate(
-            metadata,
-            len(objects),
-            results,
-            read,
-            observation_unit=self.session.observation_unit,
-            order_check=_order_check(self.session, results),
+        changes = self._record.changes(len(self.updates) + 1, metadata, results)
+        return live_update(
+            self.session, metadata, len(objects), results, read, rule_changes=changes
         )
 
     def watch(
@@ -336,9 +344,11 @@ class LiveFolder:
 
 
 __all__ = [
+    "DECISIONS",
     "MANIFEST",
     "OBJECTS_DIR",
     "OBJECTS_FILE",
+    "PLAN",
     "LiveFolder",
     "LiveTables",
     "LiveUpdate",

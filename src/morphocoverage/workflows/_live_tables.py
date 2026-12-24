@@ -21,8 +21,7 @@ from ..metadata import (
     resolve_identity_cols,
 )
 from ..online import OnlineSession
-from ._live_order import _order_check
-from ._live_update import LiveUpdate
+from ._live_update import LiveUpdate, live_update
 from ._manifest import value_kind
 from ._read_rows import ReadRows
 
@@ -205,14 +204,8 @@ class LiveTables:
         self._waiting = sorted(set(self._waiting).difference(mine))
         self._added.add(fov_key)
         self._n_fovs += 1
-        update = LiveUpdate(
-            metadata,
-            len(selected),
-            results,
-            read,
-            self.pending_objects,
-            self.session.observation_unit,
-            _order_check(self.session, results),
+        update = live_update(
+            self.session, metadata, len(selected), results, read, pending=self.pending_objects
         )
         self.updates.append(update)
         return update

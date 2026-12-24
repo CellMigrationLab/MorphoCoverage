@@ -301,7 +301,9 @@ src/morphocoverage/
     _single_levels.py      # private: a missing `condition` or `biological_repeat` column read as one level, `single` (decision 82): the check asks, `report` and `html_report` read it
     _coded_refusal.py      # private: `CodedRefusal`, the base of the refusals with a `code` (`PairingRefused`, `DescriptionRefused`, `FieldsJudgedRefused`)
     _condition_ids.py      # private: conditions named by their `condition_id` (`checked_condition_ids`), a folder label refused with its ID, a name matching no condition refused (#628); `PairingRefused`
-    settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration] (off by default); every section is the entry's
+    _stopping_settings.py  # private: [stopping]: the rules that decide and the rules only shown (`watched`); a rule that counts cells is refused among those that decide
+    _packaged_rules.py     # private: a packaged rule or transform as plain values and back, for the sampling plan (JSON) and the settings (TOML)
+    settings.py            # the settings of Spec ADR 0011: load, modify, save (TOML), request_parameters; ObjectiveConfig and CalibrationSettings from [objective], [rare], [calibration], the stopping rules from [stopping] (off by default); every section is the entry's
     moved_settings.py      # the keys of [common] and [table] until 0.3, for preprocessing's MovedSettings: refused with their place in [entry] (Spec ADR 0013); an earlier output's recorded keys renamed
     _brick_settings.py     # private, vendored byte for byte from MorphoBricks-Spec tools/brick_settings.py (ADR 0011), pinned by `_brick_settings.PIN`; never edited
     described.py           # MC-2: the experiment block of MorphoFeature's coverage.json (schema_version 3) read beside the FOV table (`read_experiment`): the default controls (the description's references; chains as chains), the target suggestions (used only once confirmed), every refusal of the block note section 4 (`DescriptionRefused`)
@@ -571,7 +573,8 @@ src/morphocoverage/
         figures.py         # plots: the readout and the best-ranked features, from a Setup
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
-        _live_order.py     # private: the live session that runs the order check of each group's fields so far
+        _live_record.py    # private: what a live folder keeps of its answers: decisions.csv, sampling_plan.json, and the rules changed on the way
+        _live_order.py     # private: the live session that runs the order check of each group's fields so far and the watched rules beside those that decide
         _live_update.py    # private: LiveUpdate and its printing, re-exported by live
         _live_tables.py    # private: LiveTables, a live session fed from tables in memory, re-exported by live
         _read_rows.py      # private: LiveTables' rows already read: refused when a value the session judged was changed (#465), the last 5 million values compared at each update

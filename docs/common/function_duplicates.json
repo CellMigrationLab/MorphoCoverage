@@ -150,6 +150,7 @@
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'must_cover', 'role',",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
    ],
    "COMMON": [
@@ -583,6 +584,10 @@
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
     "data.lab.cct8_filopodia_screen.convert = ['Condition', 'Filopodia number', 'Repeat', 'dataset']"
    ],
+   "STOPPING": [
+    "_stopping_settings = 'stopping'",
+    "settings = _stopping.STOPPING"
+   ],
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
@@ -659,6 +664,10 @@
    "_CONFIDENCE": [
     "retrospective._control_rates = 0.95",
     "retrospective.protocol = 0.95"
+   ],
+   "_COUNTS": [
+    "_stopping_settings = (FixedObjectStrategy, FixedObservationStrategy, PlannedObjectCountStrategy)",
+    "workflows._html_next = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96)"
    ],
    "_FIRST_ROWS": [
     "_generator_match = 1000",
