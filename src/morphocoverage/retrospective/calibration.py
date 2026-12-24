@@ -433,7 +433,7 @@ def calibration_summary(result: StoppingCalibration) -> str:
 
 
 # Above this share of stops where the criterion was not preserved, the report's status for
-# "Did I image enough?" asks the reader to look (report_status; a provisional preset).
+# "Did I sample enough?" asks the reader to look (report_status; a provisional preset).
 PREMATURE_CAUTION = 0.1
 
 

@@ -29,10 +29,9 @@ dropped.
    `retrospective.effect_preservation` (owner, 2026-10-05): for one feature,
    how often `k` fields a side preserve each repeat's difference from the
    control, judged on held-back fields, "not evaluable" when those do not
-   establish it (`docs/advanced/optimise/optimise.md`). It is standalone; feeding it to
-   `optimise` and the report waits for the owner's decision on the
-   multi-group outcome contract, which needs its own contract registry
-   (AGENTS.md section 9). The object-count version is
+   establish it (`docs/advanced/optimise/optimise.md`). `optimise` prints it for
+   the readout. Judging stopping rules by it (`replay_rules`, the score) needs
+   a multi-group outcome contract with its own registry (AGENTS.md section 9). The object-count version is
    `data/crick_idr/jcs_effect_fovs.py` (the JCS Fig. 3G-I analysis with whole
    fields, `docs/developer/preliminary_findings.md` entry 9).
 3. P3 printed as increments.
@@ -43,10 +42,10 @@ dropped.
    rare rows of R2: the one held-out dataset, idr0139, has 4 FOVs per well,
    so it can refute a development conclusion but not set a number;
    independent labels for rare states; an overview for P9.
-6. P9, sampling-frame bias: comparing the imaged positions with every
-   candidate position of an overview (with covariates such as density or
-   region) needs a new input contract (AGENTS.md section 15) and upstream
-   support in CellPatcher, so it is not started until the owner approves it.
+6. P9, sampling-frame bias: `retrospective.sampling_frame` compares the imaged
+   positions with a table of every candidate position. Still open: a tool of the
+   pipeline that writes that table, and measurements at every candidate position
+   to compare ways of choosing them.
 7. The owner's reading test: on a real dataset, the project owner reads each
    report answer without the code and says what they would do differently;
    not yet done for any section, nor for the whole report on a dataset it was

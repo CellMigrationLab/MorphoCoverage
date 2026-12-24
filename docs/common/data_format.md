@@ -51,6 +51,7 @@ result.
 | stage coordinates | FOV table | numeric, finite | Named with `stage_cols` (MorphoBricks suggests `stage_x`, `stage_y`). Used for dispersed orders, stage travel, redundancy distance and spatial blocks; an infinite coordinate raises, and so does an integer a float cannot hold exactly (beyond 2**53), which would place two positions at one. |
 | imaged area | FOV table | numeric, positive | Named on `FixedAreaStrategy`. The physical area of each field, for area-based stopping. A missing, infinite, zero or negative area makes the rule not applicable, and a text column raises; a benchmark record's effort refuses all of them. |
 | a rare-state label | observations | boolean or 0/1 | Named with `Setup.rare_label`. An independent label of the rare phenotype, so held-back fields can judge whether it was seen. A missing value means unknown: the observation is left out of every share (owner, 2026-10-05). |
+| a class | observations | text | Named with `class_col` of `sampling_unit.class_contrast`: a cell type or a marker state such as Ki67-positive. It compares the classes within the same fields ([Classes of cells](../advanced/report/conditions.md#classes-of-cells-within-the-same-fields)); the report does not read it. Never a feature, a field or a group. A missing value means unknown: the observation is left out and counted. |
 | `label_id`, `patch_id`, `mask_file`, `patch_file` | observations | any | Provenance, kept for tracing an observation back to its image; never features. `label_id` and `patch_id` also identify an observation within its field for the other feature tables. `check_tables` also reads CellProfiler's `ObjectNumber`, `object_id` or `label` as the object label. |
 | `valid`, `reason` | observations | boolean, text | CellPatcher marks a patch it could not cut with `valid=False`. Such rows are still analysed as observations, so the validator warns (`InvalidRowsWarning`); filter them out first if they are not meant. |
 
@@ -65,8 +66,13 @@ and `morphocoverage run` on a table then use:
    `position_id = "well"` in `[entry.columns]` of the settings file;
 3. else each row.
 
-The report says which unit it used. When it is each row, no field was recorded: a row counts as one
-field for comparing the conditions only, and "Did I image enough?" and "Why count fields?" say "not
+The report says which unit it used, and names it: with `Setup(fov_col="well")` it asks "Which wells
+should I look at?", and with each row "Which rows". There the level above the unit, which
+other reports call a well, is "technical repeat". It keeps the word "field" when the column's name
+makes no plain word (`fov_nr`, `w1`), when a label in the table itself holds "field", "imaged" or
+"well" (names such as "well 3" or "A3" are fine), and when `[entry.columns]` renames the column to `position_id`. The files of the figures
+keep it too. The guided session asks for the column when no field was recorded. When it is each row, no field was recorded: a row counts as one
+field for comparing the conditions only, and "Did I sample enough?" and "Why count fields?" say "not
 assessed: no field recorded". The page then plans biological repeats only, and `optimise` and
 `benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
 fields, still need the FOV table in Python.
@@ -492,7 +498,7 @@ before the tags gives the same report.
 - An **explainable** table's columns are explainable features, as the
   observation table's own numeric columns are: each is declared in
   `Setup.features` (or as the readout) under its name in the report, and tested
-  one by one (the discovery, the heatmap, the SuperPlots, "Did I image
+  one by one (the discovery, the heatmap, the SuperPlots, "Did I sample
   enough?" per feature), one Benjamini-Hochberg family over the explainable
   features of every table. With no features declared, every column of the
   explainable tables is a feature; the readout is always declared. See
@@ -708,6 +714,32 @@ CellPatcher. `fov_table_from_observations(patches, ["condition",
 "biological_repeat", "technical_repeat", "image_file"])` is a fallback: it
 loses images that gave no patch, such as images without any segmented cell
 in `cell` mode.
+
+## Values that were not measured: only measured values count
+
+A feature brick can mark values as not measured: a neighbour distance for a cell with no
+neighbour, or a number it computed but does not trust. MorphoFeature exports them beside the
+features, in `applicability`: one row per value, with the observation, the `feature`, the
+`state` (such as `undefined` or `border_truncated`), a `detail` and the brick (`provider_id`).
+
+`morphocoverage run` reads that table with the export. **A value with a row is left out of every
+analysis**, also when the exported table holds a number there; a value without a row is kept as
+it is. Nothing is imputed. The report opens with how many values were left out and why. A feature
+left without any measured value is dropped and named.
+
+The report also opens with the cells the feature extraction left out before the analysis (most
+often those cut by the image border), by reason. A field that lost all its cells this way is
+said to be left out. It is not an empty field.
+
+With your own tables, do the same before you call `report`:
+
+```python
+from morphocoverage.applicability import measured_only
+
+measured = measured_only(objects, {"fiberfeatures": fibres}, applicability, fovs=fovs)
+measured.reasons  # how many values were left out, by reason
+# then use measured.objects and measured.tables["fiberfeatures"]
+```
 
 ## From a MorphoFeature export: the experiment description
 

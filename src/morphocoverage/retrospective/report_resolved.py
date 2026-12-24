@@ -1,7 +1,7 @@
 """Question 2 with a control: do the fields acquired resolve the difference from the control?
 
 When a control is declared and other conditions are compared with it, "Did I
-image enough?" first asks what the experiment was built for: whether, in each
+sample enough?" first asks what the experiment was built for: whether, in each
 repeat, the fields acquired pin down the difference from the control
 (``sampling_unit.contrast_sampling``, computed with the condition contrast).
 The precision of each group's own mean (the stopping rules) follows as a

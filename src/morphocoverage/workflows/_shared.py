@@ -51,7 +51,7 @@ from ..sampling_unit import (
     fov_clustering,
     object_rule_check,
 )
-from ..schema import ValidatedInput
+from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import log_scale
 from ..strategies import FixedFOVStrategy
 from ..strategies.base import SamplingStrategy
@@ -283,6 +283,19 @@ def replay_rules(
     )
 
 
+def named_columns(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> dict[str, Any]:
+    """The field and group columns that the validator reads in these tables."""
+    data = validate_input_tables(
+        objects,
+        fovs=fovs,
+        feature_cols=list(setup.columns),
+        fov_col=setup.fov_col,
+        group_cols=setup.group_cols,
+        observation_unit=setup.observation_unit,
+    )
+    return {"fov_col": data.fov_col, "group_cols": tuple(data.group_cols)}
+
+
 def pooled_columns(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: Sequence[str]
 ) -> list[str]:
@@ -495,6 +508,7 @@ __all__ = [
     "check_workflow_inputs",
     "conditions",
     "control_checks",
+    "named_columns",
     "order_seeds",
     "orders",
     "pooled_columns",

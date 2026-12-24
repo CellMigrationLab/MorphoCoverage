@@ -48,7 +48,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import assumption, caveat_lines
 from .._control import compared_name, control_name, versus
 from .._frozen import owned
@@ -367,17 +366,11 @@ def feature_ranking(
         fields_independent,
     )
     screen = screen_opening(objects, fovs, request)
-    data, features, comparisons, n_permutations, random_state = screen[:5]
+    data, features, _, n_permutations, random_state = screen[:5]
     repeat_col, technical_col, all_groups, described = screen[5:]
     unit, unit_note = resolve_unit(data, described, condition_col, repeat_col, technical_col)
     settings: dict[str, Any] = {
-        ACQUISITION: acquisition_identity(data),
-        "features": features,
-        "n_features": len(features),
-        "control": dict(control or {}),
-        "comparisons": list(comparisons or []),
-        "condition_col": condition_col,
-        "repeat_col": repeat_col,
+        **screen.compared(request),
         "technical_col": technical_col,
         "unit": unit,
         "unit_note": unit_note,

@@ -3,7 +3,7 @@
 ``SufficiencyReport.summary()`` (``detail="short"``) states, across the
 analysis groups at once:
 
-- **Did I image enough?** One row per rule, by its readable name
+- **Did I sample enough?** One row per rule, by its readable name
   (``_style.rule_label``): in how many groups its own threshold was met by
   the acquired fields, and after how many fields it was first met in the
   recorded order (the range over groups) and in the random orders (the

@@ -46,7 +46,7 @@ The rules, question by question:
   false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
   otherwise. The rates are pooled over the control's strata, and the headline says so (owner,
   2026-10-05).
-- **2. Did I image enough?** (``enough_status``): over the rules that judge
+- **2. Did I sample enough?** (``enough_status``): over the rules that judge
   the data (not the fixed amounts of effort), each by its own threshold: ❌
   when none was met in any group; ✅ when every one was met in every group,
   none carries a caution of its own where it was met (a non-normal readout,
@@ -199,7 +199,7 @@ _BOTH_RUN = "report(..., integrity=True) runs both)"
 
 
 # The question whose marker says what the answer found (owner, 2026-10-01): a caution in its
-# section is read there, it does not turn "Differs" into a caution. "Did I image enough?"
+# section is read there, it does not turn "Differs" into a caution. "Did I sample enough?"
 # keeps the cautions of its rules (an unchecked order, say): they are part of its answer.
 RESULT_QUESTIONS = ("conditions", "populations")
 
@@ -412,7 +412,7 @@ def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[s
 
 
 def enough_status(sufficiency: Any, calibration: Any = None, contrast: Any = None) -> Answer:
-    """2. Did I image enough? (see the module)."""
+    """2. Did I sample enough? (see the module)."""
     tallies = rule_tallies(sufficiency) if sufficiency is not None else []
     if has_resolution(contrast):
         return _resolved_status(sufficiency, calibration, contrast, tallies)

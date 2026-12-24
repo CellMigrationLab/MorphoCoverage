@@ -1,4 +1,4 @@
-""" "Did I image enough?" on the HTML page (private; ``html_report``).
+""" "Did I sample enough?" on the HTML page (private; ``html_report``).
 
 The owner's layout (2026-10-02, "one sentence + table"): the answer in one sentence (with
 fewer than 3 biological repeats, first that no difference can be called reproducible), the

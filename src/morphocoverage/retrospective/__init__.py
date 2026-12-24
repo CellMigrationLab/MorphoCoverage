@@ -28,6 +28,7 @@ from .protocol import ProtocolResult, protocol_reliability
 from .reliability import ReliabilityResult, reliability_summary, sampling_reliability
 from .replay import ReplayResult, default_orders, replay_acquisitions
 from .report import MicroscopistReport, microscopist_report
+from .sampling_frame import SamplingFrame, sampling_frame
 from .spatial import (
     EfficiencyResult,
     RedundancyResult,
@@ -54,6 +55,7 @@ __all__ = [
     "ReliabilityResult",
     "ReplayResult",
     "RepresentationControl",
+    "SamplingFrame",
     "SamplingHierarchy",
     "StoppingCalibration",
     "Summary",
@@ -76,6 +78,7 @@ __all__ = [
     "reliability_summary",
     "replay_acquisitions",
     "representation_control",
+    "sampling_frame",
     "sampling_reliability",
     "stage_travel",
     "stopping_calibration",

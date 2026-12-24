@@ -46,11 +46,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, the plots, the PCA and UMAP.
 
-## Did I image enough?
+## Did I sample enough?
 
 **Mean-precision rule.** Stops once the mean of the readout is precise enough: its standard error at most a share of the mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per cell' treats cells as independent; 'per field' uses field means.
 
-*Where:* Did I image enough?.
+*Where:* Did I sample enough?.
 *See:* [Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.](https://doi.org/10.1083/jcb.202401074)
 
 **Mean-precision count check.** Whether the number of cells the mean-precision rule asks for still gives that precision when the cells come as whole fields, as they are acquired.
@@ -60,7 +60,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **JCS spread and plateau rules.** Stop once the mean, median, SD and IQR of a feature stabilise as cells are added (within a tolerance you choose, in the feature's units).
 
-*Where:* Did I image enough?.
+*Where:* Did I sample enough?.
 *See:* [Marcotti et al. J Cell Sci. 2026.](https://doi.org/10.1242/jcs.264367)
 
 **Held-back fields.** Fields set aside before a rule is replayed, so whether the rule stopped too early is judged on fields it never saw.
@@ -69,7 +69,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Resolved.** The 95% interval of the difference from the control, from the fields resampled as they were acquired, excludes zero: the difference shows within that repeat.
 
-*Where:* Did I image enough?.
+*Where:* Did I sample enough?.
 
 ## Do the conditions differ?
 
@@ -160,7 +160,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **'Nothing new'.** Whether later fields still showed states earlier fields did not, by the definition of new declared in the setup; not the same as unusual cells.
 
-*Where:* Did I image enough?.
+*Where:* Did I sample enough?.
 
 **Positive control (representation).** A condition known to differ, used to check that the features can see the phenotype at all before 'nothing new' is trusted.
 

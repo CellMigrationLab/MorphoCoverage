@@ -153,13 +153,13 @@ which the declaration says once, and there is no default stopping rule.
 `report`, `html_report`, `scan_design` and `guide` accept such a Setup with
 `feature_tables=`. In the report, "Do the conditions differ?" is answered by the
 [whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables) of
-each table, its only test, which the answer leads with; "Did I image enough?" by the
+each table, its only test, which the answer leads with; "Did I sample enough?" by the
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'
 weighted combined space (one table: its columns), and the maps, the populations, the
 separation and the copy checks read the tables as in any report. Each part that needs
 explainable features says "not applicable: no explainable features" once, with the ➖
 marker: the Foundation, question 1, the fields to check, and per feature the discovery, the
-heatmap, the SuperPlots and "Did I image enough?". The guided session, when the
+heatmap, the SuperPlots and "Did I sample enough?". The guided session, when the
 observation table holds no numeric feature (a 0/1 column marking a phenotype aside) and
 other tables are given, skips the feature and readout questions, asks for the phenotype
 column, and offers the aim among the whole distribution, the labelled phenotype and both.
@@ -281,7 +281,7 @@ The live decision runs under the objective made of the declared targets
 `decision_view` shows each target's decision and the overall (O4).
 
 The report answers the declared targets beside the mean, from the fields acquired: in
-[Did I image enough?](../advanced/report/did_i_image_enough.md), [Do the conditions
+[Did I sample enough?](../advanced/report/did_i_image_enough.md), [Do the conditions
 differ?](../advanced/report/conditions.md), [populations](../advanced/report/questions.md) and [whether the
 features detect what you care about](../advanced/report/questions.md).
 

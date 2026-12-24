@@ -91,7 +91,7 @@ def cells():
 @pytest.mark.parametrize("key", ["enough", "unit"])
 def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
     """Each row counts as a field for comparing the conditions only (owner, 2026-12-23): the
-    report answered "Did I image enough?" and the Foundation was a green check."""
+    report answered "Did I sample enough?" and the Foundation was a green check."""
     for found in (blot, cells):
         document = found.document
         assert document.statuses[key] is Status.NOT_ASSESSED
@@ -170,7 +170,7 @@ def test_the_conditions_are_compared_as_with_each_row_named(cells):
 def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
     """The report's own sentence, and no other beside it."""
     said, blots = (" ".join(r.summary().split()) for r in (cells, blot))
-    sentence = "It describes the cells imaged and is good for finding candidates"
+    sentence = "It describes the cells sampled and is good for finding candidates"
     assert sentence.lower() in said.lower()
     assert "good for finding candidates" not in blots
     assert "resemble each other" not in said + blots
@@ -180,7 +180,7 @@ def test_a_chosen_column_is_the_unit():
     table = pd.concat([_blot(well="a"), _blot(well="b")], ignore_index=True)
     sampled = with_sampling_unit(table, None, _setup(fov_col="well"))
     assert len(sampled.fovs) == 16 and "repeat_group" in sampled.fovs
-    assert sampled.rebuilt and "read well" in sampled.said
+    assert sampled.rebuilt and sampled.names == ("well", "wells")
     # Two rows of a well, one unit.
     doubled = pd.concat([table, table], ignore_index=True)
     assert len(with_sampling_unit(doubled, None, _setup(fov_col="well")).fovs) == 16
@@ -215,7 +215,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
     assert "each row is read as its own sampling unit" in said
-    assert "undercounted" not in said and "8 bands in 8 fields" in said
+    assert "undercounted" not in said and "8 bands in 8 rows" in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 
 
@@ -227,7 +227,7 @@ def _without(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
 @pytest.mark.parametrize("change", ["dropped", "shuffled"])
 @pytest.mark.parametrize("listed", [True, False])
 def test_the_rows_stay_the_unit_when_one_is_left_out_or_they_are_shuffled(change, listed):
-    """The page's own code drops a row: the report then answered "Did I image enough?"."""
+    """The page's own code drops a row: the report then answered "Did I sample enough?"."""
     setup = _setup(observation_unit="cell")
     scan = scan_design(_cells(), None, feature_cols=["signal", "loading"], observation_unit="cell")
     objects = _without(scan.objects)[change]

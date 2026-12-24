@@ -1,4 +1,4 @@
-# Did I image enough?
+# Did I sample enough?
 
 Question 2 of the report asks whether the fields acquired were enough for what you
 declared: the difference from the control, the mean of each feature, a rare phenotype,
@@ -8,7 +8,7 @@ behind the stopping rules and the next field, `sufficiency_report`.
 
 ## On the page
 
-"Did I image enough?" answers in one sentence (owner, 2026-10-02): within each
+"Did I sample enough?" answers in one sentence (owner, 2026-10-02): within each
 biological repeat, for which features the fields imaged show the difference from
 the control in every comparison (a condition against the control in one repeat), in
 some or in none; with fewer than 3 biological repeats it first says that no

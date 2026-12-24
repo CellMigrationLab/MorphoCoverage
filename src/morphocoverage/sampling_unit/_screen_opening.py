@@ -17,6 +17,7 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
+from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import is_number
 from .._control import check_comparisons
 from .._repeat_alias import refuse_repeat_alias
@@ -59,6 +60,19 @@ class ScreenOpening(NamedTuple):
     technical_col: str | None
     all_groups: list[tuple[dict[str, Any], ValidatedInput]]
     described: Described
+
+    def compared(self, request: ScreenRequest) -> dict[str, Any]:
+        """The settings that say what was compared: the acquisition, the features, the control
+        or the comparisons, and the columns read."""
+        return {
+            ACQUISITION: acquisition_identity(self.data),
+            "features": self.features,
+            "n_features": len(self.features),
+            "control": dict(request.control or {}),
+            "comparisons": list(self.comparisons or []),
+            "condition_col": request.condition_col,
+            "repeat_col": self.repeat_col,
+        }
 
 
 def screen_opening(

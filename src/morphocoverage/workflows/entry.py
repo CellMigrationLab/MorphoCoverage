@@ -152,8 +152,9 @@ ANSWER_SETTINGS = (
     "targets",
     "design",
 )
-# The answers' fields that are not settings: the dataset they were given for and the file's own.
-ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version")
+# The answers' fields that are not settings: the dataset they were given for, the file's own, and
+# the column naming what was sampled, which the entry reads from [entry.columns] position_id.
+ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version", "sampling_unit")
 
 
 class ProducerRecordWarning(UserWarning):
@@ -231,7 +232,7 @@ def _answers(values: EntrySettings, tables: ExportTables, exported: ExportedSet)
     block = exported.coverage.experiment
     if block is not None:
         dataset["description"] = block.description_sha256
-    return _given_answers(values, dataset)
+    return _given_answers(values, dataset, tables.dropped)
 
 
 def _given_answers(
@@ -316,6 +317,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     configured(values)
     exported = read_set(output, values.entry("object_set"))
     tables = read_tables(exported)
+    _refuse_empty_readout(values, tables.dropped)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
     told = Declared(
@@ -335,7 +337,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    return Prepared(values, answers, scan, setup, run_folder, source, exported.output.notes)
+    notes = (*exported.output.notes, *tables.notes)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -350,16 +353,21 @@ def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
     }
 
 
+def _refuse_empty_readout(values: EntrySettings, dropped: tuple[str, ...]) -> None:
+    """Refuse (``ENTRY_SETTING_INVALID``) a readout among the columns without a value."""
+    readout = values.entry("readout")
+    if readout in dropped:
+        reason = f"the column {readout!r} holds no value in any row"
+        fix = "Choose a readout among the feature columns with values."
+        raise entry_setting_invalid([InvalidSetting(f"{ENTRY}.readout", reason, fix)])
+
+
 def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     """Step 3 on a feature table: ``load_table``'s tables, its control ``entry.control``
     alone (T10), the ``Setup`` the answers make on them."""
     configured(values)
     loaded = load_table(table.path, values.as_settings())
-    readout = values.entry("readout")
-    if readout in loaded.dropped:
-        reason = f"the column {readout!r} holds no value in any row"
-        fix = "Choose a readout among the feature columns with values."
-        raise entry_setting_invalid([InvalidSetting(f"{ENTRY}.readout", reason, fix)])
+    _refuse_empty_readout(values, loaded.dropped)
     answers = _given_answers(values, _table_dataset(loaded), loaded.dropped)
     # The scan is told what the analysis uses (review bn FILE): the declared control (none
     # when entry.control is not given, so a control named like one is only suggested) and

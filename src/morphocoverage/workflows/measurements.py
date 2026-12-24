@@ -73,7 +73,6 @@ from ._sampling_unit import rows_screened
 from ._scan_fields import row_names
 from ._shared import readout_contrast
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
-from ._unpaired_screen import unpaired_design, unpaired_screen
 from ._unshared_repeats import unshared_in_report
 from .figures import paired_only
 from .setup import Setup
@@ -358,7 +357,10 @@ def _discovered(read: Tables, features: Sequence[str]) -> FeatureDiscovery:
 
 def _shares_no_repeat(discovery: FeatureDiscovery, measured: Measurements, control: Any) -> bool:
     """Whether a condition has no repeat with the control for the first feature, which the
-    report reads the design from."""
+    report reads the design from, while others are paired: when none is, the ``discovery``
+    has compared the whole table itself."""
+    if unpaired_code(discovery.settings) is not None:
+        return False
     tests = discovery.tests
     held = tests[(tests["feature"] == measured.features[0]) & (tests["repeats"] > 0)]
     return bool(set(measured.conditions) - {control} - set(held["condition"]))
@@ -386,18 +388,13 @@ def _compared_as_reported(measured: Measurements, control: Any, seed: int) -> di
         "discovery": _discovered(tables if screen is None else screen[:3], measured.features),
         "unpaired": unpaired_in_report(paired, *tables),
     }
-    known = results["unpaired"] or results["discovery"]
-    # The contrast costs more than the discovery: made only where it changes the answer.
-    if screen is None and _shares_no_repeat(results["discovery"], measured, control):
-        contrast = readout_contrast(*tables)
-        design = unpaired_design(paired, {"contrast": contrast})
-        if design is None:
-            results["unshared"] = unshared_in_report(paired, contrast, *tables)
-        elif (screen := unpaired_screen(paired, design, tables, {})) is not None:
-            results["discovery"] = _discovered(screen[:3], measured.features)
     if screen is not None:
+        known = results["unpaired"] or results["discovery"]
         screen_recorded(results, ["discovery"], known, screen[3])
         with_unpaired_evidence(results)
+    # The contrast costs more than the discovery: made only where it changes the answer.
+    elif _shares_no_repeat(results["discovery"], measured, control):
+        results["unshared"] = unshared_in_report(paired, readout_contrast(*tables), *tables)
     results["discovery"] = rows_screened(results["discovery"])
     return results
 

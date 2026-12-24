@@ -19,7 +19,8 @@ Declare the dataset once with a ``Setup``, then:
 - ``live_session(setup)`` with ``LiveFolder(folder, session).watch()`` (files
   on disk) or ``LiveTables(session).update(objects, fovs)`` (tables in
   memory): LIVE, continue or stop while the microscope acquires, one field
-  at a time;
+  at a time; ``sampling_plan(setup)`` freezes its rules in a file for the
+  microscope's computer;
 - ``benchmark(objects, fovs, setup, reservoir_fraction=...)``: BENCHMARK, in
   OPTIMISE, which rule needs the fewest fields for the same risk;
 - ``plots(objects, fovs, setup, ranking=result.discovery, folder=...)``: PlotsOfData-style
@@ -28,7 +29,10 @@ Declare the dataset once with a ``Setup``, then:
   resampling whole technical repeats with their fields as acquired (not
   reliable with only 2-3 technical repeats, which the title says);
   ``embedding_plots(objects, fovs, setup, discovery=result.discovery)``: the PCA
-  biplot and the UMAP of the declared features, coloured by condition.
+  biplot and the UMAP of the declared features, coloured by condition;
+  ``population_shares(objects, fovs, setup)``: each group of cells of question 10,
+  its share per condition and biological repeat, the report's exploratory test and a
+  figure.
 
 Each returns its results with a ``summary()`` in sentences;
 ``html_report(result, objects, fovs, folder)`` writes a report as one HTML page
@@ -48,6 +52,7 @@ from .figures import embedding_plots, plots
 from .guided import Answers, GuidedResult, guide, load_answers, save_answers
 from .html_report import html_report, zip_results
 from .live import LiveFolder, LiveTables, LiveUpdate, live_session, write_fov
+from .population_shares import PopulationShares, population_shares
 from .retrospective import (
     Benchmark,
     Family,
@@ -59,6 +64,7 @@ from .retrospective import (
     optimise,
     report,
 )
+from .sampling_plan import SamplingPlan, sampling_plan
 from .scan import DesignScan, scan_design
 from .setup import PositiveControl, Setup, default_novelty
 
@@ -73,8 +79,10 @@ __all__ = [
     "LiveTables",
     "LiveUpdate",
     "Plan",
+    "PopulationShares",
     "PositiveControl",
     "Report",
+    "SamplingPlan",
     "Setup",
     "attach_feature_tables",
     "benchmark",
@@ -89,7 +97,9 @@ __all__ = [
     "load_answers",
     "optimise",
     "plots",
+    "population_shares",
     "report",
+    "sampling_plan",
     "save_answers",
     "scan_design",
     "write_fov",

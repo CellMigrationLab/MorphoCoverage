@@ -15,7 +15,7 @@ questions of [optimise](../optimise/optimise.md).
 | # | Question | Answered by | Status |
 |---|---|---|---|
 | R1 | **Can my analysis detect the phenotype I care about?** Does the selected representation detect a declared positive control, and at what false-alarm rate? | `representation_control`: detection and false-alarm rates for declared controls, or "not assessed"; the unseen-state bound divided by the detection rate | done, for declared controls only |
-| R2 | **Did I image enough?** With a control and other conditions, first: do the fields acquired resolve the difference from the control in each repeat (the 95% interval of d from the fields resampled as acquired excludes 0), and if not, about how many fields a side would; `sampling_unit.contrast_sampling`, `retrospective.report_resolved` ([Did I image enough?](did_i_image_enough.md)). Then, separately, for the average or common phenotype, the phenotype distribution, and rare or minority phenotypes. | `sufficiency_report` (what each criterion says, by its own threshold), `adequacy_points` (when held-back FOVs confirmed it) | average: done. Distribution: partial (criteria exist; judged only through distribution distances, which are not zero-centred; the report estimates each well's fingerprint error from split halves of its fields, and compares the distributions between conditions beyond the mean in R7). Rare: with a label, the report says per well whether it was seen in `k` fields and the fields to see it from its observed field incidence; without one, partial (states seen in few FOVs and a planning line). **Benchmark** |
+| R2 | **Did I sample enough?** With a control and other conditions, first: do the fields acquired resolve the difference from the control in each repeat (the 95% interval of d from the fields resampled as acquired excludes 0), and if not, about how many fields a side would; `sampling_unit.contrast_sampling`, `retrospective.report_resolved` ([Did I sample enough?](did_i_image_enough.md)). Then, separately, for the average or common phenotype, the phenotype distribution, and rare or minority phenotypes. | `sufficiency_report` (what each criterion says, by its own threshold), `adequacy_points` (when held-back FOVs confirmed it) | average: done. Distribution: partial (criteria exist; judged only through distribution distances, which are not zero-centred; the report estimates each well's fingerprint error from split halves of its fields, and compares the distributions between conditions beyond the mean in R7). Rare: with a label, the report says per well whether it was seen in `k` fields and the fields to see it from its observed field incidence; without one, partial (states seen in few FOVs and a planning line). **Benchmark** |
 | R3 | **Would another representative FOV likely have shown something new?** What phenotype information might still be missing? | next-FOV novelty chance with its nominal bound, checked by `calibrate_next_fov_novelty`; what the FOVs rule out (about 3 / k) | done. **Benchmark** (calibration of a probability) |
 | R4 | **What is limiting my sampling?** Too few FOVs, strong FOV heterogeneity, spatial correlation, rare-state clustering, or a poor representation? | the sampling profile of `microscopist_report`: design effect, variance components, redundancy distance, control detection, fields with new states; rare-state clustering by field (`sampling_unit.fov_clustering`, on labels from `unusual_objects`, which the report reads on values relative to each own control in its repeat and calls exploratory, plan v2, or any other source): field incidence against random objects, and the fields needed to see the state | done; clustering is only as good as its labels |
 | R5 | **Which FOVs should I go back and inspect?** Unique states, strong influence, disagreement with neighbours, empty or unusual fields, copied fields. | `inspect_fovs`, one reason per line, no combined score, no FOV called an artifact; with `report(..., integrity=True)`, the fields the exact data-integrity checks name (`integrity_checks`: copied, reordered or scaled fields, shared or repeated observations, repeated summaries; [Data integrity](integrity.md)) are listed with them | done |
@@ -92,7 +92,7 @@ audit 10); and, where stage
 coordinates exist, the distance over which neighbouring fields are alike
 (`redundancy_distance`, reported under P7; not yet run by the `report`
 workflow). Whether the imaged positions were the right ones is a separate
-question that needs every candidate position (P9, a gap). Its conclusion is
+question that needs a table of every candidate position (P9, `sampling_frame`). Its conclusion is
 descriptive, in measured quantities, not a verdict: on this data, a mean from
 whole fields varies so many times as much as one from as many random
 objects, and the published object count met or missed its own target when
@@ -307,6 +307,13 @@ one condition. Both defaults are kept: this 10% suggestion, and with several con
 no `normalize` the groups found on values normalised to each own control (owner,
 2026-10-06).
 
+**Each group's share, without the report.** `workflows.population_shares(objects, fovs, setup)`
+finds the same groups and gives, per group, condition and biological repeat, the number of cells
+and the share in the group (`table`), the same exploratory test (`tests`) and a figure with one
+point per biological repeat (`figure()`). With `folder="results"` it saves the figure and both
+tables. A table without fields of view is read with `fovs=None`; without biological repeats the
+shares are shown and nothing is tested.
+
 **Would other fields have shown the same groups?** The report does not answer this apart, because in made-up
 tissues the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,
 on two sets of 5, 10 or 20 fields with none in common:
@@ -339,9 +346,9 @@ answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"`
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
 different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 
-### Did I image enough?
+### Did I sample enough?
 
-Question 2, R2 with the next-field question R3: [Did I image enough?](did_i_image_enough.md).
+Question 2, R2 with the next-field question R3: [Did I sample enough?](did_i_image_enough.md).
 
 ### What limits the sampling? Why count fields?
 

@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
+
+import pandas as pd
 
 from ._identity import row_keys
 from .metadata import MORPHOBRICKS_GROUP_COLUMNS
@@ -32,11 +34,16 @@ def acquisition_identity(data: ValidatedInput) -> str:
     ``group_cols``), since such a column tells fields apart that share a FOV name (#416): two
     acquisitions with field ``f1`` of ``experiment`` ``run_A`` and ``run_B`` must not share
     an identity. Results read with and without a custom identity column therefore differ."""
-    fov_col = data.fov_key[-1]
-    named = [c for c in data.fovs.columns if c in MORPHOBRICKS_GROUP_COLUMNS or c in data.fov_key]
+    return fields_identity(data.fovs, data.fov_key)
+
+
+def fields_identity(fovs: pd.DataFrame, fov_key: Sequence[str]) -> str:
+    """``acquisition_identity`` from the FOV table and its key alone."""
+    fov_col = fov_key[-1]
+    named = [c for c in fovs.columns if c in MORPHOBRICKS_GROUP_COLUMNS or c in fov_key]
     # Sorted by name, so the column order of the FOV table does not change the identity.
     columns = sorted((c for c in named if c != fov_col), key=str) + [fov_col]
-    keys = sorted([list(part) for part in key] for key in row_keys(data.fovs, columns))
+    keys = sorted([list(part) for part in key] for key in row_keys(fovs, columns))
     text = json.dumps(keys, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 

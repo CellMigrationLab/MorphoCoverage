@@ -7,11 +7,11 @@ the first look its criterion passes. The fields come in acquisition order: withi
 the layout's order (along which ``Design.autocorrelation`` correlates the field effects),
 the wells in turn (``interleave``, the default: one field of each well, then the next) or
 one after the other. The values are ``scalar.generate``'s, so every distribution, informative
-cluster size, unrecorded wells and missing fields apply. The target is the mean
-over the wells the sample could have had, not only those imaged (owner, 2026-10-13;
-``Sequence.truth``: the cell-weighted mean given its repeat, ``cell_sampled`` of
-``scalar.ScalarData.conditional``; ``truth_field`` the field-balanced one): a stop is false
-when the estimate at the stop misses it by more than the tolerance.
+cluster size, unrecorded wells and missing fields apply. There are two
+targets (owner, 2026-12-24). ``Sequence.truth`` is the cell-weighted mean of the wells imaged, with
+every field of them (``cell`` of ``scalar.ScalarData.conditional``; ``truth_field`` the
+field-balanced one): more fields bring an estimate closer to it. ``truth_sample`` is the mean over
+the wells the sample could have had (``cell_sampled``): only more wells bring it closer.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ class Sequence:
     wells: tuple[str, ...]
     truth: float
     truth_field: float
+    truth_sample: float
     feature: str = "x0"
 
     @cached_property
@@ -90,8 +91,9 @@ def sequence(
         fovs=data.fovs[data.fovs[FIELD_COLUMN].isin(set(first[FIELD_COLUMN]))],
         order=tuple(ordered[FIELD_COLUMN]),
         wells=tuple(ordered["well"]),
-        truth=float(mine["cell_sampled"].mean()),
-        truth_field=float(mine["field_sampled"].mean()),
+        truth=float(mine["cell"].mean()),
+        truth_field=float(mine["field"].mean()),
+        truth_sample=float(mine["cell_sampled"].mean()),
     )
 
 

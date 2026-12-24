@@ -848,7 +848,7 @@
    "function": "feature_discovery",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 120,
+   "size": 64,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
   },
   "G5 src/morphocoverage/sampling_unit/distribution.py::distribution_contrast clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking": {

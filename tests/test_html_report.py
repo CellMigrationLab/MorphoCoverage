@@ -288,7 +288,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert data.index("Show more") < data.index("What was checked")
     assert "Negative control: ctrl" in data and 'class="help"' in data
     assert '<p class="intro">' not in body
-    # Did I image enough? answers in sentences, then one feature at a time, as tabs.
+    # Did I sample enough? answers in sentences, then one feature at a time, as tabs.
     enough = body[body.index('id="enough"') :]
     assert enough.index('class="reading"') < enough.index("One feature at a time")
     assert enough.count('role="tab"') == 3 and 'id="enough-panel-2"' in enough

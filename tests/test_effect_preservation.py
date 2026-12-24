@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from _helpers_retrospective import EMPTY
 
+from morphocoverage._wording import percent
 from morphocoverage.retrospective import EffectPreservation, effect_preservation
 from morphocoverage.retrospective.effect_preservation import (
     BEYOND,
@@ -15,6 +16,8 @@ from morphocoverage.retrospective.effect_preservation import (
     SHALLOW,
     UNCLEAR,
 )
+from morphocoverage.workflows import Setup, optimise
+from morphocoverage.workflows._effect_plan import effect_text
 
 CONTROL = {"condition": "ctrl"}
 
@@ -188,3 +191,101 @@ def test_effect_preservation_checks_the_control_before_the_tables():
     # Valid comparisons replace the control: the tables are read next.
     with pytest.raises(ValueError, match="^Could not resolve a spatial FOV/position identifier"):
         effect_preservation(EMPTY, EMPTY, feature="x", comparisons=[("a", "b")])
+
+
+# --- In the plan of the next experiment -------------------------------------------------------
+
+
+def _plan(objects: pd.DataFrame, fovs: pd.DataFrame, **changes: object):
+    given = {"readout": "x", "control": {"condition": "ctrl"}, "observation_unit": "cell"}
+    return optimise(
+        objects,
+        fovs,
+        Setup(**{**given, **changes}),
+        fov_counts=[2, 5],
+        reservoir_fraction=0.5,
+        n_splits=2,
+        draws=20,
+        permuted_orders=2,
+    )
+
+
+def test_the_direction_is_kept_at_least_as_often_as_the_size():
+    objects, fovs = _tables(effect=1.0)
+    table = _run(objects, fovs).table
+    judged = table[table["status"] == "ok"]
+    assert len(judged) and (judged["same_direction"] >= judged["share"]).all()
+    assert (judged["same_direction"] > judged["share"]).any()
+
+
+def test_the_plan_says_how_many_fields_keep_the_difference_from_the_control():
+    objects, fovs = _tables(effect=1.5)
+    plan = _plan(objects, fovs)
+    found = plan.results["effect"]
+    assert list(found.settings["fov_counts"]) == [2, 5]
+    text = " ".join(plan.summary().split())
+    assert "Fields that keep the difference from the control (x)" in text
+    judged = found.table[(found.table["fovs"] == 5) & (found.table["status"] == "ok")]
+    weakest = f"{percent(judged['same_direction'].min())} / {percent(judged['share'].min())}"
+    assert weakest in text  # the lowest repeat judged, never the best
+    assert "2 of 2" in text and "compares cells within one biological repeat" in text
+    assert "do not replace biological repeats" in text
+
+
+def _found(rows: list[tuple], unit: str = "cell", fields: int = 4) -> EffectPreservation:
+    """A result with these repeats: repeat, condition, splits used, direction, size, status."""
+    columns = ["biological_repeat", "condition", "evaluable_splits", "same_direction", "share"]
+    frame = pd.DataFrame(rows, columns=[*columns, "status"]).assign(fovs=fields, splits=5)
+    settings = {"feature": "x", "tolerance": 0.2, "fov_counts": [4], "observation_unit": unit}
+    return EffectPreservation(frame, pd.DataFrame(), settings)
+
+
+def test_the_plan_names_every_repeat_it_could_not_judge_and_why():
+    text = effect_text(
+        _found(
+            [
+                ("r1", "drugA", 5, 1.0, 0.8, "ok"),
+                ("r2", "drugA", 1, 0.9, 0.4, "ok"),
+                ("r3", "drugA", 0, np.nan, np.nan, UNCLEAR),
+                ("r1", "drugB", np.nan, np.nan, np.nan, NO_CONTROL),
+                ("r2", "drugB", 4, np.nan, np.nan, BEYOND),
+                ("r3", "drugB", 0, np.nan, np.nan, SHALLOW),
+            ]
+        )
+    )
+    said = " ".join(text.split())
+    assert "2 of 3 1 to 5 of 5 90% / 40%" in said
+    assert "the lowest among the repeats judged" in said and "weakest" not in said
+    assert "Not judged, the held-back fields leave the difference unclear" in said
+    assert "includes 0): drugA in r3." in said
+    assert "no control fields in that repeat: drugB in r1." in said
+    assert "fewer fields left to draw than the numbers asked for: drugB in r2." in said
+    assert "fewer than two held-back fields with cells on a side: drugB in r3." in said
+    assert max(map(len, text.splitlines())) <= 98  # the report indents it by two
+
+
+def test_the_plan_says_when_the_difference_cannot_be_judged():
+    objects, fovs = _tables(effect=0.0)
+    plan = _plan(objects, fovs)
+    assert not (plan.results["effect"].table["status"] == "ok").any()
+    assert "cannot be judged here" in " ".join(plan.summary().split())
+
+
+def test_a_plan_without_a_control_or_a_feature_compares_nothing():
+    objects, fovs = _tables(effect=1.5, repeats=("r1", "r2"))
+    for changes in ({"control": None}, {"group_cols": ("condition",)}):
+        plan = _plan(objects, fovs, **changes)
+        assert "effect" not in plan.results
+        assert "keep the difference from the control" not in plan.summary()
+
+
+def test_the_plan_names_a_repeat_too_small_for_the_larger_numbers_and_uses_the_unit():
+    few = _found([("r1", "drug", 5, 1.0, 0.8, "ok"), ("r2", "drug", 5, 0.9, 0.4, "ok")], "patch")
+    more = _found(
+        [("r1", "drug", 5, 1.0, 0.9, "ok"), ("r2", "drug", 5, np.nan, np.nan, BEYOND)], "patch", 6
+    )
+    table = pd.concat([few.table, more.table], ignore_index=True)
+    said = " ".join(effect_text(EffectPreservation(table, few.references, few.settings)).split())
+    assert "whose columns rest on the other repeats: drug in r2 (up to 4)." in said
+    assert "compares patches within" in said and "cells" not in said
+    assert "may not reach 100%" in said

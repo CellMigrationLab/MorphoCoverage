@@ -99,6 +99,7 @@ from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._results import PLAN_TITLE
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
+from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
@@ -436,7 +437,10 @@ def html_report(
     footer = settings_line(result)
     drawer = adjusted_p(_glossary_drawer(subtitle + "".join(cards)), units, one)
     ends = (footer, drawer, plotly_scripts(specs, bool(viz)), result.version)
-    page = page_markup(title, nav, subtitle, cards, files, ends)
+    # A sampling unit that is not a field of view is named in its own words, once, at the end.
+    page = markup_in_unit_names(
+        page_markup(title, nav, subtitle, cards, files, ends), names_of(result.settings)
+    )
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
     return write_atomic(folder / REPORT_FILE, page)
 
@@ -506,7 +510,7 @@ def _key_card(result: Report, built: _Built, key: str, shown: list[str]) -> str:
 
 
 def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
-    """An answer's card: "Did I image enough?" in sentences and tables, the populations with
+    """An answer's card: "Did I sample enough?" in sentences and tables, the populations with
     what to do next, any other its text."""
     doc = result.document
     extra, answer, after = "", doc.headlines.get(key), ""
