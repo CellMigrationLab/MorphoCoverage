@@ -244,6 +244,18 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
   an unbalanced design (0.75 SD); a family of 20 features, a fifth with a 1 SD
   multiplicative effect (amendment of 2026-10-06).
 
+**The fewest values** (`p1_few_values.py`; owner, 2026-12-22). The exploratory test runs only
+with at least 2 values in a typical repeat and 5 in total, on each side. This checks these limits
+on data with one value per row, such as western blots.
+
+- **Data**: 1, 2, 3, 5 or 10 values a side in each of 1, 3, 4 or 6 repeats; the repeats differ, and
+  a condition and its control share that. As many values in every repeat or not, CV 0.3 or 0.8.
+  Without an effect and with one of 1 SD. 1,000 replicates each.
+- **Methods**: the test on raw values, on values normalised to each repeat's control, and as the
+  report reads it, each also below the limits; the paired t-test on the repeat means beside them.
+- **Performance**: the share of p at or below 0.05 without and with an effect, whether the
+  limits allow the test, how often no p can be given. Reported, never selected.
+
 ### P2. Incomplete and complex contrasts
 
 - **Aim**: how a requested contrast is computed when its conditions do not share every
@@ -470,6 +482,12 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   mean "given its wells", the wells imaged. It becomes the mean over the wells that could
   have been sampled, the quantity the package's bootstrap of wells then fields targets.
   `sequential.Sequence.truth` changes to it before P4's pilot (roadmap BENCH-1).
+- **2026-12-24, P4's estimand in the code, before any confirmatory run.** `sequential.Sequence.truth`
+  is now that mean. With one well, its own effect counts as an error of the stop, as it does in a
+  real sample.
+- **2026-12-24, an addition to P1, before any confirmatory run** (owner, 2026-12-22): the fewest
+  values the exploratory test runs with (P1, "The fewest values"). It is a module of its own
+  whose points are all stress points, so nothing else in P1 changes and it selects nothing.
 - **2026-12-22, missing evidence and mixed runs, before any confirmatory run** (owner). The
   script let a method through when the evidence of a gate was absent, and a resumed run
   could mix seeds or count replicates twice. Both are now refused ("Selection rule" and
