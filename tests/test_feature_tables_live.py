@@ -116,6 +116,8 @@ def test_a_feature_without_a_value_is_refused_unless_the_table_is_one_field():
         joined = attach_feature_tables(cells, row, own, one_field=True)
     assert joined.objects["late"].isna().all()
     assert joined.missing["shape"] == len(cells) and "late" not in joined.constant.get("shape", ())
+    # A feature that fails in every field would otherwise show only as a count.
+    assert "no value at all in late" in " ".join(joined.lines())
     # One cell without its features is still refused: nothing is filled in.
     short = {"DINOv2": own["DINOv2"].iloc[1:]}
     with pytest.raises(ValueError, match="DINOv2"):
@@ -135,3 +137,73 @@ def test_one_field_is_true_or_false():
     objects, fovs, tables = _experiment()
     with pytest.raises(TypeError, match="one_field"):
         attach_feature_tables(objects, fovs, tables, one_field="yes")
+
+
+def test_the_cells_of_one_field_must_be_of_that_field():
+    """Refused by the join, before a live session is given them."""
+    objects, fovs, tables = _experiment()
+    first, second = (_of_field(fovs.iloc[i], objects, tables) for i in (0, 1))
+    row = fovs.iloc[:1]
+    both = pd.concat([first[0], second[0]])
+    own = {name: _both(first[1][name], second[1][name]) for name in first[1]}
+    for cells, given in ((second[0], second[1]), (both, own)):
+        with pytest.raises(ValueError, match="holds another field: .* where fovs has"):
+            attach_feature_tables(cells, row, given, one_field=True)
+
+
+def _one_field(**more):
+    """Two cells of field 1 and a table of one feature of theirs."""
+    cells = pd.DataFrame({"position_id": [1, 1], "label_id": [1, 2], "area": [1.0, 2.0]})
+    cells = cells.assign(**more)
+    own = cells.drop(columns="area").assign(d0=[0.1, 0.2])
+    return cells, {"DINOv2": own}
+
+
+@pytest.mark.parametrize(
+    ("cells", "field"),
+    [
+        ({"z": [0, 2]}, {"z": 0}),
+        ({"z": 0}, {"z": 103.5}),
+        ({"t": 0}, {"t": 0.0}),
+        ({}, {"z": None}),
+    ],
+)
+def test_a_plane_or_a_stage_height_is_not_another_field(cells, field):
+    """The live session accepts these, so the join does."""
+    objects, tables = _one_field(**cells)
+    fovs = pd.DataFrame({"position_id": [1]}).assign(**field)
+    joined = attach_feature_tables(objects, fovs, tables, one_field=True)
+    assert len(joined.objects) == 2
+    session = OnlineSession(
+        strategies=[FixedFOVStrategy(4)],
+        feature_cols=["area", "d0"],
+        objective=ObjectiveConfig(SamplingObjective.POPULATION),
+        observation_unit="slice",
+    )
+    assert session.add_fov(joined.objects, fovs.to_dict("records")[0])
+
+
+def test_another_field_is_named_with_both_values():
+    objects, tables = _one_field()
+    fovs = pd.DataFrame({"position_id": ["1"]})
+    with pytest.raises(ValueError, match="position_id 1, where fovs has '1'"):
+        attach_feature_tables(objects, fovs, tables, one_field=True)
+
+
+def test_an_empty_identifier_is_named_with_its_column():
+    objects, tables = _one_field(position_id=[1, None])
+    with pytest.raises(ValueError, match=r"no 'position_id' in 1 row \(row 1\)"):
+        attach_feature_tables(objects, pd.DataFrame({"position_id": [1]}), tables, one_field=True)
+    objects, tables = _one_field()
+    fovs = pd.DataFrame({"position_id": [1], "condition": [None]})
+    objects["condition"] = "A"
+    tables["DINOv2"]["condition"] = "A"
+    with pytest.raises(ValueError, match="the row of fovs has no condition"):
+        attach_feature_tables(objects, fovs, tables, one_field=True)
+
+
+def _both(one, two):
+    """A feature table of two fields, its tag kept."""
+    if isinstance(one, tuple):
+        return pd.concat([one[0], two[0]]), one[1]
+    return pd.concat([one, two])

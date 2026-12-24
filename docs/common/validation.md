@@ -179,7 +179,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 | P3 | Whole-embedding inference | high | confirmatory, minimum SI |
 | P4 | Sequential mean sufficiency | high | confirmatory, minimum SI |
 | P5 | Multiple testing | low | confirmatory, minimum SI |
-| P6 | Rare sufficiency | medium | later; exploratory until run |
+| P6 | Rare frequency | low | script ready; exploratory until run |
 | P7 | Populations | high | later; exploratory until run |
 | P8 | Covariance fingerprint | high | later; exploratory until run |
 | P9 | Beyond the mean | medium-high | later; exploratory until run |
@@ -347,14 +347,38 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
   objective), family-wise error, discoveries, false discoveries across the report.
 - **Alternative classes**: 20, 50 and 80% non-null.
 
-### P6-P11 (later)
+### P6. Rare frequency
+
+Written before any confirmatory run; exploratory until it is run.
+
+- **Aim**: the 95% interval of how common a rare, already labelled phenotype is. Whether the
+  phenotype was *seen* (`RareTarget`) and whether it differs between repeats are other questions.
+- **Data** (`p6_rare_frequency.py`, `tissue.py`): one piece of tissue whose every cell is known,
+  30 fields of about 40 cells placed at random, 2% of cells labelled. Core: the labelled cells
+  spread evenly, in patches, along a gradient or in one niche of 5% of the area, always 2% on
+  average; 5% labelled; 60 fields; 10 cells a field. Stress: fields side by side or spread out,
+  120 small fields, 8 fields, 0.2% labelled, crowded patches, and labels that are sometimes wrong.
+- **Estimands**, two questions: `share`, the labelled cells over all cells of the tissue;
+  `occupancy`, the share of fields that hold one.
+- **Methods**, `share`: Wilson's interval with every cell as independent (the usual shortcut); a
+  ratio over fields with a t quantile, plain or on the logit scale; whole fields resampled;
+  Clopper-Pearson on the cells the fields are worth (Korn and Graubard 1998); a beta-binomial
+  model (Williams 1975); the logit interval corrected for known label errors (Rogan and
+  Gladen 1978). `occupancy`: Wilson and Clopper-Pearson over fields.
+- **Performance**: how often the interval misses the truth (the gate, at most 7%: the
+  protocol's coverage of 93%), its width over the truth (the objective), and how often no
+  labelled cell is imaged. No labelled cell gives an upper bound, never a relative precision.
+- **Classes**: each core design is its own class.
+
+`p4_tissue.py` runs P4's stopping rules, and those a live session runs by default, in the same tissue: a
+stress test that selects nothing.
+Development numbers of both are in `data/simulations/results/` (`data/simulations/tissue.py`).
+
+### P7-P11 (later)
 
 Each will be written in the same form, and this page amended as a recorded deviation,
 before its confirmatory run. Planned content:
 
-- **P6, rare sufficiency**: prevalence and occupancy as separate targets; binomial versus
-  beta-binomial (Williams 1975) versus hierarchical logistic; prevalence 0.1-5%, clustered
-  or uniform over fields.
 - **P7, populations**: HDBSCAN noise (Campello, Moulavi and Sander 2013), balanced
   sampling, stability across biological repeats; enrichment by the paired t versus
   beta-binomial versus Dirichlet-multinomial (Mosimann 1962) or a global composition
@@ -451,6 +475,12 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   could mix seeds or count replicates twice. Both are now refused ("Selection rule" and
   "How the benchmark is run", above). No bound, margin, design or seed changes. P2's `direct` now
   also reports its two checks, which it did not, so that it is judged like the others.
+- **2026-12-23, P6 written and a stress test of P4 in structured tissue, before any
+  confirmatory run.** P6 was listed as "later". P4's designs, methods and rule do not change.
+  P6 was written with development results of its methods already in the repository. What was planned
+  and changed: the target is how common the phenotype is ("rare frequency"), not whether enough
+  was imaged ("rare sufficiency"); the hierarchical logistic model was dropped; the shares are 2%
+  and 5%, with 0.2% as a stress test only, instead of 0.1 to 5%.
 
 ## References
 
@@ -481,6 +511,8 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   data using empirical Bayes methods. *Biostatistics* 8:118-127.
 - Korsunsky I et al. (2019). Fast, sensitive and accurate integration of single-cell data
   with Harmony. *Nat Methods* 16:1289-1296.
+- Korn EL, Graubard BI (1998). Confidence intervals for proportions with small expected
+  number of positive counts estimated from survey data. *Survey Methodology* 24:193-201.
 - Künsch HR (1989). The jackknife and the bootstrap for general stationary observations.
   *Ann Stat* 17:1217-1241.
 - Laird NM, Ware JH (1982). Random-effects models for longitudinal data. *Biometrics*
@@ -501,6 +533,8 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   *Biometrics* 35:549-556.
 - Ren S, Lai H, Tong W, Aminzadeh M, Hou X, Lai S (2010). Nonparametric bootstrapping for
   hierarchical data. *J Appl Stat* 37:1487-1498.
+- Rogan WJ, Gladen B (1978). Estimating prevalence from the results of a screening test.
+  *Am J Epidemiol* 107:71-76.
 - Smyth GK (2004). Linear models and empirical Bayes methods for assessing differential
   expression in microarray experiments. *Stat Appl Genet Mol Biol* 3:Article 3.
 - Székely GJ, Rizzo ML (2013). Energy statistics: a class of statistics based on
