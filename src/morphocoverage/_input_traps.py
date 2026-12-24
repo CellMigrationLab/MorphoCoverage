@@ -33,6 +33,7 @@ from .metadata import (
     REPEAT_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
+    empty_values,
 )
 
 # How fiberfeatures converted an RGB image to one stain: the preset, and the white of the image
@@ -213,6 +214,46 @@ def _check_stain_settings(c: Collector, objects: pd.DataFrame, groups: Sequence[
             f"observation table, column {preset!r}: {_names(found)}.",
             "Analyse one setting at a time: keep its rows, for a feature table with "
             f"select = {{{preset} = {found[0]!r}}} in its settings.",
+        )
+
+
+def _check_whites(c: Collector, objects: pd.DataFrame, key: Sequence[str]) -> None:
+    """The whites the RGB images were converted with, and a warning when they surely differ.
+
+    A white can be estimated for each image, so several whites in a table, or in one plane or
+    time point each, are named only. One image with two whites was measured twice, and rows
+    with a white beside rows without one, under one stain setting, are two conversions.
+    """
+    preset, white = STAIN_COLUMNS
+    if preset not in objects.columns or white not in objects.columns or white in key:
+        return
+    rows = objects.loc[objects[preset].notna()]
+    missing = empty_values(rows[white])
+    found = sorted(map(str, rows.loc[~missing, white].unique()))
+    if not found:
+        return
+    c.understood.append(f"White the RGB images were converted with ({white}): {_names(found)}.")
+    where = f"observation table, column {white!r}: {_names(found)}"
+    fix = (
+        "Analyse the rows of one conversion, or measure every image again with the same choice "
+        "of white."
+    )
+    names = (*key, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADATA_COLUMNS)
+    image = [col for col in dict.fromkeys((*names, preset)) if col in rows.columns]
+    whites = rows.loc[~missing].groupby(image, dropna=False, observed=True)[white].nunique()
+    if (whites > 1).any():
+        c.warning(
+            f"{count(int((whites > 1).sum()), 'image')} converted with more than one white: the "
+            "same tissue is counted once for each.",
+            f"{where}.",
+            fix,
+        )
+    if (missing.groupby(rows[preset], observed=True).nunique() > 1).any():
+        c.warning(
+            "Some rows were converted with a white and others, of the same stain setting, "
+            "without one: their values are not comparable.",
+            f"{where}; none in {count(int(missing.sum()), 'row')}.",
+            fix,
         )
 
 

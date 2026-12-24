@@ -34,6 +34,7 @@ from ._input_traps import (
     _check_undeclared_groups,
     _check_unimaged_technical_repeats,
     _check_well_names,
+    _check_whites,
 )
 from ._plane_rules import PlanesAsFieldsWarning
 from ._style import SINGLE_LEVEL
@@ -228,6 +229,7 @@ def _check_fields(
         _check_key_values(c, objects, fovs, key)
         _check_label_variants(c, objects, fovs, identity)
         _check_well_names(c, objects, fovs, identity)
+        _check_whites(c, objects, key)
         _check_undeclared_groups(c, objects, fovs, key, groups, feature_cols)
         _check_container_files(c, objects, key)
         if fovs is not None:
