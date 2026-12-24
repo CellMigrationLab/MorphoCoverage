@@ -87,7 +87,7 @@ from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
-from ..moved_settings import ENTRY, renamed
+from ..moved_settings import ENTRY, OLD_SETTINGS
 from ..objectives import RareTarget
 from ..provenance import table_checksum
 from ..settings import CALIBRATION, OBJECTIVE, RARE, calibration_settings, default_settings
@@ -179,7 +179,8 @@ def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict |
         return settings, None
     path = Path(settings)
     if path.is_dir():
-        return None, renamed(recorded_settings(check_entry_record(path / ENTRY_FILENAME)))
+        recorded = recorded_settings(check_entry_record(path / ENTRY_FILENAME))
+        return None, OLD_SETTINGS.renamed(recorded)
     return path, None
 
 

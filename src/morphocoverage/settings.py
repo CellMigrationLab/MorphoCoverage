@@ -53,7 +53,7 @@ from typing import Any
 
 from . import _brick_settings as brick
 from ._brick_settings import SettingsError
-from .moved_settings import ENTRY, message, problems_of
+from .moved_settings import ENTRY, OLD_SETTINGS
 from .objectives import ObjectiveConfig, RareTarget
 from .sufficiency import CalibrationSettings
 
@@ -79,9 +79,9 @@ def declared() -> dict[str, dict[str, brick.Entry]]:
 
 def _refuse_moved(source: object) -> None:
     """Refuse settings that still name a key's place before Spec ADR 0013, a line for each key."""
-    problems = problems_of(source)
+    problems = OLD_SETTINGS.problems(source)
     if problems:
-        raise SettingsError(message(problems))
+        raise SettingsError(OLD_SETTINGS.message(problems))
 
 
 def _checked(settings: dict[str, Any]) -> dict[str, Any]:

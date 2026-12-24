@@ -145,7 +145,7 @@ def test_a_table_file_of_0_3_is_refused_one_line_per_key_with_its_new_place(tmp_
         )
         assert 'Write `control = {condition = "ctrl"}` in [entry].' in lines[4]
         assert (
-            'table.fovs: [table] is now [entry]. Write `fovs = "fovs.csv"` in [entry].'
+            'table.fovs: fovs is now entry.fovs. Write `fovs = "fovs.csv"` in [entry].'
             in (lines[5])
         )
         assert "morphocoverage settings -o FILE --feature-output OUTPUT" in lines[-1]
@@ -163,11 +163,11 @@ def test_a_feature_output_mapping_of_0_3_is_refused(tmp_path) -> None:
 
 
 def test_an_empty_or_unknown_table_section_is_refused_naming_entry() -> None:
-    (empty,) = moved_settings.moved_problems({"table": {}})
-    assert (empty.key, empty.reason) == ("table", "[table] is now [entry]")
-    (unknown,) = moved_settings.moved_problems({"table": {"colour": "red"}})
-    assert unknown.key == "table.colour" and "colour is not a setting" in unknown.reason
-    assert moved_settings.moved_problems({"common": {}, "entry": {"aim": "both"}}) == []
+    (empty,) = moved_settings.OLD_SETTINGS.problems({"table": {}})
+    assert (empty.key, empty.reason) == ("table", "the section [table] is now [entry]")
+    (unknown,) = moved_settings.OLD_SETTINGS.problems({"table": {"colour": "red"}})
+    assert unknown.key == "table.colour" and unknown.reason == "it is not a setting"
+    assert moved_settings.OLD_SETTINGS.problems({"common": {}, "entry": {"aim": "both"}}) == []
 
 
 def test_set_of_an_old_key_is_refused_naming_the_set_to_write(tmp_path, capsys) -> None:
@@ -181,8 +181,15 @@ def test_set_of_an_old_key_is_refused_naming_the_set_to_write(tmp_path, capsys) 
     assert refusal["code"] == "ENTRY_SETTING_INVALID"
     assert refusal["subjects"] == ["common.n_jobs", "common.aim", "table.select"]
     assert "Write `n_jobs = 1` in [entry]." in refusal["fix"]
-    assert "Write --set 'entry.aim=\"population\"'." in refusal["fix"]
-    assert "Write --set 'entry.select={channel = \"x\"}'." in refusal["fix"]
+    assert "Write --set 'entry.aim=\"population\"' instead." in refusal["fix"]
+    assert "Write --set 'entry.select={channel = \"x\"}' instead." in refusal["fix"]
+    # An output's own settings file: its folder is not offered, since a folder takes no --set.
+    old.rename(tmp_path / "settings_used.toml")
+    (tmp_path / "morphobricks_entry.json").write_text("{}", encoding="utf-8")
+    arguments[-1] = str(tmp_path / "settings_used.toml")
+    assert main([*arguments, *changes]) == 1
+    fix = json.loads(capsys.readouterr().err)["fix"]
+    assert "Write `n_jobs = 1` in [entry]." in fix and "give that folder" not in fix
 
 
 def test_the_python_settings_api_refuses_an_old_key_with_its_new_place(tmp_path) -> None:
