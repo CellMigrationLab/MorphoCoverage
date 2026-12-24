@@ -154,6 +154,7 @@ extend-select = ["E501"]
 "morphocoverage.evaluator" = "pure"
 "morphocoverage.evidence" = "pure"
 "morphocoverage.feature_tables" = "pure"
+"morphocoverage.field_summary" = "pure"
 "morphocoverage.framework" = "pure"
 "morphocoverage.glossary" = "pure"
 "morphocoverage.integrity" = "pure"
