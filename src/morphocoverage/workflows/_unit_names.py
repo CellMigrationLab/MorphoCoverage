@@ -48,7 +48,6 @@ _REWRITTEN = (
     (r"(?<=fields to )image\b", "sample"),
     (r"\bimage(?=\s+fields\s+in\b)", "take"),
     (r"(?<=should I )image\b", "sample"),
-    (r"(?<=Did I )image(?=\s+enough)", "sample"),
     (r"\bwells(?=,\s+technical\s+repeats\s+or\b)", "dishes"),
     (r"\bfields(?=\s+of\s+one\s+repeat\b)", "units"),  # after "wells, technical repeats or"
     (r"\bWell \(technical repeat\)", "technical repeat"),

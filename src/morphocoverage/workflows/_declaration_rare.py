@@ -119,7 +119,7 @@ def novelty_line(setup: Setup, in_fields: bool = True) -> str:
     if setup.novelty_target is None:
         return (
             "Novelty: 'Would one more field show something new?' is answered without a "
-            "target (novelty_target=None), and no novelty rule is added to 'Did I image "
+            "target (novelty_target=None), and no novelty rule is added to 'Did I sample "
             f"enough?'. {few}"
         )
     target = rate(setup.novelty_target)
