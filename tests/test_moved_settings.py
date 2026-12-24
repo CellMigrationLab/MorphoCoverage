@@ -91,7 +91,7 @@ def test_every_key_of_0_3_has_its_place_in_entry() -> None:
     assert all(new == f"entry.{old.split('.', 1)[1]}" for old, new in moved_settings.MOVED.items())
     assert set(moved_settings.MOVED.values()) <= set(declaration())
     sections = {key.split(".", 1)[0] for key in declaration()}
-    assert sections == {"entry", "objective", "rare", "calibration"}
+    assert sections == {"entry", "objective", "rare", "calibration", "stopping"}
     assert mcs.declared()["common"] == {}  # no shared key: MorphoCoverage takes none
 
 
