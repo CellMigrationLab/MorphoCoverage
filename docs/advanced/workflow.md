@@ -74,7 +74,7 @@ From Python, `morphocoverage.check_table("features.csv", "settings.toml")` retur
 
 ## Development
 
-Python 3.11 to 3.14 is required. Runtime dependencies: `morphobricks-preprocessing` (pinned to a commit after alpha release v0.12.0a1; its entry machinery, loaded only by the entry: `run_folder` and the `morphocoverage` command; it brings normalization, pyarrow, tifffile, imagecodecs and NumPy 2), `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
+Python 3.11 to 3.14 is required. Runtime dependencies: `morphobricks-preprocessing` (pinned to the commit of its alpha v0.12.0a2; its entry machinery, loaded only by the entry: `run_folder` and the `morphocoverage` command; it brings normalization, pyarrow, tifffile, imagecodecs and NumPy 2), `numpy`, `pandas`, `scipy`, `matplotlib` (only for the figures of `morphocoverage.plots`, `plots_embedding` and `workflows.plots`; importing `morphocoverage.workflows` loads it, the core, `retrospective` and `sampling_unit` do not) and `umap-learn` (the UMAP of `workflows.embedding_plots`, loaded only when one is drawn; it brings scikit-learn and numba).
 
 ```bash
 git clone https://github.com/CellMigrationLab/MorphoCoverage.git

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morphocoverage"
-version = "0.4.0"
+version = "0.5.0a1"
 description = "FOV-aware assessment of phenotypic sampling completeness for quantitative and smart microscopy."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,11 +14,11 @@ dependencies = [
     "matplotlib>=3.7",
     # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
     # the code identity, the output's place and its publication), imported from preprocessing,
-    # pinned by commit (owner decision D5 of 21 December 2026: reuse, do not copy): one after
-    # v0.12.0a1, spelled as the other bricks do, since pip refuses two spellings side by side. It
+    # pinned by commit (owner decision D5 of 21 December 2026: reuse, do not copy): that of the
+    # alpha v0.12.0a2, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
-    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@cbe5f4d2e6b42a057e401e88a5d683a6f2697786",
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@4f77b363494c26add644d3535b9dac0345eb7a49",
     # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
     "numpy>=2.0",
     "pandas>=2.0",

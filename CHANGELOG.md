@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0a1 - 2026-12-25
+
+Alpha of v0.5.0, for testing with the other MorphoBricks packages. It holds every change listed one
+by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires the alpha v0.12.0a2 of
+preprocessing. The guide and the notebook keep pointing to v0.4.0, the current release. An output
+made with an earlier version is not reused: it is computed again by this alpha, and again by v0.5.0.
+
 ## 0.4.0 - 2026-12-22
 
 A test for conditions imaged in different biological repeats, scores for parameter searches, and
