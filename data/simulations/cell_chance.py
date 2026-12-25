@@ -59,6 +59,7 @@ repository root (a few minutes, one process)::
 from __future__ import annotations
 
 import argparse
+from functools import cache
 from itertools import product
 from pathlib import Path
 
@@ -169,6 +170,14 @@ def spreads(counts, sums, squares):
     return d, *((v / pooled).sum(2) for v in (boot, fields, by_well))
 
 
+@cache
+def package_share():
+    """The package's share on a fine grid of the variation it takes (2 cells a well), to read
+    off for every experiment: a call for each takes minutes."""
+    grid = np.linspace(0, 30, 3001)
+    return grid, np.array([chance_without_effect(2, sd) for sd in grid])
+
+
 def estimates(counts, sums, squares, s_repeat):
     """Each estimate's share for every experiment."""
     d, boot, fields, wells = spreads(counts, sums, squares)
@@ -184,13 +193,9 @@ def estimates(counts, sums, squares, s_repeat):
         out[name] = extra
     if not alone:
         out["repeats"] = total - 2 / per_well
+    grid, share = package_share()
     return {
-        name: np.array(
-            [
-                chance_without_effect(n, np.sqrt(max(v, 0)))
-                for n, v in zip(per_well, extra, strict=True)
-            ]
-        )
+        name: np.interp(np.sqrt(per_well / 2 * np.maximum(extra, 0)), grid, share)
         for name, extra in out.items()
     }
 
@@ -276,7 +281,8 @@ def main():
             if len(deep) < repeats or fields // wells < 2:
                 continue
             rng = np.random.default_rng(next(seeds))
-            setting = dict(data=name, layout=layout, repeats=repeats, wells=wells, fields=fields)
+            setting = {"data": name, "layout": layout, "repeats": repeats, "wells": wells}
+            setting["fields"] = fields
             rows += judged(setting, public(rng, deep, repeats, wells, fields, layout), 0.0)
     result = pd.DataFrame(rows)
     result.to_csv(RESULTS, index=False, float_format="%.4g")
