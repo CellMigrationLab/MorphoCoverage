@@ -4,25 +4,46 @@ for 4 of 5 (owner, 25 December 2026), from the columns ``contrast_sampling`` pro
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .contrast_sampling import MORE_WELLS
+from .contrast_sampling import FEWER, MORE_WELLS_HERE
 
-# The projected fields of a comparison: the range that shows it in 1 experiment of 2, and in 4
-# of 5.
-NEEDED_COLUMNS = ("fields_low", "fields_high", "power_fields_low", "power_fields_high")
+# Said once where ranges are given: what they hold, and what they do not.
+RANGE_NOTE = (
+    "The range comes from the calculation's random draws; another pilot experiment could give "
+    "another number."
+)
+
+
+def _ends(rows: pd.DataFrame, name: str) -> dict[str, float]:
+    """The lowest low, the highest high (``inf``: or more) and the largest number known of the
+    projected ranges ``name`` of ``rows`` (NaN without any)."""
+    ends = rows[[f"{name}_low", f"{name}_high"]].to_numpy(float)
+    known = ends[np.isfinite(ends)]
+    if not len(known):
+        return dict.fromkeys((f"{name}_low", f"{name}_high", f"{name}_most"), np.nan)
+    low, most = float(known.min()), float(known.max())
+    return {
+        f"{name}_low": low,
+        f"{name}_high": np.inf if np.isinf(ends).any() else most,
+        f"{name}_most": most,
+    }
 
 
 def fields_needed(rows: pd.DataFrame) -> dict[str, float]:
-    """The projected fields over the comparisons ``rows`` that more fields would resolve: the
-    lowest low and the highest high of each range (NaN without any)."""
+    """The projected fields over the comparisons ``rows`` that more fields would resolve
+    (``_ends``), those that no number of fields shows in 4 of 5 counted apart
+    (``never_4_of_5``), and the most wells a side of any."""
+    never = np.isinf(rows["power_fields_low"].astype(float))
+    wells = rows.reindex(columns=["technical", "control_technical"]).to_numpy(float)
     return {
-        column: float(rows[column].min() if column.endswith("low") else rows[column].max())
-        if len(rows)
-        else np.nan
-        for column in NEEDED_COLUMNS
+        **_ends(rows, "fields"),
+        **_ends(rows[~never], "power_fields"),
+        "never_4_of_5": int(never.sum()),
+        "wells_a_side": float(np.nan_to_num(wells).max(initial=0)),
     }
 
 
@@ -33,43 +54,52 @@ def _step(fields: float) -> int:
     return tens if fields < 20 * tens else 5 * tens
 
 
-def rounded_fields(low: float, high: float) -> str:
-    """A projected range of fields, rounded outwards: ``55 to 85``, ``30``, ``110 or more``."""
-    least = int(low // _step(low) * _step(low))
-    if np.isinf(high):
-        return f"{least} or more"
-    most = int(np.ceil(high / _step(high)) * _step(high))
-    return f"{least} to {most}" if low < high and least < most else f"{most}"
+def rounded_fields(fields: float) -> int:
+    """A projected number of fields, rounded up: never below the fields already imaged."""
+    return int(np.ceil(fields / _step(fields)) * _step(fields))
 
 
-def _half_and_most(needed: Mapping[str, float]) -> tuple[str, str | None]:
-    """The rounded ranges for 1 experiment of 2 and 4 of 5 (``None``: no number of fields)."""
-    low, high, power_low, power_high = (float(needed[column]) for column in NEEDED_COLUMNS)
-    most = None if np.isinf(power_low) else rounded_fields(power_low, power_high)
-    return rounded_fields(low, high), most
+def _range(needed: Mapping[str, Any], name: str) -> str:
+    """A projected range: ``55 to 85``, ``30``, ``110 or more``, ``25 to 80 or more``."""
+    low, most = (rounded_fields(needed[f"{name}_{end}"]) for end in ("low", "most"))
+    said = f"{low} to {most}" if low < most else f"{low}"
+    return f"{said} or more" if np.isinf(needed[f"{name}_high"]) else said
 
 
-def fields_short(needed: Mapping[str, float], fields: str) -> str:
+def _four_of_five(needed: Mapping[str, Any]) -> tuple[str, str, str]:
+    """For 4 of 5: the range (empty when no number of fields shows any), what to add with
+    several wells a side, whose differences these few wells do not show in full, and the
+    comparisons that need wells instead."""
+    several = f" ({FEWER})" if needed["wells_a_side"] > 1 else ""
+    if np.isnan(needed["power_fields_low"]):
+        return "", several, f"4 of 5 needs {MORE_WELLS_HERE}"
+    never = needed["never_4_of_5"]
+    rest = f"for {never} of them, 4 of 5 needs {MORE_WELLS_HERE}" if never else ""
+    return _range(needed, "power_fields"), several, rest
+
+
+def fields_short(needed: Mapping[str, Any], fields: str, where: str = "") -> str:
     """The fields that would show a difference, for a table's cell: ``about 55 to 85 fields a
     side for 1 experiment of 2, 110 to 170 for 4 of 5``."""
-    half, most = _half_and_most(needed)
-    rest = f"{most} for 4 of 5" if most else f"for 4 of 5 {MORE_WELLS}"
-    return f"about {half} {fields} a side for 1 experiment of 2, {rest}"
+    most, several, rest = _four_of_five(needed)
+    said = f"about {_range(needed, 'fields')} {fields} a side{where} for 1 experiment of 2"
+    return "; ".join(filter(None, [f"{said}, {most} for 4 of 5{several}" if most else said, rest]))
 
 
 def fields_sentence(rows: pd.DataFrame, fields: str, where: str = "") -> str:
     """The fields that would show the comparisons ``rows``, in a sentence (owner, 25 December
     2026): ``about 21 images a side would show it in 1 experiment of 2, about 42 in 4 of 5, if
     the difference is as large as seen here``."""
-    half, most = _half_and_most(fields_needed(rows))
+    needed = fields_needed(rows)
+    most, several, rest = _four_of_five(needed)
     one = len(rows) == 1
     said = (
-        f"about {half} {fields} a side{where} would show {'it' if one else 'each'} in "
-        "1 experiment of 2"
-        + (f", about {most} in 4 of 5" if most else "")
+        f"about {_range(needed, 'fields')} {fields} a side{where} would show "
+        f"{'it' if one else 'each'} in 1 experiment of 2"
+        + (f", about {most} in 4 of 5{several}" if most else "")
         + f", if the {'difference is' if one else 'differences are'} as large as seen here"
     )
-    return said if most else f"{said}; 4 of 5 needs {MORE_WELLS}"
+    return f"{said}; {rest}" if rest else said
 
 
-__all__ = ["NEEDED_COLUMNS", "fields_needed", "fields_sentence", "fields_short", "rounded_fields"]
+__all__ = ["RANGE_NOTE", "fields_needed", "fields_sentence", "fields_short", "rounded_fields"]

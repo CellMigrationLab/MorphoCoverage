@@ -294,12 +294,12 @@ def _contrast(fields):
 def test_the_fields_to_show_the_rest_are_a_range_with_many_values():
     many = _needs(_contrast([6, 6, 7, 9, 12, 24]), "fields")
     assert many == (
-        "6 need about 6 to 25 fields a side for 1 experiment of 2, 12 to 50 for 4 of 5 in their "
-        "repeat"
+        "6 need about 6 to 25 fields a side in their repeat for 1 experiment of 2, 12 to 50 for "
+        "4 of 5"
     )
     one = _needs(_contrast([7]), "fields")
     assert one == (
-        "1 needs about 7 fields a side for 1 experiment of 2, 14 for 4 of 5 in its repeat"
+        "1 needs about 7 fields a side in its repeat for 1 experiment of 2, 14 for 4 of 5"
     )
 
 

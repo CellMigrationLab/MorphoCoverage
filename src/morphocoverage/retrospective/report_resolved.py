@@ -29,7 +29,7 @@ from .._control import versus
 from .._style import SINGLE_LEVEL, Status, low_to_high, table, wrap
 from .._wording import count, percent, technical_words, well_words
 from ..metadata import REPEAT_COLUMN
-from ..sampling_unit._fields_text import fields_sentence, fields_short
+from ..sampling_unit._fields_text import RANGE_NOTE, fields_needed, fields_sentence, fields_short
 from ..sampling_unit.contrast_sampling import (
     LEVEL,
     MIN_FIELDS,
@@ -184,7 +184,7 @@ def _answer(row: dict[str, Any], fields: str = "fields", imaged: str = "fields")
     flag = row.get("between_wells", False)
     if pd.notna(flag) and bool(flag):
         return f"no, {WELLS_DIFFER}: {MORE_WELLS_HERE} would help{seen}"
-    return f"no: {fields_short(row, fields)}"
+    return f"no: {fields_short(fields_needed(pd.DataFrame([row])), fields)}"
 
 
 def _interval(row: dict[str, Any]) -> str:
@@ -282,7 +282,7 @@ def _notes(contrast: Any) -> list[str]:
                 f"Shown: the {percent(LEVEL)} interval of d, from resampling the {fields} as "
                 f"acquired, empty fields included, excludes 0.{also} {few} The {fields} a side "
                 f"it would take are projected from it (narrowing as 1/sqrt({fields})). "
-                f"{beyond}"
+                f"{RANGE_NOTE} {beyond}"
             )
         ]
     unit = contrast.settings.get("unit")
@@ -294,7 +294,7 @@ def _notes(contrast: Any) -> list[str]:
         f"{fields} a side it would take are projected from the part of the interval within "
         f"{wells} (narrowing as 1/sqrt({fields})); the part between {wells} does not shrink "
         f"with more {fields}, and when it alone is as wide as the difference, {WELLS_DIFFER}: "
-        f"{MORE_WELLS} would help. {REPEATS_ANSWER} {beyond}"
+        f"{MORE_WELLS} would help. {REPEATS_ANSWER} {RANGE_NOTE} {beyond}"
     )
     return [units_said(said, contrast)]
 

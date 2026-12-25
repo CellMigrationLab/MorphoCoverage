@@ -45,7 +45,8 @@ give another answer (shown, more fields, too small, more wells), the comparison 
 limit, and the draws are continued to ``N_CLOSE``. The fields are given as the range the
 resamples with the same answer span (``fields_low`` to ``fields_high``, and
 ``power_fields_low`` to ``power_fields_high`` for 4 of 5), never below one more than
-acquired; ``draws`` says how many draws were taken. An exact interval has no scatter.
+acquired, and without an upper end when more than half of ``1 - level`` of the resamples say
+too small or more wells; ``draws`` says how many draws were taken. An exact interval has no scatter.
 
 **Fewer than ``MIN_FIELDS`` fields a side: not assessable** (audit 10, owner,
 2026-10-06). A percentile bootstrap of 3 fields a side called a difference "shown" in 22%
@@ -93,6 +94,9 @@ VERY_SMALL_D, SMALL_D = 0.1, 0.2
 WELLS_DIFFER = "the wells differ too much to tell"
 MORE_WELLS = "more wells in the same repeat"
 MORE_WELLS_HERE = "more wells in this repeat"
+# The wells resampled show too little of the variation between wells: of the experiments said to
+# show a difference, in fact fewer do.
+FEWER = "fewer if the wells differ"
 REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
@@ -113,8 +117,9 @@ def units_said(text: str, contrast: object) -> str:
     # Under the declared design n counts individuals: two folders of one are no more repeats.
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
     more = MORE_REPEATS if declared else MORE_FOLDERS
-    differ = WELLS_DIFFER.replace("wells", technical_words(settings["unit"])[1])
-    text = text.replace(f" {REPEATS_ANSWER}", "").replace(WELLS_DIFFER, differ)
+    text = text.replace(f" {REPEATS_ANSWER}", "")
+    for words in (WELLS_DIFFER, FEWER):
+        text = text.replace(words, words.replace("wells", technical_words(settings["unit"])[1]))
     return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
 
 
@@ -405,6 +410,8 @@ def projected_fields(
 
 # The answers of an assessable comparison.
 _SHOWN, _MORE_FIELDS, _TOO_SMALL, _MORE_WELLS = "shown", "more fields", "too small", "more wells"
+# The answers with no number of fields within reach.
+_NO_FIELDS = (_TOO_SMALL, _MORE_WELLS)
 
 
 def _answer(
@@ -476,6 +483,9 @@ def _projection(
         same = scatter[scatter["answer"] == answer]
     for column in ("fields", "power_fields"):
         row[f"{column}_low"], row[f"{column}_high"] = _range(same[column], acquired, level)
+    # Close to an answer no number of fields within reach gives: the range has no upper end.
+    if scatter is not None and scatter["answer"].isin(_NO_FIELDS).mean() > (1 - level) / 2:
+        row["fields_high"] = row["power_fields_high"] = np.inf
     return row
 
 

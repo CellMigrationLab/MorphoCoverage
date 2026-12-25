@@ -307,7 +307,11 @@ def test_the_page_names_the_screen_once():
             {"between_wells": True, "d_objects": 0.6},
             "no, the wells differ too much to tell: more wells in this repeat would help",
         ),
-        ({"fields_to_resolve": 12.0}, "no: about 12 fields a side"),
+        (
+            dict.fromkeys(("fields_low", "fields_high"), 12.0)
+            | dict.fromkeys(("power_fields_low", "power_fields_high"), 25.0),
+            "no: about 12 fields a side for 1 experiment of 2, 25 for 4 of 5",
+        ),
     ],
 )
 def test_each_comparison_is_answered_in_the_owners_words(changes, answer):

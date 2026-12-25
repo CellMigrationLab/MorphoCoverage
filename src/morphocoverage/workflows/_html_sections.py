@@ -335,7 +335,10 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
     if len(needing):
         said = fields_sentence(needing, fields, "" if whole else " in that repeat")
         lines.append(
-            f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}."
+            units_said(
+                f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}.",
+                contrast,
+            )
         )
     if small:
         lines.append(

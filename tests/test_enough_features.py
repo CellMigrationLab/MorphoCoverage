@@ -476,12 +476,6 @@ def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
     assert "Small-state representation not assessed" in document.short["enough"]
 
 
-def test_a_flagged_feature_still_gets_its_projection():
-    ends = {"fields_low": 12, "fields_high": 20, "power_fields_low": 25, "power_fields_high": 40}
-    said = "about 12 to 20 images a side for 1 experiment of 2, 25 to 40 for 4 of 5"
-    assert _needed(_row(needing=2, flagged=True, **ends), "images") == said
-
-
 def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
     setup = _fingerprint_setup()
     alone = fingerprint_precision(*_fingerprint_data(False), setup)

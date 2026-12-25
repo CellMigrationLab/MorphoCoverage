@@ -64,8 +64,8 @@ def _fields_cell(
         return MORE_WELLS
     if np.isinf(value):
         return f"more than {PRACTICAL} times the {fields}"
-    most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value, power_value)
-    return f"about {rounded_fields(value, value)} ({most})"
+    most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value)
+    return f"about {rounded_fields(value)} ({most})"
 
 
 def _between_wells(contrast: Any, row: dict[str, Any]) -> bool:

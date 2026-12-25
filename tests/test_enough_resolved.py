@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -14,23 +15,27 @@ from morphocoverage.retrospective.report_enough import enough_short
 from morphocoverage.retrospective.report_resolved import resolved_full
 from morphocoverage.retrospective.report_status import enough_status
 from morphocoverage.sampling_unit._fields_text import (
-    NEEDED_COLUMNS,
+    fields_needed,
     fields_sentence,
     fields_short,
     rounded_fields,
 )
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.contrast_sampling import (
+    LEVEL,
     N_BOOT,
     N_CLOSE,
     PRACTICAL,
+    _projection,
     noncentral_d_interval,
     projected_fields,
     sampling_row,
+    units_said,
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
 from morphocoverage.statistics import POWER, cohen_d
+from morphocoverage.workflows._enough_features import _needed
 from morphocoverage.workflows._html_sections import _resolution
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -216,22 +221,80 @@ def test_wells_that_differ_can_leave_no_number_of_fields_for_4_of_5():
     assert projected_fields(18, 0.3, -0.05, 0.65, 0.5, POWER) == (np.inf, True)
 
 
+def _needing(*ranges, wells=1):
+    """Comparisons with their projected ranges, and ``wells`` a side."""
+    columns = ["fields_low", "fields_high", "power_fields_low", "power_fields_high"]
+    return pd.DataFrame(ranges, columns=columns).assign(technical=wells, control_technical=wells)
+
+
 def test_the_fields_needed_in_words():
-    needed = dict(zip(NEEDED_COLUMNS, (56, 84, 113, 171), strict=True))
+    needed = fields_needed(_needing((56, 84, 113, 171)))
     assert fields_short(needed, "fields") == (
-        "about 55 to 85 fields a side for 1 experiment of 2, 110 to 180 for 4 of 5"
+        "about 60 to 85 fields a side for 1 experiment of 2, 120 to 180 for 4 of 5"
     )
-    exact = pd.DataFrame([dict(zip(NEEDED_COLUMNS, (18, 18, 36, 36), strict=True))])
+    exact = _needing((18, 18, 36, 36))
     assert fields_sentence(exact, "images", " in that repeat") == (
         "about 18 images a side in that repeat would show it in 1 experiment of 2, about 40 in "
         "4 of 5, if the difference is as large as seen here"
     )
-    wells = exact.assign(power_fields_low=np.inf, power_fields_high=np.inf)
-    assert fields_sentence(wells, "images").endswith(
-        "as large as seen here; 4 of 5 needs more wells or biological repeats"
+    assert rounded_fields(1234) == 1300
+
+
+def test_a_flagged_feature_still_gets_its_projection():
+    row = dict.fromkeys(("too_small", "unsettled", "between_wells", "unassessed"), 0)
+    row |= {
+        "needing": 2,
+        "flagged": True,
+        **fields_needed(_needing((12, 20, 25, 40), (12, 12, 25, 25))),
+    }
+    said = "about 12 to 20 images a side for 1 experiment of 2, 25 to 40 for 4 of 5"
+    assert _needed(row, "images") == said
+
+
+def test_with_several_wells_fewer_than_4_of_5_if_the_wells_differ():
+    rows = _needing((18, 18, 36, 36), wells=2)
+    assert "about 40 in 4 of 5 (fewer if the wells differ), if the" in fields_sentence(rows, "f")
+    assert fields_short(fields_needed(rows), "f").endswith(
+        "40 for 4 of 5 (fewer if the wells differ)"
     )
-    assert rounded_fields(110, np.inf) == "110 or more"
-    assert rounded_fields(1234, 1234) == "1300"
+    folders = SimpleNamespace(settings={"unit": "repeat_folder"})
+    said = units_said(fields_sentence(rows, "f"), folders)
+    assert "wells" not in said and "folders differ)" in said
+
+
+def test_a_comparison_that_needs_wells_is_counted_apart_from_the_range():
+    none = (8, 12, np.inf, np.inf)
+    rows = _needing((21, 30, 40, 60), none)
+    assert fields_sentence(rows, "fields") == (
+        "about 8 to 30 fields a side would show each in 1 experiment of 2, about 40 to 60 in 4 "
+        "of 5, if the differences are as large as seen here; for 1 of them, 4 of 5 needs more "
+        "wells in this repeat"
+    )
+    assert fields_short(fields_needed(_needing(none)), "fields") == (
+        "about 8 to 12 fields a side for 1 experiment of 2; 4 of 5 needs more wells in this repeat"
+    )
+
+
+def test_a_range_never_starts_below_the_fields_imaged_and_can_have_no_end():
+    assert "about 25 to 35 fields a side" in fields_sentence(_needing((23, 33, 45, 70)), "fields")
+    open_ = (75, np.inf, 150, np.inf)
+    assert "about 75 or more fields a side" in fields_sentence(_needing(open_), "fields")
+    both = fields_sentence(_needing((23, 40, 45, 80), open_), "fields")
+    assert "about 25 to 75 or more fields a side" in both and "about 45 to 150 or more in" in both
+
+
+def test_close_to_too_small_the_range_has_no_upper_end():
+    """22 fields acquired: resamples that say too small, or more wells, open the range."""
+    scatter = pd.DataFrame(
+        {"answer": "more fields", "fields": 80.0, "power_fields": 160.0},
+        index=range(100),
+    )
+    for others, high in ((2, 80), (3, np.inf)):
+        some = scatter.copy()
+        some.loc[: others - 1, "answer"] = "too small"
+        row = _projection(22, 0.3, (-0.25, 0.85), 0.0, LEVEL, some)
+        assert (row["fields_low"], row["fields_high"]) == (80, high)
+        assert np.isinf(row["power_fields_high"]) == np.isinf(high)
 
 
 def test_too_few_fields_give_no_answer():

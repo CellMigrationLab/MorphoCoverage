@@ -204,7 +204,7 @@ def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str
 
 
 def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -> str:
-    """``1 needs about 31 cells a side for 1 experiment of 2, 65 for 4 of 5 in its repeat; 1
+    """``1 needs about 31 cells a side in its repeat for 1 experiment of 2, 65 for 4 of 5; 1
     too small even with 4 times the cells``, how many comparisons each count covers (with one
     biological repeat, no repeat to name); ``–`` when every one is shown."""
     rows = _rows(contrast)
@@ -213,8 +213,7 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
     if len(needing) and project:
         verb, their = ("needs", "its") if len(needing) == 1 else ("need", "their")
         where = "" if repeats == 1 or _whole(contrast) else f" in {their} repeat"
-        said = fields_short(fields_needed(needing), fields)
-        parts.append(f"{len(needing)} {verb} {said}{where}")
+        parts.append(f"{len(needing)} {verb} {fields_short(fields_needed(needing), fields, where)}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{len(needing)} not projected (no candidate difference)")
     small, open_ = beyond_fields(rows)

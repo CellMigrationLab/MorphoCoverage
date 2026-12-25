@@ -32,9 +32,13 @@ judge (owner, 25 December 2026).
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. Two numbers of fields are given (owner, 25 December
 2026), both if the difference is as large as seen here: about how many a side would show it
-in 1 experiment of 2, and in 4 of 5 (about twice as many; where the wells differ too much for
-that, more wells). They are rounded ranges, not one number: the interval comes from random
-draws, and other draws move the projection. The answer comes from 400 draws; when resampling
+in 1 experiment of 2, and in 4 of 5 (about twice as many; the comparisons whose wells differ too
+much for that are counted apart: they need more wells in this repeat). With 2 or more wells a
+side the answer adds "fewer if the wells differ": in simulations with 2 wells, 4 of 5 was 3 of
+4 without a true difference between wells and 3 of 5 with a small one. They are rounded ranges,
+not one number: the interval comes from random draws, and other draws move the projection.
+Another pilot experiment could give another number, which the range does not hold. Close to
+"too small" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
 those draws gives another answer in more than 5% of the resamples (shown or not, more fields,
 too small, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
 observations are independent, and the interval of d is the exact one, from the

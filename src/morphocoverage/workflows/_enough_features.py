@@ -426,11 +426,11 @@ def features_status(
     if len(open_):
         worst = open_.loc[open_["fields_high"].idxmax()]
         needing = _needing(_table(features.contrasts[worst["feature"]]))
-        hardest = needing.loc[needing["fields_high"].astype(float).idxmax()]
+        hardest = needing.loc[[needing["fields_high"].astype(float).idxmax()]]
         which = "of the rest, " if len(small) or unsettled else ""
         text += (
             f"; {which}{worst['feature']} needs the most if its difference is real "
-            f"({fields_short(hardest, fields)})"
+            f"({fields_short(fields_needed(hardest), fields)})"
         )
     precise = rows[rows["precision_met"].notna()]
     if len(precise):
