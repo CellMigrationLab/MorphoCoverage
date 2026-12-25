@@ -35,13 +35,22 @@ from ..retrospective.report_resolved import (
     _table,
     _unassessed,
     between_wells,
+    beyond_fields,
     has_resolution,
+    not_settled,
+    other_wells,
     resolved_parts,
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit.contrast_sampling import (
+    MORE_WELLS,
+    PRACTICAL,
+    REPEATS_ANSWER,
+    WELLS_DIFFER,
+    units_said,
+)
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency_short import (
     field_bound_assumption,
@@ -116,12 +125,14 @@ def _rest(rows: pd.DataFrame, fields: str) -> str:
     unshown = int((rows["comparisons"] - rows["shown"]).sum())
     small, need = int(rows["too_small"].sum()), int(rows["needing"].sum())
     wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
+    open_ = int(rows["unsettled"].sum())
     beyond = f"too small to show even with {PRACTICAL} times the {fields}"
     if not unshown:
         return ""
     unassessed = int(rows["unassessed"].sum()) if "unassessed" in rows else 0
     said_of = (
         (small, f"are {beyond}"),
+        (open_, f"are not settled: {not_settled(fields)}"),
         (need, f"would show with more {fields}"),
         (wells, f"need {MORE_WELLS}, not more {fields}"),
         (unassessed, f"are not assessable, with {_reason(rows)}"),
@@ -213,9 +224,11 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
         parts.append(f"{listing(items, len(items))} {fields} a side{where}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{len(needing)} not projected (no candidate difference)")
-    small = int(rows["too_small"].sum())
+    small, open_ = beyond_fields(rows)
     if small:
         parts.append(f"{small} too small even with {PRACTICAL} times the {fields}")
+    if open_:
+        parts.append(f"{open_} not settled (more than {PRACTICAL} times the {fields})")
     wells = int(between_wells(rows).sum())
     if wells:
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
@@ -250,11 +263,15 @@ SHOWN_OR_CANDIDATE = (
 )
 
 
-def shown_note(table: pd.DataFrame) -> str:
-    """The sentence under the table when a feature it shows is no candidate; else empty."""
-    if "flagged" not in table or not ((table["shown"] > 0) & ~table["flagged"].astype(bool)).any():
+def shown_note(table: pd.DataFrame, contrast: Any) -> str:
+    """The sentences under the table: when a feature is shown, that other wells may differ
+    (``other_wells``), and when one shown is no candidate, why; else empty."""
+    if not (table["shown"] > 0).any():
         return ""
-    return f'<p class="note">{SHOWN_OR_CANDIDATE}</p>'
+    said = other_wells(contrast)
+    if "flagged" in table and ((table["shown"] > 0) & ~table["flagged"].astype(bool)).any():
+        said += f" {SHOWN_OR_CANDIDATE}"
+    return f'<p class="note">{html.escape(said)}</p>'
 
 
 def own_mean_line(feature: str, tally: dict[str, Any] | None, word: str) -> str:
@@ -449,7 +466,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
     pointer = f"Each tab gives the comparisons and how precise each {word}'s own mean is."
     labels = set(features.table["precision_rule"].dropna())
     return (
-        f'<div class="reading">{annotate(top)}</div>{shown}{shown_note(features.table)}'
+        f'<div class="reading">{annotate(top)}</div>{shown}{shown_note(features.table, contrast)}'
         "<h3>One feature at a time</h3>"
         f'<p class="note">{html.escape(pointer)}</p>'
         + tabs_html(
@@ -482,19 +499,22 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
             f"{len(needing)} would show with about {about} {fields} a side"
             + ("" if _whole(contrast) else f" in {their} repeat")
         )
-    small = int(rows["too_small"].sum())
+    small, open_ = beyond_fields(rows)
     if small:
         verb = "is" if small == 1 else "are"
         parts.append(
             f"{small} {verb} too small to show even with {PRACTICAL} times the {fields}, which "
             "is not evidence of no effect"
         )
+    if open_:
+        parts.append(f"{open_} not settled: {not_settled(fields)}")
     wells = int(between_wells(rows).sum())
     if wells:
-        parts.append(f"{wells} that more {fields} will not resolve: {MORE_WELLS}")
+        parts.append(f"in {wells} {WELLS_DIFFER}: {MORE_WELLS} would help")
     if _unassessed(rows):
         parts.append(f"{_unassessed(rows)} not assessable, with {unassessed_reason(rows, fields)}")
-    return units_said("; ".join(parts) + ".", contrast)
+    more = f" {REPEATS_ANSWER}" if wells else ""
+    return units_said("; ".join(parts) + "." + more, contrast)
 
 
 def _single_body(result: Any, annotate: Any) -> str:
@@ -507,9 +527,11 @@ def _single_body(result: Any, annotate: Any) -> str:
     tally = _precision_tally(sufficiency)
     rows, _ = resolved_parts(contrast, indent=0, every=True)
     labels = {tally["label"]} if tally else set()
+    shown = bool(_rows(contrast)["resolved"].any())
     return annotate(
         f'<div class="reading">{_paragraphs(top)}</div>'
         + text_html("\n".join(rows))
+        + (f'<p class="note">{html.escape(other_wells(contrast))}</p>' if shown else "")
         + f'<div class="reading">'
         f"{_paragraphs([own_mean_line(result.setup.readout, tally, word)])}</div>"
         + _assumptions(contrast, sufficiency, labels)

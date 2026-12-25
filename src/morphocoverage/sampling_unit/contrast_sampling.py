@@ -27,10 +27,10 @@ observations of each draw. From the draws:
   as ``1 / fields`` in variance and its part between wells staying (a projection
   from these fields, not a promise), counted as acquired, fields without
   observations included. When the part between wells alone is as wide as |d|
-  (``between_wells``), more fields will not resolve it: more wells or biological
-  repeats would. Beyond ``PRACTICAL`` times the fields acquired, the difference
-  is called too small to settle with more fields of these wells: it is
-  described, not flagged.
+  (``between_wells``), the wells differ too much to tell: more wells in the same
+  repeat would help (more biological repeats answer another question). Beyond
+  ``PRACTICAL`` times the fields acquired, the difference is called too small to show with
+  more fields of these wells, or from ``SMALL_D`` on not settled: described, not flagged.
 
 **Fewer than ``MIN_FIELDS`` fields a side: not assessable** (audit 10, owner,
 2026-10-06). A percentile bootstrap of 3 fields a side called a difference "shown" in 22%
@@ -55,7 +55,7 @@ import numpy as np
 from scipy import optimize, stats
 
 from .._binary_scale import exponent_of, largest, mean_and_var
-from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
+from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..statistics import d_of_sides
 
 # The share of the bootstrap draws the interval covers.
@@ -65,8 +65,16 @@ N_BOOT = 400
 # Fields to resolve a difference beyond this many times the fields acquired: too small to
 # settle with more fields of these wells.
 PRACTICAL = 4
-# What a difference that more fields will not resolve needs (owner, 2026-10-05).
-MORE_WELLS = "more wells or biological repeats"
+# Below this |d| the difference seen is said to be very small; from ``SMALL_D`` (small by Cohen's
+# convention) a difference beyond ``PRACTICAL`` times the fields is not settled, never "too
+# small" (owner, 25 December 2026).
+VERY_SMALL_D, SMALL_D = 0.1, 0.2
+# Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
+# of the same repeat, since repeats answer another question (``REPEATS_ANSWER``).
+WELLS_DIFFER = "the wells differ too much to tell"
+MORE_WELLS = "more wells in the same repeat"
+MORE_WELLS_HERE = "more wells in this repeat"
+REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"
@@ -77,13 +85,18 @@ MORE_REPEATS = "more biological repeats"
 def units_said(text: str, contrast: object) -> str:
     """``text`` with what a difference needs said for the unit of ``contrast``: on an
     unpaired table, more repeat folders (``MORE_FOLDERS``) or biological
-    repeats, never more wells."""
+    repeats, never more wells; over a whole table, more wells of no repeat in particular."""
     settings = getattr(contrast, "settings", None) or {}
     if not folder_unit(settings.get("unit")):
+        if settings.get("repeat_col", "") is None:
+            return text.replace(MORE_WELLS, "more wells").replace(MORE_WELLS_HERE, "more wells")
         return text
     # Under the declared design n counts individuals: two folders of one are no more repeats.
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
-    return text.replace(MORE_WELLS, MORE_REPEATS if declared else MORE_FOLDERS)
+    more = MORE_REPEATS if declared else MORE_FOLDERS
+    differ = WELLS_DIFFER.replace("wells", technical_words(settings["unit"])[1])
+    text = text.replace(f" {REPEATS_ANSWER}", "").replace(WELLS_DIFFER, differ)
+    return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
 
 
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,

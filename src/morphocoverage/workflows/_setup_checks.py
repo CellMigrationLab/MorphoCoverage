@@ -37,6 +37,7 @@ own_setup_fields = owned(
     "experiment",
     "targets",
     "left_out_features",
+    "units",
 )
 
 

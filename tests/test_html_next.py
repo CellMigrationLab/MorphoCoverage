@@ -60,6 +60,9 @@ def _tests(repeats, lower, higher, confirmed=False):
             "q_paired": [0.01 if confirmed else float("nan")] * 2,
             "confirmed": [confirmed, False],
             "status": ["ok", "ok"],
+            "change": [0.41, 1.3],
+            "scale": ["ratio", "ratio"],
+            "d_repeat_mean": [-1.1, 0.7],
         }
     )
 
@@ -78,11 +81,26 @@ def test_the_summary_names_the_significant_features_per_condition():
 def test_without_a_significant_feature_the_trends_are_named_once():
     # The trend line only from 6 repeats (owner, 2026-10-06, audit 8).
     words = _words(significant_summary(_Result(_tests(6, 6, 0)), str))
-    assert "drug : no feature reproducible across repeats" in words
+    assert "drug : not shown yet with 6 repeats" in words
     assert words.count("area lower") == 1 and words.count("dna higher") == 1
     fewer = _words(significant_summary(_Result(_tests(3, 3, 0)), str))
-    assert "drug : no feature reproducible across repeats" in fewer
+    assert "drug : not shown yet with 3 repeats" in fewer
     assert "area lower" not in fewer and "dna higher" not in fewer
+
+
+def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_effect():
+    """Owner, 25 December 2026. The largest change is the largest |Cohen's d| over all
+    observations among the features tested across repeats, whatever its adjusted p."""
+    tests = _tests(3, 3, 0).assign(q_paired=[0.058, 0.051])
+    words = _words(significant_summary(_Result(tests), str))
+    assert (
+        "Largest change: area ×0.41, lower in 3 of 3 repeats, adjusted p 0.058. This is not "
+        "evidence of no effect."
+    ) in words
+    assert "trend" not in words.lower()
+    # Without a d, the smallest adjusted p.
+    words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
+    assert "Largest change: dna ×1.30, higher in 3 of 3 repeats, adjusted p 0.051." in words
 
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
@@ -224,7 +242,7 @@ def test_with_one_feature_the_summary_gives_the_conditions_by_verdict():
     assert significant_summary(result, str) == ""
     words = _words(readout_summary(result, str))
     assert words.strip().startswith("area, compared with siCTRL, condition by condition:")
-    assert re.search(r"(Reproducible across repeats|Same direction|No consistent)", words)
+    assert re.search(r"(Reproducible across repeats|Same direction|Not shown)", words)
     assert "arrest" in words and "narrow" in words
 
 
@@ -257,7 +275,8 @@ def test_conditions_with_nothing_to_say_share_one_line():
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
-    assert "5 conditions : no feature reproducible across repeats (siGENE001" in words
+    assert "not shown yet" in words and "This is not evidence of no effect." in words
+    assert "4 conditions" not in words and "siGENE001" in words
     assert words.count("siGENE000") == 1 and "1 feature" in words
 
 

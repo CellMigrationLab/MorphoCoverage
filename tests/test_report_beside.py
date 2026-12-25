@@ -31,7 +31,7 @@ def _run(objects, fovs, setup):
 
 
 def _figure(result, objects, fovs, setup, feature="area"):
-    figures = plots(objects, fovs, setup, features=[feature], ranking=result.discovery, n_boot=20)
+    figures = plots(objects, fovs, setup, features=[feature], ranking=result.discovery)
     return figures[feature]
 
 
@@ -190,7 +190,7 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
 def test_without_the_reports_discovery_there_is_no_result():
     objects, fovs = _sets({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4})
     setup = Setup(readout="area", control=CONTROL)
-    [figure] = plots(objects, fovs, setup, n_boot=20)["area"]
+    [figure] = plots(objects, fovs, setup)["area"]
     words = _words(figure)
     assert figure.report_result is None and "on raw values" in words
     # One feature: a sentence points to the report's result.
@@ -225,7 +225,7 @@ def test_a_condition_without_an_exploratory_test_says_nothing_on_its_values(miss
     tests.loc[left, "normalised"] = False
     tests.loc[left, "status"] = "too few values"
     ranking = replace(result.discovery, tests=tests)
-    [figure] = plots(objects, fovs, setup, features=["area"], ranking=ranking, n_boot=20)["area"]
+    [figure] = plots(objects, fovs, setup, features=["area"], ranking=ranking)["area"]
     found = figure.report_result
     said = " ".join([found.title, *found.notes])
     assert "raw values too" not in said and "also on raw" not in said

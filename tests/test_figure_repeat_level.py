@@ -79,9 +79,9 @@ def _tables(groups: dict = CROSSED, seed: int = 0) -> tuple[pd.DataFrame, pd.Dat
 
 def _summaries(group_cols, groups: dict = CROSSED, **options) -> pd.DataFrame:
     objects, fovs = _tables(groups)
-    figure = plots_of_data(
-        objects, fovs, features=["area"], group_cols=group_cols, n_boot=50, **options
-    )["area"][0]
+    figure = plots_of_data(objects, fovs, features=["area"], group_cols=group_cols, **options)[
+        "area"
+    ][0]
     return figure.cluster_summaries, figure.caption
 
 

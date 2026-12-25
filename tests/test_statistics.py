@@ -8,12 +8,11 @@ from fractions import Fraction
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_sampling_unit import CONTROL, _well_tables, _well_tables_with_empty_fields
+from _helpers_sampling_unit import CONTROL, _well_tables_with_empty_fields
 from _helpers_strategies import _area_tables, _ordered_acquisition, _run, _x_run
 from scipy import stats
 
 from morphocoverage import ScalarPrecisionStrategy, statistics
-from morphocoverage.plots import plots_of_data
 from morphocoverage.sampling_unit import (
     condition_contrast,
     feature_ranking,
@@ -273,10 +272,6 @@ def test_h10_pooled_repeats_resample_the_repeats_first():
     # Repeat means have SD 9: the mean of 10 has SE 2.9, a 95% interval about 11 wide.
     # Resampling the 60 fields instead treats them as independent: about sqrt(6) narrower.
     assert high - low > 9 and high - low > 2 * (f_high - f_low)
-    spec = [("ctrl", f"r{r}", "w", 3, float(r), 0.2) for r in range(10)]
-    objects, fovs = _well_tables(spec, per_field=5)
-    title = plots_of_data(objects, fovs, features=["x"], n_boot=20)["x"][0].axes[0].figure.caption
-    assert "resampling whole biological repeats with all their fields" in title
 
 
 def test_e2_intervals_are_widened_for_the_number_of_units():

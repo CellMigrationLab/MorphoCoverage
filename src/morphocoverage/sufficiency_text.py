@@ -20,7 +20,8 @@ from typing import Any
 import pandas as pd
 
 from ._caveats import _sentence, is_assumption
-from ._style import low_to_high, rule_label
+from ._repeat_groups import REPEAT_LEVEL_COLUMNS
+from ._style import SINGLE_LEVEL, low_to_high, rule_label, span
 from ._wording import count, listing, number, percent
 from .bounds import EXTRA_TRIALS_LIMIT
 from .evidence import Direction
@@ -29,6 +30,29 @@ from .results import StrategyResult
 from .strategies.support_novelty import SupportNoveltyEstimator
 from .sufficiency_null import is_uninformative, known_count
 from .transforms import RobustStandardize, Standardize
+
+
+def not_reached(rows: pd.DataFrame) -> str:
+    """No order met the rule: said of the fields imaged alone, never "never" (owner, 25 December
+    2026)."""
+    return f"not within the {span(rows['acquired_fovs'])} fields imaged"
+
+
+# Under the rules when no biological repeat is named (owner, 25 December 2026).
+NAME_THE_REPEAT = (
+    "If each image is another patient or core, name it as the repeat: then image more patients, "
+    "not more fields."
+)
+
+
+def no_repeat_named(report: Any) -> bool:
+    """Whether the groups name no biological repeat ("single": a level the data did not have)
+    while some group holds several fields."""
+    final = report.final
+    if final.empty or not (final["n_fovs"] > 1).any():
+        return False
+    level = [c for c in REPEAT_LEVEL_COLUMNS if c in report.group_cols]
+    return all(set(final[c].astype(str)) == {SINGLE_LEVEL} for c in level)
 
 
 def _policy_text(policy: Mapping[str, Any], result: StrategyResult) -> str:

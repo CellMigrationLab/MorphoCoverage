@@ -269,10 +269,17 @@ def configured(values: EntrySettings) -> dict[str, Any]:
     return found
 
 
-def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: object) -> Setup:
-    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``)."""
+def _setup(
+    values: EntrySettings,
+    answers: Answers,
+    scan: DesignScan,
+    folder: object,
+    units: Mapping[str, str] | None = None,
+) -> Setup:
+    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``);
+    ``units``: the feature columns' units, for the figures' axes."""
     # The settings name each feature, also when they name every one.
-    fields = {**configured(values), "unnamed_features": ()}
+    fields = {**configured(values), "unnamed_features": (), "units": units}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -323,7 +330,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         design=answers.design,
     )
     scan = scan_declared(tables.objects, tables.fovs, told)
-    setup = _setup(values, answers, scan, exported.folder)
+    setup = _setup(values, answers, scan, exported.folder, exported.units)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,

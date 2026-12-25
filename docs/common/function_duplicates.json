@@ -593,10 +593,6 @@
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
    ],
-   "SUMMARIES": [
-    "plots = {'median': np.median, 'mean': np.mean}",
-    "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
-   ],
    "TESTS": [
     "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
     "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED_DESIGN: \"Welch's t-test\", INDEPENDENT: \"Welch"

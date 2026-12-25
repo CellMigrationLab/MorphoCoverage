@@ -177,6 +177,12 @@ class ExportedSet:
         return tuple(column for entry in tables for column in entry["units"])
 
     @property
+    def units(self) -> dict[str, str]:
+        """Each feature column's unit, as ``coverage.json`` records it (``um^2``)."""
+        tables = self.record["tables"].values()
+        return {column: str(unit) for entry in tables for column, unit in entry["units"].items()}
+
+    @property
     def observation_unit(self) -> str | None:
         """The unit the feature providers agree on, as ``coverage.json`` records it."""
         return self.record.get("observation_unit")

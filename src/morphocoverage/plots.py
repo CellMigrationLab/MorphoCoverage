@@ -1,40 +1,28 @@
 """PlotsOfData-style plots of single features, with the field as the sampling unit.
 
 Postma and Goedhart's PlotsOfData shows every value as a point beside a
-summary and its 95% confidence interval; SuperPlots keep the biological
-repeats apart. These plots do the same for one feature per figure: within
-each condition the biological repeats (the repeat column) sit side by side,
-every object is a jittered point in its condition's colour (``_palette``, the same as the
-HTML report's), shaped by technical repeat (the
-MorphoBricks ``technical_repeat`` column, a well or a dish, or the column
-``technical_col`` names; never a biological repeat), and each biological
-repeat's summary (median by default, or mean) carries its interval from
-resampling that repeat's whole technical repeats, each with its fields as
-acquired (``statistics.bootstrap_nested``, Ren et al. 2010; whole fields
-alone when there is one technical repeat), never objects, so the interval
-reflects how the data were sampled: a well-to-well shift widens it instead of
-passing for field-to-field noise. A cluster that pools several biological
-repeats resamples the repeats alone, each with all the fields of all its
-technical repeats as acquired (``bootstrap_nested`` with the repeats as the
-units): resampling the technical repeats again within each drawn repeat would
-count their variance twice. Acquired fields without observations take part,
-as in ``statistics.bootstrap_fields``, when the FOV table places them in the
-cluster. The legend (at the bottom) says how many units a cluster's interval resamples, and
-warns when one has only 2 or 3, which no resampling turns into a reliable
-interval, or a single technical repeat, whose interval shows field-to-field
-variation only.
+summary; SuperPlots keep the biological repeats apart. These plots do the same
+for one feature per figure: within each condition the biological repeats (the
+repeat column) sit side by side, every object is a jittered point in its
+condition's colour (``_palette``, the same as the HTML report's), shaped by
+technical repeat (the MorphoBricks ``technical_repeat`` column, a well or a
+dish, or the column ``technical_col`` names; never a biological repeat), and
+each biological repeat carries its median and the range that holds the middle
+half of its objects (the quartiles). They describe how the objects spread, not
+how sure the median is: no box and no interval is drawn, and the legend (at the
+bottom) says so (owner, 25 December 2026). Under each condition, its n: the
+objects, the fields and the biological repeats drawn.
 
 Every column of FOV identity that the figure does not place (condition,
 repeat or technical repeat) is pooled within a cluster, never merged: with
 ``repeat_col=None`` on several repeats that reuse well names, well ``A`` of
-each repeat stays its own technical repeat, and the repeats are resampled as
-pooled repeats, which the legend says. An analysis-group column (``group_cols``)
-that the figure does not place raises instead, since the figure would pool
-the groups the caller asked to keep apart: name it as ``condition_col``,
-``repeat_col`` or ``technical_col``, or leave it out of ``group_cols``. A ``repeat_group``
-in ``group_cols`` is the biological-repeat level: the figure places it where it places
-``biological_repeat`` otherwise, labelled by its values (``_repeat_groups.repeat_level``;
-both in ``group_cols`` raise, since a figure has one repeat level).
+each repeat stays its own technical repeat, which the legend says. An analysis-group column
+(``group_cols``) that the figure does not place raises instead, since the figure would pool
+the groups the caller asked to keep apart: name it as ``condition_col``, ``repeat_col`` or
+``technical_col``, or leave it out of ``group_cols``. A ``repeat_group`` in ``group_cols``
+is the biological-repeat level: the figure places it where it places ``biological_repeat``
+otherwise, labelled by its values (``_repeat_groups.repeat_level``; both in ``group_cols``
+raise, since a figure has one repeat level).
 
 Limits keep the figures legible and are arguments: at most ``max_conditions``
 conditions per figure (more are split evenly over several figures), at most
@@ -47,15 +35,13 @@ the default ``condition`` and ``biological_repeat`` columns may be absent. The l
 columns are read from the FOV table (or, when only the observations carry
 one, from each field's observations, which must agree); a field with no
 value in one of them raises, since it cannot be placed. Every cluster draws
-its jitter and resamples from its own generator, seeded from
+its jitter from its own generator, seeded from
 ``random_state``, the feature, the condition and the repeat, so a figure does
-not change with the other features or conditions of the call; units and fields are resampled
-in the canonical order of their labels, so it does not change with the order of the tables'
-rows either. Figures are
+not change with the other features or conditions of the call. Figures are
 ``matplotlib.figure.Figure`` objects built without pyplot, so they display in
 a notebook and save with ``savefig`` without touching global state. Each carries
 ``cluster_summaries``: per cluster drawn, its condition, ``biological_repeat`` (``None`` when
-pooled), x position and width, and its summary with the interval (``summary``, ``low``, ``high``),
+pooled), x position and width, its ``median`` and quartiles (``quartile_low``, ``quartile_high``),
 and ``caption``, what it shows (one clause per line), so another rendering (the HTML
 report's) draws the same numbers. The caption is the figure's legend, at its bottom
 (``_figure_layout``); its title is the feature.
@@ -63,7 +49,7 @@ report's) draws the same numbers. The caption is the figure's legend, at its bot
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
@@ -74,7 +60,6 @@ from matplotlib.figure import Figure
 
 from ._checks import as_count, is_integer
 from ._figure_layout import sentences, set_legend
-from ._identity import canonical_order
 from ._palette import (
     FONT,
     GREY,
@@ -84,8 +69,8 @@ from ._palette import (
     style_axes,
 )
 from ._plain_words import row_units
-from ._plots_clusters import _cluster_units, _draw_cluster, _mask
-from ._plots_text import legend, title, without_objects
+from ._plots_clusters import _draw_cluster, _mask, _most_technical
+from ._plots_text import axis_name, condition_counts, legend, title, without_objects
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
@@ -101,7 +86,7 @@ from .metadata import (
     empty_values,
     sorted_labels,
 )
-from .schema import ValidatedInput, fov_positions, fov_values, observation_words
+from .schema import ValidatedInput, fov_positions, observation_words
 
 MAX_CONDITIONS = 12
 MAX_REPEATS = 8
@@ -113,7 +98,6 @@ NAME_CHARACTERS = 30
 # slot takes.
 GAP = 0.8
 INCHES_PER_SLOT = 0.62
-SUMMARIES: dict[str, Callable[[np.ndarray], float]] = {"median": np.median, "mean": np.mean}
 
 
 @dataclass(frozen=True)
@@ -123,7 +107,7 @@ class _Layout:
     ``pooled_cols`` are the columns of FOV identity above the technical
     repeat that a cluster pools (the repeat column when there are too many
     repeats to show, identity columns the figure does not place): the
-    cluster's top-level units, resampled as wholes.
+    cluster's top-level units.
     """
 
     condition_col: str | None
@@ -256,9 +240,6 @@ def plots_of_data(
     condition_col: str | None = MORPHOBRICKS_GROUP_COLUMNS[0],
     repeat_col: str | None = MORPHOBRICKS_GROUP_COLUMNS[1],
     technical_col: str | None = None,
-    summary: str = "median",
-    confidence: float = 0.95,
-    n_boot: int = 1000,
     random_state: int = 0,
     max_conditions: int = MAX_CONDITIONS,
     max_repeats: int = MAX_REPEATS,
@@ -268,6 +249,7 @@ def plots_of_data(
     group_cols: Sequence[str] | None = None,
     observation_unit: str | None = None,
     value_note: str | None = None,
+    units: Mapping[str, str] | None = None,
     control: Mapping[str, Any] | None = None,
     highlight: Sequence[Any] = (),
 ) -> dict[str, list[Figure]]:
@@ -288,8 +270,10 @@ def plots_of_data(
     their defaults; any other absent column raises, and so does an
     analysis-group column none of the three names.
     ``value_note`` is added to the value axis label, for example
-    ``"relative to control"`` for normalised values. Conditions are drawn in
-    sorted order, the ``control`` condition (``{"condition": "MOCK"}``) first.
+    ``"relative to control"`` for normalised values; else ``units``, each feature's unit where
+    known (``{"Nuclei__area": "um^2"}``), names the axis
+    (``_plots_text.axis_name``). Conditions are drawn in sorted order, the ``control``
+    condition (``{"condition": "MOCK"}``) first.
     Each figure colours its own conditions (``_palette.condition_palette``, the control in
     the first colour): past 12 in one figure, only the control and the ``highlight``
     conditions keep a colour, the others are grey and the legend says so. Each carries its
@@ -304,11 +288,7 @@ def plots_of_data(
             f"{len(features)} features asked for, more than max_features={max_features}: "
             "choose the features to plot"
         )
-    if summary not in SUMMARIES:
-        raise ValueError(f"summary must be one of {sorted(SUMMARIES)}")
-    n_boot, max_conditions, max_repeats, max_technical = _counts(
-        n_boot, max_conditions, max_repeats, max_technical
-    )
+    max_conditions, max_repeats, max_technical = _counts(max_conditions, max_repeats, max_technical)
     if condition_col is not None:
         named = [*declared_conditions(control, condition_col), *highlight]
         objects, fovs = named_by_id(objects, fovs, {condition_col: named}, condition_col)[:2]
@@ -333,60 +313,50 @@ def plots_of_data(
         layout=layout,
         meta=meta,
         observed=observed,
-        order=canonical_order(data.fovs, list(data.fov_key)),
-        summary=summary,
-        n_boot=n_boot,
-        confidence=confidence,
         random_state=random_state,
         shapes=shapes,
         first=first,
         highlight=highlight,
         value_note=value_note,
+        units=units or {},
     )
     return {feature: _feature_figures(plot, feature, max_conditions) for feature in features}
 
 
-def _counts(
-    n_boot: Any, max_conditions: Any, max_repeats: Any, max_technical: Any
-) -> tuple[int, int, int, int]:
-    """The resamples and the most conditions, repeats and technical repeats, checked
+def _counts(max_conditions: Any, max_repeats: Any, max_technical: Any) -> tuple[int, int, int]:
+    """The most conditions, repeats and technical repeats, checked
     positive integers (technical repeats no more than the shapes told apart)."""
     for name, value in (
-        ("n_boot", n_boot),
         ("max_conditions", max_conditions),
         ("max_repeats", max_repeats),
         ("max_technical", max_technical),
     ):
         if not is_integer(value) or value < 1:
             raise ValueError(f"{name} must be a positive integer")
-    n_boot, max_conditions = int(n_boot), int(max_conditions)
-    max_repeats, max_technical = int(max_repeats), int(max_technical)
+    max_conditions, max_repeats = int(max_conditions), int(max_repeats)
+    max_technical = int(max_technical)
     if max_technical > len(MARKERS):
         raise ValueError(
             f"max_technical can be at most {len(MARKERS)}, the shapes that can be told apart"
         )
-    return n_boot, max_conditions, max_repeats, max_technical
+    return max_conditions, max_repeats, max_technical
 
 
 @dataclass(frozen=True)
 class _Plot:
     """What every figure of one ``plots_of_data`` call shares: the data, the layout, every
-    field's metadata and every observation's, the fields' canonical order, and the
-    settings."""
+    field's metadata and every observation's, and the settings."""
 
     data: ValidatedInput
     layout: _Layout
     meta: pd.DataFrame
     observed: pd.DataFrame
-    order: np.ndarray
-    summary: str
-    n_boot: int
-    confidence: float
     random_state: int
     shapes: Sequence[str]
     first: Any
     highlight: Sequence[Any]
     value_note: str | None
+    units: Mapping[str, str]
 
 
 class _Slots(NamedTuple):
@@ -403,7 +373,6 @@ def _feature_figures(plot: _Plot, feature: str, max_conditions: int) -> list[Fig
     """One feature's figures: its conditions split into parts of at most ``max_conditions``,
     each part led by the control."""
     values = plot.data.feature_values(feature)
-    per_field = fov_values(plot.data, values)  # every acquired field, empty ones included
     figures = []
     # Every part of a split figure starts with the control, so each condition is drawn
     # beside the one it is compared with.
@@ -422,7 +391,7 @@ def _feature_figures(plot: _Plot, feature: str, max_conditions: int) -> list[Fig
             if len(rest) > size
             else ""
         )
-        figures.append(_figure(plot, feature, values, per_field, chunk, part))
+        figures.append(_figure(plot, feature, values, chunk, part))
     return figures
 
 
@@ -430,7 +399,6 @@ def _figure(
     plot: _Plot,
     feature: str,
     values: np.ndarray,
-    per_field: list[np.ndarray],
     chunk: list[Any],
     part: str,
 ) -> Figure:
@@ -438,27 +406,22 @@ def _figure(
     layout, observed = plot.layout, plot.observed
     # The legend describes the clusters of this figure only, not those of its other parts.
     in_chunk = np.logical_or.reduce([_mask(observed, layout.condition_col, c) for c in chunk])
-    clusters = _cluster_units(observed[in_chunk], layout)
-    n_technical = max((n for _, technical in clusters for n in technical), default=0)
+    n_technical = _most_technical(observed[in_chunk], layout)
     # Each part its own colours, the control's first (owner, 2026-10-05).
     colours = condition_palette(chunk, plot.first, plot.highlight)
     slots = _slots(observed, layout, chunk)
     figure = Figure(figsize=(max(6.5, INCHES_PER_SLOT * slots.span + 2.0), 4.8))
     ax = figure.add_subplot(111)
-    summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, per_field, slots, colours)
-    longest, slant = _label_axes(figure, ax, slots, repeat_labels)
+    summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, slots, colours)
+    counts = [condition_counts(plot, c, values) for c in chunk]
+    longest, slant = _label_axes(figure, ax, slots, repeat_labels, counts)
     rows = row_units(plot.data)
-    if rows and chunk == [None]:  # one group: the rows, never "all fields"
-        ax.set_xticklabels([f"all {rows[1]}"])
-    ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
+    ax.set_ylabel(axis_name(feature, plot.value_note, plot.units.get(feature)))
     words = title(
         feature,
         part,
         layout,
-        observation_words(plot.data)[0],
-        plot.summary,
-        plot.confidence,
-        clusters,
+        observation_words(plot.data),
         rows[1] if rows else None,
     )
     # The feature on top; what the figure shows is its legend, at the bottom.
@@ -504,45 +467,31 @@ def _draw_clusters(
     ax: Axes,
     feature: str,
     values: np.ndarray,
-    per_field: list[np.ndarray],
     slots: _Slots,
     colours: Mapping[Any, str],
 ) -> tuple[list[dict[str, Any]], list[tuple[float, str]]]:
     """Every cluster of the figure drawn, condition by condition and repeat by repeat; each
-    cluster's summary and interval, and the repeat names to write above the clusters."""
-    layout, meta, observed = plot.layout, plot.meta, plot.observed
+    cluster's median and quartiles, and the repeat names to write above the clusters."""
+    layout, observed = plot.layout, plot.observed
     repeat_labels: list[tuple[float, str]] = []
     summaries = []
     width = 1.0
     for index, condition in enumerate(slots.chunk):
         in_condition = _mask(observed, layout.condition_col, condition)
-        fields_in_condition = _mask(meta, layout.condition_col, condition)
         for j, repeat in enumerate(slots.present[index]):
             rows = in_condition & _mask(observed, layout.repeat_col, repeat)
-            in_cluster = fields_in_condition & _mask(meta, layout.repeat_col, repeat)
             x = slots.starts[index] + j + 0.5
             # A generator per cluster: no figure depends on the others of the call.
             rng = group_rng(
                 plot.random_state,
                 {"feature": feature, "condition": condition, REPEAT_COLUMN: repeat},
             )
-            point, low, high = _draw_cluster(
-                ax,
-                x,
-                width,
-                rows,
-                values,
-                (meta, observed, per_field, in_cluster, plot.order),
-                layout,
-                colours[condition],
-                SUMMARIES[plot.summary],
-                plot.n_boot,
-                plot.confidence,
-                rng,
+            quartiles = _draw_cluster(
+                ax, (x, width), rows, values, observed, layout, colours[condition], rng
             )
             summaries.append(
                 {"condition": condition, REPEAT_COLUMN: repeat, "x": x, "width": width}
-                | {"summary": point, "low": low, "high": high}
+                | dict(zip(("quartile_low", "median", "quartile_high"), quartiles, strict=True))
             )
             # CellPatcher's "single" names a folder level the data did not have.
             if repeat is not None and str(repeat) != "single":
@@ -551,17 +500,24 @@ def _draw_clusters(
 
 
 def _label_axes(
-    figure: Figure, ax: Axes, slots: _Slots, repeat_labels: list[tuple[float, str]]
+    figure: Figure,
+    ax: Axes,
+    slots: _Slots,
+    repeat_labels: list[tuple[float, str]],
+    counts: list[list[str]],
 ) -> tuple[int, bool]:
-    """The condition names under the axis and the repeat names above it; the longest repeat
+    """The condition names under the axis, each with its n (``counts``: a line each, one line
+    under a slanted name), and the repeat names above it; the longest repeat
     name, and whether the names are slanted."""
     chunk, present, starts, span = slots
     many = len(chunk) > 4
     ax.set_xticks([b + max(len(p), 1) / 2 for b, p in zip(starts, present, strict=True)])
     ax.set_xlim(-0.4, span + 0.4)
     # A long name is cut (the figure's data holds it whole), so the plot keeps its room.
+    names = [None if c is None else shortened(c, NAME_CHARACTERS) for c in chunk]
+    under = [", ".join(n) if many else "\n".join(n) for n in counts]
     ax.set_xticklabels(
-        ["all fields" if c is None else shortened(c, NAME_CHARACTERS) for c in chunk],
+        ["\n".join(filter(None, words)) for words in zip(names, under, strict=True)],
         rotation=30 if many else 0,
         ha="right" if many else "center",
     )
@@ -592,6 +548,5 @@ __all__ = [
     "MAX_FEATURES",
     "MAX_REPEATS",
     "MAX_TECHNICAL",
-    "SUMMARIES",
     "plots_of_data",
 ]

@@ -88,9 +88,7 @@ def test_past_12_the_control_and_the_hits_are_coloured_the_rest_grey():
 
 def test_each_part_of_a_split_figure_colours_its_own_conditions():
     objects, fovs = _tables()
-    figures = plots_of_data(
-        objects, fovs, features=["area"], control={"condition": "ctrl"}, n_boot=50
-    )["area"]
+    figures = plots_of_data(objects, fovs, features=["area"], control={"condition": "ctrl"})["area"]
     assert len(figures) == 2
     for figure in figures:
         conditions = list(dict.fromkeys(figure.cluster_summaries["condition"]))
@@ -126,7 +124,6 @@ def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlight
         control={"condition": "ctrl"},
         max_conditions=16,
         highlight=["c07", "c03"],
-        n_boot=50,
     )["area"]
     assert figure.colours["c07"] == COLOURS[1] and figure.colours["c03"] == COLOURS[2]
     assert sum(colour == GREY for colour in figure.colours.values()) == 13
@@ -135,9 +132,9 @@ def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlight
 
 def test_repeat_names_wider_than_their_slot_are_slanted():
     objects, fovs = _tables(conditions=CONDITIONS[:12], features=("area",), fields=1)
-    (figure,) = plots_of_data(
-        objects, fovs, features=["area"], control={"condition": "ctrl"}, n_boot=20
-    )["area"]
+    (figure,) = plots_of_data(objects, fovs, features=["area"], control={"condition": "ctrl"})[
+        "area"
+    ]
     names = [t for t in figure.axes[0].texts if t.get_text().startswith("2026_")]
     assert names and all(t.get_rotation() == 40 for t in names)
 

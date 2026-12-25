@@ -8,6 +8,7 @@ import re
 import sys
 import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -16,6 +17,9 @@ from _helpers_html import _tables
 
 from morphocoverage import RareTarget
 from morphocoverage.retrospective.overview import dataset_overview
+from morphocoverage.retrospective.report_resolved import _answer, other_wells
+from morphocoverage.sampling_unit._reading_cells import FIELDS_NOT_COUNTED, chance_words
+from morphocoverage.sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._html_render import adjusted_p
 
@@ -283,3 +287,51 @@ def test_the_page_names_the_screen_once():
         "<p>Track-level screen; Track-level screen; adjusted p, tracks</p>"
     )
     assert adjusted_p("<th>q cell level</th>") == "<th>adjusted p, cells</th>"
+
+
+@pytest.mark.parametrize(
+    ("changes", "answer"),
+    [
+        ({"resolved": True}, "yes, in these wells"),
+        ({"too_small": True}, "no: too small to show with more fields"),
+        (
+            {"too_small": True, "d_objects": 0.05},
+            "no: too small to show with more fields; the difference seen is very small",
+        ),
+        (
+            {"too_small": True, "d_objects": -0.3},
+            "not settled: more than 4 times the fields would be needed",
+        ),
+        (
+            {"between_wells": True, "d_objects": 0.6},
+            "no, the wells differ too much to tell: more wells in this repeat would help",
+        ),
+        ({"fields_to_resolve": 12.0}, "no: about 12 fields a side"),
+    ],
+)
+def test_each_comparison_is_answered_in_the_owners_words(changes, answer):
+    """Owner, 25 December 2026 (points 3 and 9)."""
+    row = {"d_low": -0.5, "d_objects": 0.15, "resolved": False, "too_small": False, **changes}
+    assert _answer(row, "fields", "wells") == answer
+
+
+def test_what_shown_does_not_say_is_said_for_the_wells_imaged():
+    contrast = SimpleNamespace(settings={"unit": "technical_repeat"})
+    assert other_wells(contrast) == (
+        "Other wells of the same conditions may differ; with 1 or 2 wells a side this cannot be "
+        "judged."
+    )
+
+
+def test_the_chance_is_at_least_and_never_is_within_the_fields_imaged():
+    """Owner, 25 December 2026 (points 1a and 10)."""
+    assert chance_words(0.05, 0.05) == "at least 5%"
+    assert chance_words(0.86, 0.93) == "86% to 93%"
+    assert FIELDS_NOT_COUNTED == "differences between fields are not counted here"
+    assert not_reached(pd.DataFrame({"acquired_fovs": [7, 7]})) == "not within the 7 fields imaged"
+    final = pd.DataFrame({"n_fovs": [7], "biological_repeat": ["single"]})
+    cols = ("condition", "biological_repeat")
+    assert no_repeat_named(SimpleNamespace(final=final, group_cols=cols))
+    named = final.assign(biological_repeat="r1")
+    assert not no_repeat_named(SimpleNamespace(final=named, group_cols=cols))
+    assert NAME_THE_REPEAT.endswith("then image more patients, not more fields.")

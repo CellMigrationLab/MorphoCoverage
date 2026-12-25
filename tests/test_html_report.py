@@ -451,7 +451,7 @@ def test_the_zip_leaves_out_only_itself(tmp_path):
 
 
 def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
-    # F12 note (e02): the chip read "⚠️ No consistent difference" when nothing was compared.
+    # F12 note (e02): the chip read "⚠️ Not shown across repeats" when nothing was compared.
     # The report now screens such a design (owner decision of 12 December 2026): the
     # paired test is said not to run, with the code; the paired contrast alone still reads
     # "Nothing compared".
@@ -459,7 +459,7 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
     assert "the paired test across repeats was not run" in headline and UNPAIRED in headline
-    assert "No consistent difference" not in chip(status, "conditions", headline)
+    assert "Not shown across repeats" not in chip(status, "conditions", headline)
     loaded = make_scenarios.load("e02_control_in_other_repeats")
     setup = Setup(**loaded.setup)
     contrast = condition_contrast(
@@ -469,7 +469,7 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     assert status is Status.NOT_ASSESSED
     assert headline.startswith("nothing compared: no biological repeat holds both a condition")
     assert "Nothing compared" in chip(status, "conditions", headline)
-    assert "No consistent difference" not in chip(status, "conditions", headline)
+    assert "Not shown across repeats" not in chip(status, "conditions", headline)
 
 
 CONFIG = re.compile(r"config [0-9a-f]{16}")
@@ -596,7 +596,7 @@ def test_the_chip_words_the_answers_decide():
         "> Trend only</span>"
     )
     assert chip(Status.CAUTION, "conditions", "differs in 1 repeat").endswith(
-        "> No consistent difference</span>"
+        "> Not shown across repeats</span>"
     )
     assert chip(Status.OK, "conditions", "n = 2, higher").endswith("> No conclusion (n = 2)</span>")
     assert chip(Status.CAUTION, "enough", "shown in 0 of 4").endswith("> Not yet</span>")

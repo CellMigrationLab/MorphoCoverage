@@ -1,21 +1,23 @@
 """The words of a ``plots.plots_of_data`` figure (private): its title, which says what is
-plotted, what a point is and what the interval resamples, and its legend of technical
-repeats; and the conditions and repeats imaged without any observation."""
+plotted, what a point is and what its lines are, its legend of technical repeats, the name of
+its value axis and the n under each condition; and the conditions and repeats imaged without
+any observation."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Any
 
+import numpy as np
 from matplotlib.axes import Axes
 
 from ._identity import identity_key, row_keys
 from ._palette import MUTED
 from ._plain_words import plain
 from ._repeat_groups import REPEAT_LEVEL_COLUMNS
-from ._wording import fields, listing, ordinal, rate
+from ._wording import count, fields, listing, ordinal
 from .metadata import TECHNICAL_REPEAT_COLUMN
-from .schema import observation_words
+from .schema import fov_positions, observation_words
 
 
 def legend(ax: Axes, layout: Any, shapes: Sequence[str], n_technical: int) -> None:
@@ -62,11 +64,6 @@ def legend(ax: Axes, layout: Any, shapes: Sequence[str], n_technical: int) -> No
         )
 
 
-def _span(counts: Sequence[int]) -> str:
-    """``3`` or ``2 to 5``."""
-    return f"{min(counts)}" if min(counts) == max(counts) else f"{min(counts)} to {max(counts)}"
-
-
 def _named(word: str, column: str | None, standard: Sequence[str]) -> str:
     """``word``, with its column in brackets when the column has another name than the
     MorphoBricks ones, ``standard`` (``technical repeat (well)``)."""
@@ -86,43 +83,64 @@ def _pooled_name(layout: Any) -> str:
 
 
 def title(
-    feature: str,
-    part: str,
-    layout: Any,
-    unit: str,
-    summary: str,
-    level: float,
-    clusters: Sequence[tuple[int, list[int]]] = (),
-    units: str | None = None,
+    feature: str, part: str, layout: Any, words: tuple[str, str], units: str | None = None
 ) -> str:
-    """Three lines: what is plotted and how it is split, what a point is, what the interval is.
-
-    ``clusters`` holds, per cluster, its top-level units and each one's
-    technical repeats (``_cluster_units``): the interval line says how many
-    units are resampled, and a fourth line warns when a cluster has only 2 or
-    3, which no resampling turns into a reliable interval, or a single
-    technical repeat, whose interval resamples its fields and so shows
-    field-to-field variation only (it covered the repeat's median about half
-    the time with a well SD above the field SD). ``units``: the rows' plural name when each
-    row is its own sampling unit (``_plain_words``), so no field is named.
+    """What is plotted and how it is split, what a point is, and what the median and the line
+    through it are: the spread of the observations (``words``, one and several), never how sure
+    the median is (owner, 25 December 2026). ``units``: the rows' plural name when each row is
+    its own sampling unit (``_plain_words``), so no field is named.
     """
     # A technical repeat is a well, dish or coverslip: "well" in lab words (owner, 2026-10-01).
     technical_word = _named("well", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
-    # A cluster is the points of one condition, or of one condition in one repeat.
-    cluster = "condition" if layout.pooled_repeats or not layout.repeat_col else "repeat"
     repeats = plain(_split_phrase(layout), units)
     coloured = ""
     if layout.technical_col:
         coloured = f", its shape the {technical_word}"
-    resampled, caveat = (plain(t, units) for t in _resampled(layout, cluster, clusters))
-    if summary == "median":
-        across = units is None or layout.repeat_col
-        means = "the tests across repeats use the repeat means" if across else "the tests use means"
-        caveat += f"\nthe median is drawn; {means}"
+    across = units is None or layout.repeat_col
+    means = "the tests across repeats use the repeat means" if across else "the tests use means"
     return (
-        f"{feature}{part}{repeats}\nevery {unit} a point in its condition's colour{coloured}\n"
-        f"{summary} with its {rate(level)} interval from resampling {resampled}{caveat}"
+        f"{feature}{part}{repeats}\nevery {words[0]} a point in its condition's colour{coloured}\n"
+        f"the thick line is the median, the thin line holds the middle half of the {words[1]} "
+        f"(quartiles): it shows how the {words[1]} spread, not how sure the median is\n{means}"
     )
+
+
+# The units a feature output writes that an axis names, as a figure writes them; "intensity"
+# and "dimensionless" say nothing the feature's name does not.
+_AXIS_UNITS = {"um": "µm", "um^2": "µm²", "um^3": "µm³", "px": "pixels", "px^2": "pixels²"}
+
+
+def axis_name(feature: str, note: str | None, unit: str | None) -> str:
+    """The value axis's name: the feature with the ``note`` on its values (normalised: no
+    unit is left), else with its ``unit`` where the table names one, the feature then in words
+    (``Nuclei__area`` in ``um^2``: ``Nuclei area (µm²)``), else the feature's own name."""
+    if note is not None:
+        return f"{feature} ({note})"
+    if unit not in _AXIS_UNITS:
+        return feature
+    return f"{' '.join(feature.replace('_', ' ').split())} ({_AXIS_UNITS[unit]})"
+
+
+def condition_counts(plot: Any, condition: Any, values: np.ndarray) -> list[str]:
+    """The n under a condition's name: the observations drawn, the fields imaged and the
+    biological repeats. Without fields where each holds one observation (a second count of
+    the same), and CellPatcher's "single" is no repeat."""
+    layout = plot.layout
+    masks = [
+        np.ones(len(table), dtype=bool)
+        if layout.condition_col is None or condition is None
+        else table[layout.condition_col].to_numpy() == condition
+        for table in (plot.observed, plot.meta)
+    ]
+    one, several = observation_words(plot.data)
+    drawn = [count(int((masks[0] & ~np.isnan(values)).sum()), one, several)]
+    placed = fov_positions(plot.data, plot.data.fovs)
+    if one != "field" and len(np.unique(placed)) < len(placed):
+        drawn.append(fields(int(masks[1].sum())))
+    if layout.repeat_col is not None:
+        repeats = set(plot.meta.loc[masks[1], layout.repeat_col].astype(str)) - {"single"}
+        drawn += [count(len(repeats), "repeat")] if repeats else []
+    return drawn
 
 
 def _split_phrase(layout: Any) -> str:
@@ -143,64 +161,6 @@ def _split_phrase(layout: Any) -> str:
     if unshown:
         repeats += f"; {'/'.join(unshown)} not shown apart, pooled within each cluster"
     return repeats
-
-
-def _resampled(
-    layout: Any, cluster: str, clusters: Sequence[tuple[int, list[int]]]
-) -> tuple[str, str]:
-    """What the interval resamples, and the caveat lines on how few units it resamples."""
-    by_top = [n for n, _ in clusters if n > 1]
-    single = [technical[0] for n, technical in clusters if n == 1]
-    phrases: list[str] = []
-    caveat = ""
-    if by_top:
-        phrases.append(
-            f"whole {_pooled_name(layout)} with all their fields ({_span(by_top)} per {cluster})"
-        )
-        if any(n in (2, 3) for n in by_top):
-            caveat = (
-                f"\nwith 2 to 3 {_pooled_name(layout)} per {cluster} the interval is only a guide"
-            )
-    if single or not by_top:
-        if layout.technical_col:
-            caveat = _technical_resampled(phrases, caveat, layout, cluster, single, by_top)
-        else:
-            phrases.append("whole fields")
-    return "; or ".join(phrases), caveat
-
-
-def _technical_resampled(
-    phrases: list[str],
-    caveat: str,
-    layout: Any,
-    cluster: str,
-    single: list[int],
-    by_top: list[int],
-) -> str:
-    """Add to ``phrases`` what is resampled within clusters of one top-level unit (whole
-    technical repeats, or the fields of a single one); the caveat, updated."""
-    technical_word = _named("well", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
-    technicals = _named("wells", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
-    several = [n for n in single if n > 1]
-    if not single:
-        phrases.append(
-            f"whole {technicals} with their fields, or the fields where a "
-            f"{cluster} has one {technical_word}"
-        )
-    if several:
-        phrases.append(f"whole {technicals} with their fields ({_span(several)} per {cluster})")
-    if single and all(n == 1 for n in single) and not by_top:
-        phrases.append(f"its fields (one {technical_word} per {cluster})")
-    elif any(n == 1 for n in single):
-        phrases.append(f"the fields, where a {cluster} has one {technical_word}")
-    if any(n in (2, 3) for n in several):
-        caveat = f"\nwith 2 to 3 {technicals} the interval is only a guide"
-    if any(n == 1 for n in single):
-        caveat += (
-            f"\nwith one {technical_word} the interval shows field-to-field "
-            "variation only, not well-to-well"
-        )
-    return caveat
 
 
 def without_objects(plot: Any, chunk: Sequence[Any]) -> str:

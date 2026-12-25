@@ -385,15 +385,20 @@ def test_comparisons_too_small_are_counted_over_the_features_they_sum(result):
 
 
 def test_one_comparison_needs_more_wells_a19():
-    row = {"needing": 0, "too_small": 2, "between_wells": 1}
-    assert _needed(row, "fields") == "2 too small to show; 1 needs more wells or biological repeats"
+    row = {"needing": 0, "too_small": 2, "unsettled": 0, "between_wells": 1}
+    assert _needed(row, "fields") == "2 too small to show; 1 needs more wells in the same repeat"
     assert _needed({**row, "between_wells": 2}, "fields").endswith(
-        "2 need more wells or biological repeats"
+        "2 need more wells in the same repeat"
+    )
+    # From |d| 0.2 on a difference is not small: not settled (owner, 25 December 2026).
+    row = {**row, "too_small": 1, "unsettled": 1, "between_wells": 0}
+    assert _needed(row, "fields") == (
+        "1 too small to show; 1 not settled (more than 4 times the fields)"
     )
 
 
 def _row(**changes):
-    row = {"needing": 0, "too_small": 0, "between_wells": 0, "unassessed": 0}
+    row = {"needing": 0, "too_small": 0, "unsettled": 0, "between_wells": 0, "unassessed": 0}
     return {**row, "reason": "fewer than 5 images a side", **changes}
 
 
@@ -588,6 +593,7 @@ def test_comparisons_too_small_are_counted_over_the_features_named(designs):
             "feature": ["area", "intensity", "perimeter"],
             "verdict": ["partly"] * 3,
             "too_small": [2, 3, 0],
+            "unsettled": [0, 0, 1],
             "needing": [0, 0, 1],
             "fields_high": [np.nan, np.nan, 12],
             "precision_met": [np.nan] * 3,
@@ -595,6 +601,7 @@ def test_comparisons_too_small_are_counted_over_the_features_named(designs):
     )
     _, headline = features_status(FeatureEnough(table, {"area": contrast}, {}))
     assert "5 comparisons over area and intensity too small to show even with" in headline
+    assert "1 comparison not settled: more than 4 times the" in headline
     one = table.assign(too_small=[2, 0, 0])
     _, headline = features_status(FeatureEnough(one, {"area": contrast}, {}))
     assert "2 comparisons of area too small to show" in headline

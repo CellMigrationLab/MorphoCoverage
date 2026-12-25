@@ -340,7 +340,7 @@ patients), the paired test cannot run, and the exploratory screen runs instead, 
 repeats cannot be paired at all: each condition against the control over the whole table,
 labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), and the values
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
-different repeats (panel B and the pairs table leave them out); the screen's whole-table d is
+different repeats (panel C and the pairs table leave them out); the screen's whole-table d is
 in the answer, labelled exploratory. Read alone, without the screen, the paired contrast
 answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"` and question 9
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
@@ -356,7 +356,7 @@ The sampling profile (R4) and the Foundation above, in the words of the observat
 ("not only images", "random images"); with one observation per field the headline says so
 rather than a ratio of 1, the full form gives each measured quantity with where it holds,
 never the name of the function that made it, and question 2 reads "no rule met in any of the
-6 groups" and "1 needs more wells or biological repeats" (audit 10, owner, 2026-10-06).
+6 groups" and "1 needs more wells in the same repeat" (audit 10, owner, 2026-10-06, and 25 December 2026).
 Their results on the committed
 data, in plain language, are in [Objects or fields?](objects_or_fields.md).
 
