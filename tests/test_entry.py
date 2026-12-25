@@ -450,6 +450,63 @@ def test_all_the_features_of_an_object_set_not_chosen_asks_for_the_set_alone(tmp
     assert "entry.object_set" in error.subjects and "entry.features" not in error.subjects
 
 
+POSITIONS = ("Cells__center_x", "DNA__Cells__peak_y", "Cells__box_minimum_x", "Cells__label")
+
+
+@pytest.fixture(scope="module")
+def with_positions(tmp_path_factory):
+    """A feature output that also holds positions, a label and the area of a bounding box."""
+    source = feature_output(tmp_path_factory.mktemp("positions"))
+    path = source / "coverage" / SET / "tables" / "shape.csv"
+    shape, record = pd.read_csv(path), coverage_record(source)
+    for i, name in enumerate((*POSITIONS, "Cells__box_area")):
+        shape[name] = shape["x"] * (i + 2) + shape.index % 7
+        record["tables"]["shape"]["units"][name] = "pixels"
+    shape.to_csv(path, index=False)
+    write_record(source / "coverage" / SET, record)
+    write_manifest(source)
+    return source
+
+
+def _notes_of_check(source, tmp_path, **settings):
+    """The features recorded by a check with these settings, its identity and its notes."""
+    given = {"entry": {**SETTINGS["entry"], **settings}}
+    found = entry.run_folder(source, tmp_path / "none", settings=given, check=True)
+    features = list(found.record["settings"]["entry.features"]["value"])
+    return features, found.record["identity"], found.notes
+
+
+def test_all_leaves_out_positions_and_identifiers_and_says_so(with_positions, tmp_path) -> None:
+    names, identity, notes = _notes_of_check(with_positions, tmp_path, features="all")
+    assert names == ["Cells__area", "x", "Cells__box_area"]
+    assert notes[0].startswith("4 columns of the feature output are not tested, as they say")
+    assert all(name in notes[0] for name in POSITIONS)
+    assert _notes_of_check(with_positions, tmp_path, features=names) == (names, identity, notes)
+
+
+def test_a_position_the_user_names_is_tested(with_positions, tmp_path) -> None:
+    typed = ["x", "Cells__center_x"]
+    names, _, notes = _notes_of_check(with_positions, tmp_path, features=typed)
+    assert names == typed and not any("not tested" in note for note in notes)
+    names, _, notes = _notes_of_check(
+        with_positions, tmp_path, features="all", readout="Cells__center_x"
+    )
+    assert "Cells__center_x" in names and notes[0].startswith("3 columns")
+
+
+def test_the_check_says_when_a_side_has_too_few_fields(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    export = source / "coverage" / SET
+    assert not _notes_of_check(source, tmp_path)[2]  # 7 fields a side or more
+    for table in ("objects.csv", "fovs.csv", "tables/shape.csv"):
+        frame = pd.read_csv(export / table)
+        kept = frame["position_id"].isin(["img0", "img1"]) | (frame["condition"] != "CTRL")
+        frame[kept].to_csv(export / table, index=False)
+    write_manifest(source)
+    (note,) = _notes_of_check(source, tmp_path)[2]
+    assert "needs at least 5 fields a side" in note and "the fewest here is 2." in note
+
+
 def test_a_wrong_feature_name_is_refused_with_the_closest_names(computed) -> None:
     settings = {"entry": {**SETTINGS["entry"], "features": ["area"]}}
     error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)

@@ -46,9 +46,12 @@ class EntryResult(_RecordResult):
     an equal output was ``reused`` (nothing computed or written), and its ``record``,
     read-only. The check of a feature table (Spec ADR 0007 T8) is ``check_table``'s
     ``DataCheck`` in ``check``, with no record (no run is planned before every setting is
-    given); every other result has ``check`` None."""
+    given); every other result has ``check`` None. ``notes``: what
+    the check of a feature output says before the run (the columns not tested, too few fields
+    for "Did I sample enough?")."""
 
     check: DataCheck | None = None
+    notes: tuple[str, ...] = ()
 
 
 def reuse_or_refuse(output: Path, record: Mapping[str, object]) -> EntryResult | None:

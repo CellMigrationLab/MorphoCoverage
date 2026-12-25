@@ -20,7 +20,8 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
   ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
   ``entry.features = "all"`` is the list of every explainable feature column of the object set
-  chosen, and is recorded as that list (``entry.resolve_settings``).
+  chosen but the positions and identifiers, and is recorded as that list
+  (``entry.resolve_settings``).
   ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like
   ``[entry]``'s (owner decision of 2 December 2026, B7 Q4): off unless given, then used (``Setup``'s
   ``sampling_objective``, ``rare`` and ``calibration``), recorded and part of the identity.
@@ -443,7 +444,10 @@ def template(allowed_of: Allowed, absent: Mapping[str, str] = MappingProxyType({
         sections.setdefault(section, {})[name] = value
     text = brick.dumps(sections)
     if FEATURES not in absent:
-        note = f'# Instead of a list, features = "{ALL}" names every feature of the object set.'
+        note = (
+            f'# Instead of a list, features = "{ALL}" names every feature of the object set, '
+            "without positions and identifiers."
+        )
         text += f"\n{note}\n"
     if later:
         heading = "# Required with some values above: add each that applies under [entry]:"
