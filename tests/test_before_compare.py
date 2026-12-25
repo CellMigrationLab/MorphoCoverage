@@ -1,0 +1,201 @@
+"""The box "Before you compare" and the line on the cells per field (owner, 25 December 2026).
+
+preprocessing's findings reach the report through the feature output: listed in a box, and no
+green answer on the conditions they name. They wait for a preprocessing that writes them, so the
+tests that read the file are skipped with an older one. The line on the cells per field needs no
+file.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+from _helpers_entry import SETTINGS, certain_identity, feature_output
+from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
+
+from morphocoverage._style import Status
+from morphocoverage.described import DescriptionRefused
+from morphocoverage.workflows import entry
+from morphocoverage.workflows._before_compare import (
+    Findings,
+    findings_card,
+    findings_text,
+    with_findings,
+)
+from morphocoverage.workflows._cells_per_field import lost_cells
+from morphocoverage.workflows._entry_export import FINDINGS_FILE
+from morphocoverage.workflows._html_render import chip
+from morphocoverage.workflows._results import Report
+
+MISSING = ("Many cells may have no outline in drug", frozenset({"drug"}))
+LIGHT = ("The light is uneven in DAPI", frozenset())
+NOT_CHECKED = "Not checked: whether the outlines fit the images."
+
+
+# --- the cells per field ---------------------------------------------------------------------
+
+
+def _results(cells: dict[str, list[int]], unit: str = "cell", fields: int = 10) -> dict:
+    """Results holding what the line reads: cells per condition and repeat, against "ctrl"."""
+    rows = [
+        {"condition": name, "biological_repeat": f"r{i}", "fields": fields, "objects": n}
+        for name, counts in cells.items()
+        for i, n in enumerate(counts)
+    ]
+    settings = {
+        "condition_col": "condition",
+        "repeat_col": "biological_repeat",
+        "observation_unit": unit,
+    }
+    table = pd.DataFrame(
+        [{"condition": name, "control_condition": "ctrl"} for name in cells if name != "ctrl"]
+    )
+    overview = SimpleNamespace(layout=pd.DataFrame(rows), settings=settings)
+    return {"overview": overview, "contrast": SimpleNamespace(table=table)}
+
+
+def test_far_fewer_cells_per_field_are_said_with_the_repeats() -> None:
+    said = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
+    assert said == (
+        "Outlined cells per field: about 13 in drug and 144 in ctrl, 11 times fewer, lower in 3 "
+        "of 3 repeats. Missing outlines can cause this: check them first."
+    )
+
+
+def test_far_more_cells_are_said_too_and_three_conditions_are_named() -> None:
+    cells = {"ctrl": [100, 100], "a": [300, 300], "b": [20, 20], "c": [500, 500], "d": [30, 30]}
+    said = lost_cells(_results(cells)) or ""
+    assert "about 50 in c and 10 in ctrl, 5.0 times more, higher in 2 of 2 repeats" in said
+    assert said.count(" in ctrl") == 3 and "; and 1 more. Missing" in said
+    assert " in a and" not in said  # the farthest first: b and c (5 times), d (3.3 times)
+
+
+@pytest.mark.parametrize(
+    ("cells", "unit"),
+    [
+        ({"ctrl": [100, 100], "drug": [51, 51]}, "cell"),  # less than twice
+        ({"ctrl": [400, 100], "drug": [50, 110]}, "cell"),  # not in every repeat
+        ({"ctrl": [100, 100], "drug": [20, 20]}, "patch"),  # not outlined objects
+        ({"ctrl": [10, 10], "drug": [4, 4]}, "cell"),  # one or fewer a field
+    ],
+)
+def test_the_line_is_silent_otherwise(cells, unit) -> None:
+    assert lost_cells(_results(cells, unit)) is None
+
+
+def test_no_cell_at_all_in_a_condition_is_said_without_a_ratio() -> None:
+    said = lost_cells(_results({"ctrl": [100, 100], "drug": [0, 0]})) or ""
+    assert "about 0 in drug and 10 in ctrl, lower in 2 of 2 repeats." in said
+
+
+# --- the box and the answers -----------------------------------------------------------------
+
+
+def _report(conditions: Status = Status.OK) -> Report:
+    from morphocoverage.retrospective import MicroscopistReport
+
+    document = MicroscopistReport(
+        profile=pd.DataFrame(),
+        sections={},
+        inputs={},
+        statuses={"overview": Status.OK, "conditions": conditions},
+        headlines={"overview": "data checks: no warning", "conditions": "4 of 23 reproducible"},
+    )
+    results = _results({"ctrl": [100, 100], "drug": [90, 90]})
+    return Report(results=results, document=document, setup=None)
+
+
+def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
+    document = with_findings(_report(), Findings((LIGHT, MISSING), ())).document
+    assert document.statuses["conditions"] is Status.CAUTION
+    assert document.statuses["overview"] is Status.CAUTION
+    said = document.headlines["conditions"]
+    assert said == (
+        "Many cells may have no outline in drug, and 1 more thing to solve first (see Before you "
+        "compare): the difference may come from them. 4 of 23 reproducible"
+    )
+    assert "Differs, but check first" in chip(Status.CAUTION, "conditions", said)
+
+
+@pytest.mark.parametrize(
+    "found",
+    [
+        None,
+        Findings((LIGHT,), (NOT_CHECKED,)),
+        Findings((("Outlines missing in other", frozenset({"other"})),), ()),
+    ],
+)
+def test_other_findings_change_no_answer(found) -> None:
+    given = _report()
+    assert with_findings(given, found) is given
+
+
+def test_an_answer_that_is_not_green_is_left() -> None:
+    document = with_findings(_report(Status.NOT_ASSESSED), Findings((MISSING,), ())).document
+    assert document.statuses["conditions"] is Status.NOT_ASSESSED
+    assert document.headlines["conditions"] == "4 of 23 reproducible"
+
+
+def test_the_box_lists_every_finding_and_what_was_not_checked() -> None:
+    found = Findings((MISSING, LIGHT), (NOT_CHECKED,), "run_1/report.html")
+    (card,), (text,) = findings_card(found), findings_text(found)
+    for said in (html.unescape(card), " ".join(text.split())):
+        assert "Preprocessing found 2 things to solve before" in said
+        assert MISSING[0] in said and LIGHT[0] in said and NOT_CHECKED in said
+        assert "What to do for each is on preprocessing's page: run_1/report.html" in said
+    assert "Solve first" in card
+
+
+def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
+    (card,) = findings_card(Findings((), (NOT_CHECKED,)))
+    assert "This does not say that nothing is wrong" in card and NOT_CHECKED in card
+    assert "Solve first" not in card and Status.OK.marker not in card
+    assert findings_card(Findings((), ())) == [] and findings_text(None) == []
+
+
+# --- through the entry -----------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _certain(monkeypatch):
+    monkeypatch.setattr(entry, "brick_identity", certain_identity)
+
+
+def _with_file(root, conditions, *, digest: str | None = None):
+    """A feature output that passes on one finding, recorded as MorphoFeature records it."""
+    module = pytest.importorskip("morphobricks_preprocessing.report_findings")
+    source = feature_output(root)
+    finding = module.ReportFinding("outlines_missing", MISSING[0], conditions, (), (), ())
+    found = module.ReportFindings((finding,), (NOT_CHECKED,))
+    content = module.findings_json(found, "0" * 64).encode("utf-8")
+    (source / FINDINGS_FILE).write_bytes(content)
+    record = {
+        "identity": "1" * 64,
+        "run_folder": {"path": "/data/run_1"},
+        "outputs": {FINDINGS_FILE: digest or hashlib.sha256(content).hexdigest()},
+    }
+    (source / ENTRY_FILENAME).write_text(json.dumps(record), encoding="utf-8")
+    return source
+
+
+def test_a_feature_outputs_findings_reach_the_reports_and_the_identity(tmp_path) -> None:
+    result = entry.run_folder(_with_file(tmp_path, None), settings=SETTINGS)
+    page = (result.output / "report.html").read_text(encoding="utf-8")
+    assert page.index('id="before-compare"') < page.index('id="glance"')
+    for name in ("report_short.txt", "report_full.txt"):
+        said = " ".join((result.output / name).read_text(encoding="utf-8").split())
+        assert MISSING[0] in said and NOT_CHECKED in said
+        assert "Preprocessing found 1 thing to solve before" in said
+    record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
+    assert FINDINGS_FILE in record["run_folder"]["tables"]
+
+
+def test_a_findings_file_that_is_not_the_one_recorded_is_refused(tmp_path) -> None:
+    source = _with_file(tmp_path, None, digest="0" * 64)
+    with pytest.raises((EntryError, DescriptionRefused), match=FINDINGS_FILE):
+        entry.run_folder(source, settings=SETTINGS)

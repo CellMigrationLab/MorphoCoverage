@@ -57,6 +57,8 @@ from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
+from ._before_compare import Findings, findings_card
+from ._cells_per_field import lost_cells_html
 from ._exploratory import exploratory_html
 from ._feature_space import attached
 from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
@@ -344,7 +346,8 @@ def _conditions_card(
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = (summary or _html(reading)) + split_folders_html(contrast)
+    body = lost_cells_html(result.results) + (summary or _html(reading))
+    body += split_folders_html(contrast)
     body += unshared_html(result.results.get("unshared"), folder) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).
@@ -388,6 +391,7 @@ def html_report(
     attach: Sequence[str | Path] = (),
     feature_tables: Mapping[str, pd.DataFrame | tuple[pd.DataFrame, str]] | None = None,
     notes: Sequence[str] = (),
+    findings: Findings | None = None,
 ) -> Path:
     """Write ``folder/report.html`` and its figures (see the module); returns the page's path.
 
@@ -398,7 +402,8 @@ def html_report(
     again here. All must be the very tables the report was run on (their
     digests are recorded on the report): the page never mixes its answers with figures or
     downloads from other data. ``notes`` are what the input could not give, each said as given
-    in a card before "At a glance" (none: no card, the page unchanged).
+    in a card before "At a glance" (none: no card); ``findings`` what preprocessing
+    asks to solve before comparing, the first card (``_before_compare``).
     """
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
@@ -425,7 +430,7 @@ def html_report(
         nav, glance = navigation(result, shown, titles, _WORDS, _TERMS.annotate)
         subtitle = first_sentence(doc.short.get("overview") or doc.overview or "")
         built = _Built(objects, fovs, figures, feature_blocks, viz, static, titles, unnamed)
-        cards = [*_notes_card(notes), glance]
+        cards = [*findings_card(findings), *_notes_card(notes), glance]
         cards += [_key_card(result, built, key, shown) for key in shown]
         no_map = no_map_line() if mappable and not viz else ""
         cards += _closing_cards(result, objects, fovs, no_map, unnamed is not None)

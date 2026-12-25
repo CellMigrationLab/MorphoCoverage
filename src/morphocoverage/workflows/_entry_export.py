@@ -80,6 +80,8 @@ from ._guided_tables import TEXT_IDENTITY, Tables
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
 
+# preprocessing's findings, passed on in the feature output (``_before_compare``).
+FINDINGS_FILE = "report_findings.json"
 COVERAGE_DIR = "coverage"
 MANIFEST_FILE = "run_manifest.json"
 FOV_KEY = ("condition", "biological_repeat", "technical_repeat", "position_id")
@@ -94,11 +96,15 @@ class ProducerRecord:
     (Spec ADR 0007 A9), in one of three states: absent (``identity``, ``problem`` and
     ``sha256`` None), invalid (``problem`` the reason: it cannot be read, is not JSON, or has
     no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
-    (``identity`` and ``sha256``)."""
+    (``identity`` and ``sha256``). ``run_folder`` is the preprocessing run it names, and
+    ``findings_sha256`` the digest it lists for that run's findings, passed on in the output
+    (``_before_compare``); None when it has none."""
 
     identity: str | None = None
     problem: str | None = None
     sha256: str | None = None
+    run_folder: str | None = None
+    findings_sha256: str | None = None
 
     @property
     def observed(self) -> str:
@@ -216,7 +222,10 @@ def _producer_record(path: Path) -> ProducerRecord:
     identity = record.get("identity") if isinstance(record, dict) else None
     if not isinstance(identity, str):
         return ProducerRecord(problem="it has no identity (text)", sha256=digest)
-    return ProducerRecord(identity=identity, sha256=digest)
+    source, outputs = (record.get(key) for key in ("run_folder", "outputs"))
+    folder = source.get("path") if isinstance(source, dict) else None
+    findings = outputs.get(FINDINGS_FILE) if isinstance(outputs, dict) else None
+    return ProducerRecord(identity, None, digest, folder, findings)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:
@@ -242,6 +251,8 @@ def open_feature_output(path: Path) -> FeatureOutput:
         )
     digests, manifest = _manifest_digests(path)
     record = _producer_record(path)
+    if record.findings_sha256 is not None:  # beside the tables, listed by the record alone
+        digests[FINDINGS_FILE] = record.findings_sha256
     return FeatureOutput(path, sets, record.identity, digests, (manifest, record.observed), record)
 
 

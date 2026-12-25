@@ -42,6 +42,7 @@ from ..sampling_unit._discovery_ranking import none_screened
 from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
+from ._cells_per_field import with_lost_cells
 from ._contrasts import experiments
 from ._distribution import distribution_by_feature
 from ._document import assemble, with_reasons
@@ -305,6 +306,7 @@ def report_document(
     document = with_unshared(document, results.get("unshared"))
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
+    document = with_lost_cells(document, results)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
     document = replace(document, notes=(*document.notes, *missing_notes(*tables[:2], setup)))
     lost = not_assessed_note(setup, *tables[:2])

@@ -88,6 +88,7 @@ from ..described import read_experiment
 from ..objectives import RareTarget
 from ..provenance import table_checksum
 from ..settings import CALIBRATION, ENTRY, OBJECTIVE, RARE, calibration_settings, default_settings
+from ._before_compare import Findings, read_findings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -157,7 +158,8 @@ class ProducerRecordWarning(UserWarning):
 @dataclass(frozen=True)
 class Prepared:
     """What step 3 found: the settings, the answers, scan and ``Setup``, the record's parts of
-    the input read (``run_folder`` and ``source``) and what the report says first (``notes``)."""
+    the input read (``run_folder`` and ``source``) and what the report says first (``notes``,
+    and before them preprocessing's ``findings`` of a feature output that passes them on)."""
 
     values: EntrySettings
     answers: Answers
@@ -166,6 +168,7 @@ class Prepared:
     run_folder: Mapping[str, object]
     source: Mapping[str, object]
     notes: tuple[str, ...] = ()
+    findings: Findings | None = None
 
 
 def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:
@@ -311,6 +314,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     exported = read_set(output, values.entry("object_set"))
     tables = read_tables(exported)
     _refuse_empty_readout(values, tables.dropped)
+    findings, findings_digest = read_findings(output)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
     told = Declared(
@@ -326,12 +330,12 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
-        "tables": dict(tables.digests),
+        "tables": dict(tables.digests) | findings_digest,
         "plane_histograms": {},
     }
     source = exported.output.source
     notes = (*exported.output.notes, *tables.notes)
-    return Prepared(values, answers, scan, setup, run_folder, source, notes)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -479,6 +483,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         prepared.scan,
         prepared.setup,
         notes=prepared.notes,
+        findings=prepared.findings,
         # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
         fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
     )
