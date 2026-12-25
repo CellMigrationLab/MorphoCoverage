@@ -21,6 +21,7 @@ from morphocoverage.retrospective.report_resolved import _answer, other_wells
 from morphocoverage.sampling_unit._reading_cells import FIELDS_NOT_COUNTED, chance_words
 from morphocoverage.sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._enough_features import _needed
 from morphocoverage.workflows._html_render import adjusted_p
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -313,6 +314,13 @@ def test_each_comparison_is_answered_in_the_owners_words(changes, answer):
     """Owner, 25 December 2026 (points 3 and 9)."""
     row = {"d_low": -0.5, "d_objects": 0.15, "resolved": False, "too_small": False, **changes}
     assert _answer(row, "fields", "wells") == answer
+
+
+def test_the_table_counts_what_is_not_settled_apart_from_what_is_too_small():
+    row = {"needing": 0, "too_small": 1, "unsettled": 1}
+    assert _needed(row, "fields") == (
+        "1 too small to show; 1 not settled (more than 4 times the fields)"
+    )
 
 
 def test_what_shown_does_not_say_is_said_for_the_wells_imaged():
