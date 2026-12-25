@@ -64,7 +64,6 @@ repeats. The draws are seeded from each contrast's labels.
 
 from __future__ import annotations
 
-from functools import cache
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -72,7 +71,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
-from ..statistics import POWER, cohen_d, resample_indices
+from ..statistics import POWER, cohen_d, normal_quantile, resample_indices
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -274,12 +273,6 @@ def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
     return np.where(np.isfinite(share), np.minimum(share, 1.0), 0.0)
 
 
-@cache
-def _normal_quantile(share: float) -> float:
-    """The standard normal quantile (kept: every resample of ``_scatter`` asks the same two)."""
-    return float(stats.norm.ppf(share))
-
-
 def projected_fields(
     fields: float,
     d: float,
@@ -295,7 +288,7 @@ def projected_fields(
     as |d|: then more fields will not resolve it (``inf``, ``True``). There, a true difference
     of |d| is shown in half of the experiments; for another ``power`` the half-width must leave
     room for a d that comes out lower, ``(z + z_power) / z`` times narrower."""
-    half = (high - low) / 2 * (1 + _normal_quantile(power) / _normal_quantile((1 + level) / 2))
+    half = (high - low) / 2 * (1 + normal_quantile(power) / normal_quantile((1 + level) / 2))
     share = float(between_share) if np.isfinite(between_share) else 0.0
     if not d:
         return np.inf, False

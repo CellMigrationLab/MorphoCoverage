@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from functools import lru_cache
+from functools import cache, lru_cache
 
 import numpy as np
 from scipy import stats
@@ -206,6 +206,12 @@ def _interval(
     low, high = np.percentile(defined, [tail, 100 - tail])
     widen = small_sample_widening(units, confidence)
     return point, float(point - (point - low) * widen), float(point + (high - point) * widen)
+
+
+@cache
+def normal_quantile(share: float) -> float:
+    """The standard normal quantile (kept: resamples ask the same few)."""
+    return float(stats.norm.ppf(share))
 
 
 def resample_indices(size: int, n_boot: int, rng: np.random.Generator) -> np.ndarray:
