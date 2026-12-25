@@ -1155,3 +1155,28 @@ False positives without an effect, normalised, at `s_rep` 0.25 (0.5):
   cells each repeat holds.
 - **Power** (d 1.0) is 96-100% for every cell-level version except the raw test with the control
   from other repeats (88-90%), and 37-93% for the paired t, as in entry 11.
+
+## 13. Counting the fields and wells in the chance of a positive without an effect (2026-12-25)
+
+`data/simulations/cell_chance.py` (results in `data/simulations/results/cell_chance.csv`) asks
+whether the report can print how often the cell-level test gives p ≤ 0.05 without an effect with
+the differences between fields and wells counted. The criterion was fixed before the results: on
+average within 5 points of the real share (or a quarter of it), and in 4 experiments of 5 within
+10 points (or a factor 1.5). 4000 experiments per setting, simulated and from untreated wells
+(idr0028; the DMSO wells of a JUMP set).
+
+- **Fields matter.** The fields of one well split at random gave p ≤ 0.05 in 21 to 24% of
+  experiments (idr0028) and in 22 to 43% (JUMP, 4 fields a side). The number without them
+  was 5 to 20% on average.
+- **No estimate is close enough** for any design (1, 2 or 3 repeats, 1 or 2 wells a side). The
+  best one, with the fields as clusters, is within about 7 points on average where only the fields
+  differ, but one experiment gives a number that is often far off: 2 or 3 repeats tell little about
+  how much repeats vary, and 4 to 6 fields little about how much fields vary. With one repeat and
+  one well a side, a difference between wells cannot be seen at all (real 64%, estimated 13%).
+  The report therefore gives no such number: it says "at least 5%".
+- **Why a first, rough estimate was too high with 2 wells a side** (53% for a real 23%). It was
+  tried on experiments in which both sides held fields of the same two wells: the difference
+  between the wells cancels in the comparison, but the estimate counted it (here 40 to 49% for a
+  real 22 to 24% with 6 or 12 fields a side and 2 or 3 repeats). It also counts the fields about 1.5
+  times: the bootstrap draws the wells, then the fields within them, and the spread of the wells
+  already holds that of their fields.
