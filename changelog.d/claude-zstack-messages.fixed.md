@@ -1,0 +1,2 @@
+- Slices saved as separate files (`f1_z00`, `f1_z01`, ...) now give the warning the data format promises also when their names are the `position_id`, as after preprocessing: in `check_tables`, the validator, the scan, the report and the live session. No count and no statistic changes.
+- A feature output without an export for the report (a time series) is refused with the reason the export gives and what to do, not only "exported: false".

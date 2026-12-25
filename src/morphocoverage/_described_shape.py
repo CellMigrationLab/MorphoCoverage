@@ -267,9 +267,11 @@ def checked_version(record: Mapping, source: str) -> int:
             "set again with the MorphoFeature this MorphoCoverage pairs with",
         )
     if record.get("exported") is False:
+        reason = record.get("reason")  # why, and what to do, in the words of the export
+        said = f": {reason}" if isinstance(reason, str) and reason else ""
         raise DescriptionRefused(
             NOT_EXPORTED,
             f"{source}: MorphoFeature did not export this set (exported: false), so it has no "
-            "FOV table to analyse",
+            f"FOV table to analyse{said}",
         )
     return int(version)

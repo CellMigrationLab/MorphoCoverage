@@ -36,7 +36,7 @@ from ._input_traps import (
     _check_well_names,
     _check_whites,
 )
-from ._plane_rules import PlanesAsFieldsWarning
+from ._plane_rules import PlanesAsFieldsWarning, _check_plane_file_names
 from ._style import SINGLE_LEVEL
 from ._wording import count
 from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
@@ -248,7 +248,7 @@ def _check_as_validator(
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            _validate_input_tables(
+            valid = _validate_input_tables(
                 objects,
                 feature_cols=arguments.feature_cols,
                 fov_col=fov_col,
@@ -256,6 +256,10 @@ def _check_as_validator(
                 group_cols=arguments.group_cols,
                 observation_unit=arguments.observation_unit,
             )
+            # A position_id is often a file's name, and naming it as fov_col says nothing more
+            # (the scan's Setup always does): its names are read here even then.
+            if fov_col == "position_id":
+                _check_plane_file_names(valid.fovs, list(valid.fov_key))
         _report_validator_warnings(c, caught)
     except (ValueError, TypeError) as exc:  # fallback: reported as a problem of the check
         _report_validator_error(c, exc)
@@ -284,7 +288,10 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
         c.warning(
             message[0].upper() + message[1:],
             "the within-field coordinates (z, c, t) and the field identifier.",
-            "Give every plane, channel or frame of one stage position the same "
+            "Keep one plane of each stage position, or save its planes as one file, and measure "
+            "again."
+            if "position_id names" in message
+            else "Give every plane, channel or frame of one stage position the same "
             "'position_id'; if each row really is one stage position, pass fov_col "
             "explicitly.",
             code="planes_as_fields",

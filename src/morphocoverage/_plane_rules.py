@@ -101,13 +101,14 @@ def _check_within_fov_axes(
                 )
     if fov_col_was_chosen and fov_col in ("image_file", "fov_id"):
         _check_planes_as_fields(objects, fovs, key, axes, feature_cols)
-    if fov_col_was_chosen and fov_col == "image_file":
+    if fov_col_was_chosen and fov_col in ("image_file", "position_id"):
         listed = fovs is not None and all(column in fovs.columns for column in key)
         _check_plane_file_names(fovs if listed else objects, key)
 
 
 def _check_plane_file_names(table: pd.DataFrame, key: list[str]) -> None:
-    """Warn when ``image_file`` names differ only by a plane, channel or frame token.
+    """Warn when ``image_file`` or ``position_id`` names differ only by a plane, channel or
+    frame token.
 
     ``pos_z01.tif`` and ``pos_z02.tif`` in one group are then two fields
     although they may be two planes of one stage position, when the plane is
@@ -128,12 +129,16 @@ def _check_plane_file_names(table: pd.DataFrame, key: list[str]) -> None:
     # Two names, and no count: the live session checks every field so far, and an unchanged
     # message is shown once.
     first, second = sorted(collapsed.unique()[per_stem > 1].iloc[0])[:2]
+    supply = (
+        "Give every plane, channel or frame of one stage position the same 'position_id'."
+        if key[-1] == "position_id"
+        else "Supply 'position_id' (the same for every plane of one stage position), or pass "
+        "fov_col='image_file' explicitly if each file really is one position."
+    )
     warnings.warn(
-        f"the image_file names that differ only by a plane, channel or frame token ({first!r} "
+        f"the {key[-1]} names that differ only by a plane, channel or frame token ({first!r} "
         f"and {second!r}, ...) are counted as separate fields, so each may be one "
-        "plane/channel/frame of a position rather than a spatial FOV. Supply 'position_id' "
-        "(the same for every plane of one stage position), or pass fov_col='image_file' "
-        "explicitly if each file really is one position.",
+        f"plane/channel/frame of a position rather than a spatial FOV. {supply}",
         PlanesAsFieldsWarning,
         stacklevel=4,
     )

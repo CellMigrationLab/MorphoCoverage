@@ -453,6 +453,21 @@ def test_b1_live_plane_rule_reads_z_from_the_fov_table():
         _feed(_session(fov_col="image_file"), one, fovs)
 
 
+def test_a_live_session_warns_of_slices_whose_name_is_the_position_id():
+    objects, fovs = _plane_files()
+    objects, fovs = (
+        t.rename(columns={"image_file": "position_id"}).drop(columns="z", errors="ignore")
+        for t in (objects, fovs)
+    )
+    for named in ({}, {"fov_col": "position_id"}):  # a plan's session names it
+        session = _session(**named)
+        with pytest.warns(UserWarning, match="position_id names that differ only by a plane"):
+            for _, meta in fovs.iterrows():
+                rows = objects[objects.position_id == meta.position_id]
+                [result] = session.add_fov(rows, meta.to_dict())
+        assert result.n_fovs == len(fovs)  # a warning: the count stays
+
+
 def test_b2_live_identity_is_resolved_over_observations_and_fov_row():
     rows, fov_rows = [], []
     for position in range(3):

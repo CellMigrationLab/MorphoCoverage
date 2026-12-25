@@ -189,7 +189,9 @@ written with the old name must be written again). An argument that names
   stage height or an acquisition time distinct in every field is not a plane.
   File names that differ only by a plane, channel or frame token (`pos_z01.tif`
   and `pos_z02.tif`, Operetta's `...p01-ch1sk1...`) give a warning. Supply
-  `position_id`, or pass `fov_col` if each file really is one position.
+  `position_id`, or pass `fov_col` if each file really is one position. A
+  `position_id` whose values differ only by such a token (slices saved one per
+  file, named after the file) gives the same warning, and each is still counted.
 - **Planes within a field are not new observations.** When the rows of one
   field carry several values of `z`, `c` or `t` (or `z0`), an object measured
   in five planes would count as five objects, so the table is refused, unless
@@ -790,7 +792,9 @@ result = report(objects, fovs, setup)
   declared by condition ID, `Setup(targets={...})`), not to a `target` column.
 - **Refused** (`DescriptionRefused`, its `code`): a `coverage.json` `schema_version` other
   than 3 or a description `schema_version` other than 1 (`coverage_version_unknown`,
-  `description_version_unknown`); an unexported set (`coverage_set_not_exported`); a
+  `description_version_unknown`); an unexported set (`coverage_set_not_exported`, with the
+  reason the export gives: a time series is not exported, save one time point
+  of each image and measure those); a
   malformed block (`experiment_block_malformed`: references that form a cycle, `A -> B ->
   A` or longer, and a key named twice in one JSON object included); a block that disagrees with the FOV table
   (`experiment_block_disagrees_with_fovs`); exports of two descriptions in one analysis
