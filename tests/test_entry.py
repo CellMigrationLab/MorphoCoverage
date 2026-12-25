@@ -154,6 +154,7 @@ def test_the_file_to_fill_then_the_settings_reproduce_the_output(computed, tmp_p
     text = path.read_text(encoding="utf-8")
     assert 'aim = "<CHOOSE: population | fingerprint | both | label | fingerprint_label>"' in text
     assert 'object_set = "Cells"' in text and "#   readout =" in text
+    assert '# Instead of a list, features = "all" names every' in text
     _refused("ENTRY_SETTING_MISSING", source, tmp_path / "out", settings=path)
     filled = text.replace(text.split("aim = ")[1].split("\n")[0], '"population"')
     filled = filled.replace(filled.split("features = ")[1].split("\n")[0], '["x"]')
@@ -407,6 +408,56 @@ def test_every_problem_of_a_given_setting_is_refused(computed, common, subject) 
     settings = {"entry": {**SETTINGS["entry"], **common}}
     error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
     assert subject in error.subjects
+
+
+def _with_embedding(root: Path) -> Path:
+    """The feature output with a second table, an embedding (``e0``, ``e1``)."""
+    source = feature_output(root)
+    export, record = source / "coverage" / SET, coverage_record(source)
+    shape = pd.read_csv(export / "tables" / "shape.csv")
+    deep = shape.drop(columns=["x", "Cells__area"]).assign(e0=shape["x"], e1=-shape["x"])
+    deep.to_csv(export / "tables" / "deep.csv", index=False)
+    units = {"e0": "1", "e1": "1"}
+    record["tables"]["deep"] = {
+        "file": "tables/deep.csv", "tag": "non-explainable", "units": units
+    }  # fmt: skip
+    write_record(export, record)
+    write_manifest(source)
+    return source
+
+
+def test_all_the_features_are_recorded_by_name_as_if_named_one_by_one(tmp_path) -> None:
+    source = _with_embedding(tmp_path)
+    named, every = (
+        entry.run_folder(
+            source, settings={"entry": {**SETTINGS["entry"], "features": features}}, check=True
+        ).record
+        for features in (["Cells__area", "x"], "all")
+    )
+    recorded = every["settings"]["entry.features"]["value"]
+    assert list(recorded) == ["Cells__area", "x"]  # not the embedding's columns
+    assert every["settings"] == named["settings"] and every["identity"] == named["identity"]
+
+
+def test_all_the_features_of_an_object_set_not_chosen_asks_for_the_set_alone(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    shutil.copytree(source / "coverage" / SET, source / "coverage" / "Nuclei")
+    export, record = source / "coverage" / "Nuclei", coverage_record(source)
+    write_record(export, {**record, "object_set": "Nuclei"})
+    write_manifest(source)
+    settings = {"entry": {**SETTINGS["entry"], "features": "all"}}
+    error = _refused("ENTRY_SETTING_MISSING", source, settings=settings, check=True)
+    assert "entry.object_set" in error.subjects and "entry.features" not in error.subjects
+
+
+def test_a_wrong_feature_name_is_refused_with_the_closest_names(computed) -> None:
+    settings = {"entry": {**SETTINGS["entry"], "features": ["area"]}}
+    error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+    assert "The closest names: Cells__area. All the names: Cells__area | x" in str(error)
+    for names in (["all"], ["x", "all"], ["area", "all"]):
+        settings = {"entry": {**SETTINGS["entry"], "features": names}}
+        error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+        assert 'Write features = "all".' in str(error)
 
 
 # --- [objective], [rare] and [calibration]: settings like [entry]'s (owner, 2 December 2026) ---

@@ -57,7 +57,7 @@ changed or removed once opened, ``EXPORT_MALFORMED``.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
@@ -68,6 +68,7 @@ from morphobricks_preprocessing import ENTRY_FILENAME
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ..feature_tables import EXPLAINABLE_TAG
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -175,6 +176,18 @@ class ExportedSet:
         """Every feature column the set's tables hold, in ``coverage.json``'s order."""
         tables = self.record["tables"].values()
         return tuple(column for entry in tables for column in entry["units"])
+
+    @property
+    def explainable_columns(self) -> tuple[str, ...]:
+        """The feature columns ``entry.features`` can name: those of the explainable tables."""
+        tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]
+        return tuple(column for entry in tables for column in entry["units"])
+
+    def taken_whole(self, features: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
+        """``features`` when they are every explainable column but the ``dropped`` ones, by
+        ``"all"`` or typed; else none: the user named them one by one."""
+        every = set(self.explainable_columns) - set(dropped)
+        return tuple(features) if every <= set(features) else ()
 
     @property
     def observation_unit(self) -> str | None:

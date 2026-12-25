@@ -9,10 +9,19 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_entry import SETTINGS, certain_identity, feature_output
+from _helpers_entry import (
+    SET,
+    SETTINGS,
+    certain_identity,
+    coverage_record,
+    feature_output,
+    write_manifest,
+    write_record,
+)
 from _helpers_feature_tables import _cells, _table
 
 from morphocoverage import normalize
+from morphocoverage._wording import percent_fine
 from morphocoverage.workflows import (
     Setup,
     default_novelty,
@@ -143,6 +152,65 @@ def test_the_settings_of_the_entry_name_their_features(tmp_path, monkeypatch):
     source = entry.open_input(feature_output(tmp_path))
     prepared = entry.prepare(source, entry.resolve_settings(source, SETTINGS))
     assert prepared.setup.features and prepared.setup.unnamed_features == ()
+
+
+@pytest.fixture(scope="module")
+def output_with_missing(tmp_path_factory):
+    """A feature output whose feature ``texture`` has no value for about 30% of DrugA's cells
+    and 12% of the control's, about 20% in all, and its report with ``features = "all"``."""
+    source = feature_output(tmp_path_factory.mktemp("missing"))
+    export = source / "coverage" / SET
+    shape = pd.read_csv(export / "tables" / "shape.csv")
+    rng = np.random.default_rng(3)
+    shape["texture"], shape["length"] = rng.normal(10, 1, size=(2, len(shape)))
+    for label, share in (("CTRL", 0.12), ("DrugA", 0.30)):
+        rows = shape.index[shape["condition"] == label]
+        lost = rng.choice(rows, round(share * len(rows)), replace=False)
+        shape.loc[lost, "texture"] = np.nan
+    shape.to_csv(export / "tables" / "shape.csv", index=False)
+    record = coverage_record(source)
+    record["tables"]["shape"]["units"] |= {"texture": "1", "length": "1"}
+    write_record(export, record)
+    write_manifest(source)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(entry, "brick_identity", certain_identity)
+        yield source, _quiet(entry.run_folder, source, settings=_naming("all")), shape
+
+
+def _naming(features) -> dict:
+    return {"entry": {**SETTINGS["entry"], "features": features}}
+
+
+def test_all_the_features_of_an_output_keep_every_cell(output_with_missing):
+    _, result, shape = output_with_missing
+    lost = shape["texture"].isna().groupby(shape["condition"]).mean()
+    assert lost["DrugA"] > 0.25 and lost["CTRL"] < 0.15
+    left = f"texture ({percent_fine(shape['texture'].isna().mean())})"
+    text = (result.output / "report_full.txt").read_text(encoding="utf-8")
+    said = " ".join(text.split())
+    assert "1 feature left out of the analyses that read every feature at once" in said
+    assert f"which stay: {left}" in said
+    assert "with a missing value of" not in said and "as the Setup names them" not in said
+    page = (result.output / "report.html").read_text(encoding="utf-8")
+    assert left in page
+    tested = (result.output / "figures" / "tests_cell_level.csv").read_text(encoding="utf-8")
+    assert "texture" in tested  # its own test stays
+
+
+def test_a_typed_list_of_every_feature_is_all_and_a_shorter_one_names_them(output_with_missing):
+    source, result, _ = output_with_missing
+    typed = ["Cells__area", "x", "texture", "length"]
+    again = _quiet(entry.run_folder, source, settings=_naming(typed))
+    assert again.reused and again.record["identity"] == result.record["identity"]
+    opened = entry.open_input(source)
+
+    def setup(features):
+        prepared = entry.prepare(opened, entry.resolve_settings(opened, _naming(features)))
+        return with_left_out(prepared.scan.objects, prepared.setup)
+
+    assert setup("all") == setup(typed)
+    assert list(setup(typed).left_out_features) == ["texture"]
+    assert setup(["x", "texture"]).left_out_features is None  # named one by one
 
 
 def test_the_readout_is_never_left_out():
