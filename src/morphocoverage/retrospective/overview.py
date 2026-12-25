@@ -29,6 +29,7 @@ from .._data_rules import _loose
 from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, named_by_id
+from .._single_values import SINGLE_VALUES, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
 from .._style import table as style_table
 from .._wording import column_word, count, listing
@@ -209,12 +210,11 @@ class DatasetOverview:
         per = self.layout["fields"] if len(self.layout) and "fields" in self.layout else []
         spread = ""
         if len(per):
-            low, high = int(min(per)), int(max(per))
-            fields = f"{low}" if low == high else f"{low} to {high}"
+            fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
             # One observation per field: the fields are the cells a biologist counts.
-            one = c["objects"] == c["fields"]
-            word = observation_words(settings)[1] if one else "fields"
-            spread = f"; {fields} {word} per condition and repeat"
+            word = observation_words(settings)[1] if c["objects"] == c["fields"] else "fields"
+            each = "one value" if settings.get(SINGLE_VALUES) else f"{fields} {word}"
+            spread = f"; {each} per condition and repeat"
         joined = "; ".join(parts) if arrangement else ", ".join(parts)
         return f"{joined + '; ' if parts else ''}{groups}{spread}."
 
@@ -563,10 +563,10 @@ def dataset_overview(
         "acquisition_scope": ACQUIRED_FIELDS,
     }
     warnings = tuple(data_check.warnings) if data_check is not None else ()
-    named = condition_col or CONDITION_COLUMN
-    held = normalised_features(data, named, settings["control"])
-    checks = value_checks(data, control_experiments, named, held)
+    held = normalised_features(data, condition_col or CONDITION_COLUMN, settings["control"])
+    checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN, held)
     settings["given"] = given_text(held, settings["control"])
+    settings[SINGLE_VALUES] = single_values(data.observations, data.observation_unit)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
 

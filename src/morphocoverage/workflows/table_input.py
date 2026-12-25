@@ -54,7 +54,7 @@ import pandas as pd
 from morphobricks_preprocessing import InvalidSetting, entry_setting_invalid
 
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
-from .._single_values import single_values
+from .._single_values import averaged_readings, readings_said, single_values
 from ..data_check import DataCheck, check_tables, validate_input_tables
 from ..metadata import (
     REPEAT_COLUMN,
@@ -346,6 +346,8 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
     objects = objects.drop(columns=list(dropped)).reset_index(drop=True)
     if tables[FOVS] is None and fov_column(objects, None) is None:
         objects = each_row(objects)  # no field named: each row is a sampling unit
+        groups = given.get("entry.group_cols")
+        objects = averaged_readings(objects, given.get("entry.observation_unit"), groups)
     return _Read(
         objects,
         None if tables[FOVS] is None else tables[FOVS].reset_index(drop=True),
@@ -382,6 +384,8 @@ def _checked(read: _Read) -> DataCheck:
         return check
     problems = tuple(p for p in check.problems if p.code != "no_fov_table")
     understood = tuple(u for u in check.understood if not u.startswith("A field is identified"))
+    readings = readings_said(read.objects, read.given.get("entry.observation_unit"))
+    understood += (readings,) if readings else ()
     return replace(check, problems=problems, understood=understood)
 
 

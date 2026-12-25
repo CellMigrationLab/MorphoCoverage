@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import pandas as pd
 
+from .._single_values import averaged_readings, readings_said
 from .._style import Status, wrap
 from .._wording import NO_FIELD_KEY, listing
 from ..metadata import (
@@ -30,7 +31,7 @@ from ..metadata import (
     TARGET_COLUMN,
     column_has_values,
 )
-from ..retrospective.report import NO_FIELD
+from ..retrospective.report import NO_FIELD, REPORT_TITLE
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
@@ -94,15 +95,15 @@ def no_field(said: str | None) -> bool:
     return said is not None and said.startswith(ROWS)
 
 
-def _rows_said(objects: pd.DataFrame, setup: Setup) -> str:
-    """``ROWS``, naming the columns that look like a field's, not read as one."""
+def _rows_said(objects: pd.DataFrame, setup: Setup, readings: str | None) -> str:
+    """``ROWS`` and the ``readings`` averaged (``readings_said``), naming the columns that look like a field's, not read as one."""
     declared = {*setup.columns, *(setup.group_cols or ())}
     names = [c for c in objects.columns if c != ADDED_FOV_COLUMN and c not in declared]
     like = [c for c in names if re.sub("[^a-z]", "", str(c).lower()) in FIELD_LIKE]
     empty = [
         c for c in MORPHOBRICKS_FOV_CANDIDATES if c in objects and not column_has_values(objects, c)
     ]
-    found = ""
+    found = f" {readings}" if readings else ""
     if like:
         named = listing([repr(c) for c in like], 3)
         found += (
@@ -139,11 +140,14 @@ def without_field_results(results: dict[str, Any], said: str | None) -> None:
         results.pop(key, None)
     if results.get("discovery") is not None:
         results["discovery"] = rows_screened(results["discovery"])
+    if results.get("contrast") is not None:  # its text then points to no answer on fields
+        results["contrast"] = rows_screened(results["contrast"])
 
 
-def rows_screened(discovery: Any) -> Any:
-    """``discovery`` of rows that each are their own sampling unit, recorded as such."""
-    return replace(discovery, settings={**discovery.settings, NO_FIELD_KEY: True})
+def rows_screened(result: Any) -> Any:
+    """``result`` (the discovery, the contrast) of rows that each are their own sampling unit,
+    recorded as such."""
+    return replace(result, settings={**result.settings, NO_FIELD_KEY: True})
 
 
 def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:
@@ -159,6 +163,7 @@ def with_unit_note(document: MicroscopistReport, said: str | None) -> Microscopi
     text = wrap(NO_FIELD_TEXT, 2, hang=2)
     return replace(
         document,
+        title=document.title.replace(REPORT_TITLE, "Report", 1),
         sections=document.sections | dict.fromkeys(FIELD_ANSWERS, text),
         short=document.short | dict.fromkeys(FIELD_ANSWERS, text),
         headlines=document.headlines | dict.fromkeys(FIELD_ANSWERS, NO_FIELD),
@@ -176,8 +181,9 @@ def with_sampling_unit(
         return SampledTables(objects, fovs, rebuilt, None)
     if fovs is not None:
         if isinstance(fovs, pd.DataFrame) and rows_are_units(objects, fovs):
+            readings = readings_said(objects, setup.observation_unit)
             return SampledTables(
-                objects, fovs, False, _rows_said(objects, setup), row_names_for(objects)
+                objects, fovs, False, _rows_said(objects, setup, readings), row_names_for(objects)
             )
         if rebuilt and setup.fov_col is not None:  # as the design scan completes the tables
             return SampledTables(objects, fovs, rebuilt, *_unit_said(setup.fov_col, objects))
@@ -187,8 +193,9 @@ def with_sampling_unit(
         raise ValueError(f"the sampling unit fov_col={column!r} is not a column of the table")
     rows = column is None or rows_are_units(objects)
     if rows:
-        said = _rows_said(objects, setup)
-        column, objects = ADDED_FOV_COLUMN, each_row(objects)
+        column, given = ADDED_FOV_COLUMN, objects
+        objects = averaged_readings(each_row(given), setup.observation_unit, setup.group_cols)
+        said = _rows_said(given, setup, readings_said(objects, setup.observation_unit))
     fovs = _units_table(objects, column, setup)
     if rows:
         return SampledTables(objects, fovs, False, said, row_names_for(objects))

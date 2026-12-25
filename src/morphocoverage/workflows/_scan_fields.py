@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 import pandas as pd
 
-from .._single_values import ADDED_FOV_COLUMN, row_names, rows_are_units
+from .._single_values import ADDED_FOV_COLUMN, averaged_readings, row_names, rows_are_units
 from ..metadata import MORPHOBRICKS_FOV_CANDIDATES, column_has_values
 from ._scan_parts import groups_with_values, with_fov_groups
 
@@ -26,6 +26,20 @@ def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
         if column_has_values(objects, name):
             return name
     return None
+
+
+def as_read(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame | None,
+    fov_col: str | None,
+    unit: str | None,
+    groups: Sequence[str] | None,
+) -> pd.DataFrame:
+    """A copy of ``objects`` as the analyses read it: a blot read twice is one blot
+    (``averaged_readings``)."""
+    if fovs is None and fov_col is None:
+        objects = averaged_readings(objects, unit, groups)
+    return objects.copy()
 
 
 class Fields(NamedTuple):

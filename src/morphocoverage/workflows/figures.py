@@ -11,6 +11,7 @@ from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
 from .._repeat_groups import pairs_nothing_declared
+from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
@@ -199,6 +200,7 @@ def _add_pairwise(
                 conditions,
                 several=own is not None,
                 verdicts=figure.pairwise_verdicts,
+                imaged=not rows_are_units(prepared),
             )
             raw = setup.normalize is None
             tables = (prepared, fovs)

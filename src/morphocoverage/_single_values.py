@@ -5,21 +5,31 @@ What is said of the fields, the wells, the cells and the number of values of a r
 not apply and is left out. A table of cells cut by mistake to one a repeat looks the same, so the
 declared unit decides: only a unit of ``SINGLE_UNITS``, never an object of an image, an undeclared
 unit or a table that names an image. Every other table keeps every note.
+
+By the same rule, several readings of one sample (``technical_repeat``, each holding one value) are
+averaged first (``averaged_readings``; owner, 2026-12-25): never cells.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
 
-from ._observation_units import normalize_observation_unit
+from ._observation_units import normalize_observation_unit, unit_words
 from .metadata import (
     CONDITION_COLUMN,
+    CONDITION_ID_COLUMN,
     MORPHOBRICKS_FOV_CANDIDATES,
     REPEAT_COLUMN,
+    REPEAT_GROUP_COLUMN,
+    TARGET_COLUMN,
+    TECHNICAL_REPEAT_COLUMN,
+    TECHNICAL_REPEAT_ID_COLUMN,
     column_has_values,
+    empty_values,
 )
 
 # The image identifier added when the tables have none: one image per row.
@@ -28,6 +38,9 @@ _ROW_NAME = re.compile("row [1-9][0-9]*")
 
 # The setting of a result that says its table holds single values (``single_values``).
 SINGLE_VALUES = "single_values"
+# The column of a table whose readings were averaged: how many each row is the mean of.
+READINGS_COLUMN = "readings_averaged"
+_SAMPLE = [CONDITION_COLUMN, REPEAT_COLUMN]
 # The units, and their plurals, whose rows can be one value per condition and repeat.
 SINGLE_UNITS = frozenset(
     ("blot", "western_blot", "band", "lane", "gel", "lysate", "sample")
@@ -58,18 +71,67 @@ def _each_a_row(table: pd.DataFrame) -> bool:
     return named and names.is_unique
 
 
-def single_values(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = None) -> bool:
-    """Whether the tables hold single values (see the module): the declared ``unit`` is one of
-    ``SINGLE_UNITS``, no image is named, and each condition and repeat holds one row at most."""
+def _single_unit(objects: pd.DataFrame, unit: Any) -> bool:
+    """Whether the declared ``unit`` is one of ``SINGLE_UNITS`` and ``objects`` names no image."""
     if not isinstance(unit, str) or not unit.strip():
         return False
     label = normalize_observation_unit(unit)
     if label not in SINGLE_UNITS and label.removesuffix("s") not in SINGLE_UNITS:
         return False
-    images = [c for c in _IMAGE_COLUMNS if c != ADDED_FOV_COLUMN]
-    if any(c in objects and column_has_values(objects, c) for c in images):
+    named = [c for c in _IMAGE_COLUMNS if column_has_values(objects, c)]
+    if named and not (named == [ADDED_FOV_COLUMN] and rows_are_units(objects)):
         return False
-    keys = [CONDITION_COLUMN, REPEAT_COLUMN]
-    if not rows_are_units(objects, fovs) or not set(keys) <= set(objects.columns):
+    return set(_SAMPLE) <= set(objects.columns)
+
+
+def single_values(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = None) -> bool:
+    """Whether the tables hold single values (see the module): the declared ``unit`` is one of
+    ``SINGLE_UNITS``, no image is named, and each condition and repeat holds one row at most."""
+    if not _single_unit(objects, unit) or not rows_are_units(objects, fovs):
         return False
-    return not objects.duplicated(keys).any()
+    return not objects.duplicated(_SAMPLE).any()
+
+
+def averaged_readings(
+    objects: pd.DataFrame, unit: Any, groups: Sequence[str] | None = None
+) -> pd.DataFrame:
+    """``objects`` with the readings of each sample (a condition in a biological repeat) averaged
+    into one row, and how many in ``READINGS_COLUMN``; ``objects`` itself unless the ``unit`` is
+    one of ``SINGLE_UNITS``, no image is named, every row has a ``technical_repeat`` that holds
+    this one row, and some sample has several. Numbers that differ within a sample are averaged
+    (missing ones aside), other columns that do are left out; one of ``groups`` or of the
+    canonical IDs that does keeps the table as it is."""
+    technical = TECHNICAL_REPEAT_COLUMN
+    if not _single_unit(objects, unit) or technical not in objects.columns:
+        return objects
+    if empty_values(objects[technical]).any() or not objects.duplicated(_SAMPLE).any():
+        return objects
+    if objects.duplicated([*_SAMPLE, technical]).any():
+        return objects
+    samples = objects.groupby(_SAMPLE, sort=False, dropna=False, observed=True)
+    left_out = {*_SAMPLE, technical, TECHNICAL_REPEAT_ID_COLUMN, ADDED_FOV_COLUMN}
+    others = [c for c in objects.columns if c not in left_out]
+    varied = {c for c in others if (samples[c].nunique(dropna=False) > 1).any()}
+    if varied & {REPEAT_GROUP_COLUMN, CONDITION_ID_COLUMN, TARGET_COLUMN, *(groups or ())}:
+        return objects
+    numbers = varied & set(objects.select_dtypes("number").columns)
+    found = samples[others].head(1).drop(columns=list(varied - numbers))
+    first = objects.loc[found.index, _SAMPLE]
+    for column in numbers:
+        found[column] = samples[column].mean().to_numpy()
+    found[READINGS_COLUMN] = samples.size().to_numpy()
+    found = pd.concat([first, found], axis=1)
+    if ADDED_FOV_COLUMN in objects.columns:
+        found[ADDED_FOV_COLUMN] = row_names(len(found))
+    return found.reset_index(drop=True)
+
+
+def readings_said(objects: pd.DataFrame, unit: str | None) -> str | None:
+    """How many readings were averaged into how many samples, or ``None`` when none were."""
+    if READINGS_COLUMN not in objects.columns:
+        return None
+    one, many = unit_words(unit)
+    return (
+        f"{int(objects[READINGS_COLUMN].sum())} readings of {len(objects)} {many}: the readings "
+        f"of each {one} are averaged first, so each {one} counts once."
+    )

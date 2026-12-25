@@ -12,7 +12,7 @@ import pandas as pd
 
 from .._integrity_text import integrity_status
 from .._repeat_groups import PairingRefused, named_by_id
-from .._single_values import single_values
+from .._single_values import readings_said, single_values
 from .._style import Status
 from .._wording import count, listing, percent
 from ..feature_tables import EXPLAINABLE, OBSERVATION_TABLE, FeatureTables, attach_feature_tables
@@ -495,9 +495,11 @@ def fields_line(scan: DesignScan) -> str | None:
 
 def technical_line(scan: DesignScan) -> str | None:
     """What the scan found about technical repeats (wells), or ``None`` without repeats
-    or, none recorded, with single values."""
+    or, none recorded, with single values (then the readings averaged, if any)."""
+    if single(scan):
+        return readings_said(scan.objects, scan.settings["observation_unit"])
     technical = scan.design["technical"]
-    if not scan.design["repeats"] or (technical is None and single(scan)):
+    if not scan.design["repeats"]:
         return None
     if technical is None:
         return "Technical repeats: none recorded (one well per condition and repeat)."
