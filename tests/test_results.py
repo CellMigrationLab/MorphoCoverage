@@ -128,8 +128,11 @@ def test_the_full_block_keeps_every_explain_line_and_every_view_entry():
         for result in update.results:
             assert _flat(result.explain(update.order_check)) in full
             assert f"config {result.config_id}" in full
-        for entry in _target_decisions(update.results, update.order_check):
+        # The overall stop is called what the headline calls it: one repeat, number not stated.
+        words = "enough here, repeat 1 (planned repeats not stated)"
+        for entry in _target_decisions(update.results, update.order_check, words):
             assert _flat(entry.text) in full
+        assert "objective): stop" not in full
         where = ", ".join(f"{k}={v}" for k, v in update.fov_metadata.items())
         assert _flat(f"{where}: {update.n_objects} nuclei (read in") in full
 

@@ -465,6 +465,24 @@ def test_a_stop_on_pooled_repeats_says_that_nothing_is_known_of_another_one(tmp_
     assert "nothing about whether a result would repeat in another biological repeat" in said
 
 
+def test_the_full_text_calls_an_overall_stop_what_the_headline_calls_it(tmp_path):
+    _wells(tmp_path, ("R1", "A1", 9))
+    setup = Setup(readout="area", observation_unit="cell", planned_repeats=3)
+    said = _said(LiveFolder(tmp_path, live_session(setup)).poll()[-1], "full")
+    assert "Overall (population objective): enough in this well, repeat 1 of 3;" in said
+    assert "objective): stop" not in said
+
+
+@pytest.mark.parametrize("detail", ["short", "full"])
+def test_a_stop_on_fields_that_name_no_repeat_says_nothing_repeats(tmp_path, detail):
+    for number in (1, 2):
+        table = pd.DataFrame({"area": [100.0, 101.0]})
+        write_fov(tmp_path, table, {"condition": "drug", "position_id": f"p{number}"})
+    said = _said(_live(tmp_path, FixedFOVStrategy(2)).poll()[-1], detail)
+    assert "— stop: " in said and "fields name no biological repeat: the stop is" in said
+    assert "nothing about whether a result would repeat in another biological repeat" in said
+
+
 def test_no_decision_depends_on_the_planned_repeats(tmp_path):
     _wells(tmp_path, ("R1", "A1", 6), ("R1", "A2", 6), ("R2", "A1", 6))
     kept = []

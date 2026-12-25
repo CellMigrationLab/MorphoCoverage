@@ -436,17 +436,18 @@ def _beside_a_stop(update: LiveUpdate) -> list[str]:
     state = update._repeats
     if pooled := pooled_words(state):
         notes.append(pooled)
+    seen, word = "the fields name no biological repeat", "the stop"
     if state is not None and state.seen:
         condition = dict(update.results[0].group).get(CONDITION_COLUMN)
         of = "" if condition is None else f" of {condition}"
-        repeats = count(state.seen, "biological repeat")
+        seen = f"{count(state.seen, 'biological repeat')}{of} seen so far"
         word = "the stop" if state.complete else '"enough"'
-        notes.append(
-            assumption(
-                f"{repeats}{of} seen so far: {word} is about the number of fields, and says "
-                "nothing about whether a result would repeat in another biological repeat"
-            )
-        )
+    about = (
+        f"{word} is about the number of fields, and says nothing about whether a result would "
+        "repeat in another biological repeat"
+    )
+    # Without a ``live_session`` nobody looked for the repeats.
+    notes.append(assumption(about if state is None else f"{seen}: {about}"))
     return notes
 
 
@@ -529,7 +530,8 @@ def _full(update: LiveUpdate) -> str:
         lines.append(wrap(result.explain(update.order_check), 5))
     if update.results:
         lines.append("  Targets and the overall decision:")
-        for entry in _target_decisions(update.results, update.order_check):
+        words = verdict_words(update._repeats)
+        for entry in _target_decisions(update.results, update.order_check, words):
             lines.append(wrap(f"{mark(entry.decision)} {entry.text}", 4, hang=7))
         lines += _whole_repeat(update)
         lines += caveat_lines(_beside_a_stop(update), indent=2)

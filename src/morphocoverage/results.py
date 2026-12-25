@@ -458,10 +458,13 @@ def _counts_observations(configuration: Mapping[str, Any]) -> bool:
 
 
 def _target_decisions(
-    results: Sequence[StrategyResult], order_check: OrderCheck | None = None
+    results: Sequence[StrategyResult],
+    order_check: OrderCheck | None = None,
+    stop: str | None = None,
 ) -> list[_TargetDecision]:
     """The entries of ``decision_view``: each target the rules decide or the objective
-    requires, then the overall (shared-private: the live view reads them)."""
+    requires, then the overall (shared-private: the live view reads them). ``stop`` is what an
+    overall stop is called in its text, where a live session waits for more repeats."""
     results = list(results)
     if not results:
         raise ValueError("decision_view needs at least one result")
@@ -506,7 +509,7 @@ def _target_decisions(
             # The overall stop rests on the rare phenotype only when the objective requires
             # it; a rare rule shown beside another objective keeps its caveat out of it.
             rare = Component.RARE in required
-            final += f"; {stop_caution(order_check, rare=rare)}"
+            final = f"{stop or final}; {stop_caution(order_check, rare=rare)}"
     text = f"Overall ({objective.objective.value} objective): {final}"
     return [*entries, _TargetDecision(None, combined, text)]
 
