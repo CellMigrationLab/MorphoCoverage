@@ -7,20 +7,30 @@ import numpy as np
 import pandas as pd
 import pytest
 from _helpers_sampling_unit import _technical, _two_conditions
+from scipy import stats
 
 from morphocoverage._style import CAUTION, Status
 from morphocoverage.retrospective.report_enough import enough_short
 from morphocoverage.retrospective.report_resolved import resolved_full
 from morphocoverage.retrospective.report_status import enough_status
+from morphocoverage.sampling_unit._fields_text import (
+    NEEDED_COLUMNS,
+    fields_sentence,
+    fields_short,
+    rounded_fields,
+)
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.contrast_sampling import (
+    N_BOOT,
+    N_CLOSE,
     PRACTICAL,
+    noncentral_d_interval,
     projected_fields,
     sampling_row,
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
-from morphocoverage.statistics import cohen_d
+from morphocoverage.statistics import POWER, cohen_d
 from morphocoverage.workflows._html_sections import _resolution
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -157,6 +167,73 @@ def test_one_well_a_side_projects_from_its_fields_as_before():
     assert row["fields_to_resolve"] == old
 
 
+def _close_to_a_limit():
+    """An interval that ends near 0: 12 fields a side, the difference about twice its error."""
+    rng = np.random.default_rng(2)
+    t = [[rng.normal(0.42 + shift, 1.0, 10) for shift in rng.normal(0, 0.5, 12)]]
+    c = [[rng.normal(shift, 1.0, 10) for shift in rng.normal(0, 0.5, 12)]]
+    return t, c, _d(t, c)
+
+
+def test_an_answer_close_to_a_limit_takes_more_draws_and_any_other_is_unchanged():
+    """The answer and the fields projected from 400 draws changed with the draws (owner, 25
+    December 2026): close to a limit the same draws are continued to 4,000."""
+    t, c, d = _close_to_a_limit()
+    few, more = (
+        sampling_row(t, c, d, np.random.default_rng(1), n_close=n) for n in (N_BOOT, N_CLOSE)
+    )
+    assert (few["draws"], more["draws"]) == (N_BOOT, N_CLOSE)
+    far = _fields(np.random.default_rng(0), 12, 2.0), _fields(np.random.default_rng(1), 12, 0.0)
+    plain, looked = (
+        sampling_row(*far, _d(*far), np.random.default_rng(1), n_close=n) for n in (N_BOOT, N_CLOSE)
+    )
+    assert plain == pytest.approx(looked, nan_ok=True, abs=0) and looked["draws"] == N_BOOT
+
+
+def test_the_range_holds_the_number_and_4_of_5_takes_twice_the_fields():
+    rng = np.random.default_rng(3)
+    t, c = _fields(rng, 10, 0.55, per_field=2), _fields(rng, 10, 0.0, per_field=2)
+    row = sampling_row(t, c, _d(t, c), np.random.default_rng(2))
+    assert 10 < row["fields_low"] <= row["fields_to_resolve"] <= row["fields_high"]
+    assert row["power_fields_low"] / row["fields_low"] == pytest.approx(2.04, rel=0.1)
+    assert row["power_fields_high"] / row["fields_high"] == pytest.approx(2.04, rel=0.1)
+
+
+def test_the_two_numbers_of_fields_show_the_difference_as_often_as_said():
+    """A true d of 0.5, one observation a field: at the fields projected, the exact interval
+    excludes 0 in 1 experiment of 2, and at those for 80% power in 4 of 5."""
+    d, acquired = 0.5, 20
+    low, high = noncentral_d_interval(d, acquired, acquired)
+    for power, said in ((0.5, 0.5), (POWER, 0.8)):
+        n = round(projected_fields(acquired, d, low, high, power=power)[0])
+        t = stats.t.isf(0.025, 2 * n - 2)
+        assert stats.nct.sf(t, 2 * n - 2, d * np.sqrt(n / 2)) == pytest.approx(said, abs=0.03)
+
+
+def test_wells_that_differ_can_leave_no_number_of_fields_for_4_of_5():
+    half, between = projected_fields(18, 0.3, -0.05, 0.65, 0.5)
+    assert np.isfinite(half) and not between
+    assert projected_fields(18, 0.3, -0.05, 0.65, 0.5, POWER) == (np.inf, True)
+
+
+def test_the_fields_needed_in_words():
+    needed = dict(zip(NEEDED_COLUMNS, (56, 84, 113, 171), strict=True))
+    assert fields_short(needed, "fields") == (
+        "about 55 to 85 fields a side for 1 experiment of 2, 110 to 180 for 4 of 5"
+    )
+    exact = pd.DataFrame([dict(zip(NEEDED_COLUMNS, (18, 18, 36, 36), strict=True))])
+    assert fields_sentence(exact, "images", " in that repeat") == (
+        "about 18 images a side in that repeat would show it in 1 experiment of 2, about 40 in "
+        "4 of 5, if the difference is as large as seen here"
+    )
+    wells = exact.assign(power_fields_low=np.inf, power_fields_high=np.inf)
+    assert fields_sentence(wells, "images").endswith(
+        "as large as seen here; 4 of 5 needs more wells or biological repeats"
+    )
+    assert rounded_fields(110, np.inf) == "110 or more"
+    assert rounded_fields(1234, 1234) == "1300"
+
+
 def test_too_few_fields_give_no_answer():
     rng = np.random.default_rng(0)
     row = sampling_row(_fields(rng, 1, 2.0), _fields(rng, 5, 0.0), 2.0, rng)
@@ -174,12 +251,12 @@ def test_question_2_leads_with_the_resolution_when_a_control_is_declared():
         "to compare with the control, within single repeats: shown in 2 of 6 comparisons"
     )
     # One cell per field: the advice counts cells.
-    assert "would need about" in headline and "cells a side" in headline
+    assert "cells a side would show" in headline and "in 1 experiment of 2, about" in headline
     short = " ".join(enough_short(None, None, None, contrast=contrast).split())
     assert "Within each repeat, does the difference from the control show?" in short
     # The exact noncentral t interval of one cell per field (audit 10, owner, 2026-10-06)
     # replaced the bootstrap's: about 30 cells a side, 42 before.
-    assert "about 30 cells a side" in short
+    assert "about 30 cells a side for 1 experiment of 2, 65 for 4 of 5" in short
 
 
 def test_every_difference_resolved_is_ok_and_the_precision_cautions_stay_in_the_full_form():
@@ -257,7 +334,7 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
     assert table["between_wells"].all() and table["fields_to_resolve"].isna().all()
     _, headline = enough_status(None, None, contrast)
     assert "2 that more fields will not resolve: more wells or biological repeats" in headline
-    assert "would need about" not in headline
+    assert "would show" not in headline
     full = " ".join(resolved_full(contrast).split())
     assert "no, more fields will not resolve it: more wells or biological repeats" in full
     page = " ".join(_resolution(contrast))

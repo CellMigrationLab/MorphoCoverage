@@ -20,7 +20,6 @@ need and what optimise would plan are not in this card: they are the page's last
 from __future__ import annotations
 
 import html
-from collections import Counter
 from typing import Any
 
 import pandas as pd
@@ -40,6 +39,7 @@ from ..retrospective.report_resolved import (
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
+from ..sampling_unit._fields_text import fields_needed, fields_sentence, fields_short
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
@@ -193,24 +193,17 @@ def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str
 
 
 def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -> str:
-    """``1 needs about 31 cells a side in its repeat; 1 too small even with 4 times the
-    cells``, how many comparisons each count covers (with one biological repeat, no repeat
-    to name); ``–`` when every one is shown."""
+    """``1 needs about 31 cells a side for 1 experiment of 2, 65 for 4 of 5 in its repeat; 1
+    too small even with 4 times the cells``, how many comparisons each count covers (with one
+    biological repeat, no repeat to name); ``–`` when every one is shown."""
     rows = _rows(contrast)
     needing = _needing(rows)
     parts = []
     if len(needing) and project:
-        counts = sorted(Counter(int(v) for v in needing["fields_to_resolve"]).items())
-        (first, n), more = counts[0], counts[1:]
-        verb = "needs" if n == 1 else "need"
-        if len(counts) > 3:
-            # Many conditions: a range, not a run-on list of counts.
-            items = [f"{len(needing)} need about {first} to {counts[-1][0]}"]
-        else:
-            items = [f"{n} {verb} about {first}", *(f"{k} about {v}" for v, k in more)]
-        their = "its" if len(needing) == 1 else "their"
+        verb, their = ("needs", "its") if len(needing) == 1 else ("need", "their")
         where = "" if repeats == 1 or _whole(contrast) else f" in {their} repeat"
-        parts.append(f"{listing(items, len(items))} {fields} a side{where}")
+        said = fields_short(fields_needed(needing), fields)
+        parts.append(f"{len(needing)} {verb} {said}{where}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{len(needing)} not projected (no candidate difference)")
     small = int(rows["too_small"].sum())
@@ -474,14 +467,9 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
     parts = [f"{head} in {resolved} of {count(n, 'comparison')}"]
     needing = _needing(rows)
     if len(needing):
-        values = needing["fields_to_resolve"].astype(float)
-        low, high = int(values.min()), int(values.max())
-        about = f"{low}" if low == high else f"{low} to {high}"
         their = "its" if len(needing) == 1 else "their"
-        parts.append(
-            f"{len(needing)} would show with about {about} {fields} a side"
-            + ("" if _whole(contrast) else f" in {their} repeat")
-        )
+        where = "" if _whole(contrast) else f" in {their} repeat"
+        parts.append(f"for {len(needing)}, {fields_sentence(needing, fields, where)}")
     small = int(rows["too_small"].sum())
     if small:
         verb = "is" if small == 1 else "are"

@@ -26,7 +26,13 @@ which more fields of the same wells do not reduce, and a part within wells, whic
 shrinks as 1/fields. When the part between wells alone is as wide as the difference,
 the answer is that more fields will not resolve it: more wells or biological repeats.
 With one well a side the interval holds no variation between wells, and the
-projection is from its fields alone. With one observation per field and no wells the
+projection is from its fields alone. Two numbers of fields are given (owner, 25 December
+2026), both if the difference is as large as seen here: about how many a side would show it
+in 1 experiment of 2, and in 4 of 5 (about twice as many; where the wells differ too much for
+that, more wells). They are rounded ranges, not one number: the interval comes from random
+draws, and other draws move the projection. The answer comes from 400 draws; when resampling
+those draws gives another answer in more than 5% of the resamples (shown or not, more fields,
+too small, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
 observations are independent, and the interval of d is the exact one, from the
 noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile

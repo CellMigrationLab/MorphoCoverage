@@ -281,7 +281,10 @@ def _contrast(fields):
     class Contrast:
         table = pd.DataFrame(
             {
-                "fields_to_resolve": fields,
+                "fields_low": fields,
+                "fields_high": fields,
+                "power_fields_low": [2 * f for f in fields],
+                "power_fields_high": [2 * f for f in fields],
                 "d_low": 0.1,
                 "resolved": False,
                 "too_small": [False] * len(fields),
@@ -293,9 +296,14 @@ def _contrast(fields):
 
 def test_the_fields_to_show_the_rest_are_a_range_with_many_values():
     many = _needs(_contrast([6, 6, 7, 9, 12, 24]), "fields")
-    assert many == "6 need about 6 to 24 fields a side in their repeat"
-    few = _needs(_contrast([6, 7, 7]), "fields")
-    assert few == "1 needs about 6 and 2 about 7 fields a side in their repeat"
+    assert many == (
+        "6 need about 6 to 25 fields a side for 1 experiment of 2, 12 to 50 for 4 of 5 in their "
+        "repeat"
+    )
+    one = _needs(_contrast([7]), "fields")
+    assert one == (
+        "1 needs about 7 fields a side for 1 experiment of 2, 14 for 4 of 5 in its repeat"
+    )
 
 
 def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path):

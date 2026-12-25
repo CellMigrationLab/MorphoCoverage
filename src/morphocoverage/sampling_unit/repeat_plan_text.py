@@ -23,6 +23,7 @@ from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
+from ._fields_text import rounded_fields
 from .contrast_sampling import MORE_WELLS, PRACTICAL
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
@@ -51,13 +52,19 @@ def _repeats_cell(value: float) -> str:
     return f"more than {MAX_REPEATS}" if np.isinf(value) else str(int(value))
 
 
-def _fields_cell(value: float, fields: str = "fields", wells: bool = False) -> str:
+def _fields_cell(
+    value: float, power_value: float, fields: str = "fields", wells: bool = False
+) -> str:
+    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5."""
     if pd.isna(value):
         return "–"
     if np.isinf(value) and wells:
         # More fields will not resolve it (owner, 2026-10-05).
         return MORE_WELLS
-    return f"more than {PRACTICAL} times the {fields}" if np.isinf(value) else f"about {int(value)}"
+    if np.isinf(value):
+        return f"more than {PRACTICAL} times the {fields}"
+    most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value, power_value)
+    return f"about {rounded_fields(value, value)} ({most})"
 
 
 def _between_wells(contrast: Any, row: dict[str, Any]) -> bool:
@@ -142,7 +149,12 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
-                _fields_cell(row["fields_per_repeat"], fields, _between_wells(contrast, row)),
+                _fields_cell(
+                    row["fields_per_repeat"],
+                    row["power_fields_per_repeat"],
+                    fields,
+                    _between_wells(contrast, row),
+                ),
             ]
         )
     columns = [
@@ -151,7 +163,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
         f"mean d per repeat ({words})",
         "repeats needed",
         f"with twice the {fields}",
-        f"{fields} a side per repeat",
+        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5)",
     ]
     return table(rows, columns, indent=indent)
 

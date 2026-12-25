@@ -29,6 +29,7 @@ from .._control import versus
 from .._style import SINGLE_LEVEL, Status, low_to_high, table, wrap
 from .._wording import count, percent, technical_words, well_words
 from ..metadata import REPEAT_COLUMN
+from ..sampling_unit._fields_text import fields_sentence, fields_short
 from ..sampling_unit.contrast_sampling import (
     LEVEL,
     MIN_FIELDS,
@@ -118,10 +119,7 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
         len(rows), "comparison"
     )
     if len(needing):
-        fields = needing["fields_to_resolve"].astype(float)
-        low, high = int(fields.min()), int(fields.max())
-        about = f"{low}" if low == high else f"{low} to {high}"
-        text += f"; {len(needing)} would need about {about} {fields_word} a side"
+        text += f"; for {len(needing)}, {fields_sentence(needing, fields_word)}"
     if small:
         text += f"; {small} too small to show with more {fields_word}"
     if wells:
@@ -152,7 +150,7 @@ def _answer(row: dict[str, Any], fields: str = "fields") -> str:
     flag = row.get("between_wells", False)
     if pd.notna(flag) and bool(flag):
         return f"no, more {fields} will not resolve it: {MORE_WELLS}"
-    return f"no: about {int(row['fields_to_resolve'])} {fields} a side"
+    return f"no: {fields_short(row, fields)}"
 
 
 def _interval(row: dict[str, Any]) -> str:

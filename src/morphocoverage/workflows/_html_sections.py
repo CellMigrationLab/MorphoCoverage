@@ -43,6 +43,7 @@ from ..retrospective.report_resolved import (
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
+from ..sampling_unit._fields_text import fields_sentence
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
@@ -324,13 +325,9 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         )
     ]
     if len(needing):
-        counts = needing["fields_to_resolve"].astype(float)
-        low, high = int(counts.min()), int(counts.max())
-        about = f"{low}" if low == high else f"{low} to {high}"
+        said = fields_sentence(needing, fields, "" if whole else " in that repeat")
         lines.append(
-            f"In {count(len(needing), 'comparison')} the interval still includes 0: about "
-            f"{about} {fields} a side{'' if whole else ' in that repeat'} would show a "
-            "difference of that size."
+            f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}."
         )
     if small:
         lines.append(

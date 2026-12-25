@@ -46,6 +46,7 @@ from ..retrospective.report_resolved import (
     resolved_notes,
     unassessed_reason,
 )
+from ..sampling_unit._fields_text import fields_needed, fields_short
 from ..sampling_unit.contrast import condition_contrast
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
@@ -143,7 +144,6 @@ def _row(
     rows = _table(contrast)
     shown, small, wells = _resolved_counts(rows)
     needing = _needing(rows) if len(rows) else rows
-    counts = needing["fields_to_resolve"].astype(float) if len(needing) else pd.Series([])
     unassessed = _unassessed(rows) if len(rows) else 0
     return {
         "feature": feature,
@@ -151,8 +151,7 @@ def _row(
         "shown": shown,
         "verdict": _verdict(len(rows), shown, unassessed),
         "needing": len(needing),
-        "fields_low": float(counts.min()) if len(counts) else np.nan,
-        "fields_high": float(counts.max()) if len(counts) else np.nan,
+        **fields_needed(needing),
         "too_small": small,
         "between_wells": wells,
         "unassessed": unassessed,
@@ -236,13 +235,11 @@ def _fields(features: FeatureEnough) -> str:
 
 
 def _needed(row: dict[str, Any], fields: str) -> str:
-    """``about 42 to 56 cells a side`` (and those too small), ``–`` when nothing is
-    needed."""
+    """``about 42 to 56 cells a side for 1 experiment of 2, 85 to 120 for 4 of 5`` (and those
+    too small), ``–`` when nothing is needed."""
     parts = []
     if row["needing"] and row.get("flagged", True):
-        low, high = int(row["fields_low"]), int(row["fields_high"])
-        about = f"{low}" if low == high else f"{low} to {high}"
-        parts.append(f"about {about} {fields} a side")
+        parts.append(fields_short(row, fields))
     elif row["needing"]:  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{row['needing']} not projected (no candidate difference)")
     if row["too_small"]:
@@ -399,11 +396,12 @@ def features_status(
         text += f"; {count(wells, 'comparison')} that more {fields} will not resolve: {MORE_WELLS}"
     if len(open_):
         worst = open_.loc[open_["fields_high"].idxmax()]
-        most = int(worst["fields_high"])
+        needing = _needing(_table(features.contrasts[worst["feature"]]))
+        hardest = needing.loc[needing["fields_high"].astype(float).idxmax()]
         which = "of the rest, " if len(small) else ""
         text += (
-            f"; {which}{worst['feature']} needs the most if its difference is real (about "
-            f"{most} {fields} a side)"
+            f"; {which}{worst['feature']} needs the most if its difference is real "
+            f"({fields_short(hardest, fields)})"
         )
     precise = rows[rows["precision_met"].notna()]
     if len(precise):

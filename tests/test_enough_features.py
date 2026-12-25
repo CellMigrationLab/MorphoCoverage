@@ -383,6 +383,7 @@ def test_one_comparison_needs_more_wells_a19():
 
 def _row(**changes):
     row = {"needing": 0, "too_small": 0, "between_wells": 0, "unassessed": 0}
+    row |= {"power_fields_low": 25, "power_fields_high": 40}
     return {**row, "reason": "fewer than 5 images a side", **changes}
 
 
@@ -469,7 +470,10 @@ def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
 
 def test_a_flagged_feature_still_gets_its_projection():
     said = _needed(_row(needing=2, flagged=True, fields_low=12, fields_high=20), "images")
-    assert "about 12 to 20 images a side" in said and "not projected" not in said
+    assert (
+        "about 12 to 20 images a side for 1 experiment of 2, 25 to 40 for 4 of 5" in said
+        and "not projected" not in said
+    )
 
 
 def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
@@ -577,8 +581,7 @@ def test_comparisons_too_small_are_counted_over_the_features_named(designs):
             "feature": ["area", "intensity", "perimeter"],
             "verdict": ["partly"] * 3,
             "too_small": [2, 3, 0],
-            "needing": [0, 0, 1],
-            "fields_high": [np.nan, np.nan, 12],
+            "needing": [0, 0, 0],
             "precision_met": [np.nan] * 3,
         }
     )

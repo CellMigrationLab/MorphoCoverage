@@ -34,6 +34,8 @@ from ._robust_sd import MAD_TO_SD, MAD_TO_SD_ROUNDED, robust_sd
 
 # The significance level and false discovery rate of the tests the report reads.
 ALPHA = 0.05
+# The power a plan aims at: an effect of the size seen is found in 4 experiments of 5.
+POWER = 0.8
 
 
 def _scale(values: np.ndarray) -> float:
@@ -204,6 +206,11 @@ def _interval(
     low, high = np.percentile(defined, [tail, 100 - tail])
     widen = small_sample_widening(units, confidence)
     return point, float(point - (point - low) * widen), float(point + (high - point) * widen)
+
+
+def resample_indices(size: int, n_boot: int, rng: np.random.Generator) -> np.ndarray:
+    """``n_boot`` resamples, one a row, of ``size`` positions drawn with replacement."""
+    return rng.integers(size, size=(n_boot, size))
 
 
 def bootstrap_fields(
