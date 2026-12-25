@@ -56,13 +56,12 @@ def plots(
     Within each condition the biological repeats sit side by side; every
     object is a point in its condition's colour, shaped by technical repeat (a
     well), with each biological repeat's median and quartiles (``plots.plots_of_data``, which
-    also takes ``settings`` such as ``max_conditions``). Normalised
-    values (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default)
-    and two or more conditions, every pair of the figure's conditions is drawn under it, as
-    Plot&Stats does (``plots_pairwise``): the paired test on the repeat means, its adjusted p
-    the one of the report's table (``ranking``, or with one feature the report's ``contrast``;
-    ``reported_q``), then Cohen's d and its randomization test, and
-    each figure carries the table as ``pairwise``. The panels say whether they use raw or
+    also takes ``settings`` such as ``max_conditions``). Normalised values
+    (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default) and two or
+    more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
+    does (``plots_pairwise``): the paired test on the repeat means, its adjusted p from the
+    report (``reported_q``: ``ranking``, or with one feature the ``contrast``), then Cohen's d
+    and its randomization test; ``pairwise`` holds the table. The panels say if they use raw or
     normalised values, those drawn; under raw values, with the report's discovery, the report's
     own result for the feature is written beside them (``figure.report_result``).
     With ``folder`` each figure is also saved there as

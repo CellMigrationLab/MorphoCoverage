@@ -28,6 +28,7 @@ from morphocoverage._parallel import work_beside
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
+from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
@@ -392,7 +393,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert entry["current"] == "raw" and set(entry["views"]) == {"raw", "normalised"}
     readout, normalised = entry["views"]["raw"], entry["views"]["normalised"]
     assert "relative to control" in normalised["ylabel"]
-    control = [c["summary"] for c in normalised["clusters"] if c["condition"] == 0]
+    control = [c["median"] for c in normalised["clusters"] if c["condition"] == 0]
     assert control == pytest.approx([1.0], abs=0.15) or all(0.8 < v < 1.2 for v in control)
     assert 'data-value="normalised"' in page
     assert [c["name"] for c in readout["conditions"]] == ["ctrl", "drug"]
@@ -400,17 +401,18 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     # One cluster per condition and repeat, every observation drawn (few here).
     assert len(readout["clusters"]) == 6
     assert readout["points"]["shown"] == readout["points"]["total"] == len(objects)
-    assert all(c["low"] <= c["summary"] <= c["high"] for c in readout["clusters"])
+    assert all(c["low"] <= c["median"] <= c["high"] for c in readout["clusters"])
     # The matrix: d below the diagonal, the corrected p above it.
     matrix = readout["pairwise"]
     assert matrix["names"] == ["ctrl", "drug"]
-    assert "randomization test on d" in matrix["b"]["hover"][0][1]
-    assert "paired t-test" in matrix["c"]["hover"][1][0]
+    assert "randomization test on d" in matrix[CELL_PANEL]["hover"][0][1]
+    assert "paired t-test" in matrix[PAIRED_PANEL]["hover"][1][0]
     assert (
         "<strong>Legend:</strong>" in page
-        and "<p>(C) The test that assesses whether the difference is reproducible" in page
+        and "<p>(B) The test that assesses whether the difference is reproducible" in page
     )
-    assert matrix["b"]["text"][1][0].startswith("+") and matrix["b"]["text"][0][1]
+    cells = matrix[CELL_PANEL]["text"]
+    assert cells[1][0].startswith("+") and cells[0][1]
     assert 'class="pl-pair"' in page and "The static figure (as in the PDF)" in page
     # Its caption says how the interactive figure is coloured.
     assert "a point in its condition&#x27;s colour" in page

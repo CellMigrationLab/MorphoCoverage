@@ -80,7 +80,10 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     for values, rows in pairs.groupby("values"):
         np.testing.assert_allclose(rows["d"], d[values], rtol=1e-5)
         np.testing.assert_allclose(rows["q"], q[values], rtol=1e-5)
-        np.testing.assert_allclose(rows["q_paired"], [0.000748781, 0.0038596, 0.279445], rtol=1e-5)
+        # The report's own adjusted p against the control, none for the two treatments (owner, 25
+        # December 2026; before, one over the pairs of the figure).
+        reported = [*main.loc["Round", "q_paired"], np.nan]
+        np.testing.assert_allclose(rows["q_paired"], reported, rtol=1e-6)
 
 
 def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(public):
@@ -96,8 +99,8 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     # The pair of the two siRNAs has no result in the report, so no row.
     assert len(figure.pairwise) == 3 and len(found.rows) == 2
     words = _words(figure)
-    assert "(B): statistics on raw values, the values drawn above" in words
-    assert "(C): compares the log ratios of the repeat means, the same for raw" in words
+    assert "(C): statistics on raw values, the values drawn above" in words
+    assert "(B): compares the log ratios of the repeat means, the same for raw" in words
     assert found.title in words
     family = "Both adjusted p are over every feature and condition of the sub-experiment"
     assert any(note.startswith(family) for note in found.notes)
@@ -210,7 +213,7 @@ def test_panel_c_says_when_it_compares_the_differences_of_the_values_drawn():
         return objects.assign(area=objects["area"] - 20)
 
     [figure] = _figure(*_case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, signed))
-    said = "(C): compares the differences between the repeat means, on raw values"
+    said = "(B): compares the differences between the repeat means, on raw values"
     assert said in _words(figure)
 
 
@@ -269,7 +272,7 @@ def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
     layout = {"ctrl": REPEATS, "siA": REPEATS}
     case = _case(layout, {"siA": 0.4}, label, rare=_rare(), rare_label="mitotic")
     words = _words(_figure(*case, "mitotic share")[0])
-    assert "(B): statistics on the nuclei, each 1 (in the state) or 0, on raw values" in words
+    assert "(C): statistics on the nuclei, each 1 (in the state) or 0, on raw values" in words
     assert "each point above is the share of a field" in words
     assert "the values drawn above" not in words
 

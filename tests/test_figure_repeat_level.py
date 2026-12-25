@@ -103,7 +103,7 @@ def test_the_figure_places_the_repeat_groups_labelled_by_their_values():
     objects, _ = _tables()
     drug_g1 = summaries.query("condition == 'drug' and biological_repeat == 'G1'")
     cells = objects.query("condition == 'drug' and repeat_group == 'G1'")["area"]
-    assert drug_g1["summary"].item() == pytest.approx(np.median(cells))
+    assert drug_g1["median"].item() == pytest.approx(np.median(cells))
     # The repeat group is a biological repeat, named as one without its column.
     assert "biological repeat" in caption and "(repeat_group)" not in caption
 

@@ -24,6 +24,7 @@ import pandas as pd
 import pytest
 from _helpers_exact_p import exact_row
 
+from morphocoverage.plots_pairwise import CELL_PANEL
 from morphocoverage.sampling_unit import _discovery_tests, feature_ranking
 from morphocoverage.sampling_unit._cell_sums import CentredSums
 from morphocoverage.sampling_unit._discovery_gate import _gated
@@ -703,9 +704,9 @@ def test_the_html_page_marks_the_unresolved_test(tmp_path):
     pairwise, _ = json.JSONDecoder().raw_decode(page, start + len('"pairwise":'))
     names = pairwise["names"]
     ctrl, drug = names.index("ctrl"), names.index("drug")
-    assert pairwise["b"]["text"][ctrl][drug] == UNRESOLVED_MARK
+    assert pairwise[CELL_PANEL]["text"][ctrl][drug] == UNRESOLVED_MARK
     reason = UNRESOLVED.removeprefix("numerically unresolved: ")
-    assert pairwise["b"]["hover"][ctrl][drug] == f"ctrl and drug: unresolved ({reason})"
+    assert pairwise[CELL_PANEL]["hover"][ctrl][drug] == f"ctrl and drug: unresolved ({reason})"
     assert "p unresolved (beyond the precision of the values)" in page
     assert "one value everywhere" not in page and "no spread" not in page
 
