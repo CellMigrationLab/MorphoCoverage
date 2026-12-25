@@ -437,6 +437,7 @@ src/morphocoverage/
         repeat_plan.py     # planning the next experiment at the design the user ran: fields a side per repeat
         repeat_plan_text.py  # its words
         contrast_sampling.py  # question 2 with a control: do the fields acquired resolve the difference per repeat?
+        _fields_text.py  # private: the fields that would show a difference, in words (1 experiment of 2, 4 of 5)
         legend_text.py     # what to write in a figure legend for each plotted feature (n, unit, test, correction family, change, d, adjusted p)
         _experiments.py    # private: sub-experiments (conditions linked by shared repeats) and Benjamini-Hochberg within each
         _few_observations.py  # private: the repeats that rest on very few observations, said where the conditions are compared and in the plan
