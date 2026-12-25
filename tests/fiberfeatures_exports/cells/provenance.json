@@ -1,0 +1,6 @@
+{
+  "commit": "204cf49b5c4e3573478792d818c0b70bed1043ba",
+  "program": "fiberfeatures",
+  "script": "make_exports.py (kept outside this repository)",
+  "version": "0.11.0"
+}
