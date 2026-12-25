@@ -807,12 +807,13 @@ def test_several_object_sets_make_the_set_a_required_setting(tmp_path) -> None:
     assert checked.record["run_folder"]["object_set"] == "Nuclei"
 
 
-def _notes(source: Path, execution: dict) -> tuple[str, ...]:
+def _notes(source: Path, execution: dict, **chosen: str) -> tuple[str, ...]:
     """What the report says first of ``source``, its own record holding this ``execution``."""
+    settings = {**SETTINGS, "entry": {**SETTINGS["entry"], **chosen}}
     record = {"identity": "0" * 64, "execution": execution}
     (source / ENTRY_FILENAME).write_text(json.dumps(record), encoding="utf-8")
     opened = entry.open_input(source)
-    return entry.prepare(opened, entry.resolve_settings(opened, SETTINGS)).notes
+    return entry.prepare(opened, entry.resolve_settings(opened, settings)).notes
 
 
 def test_the_images_that_failed_are_named_with_their_condition_and_repeat(tmp_path) -> None:
@@ -830,6 +831,74 @@ def test_the_images_that_failed_are_named_with_their_condition_and_repeat(tmp_pa
             "acquired field nor as an empty one. The feature output says why each one failed."
         )
     ]
+
+
+def _with_fields(source: Path, fields: list[tuple[str, str, str, str]]) -> None:
+    """Rename the first fields of the set in every table: condition folder kept, the rest given."""
+    export = source / "coverage" / SET
+    key = ["condition", "biological_repeat", "technical_repeat", "position_id"]
+    fovs = pd.read_csv(export / "fovs.csv", dtype=str)
+    new = {}
+    for condition, *names in fields:
+        rows = fovs[(fovs["condition"] == condition) & (fovs["biological_repeat"] == names[0])]
+        old = next(row for row in rows[key].itertuples(index=False, name=None) if row not in new)
+        new[old] = (condition, *names)
+    for name in ("objects.csv", "fovs.csv", "tables/shape.csv"):
+        table = pd.read_csv(export / name, dtype=str)
+        rows = [new.get(row, row) for row in table[key].itertuples(index=False, name=None)]
+        table[key] = pd.DataFrame(rows, columns=key, index=table.index)
+        table.to_csv(export / name, index=False)
+    write_manifest(source)
+
+
+def test_only_a_failed_image_that_is_no_field_of_the_table_is_named(tmp_path) -> None:
+    """An image that failed for the patches only is still a field of the objects: no note there,
+    but the patch table lacks it. The same position name in another repeat is another field."""
+    source = feature_output(tmp_path)
+    fovs = pd.read_csv(source / "coverage" / SET / "fovs.csv", dtype=str)
+    repeats = fovs.loc[fovs["condition"] == "DrugA", "biological_repeat"].unique()[:2]
+    _with_fields(source, [("DrugA", repeats[0], "single", "f01")])
+    without = _notes(source, {})
+    held = f"DrugA/{repeats[0]}/f01.ome.tif"
+    assert _notes(source, {"failed_images": [held]}) == without
+    # The set of the patches lacks the field: read there, the same record names the image.
+    patches = source / "coverage" / "Patches"
+    shutil.copytree(source / "coverage" / SET, patches)
+    for name in ("objects.csv", "fovs.csv", "tables/shape.csv"):
+        table = pd.read_csv(patches / name, dtype=str)
+        table[table["position_id"] != "f01"].to_csv(patches / name, index=False)
+    write_manifest(source)
+    (note,) = _notes(source, {"failed_images": [held]}, object_set="Patches")
+    assert note.startswith("1 image failed") and "f01.ome.tif" in note
+    shutil.rmtree(patches)
+    write_manifest(source)
+    others = [
+        f"DrugA/{repeats[1]}/f01.ome.tif",  # the same name in another repeat
+        f"DrugA/{repeats[0]}/D07/f01.ome.tif",  # and in another technical repeat
+        "loose.tif",
+        "a/b/c/d/f01.tif",  # deeper than the experiment's levels
+        ".tif",
+    ]
+    (note,) = [n for n in _notes(source, {"failed_images": [held, *others]}) if n not in without]
+    assert note.startswith("5 images failed") and note.count("f01") == 3
+
+
+def test_the_page_and_both_texts_name_the_same_failed_images(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    fovs = pd.read_csv(source / "coverage" / SET / "fovs.csv", dtype=str)
+    first = fovs[fovs["condition"] == "DrugA"].iloc[0]
+    _with_fields(source, [("DrugA", first["biological_repeat"], "single", "kept")])
+    folder = f"DrugA/{first['biological_repeat']}"
+    record = {
+        "identity": "0" * 64,
+        "execution": {"failed_images": [f"{folder}/kept.tif", f"{folder}/unreadable.tif"]},
+    }
+    (source / ENTRY_FILENAME).write_text(json.dumps(record), encoding="utf-8")
+    output = entry.run_folder(source, tmp_path / "out", settings=SETTINGS).output
+    for name in ("report.html", "report_short.txt", "report_full.txt"):
+        said = " ".join((output / name).read_text(encoding="utf-8").split())
+        assert said.count("1 image failed when the features were measured") == 1, name
+        assert "unreadable.tif" in said and "kept.tif" not in said, name
 
 
 def test_beyond_ten_places_the_failed_images_are_counted_per_place() -> None:

@@ -79,6 +79,7 @@ from ._entry_measured import (
     observations_note,
     removed_features,
     values_note,
+    without_field,
 )
 from ._guided_tables import TEXT_IDENTITY, Tables
 from ._no_measurement import no_biology
@@ -221,10 +222,11 @@ class ExportedSet:
         every = set(self.measurements) - set(dropped)
         return tuple(features) if every <= set(features) else ()
 
-    @property
-    def failed_note(self) -> tuple[str, ...]:
-        """What the report says of the images that failed (``_entry_measured.failed_note``)."""
-        return failed_note(self.output.producer.failed, self.coverage.experiment)
+    def failed_note(self, fovs: pd.DataFrame) -> tuple[str, ...]:
+        """What the report says of the images that failed and are no field of ``fovs``, the set's
+        own FOV table (``_entry_measured``)."""
+        images = without_field(self.output.producer.failed, fovs)
+        return failed_note(images, self.coverage.experiment)
 
     def not_tested_note(self, whole: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
         """What the report says of the columns left out of the features taken ``whole``."""

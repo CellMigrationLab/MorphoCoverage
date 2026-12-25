@@ -9,7 +9,8 @@ with the reason (``observations_per_fov``, ``dropped_by``; ``left_out_fovs``: fi
 observations were all left out, which are not in the FOV table and so never read as empty
 fields). A key that is
 absent says nothing; one of another shape is ``EXPORT_MALFORMED``. The report says both first
-(``Prepared.notes``), and before them the images its record lists as failed (``failed_note``).
+(``Prepared.notes``), and before them the failed images its record lists
+(``without_field``, ``failed_note``).
 """
 
 from __future__ import annotations
@@ -20,12 +21,14 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
+from morphobricks_preprocessing import position_id
 
 from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
 from .._observation_units import unit_words
 from .._wording import count, listing
 from ..applicability import DETAIL, PROVIDER, STATE, Measured
 from ..described import ExperimentBlock
+from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 
 ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
@@ -128,6 +131,25 @@ def _by_kind(dropped: Mapping[str, Mapping[str, int]]) -> list[tuple[tuple[str, 
         for reason, n in by_reason.items():
             totals[_OWN_NUMBER.sub("", reason), provider] += n
     return totals.most_common()
+
+
+def without_field(images: Sequence[str], fovs: pd.DataFrame) -> tuple[str, ...]:
+    """The failed ``images`` that are no field of ``fovs``. The record lists an image that failed
+    for one part only, such as the patches, and the table of the objects may still hold it. An
+    image is the field its path names, ``condition/biological_repeat/technical_repeat/image``
+    (``single`` for a missing level); one whose path names none stays."""
+    key = [*MORPHOBRICKS_GROUP_COLUMNS, "position_id"]
+    present = set(fovs[key].astype(str).itertuples(index=False, name=None))
+
+    def field(image: str) -> tuple[str, ...]:
+        *folders, name = image.split("/")
+        try:
+            position = position_id(name)
+        except ValueError:  # fallback: only an extension, so no field: it stays named
+            return ()
+        return (*folders, *["single"] * (3 - len(folders)), position)
+
+    return tuple(image for image in images if field(image) not in present)
 
 
 def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[str, ...]:
