@@ -12,14 +12,13 @@ from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.outcomes import RelativeMeanError
 from morphocoverage.retrospective import AdequacyResult, OutcomeCriterion, adequacy_points
 from morphocoverage.retrospective.adequacy import (
-    _median_point,
-    _tail_point,
     last_judged_step,
     realized_points,
     replayed_strategies,
     run_decisions,
     sustained_realized_adequacy,
 )
+from morphocoverage.retrospective.adequacy_text import _median_point, _tail_point
 from morphocoverage.retrospective.frontier import frontier
 from morphocoverage.retrospective.spatial import EfficiencyResult
 

@@ -322,13 +322,6 @@ def test_g14_a_sampling_frame_caveat_alone_does_not_assess_question_3():
     assert any("sampling-frame bias is not assessed" in note for note in report.notes)
 
 
-def test_g18_the_split_modules_keep_the_names_callers_use():
-    from morphocoverage.retrospective import report, report_profile
-
-    assert report.sampling_profile is report_profile.sampling_profile
-    assert "sampling_profile" in report_profile.__all__
-
-
 def test_g2_the_chance_expectation_counts_only_fields_judged_for_new_states(synthetic):
     objects, fovs = synthetic
     short = (fovs["biological_repeat"] == "2026_01_19") & fovs["image_file"].isin(

@@ -50,7 +50,8 @@ from ..statistics import monte_carlo_p
 from ..transforms import missing_values_reason
 from ._text import fields as fields_text
 from ._text import median_beyond
-from .adequacy import ALL_CRITERIA, AdequacyResult, _unjudged, adequacy_points
+from .adequacy import AdequacyResult, adequacy_points
+from .adequacy_text import ALL_CRITERIA, _unjudged
 from .order_text import efficiency_summary
 from .replay import ReplayResult
 from .stage import dispersed_order, stage_travel

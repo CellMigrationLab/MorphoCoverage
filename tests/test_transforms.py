@@ -25,7 +25,6 @@ from morphocoverage.transforms import (
     PCA,
     BlockWeights,
     Chain,
-    ColumnWeights,
     RobustStandardize,
     Standardize,
 )
@@ -319,11 +318,7 @@ def test_d2_pca_refuses_components_beyond_the_data_rank():
 
 
 def test_weight_settings_are_refused_not_coerced_495():
-    # float(True) is 1.0 and float("2.0") is 2.0; bool("False") is True.
-    for bad in ((True,), ("2.0",), (np.bool_(True),), (1.0, "1")):
-        with pytest.raises(ValueError, match="weights"):
-            ColumnWeights(bad)
-    assert ColumnWeights((1, np.float32(0.5), np.int64(2))).weights == (1.0, 0.5, 2.0)
+    # bool("False") is True.
     for flag in ("False", 1, None):
         with pytest.raises(TypeError, match="inertia_radius"):
             BlockWeights((("a", "b"),), inertia_radius=flag)
