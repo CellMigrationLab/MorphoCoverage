@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
-import tomllib
 
 import pytest
 from _helpers_entry import certain_identity, feature_output
@@ -30,21 +28,6 @@ def test_check_reports_on_stdout_and_writes_nothing(tmp_path, capsys) -> None:
     found = json.loads(capsys.readouterr().out)
     assert found["reused"] is False and len(found["identity"]) == 64
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
-
-
-def test_the_check_of_a_table_is_text_on_a_terminal(tmp_path, capsys, monkeypatch) -> None:
-    """A person read the summary as one escaped JSON line; a program still gets the JSON."""
-    path = tmp_path / "t.csv"
-    path.write_text("condition,biological_repeat,x\nctrl,r1,1.0\ndrug,r1,2.0\n", encoding="utf-8")
-    assert main(["check", str(path), *_sets(*SET)]) == 0
-    assert json.loads(capsys.readouterr().out)["check"]["ok"]
-    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
-    assert main(["check", str(path), *_sets(*SET)]) == 0
-    assert "What was understood\n" in capsys.readouterr().out
-    assert main(["check", str(path)]) == 1
-    shown = capsys.readouterr()
-    assert 'features = ["area"], control = {condition = "control"}' in " ".join(shown.out.split())
-    assert json.loads(shown.err)["code"] == "coverage_tables_refused" and "\\n" not in shown.err
 
 
 def test_a_refusal_is_one_json_object_on_stderr_and_exit_1(tmp_path, capsys) -> None:
@@ -105,13 +88,7 @@ def test_set_replaces_a_whole_table_and_keeps_the_rest_of_one_named_in_part(
 def test_settings_writes_the_defaults_or_the_file_to_fill(tmp_path, capsys) -> None:
     source = feature_output(tmp_path)
     assert main(["settings", "-o", str(tmp_path / "all.toml")]) == 0
-    text = (tmp_path / "all.toml").read_text(encoding="utf-8")
-    assert "[objective]" in text and tomllib.loads(text)["entry"] == {
-        "design": "paired",
-        "n_jobs": 0,
-    }
-    filled = tomllib.loads(re.sub(r"(?m)^# (?=\w+ = )", "", text))["entry"]
-    assert {"aim", "features", "readout", "observation_unit", "control"} < set(filled)
+    assert "[objective]" in (tmp_path / "all.toml").read_text(encoding="utf-8")
     target = tmp_path / "fill.toml"
     assert main(["settings", "-o", str(target), "--run-folder", str(source)]) == 0
     assert "<CHOOSE:" in target.read_text(encoding="utf-8")

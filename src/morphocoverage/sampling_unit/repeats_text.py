@@ -17,9 +17,9 @@ import pandas as pd
 
 from .._caveats import assumption
 from .._control import versus
+from .._single_values import SINGLE_VALUES
 from .._style import span
-from .._too_few import none_run, one_value_each
-from .._wording import NO_FIELD_KEY, WITHIN_FAMILY, column_word, count, listing, p_value
+from .._wording import WITHIN_FAMILY, column_word, count, listing, p_value
 from ..schema import observation_words
 from ._experiments import family_words
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
@@ -78,31 +78,6 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
         *(["sign-flip: p (q)"] if flip else []),
     ]
     return rows, columns
-
-
-def single_values(contrast: Any) -> bool:
-    """Whether each condition and repeat compared holds one value (``one_value_each``)."""
-    sizes = contrast.table.reindex(columns=["observations", "control_observations"])
-    return one_value_each(sizes)
-
-
-def where_the_numbers_are(contrast: Any) -> str:
-    """What to read without a test within a repeat: the exploratory screen when it ran, and
-    question 2 for the per-repeat d, but not without a field: it is then not assessed."""
-    unit, units = observation_words(contrast.settings)
-    every = "Every number is in the full report (report_full.txt)."
-    if none_run(contrast.cells):  # no screen above, no d
-        return every
-    if not contrast.settings.get(NO_FIELD_KEY):
-        every = (
-            "The per-repeat d are in question 2, and every number in the full report "
-            "(report_full.txt)."
-        )
-    return (
-        f"The {units} of one well share its conditions: the {unit}-level screen above is "
-        "exploratory, and whether a difference is reproducible is tested on the biological "
-        f"repeats. {every}"
-    )
 
 
 def _repeat_head(contrast: Any) -> str:
@@ -216,10 +191,10 @@ def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     unit = observation_words(contrast.settings)[0]
     flip = repeats["p_sign_flip"].notna().any()
     # Simulated with 30 cells a well: it says nothing of one value per repeat.
-    simulated = (
-        ""
-        if single_values(contrast)
-        else f": with 3 {word}s and 30 cells a well, d 1.5 is found in 98, 90 and 63% of "
+    cost = (
+        ": small differences are missed more often"
+        if contrast.settings.get(SINGLE_VALUES)
+        else f" is power: with 3 {word}s and 30 cells a well, d 1.5 is found in 98, 90 and 63% of "
         f"experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 "
         "cell SD (data/simulations/test_choice.py)"
     )
@@ -228,9 +203,7 @@ def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
         f"treats each {word} as one replicate and assumes the differences (raw) or the "
         "log ratios to the control (normalised) are normally distributed and "
         f"independent between {word}s. It keeps false positives at 5% when the effect "
-        f"varies between {word}s, which the {unit}-level test does not; the cost is "
-        "power"
-        + simulated
+        f"varies between {word}s, which the {unit}-level test does not; the cost{cost}"
         + (
             "; the exact sign-flip test (full report) assumes only that each "
             "difference is as likely positive as negative"

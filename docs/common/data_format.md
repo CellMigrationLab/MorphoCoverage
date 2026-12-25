@@ -71,7 +71,7 @@ should I look at?", and with each row "Which rows". There the level above the un
 other reports call a well, is "technical repeat". It keeps the word "field" when the column's name
 makes no plain word (`fov_nr`, `w1`), when a label in the table itself holds "field", "imaged" or
 "well" (names such as "well 3" or "A3" are fine), and when `[entry.columns]` renames the column to `position_id`. The files of the figures
-keep it too, but name no field with one value per condition and repeat (a western blot:
+keep it too, but describe no interval with one value per condition and repeat (a western blot:
 [an example to copy](../usage.md#western-blots-and-other-single-values)). The guided session asks for the column when no field was recorded. When it is each row, no field was recorded: a row counts as one
 field for comparing the conditions only, and "Did I sample enough?" and "Why count fields?" say "not
 assessed: no field recorded". The page then plans biological repeats only, and `optimise` and

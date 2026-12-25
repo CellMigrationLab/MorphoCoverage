@@ -123,6 +123,8 @@ observation_unit = "blot"
 control = {condition = "control"}
 ```
 
+- **Unit:** write `blot` (or `band`, `lane`, `gel`, `lysate`, `sample`, `animal`, `mouse`, `donor`,
+  `patient`). With any other unit, or none, the report keeps its notes on fields and on lost rows.
 - **Columns:** `biological_repeat` names the independent experiment. `repeat_group` says which control each
   value is compared with: usually the same names again.
 - **Technical repeats:** when one sample was loaded or read twice, write the mean of its readings, in one

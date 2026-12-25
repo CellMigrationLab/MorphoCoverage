@@ -311,6 +311,7 @@ src/morphocoverage/
     _seeds.py              # private: per-group seeds (group_identity, group_seed, group_rng, split_seed) and group_key
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
     _unpaired.py           # private: the unpaired design's words (no repeat holds a condition and its control; W_REFERENCE_UNPAIRED), and why question 6 did not assess influence (no or one paired repeat)
+    _single_values.py      # private: rows that are their own sampling unit, and the one rule for one value per condition and repeat (a western blot)
     _too_few.py            # private: the fewest values the cell-level test runs with (2 a typical repeat, 5 in all)
     _unpaired_tables.py    # private: tables read without biological repeats, for the exploratory screen (the report's and feature_discovery's)
     _unpaired_declared.py  # private: the declared design (Spec ADR 0017): its two values, its codes, what is not assessed under it, and the data check's lines

@@ -126,16 +126,6 @@ from .table_input import LoadedTable, check_table, load_table
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
-# What a feature table needs named, in the file written without a feature output: comments, so the
-# file still holds the defaults only.
-TO_FILL = """\
-# For a feature table, remove the "# " of these lines and write your own names:
-# aim = "population"                    # compare the mean of the readout between conditions
-# features = ["area"]                   # the measured columns
-# readout = "area"                      # the one you report
-# observation_unit = "cell"             # what one row is: "cell", "blot", "mouse", ...
-# control = {condition = "control"}     # the control, as written in the condition column
-"""
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [entry] give (the others are facts of the tables).
@@ -528,7 +518,6 @@ def write_settings(
     if feature_output is None:
         defaults = default_settings()
         text = brick.dumps({k: v for k, v in defaults.items() if k != "settings_version"})
-        text = text.replace("[entry]\n", f"[entry]\n{TO_FILL}", 1)
     else:
         source = open_feature_output(Path(feature_output))
         chosen = source.sets[0] if len(source.sets) == 1 else None

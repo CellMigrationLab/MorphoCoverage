@@ -91,6 +91,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
+from .._single_values import SINGLE_VALUES, single_values
 from .._too_few import not_run
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -364,6 +365,7 @@ def _settings(
         "random_state": run.random_state,
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
+        SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
         "declared_experiments": bool(families),  # Setup.experiment (audit 10)

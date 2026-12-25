@@ -15,17 +15,14 @@ from ._observation_units import observation_words
 MEASUREMENT_COLUMN = "measurement_id"
 
 # In order: the longer phrases first.
-_HELD = (
-    ("the repeats that imaged both", "the repeats that hold both"),
-    ("in every repeat that imaged both", "in every repeat that holds both"),
-    ("in every repeat imaged both", "in every repeat that holds both"),
-    ("repeats imaged both", "repeats hold both"),
-)
 _PLAIN = (
     ("the observations imaged", "the {units} measured"),
     ("biological repeats with all their fields", "repeats with all their {units}"),
     ("whole fields", "the {units}"),
-    *_HELD,
+    ("the repeats that imaged both", "the repeats that hold both"),
+    ("in every repeat that imaged both", "in every repeat that holds both"),
+    ("in every repeat imaged both", "in every repeat that holds both"),
+    ("repeats imaged both", "repeats hold both"),
     ("were imaged in", "were measured in"),
     ("biological repeat", "repeat"),
 )
@@ -47,11 +44,4 @@ def plain(text: str, units: str | None) -> str:
         return text
     for microscopy, general in _PLAIN:
         text = text.replace(microscopy, general.format(units=units))
-    return text
-
-
-def held(text: str) -> str:
-    """``text`` with "imaged both" said "hold both": values that come from no image."""
-    for microscopy, general in _HELD:
-        text = text.replace(microscopy, general)
     return text

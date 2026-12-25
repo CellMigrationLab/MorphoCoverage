@@ -139,14 +139,11 @@ def without_field_results(results: dict[str, Any], said: str | None) -> None:
         results.pop(key, None)
     if results.get("discovery") is not None:
         results["discovery"] = rows_screened(results["discovery"])
-    if results.get("contrast") is not None:  # its text then points to no answer on fields
-        results["contrast"] = rows_screened(results["contrast"])
 
 
-def rows_screened(result: Any) -> Any:
-    """``result`` (the discovery, the contrast) of rows that each are their own sampling unit,
-    recorded as such."""
-    return replace(result, settings={**result.settings, NO_FIELD_KEY: True})
+def rows_screened(discovery: Any) -> Any:
+    """``discovery`` of rows that each are their own sampling unit, recorded as such."""
+    return replace(discovery, settings={**discovery.settings, NO_FIELD_KEY: True})
 
 
 def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:

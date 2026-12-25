@@ -31,6 +31,7 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import assumption
+from .._single_values import SINGLE_VALUES
 from .._style import among, group_columns, span, table, wrap
 from .._wording import count, listing, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
@@ -39,8 +40,6 @@ from ..statistics import ALPHA
 from ._group_text import distinct_labels, present, row_label, selector_values
 from ._outliers import LEAVE_ONE_FIELD_OUT
 
-# The setting of ``unusual_objects`` that says each condition and repeat holds one value.
-SINGLE_VALUES = "single_values"
 # Seed-check agreement below which the labels are called unstable (as in fiberfeatures).
 SEED_AGREEMENT_WARNING = 0.9
 # The q at or below which a state is clustered in a group's fields (Benjamini-Hochberg).

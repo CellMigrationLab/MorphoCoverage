@@ -7,40 +7,14 @@ Shared-private: used by ``workflows.scan`` (``scan_declared``).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
 import pandas as pd
 
+from .._single_values import ADDED_FOV_COLUMN, row_names, rows_are_units
 from ..metadata import MORPHOBRICKS_FOV_CANDIDATES, column_has_values
 from ._scan_parts import groups_with_values, with_fov_groups
-
-# The image identifier the scan adds when the tables have none: one image per row.
-ADDED_FOV_COLUMN = "position_id"
-_ROW_NAME = re.compile("row [1-9][0-9]*")
-
-
-def row_names(rows: int) -> list[str]:
-    """The names given to ``rows`` rows when no field was recorded."""
-    return [f"row {i + 1}" for i in range(rows)]
-
-
-def rows_are_units(objects: pd.DataFrame, fovs: pd.DataFrame | None = None) -> bool:
-    """Whether the tables record no field: ``objects`` names each row as its own sampling unit
-    (``row_names``), some of them left out or in another order too, and ``fovs``, when given,
-    lists only such rows."""
-    tables = [objects] if fovs is None else [objects, fovs]
-    return bool(len(objects)) and all(_each_a_row(table) for table in tables)
-
-
-def _each_a_row(table: pd.DataFrame) -> bool:
-    """Whether every row of ``table`` has a row's name of its own."""
-    if ADDED_FOV_COLUMN not in table.columns:
-        return False
-    names = table[ADDED_FOV_COLUMN]
-    named = all(isinstance(n, str) and _ROW_NAME.fullmatch(n) for n in names)
-    return named and names.is_unique
 
 
 def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:

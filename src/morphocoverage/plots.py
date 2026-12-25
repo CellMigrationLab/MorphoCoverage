@@ -89,8 +89,8 @@ from ._plots_text import legend, title, without_objects
 from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
+from ._single_values import single_values
 from ._style import low_to_high
-from ._too_few import one_value_each, per_repeat
 from ._wording import shortened
 from .data_check import validate_input_tables
 from .metadata import (
@@ -452,13 +452,13 @@ def _figure(
     if rows and chunk == [None]:  # one group: the rows, never "all fields"
         ax.set_xticklabels([f"all {rows[1]}"])
     ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
-    single = one_value_each(per_repeat(plot.data.observations)) and not layout.pooled_repeats
+    single = single_values(plot.data.observations, plot.data.observation_unit)
     words = title(
         feature,
         part,
         layout,
         observation_words(plot.data)[0],
-        None if single else plot.summary,
+        None if single and not layout.pooled_repeats else plot.summary,
         plot.confidence,
         clusters,
         rows[1] if rows else None,

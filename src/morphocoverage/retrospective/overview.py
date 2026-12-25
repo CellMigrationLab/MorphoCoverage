@@ -43,7 +43,7 @@ from ..metadata import (
 )
 from ..sampling_unit._experiments import experiments
 from ..schema import ValidatedInput, fov_positions, observation_words
-from ._value_checks import AS_GIVEN, given_text, value_checks
+from ._value_checks import AS_GIVEN, given_text, normalised_features, value_checks
 from .report_status import data_check_status
 
 MAX_FEATURES_LISTED = 12
@@ -563,8 +563,10 @@ def dataset_overview(
         "acquisition_scope": ACQUIRED_FIELDS,
     }
     warnings = tuple(data_check.warnings) if data_check is not None else ()
-    checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN)
-    settings["given"] = given_text(data, condition_col or CONDITION_COLUMN)
+    named = condition_col or CONDITION_COLUMN
+    held = normalised_features(data, named, settings["control"])
+    checks = value_checks(data, control_experiments, named, held)
+    settings["given"] = given_text(held, settings["control"])
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
 

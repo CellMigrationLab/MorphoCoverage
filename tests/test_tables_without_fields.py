@@ -189,7 +189,6 @@ NOT_FOR_BLOTS = (
     "a microscope acquires",
     "30 cells",
     "resampling",
-    "imaged both",
 )
 
 
@@ -211,33 +210,95 @@ def test_one_value_per_repeat_gets_no_note_on_fields_or_cells(blot, tmp_path):
         text = " ".join(text.split())
         assert [w for w in NOT_FOR_BLOTS if w in text] == [], where
     assert scan.status is Status.OK and "8 bands, 2 conditions" in said["scan"]
-    assert "every repeat that holds both" in legend
+
+
+def _scan(table: pd.DataFrame, unit: str | None = "band"):
+    return scan_design(table, None, feature_cols=["signal", "loading"], observation_unit=unit)
 
 
 def test_cells_whose_fields_were_not_recorded_keep_their_notes(cells):
     said = " ".join(cells.summary("full").split())
     assert "30 cells" in said and "a microscope acquires" in said
-    scan = scan_design(_cells(), None, feature_cols=["signal"], observation_unit="cell")
-    assert "96 cells in 96 fields" in scan.summary()
+    assert "96 cells in 96 fields" in _scan(_cells(), "cell").summary()
 
 
-def test_no_answer_points_to_the_question_on_fields_without_one(cells):
-    """ "The per-repeat d are in question 2", which was not assessed."""
-    assert "are in question 2" not in " ".join(cells.summary().split())
+@pytest.mark.parametrize("unit", ["cell", "nuclei", "patch", "organoid", None])
+def test_a_table_cut_to_one_object_a_repeat_keeps_every_note(unit):
+    """One cell per condition and repeat looks as a blot does, but its rows were lost."""
+    scan = _scan(_blot(), unit)
+    said = " ".join(scan.summary("full").split())
+    assert scan.status is Status.CAUTION and "in 8 fields" in said
+    assert "check it was not cut short or filtered by mistake" in said
+
+
+def test_the_report_of_a_table_cut_to_one_cell_a_repeat_keeps_its_notes():
+    said = " ".join(report(_blot(), None, _setup(observation_unit="cell")).summary("full").split())
+    assert all(note in said for note in ("zero SD", "a microscope acquires", "30 cells"))
+
+
+@pytest.mark.parametrize("column", ["image_file", "fov_id", "mask_file"])
+def test_a_blot_table_that_names_an_image_keeps_every_note(column):
+    table = _blot().assign(**{column: [f"{i}.tif" for i in range(8)]})
+    assert "cut short" in " ".join(_scan(table).summary("full").split())
+
+
+def test_a_condition_without_a_repeat_the_others_hold_is_a_caution():
+    scan = _scan(_blot().drop(index=5))
+    assert scan.status is Status.CAUTION
+    [missing] = [f.text for f in scan.findings if f.status is Status.CAUTION]
+    assert missing.startswith("No band of drug in biological repeat r2, which other conditions")
+
+
+def _overview(table: pd.DataFrame, unit: str = "band"):
+    scan = _scan(table, unit)
+    features = ["signal", "loading"]
+    given = {"feature_cols": features, "control": CONTROL, "observation_unit": unit}
+    return dataset_overview(scan.objects, scan.fovs, **given)
+
+
+def _held(value: float, condition: str = "ctrl", divided: bool = True) -> pd.DataFrame:
+    """The blot with ``signal`` at ``value`` in every repeat of ``condition``."""
+    table = _blot()
+    own = table[table["condition"] == "ctrl"].set_index("biological_repeat")["signal"]
+    if divided:
+        table["signal"] /= table["biological_repeat"].map(own).to_numpy()
+        table["signal"] *= value
+    table.loc[table["condition"] == condition, "signal"] = value
+    return table
 
 
 @pytest.mark.parametrize("level", [1, 100])
 def test_values_already_divided_by_the_control_say_it_has_no_spread(level):
-    table = _blot()
-    own = table[table["condition"] == "ctrl"].set_index("biological_repeat")["signal"]
-    table["signal"] *= level / table["biological_repeat"].map(own).to_numpy()
-    table.loc[table["condition"] == "ctrl", "signal"] = level  # exactly, not up to rounding
-    scan = scan_design(table, None, feature_cols=["signal", "loading"], observation_unit="band")
-    overview = dataset_overview(scan.objects, scan.fovs, feature_cols=["signal", "loading"])
+    overview = _overview(_held(level))
     said = f"signal is {level} in every repeat of ctrl, as after normalising to it, so ctrl has no"
     for detail in ("short", "full"):
         assert said in " ".join(overview.summary(detail=detail).split())
     assert overview.value_checks == ()
+
+
+KNOCK_OUT = {"knock-out": (0, "drug"), "filled down": (1.82, "drug"), "drug at 1": (1, "drug")}
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        *(pytest.param(_held(*held, divided=False), id=name) for name, held in KNOCK_OUT.items()),
+        pytest.param(_held(1.37), id="control at 1.37"),
+        pytest.param(_blot().assign(signal=1.0), id="constant"),
+        pytest.param(_held(1).assign(signal=[1.0, 0.0] * 4), id="normalised knock-out"),
+    ],
+)
+def test_other_values_held_in_a_condition_keep_the_warning(table):
+    """A knock-out at 0 was said to be "as after normalising to it"."""
+    overview = _overview(table)
+    said = " ".join(overview.summary(detail="full").split())
+    assert "as after normalising" not in said and "as given (not normalised)" in said
+    assert any(check.startswith("Few distinct values: signal") for check in overview.value_checks)
+
+
+def test_cells_held_at_one_in_the_control_keep_the_warning():
+    [check] = _overview(_held(1), "cell").value_checks
+    assert check.startswith("Few distinct values: signal")
 
 
 def test_a_chosen_column_is_the_unit():

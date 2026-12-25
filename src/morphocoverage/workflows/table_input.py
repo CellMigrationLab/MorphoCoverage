@@ -54,7 +54,7 @@ import pandas as pd
 from morphobricks_preprocessing import InvalidSetting, entry_setting_invalid
 
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
-from .._too_few import one_value_each, per_repeat
+from .._single_values import single_values
 from ..data_check import DataCheck, check_tables, validate_input_tables
 from ..metadata import (
     REPEAT_COLUMN,
@@ -66,7 +66,7 @@ from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._sampling_unit import each_row
-from ._scan_fields import fov_column, rows_are_units
+from ._scan_fields import fov_column
 from ._scan_parts import groups_with_values
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
@@ -116,15 +116,6 @@ class _Read:
     digests: dict[str, str]
     files: dict[str, str]
     dropped: tuple[str, ...]
-
-
-# The data check's fixes in the words of a settings file, by problem code.
-_FIXES = {
-    "no_feature": "Write in the settings file, under [entry], with your names: "
-    'aim = "population", features = ["area"], control = {condition = "control"}.',
-    "observation_unit_undeclared": "Say in the settings file, under [entry], what one row is, "
-    'e.g. observation_unit = "cell", "blot" or "mouse"; the report otherwise says \'object\'.',
-}
 
 
 def unreadable(message: str) -> DescriptionRefused:
@@ -373,9 +364,8 @@ def _group_cols(read: _Read) -> tuple[str, ...]:
 
 def _check(read: _Read) -> DataCheck:
     """``check_tables`` on the tables read, with the settings' features, groups, unit and
-    control; the fixes name the settings (``_FIXES``), and nothing is said of fields with
-    ``_single_values``."""
-    check = check_tables(
+    control."""
+    return check_tables(
         read.objects,
         read.fovs,
         feature_cols=list(read.features),
@@ -383,19 +373,21 @@ def _check(read: _Read) -> DataCheck:
         observation_unit=read.given.get("entry.observation_unit"),
         control=read.given.get("entry.control"),
     )
-    problems = tuple(replace(p, fix=_FIXES.get(p.code, p.fix)) for p in check.problems)
-    understood = check.understood
-    if _single_values(read):
-        problems = tuple(p for p in problems if p.code != "no_fov_table")
-        understood = tuple(u for u in understood if not u.startswith("A field is identified"))
+
+
+def _checked(read: _Read) -> DataCheck:
+    """``_check``, without what it says of the fields when the table holds single values."""
+    check = _check(read)
+    if not _single(read):
+        return check
+    problems = tuple(p for p in check.problems if p.code != "no_fov_table")
+    understood = tuple(u for u in check.understood if not u.startswith("A field is identified"))
     return replace(check, problems=problems, understood=understood)
 
 
-def _single_values(read: _Read) -> bool:
-    """Whether the table names no field and holds one value per condition and repeat, as a
-    western blot (``one_value_each``)."""
-    no_field = read.fovs is None and rows_are_units(read.objects)
-    return no_field and one_value_each(per_repeat(read.objects))
+def _single(read: _Read) -> bool:
+    """``single_values`` of the tables read."""
+    return single_values(read.objects, read.given.get("entry.observation_unit"), read.fovs)
 
 
 def check_table(
@@ -413,13 +405,12 @@ def check_table(
     ``coverage_table_unreadable`` (``DescriptionRefused``) for a file that cannot be read and
     ``ENTRY_SETTING_INVALID`` for a setting of the wrong type.
     """
-    return _check(_read(path, settings, fovs))
+    return _checked(_read(path, settings, fovs))
 
 
 def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
     """The FOV table ``fov_table_from_observations`` rebuilds on the validator's field key
-    (it warns that fields without observations are missing, but with ``_single_values``, which
-    have no field to miss)."""
+    (it warns that fields without observations are missing, but single values miss none)."""
     with warnings.catch_warnings():
         # fallback: fov_table_from_observations, next, warns the same, once
         warnings.simplefilter("ignore", MissingFovTableWarning)
@@ -429,9 +420,11 @@ def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
             group_cols=_check_groups(read),
             observation_unit=read.given.get("entry.observation_unit"),
         )
-        if _single_values(read):
-            return fov_table_from_observations(read.objects, validated.fov_key)
-    return fov_table_from_observations(read.objects, validated.fov_key)
+    with warnings.catch_warnings():
+        if _single(read):
+            # fallback: no field was recorded, so none without observations is missing
+            warnings.simplefilter("ignore", MissingFovTableWarning)
+        return fov_table_from_observations(read.objects, validated.fov_key)
 
 
 def _check_groups(read: _Read) -> list[str] | None:
@@ -457,7 +450,7 @@ def load_table(
     table, the one rebuilt from the observations, with its warning.
     """
     read = _read(path, settings, fovs)
-    check = _check(read)
+    check = _checked(read)
     if not check.ok:
         raise DescriptionRefused(TABLES_REFUSED, f"{path}: {check.summary(detail='full')}")
     rebuilt = read.fovs is None
