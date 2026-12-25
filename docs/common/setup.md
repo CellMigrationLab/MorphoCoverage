@@ -47,7 +47,9 @@ names what a row is, and the report's words follow it: "every patch a point",
 `Setup.unit_word`); left at `None`, the rows are analysed as generic objects
 (`observation_unit_declared=False`) and the report calls them cells. The stopping rules
 default to the mean-precision rule (upper-95 SD, first tolerance), per object and per
-field; pass `rules=(...)` to assess others. A stop needs every declared target unless
+field; pass `rules=(...)` to assess others. `watched_rules=(...)` are rules that a live
+session only shows and records; the report does not read them.
+A stop needs every declared target unless
 `sampling_objective` names the objective it must cover (its rare component is `rare`), and
 `calibration` (`CalibrationSettings`, with a definition of new) checks the report's next-field
 prediction by shuffling; both are off by default. `random_state` (default 0) seeds
