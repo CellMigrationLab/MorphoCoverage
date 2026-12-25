@@ -641,6 +641,7 @@ def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one(
         benjamini_hochberg(np.array([1.0, *other["p"]]))[1:].tolist()
     )
     figure = pyplot.figure()
+    figure.add_subplot()  # the plot the panels go under
     plots_pairwise.add_pairwise(figure, table, ["ctrl", "drug", "drug2"])
     texts = [t.get_text() for ax in figure.axes for t in ax.texts]
     assert plots_pairwise.UNRESOLVED_MARK in texts

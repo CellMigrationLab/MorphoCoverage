@@ -256,7 +256,7 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
     table = contrast.table
     assert table["between_wells"].all() and table["fields_to_resolve"].isna().all()
     _, headline = enough_status(None, None, contrast)
-    assert "2 where the wells differ too much to tell: more wells in the same repeat" in headline
+    assert "in 2 the wells differ too much to tell: more wells in the same repeat" in headline
     assert "would need about" not in headline
     full = " ".join(resolved_full(contrast).split())
     assert "no, the wells differ too much to tell: more wells in this repeat would help" in full

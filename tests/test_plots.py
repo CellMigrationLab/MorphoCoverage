@@ -176,7 +176,7 @@ def test_workflow_plots_save_one_png_per_figure(tmp_path):
         technical_col="well",
     )
     assert [t.get_text() for t in figures["x"][0].axes[0].get_xticklabels()] == [
-        "120 cells\n8 fields"
+        "240 cells\n16 fields"
     ]
 
 

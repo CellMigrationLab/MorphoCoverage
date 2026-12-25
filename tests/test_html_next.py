@@ -61,7 +61,7 @@ def _tests(repeats, lower, higher, confirmed=False):
             "confirmed": [confirmed, False],
             "status": ["ok", "ok"],
             "change": [0.41, 1.3],
-            "scale": ["ratio", "ratio"],
+            "paired_values": ["normalised"] * 2,
             "d_repeat_mean": [-1.1, 0.7],
         }
     )
@@ -75,7 +75,7 @@ def test_the_summary_names_the_significant_features_per_condition():
     words = _words(significant_summary(_Result(_tests(3, 3, 0, confirmed=True)), str))
     assert "features reproducible across the 3 biological repeats" in words
     assert "drug : 1 feature" in words
-    assert "area: lower in 3 of 3 repeats (adjusted p 0.010; cell-level d -1.20)" in words
+    assert "area: lower in 3 of 3 repeats (×0.41, adjusted p 0.010; cell-level d -1.20)" in words
 
 
 def test_without_a_significant_feature_the_trends_are_named_once():
@@ -272,6 +272,9 @@ def test_conditions_with_nothing_to_say_share_one_line():
                     "q_paired": 0.7,
                     "confirmed": k == 0 and feature == "area",
                     "status": "ok",
+                    "change": 1.02,
+                    "paired_values": "normalised",
+                    "d_repeat_mean": 0.1,
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
