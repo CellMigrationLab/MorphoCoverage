@@ -85,9 +85,11 @@ print(result.output)
 
 `check_table` reports every problem of the tables with where it is and how to fix it, and writes nothing.
 `run_folder` refuses the same tables before anything is computed or written; otherwise it writes the
-report into `features__morphocoverage` next to the table. The first report takes 50 to 90 seconds on small
-tables and prints nothing until it is done; larger tables take longer
-([times](advanced/report/running_a_report.md#run-time-on-real-data)). The command line runs the same
+report into `features__morphocoverage` next to the table. On one process, a table of
+1,878 cells in 24 fields and 2 conditions took 35 seconds with 11 measurements and 2 minutes with 161; a busy
+computer can take several times longer. The run says on the error output what it is doing and, in the
+long steps, how far it is ("measurement 40 of 161"). For your own table, see
+[Before a run, roughly](advanced/report/running_a_report.md#run-time-on-real-data). The command line runs the same
 analysis (`morphocoverage check`, then `morphocoverage run`;
 [workflow](advanced/workflow.md#run-on-a-feature-table-from-any-brick)).
 

@@ -19,6 +19,7 @@ import pandas as pd
 from .._acquisition_scope import REBUILT_LIMIT, with_scope
 from .._condition_ids import PairingRefused
 from .._parallel import one_beside
+from .._progress import stage
 from .._too_few import none_run
 from .._unpaired_declared import UNPAIRED_DESIGN
 from ..metadata import CONDITION_COLUMN, MORPHOBRICKS_GROUP_COLUMNS, REPEAT_COLUMN
@@ -214,6 +215,7 @@ def comparisons(
     # Question 10: populations on every condition pooled, then their enrichment.
     # The tables centred per repeat with normalize, as the features are divided.
     analysed = analysed_tables(prepared, fovs, setup)
+    stage(f"looking for groups of {setup.unit_words}")
     with one_beside(report_jobs(setup)) as start:
         populations = start(populations_in_report, analysed, fovs, setup, objects)
         gaps = _compared(objects, fovs, setup, reasons, results, paired)

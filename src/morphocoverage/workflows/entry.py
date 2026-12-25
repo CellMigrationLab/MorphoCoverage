@@ -84,6 +84,7 @@ from morphobricks_preprocessing import (
 
 from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
+from .._progress import saying
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
 from ..objectives import RareTarget
@@ -522,7 +523,8 @@ def _compute(prepared: Prepared, target: Path) -> EntryResult:
     """Step 5: compute into a staging folder, write the record last, publish it exclusively."""
     staging = staging_folder(target)
     try:
-        with own_workers(prepared.setup, prepared.scan.objects, prepared.scan.fovs) as workers:
+        tables = prepared.scan.objects, prepared.scan.fovs
+        with saying(), own_workers(prepared.setup, *tables) as workers:
             _write_report(prepared, staging)
         brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
         record = _record(prepared, output_files(staging), workers.n_jobs)

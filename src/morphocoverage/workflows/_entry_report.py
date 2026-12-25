@@ -14,6 +14,8 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+from .._progress import stage
+from .._wording import count
 from ._results import Report
 from ._setup_parts import many_features_said
 from .html_report import html_report, zip_results
@@ -42,6 +44,10 @@ def write_report(
     notes = list(notes)
     (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
     rebuilt = fovs_from_observations
+    held = [count(len(setup.columns), "measurement")] if setup.columns else []
+    held.append(count(len(scan.objects), setup.unit_word, setup.unit_words))
+    held += [] if scan.fovs is None else [count(len(scan.fovs), "field")]
+    stage(f"checking the data ({', '.join(held)})")
     with many_features_said():
         result = report(
             scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt
@@ -51,6 +57,7 @@ def write_report(
         (folder / name).write_text(text + "\n", encoding="utf-8")
     # The figures an earlier session left in figures/ are not this report's.
     started = time.time() - 1
+    stage("drawing the figures and maps, writing the page")
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
     with many_features_said():
         html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
