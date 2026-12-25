@@ -369,11 +369,11 @@ def evaluate_strategies(
     """
     check_n_jobs(n_jobs)
     strategy_list = list(strategies)
-    jobs = [
-        (strategy, group_data, objective, group)
-        for group, group_data in iter_analysis_groups(data)
-        for strategy in strategy_list
-    ]
+    jobs = []
+    for group, group_data in iter_analysis_groups(data):
+        if strategy_list:
+            fov_positions(group_data, group_data.fovs)  # kept, so looked up once a group
+        jobs += [(strategy, group_data, objective, group) for strategy in strategy_list]
     return map_units(_evaluate_unit, jobs, n_jobs)
 
 
