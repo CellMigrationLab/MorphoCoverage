@@ -47,6 +47,7 @@ import pandas as pd
 
 from .._checks import is_share
 from .._integrity_tables import integrity_by_table
+from .._progress import stage
 from .._single_levels import single_levels
 from .._unpaired_declared import INFLUENCE_KEY, INFLUENCE_UNDER_UNPAIRED
 from ..feature_tables import any_explainable
@@ -231,6 +232,7 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
+    stage("reading the stopping rules and the fields to look at")
     enough = _sufficiency(objects, fovs, setup, space)
     if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
         results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)

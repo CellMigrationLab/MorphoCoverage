@@ -101,9 +101,21 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     if n1 < 2 or n2 < 2:
         return float("nan")
     first, second = scaled_by_power_of_two(first, second)
-    (mean1, var1), (mean2, var2) = mean_and_var(first), mean_and_var(second)
+    sides = (n1, *mean_and_var(first)), (n2, *mean_and_var(second))
+    return d_of_sides(*sides, lambda: np.concatenate([first, second]))
+
+
+def d_of_sides(
+    first: tuple[int, float, float],
+    second: tuple[int, float, float],
+    values: Callable[[], np.ndarray],
+) -> float:
+    """``cohen_d`` from each side's number of values (two or more), mean and variance, both
+    on one scale below 1; ``values`` gives both sides' values on it, read only when the pooled
+    SD is about zero."""
+    (n1, mean1, var1), (n2, mean2, var2) = first, second
     sd = math.sqrt(max(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2), 0.0))
-    if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, np.concatenate([first, second])):
+    if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, values()):
         return float("nan")
     return float((mean1 - mean2) / sd)
 
@@ -233,11 +245,14 @@ def bootstrap_fields(
     if filled < 2:
         return point, float("nan"), float("nan")
     draws = np.empty(n_boot)
+    known: dict[tuple[int, ...], float] = {}  # of few fields, the same resample comes often
     k = len(values)
     for b in range(n_boot):
-        chosen = rng.integers(0, k, size=k)
-        sample = np.concatenate([values[i] for i in chosen])
-        draws[b] = statistic(sample) if len(sample) else np.nan
+        chosen = tuple(rng.integers(0, k, size=k).tolist())
+        if chosen not in known:
+            sample = np.concatenate([values[i] for i in chosen])
+            known[chosen] = statistic(sample) if len(sample) else np.nan
+        draws[b] = known[chosen]
     return _interval(point, draws, filled, confidence)
 
 
@@ -272,9 +287,12 @@ def bootstrap_nested(
     pooled_units = [np.concatenate(unit) for unit in groups]
     point = float(statistic(np.concatenate(pooled_units)))
     draws = np.empty(n_boot)
+    known: dict[tuple[int, ...], float] = {}  # of few units, the same resample comes often
     for b in range(n_boot):
-        chosen = rng.integers(0, len(groups), size=len(groups))
-        draws[b] = statistic(np.concatenate([pooled_units[i] for i in chosen]))
+        chosen = tuple(rng.integers(0, len(groups), size=len(groups)).tolist())
+        if chosen not in known:
+            known[chosen] = statistic(np.concatenate([pooled_units[i] for i in chosen]))
+        draws[b] = known[chosen]
     return _interval(point, draws, len(groups), confidence)
 
 

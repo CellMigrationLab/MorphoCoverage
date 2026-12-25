@@ -70,7 +70,7 @@ independent repeats to generalize.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -264,6 +264,49 @@ def condition_contrast(
     paired test across repeats. ``families``, each condition's declared experiment
     (``Setup.experiment``), sets the correction families.
     """
+    if not isinstance(feature, str) or not feature:
+        raise TypeError("feature must be one column name")
+    arguments = {k: v for k, v in locals().items() if k in _SHARED}
+    return next(_contrasts(objects, fovs, {feature: scale}, **arguments))
+
+
+# The arguments of ``condition_contrast`` that are the same for every feature compared.
+_SHARED = frozenset(condition_contrast.__kwdefaults__) - {"scale"}
+
+
+def contrasts_by_feature(
+    objects: pd.DataFrame, fovs: pd.DataFrame, scales: Mapping[str, str | None], **arguments: Any
+) -> Iterator[ConditionContrast]:
+    """``condition_contrast`` of each feature of ``scales`` (its declared scale, or ``None``)
+    in turn, the tables checked and split into groups once for all of them."""
+    defaults = {k: v for k, v in condition_contrast.__kwdefaults__.items() if k in _SHARED}
+    return _contrasts(objects, fovs, scales, **{**defaults, **arguments})
+
+
+def _contrasts(
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    scales: Mapping[str, str | None],
+    *,
+    control: Mapping[str, Any] | None,
+    condition_col: str,
+    repeat_col: str | None,
+    technical_col: str | None,
+    object_counts: Sequence[int],
+    n_permutations: int,
+    n_draws: int,
+    random_state: int,
+    fov_col: str | None,
+    group_cols: Sequence[str] | None,
+    observation_unit: str | None,
+    fields_independent: bool,
+    target_col: str | None,
+    cell_test: bool,
+    comparisons: Sequence[tuple[Any, Any]] | None,
+    contrasts: pd.DataFrame | None,
+    families: Mapping[Any, Any] | None,
+) -> Iterator[ConditionContrast]:
+    """Each feature of ``scales`` compared (``condition_contrast``, with its arguments)."""
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     declared = None if contrasts is None else check_contrast_table(contrasts)
     comparisons = comparisons if declared is None else own_pairs(declared)
@@ -280,8 +323,6 @@ def condition_contrast(
         {condition_col: named},
         field=(fov_col, group_cols),
     )
-    if not isinstance(feature, str) or not feature:
-        raise TypeError("feature must be one column name")
     if comparisons is not None:
         comparisons = check_comparisons(comparisons)
     n_permutations, random_state = check_arguments(
@@ -289,41 +330,45 @@ def condition_contrast(
     )
     n_draws = as_count(n_draws, "n_draws", 2)
     counts = sorted({as_count(n, "object_counts", 2) for n in object_counts})
-    data = validated(objects, fovs, [feature], fov_col, group_cols, observation_unit)
+    data = validated(objects, fovs, list(scales), fov_col, group_cols, observation_unit)
     repeat_col, technical_col = resolve_columns(
         data, condition_col, repeat_col, technical_col, control
     )
     all_groups = groups(data)
     described = describe_groups(all_groups, condition_col, repeat_col, control, comparisons)
     unit, unit_note = resolve_unit(data, described, condition_col, repeat_col, technical_col)
-    run = _ContrastRun(
-        all_groups=all_groups,
-        described=described,
-        feature=feature,
-        control=control,
-        comparisons=comparisons,
-        condition_col=condition_col,
-        repeat_col=repeat_col,
-        technical_col=technical_col,
-        unit=unit,
-        fields_independent=bool(fields_independent),
-        counts=counts,
-        n_permutations=n_permutations,
-        n_draws=n_draws,
-        random_state=random_state,
-    )
-    settings = _settings(run, data, unit_note, scale, families)
-    settings["undeclared"] = _undeclared(described, comparisons, declared)
-    contrasts = contrasts_of(described)
-    if not contrasts:
-        settings["reason"] = (
-            f"Every analysis group is the control, {control_name(control)}: no other condition "
-            "to compare."
+    undeclared = _undeclared(described, comparisons, declared)
+    compared = contrasts_of(described)
+    for feature, scale in scales.items():
+        run = _ContrastRun(
+            all_groups=all_groups,
+            described=described,
+            feature=feature,
+            control=control,
+            comparisons=comparisons,
+            condition_col=condition_col,
+            repeat_col=repeat_col,
+            technical_col=technical_col,
+            unit=unit,
+            fields_independent=bool(fields_independent),
+            counts=counts,
+            n_permutations=n_permutations,
+            n_draws=n_draws,
+            random_state=random_state,
         )
-        return ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
-    result = _compared(run, contrasts, settings, fovs, declared, target_col, cell_test, families)
-    # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1 3.4).
-    return replace(result, table=with_folders(result.table, pairing))
+        settings = _settings(run, data, unit_note, scale, families)
+        settings["undeclared"] = list(undeclared)
+        if not compared:
+            settings["reason"] = (
+                f"Every analysis group is the control, {control_name(control)}: no other "
+                "condition to compare."
+            )
+            yield ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
+            continue
+        result = _compared(run, compared, settings, fovs, declared, target_col, cell_test, families)
+        # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1
+        # 3.4).
+        yield replace(result, table=with_folders(result.table, pairing))
 
 
 def _undeclared(
@@ -436,6 +481,8 @@ def _without_d(
     emptied, in place: one or two values a repeat give a meaningless d (#788). A comparison
     question 2 can assess (enough fields a side) or tested within its repeat keeps its own.
     The plan is projected before, and only its d is left out."""
+    if not few:
+        return
     plan.loc[plan["condition"].isin(few), "d_mean"] = np.nan
     repeats.loc[repeats["condition"].isin(few), ["d_mean", "d_min", "d_max"]] = np.nan
     kept = table["assessable"].fillna(False).astype(bool) | table["p_value"].notna()

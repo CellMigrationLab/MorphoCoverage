@@ -35,12 +35,22 @@ def binary_exponent(values: np.ndarray) -> int:
     ``values * 2**k`` (``np.ldexp``) is exact, and every ratio, mean, SD and relative rule
     of this module gives the same result on it, bit for bit, as on the values, wherever
     neither overflows nor underflows. 0 when there is no nonzero finite value."""
+    return exponent_of(largest(values))
+
+
+def largest(values: np.ndarray) -> float:
+    """The largest finite absolute value; 0 when there is none."""
     values = np.asarray(values, dtype=float).ravel()
     top = float(np.maximum.reduce(np.abs(values))) if values.size else 0.0
     if not math.isfinite(top):  # an infinite or missing value: the largest of the others
         finite = values[np.isfinite(values)]
         top = float(np.max(np.abs(finite))) if finite.size else 0.0
-    return 0 if top == 0.0 else -int(np.frexp(top)[1])
+    return top
+
+
+def exponent_of(top: float) -> int:
+    """``binary_exponent`` of values whose ``largest`` is ``top``."""
+    return 0 if top == 0.0 else -math.frexp(top)[1]
 
 
 def mean_and_var(values: np.ndarray) -> tuple[float, float]:

@@ -54,8 +54,9 @@ from typing import Any
 import numpy as np
 from scipy import optimize, stats
 
+from .._binary_scale import exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
-from ..statistics import cohen_d
+from ..statistics import d_of_sides
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -117,46 +118,128 @@ NOT_SAMPLED: dict[str, Any] = {
 }
 
 
-def _draw(
-    units: list[list[np.ndarray]],
+class _Side:
+    """One side's units (each its fields' values), resampled. A side of few wells and fields
+    gives the same resample many times: what each one's d reads is worked out once."""
+
+    def __init__(self, units: list[list[np.ndarray]]) -> None:
+        self.count = len(units)
+        self.units = [unit for unit in units if unit]
+        self._last: tuple[tuple, np.ndarray] = ((), np.empty(0))
+        self._read: dict[tuple, tuple[int, float, float]] = {}
+        self._scaled: dict[tuple, tuple[float, float]] = {}
+
+    def bounds(self, by_unit: bool, by_field: bool) -> list[int] | None:
+        """What one resample draws, as each number's upper bound, in order: the unit of each
+        place, then its fields; ``None`` when the fields to draw depend on the units drawn."""
+        sizes = [len(unit) for unit in self.units]
+        if by_unit and by_field and len(set(sizes)) > 1:
+            return None
+        fields = [size for size in sizes for _ in range(size)] if by_field else []
+        return [len(sizes)] * len(sizes) * by_unit + fields
+
+    def drawn(self, numbers: list[int], by_unit: bool, by_field: bool) -> tuple:
+        """One resample from its ``numbers`` (``bounds``), as the fields taken of each unit
+        taken (``None``: as acquired)."""
+        n = len(self.units)
+        picks = numbers[:n] if by_unit else range(n)
+        if not by_field:
+            return tuple((i, None) for i in picks)
+        taken, start = [], n if by_unit else 0
+        for i in picks:
+            stop = start + len(self.units[i])
+            taken.append((i, tuple(numbers[start:stop])))
+            start = stop
+        return tuple(taken)
+
+    def draw(self, rng: np.random.Generator) -> tuple:
+        """One resample of units and fields, drawn one unit after the other (``drawn``)."""
+        n = len(self.units)
+        numbers = rng.integers(n, size=n).tolist()
+        for i in numbers[:n]:
+            size = len(self.units[i])
+            numbers += rng.integers(size, size=size).tolist()
+        return self.drawn(numbers, True, True)
+
+    def values(self, drawn: tuple) -> np.ndarray:
+        """The observations of one resample (``draw``)."""
+        if drawn != self._last[0]:
+            taken: list[np.ndarray] = []
+            for i, fields in drawn:
+                unit = self.units[i]
+                taken += unit if fields is None else [unit[j] for j in fields]
+            self._last = drawn, np.concatenate(taken)
+        return self._last[1]
+
+    def read(self, drawn: tuple) -> tuple[int, float, float]:
+        """One resample's number of observations, mean (NaN without any) and ``largest``."""
+        if drawn not in self._read:
+            values = self.values(drawn)
+            n = len(values)
+            mean = np.add.reduce(values) / n if n else np.nan
+            self._read[drawn] = n, mean, largest(values)
+        return self._read[drawn]
+
+    def scaled(self, drawn: tuple, exponent: int) -> tuple[float, float]:
+        """One resample's mean and variance, its values times ``2**exponent``."""
+        key = (drawn, exponent)
+        if key not in self._scaled:
+            self._scaled[key] = mean_and_var(np.ldexp(self.values(drawn), exponent))
+        return self._scaled[key]
+
+
+def _resamples(
+    treated: _Side,
+    control: _Side,
     rng: np.random.Generator,
-    by_unit: bool = True,
-    by_field: bool = True,
-) -> np.ndarray:
-    """One resample of a side: units with replacement, then their fields with replacement,
-    fields without observations included (#289). ``by_unit=False`` keeps the units as
-    acquired, ``by_field=False`` each unit's fields as acquired."""
-    units = [u for u in units if u]
-    picks = rng.integers(len(units), size=len(units)) if by_unit else range(len(units))
-    taken = []
-    for i in picks:
-        unit = units[int(i)]
-        if by_field:
-            taken += [unit[j] for j in rng.integers(len(unit), size=len(unit)).tolist()]
-        else:
-            taken += unit
-    return np.concatenate(taken) if taken else np.empty(0)
+    n_boot: int,
+    by_unit: bool,
+    by_field: bool,
+) -> list[tuple[tuple, tuple]]:
+    """``n_boot`` resamples of both sides (``_Side.drawn``): units with replacement, then their
+    fields with replacement, fields without observations included (#289). ``by_unit=False``
+    keeps the units as acquired, ``by_field=False`` each unit's fields as acquired. One call
+    draws every number where their bounds are known, the same numbers as one call a unit."""
+    first, second = (side.bounds(by_unit, by_field) for side in (treated, control))
+    if first is None or second is None:
+        return [(treated.draw(rng), control.draw(rng)) for _ in range(n_boot)]
+    numbers = rng.integers(np.tile([*first, *second], (n_boot, 1))).tolist()
+    return [
+        (
+            treated.drawn(row[: len(first)], by_unit, by_field),
+            control.drawn(row[len(first) :], by_unit, by_field),
+        )
+        for row in numbers
+    ]
 
 
 def _draws(
-    t_units: list[list[np.ndarray]],
-    c_units: list[list[np.ndarray]],
+    treated: _Side,
+    control: _Side,
     rng: np.random.Generator,
     n_boot: int,
     by_unit: bool = True,
     by_field: bool = True,
 ) -> np.ndarray:
-    """``n_boot`` resamples of both sides: d and each side's mean (NaN when a side drew fewer
-    than two observations, which can happen once empty fields are drawn)."""
+    """``n_boot`` resamples of both sides: d (``statistics.cohen_d``) and each side's mean (NaN
+    when a side drew fewer than two observations, which can happen once empty fields are
+    drawn)."""
     sampled = []
-    for _ in range(n_boot):
-        treated = _draw(t_units, rng, by_unit, by_field)
-        control = _draw(c_units, rng, by_unit, by_field)
-        if len(treated) < 2 or len(control) < 2:
+    for first, second in _resamples(treated, control, rng, n_boot, by_unit, by_field):
+        n1, mean1, top1 = treated.read(first)
+        n2, mean2, top2 = control.read(second)
+        if n1 < 2 or n2 < 2:
             sampled.append((np.nan, np.nan, np.nan))
             continue
-        means = (np.add.reduce(side) / len(side) for side in (treated, control))
-        sampled.append((cohen_d(treated, control), *means))
+        scale = exponent_of(max(top1, top2))
+        d = d_of_sides(
+            (n1, *treated.scaled(first, scale)),
+            (n2, *control.scaled(second, scale)),
+            lambda t=first, c=second, k=scale: np.ldexp(
+                np.concatenate([treated.values(t), control.values(c)]), k
+            ),
+        )
+        sampled.append((d, mean1, mean2))
     return np.array(sampled, dtype=float)
 
 
@@ -202,8 +285,8 @@ def _variance(values: np.ndarray) -> float:
 
 
 def _between_share(
-    t_units: list[list[np.ndarray]],
-    c_units: list[list[np.ndarray]],
+    treated: _Side,
+    control: _Side,
     total: float,
     rng: np.random.Generator,
     n_boot: int,
@@ -214,10 +297,10 @@ def _between_share(
     acquired carry the field error alone, and the difference is the part between wells
     (a nested bootstrap, as a one-way analysis of variance splits the variance of well
     means). 0 with one well a side: the interval then holds no variation between wells."""
-    if max(len(t_units), len(c_units)) < 2 or not total > 0:
+    if max(treated.count, control.count) < 2 or not total > 0:
         return 0.0
-    wells = _variance(_draws(t_units, c_units, rng, n_boot, by_field=False))
-    fields = _variance(_draws(t_units, c_units, rng, n_boot, by_unit=False))
+    wells = _variance(_draws(treated, control, rng, n_boot, by_field=False))
+    fields = _variance(_draws(treated, control, rng, n_boot, by_unit=False))
     if not (np.isfinite(wells) and np.isfinite(fields)):
         return 0.0
     return float(min(max(wells - fields, 0.0) / total, 1.0))
@@ -257,7 +340,8 @@ def sampling_row(
     )
     if not np.isfinite(d) or n_fields < 2:
         return empty
-    values = _draws(t_units, c_units, rng, n_boot)
+    treated, control = _Side(t_units), _Side(c_units)
+    values = _draws(treated, control, rng, n_boot)
     values = values[np.isfinite(values[:, 0])]
     draws = values[:, 0]
     if len(draws) < n_boot / 2:
@@ -289,7 +373,7 @@ def sampling_row(
         ratios = np.log(values[positive, 1] / values[positive, 2])
         row["log_ratio_se"] = float(np.std(ratios, ddof=1))
     # After the draws above, so the interval does not depend on it.
-    row["between_share"] = _between_share(t_units, c_units, _variance(values), rng, n_boot)
+    row["between_share"] = _between_share(treated, control, _variance(values), rng, n_boot)
     if assessable and not resolved:
         # In fields acquired, empty ones included: the draws hold them too (#289).
         acquired = min(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
