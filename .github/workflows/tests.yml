@@ -145,9 +145,9 @@ jobs:
         run: python tools/gates/notebooks.py
 
   windows:
-    # A new user's first step on Windows with a recent Python: a table is read and checked. There
-    # Python 3.13 and 3.14 gave the path and the open file different times, and every unchanged
-    # table was refused. One small job, not the suite.
+    # A new user's first analysis on Windows with a recent Python: a table is read, checked and
+    # reported on. There Python 3.13 and 3.14 gave the path and the open file different times, and
+    # every unchanged table was refused. One small job, not the suite.
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -162,6 +162,11 @@ jobs:
         run: python -m pytest -rs tests/test_snapshot_generation.py tests/test_entry.py tests/test_entry_cli.py
       - name: The command line checks a table
         run: morphocoverage check data/morphobricks/made_up_patches.csv --settings data/morphobricks/made_up_settings.toml
+      - name: The command line writes a first report
+        run: |
+          morphocoverage run data/morphobricks/made_up_patches.csv --settings data/morphobricks/made_up_settings.toml --output morphocoverage_output/made_up
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item morphocoverage_output/made_up/report.html, morphocoverage_output/made_up/report_full.txt -ErrorAction Stop
 
   suite:
     # The whole suite, on demand and weekly, split over 4 machines (2026-12-22):
