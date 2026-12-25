@@ -10,8 +10,8 @@ from morphocoverage import strategies
 from morphocoverage.results import _counts_observations
 from morphocoverage.settings import (
     SettingsError,
+    _planned_repeats,
     load_settings,
-    planned_repeats,
     stopping_rules,
 )
 from morphocoverage.strategies.base import SamplingStrategy
@@ -129,7 +129,7 @@ def test_python_takes_every_rule():
 
 
 def test_the_planned_repeats_are_read_and_checked():
-    assert planned_repeats(load_settings({"stopping": {"planned_repeats": 3}})) == 3
-    assert planned_repeats(load_settings({})) is None
+    assert _planned_repeats(load_settings({"stopping": {"planned_repeats": 3}})) == 3
+    assert _planned_repeats(load_settings({})) is None
     with pytest.raises(SettingsError, match=r"\[stopping\] planned_repeats must be"):
         load_settings({"stopping": {"planned_repeats": 0}})
