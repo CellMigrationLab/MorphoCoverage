@@ -71,8 +71,7 @@ def test_features_compared_together_give_what_each_gives_alone():
     objects, fovs = _tables()
     common = {"control": {"condition": "ctrl"}, "observation_unit": "cell"}
     together = contrasts_by_feature(objects, fovs, {"area": None, "speed": "ratio"}, **common)
-    for feature, scale in (("area", None), ("speed", "ratio")):
-        found = next(together)
+    for found, (feature, scale) in zip(together, (("area", None), ("speed", "ratio")), strict=True):
         alone = condition_contrast(objects, fovs, feature=feature, scale=scale, **common)
         assert found.settings == alone.settings
         for name in ("table", "repeats", "plan", "cells"):

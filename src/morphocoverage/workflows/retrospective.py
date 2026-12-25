@@ -232,7 +232,6 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    stage("reading the stopping rules and the fields to look at")
     enough = _sufficiency(objects, fovs, setup, space)
     if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
         results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
@@ -258,6 +257,7 @@ def _sufficiency(
     """R2, R3: the setup's rules in the recorded and the report's random orders, with
     next-field novelty when ``novelty`` is set; ``None`` without a rule or a definition of
     new (``tolerances=()`` without novelty: nothing to judge)."""
+    stage("reading the stopping rules and the fields to look at")
     combined, novelty_cols = space
     novelty = setup.novelty
     rules, novelty_target = sufficiency_rules(setup)
