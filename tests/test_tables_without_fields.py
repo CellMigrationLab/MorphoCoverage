@@ -9,8 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage import RareTarget, run_folder
+from morphocoverage import RareTarget, check_table, run_folder
+from morphocoverage._single_values import averaged_readings
 from morphocoverage._style import Status
+from morphocoverage.retrospective import dataset_overview
 from morphocoverage.schema import fov_table_from_observations
 from morphocoverage.workflows import (
     Setup,
@@ -174,6 +176,212 @@ def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
     assert sentence.lower() in said.lower()
     assert "good for finding candidates" not in blots
     assert "resemble each other" not in said + blots
+
+
+# What a western blot has none of: fields, wells, cells, missing rows, a spread within a repeat.
+NOT_FOR_BLOTS = (
+    "in 8 fields",
+    "assumed",
+    "well per",
+    "cut short",
+    "zero SD",
+    "leave it out",
+    "leave them out",
+    "a microscope acquires",
+    "30 cells",
+    "resampling",
+)
+
+
+def test_one_value_per_repeat_gets_no_note_on_fields_or_cells(blot, tmp_path):
+    """The report of a blot asked to leave out its only feature and to look for lost rows."""
+    scan = scan_design(_blot(), None, feature_cols=["signal"], observation_unit="band")
+    figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
+    legend = " ".join(" ".join(text.get_text().split()) for text in figure.texts)
+    page = html_report(blot, _blot(), None, tmp_path).read_text("utf-8")
+    page = re.sub(r"(?s)<(script|style|dialog)\b.*?</\1>", " ", page)
+    said = {
+        "scan": scan.summary("full"),
+        "short": blot.summary(),
+        "full": blot.summary("full"),
+        "legend": legend,
+        "page": html.unescape(re.sub(r"<[^>]+>", " ", page)),
+    }
+    for where, text in said.items():
+        text = " ".join(text.split())
+        assert [w for w in NOT_FOR_BLOTS if w in text] == [], where
+    assert scan.status is Status.OK and "8 bands, 2 conditions" in said["scan"]
+
+
+def _scan(table: pd.DataFrame, unit: str | None = "band"):
+    return scan_design(table, None, feature_cols=["signal", "loading"], observation_unit=unit)
+
+
+def test_cells_whose_fields_were_not_recorded_keep_their_notes(cells):
+    said = " ".join(cells.summary("full").split())
+    assert "30 cells" in said and "a microscope acquires" in said
+    assert "96 cells in 96 fields" in _scan(_cells(), "cell").summary()
+
+
+@pytest.mark.parametrize("unit", ["cell", "nuclei", "patch", "organoid", None])
+def test_a_table_cut_to_one_object_a_repeat_keeps_every_note(unit):
+    """One cell per condition and repeat looks as a blot does, but its rows were lost."""
+    scan = _scan(_blot(), unit)
+    said = " ".join(scan.summary("full").split())
+    assert scan.status is Status.CAUTION and "in 8 fields" in said
+    assert "check it was not cut short or filtered by mistake" in said
+
+
+def test_the_report_of_a_table_cut_to_one_cell_a_repeat_keeps_its_notes():
+    said = " ".join(report(_blot(), None, _setup(observation_unit="cell")).summary("full").split())
+    assert all(note in said for note in ("zero SD", "a microscope acquires", "30 cells"))
+
+
+@pytest.mark.parametrize("column", ["image_file", "fov_id", "mask_file"])
+def test_a_blot_table_that_names_an_image_keeps_every_note(column):
+    table = _blot().assign(**{column: [f"{i}.tif" for i in range(8)]})
+    assert "cut short" in " ".join(_scan(table).summary("full").split())
+
+
+def test_a_condition_without_a_repeat_the_others_hold_is_a_caution():
+    scan = _scan(_blot().drop(index=5))
+    assert scan.status is Status.CAUTION
+    [missing] = [f.text for f in scan.findings if f.status is Status.CAUTION]
+    assert missing.startswith("No band of drug in biological repeat r2, which other conditions")
+
+
+def _read_twice() -> pd.DataFrame:
+    """The blot with two readings of each sample, whose mean is the blot's value."""
+    first, second = _blot(technical_repeat="1"), _blot(technical_repeat="2")
+    for column in ("signal", "loading"):
+        error = np.linspace(0.01, 0.05, len(first))
+        first[column] += error
+        second[column] -= error
+    return pd.concat([first, second], ignore_index=True)
+
+
+SAID = "16 readings of 8 bands: the readings of each band are averaged first, so each band counts"
+
+
+def test_the_readings_of_a_blot_are_averaged_first(blot, tmp_path):
+    """Two readings of one blot counted as two blots in the exploratory part."""
+    twice = report(_read_twice(), None, _setup())
+    assert twice.results["overview"].counts["objects"] == 8
+    pd.testing.assert_frame_equal(
+        twice.results["contrast"].repeats, blot.results["contrast"].repeats
+    )
+    assert SAID in " ".join(twice.summary().split()) and SAID not in " ".join(
+        blot.summary().split()
+    )
+    page = html_report(twice, _read_twice(), None, tmp_path).read_text("utf-8")
+    assert "16 readings of 8 bands" in " ".join(re.sub(r"<[^>]+>", " ", page).split())
+    scan = _scan(_read_twice())
+    assert len(scan.objects) == 8 and SAID in " ".join(scan.summary("full").split())
+    assert averaged_readings(scan.objects, "band") is scan.objects  # once
+
+
+def test_the_entry_averages_the_readings_and_the_check_says_so(tmp_path):
+    path = tmp_path / "blot.csv"
+    _read_twice().to_csv(path, index=False)
+    given = {"features": ["signal"], "observation_unit": "band", "control": CONTROL}
+    said = " ".join(check_table(path, {"entry": given}).summary(detail="full").split())
+    assert "8 observations (band)" in said and SAID in said
+
+
+def test_a_test_across_repeats_of_uneven_readings_is_the_same():
+    table = _read_twice().drop(index=[9, 12])  # one reading of two samples
+    averaged = averaged_readings(table, "band")
+    assert sorted(averaged["readings_averaged"]) == [1, 1, 2, 2, 2, 2, 2, 2]
+    means = table.groupby(["condition", "biological_repeat"], sort=False)["signal"].mean()
+    np.testing.assert_allclose(averaged["signal"], means)
+
+
+def test_only_the_readings_of_single_values_are_averaged():
+    twice = _read_twice()
+    one_more = pd.concat([twice, twice.iloc[[0]]], ignore_index=True)
+    unnamed = twice.assign(technical_repeat=["", *twice["technical_repeat"][1:]])
+    kept = {
+        "cell": twice,
+        "nucleus": twice,
+        None: twice,
+        "band": twice.assign(image_file=[f"{i}.tif" for i in range(16)]),
+        "blot": one_more,  # one technical repeat holds two values: none is averaged
+        "lane": unnamed,
+        "gel": twice.drop(columns="technical_repeat"),
+        "sample": _blot(technical_repeat="1"),
+    }
+    for unit, table in kept.items():
+        assert averaged_readings(table, unit) is table, unit
+    split = twice.assign(antibody=twice["technical_repeat"])
+    assert averaged_readings(split, "band", ["antibody"]) is split
+    assert "antibody" not in averaged_readings(split, "band")
+    cells = _scan(twice, "cell")
+    assert len(cells.objects) == 16 and "readings" not in cells.summary("full")
+
+
+def test_the_words_the_owner_chose_for_single_values(blot, cells):
+    short, full = (" ".join(blot.summary(detail).split()) for detail in ("short", "full"))
+    assert short.startswith("Report — 8 bands") and "one value per condition and repeat" in short
+    assert "Planning the next experiment" not in short + full
+    said = " ".join(cells.summary().split())
+    assert "All repeats going the same way is not evidence by itself: with 3 repeats this" in said
+    assert "than the control (geometric mean of the ratios per repeat)" in said
+    assert "are in question 2" not in said and "Planning the next experiment" in said
+    figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
+    legend = " ".join(" ".join(text.get_text().split()) for text in figure.texts)
+    assert "imaged both" not in legend and "every repeat that holds both" in legend
+
+
+def _overview(table: pd.DataFrame, unit: str = "band"):
+    scan = _scan(table, unit)
+    features = ["signal", "loading"]
+    given = {"feature_cols": features, "control": CONTROL, "observation_unit": unit}
+    return dataset_overview(scan.objects, scan.fovs, **given)
+
+
+def _held(value: float, condition: str = "ctrl", divided: bool = True) -> pd.DataFrame:
+    """The blot with ``signal`` at ``value`` in every repeat of ``condition``."""
+    table = _blot()
+    own = table[table["condition"] == "ctrl"].set_index("biological_repeat")["signal"]
+    if divided:
+        table["signal"] /= table["biological_repeat"].map(own).to_numpy()
+        table["signal"] *= value
+    table.loc[table["condition"] == condition, "signal"] = value
+    return table
+
+
+@pytest.mark.parametrize("level", [1, 100])
+def test_values_already_divided_by_the_control_say_it_has_no_spread(level):
+    overview = _overview(_held(level))
+    said = f"signal is {level} in every repeat of ctrl, as after normalising to it, so ctrl has no"
+    for detail in ("short", "full"):
+        assert said in " ".join(overview.summary(detail=detail).split())
+    assert overview.value_checks == ()
+
+
+KNOCK_OUT = {"knock-out": (0, "drug"), "filled down": (1.82, "drug"), "drug at 1": (1, "drug")}
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        *(pytest.param(_held(*held, divided=False), id=name) for name, held in KNOCK_OUT.items()),
+        pytest.param(_held(1.37), id="control at 1.37"),
+        pytest.param(_blot().assign(signal=1.0), id="constant"),
+        pytest.param(_held(1).assign(signal=[1.0, 0.0] * 4), id="normalised knock-out"),
+    ],
+)
+def test_other_values_held_in_a_condition_keep_the_warning(table):
+    """A knock-out at 0 was said to be "as after normalising to it"."""
+    overview = _overview(table)
+    said = " ".join(overview.summary(detail="full").split())
+    assert "as after normalising" not in said and "as given (not normalised)" in said
+    assert any(check.startswith("Few distinct values: signal") for check in overview.value_checks)
+
+
+def test_cells_held_at_one_in_the_control_keep_the_warning():
+    [check] = _overview(_held(1), "cell").value_checks
+    assert check.startswith("Few distinct values: signal")
 
 
 def test_a_chosen_column_is_the_unit():

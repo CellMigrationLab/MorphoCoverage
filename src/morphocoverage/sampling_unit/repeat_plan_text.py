@@ -19,6 +19,7 @@ import pandas as pd
 
 from .._caveats import assumption
 from .._control import versus
+from .._single_values import SINGLE_VALUES
 from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
@@ -90,9 +91,10 @@ def change_cell(row: Any) -> str:
 
 
 def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
-    """The plan in a sentence and a table, and its notes (none of them a caution)."""
+    """The plan in a sentence and a table, and its notes (none of them a caution); nothing with
+    one value per condition and repeat, from which no plan is made."""
     plan = _plan(contrast)
-    if plan.empty:
+    if plan.empty or contrast.settings.get(SINGLE_VALUES):
         return [], []
     _, fields = field_words(contrast)
     few = few_in_plan(contrast)
