@@ -96,7 +96,8 @@ def no_field(said: str | None) -> bool:
 
 
 def _rows_said(objects: pd.DataFrame, setup: Setup, readings: str | None) -> str:
-    """``ROWS`` and the ``readings`` averaged (``readings_said``), naming the columns that look like a field's, not read as one."""
+    """``ROWS`` and the ``readings`` averaged (``readings_said``), naming the columns that look
+    like a field's, not read as one."""
     declared = {*setup.columns, *(setup.group_cols or ())}
     names = [c for c in objects.columns if c != ADDED_FOV_COLUMN and c not in declared]
     like = [c for c in names if re.sub("[^a-z]", "", str(c).lower()) in FIELD_LIKE]
