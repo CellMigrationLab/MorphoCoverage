@@ -71,7 +71,8 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
-from ..statistics import POWER, cohen_d, normal_quantile, resample_indices
+from ..bounds import normal_quantile
+from ..statistics import POWER, cohen_d, resample_indices
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -270,6 +271,7 @@ def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
     means). 0 with one well a side: the interval then holds no variation between wells."""
     with np.errstate(divide="ignore", invalid="ignore"):
         share = np.maximum(_variance(wells) - _variance(fields), 0.0) / total
+    # fallback: draws without variation, or none of the wells: nothing is between wells
     return np.where(np.isfinite(share), np.minimum(share, 1.0), 0.0)
 
 
