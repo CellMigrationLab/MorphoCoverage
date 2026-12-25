@@ -269,10 +269,11 @@ def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
     as acquired carry the field error alone, and the difference is the part between wells
     (a nested bootstrap, as a one-way analysis of variance splits the variance of well
     means). 0 with one well a side: the interval then holds no variation between wells."""
-    with np.errstate(divide="ignore", invalid="ignore"):
-        share = np.maximum(_variance(wells) - _variance(fields), 0.0) / total
-    # Draws without variation, or one well a side: nothing is between wells.
-    return np.where(np.isfinite(share), np.minimum(share, 1.0), 0.0)  # fallback: as said above
+    between = np.nan_to_num(np.maximum(_variance(wells) - _variance(fields), 0.0))
+    total = np.asarray(total)
+    # Draws of d without variation: nothing is between wells.
+    share = np.divide(between, total, out=np.zeros(np.shape(total)), where=total > 0)
+    return np.minimum(share, 1.0)
 
 
 def projected_fields(
