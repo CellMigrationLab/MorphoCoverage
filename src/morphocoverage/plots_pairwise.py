@@ -43,11 +43,11 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._palette import MUTED
-from ._plain_words import plain
+from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
-from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
+from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, one_value_each, too_few_values
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
@@ -545,6 +545,10 @@ def add_pairwise(
     _matrix(ax_c, conditions, table, "C", ylabels=not beside, side=side)
     panel_letter(ax_c, "C", pad=8)
     paired = " ".join(filter(None, [PAIRED_NOTE, verdict_note(verdicts or {})]))
+    if one_value_each(
+        table[["observations", "second_observations"]].div(table["shared_repeats"], 0)
+    ):
+        paired = held(paired)  # no image behind one value per condition and repeat
     set_legend(figure, [*legend, plain(paired, units)])
 
 

@@ -90,6 +90,7 @@ from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
 from ._style import low_to_high
+from ._too_few import one_value_each, per_repeat
 from ._wording import shortened
 from .data_check import validate_input_tables
 from .metadata import (
@@ -460,6 +461,7 @@ def _figure(
         plot.confidence,
         clusters,
         rows[1] if rows else None,
+        one_value_each(per_repeat(plot.data.observations)),
     )
     # The feature on top; what the figure shows is its legend, at the bottom.
     pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names

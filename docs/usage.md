@@ -97,6 +97,42 @@ JupyterLab or on Google Colab. It needs Git and internet access the first time: 
 MorphoCoverage and `ipywidgets` when they are missing, and its second cell downloads the example tables
 (2 MB) unless the notebook is in a copy of the repository.
 
+## Western blots and other single values
+
+A western blot has no field of view and gives one value per condition and repeat. Give one row per value
+and no `fovs` line:
+
+<!-- usage: blot-table -->
+```text
+condition,biological_repeat,repeat_group,band_intensity
+control,rep1,rep1,1.00
+control,rep2,rep2,1.30
+control,rep3,rep3,0.85
+drugA,rep1,rep1,1.82
+drugA,rep2,rep2,2.45
+drugA,rep3,rep3,1.60
+```
+
+<!-- usage: blot-settings -->
+```toml
+[entry]
+aim = "population"
+features = ["band_intensity"]
+readout = "band_intensity"
+observation_unit = "blot"
+control = {condition = "control"}
+```
+
+- **Columns:** `biological_repeat` names the independent experiment. `repeat_group` says which control each
+  value is compared with: usually the same names again.
+- **Technical repeats:** when one sample was loaded or read twice, write the mean of its readings, in one
+  row. Two rows would be read as two separate blots in the exploratory part of the report.
+- **Normalised values:** divide by the loading control before. Values already divided by the control (the
+  control is 1 or 100 in every repeat) are read too; the report then says that the control has no spread.
+- **Decimal point:** write `1.25`, with `,` between the columns. Where Excel writes `1,25`, it puts `;`
+  between the columns, and the file is refused. Choose the point as Excel's decimal separator, save the
+  sheet as CSV again, and open it in a text editor: it should look like the table above.
+
 ## Change the settings
 
 One settings file (TOML) drives every route. `[entry]` holds the declaration: `aim`, `features`,
@@ -135,7 +171,8 @@ and q values only check the distribution of the data. Every answer is explained 
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
 - **`coverage_table_unreadable`**: the file cannot be read: an unknown extension (save an Excel sheet as
-  CSV), Parquet whose `pyarrow` cannot be imported, or a column named in `[entry.columns]` or
+  CSV), a CSV with `;` between its columns
+  ([Western blots and other single values](#western-blots-and-other-single-values)), Parquet whose `pyarrow` cannot be imported, or a column named in `[entry.columns]` or
   `select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
 - **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`entry.aim`,

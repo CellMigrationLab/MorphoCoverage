@@ -11,6 +11,7 @@ import pytest
 
 from morphocoverage import RareTarget, run_folder
 from morphocoverage._style import Status
+from morphocoverage.retrospective import dataset_overview
 from morphocoverage.schema import fov_table_from_observations
 from morphocoverage.workflows import (
     Setup,
@@ -174,6 +175,69 @@ def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
     assert sentence.lower() in said.lower()
     assert "good for finding candidates" not in blots
     assert "resemble each other" not in said + blots
+
+
+# What a western blot has none of: fields, wells, cells, missing rows, a spread within a repeat.
+NOT_FOR_BLOTS = (
+    "in 8 fields",
+    "assumed",
+    "well per",
+    "cut short",
+    "zero SD",
+    "leave it out",
+    "leave them out",
+    "a microscope acquires",
+    "30 cells",
+    "resampling",
+    "imaged both",
+)
+
+
+def test_one_value_per_repeat_gets_no_note_on_fields_or_cells(blot, tmp_path):
+    """The report of a blot asked to leave out its only feature and to look for lost rows."""
+    scan = scan_design(_blot(), None, feature_cols=["signal"], observation_unit="band")
+    figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
+    legend = " ".join(" ".join(text.get_text().split()) for text in figure.texts)
+    page = html_report(blot, _blot(), None, tmp_path).read_text("utf-8")
+    page = re.sub(r"(?s)<(script|style|dialog)\b.*?</\1>", " ", page)
+    said = {
+        "scan": scan.summary("full"),
+        "short": blot.summary(),
+        "full": blot.summary("full"),
+        "legend": legend,
+        "page": html.unescape(re.sub(r"<[^>]+>", " ", page)),
+    }
+    for where, text in said.items():
+        text = " ".join(text.split())
+        assert [w for w in NOT_FOR_BLOTS if w in text] == [], where
+    assert scan.status is Status.OK and "8 bands, 2 conditions" in said["scan"]
+    assert "every repeat that holds both" in legend
+
+
+def test_cells_whose_fields_were_not_recorded_keep_their_notes(cells):
+    said = " ".join(cells.summary("full").split())
+    assert "30 cells" in said and "a microscope acquires" in said
+    scan = scan_design(_cells(), None, feature_cols=["signal"], observation_unit="cell")
+    assert "96 cells in 96 fields" in scan.summary()
+
+
+def test_no_answer_points_to_the_question_on_fields_without_one(cells):
+    """ "The per-repeat d are in question 2", which was not assessed."""
+    assert "are in question 2" not in " ".join(cells.summary().split())
+
+
+@pytest.mark.parametrize("level", [1, 100])
+def test_values_already_divided_by_the_control_say_it_has_no_spread(level):
+    table = _blot()
+    own = table[table["condition"] == "ctrl"].set_index("biological_repeat")["signal"]
+    table["signal"] *= level / table["biological_repeat"].map(own).to_numpy()
+    table.loc[table["condition"] == "ctrl", "signal"] = level  # exactly, not up to rounding
+    scan = scan_design(table, None, feature_cols=["signal", "loading"], observation_unit="band")
+    overview = dataset_overview(scan.objects, scan.fovs, feature_cols=["signal", "loading"])
+    said = f"signal is {level} in every repeat of ctrl, as after normalising to it, so ctrl has no"
+    for detail in ("short", "full"):
+        assert said in " ".join(overview.summary(detail=detail).split())
+    assert overview.value_checks == ()
 
 
 def test_a_chosen_column_is_the_unit():

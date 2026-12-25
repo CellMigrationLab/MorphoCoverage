@@ -1,0 +1,3 @@
+- A table with one value per condition and repeat (a western blot) no longer gets notes about fields, wells, cells or missing rows, nor the advice to leave out its only feature. No p, q, verdict or number changes, and tables with cells and fields give the same report.
+- A CSV with `;` between its columns is refused with how to save it.
+- With one value per condition and repeat, a feature that is the same in every repeat of a condition (values already divided by the control) is said to have no spread there, in place of "few distinct values".

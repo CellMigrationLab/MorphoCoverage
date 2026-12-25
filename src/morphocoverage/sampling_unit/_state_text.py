@@ -39,6 +39,8 @@ from ..statistics import ALPHA
 from ._group_text import distinct_labels, present, row_label, selector_values
 from ._outliers import LEAVE_ONE_FIELD_OUT
 
+# The setting of ``unusual_objects`` that says each condition and repeat holds one value.
+SINGLE_VALUES = "single_values"
 # Seed-check agreement below which the labels are called unstable (as in fiberfeatures).
 SEED_AGREEMENT_WARNING = 0.9
 # The q at or below which a state is clustered in a group's fields (Benjamini-Hochberg).
@@ -148,7 +150,7 @@ def background(result: Any, words: str) -> str:
     against, always said (owner, 2026-10-06, audit 10: the threshold flagged 16-21% of the
     controls' own images), or why the controls are not scored."""
     groups = result.groups
-    if "reference_group" not in groups:
+    if "reference_group" not in groups or _nothing_to_score(result):
         return ""
     controls = groups[groups["reference_group"].astype(bool)]
     ok = controls[controls["status"] == "ok"]
@@ -174,7 +176,16 @@ def _blind_spot(words: str) -> Any:
     )
 
 
+def _nothing_to_score(result: Any) -> bool:
+    """Whether no group was scored because each condition and repeat holds one value (a western
+    blot): a value has no others to be unusual among, so no reason or remedy is given."""
+    single = result.settings.get(SINGLE_VALUES, False)
+    return bool(single) and not (result.groups["status"] == "ok").any()
+
+
 def _unusual_cautions(result: Any, words: str) -> list[str]:
+    if _nothing_to_score(result):
+        return []
     keys = list(result.group_cols)
     rows = result.groups.to_dict("records")
     ok = [r for r in rows if r["status"] == "ok"]

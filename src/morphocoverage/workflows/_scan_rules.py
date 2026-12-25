@@ -13,6 +13,7 @@ import pandas as pd
 from .._integrity_text import integrity_status
 from .._repeat_groups import PairingRefused, named_by_id
 from .._style import Status
+from .._too_few import one_value_each
 from .._wording import count, listing, percent
 from ..feature_tables import EXPLAINABLE, OBSERVATION_TABLE, FeatureTables, attach_feature_tables
 from ..sampling_unit.contrast_cells import IMBALANCE, MIN_BALANCED, SPARSE
@@ -92,6 +93,12 @@ def unit_words(scan: DesignScan) -> tuple[str, str]:
     return unit, unit_plural(unit)
 
 
+def single_values(scan: DesignScan) -> bool:
+    """Whether the table holds one value per condition and repeat and names no field, as a
+    western blot (``one_value_each``): nothing is said of fields, wells or missing rows."""
+    return bool(scan.settings["fov_added"]) and one_value_each(scan.layout)
+
+
 def compared(scan: DesignScan) -> list[Any]:
     """The conditions compared with a control (all of them when there is no control)."""
     controls = scan.design.get("controls") or [scan.design.get("control_guess")]
@@ -149,7 +156,7 @@ def _copy_finding(scan: DesignScan) -> Finding | None:
 
 def _balance_findings(scan: DesignScan) -> list[Finding]:
     rows = scan.design["balance"]
-    if not rows:
+    if not rows or single_values(scan):
         return []
     word, words = unit_words(scan)
     found = []
@@ -316,7 +323,10 @@ def suggestions(scan: DesignScan) -> list[str]:
             "Add a 'biological_repeat' column (the independent experiment, often its date); "
             "without it the conditions cannot be compared across repeats."
         )
-    if settings["fov_added"]:
+    single = single_values(scan)
+    if single:
+        pass  # one value per condition and repeat: no image to name
+    elif settings["fov_added"]:
         found.append(
             "Add 'image_file' (or 'position_id', one value per stage position): no image "
             f"identifier was found, so each {unit} is assumed to be on its own image. With it "
@@ -330,7 +340,7 @@ def suggestions(scan: DesignScan) -> list[str]:
     target = _target_suggestion(scan)
     if target:
         found.append(target)
-    if design["technical"] is None and design["repeats"]:
+    if design["technical"] is None and design["repeats"] and not single:
         found.append(
             "No technical repeat found: add 'technical_repeat' if a condition was imaged in "
             "more than one well, dish or coverslip per biological repeat; the report then "
@@ -450,8 +460,11 @@ def repeat_lines(scan: DesignScan) -> list[str]:
     return lines
 
 
-def fields_line(scan: DesignScan) -> str:
-    """The fields and the observations per field, in a sentence."""
+def fields_line(scan: DesignScan) -> str | None:
+    """The fields and the observations per field, in a sentence, or ``None`` with
+    ``single_values``."""
+    if single_values(scan):
+        return None
     unit, words = unit_words(scan)
     low, median, high = scan.design["per_field"]
     fields = count(scan.design["fields"], "field")
@@ -465,9 +478,10 @@ def fields_line(scan: DesignScan) -> str:
 
 
 def technical_line(scan: DesignScan) -> str | None:
-    """What the scan found about technical repeats (wells), or ``None`` without repeats."""
+    """What the scan found about technical repeats (wells), or ``None`` without repeats
+    or, none recorded, with ``single_values``."""
     technical = scan.design["technical"]
-    if not scan.design["repeats"]:
+    if not scan.design["repeats"] or (technical is None and single_values(scan)):
         return None
     if technical is None:
         return "Technical repeats: none recorded (one well per condition and repeat)."

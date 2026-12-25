@@ -28,6 +28,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from .._too_few import one_value_each, per_repeat
 from .._wording import count, listing, percent
 from ..evaluator import iter_analysis_groups
 from ..metadata import CONDITION_COLUMN, TECHNICAL_REPEAT_COLUMN
@@ -110,12 +111,46 @@ def has_few_values(values: np.ndarray) -> bool:
     return share >= ONE_VALUE or (len(levels) <= FEW_LEVELS and share >= COMMON_LEVEL)
 
 
-def few_values(data: ValidatedInput) -> str | None:
-    """The sentence naming the features that take few distinct values (see the module);
-    ``None`` when none does."""
+def held_at(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> dict[str, Any]:
+    """With one value per condition and repeat, each feature that is the same in every repeat of
+    a condition (two or more), as values divided by their control are: the condition and the
+    value. Empty for any other table."""
+    table = data.observations
+    if condition_col not in table or not one_value_each(per_repeat(table)):
+        return {}
+    found = {}
+    for feature in data.feature_cols:
+        values = table.assign(value=data.feature_values(feature)).dropna(subset="value")
+        for condition, held in values.groupby(condition_col, sort=False)["value"]:
+            if len(held) > 1 and held.nunique() == 1:
+                found.setdefault(feature, (condition, float(held.iloc[0])))
+    return found
+
+
+def held_text(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> str | None:
+    """``held_at`` in words, for the condition the most features are held at: ``band is 1 in
+    every repeat of control, as after normalising to it, so control has no spread``."""
+    found = held_at(data, condition_col)
+    if not found:
+        return None
+    conditions = [c for c, _ in found.values()]
+    condition = max(dict.fromkeys(conditions), key=conditions.count)
+    named = [f"{f} is {value:g}" for f, (c, value) in found.items() if c == condition]
+    return (
+        f"{listing(named, _LISTED)} in every repeat of {condition}, as after normalising to it, "
+        f"so {condition} has no spread"
+    )
+
+
+def few_values(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> str | None:
+    """The sentence naming the features that take few distinct values (see the module), but
+    those ``held_at`` explains; ``None`` when none does."""
     words = observation_words(data)[1]
     named = []
+    normalised = held_at(data, condition_col)
     for feature in data.feature_cols:
+        if feature in normalised:
+            continue
         values = data.feature_values(feature)
         values = values[~np.isnan(values)]
         if not len(values):
@@ -141,5 +176,5 @@ def value_checks(
     """The checks' sentences, those that found something: fields more alike than chance,
     few distinct values, then one per group of related features (``_feature_relations``,
     within each of several ``experiments`` too)."""
-    found = tuple(text for text in (alike_fields(data), few_values(data)) if text)
+    found = tuple(text for text in (alike_fields(data), few_values(data, condition_col)) if text)
     return (*found, *relation_checks(data, experiments, condition_col))

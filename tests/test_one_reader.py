@@ -91,6 +91,13 @@ def test_a_malformed_table_is_refused(case) -> None:
         read_delimited(MALFORMED[case].encode(), text=list(NAMES), where="t")
 
 
+def test_a_table_with_semicolons_says_how_to_save_it() -> None:
+    """Excel with a decimal comma: "2 fields, more than its header's 1" helped no one."""
+    text = "condition;biological_repeat;band\ncontrol;rep1;1,00\n"
+    with pytest.raises(MalformedTable, match="uses ';' between its columns: save it as CSV"):
+        read_delimited(io.BytesIO(text.encode()), sep=",", text=(), where="t.csv")
+
+
 def test_a_row_with_one_field_more_was_read_shifted_before() -> None:
     """What the old readers did with ``MALFORMED``'s first case: pandas took the first column
     as an implicit index and shifted every value one column left, silently."""

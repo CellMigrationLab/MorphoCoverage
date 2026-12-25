@@ -80,13 +80,14 @@ from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._style import check_detail
+from .._too_few import one_value_each, per_repeat
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, observation_words
 from ..transforms import Standardize
 from ._common import groups, matching_groups, validated
 from ._experiments import repeat_experiments, same_experiment
 from ._outliers import reference_sample, score
-from ._state_text import SEED_AGREEMENT_WARNING, unusual_full, unusual_parts
+from ._state_text import SEED_AGREEMENT_WARNING, SINGLE_VALUES, unusual_full, unusual_parts
 
 
 @owned("labels", "distances", "groups", "settings")
@@ -404,6 +405,7 @@ def _settings(
         "distance": "mean Euclidean distance to the n_neighbors nearest reference observations",
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
+        SINGLE_VALUES: one_value_each(per_repeat(data.observations)),
     }
 
 

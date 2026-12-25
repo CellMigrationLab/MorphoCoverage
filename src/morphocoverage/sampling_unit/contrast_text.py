@@ -37,6 +37,7 @@ from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table
 from .._too_few import none_run
 from .._unpaired_declared import ONE_TEST
 from .._wording import (
+    NO_FIELD_KEY,
     between_words,
     column_word,
     count,
@@ -61,7 +62,14 @@ from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 from .reading_text import readings_parts
 from .reagents_text import reagents_parts
 from .repeat_plan_text import plan_parts
-from .repeats_text import _range, _repeat_head, _repeat_rows, _repeats, repeat_cautions
+from .repeats_text import (
+    _range,
+    _repeat_head,
+    _repeat_rows,
+    _repeats,
+    repeat_cautions,
+    single_values,
+)
 
 # Units a side at or below which a d on unit means is not computed: from so few means a d
 # can be very large by chance, so it could not help.
@@ -112,9 +120,11 @@ def _head(contrast: Any, short: bool) -> str:
             f"fields of a condition's analysis groups are pooled. Cohen's d with {units} as "
             "the unit:"
         )
+    compared = f"Feature {settings['feature']}, each condition against {against}{within}"
+    if single_values(contrast):
+        return f"{compared}:"
     return (
-        f"Feature {settings['feature']}, each condition against {against}"
-        f"{within}. The fields of a condition's analysis groups are pooled for this comparison. "
+        f"{compared}. The fields of a condition's analysis groups are pooled for this comparison. "
         f"{words.capitalize()} are compared as Plot&Stats does and, since a "
         "microscope acquires them through fields, with the field as the unit"
         + (
@@ -387,14 +397,20 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     within_untested = bool((contrast.table["status"] != "ok").all())
     if across and within_untested:
         unit, units = observation_words(contrast.settings)
+        every = "Every number is in the full report (report_full.txt)."
+        where = (
+            every  # without a field, question 2 is not assessed
+            if contrast.settings.get(NO_FIELD_KEY)
+            else "The per-repeat d are in question 2, and every number in the full report "
+            "(report_full.txt)."
+        )
         text = f"No test within a single repeat: {_no_within_test(contrast)}. "
         text += (
-            "Every number is in the full report (report_full.txt)."
+            every
             if none_run(contrast.cells)  # no screen above, no d
             else f"The {units} of one well share its conditions: the {unit}-level "
             "screen above is exploratory, and whether a difference is reproducible is tested on "
-            "the biological repeats. The per-repeat d are in question 2, and every number in "
-            "the full report (report_full.txt)."
+            f"the biological repeats. {where}"
         )
         lines[-1] = wrap(text, indent, hang=indent + 2)
     elif across and len(rows) > SHORT_CONTRASTS:

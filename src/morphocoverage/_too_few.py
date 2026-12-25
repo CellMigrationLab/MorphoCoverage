@@ -15,6 +15,9 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+import pandas as pd
+
+from .metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
 # The fewest values the test runs with, on the condition's side and on the control's (owner,
 # 2026-12-22, #788): in a typical repeat (the median over the repeats compared) and in total.
@@ -28,6 +31,23 @@ ENOUGH_VALUES = (
 TOO_FEW = f"too few values for the exploratory test, which needs {ENOUGH_VALUES}"
 # What the data check says of the screen, before it is known whether the values allow it.
 WHERE_ENOUGH = f"for the features with enough values ({ENOUGH_VALUES})"
+
+
+def per_repeat(table: pd.DataFrame) -> pd.Series:
+    """How many rows of the observation ``table`` each condition and biological repeat holds."""
+    keys = [c for c in (CONDITION_COLUMN, REPEAT_COLUMN) if c in table]
+    if not keys:
+        return pd.Series([len(table)])
+    return table.groupby(keys, dropna=False, observed=True).size()
+
+
+def one_value_each(counts: Any) -> bool:
+    """Whether every condition and repeat that holds a value holds exactly one (``counts``: the
+    values of each), as a western blot gives: the notes on the values within a repeat, their
+    number, spread and fields, then do not apply and are left out. The one test of it."""
+    held = np.asarray(counts, dtype=float)
+    held = held[held > 0]
+    return bool(held.size) and float(held.max()) == 1
 
 
 def repeats_compared(by_t: Mapping[Any, Any], by_c: Mapping[Any, Any]) -> list[Any]:
