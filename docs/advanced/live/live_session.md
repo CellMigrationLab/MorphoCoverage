@@ -107,7 +107,8 @@ can stop on a number of cells.
 the new rules. They judge every field again from the first. The new lines have the next `rule_set`.
 `rule_set_after` says how many fields had been seen at that change, and `chosen_after` how many when
 that rule was chosen: all those in the folder, also the ones measured but not judged yet. Every stop
-then says so, because a rule chosen with the data in view can stop too early. The new rules are saved as `sampling_plan_2.json`.
+then says so, because a rule chosen with the data in view can stop too early. The new rules are saved
+as `sampling_plan_2.json`.
 
 A file that cannot be written never stops the session: a warning says it, and the lines are written with
 the next field.
