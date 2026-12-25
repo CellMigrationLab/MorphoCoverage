@@ -69,10 +69,11 @@ from ..results import (
     _averaging_cv_note,
     _distinct,
     _effort_now,
+    _standard_error_words,
     _target_decisions,
-    standard_error_words,
     stop_caution_parts,
 )
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._live_repeats import enough, pooled_words, verdict_words
 from ._manifest import OBJECTS_FILE
 from ._watched_rules import no_answer
@@ -178,7 +179,7 @@ def _limited(result: StrategyResult, reading: Reading) -> str:
     if reading.quantity not in _PROJECTED:
         return ""
     upper = result.parameters.get("sd_estimate") == "upper_95"
-    return f"{_PROJECTED[reading.quantity]}{standard_error_words(upper)}"
+    return f"{_PROJECTED[reading.quantity]}{_standard_error_words(upper)}"
 
 
 def _fixed_evidence(r: Reading, unit: str) -> tuple[str, str, list[str], list[str]]:
@@ -268,15 +269,19 @@ def _suffices(update: LiveUpdate, required: Collection[Component]) -> str:
         f"enough fields here for the average of {listing(sorted(map(str, features)))}, all this "
         "session was asked for"
     )
-    state = update.repeats
-    if state is not None and state.planned is not None and state.seen >= state.planned:
+    state = update._repeats
+    if (
+        state is not None
+        and state.planned is not None
+        and state.seen >= max(state.planned, MIN_REPEATS)
+    ):
         return said
     return f"{said}; whether the result repeats needs more biological repeats"
 
 
 def _whole_repeat(update: LiveUpdate) -> list[str]:
     """The answer for the field's biological repeat, all its wells together."""
-    state = update.repeats
+    state = update._repeats
     if state is None or not state.results:
         return []
     wells = "this well so far" if state.wells == 1 else f"its {state.wells} wells together"
@@ -320,7 +325,7 @@ def headline(update: LiveUpdate) -> str:
         ]
         verdict = f"not decided: no rule decides the {listing(missing)}; {saying}{not_yet}"
     elif overall is Decision.STOP:
-        verdict = f"{verdict_words(update.repeats)}: {_suffices(update, required) or saying}"
+        verdict = f"{verdict_words(update._repeats)}: {_suffices(update, required) or saying}"
         if update.order_check is not None and update.order_check.flagged:
             verdict += "; but the order check flags these fields (below)"
             return wrap(f"{CAUTION} {_field(update)} {DASH} {verdict}", hang=3)
@@ -428,10 +433,10 @@ def _beside_a_stop(update: LiveUpdate) -> list[str]:
             f"the stopping rules were changed after {seen} had been seen: a rule chosen with "
             "the data in view can stop too early"
         )
-    state = update.repeats
+    state = update._repeats
     if pooled := pooled_words(state):
         notes.append(pooled)
-    elif state is not None and state.seen:
+    if state is not None and state.seen:
         condition = dict(update.results[0].group).get(CONDITION_COLUMN)
         of = "" if condition is None else f" of {condition}"
         repeats = count(state.seen, "biological repeat")

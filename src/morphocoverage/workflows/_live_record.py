@@ -189,7 +189,7 @@ class LiveRecord:
         last = self._sets[-1]
         overall = _target_decisions(update.results)[-1].decision
         answer = _ANSWERS.get(overall, _NOT_DECIDED)
-        state = update.repeats or RepeatState()
+        state = update._repeats or RepeatState()
         if overall is Decision.STOP and state.complete:
             answer = "stop"
         whole = _target_decisions(state.results)[-1].decision if state.results else None

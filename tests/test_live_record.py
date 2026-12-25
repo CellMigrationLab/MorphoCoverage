@@ -188,7 +188,7 @@ def test_a_stop_says_how_many_repeats_were_seen(tmp_path):
     assert "nothing about whether a result would repeat" in said
     _write(tmp_path, 3, 4, "R2")
     waiting, stop = live.poll()
-    assert stop.repeats.seen == 2 and "2 biological repeats of drug" in stop.summary()
+    assert stop._repeats.seen == 2 and "2 biological repeats of drug" in stop.summary()
     assert "biological repeats" not in waiting.summary()
 
 
@@ -263,7 +263,7 @@ def test_tables_in_memory_show_the_watched_rules_too():
     fov = {"condition": "drug", "biological_repeat": "R1", "position_id": "p1"}
     objects = pd.DataFrame({"area": [1.0, 2.0], **fov})
     update = LiveTables(live_session(setup)).update(objects, pd.DataFrame([fov]))[0]
-    assert update.watched[0].rule_decision is Decision.STOP and update.repeats.seen == 1
+    assert update.watched[0].rule_decision is Decision.STOP and update._repeats.seen == 1
 
 
 RARE = RareTarget(
@@ -440,6 +440,31 @@ def test_the_word_stop_waits_for_every_planned_repeat(tmp_path):
     assert list(lines["repeat_number"]) == [1, 1, 1, 2, 2, 3, 3, 1]
 
 
+@pytest.mark.parametrize("planned, needed", [(1, True), (2, True), (3, False)])
+def test_a_stop_with_fewer_than_three_repeats_still_asks_for_more(tmp_path, planned, needed):
+    _wells(tmp_path, *[(f"R{n}", "A1", 9) for n in range(1, planned + 1)])
+    setup = Setup(readout="area", observation_unit="cell", planned_repeats=planned)
+    stop = LiveFolder(tmp_path, live_session(setup)).poll()[-1]
+    said = _said(stop)
+    assert f"— stop, repeat {planned} of {planned}: enough fields here" in said
+    assert ("whether the result repeats needs more biological repeats" in said) == needed
+
+
+@pytest.mark.parametrize("detail", ["short", "full"])
+def test_a_stop_on_pooled_repeats_says_that_nothing_is_known_of_another_one(tmp_path, detail):
+    _wells(tmp_path, ("R1", "A1", 2), ("R2", "A1", 2), ("R3", "A1", 2))
+    setup = Setup(
+        readout="area",
+        observation_unit="cell",
+        group_cols=("condition",),
+        rules=(FixedFOVStrategy(2),),
+        planned_repeats=3,
+    )
+    said = _said(LiveFolder(tmp_path, live_session(setup)).poll()[-1], detail)
+    assert "3 biological repeats are judged as one group" in said
+    assert "nothing about whether a result would repeat in another biological repeat" in said
+
+
 def test_no_decision_depends_on_the_planned_repeats(tmp_path):
     _wells(tmp_path, ("R1", "A1", 6), ("R1", "A2", 6), ("R2", "A1", 6))
     kept = []
@@ -463,7 +488,7 @@ def test_the_whole_repeat_is_judged_beside_its_wells(tmp_path):
     (tmp_path / "decisions.csv").unlink()
     whole = Setup(readout="area", observation_unit="cell", group_cols=COLUMNS["group_cols"])
     alone = LiveFolder(tmp_path, live_session(whole)).poll()[-1]
-    assert [r.evidence.quantities for r in update.repeats.results] == [
+    assert [r.evidence.quantities for r in update._repeats.results] == [
         r.evidence.quantities for r in alone.results
     ]
     for detail in ("short", "full"):

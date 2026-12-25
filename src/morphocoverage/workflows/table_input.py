@@ -66,7 +66,7 @@ from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._sampling_unit import each_row
-from ._scan_fields import fov_column
+from ._scan_fields import few_fields_line, fov_column
 from ._scan_parts import groups_with_values
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
@@ -421,7 +421,10 @@ def check_table(
     ``coverage_table_unreadable`` (``DescriptionRefused``) for a file that cannot be read and
     ``ENTRY_SETTING_INVALID`` for a setting of the wrong type.
     """
-    return _checked(_read(path, settings, fovs))
+    read = _read(path, settings, fovs)
+    check = _checked(read)
+    few = few_fields_line(read.objects, None, read.given.get("entry.control")) if check.ok else ()
+    return replace(check, understood=(*check.understood, *few)) if few else check
 
 
 def _rebuilt_fovs(read: _Read) -> pd.DataFrame:

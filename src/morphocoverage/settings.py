@@ -85,7 +85,7 @@ def _checked(settings: dict[str, Any]) -> dict[str, Any]:
     calibration_settings(settings)
     # Only whether the rules can be built: the readout may be named later.
     stopping_rules(settings, (settings.get(ENTRY) or {}).get("readout") or "readout")
-    planned_repeats(settings)
+    _planned_repeats(settings)
     return settings
 
 
@@ -162,7 +162,7 @@ def calibration_settings(settings: Mapping) -> CalibrationSettings | None:
     return _built(CalibrationSettings, {**values, "fov_counts": tuple(counts)}, CALIBRATION)
 
 
-def planned_repeats(settings: Mapping) -> int | None:
+def _planned_repeats(settings: Mapping) -> int | None:
     """``[stopping] planned_repeats``: the biological repeats you plan for each condition
     (``Setup.planned_repeats``; ``None``: not stated)."""
     return _stopping.planned_repeats(settings.get(STOPPING) or {})
@@ -198,7 +198,6 @@ __all__ = [
     "default_settings",
     "load_settings",
     "objective_config",
-    "planned_repeats",
     "request_parameters",
     "save_settings",
     "stopping_rules",

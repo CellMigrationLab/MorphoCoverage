@@ -25,7 +25,7 @@ from .._wording import count, listing, percent, plural, rate
 from ..described import targets_line
 from ..evidence import Component
 from ..order_check import RANDOM_SAMPLE_ASSUMPTION
-from ..results import COMPONENT_WORDS, NO_TARGET_WORDS, standard_error_words
+from ..results import COMPONENT_WORDS, NO_TARGET_WORDS, _standard_error_words
 from ..retrospective.replay import strategy_label
 from ..schema import resolve_observation_unit
 from ..strategies import ScalarPrecisionStrategy
@@ -365,7 +365,7 @@ def _limited(setup: Setup) -> str:
         for rule in setup.stopping_rules()
         if isinstance(rule, ScalarPrecisionStrategy)
     }
-    return " or the ".join(standard_error_words(upper) for upper in sorted(kinds))
+    return " or the ".join(_standard_error_words(upper) for upper in sorted(kinds))
 
 
 def _order(setup: Setup) -> str:

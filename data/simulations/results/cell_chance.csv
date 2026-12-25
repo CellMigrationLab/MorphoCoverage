@@ -1,0 +1,691 @@
+data,layout,repeats,wells,fields,s_repeat,s_well,s_field,real,estimate,mean,median,p10,p90,near,close_enough
+simulated,different wells,1,1,6,0,0,0,0.05625,now,0.05,0.05,0.05,0.05,1,True
+simulated,different wells,1,1,6,0,0,0,0.05625,rough,0.06038,0.05,0.05,0.09126,0.989,True
+simulated,different wells,1,1,6,0,0,0,0.05625,fields,0.07094,0.05,0.05,0.1232,0.9615,True
+simulated,different wells,1,1,6,0,0,0,0.05625,wells,0.07094,0.05,0.05,0.1232,0.9615,True
+simulated,different wells,1,1,6,0,0,0.2,0.1407,now,0.05,0.05,0.05,0.05,1,False
+simulated,different wells,1,1,6,0,0,0.2,0.1407,rough,0.108,0.09477,0.05,0.1939,0.9712,True
+simulated,different wells,1,1,6,0,0,0.2,0.1407,fields,0.1354,0.1272,0.05,0.2357,0.9093,True
+simulated,different wells,1,1,6,0,0,0.2,0.1407,wells,0.1354,0.1272,0.05,0.2357,0.9093,True
+simulated,different wells,1,1,6,0,0,0.4,0.3285,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,1,6,0,0,0.4,0.3285,rough,0.2475,0.2525,0.1291,0.3603,0.6318,False
+simulated,different wells,1,1,6,0,0,0.4,0.3285,fields,0.2888,0.2962,0.1659,0.4037,0.7695,False
+simulated,different wells,1,1,6,0,0,0.4,0.3285,wells,0.2888,0.2962,0.1659,0.4037,0.7695,False
+simulated,different wells,1,1,6,0,0.2,0.2,0.4315,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,1,6,0,0.2,0.2,0.4315,rough,0.1067,0.0933,0.05,0.1889,0.00575,False
+simulated,different wells,1,1,6,0,0.2,0.2,0.4315,fields,0.1342,0.1255,0.05,0.2304,0.02425,False
+simulated,different wells,1,1,6,0,0.2,0.2,0.4315,wells,0.1342,0.1255,0.05,0.2304,0.02425,False
+simulated,different wells,1,1,6,0.25,0,0.2,0.3947,now,0.3685,0.3685,0.3685,0.3685,1,True
+simulated,different wells,1,1,6,0.25,0,0.2,0.3947,rough,0.388,0.3859,0.3548,0.4246,1,True
+simulated,different wells,1,1,6,0.25,0,0.2,0.3947,fields,0.4003,0.3982,0.3625,0.4413,1,True
+simulated,different wells,1,1,6,0.25,0,0.2,0.3947,wells,0.4003,0.3982,0.3625,0.4413,1,True
+simulated,different wells,1,1,6,0.25,0.2,0.2,0.528,now,0.3685,0.3685,0.3685,0.3685,1,False
+simulated,different wells,1,1,6,0.25,0.2,0.2,0.528,rough,0.3879,0.3858,0.3537,0.4251,0.9143,False
+simulated,different wells,1,1,6,0.25,0.2,0.2,0.528,fields,0.4001,0.398,0.3613,0.4419,0.9567,True
+simulated,different wells,1,1,6,0.25,0.2,0.2,0.528,wells,0.4001,0.398,0.3613,0.4419,0.9567,True
+simulated,different wells,1,1,6,0.5,0,0.2,0.6335,now,0.6241,0.6241,0.6241,0.6241,1,True
+simulated,different wells,1,1,6,0.5,0,0.2,0.6335,rough,0.6286,0.628,0.621,0.6369,1,True
+simulated,different wells,1,1,6,0.5,0,0.2,0.6335,fields,0.6315,0.6308,0.6225,0.6411,1,True
+simulated,different wells,1,1,6,0.5,0,0.2,0.6335,wells,0.6315,0.6308,0.6225,0.6411,1,True
+simulated,different wells,1,1,20,0,0,0,0.0495,now,0.05,0.05,0.05,0.05,1,True
+simulated,different wells,1,1,20,0,0,0,0.0495,rough,0.0575,0.05,0.05,0.07771,1,True
+simulated,different wells,1,1,20,0,0,0,0.0495,fields,0.06049,0.05,0.05,0.08553,0.9998,True
+simulated,different wells,1,1,20,0,0,0,0.0495,wells,0.06049,0.05,0.05,0.08553,0.9998,True
+simulated,different wells,1,1,20,0,0,0.2,0.1295,now,0.05,0.05,0.05,0.05,1,False
+simulated,different wells,1,1,20,0,0,0.2,0.1295,rough,0.125,0.1236,0.07496,0.1748,0.9915,True
+simulated,different wells,1,1,20,0,0,0.2,0.1295,fields,0.1345,0.1333,0.08263,0.186,0.9862,True
+simulated,different wells,1,1,20,0,0,0.2,0.1295,wells,0.1345,0.1333,0.08263,0.186,0.9862,True
+simulated,different wells,1,1,20,0,0,0.4,0.3182,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,1,20,0,0,0.4,0.3182,rough,0.2879,0.2904,0.2261,0.3467,0.9425,True
+simulated,different wells,1,1,20,0,0,0.4,0.3182,fields,0.3002,0.3028,0.2381,0.359,0.9645,True
+simulated,different wells,1,1,20,0,0,0.4,0.3182,wells,0.3002,0.3028,0.2381,0.359,0.9645,True
+simulated,different wells,1,1,20,0,0.2,0.2,0.6418,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,1,20,0,0.2,0.2,0.6418,rough,0.1244,0.1227,0.07372,0.1774,0,False
+simulated,different wells,1,1,20,0,0.2,0.2,0.6418,fields,0.1338,0.1325,0.08132,0.1886,0,False
+simulated,different wells,1,1,20,0,0.2,0.2,0.6418,wells,0.1338,0.1325,0.08132,0.1886,0,False
+simulated,different wells,1,1,20,0.25,0,0.2,0.5982,now,0.5937,0.5937,0.5937,0.5937,1,True
+simulated,different wells,1,1,20,0.25,0,0.2,0.5982,rough,0.6021,0.6018,0.5965,0.608,1,True
+simulated,different wells,1,1,20,0.25,0,0.2,0.5982,fields,0.6032,0.6029,0.5974,0.6093,1,True
+simulated,different wells,1,1,20,0.25,0,0.2,0.5982,wells,0.6032,0.6029,0.5974,0.6093,1,True
+simulated,different wells,1,1,20,0.25,0.2,0.2,0.7087,now,0.5937,0.5937,0.5937,0.5937,1,True
+simulated,different wells,1,1,20,0.25,0.2,0.2,0.7087,rough,0.6022,0.6019,0.5968,0.6078,1,True
+simulated,different wells,1,1,20,0.25,0.2,0.2,0.7087,fields,0.6033,0.603,0.5976,0.6092,1,True
+simulated,different wells,1,1,20,0.25,0.2,0.2,0.7087,wells,0.6033,0.603,0.5976,0.6092,1,True
+simulated,different wells,1,1,20,0.5,0,0.2,0.7698,now,0.7837,0.7837,0.7837,0.7837,1,True
+simulated,different wells,1,1,20,0.5,0,0.2,0.7698,rough,0.785,0.785,0.7841,0.786,1,True
+simulated,different wells,1,1,20,0.5,0,0.2,0.7698,fields,0.7852,0.7852,0.7843,0.7862,1,True
+simulated,different wells,1,1,20,0.5,0,0.2,0.7698,wells,0.7852,0.7852,0.7843,0.7862,1,True
+simulated,different wells,1,2,6,0,0,0,0.05025,now,0.05,0.05,0.05,0.05,1,True
+simulated,different wells,1,2,6,0,0,0,0.05025,rough,0.0852,0.05677,0.05,0.1598,0.8768,True
+simulated,different wells,1,2,6,0,0,0,0.05025,fields,0.07253,0.05,0.05,0.1274,0.9377,True
+simulated,different wells,1,2,6,0,0,0,0.05025,wells,0.08879,0.05,0.05,0.1993,0.8415,True
+simulated,different wells,1,2,6,0,0,0.2,0.1235,now,0.05,0.05,0.05,0.05,1,False
+simulated,different wells,1,2,6,0,0,0.2,0.1235,rough,0.1587,0.1485,0.05,0.2762,0.7725,False
+simulated,different wells,1,2,6,0,0,0.2,0.1235,fields,0.1341,0.1192,0.05,0.2457,0.8485,True
+simulated,different wells,1,2,6,0,0,0.2,0.1235,wells,0.1382,0.07232,0.05,0.3209,0.7772,False
+simulated,different wells,1,2,6,0,0,0.4,0.3015,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,2,6,0,0,0.4,0.3015,rough,0.3181,0.3213,0.1708,0.4576,0.7378,False
+simulated,different wells,1,2,6,0,0,0.4,0.3015,fields,0.2818,0.2916,0.1289,0.4149,0.72,False
+simulated,different wells,1,2,6,0,0,0.4,0.3015,wells,0.2477,0.2233,0.05,0.5027,0.367,False
+simulated,different wells,1,2,6,0,0.2,0.2,0.3155,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,2,6,0,0.2,0.2,0.3155,rough,0.2346,0.2231,0.07442,0.407,0.5008,False
+simulated,different wells,1,2,6,0,0.2,0.2,0.3155,fields,0.1328,0.1174,0.05,0.2435,0.1752,False
+simulated,different wells,1,2,6,0,0.2,0.2,0.3155,wells,0.2552,0.2327,0.05,0.5098,0.392,False
+simulated,different wells,1,2,6,0.25,0,0.2,0.3767,now,0.3685,0.3685,0.3685,0.3685,1,True
+simulated,different wells,1,2,6,0.25,0,0.2,0.3767,rough,0.4105,0.4077,0.3652,0.4586,0.999,True
+simulated,different wells,1,2,6,0.25,0,0.2,0.3767,fields,0.3995,0.3967,0.3581,0.4441,1,True
+simulated,different wells,1,2,6,0.25,0,0.2,0.3767,wells,0.3918,0.3802,0.3235,0.4798,0.9938,True
+simulated,different wells,1,2,6,0.25,0.2,0.2,0.4735,now,0.3685,0.3685,0.3685,0.3685,1,True
+simulated,different wells,1,2,6,0.25,0.2,0.2,0.4735,rough,0.4453,0.4369,0.38,0.5247,1,True
+simulated,different wells,1,2,6,0.25,0.2,0.2,0.4735,fields,0.3977,0.3954,0.3567,0.442,1,True
+simulated,different wells,1,2,6,0.25,0.2,0.2,0.4735,wells,0.4552,0.4445,0.341,0.5863,0.9845,True
+simulated,different wells,1,2,6,0.5,0,0.2,0.6258,now,0.6241,0.6241,0.6241,0.6241,1,True
+simulated,different wells,1,2,6,0.5,0,0.2,0.6258,rough,0.6342,0.633,0.6233,0.6465,1,True
+simulated,different wells,1,2,6,0.5,0,0.2,0.6258,fields,0.6315,0.6306,0.6213,0.6425,1,True
+simulated,different wells,1,2,6,0.5,0,0.2,0.6258,wells,0.6306,0.6265,0.615,0.6519,1,True
+simulated,different wells,1,2,20,0,0,0,0.0515,now,0.05,0.05,0.05,0.05,1,True
+simulated,different wells,1,2,20,0,0,0,0.0515,rough,0.0986,0.082,0.05,0.1717,0.85,True
+simulated,different wells,1,2,20,0,0,0,0.0515,fields,0.06051,0.05,0.05,0.08515,0.999,True
+simulated,different wells,1,2,20,0,0,0,0.0515,wells,0.08791,0.05,0.05,0.1948,0.8468,True
+simulated,different wells,1,2,20,0,0,0.2,0.1407,now,0.05,0.05,0.05,0.05,1,False
+simulated,different wells,1,2,20,0,0,0.2,0.1407,rough,0.1985,0.1883,0.1103,0.3015,0.7425,False
+simulated,different wells,1,2,20,0,0,0.2,0.1407,fields,0.1353,0.1348,0.08059,0.189,0.993,True
+simulated,different wells,1,2,20,0,0,0.2,0.1407,wells,0.1389,0.07805,0.05,0.3185,0.8025,True
+simulated,different wells,1,2,20,0,0,0.4,0.306,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,2,20,0,0,0.4,0.306,rough,0.3702,0.3637,0.2763,0.4744,0.859,True
+simulated,different wells,1,2,20,0,0,0.4,0.306,fields,0.2983,0.3008,0.2319,0.3606,0.9615,True
+simulated,different wells,1,2,20,0,0,0.4,0.306,wells,0.2452,0.2215,0.05,0.4981,0.3785,False
+simulated,different wells,1,2,20,0,0.2,0.2,0.5298,now,0.05,0.05,0.05,0.05,0,False
+simulated,different wells,1,2,20,0,0.2,0.2,0.5298,rough,0.3671,0.3682,0.1707,0.5632,0.533,False
+simulated,different wells,1,2,20,0,0.2,0.2,0.5298,fields,0.1312,0.1294,0.07664,0.188,0,False
+simulated,different wells,1,2,20,0,0.2,0.2,0.5298,wells,0.4018,0.4368,0.05,0.6608,0.615,False
+simulated,different wells,1,2,20,0.25,0,0.2,0.5945,now,0.5937,0.5937,0.5937,0.5937,1,True
+simulated,different wells,1,2,20,0.25,0,0.2,0.5945,rough,0.6117,0.6098,0.6006,0.6254,1,True
+simulated,different wells,1,2,20,0.25,0,0.2,0.5945,fields,0.6033,0.6032,0.5972,0.6098,1,True
+simulated,different wells,1,2,20,0.25,0,0.2,0.5945,wells,0.6022,0.5967,0.5823,0.6297,1,True
+simulated,different wells,1,2,20,0.25,0.2,0.2,0.668,now,0.5937,0.5937,0.5937,0.5937,1,True
+simulated,different wells,1,2,20,0.25,0.2,0.2,0.668,rough,0.6442,0.6377,0.6074,0.6915,1,True
+simulated,different wells,1,2,20,0.25,0.2,0.2,0.668,fields,0.6028,0.6025,0.5967,0.6092,1,True
+simulated,different wells,1,2,20,0.25,0.2,0.2,0.668,wells,0.6595,0.6535,0.5942,0.7334,1,True
+simulated,different wells,1,2,20,0.5,0,0.2,0.78,now,0.7837,0.7837,0.7837,0.7837,1,True
+simulated,different wells,1,2,20,0.5,0,0.2,0.78,rough,0.7866,0.7862,0.7847,0.7889,1,True
+simulated,different wells,1,2,20,0.5,0,0.2,0.78,fields,0.7852,0.7852,0.7843,0.7862,1,True
+simulated,different wells,1,2,20,0.5,0,0.2,0.78,wells,0.7851,0.7841,0.782,0.7896,1,True
+simulated,different wells,2,1,6,0,0,0,0.05425,now,0.1035,0.05,0.05,0.2545,0.7997,False
+simulated,different wells,2,1,6,0,0,0,0.05425,rough,0.1009,0.05,0.05,0.2395,0.8217,True
+simulated,different wells,2,1,6,0,0,0,0.05425,fields,0.1074,0.06599,0.05,0.2395,0.8155,False
+simulated,different wells,2,1,6,0,0,0,0.05425,wells,0.1074,0.06599,0.05,0.2395,0.8155,False
+simulated,different wells,2,1,6,0,0,0,0.05425,repeats,0.09713,0.05,0.05,0.2395,0.8225,True
+simulated,different wells,2,1,6,0,0,0.2,0.1293,now,0.1249,0.05,0.05,0.3496,0.8175,True
+simulated,different wells,2,1,6,0,0,0.2,0.1293,rough,0.172,0.1311,0.05617,0.3703,0.7755,False
+simulated,different wells,2,1,6,0,0,0.2,0.1293,fields,0.1923,0.1627,0.07821,0.3703,0.747,False
+simulated,different wells,2,1,6,0,0,0.2,0.1293,wells,0.1923,0.1627,0.07821,0.3703,0.747,False
+simulated,different wells,2,1,6,0,0,0.2,0.1293,repeats,0.139,0.05,0.05,0.3703,0.781,False
+simulated,different wells,2,1,6,0,0,0.4,0.2985,now,0.1616,0.05,0.05,0.4831,0.1578,False
+simulated,different wells,2,1,6,0,0,0.4,0.2985,rough,0.3268,0.2963,0.1954,0.5276,0.7153,False
+simulated,different wells,2,1,6,0,0,0.4,0.2985,fields,0.3548,0.3338,0.2346,0.5276,0.7805,False
+simulated,different wells,2,1,6,0,0,0.4,0.2985,wells,0.3548,0.3338,0.2346,0.5276,0.7805,False
+simulated,different wells,2,1,6,0,0,0.4,0.2985,repeats,0.2175,0.1299,0.05,0.5276,0.2465,False
+simulated,different wells,2,1,6,0,0.2,0.2,0.4385,now,0.2793,0.2106,0.05,0.6371,0.3548,False
+simulated,different wells,2,1,6,0,0.2,0.2,0.4385,rough,0.313,0.249,0.0748,0.6409,0.3757,False
+simulated,different wells,2,1,6,0,0.2,0.2,0.4385,fields,0.325,0.2568,0.1004,0.6409,0.3777,False
+simulated,different wells,2,1,6,0,0.2,0.2,0.4385,wells,0.325,0.2568,0.1004,0.6409,0.3777,False
+simulated,different wells,2,1,6,0,0.2,0.2,0.4385,repeats,0.2935,0.2482,0.05,0.6409,0.3757,False
+simulated,different wells,2,1,6,0.25,0,0.2,0.3907,now,0.2513,0.1628,0.05,0.5991,0.2995,False
+simulated,different wells,2,1,6,0.25,0,0.2,0.3907,rough,0.286,0.2115,0.06694,0.6046,0.327,False
+simulated,different wells,2,1,6,0.25,0,0.2,0.3907,fields,0.2988,0.2284,0.09108,0.6046,0.3317,False
+simulated,different wells,2,1,6,0.25,0,0.2,0.3907,wells,0.2988,0.2284,0.09108,0.6046,0.3317,False
+simulated,different wells,2,1,6,0.25,0,0.2,0.3907,repeats,0.2654,0.2012,0.05,0.6046,0.3257,False
+simulated,different wells,2,1,6,0.25,0.2,0.2,0.5262,now,0.3432,0.3323,0.05,0.7054,0.468,False
+simulated,different wells,2,1,6,0.25,0.2,0.2,0.5262,rough,0.3724,0.3558,0.08284,0.7088,0.4848,False
+simulated,different wells,2,1,6,0.25,0.2,0.2,0.5262,fields,0.3823,0.3558,0.1092,0.7088,0.4848,False
+simulated,different wells,2,1,6,0.25,0.2,0.2,0.5262,wells,0.3823,0.3558,0.1092,0.7088,0.4848,False
+simulated,different wells,2,1,6,0.25,0.2,0.2,0.5262,repeats,0.3558,0.3558,0.05,0.7088,0.4848,False
+simulated,different wells,2,1,6,0.5,0,0.2,0.6118,now,0.4185,0.462,0.05,0.7701,0.5455,False
+simulated,different wells,2,1,6,0.5,0,0.2,0.6118,rough,0.4424,0.4782,0.09083,0.7711,0.5617,False
+simulated,different wells,2,1,6,0.5,0,0.2,0.6118,fields,0.45,0.4782,0.1192,0.7711,0.562,False
+simulated,different wells,2,1,6,0.5,0,0.2,0.6118,wells,0.45,0.4782,0.1192,0.7711,0.562,False
+simulated,different wells,2,1,6,0.5,0,0.2,0.6118,repeats,0.4299,0.4782,0.05,0.7711,0.5617,False
+simulated,different wells,2,1,20,0,0,0,0.0525,now,0.09867,0.05,0.05,0.2455,0.815,True
+simulated,different wells,2,1,20,0,0,0,0.0525,rough,0.1001,0.05384,0.05,0.2395,0.8253,True
+simulated,different wells,2,1,20,0,0,0,0.0525,fields,0.1021,0.05974,0.05,0.2395,0.8253,True
+simulated,different wells,2,1,20,0,0,0,0.0525,wells,0.1021,0.05974,0.05,0.2395,0.8253,True
+simulated,different wells,2,1,20,0,0,0,0.0525,repeats,0.0969,0.05,0.05,0.2395,0.8253,True
+simulated,different wells,2,1,20,0,0,0.2,0.1467,now,0.1169,0.05,0.05,0.3263,0.8465,True
+simulated,different wells,2,1,20,0,0,0.2,0.1467,rough,0.1833,0.1416,0.09594,0.3613,0.805,True
+simulated,different wells,2,1,20,0,0,0.2,0.1467,fields,0.1899,0.1514,0.1045,0.3613,0.8047,True
+simulated,different wells,2,1,20,0,0,0.2,0.1467,wells,0.1899,0.1514,0.1045,0.3613,0.8047,True
+simulated,different wells,2,1,20,0,0,0.2,0.1467,repeats,0.1368,0.05,0.05,0.3613,0.805,True
+simulated,different wells,2,1,20,0,0,0.4,0.3008,now,0.1525,0.05,0.05,0.4666,0.1472,False
+simulated,different wells,2,1,20,0,0,0.4,0.3008,rough,0.3496,0.3105,0.258,0.5296,0.8233,True
+simulated,different wells,2,1,20,0,0,0.4,0.3008,fields,0.3578,0.322,0.2695,0.5296,0.8253,True
+simulated,different wells,2,1,20,0,0,0.4,0.3008,wells,0.3578,0.322,0.2695,0.5296,0.8253,True
+simulated,different wells,2,1,20,0,0,0.4,0.3008,repeats,0.2201,0.1335,0.05,0.5296,0.2512,False
+simulated,different wells,2,1,20,0,0.2,0.2,0.6395,now,0.4122,0.4508,0.05,0.7678,0.5238,False
+simulated,different wells,2,1,20,0,0.2,0.2,0.6395,rough,0.4457,0.4705,0.1193,0.7696,0.5425,False
+simulated,different wells,2,1,20,0,0.2,0.2,0.6395,fields,0.4481,0.4705,0.1278,0.7696,0.5425,False
+simulated,different wells,2,1,20,0,0.2,0.2,0.6395,wells,0.4481,0.4705,0.1278,0.7696,0.5425,False
+simulated,different wells,2,1,20,0,0.2,0.2,0.6395,repeats,0.4292,0.4705,0.05,0.7696,0.5425,False
+simulated,different wells,2,1,20,0.25,0,0.2,0.594,now,0.3845,0.4019,0.05,0.7499,0.503,False
+simulated,different wells,2,1,20,0.25,0,0.2,0.594,rough,0.4205,0.4282,0.1161,0.7519,0.5295,False
+simulated,different wells,2,1,20,0.25,0,0.2,0.594,fields,0.4231,0.4282,0.1248,0.7519,0.5295,False
+simulated,different wells,2,1,20,0.25,0,0.2,0.594,wells,0.4231,0.4282,0.1248,0.7519,0.5295,False
+simulated,different wells,2,1,20,0.25,0,0.2,0.594,repeats,0.4019,0.4282,0.05,0.7519,0.5295,False
+simulated,different wells,2,1,20,0.25,0.2,0.2,0.7135,now,0.4875,0.5718,0.05,0.8227,0.586,False
+simulated,different wells,2,1,20,0.25,0.2,0.2,0.7135,rough,0.5146,0.5814,0.1271,0.8235,0.5985,False
+simulated,different wells,2,1,20,0.25,0.2,0.2,0.7135,fields,0.5165,0.5814,0.1359,0.8235,0.5985,False
+simulated,different wells,2,1,20,0.25,0.2,0.2,0.7135,wells,0.5165,0.5814,0.1359,0.8235,0.5985,False
+simulated,different wells,2,1,20,0.25,0.2,0.2,0.7135,repeats,0.5015,0.5814,0.05,0.8235,0.5985,False
+simulated,different wells,2,1,20,0.5,0,0.2,0.7768,now,0.5752,0.6894,0.05,0.866,0.6663,False
+simulated,different wells,2,1,20,0.5,0,0.2,0.7768,rough,0.595,0.6933,0.1372,0.8662,0.677,False
+simulated,different wells,2,1,20,0.5,0,0.2,0.7768,fields,0.5964,0.6933,0.146,0.8662,0.677,False
+simulated,different wells,2,1,20,0.5,0,0.2,0.7768,wells,0.5964,0.6933,0.146,0.8662,0.677,False
+simulated,different wells,2,1,20,0.5,0,0.2,0.7768,repeats,0.5855,0.6933,0.05,0.8662,0.677,False
+simulated,different wells,2,2,6,0,0,0,0.053,now,0.09153,0.05,0.05,0.2168,0.8423,True
+simulated,different wells,2,2,6,0,0,0,0.053,rough,0.1164,0.08623,0.05,0.2334,0.7778,False
+simulated,different wells,2,2,6,0,0,0,0.053,fields,0.1068,0.0688,0.05,0.2304,0.8143,False
+simulated,different wells,2,2,6,0,0,0,0.053,wells,0.1173,0.07284,0.05,0.2483,0.7425,False
+simulated,different wells,2,2,6,0,0,0,0.053,repeats,0.0948,0.05,0.05,0.2295,0.8275,True
+simulated,different wells,2,2,6,0,0,0.2,0.14,now,0.1121,0.05,0.05,0.3181,0.8558,True
+simulated,different wells,2,2,6,0,0,0.2,0.14,rough,0.2134,0.1929,0.09418,0.3681,0.6825,False
+simulated,different wells,2,2,6,0,0,0.2,0.14,fields,0.193,0.1649,0.07061,0.3652,0.7505,False
+simulated,different wells,2,2,6,0,0,0.2,0.14,wells,0.199,0.1754,0.05,0.3863,0.6562,False
+simulated,different wells,2,2,6,0,0,0.2,0.14,repeats,0.1394,0.05,0.05,0.3652,0.787,False
+simulated,different wells,2,2,6,0,0,0.4,0.305,now,0.144,0.05,0.05,0.4593,0.129,False
+simulated,different wells,2,2,6,0,0,0.4,0.305,rough,0.3805,0.3672,0.2526,0.5345,0.7658,False
+simulated,different wells,2,2,6,0,0,0.4,0.305,fields,0.3549,0.3367,0.2176,0.533,0.7498,False
+simulated,different wells,2,2,6,0,0,0.4,0.305,wells,0.3448,0.3495,0.1118,0.5501,0.5298,False
+simulated,different wells,2,2,6,0,0,0.4,0.305,repeats,0.2193,0.1253,0.05,0.533,0.242,False
+simulated,different wells,2,2,6,0,0.2,0.2,0.324,now,0.1827,0.05,0.05,0.526,0.182,False
+simulated,different wells,2,2,6,0,0.2,0.2,0.324,rough,0.3375,0.3149,0.1613,0.5617,0.62,False
+simulated,different wells,2,2,6,0,0.2,0.2,0.324,fields,0.2748,0.2126,0.08589,0.5617,0.3245,False
+simulated,different wells,2,2,6,0,0.2,0.2,0.324,wells,0.3626,0.3665,0.1335,0.5724,0.5757,False
+simulated,different wells,2,2,6,0,0.2,0.2,0.324,repeats,0.2387,0.1594,0.05,0.5617,0.2785,False
+simulated,different wells,2,2,6,0.25,0,0.2,0.3832,now,0.2433,0.1198,0.05,0.5963,0.2863,False
+simulated,different wells,2,2,6,0.25,0,0.2,0.3832,rough,0.3209,0.2672,0.1126,0.609,0.382,False
+simulated,different wells,2,2,6,0.25,0,0.2,0.3832,fields,0.3089,0.2427,0.09292,0.609,0.3488,False
+simulated,different wells,2,2,6,0.25,0,0.2,0.3832,wells,0.3114,0.2805,0.05,0.609,0.4015,False
+simulated,different wells,2,2,6,0.25,0,0.2,0.3832,repeats,0.2743,0.2179,0.05,0.609,0.3287,False
+simulated,different wells,2,2,6,0.25,0.2,0.2,0.4793,now,0.2651,0.1271,0.05,0.6575,0.3397,False
+simulated,different wells,2,2,6,0.25,0.2,0.2,0.4793,rough,0.3961,0.3621,0.1775,0.6724,0.5447,False
+simulated,different wells,2,2,6,0.25,0.2,0.2,0.4793,fields,0.3472,0.298,0.09587,0.6724,0.428,False
+simulated,different wells,2,2,6,0.25,0.2,0.2,0.4793,wells,0.4156,0.4168,0.1603,0.6727,0.6365,False
+simulated,different wells,2,2,6,0.25,0.2,0.2,0.4793,repeats,0.3202,0.2953,0.05,0.6724,0.4278,False
+simulated,different wells,2,2,6,0.5,0,0.2,0.6185,now,0.3997,0.4361,0.05,0.7645,0.5235,False
+simulated,different wells,2,2,6,0.5,0,0.2,0.6185,rough,0.4527,0.472,0.1387,0.7666,0.5527,False
+simulated,different wells,2,2,6,0.5,0,0.2,0.6185,fields,0.4446,0.472,0.1111,0.7666,0.5527,False
+simulated,different wells,2,2,6,0.5,0,0.2,0.6185,wells,0.4482,0.472,0.09502,0.7666,0.5553,False
+simulated,different wells,2,2,6,0.5,0,0.2,0.6185,repeats,0.425,0.472,0.05,0.7666,0.5527,False
+simulated,different wells,2,2,20,0,0,0,0.054,now,0.08713,0.05,0.05,0.2103,0.8595,True
+simulated,different wells,2,2,20,0,0,0,0.054,rough,0.1321,0.106,0.05478,0.2486,0.7462,False
+simulated,different wells,2,2,20,0,0,0,0.054,fields,0.1014,0.05988,0.05,0.2436,0.8317,True
+simulated,different wells,2,2,20,0,0,0,0.054,wells,0.1196,0.07332,0.05,0.2643,0.738,False
+simulated,different wells,2,2,20,0,0,0,0.054,repeats,0.09608,0.05,0.05,0.2436,0.8317,True
+simulated,different wells,2,2,20,0,0,0.2,0.1417,now,0.1046,0.05,0.05,0.2968,0.869,True
+simulated,different wells,2,2,20,0,0,0.2,0.1417,rough,0.2426,0.2204,0.1456,0.3805,0.6052,False
+simulated,different wells,2,2,20,0,0,0.2,0.1417,fields,0.194,0.1524,0.1051,0.376,0.79,False
+simulated,different wells,2,2,20,0,0,0.2,0.1417,wells,0.1996,0.1754,0.05,0.3929,0.6593,False
+simulated,different wells,2,2,20,0,0,0.2,0.1417,repeats,0.1414,0.05,0.05,0.376,0.7903,False
+simulated,different wells,2,2,20,0,0,0.4,0.295,now,0.1216,0.05,0.05,0.3902,0.0995,False
+simulated,different wells,2,2,20,0,0,0.4,0.295,rough,0.4094,0.3943,0.3118,0.5255,0.721,False
+simulated,different wells,2,2,20,0,0,0.4,0.295,fields,0.3534,0.3192,0.2649,0.5179,0.8305,True
+simulated,different wells,2,2,20,0,0,0.4,0.295,wells,0.3389,0.3414,0.112,0.545,0.5118,False
+simulated,different wells,2,2,20,0,0,0.4,0.295,repeats,0.2143,0.1259,0.05,0.5179,0.2582,False
+simulated,different wells,2,2,20,0,0.2,0.2,0.5185,now,0.2384,0.05,0.05,0.6561,0.312,False
+simulated,different wells,2,2,20,0,0.2,0.2,0.5185,rough,0.4886,0.4866,0.3009,0.6908,0.8203,True
+simulated,different wells,2,2,20,0,0.2,0.2,0.5185,fields,0.3671,0.3372,0.1179,0.6908,0.4778,False
+simulated,different wells,2,2,20,0,0.2,0.2,0.5185,wells,0.5296,0.5507,0.3282,0.7022,0.87,True
+simulated,different wells,2,2,20,0,0.2,0.2,0.5185,repeats,0.3425,0.3372,0.05,0.6908,0.4778,False
+simulated,different wells,2,2,20,0.25,0,0.2,0.5827,now,0.3712,0.382,0.05,0.7435,0.4918,False
+simulated,different wells,2,2,20,0.25,0,0.2,0.5827,rough,0.4478,0.4363,0.1754,0.7483,0.5483,False
+simulated,different wells,2,2,20,0.25,0,0.2,0.5827,fields,0.4276,0.4363,0.1259,0.7483,0.5475,False
+simulated,different wells,2,2,20,0.25,0,0.2,0.5827,wells,0.4307,0.4375,0.08349,0.7483,0.5557,False
+simulated,different wells,2,2,20,0.25,0,0.2,0.5827,repeats,0.4067,0.4363,0.05,0.7483,0.5475,False
+simulated,different wells,2,2,20,0.25,0.2,0.2,0.6625,now,0.3753,0.366,0.05,0.7869,0.4617,False
+simulated,different wells,2,2,20,0.25,0.2,0.2,0.6625,rough,0.566,0.564,0.3384,0.7958,0.7445,False
+simulated,different wells,2,2,20,0.25,0.2,0.2,0.6625,fields,0.4823,0.5324,0.128,0.7958,0.5875,False
+simulated,different wells,2,2,20,0.25,0.2,0.2,0.6625,wells,0.5967,0.6145,0.3818,0.7958,0.8367,True
+simulated,different wells,2,2,20,0.25,0.2,0.2,0.6625,repeats,0.466,0.5324,0.05,0.7958,0.5875,False
+simulated,different wells,2,2,20,0.5,0,0.2,0.771,now,0.5536,0.6659,0.05,0.8625,0.6405,False
+simulated,different wells,2,2,20,0.5,0,0.2,0.771,rough,0.5978,0.6757,0.2091,0.8633,0.668,False
+simulated,different wells,2,2,20,0.5,0,0.2,0.771,fields,0.5873,0.6757,0.1489,0.8633,0.668,False
+simulated,different wells,2,2,20,0.5,0,0.2,0.771,wells,0.5881,0.6757,0.1524,0.8633,0.668,False
+simulated,different wells,2,2,20,0.5,0,0.2,0.771,repeats,0.5759,0.6757,0.05,0.8633,0.668,False
+simulated,different wells,3,1,6,0,0,0,0.048,now,0.09739,0.05,0.05,0.2211,0.802,True
+simulated,different wells,3,1,6,0,0,0,0.048,rough,0.09177,0.05,0.05,0.2044,0.8347,True
+simulated,different wells,3,1,6,0,0,0,0.048,fields,0.09734,0.06581,0.05,0.2044,0.8337,True
+simulated,different wells,3,1,6,0,0,0,0.048,wells,0.09734,0.06581,0.05,0.2044,0.8337,True
+simulated,different wells,3,1,6,0,0,0,0.048,repeats,0.08975,0.05,0.05,0.2044,0.8347,True
+simulated,different wells,3,1,6,0,0,0.2,0.1313,now,0.1173,0.05,0.05,0.2889,0.842,True
+simulated,different wells,3,1,6,0,0,0.2,0.1313,rough,0.1646,0.1346,0.06745,0.3147,0.7987,False
+simulated,different wells,3,1,6,0,0,0.2,0.1313,fields,0.1839,0.1624,0.09138,0.3147,0.785,False
+simulated,different wells,3,1,6,0,0,0.2,0.1313,wells,0.1839,0.1624,0.09138,0.3147,0.785,False
+simulated,different wells,3,1,6,0,0,0.2,0.1313,repeats,0.1356,0.0707,0.05,0.3147,0.7995,False
+simulated,different wells,3,1,6,0,0,0.4,0.32,now,0.1687,0.05,0.05,0.4484,0.235,False
+simulated,different wells,3,1,6,0,0,0.4,0.32,rough,0.3323,0.3043,0.2134,0.5046,0.772,False
+simulated,different wells,3,1,6,0,0,0.4,0.32,fields,0.3571,0.3374,0.2495,0.5046,0.8438,True
+simulated,different wells,3,1,6,0,0,0.4,0.32,wells,0.3571,0.3374,0.2495,0.5046,0.8438,True
+simulated,different wells,3,1,6,0,0,0.4,0.32,repeats,0.2508,0.2255,0.05,0.5046,0.3932,False
+simulated,different wells,3,1,6,0,0.2,0.2,0.4185,now,0.3244,0.3346,0.05,0.6048,0.4985,False
+simulated,different wells,3,1,6,0,0.2,0.2,0.4185,rough,0.3534,0.3558,0.1001,0.6112,0.529,False
+simulated,different wells,3,1,6,0,0.2,0.2,0.4185,fields,0.3607,0.3558,0.1256,0.6112,0.5298,False
+simulated,different wells,3,1,6,0,0.2,0.2,0.4185,wells,0.3607,0.3558,0.1256,0.6112,0.5298,False
+simulated,different wells,3,1,6,0,0.2,0.2,0.4185,repeats,0.3427,0.3558,0.05,0.6112,0.529,False
+simulated,different wells,3,1,6,0.25,0,0.2,0.383,now,0.2949,0.2934,0.05,0.5762,0.4373,False
+simulated,different wells,3,1,6,0.25,0,0.2,0.383,rough,0.3262,0.3178,0.09682,0.5837,0.473,False
+simulated,different wells,3,1,6,0.25,0,0.2,0.383,fields,0.3343,0.3178,0.1214,0.5837,0.4748,False
+simulated,different wells,3,1,6,0.25,0,0.2,0.383,wells,0.3343,0.3178,0.1214,0.5837,0.4748,False
+simulated,different wells,3,1,6,0.25,0,0.2,0.383,repeats,0.3147,0.3178,0.05,0.5837,0.473,False
+simulated,different wells,3,1,6,0.25,0.2,0.2,0.5282,now,0.4025,0.4388,0.05,0.6775,0.6098,False
+simulated,different wells,3,1,6,0.25,0.2,0.2,0.5282,rough,0.4255,0.4554,0.1186,0.6808,0.6315,False
+simulated,different wells,3,1,6,0.25,0.2,0.2,0.5282,fields,0.4306,0.4554,0.1445,0.6808,0.6315,False
+simulated,different wells,3,1,6,0.25,0.2,0.2,0.5282,wells,0.4306,0.4554,0.1445,0.6808,0.6315,False
+simulated,different wells,3,1,6,0.25,0.2,0.2,0.5282,repeats,0.4184,0.4554,0.05,0.6808,0.6315,False
+simulated,different wells,3,1,6,0.5,0,0.2,0.6095,now,0.4983,0.5559,0.09565,0.7505,0.6977,False
+simulated,different wells,3,1,6,0.5,0,0.2,0.6095,rough,0.5143,0.5633,0.1625,0.7523,0.7165,False
+simulated,different wells,3,1,6,0.5,0,0.2,0.6095,fields,0.5172,0.5633,0.1809,0.7523,0.7165,False
+simulated,different wells,3,1,6,0.5,0,0.2,0.6095,wells,0.5172,0.5633,0.1809,0.7523,0.7165,False
+simulated,different wells,3,1,6,0.5,0,0.2,0.6095,repeats,0.5103,0.5633,0.1496,0.7523,0.7165,False
+simulated,different wells,3,1,20,0,0,0,0.05125,now,0.09158,0.05,0.05,0.2065,0.8337,True
+simulated,different wells,3,1,20,0,0,0,0.05125,rough,0.09153,0.05459,0.05,0.2011,0.8438,True
+simulated,different wells,3,1,20,0,0,0,0.05125,fields,0.09331,0.06015,0.05,0.2011,0.8438,True
+simulated,different wells,3,1,20,0,0,0,0.05125,wells,0.09331,0.06015,0.05,0.2011,0.8438,True
+simulated,different wells,3,1,20,0,0,0,0.05125,repeats,0.08933,0.05,0.05,0.2011,0.8438,True
+simulated,different wells,3,1,20,0,0,0.2,0.1245,now,0.1111,0.05,0.05,0.2842,0.847,True
+simulated,different wells,3,1,20,0,0,0.2,0.1245,rough,0.1798,0.1443,0.1053,0.3266,0.7827,False
+simulated,different wells,3,1,20,0,0,0.2,0.1245,fields,0.1859,0.1529,0.1142,0.3266,0.7827,False
+simulated,different wells,3,1,20,0,0,0.2,0.1245,wells,0.1859,0.1529,0.1142,0.3266,0.7827,False
+simulated,different wells,3,1,20,0,0,0.2,0.1245,repeats,0.139,0.07624,0.05,0.3266,0.7827,False
+simulated,different wells,3,1,20,0,0,0.4,0.3125,now,0.1456,0.05,0.05,0.4167,0.183,False
+simulated,different wells,3,1,20,0,0,0.4,0.3125,rough,0.3435,0.3094,0.2637,0.496,0.8698,True
+simulated,different wells,3,1,20,0,0,0.4,0.3125,fields,0.3512,0.32,0.2753,0.496,0.871,True
+simulated,different wells,3,1,20,0,0,0.4,0.3125,wells,0.3512,0.32,0.2753,0.496,0.871,True
+simulated,different wells,3,1,20,0,0,0.4,0.3125,repeats,0.2397,0.2129,0.05,0.496,0.3785,False
+simulated,different wells,3,1,20,0,0.2,0.2,0.6218,now,0.5024,0.5577,0.08962,0.7562,0.6973,False
+simulated,different wells,3,1,20,0,0.2,0.2,0.6218,rough,0.5242,0.5682,0.1648,0.7581,0.7245,False
+simulated,different wells,3,1,20,0,0.2,0.2,0.6218,fields,0.525,0.5682,0.1702,0.7581,0.7245,False
+simulated,different wells,3,1,20,0,0.2,0.2,0.6218,wells,0.525,0.5682,0.1702,0.7581,0.7245,False
+simulated,different wells,3,1,20,0,0.2,0.2,0.6218,repeats,0.5191,0.5682,0.1571,0.7581,0.7245,False
+simulated,different wells,3,1,20,0.25,0,0.2,0.5978,now,0.4568,0.5149,0.05,0.7274,0.643,False
+simulated,different wells,3,1,20,0.25,0,0.2,0.5978,rough,0.4838,0.5278,0.1474,0.7297,0.673,False
+simulated,different wells,3,1,20,0.25,0,0.2,0.5978,fields,0.485,0.5278,0.156,0.7297,0.673,False
+simulated,different wells,3,1,20,0.25,0,0.2,0.5978,wells,0.485,0.5278,0.156,0.7297,0.673,False
+simulated,different wells,3,1,20,0.25,0,0.2,0.5978,repeats,0.4764,0.5278,0.1014,0.7297,0.673,False
+simulated,different wells,3,1,20,0.25,0.2,0.2,0.7077,now,0.5911,0.6576,0.211,0.81,0.766,False
+simulated,different wells,3,1,20,0.25,0.2,0.2,0.7077,rough,0.606,0.6633,0.272,0.8111,0.7847,False
+simulated,different wells,3,1,20,0.25,0.2,0.2,0.7077,fields,0.6065,0.6633,0.272,0.8111,0.7847,False
+simulated,different wells,3,1,20,0.25,0.2,0.2,0.7077,wells,0.6065,0.6633,0.272,0.8111,0.7847,False
+simulated,different wells,3,1,20,0.25,0.2,0.2,0.7077,repeats,0.6028,0.6633,0.272,0.8111,0.7847,False
+simulated,different wells,3,1,20,0.5,0,0.2,0.7768,now,0.6674,0.7353,0.3534,0.8557,0.8185,True
+simulated,different wells,3,1,20,0.5,0,0.2,0.7768,rough,0.6773,0.7377,0.3849,0.8561,0.8297,True
+simulated,different wells,3,1,20,0.5,0,0.2,0.7768,fields,0.6776,0.7377,0.3849,0.8561,0.8297,True
+simulated,different wells,3,1,20,0.5,0,0.2,0.7768,wells,0.6776,0.7377,0.3849,0.8561,0.8297,True
+simulated,different wells,3,1,20,0.5,0,0.2,0.7768,repeats,0.6755,0.7377,0.3849,0.8561,0.8297,True
+simulated,different wells,3,2,6,0,0,0,0.05275,now,0.08388,0.05,0.05,0.1832,0.8625,True
+simulated,different wells,3,2,6,0,0,0,0.05275,rough,0.107,0.0859,0.05,0.1945,0.822,False
+simulated,different wells,3,2,6,0,0,0,0.05275,fields,0.09738,0.0687,0.05,0.191,0.847,True
+simulated,different wells,3,2,6,0,0,0,0.05275,wells,0.1071,0.07714,0.05,0.2098,0.7835,False
+simulated,different wells,3,2,6,0,0,0,0.05275,repeats,0.08796,0.05,0.05,0.191,0.8508,True
+simulated,different wells,3,2,6,0,0,0.2,0.126,now,0.1025,0.05,0.05,0.2654,0.8722,True
+simulated,different wells,3,2,6,0,0,0.2,0.126,rough,0.2071,0.1909,0.1058,0.3347,0.6617,False
+simulated,different wells,3,2,6,0,0,0.2,0.126,fields,0.1889,0.1683,0.08708,0.33,0.7388,False
+simulated,different wells,3,2,6,0,0,0.2,0.126,wells,0.1913,0.1755,0.05,0.3485,0.6542,False
+simulated,different wells,3,2,6,0,0,0.2,0.126,repeats,0.1405,0.07543,0.05,0.3297,0.7758,False
+simulated,different wells,3,2,6,0,0,0.4,0.2993,now,0.136,0.05,0.05,0.3942,0.1613,False
+simulated,different wells,3,2,6,0,0,0.4,0.2993,rough,0.3766,0.3647,0.2719,0.5007,0.8105,False
+simulated,different wells,3,2,6,0,0,0.4,0.2993,fields,0.355,0.3387,0.2463,0.4991,0.8083,True
+simulated,different wells,3,2,6,0,0,0.4,0.2993,wells,0.3474,0.3505,0.1697,0.5137,0.6428,False
+simulated,different wells,3,2,6,0,0,0.4,0.2993,repeats,0.2466,0.2212,0.05,0.4991,0.3705,False
+simulated,different wells,3,2,6,0,0.2,0.2,0.3137,now,0.1828,0.05,0.05,0.4832,0.2298,False
+simulated,different wells,3,2,6,0,0.2,0.2,0.3137,rough,0.3424,0.3246,0.1918,0.5252,0.6945,False
+simulated,different wells,3,2,6,0,0.2,0.2,0.3137,fields,0.2878,0.251,0.1038,0.5252,0.4153,False
+simulated,different wells,3,2,6,0,0.2,0.2,0.3137,wells,0.3698,0.3754,0.1917,0.5333,0.652,False
+simulated,different wells,3,2,6,0,0.2,0.2,0.3137,repeats,0.2638,0.2475,0.05,0.5252,0.3877,False
+simulated,different wells,3,2,6,0.25,0,0.2,0.3932,now,0.2727,0.2453,0.05,0.5656,0.4073,False
+simulated,different wells,3,2,6,0.25,0,0.2,0.3932,rough,0.3448,0.3214,0.1433,0.5833,0.507,False
+simulated,different wells,3,2,6,0.25,0,0.2,0.3932,fields,0.3359,0.3198,0.1198,0.5833,0.4893,False
+simulated,different wells,3,2,6,0.25,0,0.2,0.3932,wells,0.3397,0.3314,0.1044,0.5833,0.5278,False
+simulated,different wells,3,2,6,0.25,0,0.2,0.3932,repeats,0.3167,0.3198,0.05,0.5833,0.4865,False
+simulated,different wells,3,2,6,0.25,0.2,0.2,0.4625,now,0.2991,0.2821,0.05,0.6189,0.4417,False
+simulated,different wells,3,2,6,0.25,0.2,0.2,0.4625,rough,0.4211,0.4046,0.2229,0.6394,0.675,False
+simulated,different wells,3,2,6,0.25,0.2,0.2,0.4625,fields,0.3874,0.3962,0.1274,0.6394,0.579,False
+simulated,different wells,3,2,6,0.25,0.2,0.2,0.4625,wells,0.4403,0.4386,0.2403,0.6394,0.7608,False
+simulated,different wells,3,2,6,0.25,0.2,0.2,0.4625,repeats,0.3745,0.3962,0.05,0.6394,0.5787,False
+simulated,different wells,3,2,6,0.5,0,0.2,0.614,now,0.4795,0.547,0.05,0.7476,0.6625,False
+simulated,different wells,3,2,6,0.5,0,0.2,0.614,rough,0.5174,0.5651,0.2059,0.7506,0.7035,False
+simulated,different wells,3,2,6,0.5,0,0.2,0.614,fields,0.5142,0.5651,0.1821,0.7506,0.7035,False
+simulated,different wells,3,2,6,0.5,0,0.2,0.614,wells,0.5156,0.5651,0.2038,0.7506,0.704,False
+simulated,different wells,3,2,6,0.5,0,0.2,0.614,repeats,0.5073,0.5651,0.1435,0.7506,0.7035,False
+simulated,different wells,3,2,20,0,0,0,0.048,now,0.07701,0.05,0.05,0.1609,0.8858,True
+simulated,different wells,3,2,20,0,0,0,0.048,rough,0.123,0.1078,0.0601,0.2039,0.761,False
+simulated,different wells,3,2,20,0,0,0,0.048,fields,0.09285,0.06041,0.05,0.1981,0.8387,True
+simulated,different wells,3,2,20,0,0,0,0.048,wells,0.1087,0.07947,0.05,0.2166,0.7605,False
+simulated,different wells,3,2,20,0,0,0,0.048,repeats,0.08892,0.05,0.05,0.1981,0.8387,True
+simulated,different wells,3,2,20,0,0,0.2,0.1318,now,0.09169,0.05,0.05,0.2302,0.9012,True
+simulated,different wells,3,2,20,0,0,0.2,0.1318,rough,0.2361,0.2204,0.1575,0.334,0.5707,False
+simulated,different wells,3,2,20,0,0,0.2,0.1318,fields,0.1875,0.154,0.1129,0.3256,0.784,False
+simulated,different wells,3,2,20,0,0,0.2,0.1318,wells,0.1936,0.1788,0.05,0.3485,0.659,False
+simulated,different wells,3,2,20,0,0,0.2,0.1318,repeats,0.1399,0.07256,0.05,0.3256,0.784,False
+simulated,different wells,3,2,20,0,0,0.4,0.305,now,0.116,0.05,0.05,0.3536,0.129,False
+simulated,different wells,3,2,20,0,0,0.4,0.305,rough,0.4083,0.397,0.3313,0.505,0.8055,False
+simulated,different wells,3,2,20,0,0,0.4,0.305,fields,0.3541,0.3225,0.2755,0.5003,0.854,True
+simulated,different wells,3,2,20,0,0,0.4,0.305,wells,0.3496,0.3532,0.1754,0.5131,0.6558,False
+simulated,different wells,3,2,20,0,0,0.4,0.305,repeats,0.2446,0.2214,0.05,0.5003,0.382,False
+simulated,different wells,3,2,20,0,0.2,0.2,0.5132,now,0.2664,0.1352,0.05,0.6363,0.3792,False
+simulated,different wells,3,2,20,0,0.2,0.2,0.5132,rough,0.5054,0.5009,0.3489,0.6759,0.899,True
+simulated,different wells,3,2,20,0,0.2,0.2,0.5132,fields,0.4207,0.4454,0.1392,0.6759,0.6242,False
+simulated,different wells,3,2,20,0,0.2,0.2,0.5132,wells,0.5463,0.559,0.3907,0.6837,0.9335,True
+simulated,different wells,3,2,20,0,0.2,0.2,0.5132,repeats,0.4104,0.4454,0.05827,0.6759,0.6242,False
+simulated,different wells,3,2,20,0.25,0,0.2,0.601,now,0.4435,0.4982,0.05,0.7281,0.6198,False
+simulated,different wells,3,2,20,0.25,0,0.2,0.601,rough,0.5014,0.533,0.215,0.7329,0.682,False
+simulated,different wells,3,2,20,0.25,0,0.2,0.601,fields,0.4916,0.533,0.1565,0.7329,0.682,False
+simulated,different wells,3,2,20,0.25,0,0.2,0.601,wells,0.494,0.533,0.1812,0.7329,0.6833,False
+simulated,different wells,3,2,20,0.25,0,0.2,0.601,repeats,0.484,0.533,0.1123,0.7329,0.682,False
+simulated,different wells,3,2,20,0.25,0.2,0.2,0.6603,now,0.4474,0.5319,0.05,0.7658,0.588,False
+simulated,different wells,3,2,20,0.25,0.2,0.2,0.6603,rough,0.5988,0.6115,0.3991,0.7778,0.837,True
+simulated,different wells,3,2,20,0.25,0.2,0.2,0.6603,fields,0.5561,0.6105,0.1908,0.7778,0.7408,False
+simulated,different wells,3,2,20,0.25,0.2,0.2,0.6603,wells,0.6219,0.6346,0.4496,0.7778,0.9115,True
+simulated,different wells,3,2,20,0.25,0.2,0.2,0.6603,repeats,0.5506,0.6105,0.1868,0.7778,0.7408,False
+simulated,different wells,3,2,20,0.5,0,0.2,0.7788,now,0.6518,0.7295,0.2946,0.8508,0.7985,False
+simulated,different wells,3,2,20,0.5,0,0.2,0.7788,rough,0.6758,0.735,0.3823,0.8519,0.8215,True
+simulated,different wells,3,2,20,0.5,0,0.2,0.7788,fields,0.6724,0.735,0.3823,0.8519,0.8215,True
+simulated,different wells,3,2,20,0.5,0,0.2,0.7788,wells,0.6734,0.735,0.3836,0.8519,0.8215,True
+simulated,different wells,3,2,20,0.5,0,0.2,0.7788,repeats,0.6699,0.735,0.3823,0.8519,0.8215,True
+idr0028,one well split,1,1,4,,,,0.2185,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,1,4,,,,0.2185,rough,0.142,0.1202,0.05,0.2777,0.4597,False
+idr0028,one well split,1,1,4,,,,0.2185,fields,0.1895,0.1784,0.05,0.3471,0.546,False
+idr0028,one well split,1,1,4,,,,0.2185,wells,0.1895,0.1784,0.05,0.3471,0.546,False
+idr0028,one well split,1,1,6,,,,0.2107,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,1,6,,,,0.2107,rough,0.1598,0.1444,0.05,0.2856,0.5743,False
+idr0028,one well split,1,1,6,,,,0.2107,fields,0.1936,0.1827,0.06408,0.3296,0.6365,False
+idr0028,one well split,1,1,6,,,,0.2107,wells,0.1936,0.1827,0.06408,0.3296,0.6365,False
+idr0028,one well split,1,1,12,,,,0.2305,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,1,12,,,,0.2305,rough,0.1897,0.1811,0.09179,0.2924,0.7043,False
+idr0028,one well split,1,1,12,,,,0.2305,fields,0.208,0.2004,0.1065,0.3134,0.7545,False
+idr0028,one well split,1,1,12,,,,0.2305,wells,0.208,0.2004,0.1065,0.3134,0.7545,False
+idr0028,one well split,1,2,4,,,,0.2238,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,2,4,,,,0.2238,rough,0.187,0.1725,0.05,0.3455,0.5395,False
+idr0028,one well split,1,2,4,,,,0.2238,fields,0.1778,0.1546,0.05,0.3518,0.4582,False
+idr0028,one well split,1,2,4,,,,0.2238,wells,0.1867,0.1395,0.05,0.4162,0.3412,False
+idr0028,one well split,1,2,6,,,,0.2125,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,2,6,,,,0.2125,rough,0.2244,0.212,0.07893,0.3798,0.6128,False
+idr0028,one well split,1,2,6,,,,0.2125,fields,0.1919,0.181,0.05223,0.3351,0.6025,False
+idr0028,one well split,1,2,6,,,,0.2125,wells,0.187,0.135,0.05,0.4214,0.3255,False
+idr0028,one well split,1,2,12,,,,0.2245,now,0.05,0.05,0.05,0.05,0,False
+idr0028,one well split,1,2,12,,,,0.2245,rough,0.2623,0.2545,0.1364,0.4012,0.7045,False
+idr0028,one well split,1,2,12,,,,0.2245,fields,0.204,0.1995,0.09914,0.3071,0.7635,False
+idr0028,one well split,1,2,12,,,,0.2245,wells,0.1855,0.132,0.05,0.4148,0.325,False
+idr0028,one well split,2,1,4,,,,0.2195,now,0.1539,0.05,0.05,0.4301,0.1663,False
+idr0028,one well split,2,1,4,,,,0.2195,rough,0.2316,0.1923,0.06905,0.4606,0.517,False
+idr0028,one well split,2,1,4,,,,0.2195,fields,0.2665,0.243,0.109,0.4647,0.602,False
+idr0028,one well split,2,1,4,,,,0.2195,wells,0.2665,0.243,0.109,0.4647,0.602,False
+idr0028,one well split,2,1,4,,,,0.2195,repeats,0.1796,0.07077,0.05,0.4582,0.2215,False
+idr0028,one well split,2,1,6,,,,0.2188,now,0.1503,0.05,0.05,0.4369,0.153,False
+idr0028,one well split,2,1,6,,,,0.2188,rough,0.2527,0.2144,0.1039,0.4791,0.611,False
+idr0028,one well split,2,1,6,,,,0.2188,fields,0.2771,0.249,0.1333,0.4816,0.6498,False
+idr0028,one well split,2,1,6,,,,0.2188,wells,0.2771,0.249,0.1333,0.4816,0.6498,False
+idr0028,one well split,2,1,6,,,,0.2188,repeats,0.1845,0.07617,0.05,0.4763,0.2105,False
+idr0028,one well split,2,1,12,,,,0.2362,now,0.1422,0.05,0.05,0.4268,0.1393,False
+idr0028,one well split,2,1,12,,,,0.2362,rough,0.2651,0.2242,0.1358,0.4786,0.6877,False
+idr0028,one well split,2,1,12,,,,0.2362,fields,0.2778,0.2416,0.1527,0.479,0.7262,False
+idr0028,one well split,2,1,12,,,,0.2362,wells,0.2778,0.2416,0.1527,0.479,0.7262,False
+idr0028,one well split,2,1,12,,,,0.2362,repeats,0.1823,0.0731,0.05,0.4737,0.2135,False
+idr0028,one well split,2,2,4,,,,0.235,now,0.1473,0.05,0.05,0.428,0.1568,False
+idr0028,one well split,2,2,4,,,,0.235,rough,0.2713,0.247,0.1094,0.4776,0.6038,False
+idr0028,one well split,2,2,4,,,,0.235,fields,0.2656,0.2433,0.08796,0.48,0.5545,False
+idr0028,one well split,2,2,4,,,,0.235,wells,0.275,0.2627,0.06192,0.4894,0.4788,False
+idr0028,one well split,2,2,4,,,,0.235,repeats,0.1871,0.08378,0.05,0.4745,0.225,False
+idr0028,one well split,2,2,6,,,,0.2248,now,0.1332,0.05,0.05,0.4058,0.128,False
+idr0028,one well split,2,2,6,,,,0.2248,rough,0.2945,0.2724,0.1481,0.4861,0.6342,False
+idr0028,one well split,2,2,6,,,,0.2248,fields,0.2699,0.2401,0.1188,0.4798,0.6365,False
+idr0028,one well split,2,2,6,,,,0.2248,wells,0.2741,0.2608,0.05926,0.498,0.4525,False
+idr0028,one well split,2,2,6,,,,0.2248,repeats,0.186,0.08177,0.05,0.474,0.2298,False
+idr0028,one well split,2,2,12,,,,0.228,now,0.1202,0.05,0.05,0.3679,0.1065,False
+idr0028,one well split,2,2,12,,,,0.228,rough,0.3204,0.3001,0.196,0.4776,0.6418,False
+idr0028,one well split,2,2,12,,,,0.228,fields,0.2754,0.2397,0.1527,0.4686,0.7375,False
+idr0028,one well split,2,2,12,,,,0.228,wells,0.273,0.2626,0.06093,0.4871,0.4642,False
+idr0028,one well split,2,2,12,,,,0.228,repeats,0.1819,0.08063,0.05,0.4621,0.2328,False
+idr0028,one well split,3,1,4,,,,0.2315,now,0.1612,0.06306,0.05,0.401,0.2525,False
+idr0028,one well split,3,1,4,,,,0.2315,rough,0.2426,0.2123,0.09371,0.4441,0.5843,False
+idr0028,one well split,3,1,4,,,,0.2315,fields,0.2742,0.2545,0.1354,0.4461,0.677,False
+idr0028,one well split,3,1,4,,,,0.2315,wells,0.2742,0.2545,0.1354,0.4461,0.677,False
+idr0028,one well split,3,1,4,,,,0.2315,repeats,0.1997,0.1532,0.05,0.4411,0.3385,False
+idr0028,one well split,3,1,6,,,,0.224,now,0.1511,0.05,0.05,0.3929,0.2243,False
+idr0028,one well split,3,1,6,,,,0.224,rough,0.2558,0.2257,0.124,0.4432,0.6705,False
+idr0028,one well split,3,1,6,,,,0.224,fields,0.2784,0.2544,0.1551,0.4456,0.7117,False
+idr0028,one well split,3,1,6,,,,0.224,wells,0.2784,0.2544,0.1551,0.4456,0.7117,False
+idr0028,one well split,3,1,6,,,,0.224,repeats,0.1997,0.1511,0.05,0.4411,0.3215,False
+idr0028,one well split,3,1,12,,,,0.2355,now,0.1408,0.05,0.05,0.3762,0.2072,False
+idr0028,one well split,3,1,12,,,,0.2355,rough,0.2699,0.2375,0.1586,0.4411,0.7492,False
+idr0028,one well split,3,1,12,,,,0.2355,fields,0.2814,0.2521,0.1745,0.4426,0.7655,False
+idr0028,one well split,3,1,12,,,,0.2355,wells,0.2814,0.2521,0.1745,0.4426,0.7655,False
+idr0028,one well split,3,1,12,,,,0.2355,repeats,0.2004,0.1565,0.05,0.4359,0.3337,False
+idr0028,one well split,3,2,4,,,,0.2295,now,0.1393,0.05,0.05,0.379,0.1935,False
+idr0028,one well split,3,2,4,,,,0.2295,rough,0.2699,0.252,0.13,0.4462,0.665,False
+idr0028,one well split,3,2,4,,,,0.2295,fields,0.2672,0.2506,0.1165,0.4447,0.6228,False
+idr0028,one well split,3,2,4,,,,0.2295,wells,0.274,0.2669,0.09731,0.4558,0.5455,False
+idr0028,one well split,3,2,4,,,,0.2295,repeats,0.1983,0.1485,0.05,0.4383,0.3305,False
+idr0028,one well split,3,2,6,,,,0.2243,now,0.1239,0.05,0.05,0.3475,0.1628,False
+idr0028,one well split,3,2,6,,,,0.2243,rough,0.2931,0.2761,0.1705,0.4442,0.688,False
+idr0028,one well split,3,2,6,,,,0.2243,fields,0.2701,0.2459,0.1415,0.44,0.6943,False
+idr0028,one well split,3,2,6,,,,0.2243,wells,0.2743,0.2676,0.1,0.4516,0.543,False
+idr0028,one well split,3,2,6,,,,0.2243,repeats,0.197,0.154,0.05,0.4313,0.3397,False
+idr0028,one well split,3,2,12,,,,0.2223,now,0.1112,0.05,0.05,0.3173,0.138,False
+idr0028,one well split,3,2,12,,,,0.2223,rough,0.3205,0.306,0.215,0.4493,0.6165,False
+idr0028,one well split,3,2,12,,,,0.2223,fields,0.2765,0.2473,0.1675,0.4402,0.7472,False
+idr0028,one well split,3,2,12,,,,0.2223,wells,0.2779,0.2733,0.1021,0.4532,0.527,False
+idr0028,one well split,3,2,12,,,,0.2223,repeats,0.1968,0.1463,0.05,0.4327,0.3202,False
+idr0028,different wells,2,1,4,,,,0.532,now,0.3553,0.3281,0.05,0.7456,0.4155,False
+idr0028,different wells,2,1,4,,,,0.532,rough,0.4094,0.3781,0.1009,0.7502,0.461,False
+idr0028,different wells,2,1,4,,,,0.532,fields,0.4296,0.3921,0.1488,0.7502,0.4855,False
+idr0028,different wells,2,1,4,,,,0.532,wells,0.4296,0.3921,0.1488,0.7502,0.4855,False
+idr0028,different wells,2,1,4,,,,0.532,repeats,0.3785,0.3739,0.05,0.7502,0.4545,False
+idr0028,different wells,2,1,6,,,,0.5978,now,0.3962,0.4093,0.05,0.7897,0.4677,False
+idr0028,different wells,2,1,6,,,,0.5978,rough,0.4549,0.4499,0.1392,0.7918,0.5078,False
+idr0028,different wells,2,1,6,,,,0.5978,fields,0.4669,0.4517,0.1714,0.7918,0.511,False
+idr0028,different wells,2,1,6,,,,0.5978,wells,0.4669,0.4517,0.1714,0.7918,0.511,False
+idr0028,different wells,2,1,6,,,,0.5978,repeats,0.4229,0.4493,0.05,0.7918,0.5045,False
+idr0028,different wells,2,1,12,,,,0.694,now,0.4665,0.537,0.05,0.8434,0.553,False
+idr0028,different wells,2,1,12,,,,0.694,rough,0.5259,0.5616,0.182,0.8448,0.5853,False
+idr0028,different wells,2,1,12,,,,0.694,fields,0.5307,0.5616,0.198,0.8448,0.5855,False
+idr0028,different wells,2,1,12,,,,0.694,wells,0.5307,0.5616,0.198,0.8448,0.5855,False
+idr0028,different wells,2,1,12,,,,0.694,repeats,0.4949,0.5616,0.05,0.8448,0.5853,False
+idr0028,different wells,2,2,4,,,,0.4672,now,0.233,0.05,0.05,0.642,0.2682,False
+idr0028,different wells,2,2,4,,,,0.4672,rough,0.4324,0.4107,0.2016,0.7021,0.6138,False
+idr0028,different wells,2,2,4,,,,0.4672,fields,0.3719,0.3341,0.1099,0.6945,0.447,False
+idr0028,different wells,2,2,4,,,,0.4672,wells,0.4705,0.48,0.2064,0.7327,0.669,False
+idr0028,different wells,2,2,4,,,,0.4672,repeats,0.3212,0.2822,0.05,0.6945,0.3857,False
+idr0028,different wells,2,2,6,,,,0.5295,now,0.2463,0.05,0.05,0.6848,0.3,False
+idr0028,different wells,2,2,6,,,,0.5295,rough,0.4882,0.4706,0.2713,0.7475,0.712,False
+idr0028,different wells,2,2,6,,,,0.5295,fields,0.4025,0.3536,0.137,0.7323,0.454,False
+idr0028,different wells,2,2,6,,,,0.5295,wells,0.522,0.533,0.2771,0.7727,0.731,False
+idr0028,different wells,2,2,6,,,,0.5295,repeats,0.3554,0.3369,0.05,0.7323,0.4385,False
+idr0028,different wells,2,2,12,,,,0.6222,now,0.2903,0.05,0.05,0.754,0.3545,False
+idr0028,different wells,2,2,12,,,,0.6222,rough,0.5782,0.5744,0.3603,0.8153,0.8245,True
+idr0028,different wells,2,2,12,,,,0.6222,fields,0.4726,0.4657,0.1794,0.8018,0.5423,False
+idr0028,different wells,2,2,12,,,,0.6222,wells,0.6109,0.6301,0.3777,0.8325,0.863,True
+idr0028,different wells,2,2,12,,,,0.6222,repeats,0.4298,0.4656,0.05,0.8018,0.5413,False
+idr0028,different wells,3,1,4,,,,0.5567,now,0.4206,0.4442,0.05,0.748,0.529,False
+idr0028,different wells,3,1,4,,,,0.5567,rough,0.4633,0.4717,0.1536,0.7504,0.5785,False
+idr0028,different wells,3,1,4,,,,0.5567,fields,0.4751,0.4719,0.1959,0.7504,0.584,False
+idr0028,different wells,3,1,4,,,,0.5567,wells,0.4751,0.4719,0.1959,0.7504,0.584,False
+idr0028,different wells,3,1,4,,,,0.5567,repeats,0.449,0.4717,0.05453,0.7504,0.577,False
+idr0028,different wells,3,1,6,,,,0.6038,now,0.4724,0.5161,0.05,0.7909,0.5737,False
+idr0028,different wells,3,1,6,,,,0.6038,rough,0.5164,0.5392,0.1915,0.7933,0.6188,False
+idr0028,different wells,3,1,6,,,,0.6038,fields,0.5226,0.5392,0.2207,0.7933,0.6192,False
+idr0028,different wells,3,1,6,,,,0.6038,wells,0.5226,0.5392,0.2207,0.7933,0.6192,False
+idr0028,different wells,3,1,6,,,,0.6038,repeats,0.5023,0.5392,0.09435,0.7933,0.6188,False
+idr0028,different wells,3,1,12,,,,0.7003,now,0.5715,0.6378,0.0826,0.8474,0.7135,False
+idr0028,different wells,3,1,12,,,,0.7003,rough,0.6073,0.6493,0.2578,0.8486,0.754,False
+idr0028,different wells,3,1,12,,,,0.7003,fields,0.6092,0.6493,0.2669,0.8486,0.754,False
+idr0028,different wells,3,1,12,,,,0.7003,wells,0.6092,0.6493,0.2669,0.8486,0.754,False
+idr0028,different wells,3,1,12,,,,0.7003,repeats,0.598,0.6493,0.2266,0.8486,0.754,False
+idr0028,different wells,3,2,4,,,,0.4883,now,0.2611,0.1685,0.05,0.6088,0.366,False
+idr0028,different wells,3,2,4,,,,0.4883,rough,0.4577,0.4439,0.2505,0.6887,0.7242,False
+idr0028,different wells,3,2,4,,,,0.4883,fields,0.413,0.3998,0.1683,0.6841,0.5607,False
+idr0028,different wells,3,2,4,,,,0.4883,wells,0.4947,0.4954,0.2821,0.731,0.752,False
+idr0028,different wells,3,2,4,,,,0.4883,repeats,0.3831,0.396,0.05,0.6841,0.5377,False
+idr0028,different wells,3,2,6,,,,0.5455,now,0.2734,0.1435,0.05,0.6522,0.3713,False
+idr0028,different wells,3,2,6,,,,0.5455,rough,0.5112,0.4985,0.3196,0.7248,0.8093,True
+idr0028,different wells,3,2,6,,,,0.5455,fields,0.4483,0.4516,0.1886,0.7193,0.599,False
+idr0028,different wells,3,2,6,,,,0.5455,wells,0.5462,0.5491,0.3474,0.7716,0.867,True
+idr0028,different wells,3,2,6,,,,0.5455,repeats,0.4223,0.451,0.05,0.7193,0.594,False
+idr0028,different wells,3,2,12,,,,0.6352,now,0.3188,0.2278,0.05,0.7231,0.3995,False
+idr0028,different wells,3,2,12,,,,0.6352,rough,0.5974,0.5904,0.4136,0.8027,0.8858,True
+idr0028,different wells,3,2,12,,,,0.6352,fields,0.5265,0.5529,0.2251,0.7965,0.6703,False
+idr0028,different wells,3,2,12,,,,0.6352,wells,0.632,0.6389,0.4495,0.8414,0.923,True
+idr0028,different wells,3,2,12,,,,0.6352,repeats,0.5095,0.5529,0.131,0.7965,0.67,False
+idr0028,shared wells,1,2,4,,,,0.2112,now,0.05,0.05,0.05,0.05,0,False
+idr0028,shared wells,1,2,4,,,,0.2112,rough,0.2754,0.2533,0.05588,0.5105,0.4313,False
+idr0028,shared wells,1,2,4,,,,0.2112,fields,0.1682,0.1401,0.05,0.3461,0.4387,False
+idr0028,shared wells,1,2,4,,,,0.2112,wells,0.3117,0.2925,0.05,0.6155,0.2637,False
+idr0028,shared wells,1,2,6,,,,0.2198,now,0.05,0.05,0.05,0.05,0,False
+idr0028,shared wells,1,2,6,,,,0.2198,rough,0.3376,0.3198,0.1217,0.576,0.4288,False
+idr0028,shared wells,1,2,6,,,,0.2198,fields,0.1803,0.1685,0.05,0.3211,0.5763,False
+idr0028,shared wells,1,2,6,,,,0.2198,wells,0.3543,0.3485,0.05,0.6729,0.2402,False
+idr0028,shared wells,1,2,12,,,,0.2147,now,0.05,0.05,0.05,0.05,0,False
+idr0028,shared wells,1,2,12,,,,0.2147,rough,0.4143,0.3938,0.1938,0.6675,0.3337,False
+idr0028,shared wells,1,2,12,,,,0.2147,fields,0.1957,0.1895,0.08903,0.3033,0.7608,False
+idr0028,shared wells,1,2,12,,,,0.2147,wells,0.4176,0.4244,0.05,0.75,0.1968,False
+idr0028,shared wells,2,2,4,,,,0.241,now,0.1178,0.05,0.05,0.3728,0.097,False
+idr0028,shared wells,2,2,4,,,,0.241,rough,0.3528,0.3421,0.1596,0.5579,0.4728,False
+idr0028,shared wells,2,2,4,,,,0.241,fields,0.2612,0.2366,0.0803,0.4792,0.5347,False
+idr0028,shared wells,2,2,4,,,,0.241,wells,0.3991,0.4033,0.1477,0.6283,0.3182,False
+idr0028,shared wells,2,2,4,,,,0.241,repeats,0.1872,0.07876,0.05,0.4762,0.2228,False
+idr0028,shared wells,2,2,6,,,,0.2195,now,0.1018,0.05,0.05,0.3038,0.075,False
+idr0028,shared wells,2,2,6,,,,0.2195,rough,0.3995,0.3916,0.2182,0.5904,0.3165,False
+idr0028,shared wells,2,2,6,,,,0.2195,fields,0.2604,0.23,0.1091,0.4714,0.6155,False
+idr0028,shared wells,2,2,6,,,,0.2195,wells,0.4382,0.4495,0.1771,0.6661,0.2112,False
+idr0028,shared wells,2,2,6,,,,0.2195,repeats,0.1829,0.07542,0.05,0.4702,0.217,False
+idr0028,shared wells,2,2,12,,,,0.224,now,0.08654,0.05,0.05,0.1847,0.0495,False
+idr0028,shared wells,2,2,12,,,,0.224,rough,0.4714,0.4638,0.2831,0.6671,0.1908,False
+idr0028,shared wells,2,2,12,,,,0.224,fields,0.2713,0.2367,0.1423,0.4746,0.7003,False
+idr0028,shared wells,2,2,12,,,,0.224,wells,0.5076,0.524,0.2344,0.7467,0.1588,False
+idr0028,shared wells,2,2,12,,,,0.224,repeats,0.1856,0.07996,0.05,0.4746,0.2223,False
+idr0028,shared wells,3,2,4,,,,0.2395,now,0.1008,0.05,0.05,0.2831,0.1153,False
+idr0028,shared wells,3,2,4,,,,0.2395,rough,0.3616,0.3519,0.1998,0.5376,0.496,False
+idr0028,shared wells,3,2,4,,,,0.2395,fields,0.2595,0.2417,0.1104,0.434,0.631,False
+idr0028,shared wells,3,2,4,,,,0.2395,wells,0.4179,0.4188,0.2109,0.6108,0.3192,False
+idr0028,shared wells,3,2,4,,,,0.2395,repeats,0.1957,0.144,0.05,0.4294,0.3295,False
+idr0028,shared wells,3,2,6,,,,0.2392,now,0.0852,0.05,0.05,0.2021,0.08925,False
+idr0028,shared wells,3,2,6,,,,0.2392,rough,0.4064,0.3947,0.2445,0.5774,0.3797,False
+idr0028,shared wells,3,2,6,,,,0.2392,fields,0.2611,0.2369,0.1287,0.4343,0.6775,False
+idr0028,shared wells,3,2,6,,,,0.2392,wells,0.4522,0.4541,0.2265,0.6681,0.2502,False
+idr0028,shared wells,3,2,6,,,,0.2392,repeats,0.1928,0.1407,0.05,0.432,0.3185,False
+idr0028,shared wells,3,2,12,,,,0.2293,now,0.0712,0.05,0.05,0.05,0.04325,False
+idr0028,shared wells,3,2,12,,,,0.2293,rough,0.4891,0.4779,0.3229,0.6734,0.136,False
+idr0028,shared wells,3,2,12,,,,0.2293,fields,0.2681,0.2392,0.1595,0.4331,0.76,False
+idr0028,shared wells,3,2,12,,,,0.2293,wells,0.5393,0.5455,0.3128,0.7546,0.1185,False
+idr0028,shared wells,3,2,12,,,,0.2293,repeats,0.1971,0.1519,0.05,0.4331,0.3377,False
+JUMP nucleus area,one well split,1,1,4,,,,0.267,now,0.05,0.05,0.05,0.05,0,False
+JUMP nucleus area,one well split,1,1,4,,,,0.267,rough,0.1671,0.1604,0.06898,0.2696,0.4672,False
+JUMP nucleus area,one well split,1,1,4,,,,0.267,fields,0.2261,0.2242,0.1153,0.3391,0.7545,False
+JUMP nucleus area,one well split,1,1,4,,,,0.267,wells,0.2261,0.2242,0.1153,0.3391,0.7545,False
+JUMP nucleus area,one well split,1,2,4,,,,0.2647,now,0.05,0.05,0.05,0.05,0,False
+JUMP nucleus area,one well split,1,2,4,,,,0.2647,rough,0.2224,0.2232,0.1009,0.3415,0.7177,False
+JUMP nucleus area,one well split,1,2,4,,,,0.2647,fields,0.2165,0.2161,0.05,0.3611,0.6352,False
+JUMP nucleus area,one well split,1,2,4,,,,0.2647,wells,0.2082,0.1911,0.05,0.4185,0.4125,False
+JUMP nucleus area,one well split,2,1,4,,,,0.2427,now,0.1574,0.05,0.05,0.4542,0.1658,False
+JUMP nucleus area,one well split,2,1,4,,,,0.2427,rough,0.2598,0.2189,0.1293,0.4805,0.657,False
+JUMP nucleus area,one well split,2,1,4,,,,0.2427,fields,0.3001,0.2769,0.1833,0.4805,0.7602,False
+JUMP nucleus area,one well split,2,1,4,,,,0.2427,wells,0.3001,0.2769,0.1833,0.4805,0.7602,False
+JUMP nucleus area,one well split,2,1,4,,,,0.2427,repeats,0.1904,0.09424,0.05,0.4805,0.234,False
+JUMP nucleus area,one well split,2,2,4,,,,0.2447,now,0.1417,0.05,0.05,0.4225,0.1482,False
+JUMP nucleus area,one well split,2,2,4,,,,0.2447,rough,0.2986,0.2767,0.1769,0.4713,0.7598,False
+JUMP nucleus area,one well split,2,2,4,,,,0.2447,fields,0.2967,0.2824,0.1588,0.4713,0.6967,False
+JUMP nucleus area,one well split,2,2,4,,,,0.2447,wells,0.2947,0.294,0.102,0.4777,0.5312,False
+JUMP nucleus area,one well split,2,2,4,,,,0.2447,repeats,0.1904,0.09373,0.05,0.4713,0.2382,False
+JUMP nucleus area,one well split,3,1,4,,,,0.236,now,0.1601,0.05532,0.05,0.3934,0.2537,False
+JUMP nucleus area,one well split,3,1,4,,,,0.236,rough,0.2616,0.2275,0.1516,0.4312,0.73,False
+JUMP nucleus area,one well split,3,1,4,,,,0.236,fields,0.297,0.2769,0.2038,0.4312,0.7843,False
+JUMP nucleus area,one well split,3,1,4,,,,0.236,wells,0.297,0.2769,0.2038,0.4312,0.7843,False
+JUMP nucleus area,one well split,3,1,4,,,,0.236,repeats,0.208,0.1802,0.05,0.4312,0.3623,False
+JUMP nucleus area,one well split,3,2,4,,,,0.242,now,0.1379,0.05,0.05,0.3763,0.1933,False
+JUMP nucleus area,one well split,3,2,4,,,,0.242,rough,0.2956,0.2754,0.1965,0.4379,0.7877,False
+JUMP nucleus area,one well split,3,2,4,,,,0.242,fields,0.294,0.2816,0.1794,0.4379,0.7558,False
+JUMP nucleus area,one well split,3,2,4,,,,0.242,wells,0.2955,0.2951,0.1411,0.4443,0.6225,False
+JUMP nucleus area,one well split,3,2,4,,,,0.242,repeats,0.2052,0.1682,0.05,0.4379,0.3463,False
+JUMP AGP,one well split,1,1,4,,,,0.2402,now,0.05,0.05,0.05,0.05,0,False
+JUMP AGP,one well split,1,1,4,,,,0.2402,rough,0.1533,0.1436,0.05,0.2814,0.5078,False
+JUMP AGP,one well split,1,1,4,,,,0.2402,fields,0.2064,0.2053,0.06414,0.3509,0.5903,False
+JUMP AGP,one well split,1,1,4,,,,0.2402,wells,0.2064,0.2053,0.06414,0.3509,0.5903,False
+JUMP AGP,one well split,1,2,4,,,,0.2278,now,0.05,0.05,0.05,0.05,0,False
+JUMP AGP,one well split,1,2,4,,,,0.2278,rough,0.2037,0.2031,0.06193,0.3486,0.5992,False
+JUMP AGP,one well split,1,2,4,,,,0.2278,fields,0.1962,0.1818,0.05,0.362,0.5132,False
+JUMP AGP,one well split,1,2,4,,,,0.2278,wells,0.1959,0.1627,0.05,0.4168,0.3825,False
+JUMP AGP,one well split,2,1,4,,,,0.239,now,0.1552,0.05,0.05,0.4255,0.1812,False
+JUMP AGP,one well split,2,1,4,,,,0.239,rough,0.2478,0.2144,0.1137,0.4566,0.6095,False
+JUMP AGP,one well split,2,1,4,,,,0.239,fields,0.286,0.2625,0.166,0.4566,0.7328,False
+JUMP AGP,one well split,2,1,4,,,,0.239,wells,0.286,0.2625,0.166,0.4566,0.7328,False
+JUMP AGP,one well split,2,1,4,,,,0.239,repeats,0.1859,0.09173,0.05,0.4566,0.2452,False
+JUMP AGP,one well split,2,2,4,,,,0.2318,now,0.1476,0.05,0.05,0.4222,0.1598,False
+JUMP AGP,one well split,2,2,4,,,,0.2318,rough,0.2882,0.265,0.1546,0.471,0.6773,False
+JUMP AGP,one well split,2,2,4,,,,0.2318,fields,0.2855,0.2679,0.1268,0.471,0.6058,False
+JUMP AGP,one well split,2,2,4,,,,0.2318,wells,0.2867,0.2843,0.0874,0.4792,0.4895,False
+JUMP AGP,one well split,2,2,4,,,,0.2318,repeats,0.1937,0.104,0.05,0.471,0.2365,False
+JUMP AGP,one well split,3,1,4,,,,0.2357,now,0.159,0.05132,0.05,0.4032,0.245,False
+JUMP AGP,one well split,3,1,4,,,,0.2357,rough,0.2528,0.2228,0.1371,0.433,0.7057,False
+JUMP AGP,one well split,3,1,4,,,,0.2357,fields,0.2879,0.2713,0.1913,0.433,0.7837,False
+JUMP AGP,one well split,3,1,4,,,,0.2357,wells,0.2879,0.2713,0.1913,0.433,0.7837,False
+JUMP AGP,one well split,3,1,4,,,,0.2357,repeats,0.2023,0.1648,0.05,0.433,0.3483,False
+JUMP AGP,one well split,3,2,4,,,,0.2215,now,0.1378,0.05,0.05,0.3762,0.196,False
+JUMP AGP,one well split,3,2,4,,,,0.2215,rough,0.2834,0.2643,0.1806,0.4334,0.7515,False
+JUMP AGP,one well split,3,2,4,,,,0.2215,fields,0.282,0.2697,0.16,0.4334,0.696,False
+JUMP AGP,one well split,3,2,4,,,,0.2215,wells,0.2833,0.2813,0.128,0.4383,0.5787,False
+JUMP AGP,one well split,3,2,4,,,,0.2215,repeats,0.2001,0.1591,0.05,0.4334,0.352,False
+JUMP ER,one well split,1,1,4,,,,0.3075,now,0.05,0.05,0.05,0.05,0,False
+JUMP ER,one well split,1,1,4,,,,0.3075,rough,0.2041,0.1895,0.05,0.4265,0.3942,False
+JUMP ER,one well split,1,1,4,,,,0.3075,fields,0.2606,0.2558,0.08485,0.491,0.461,False
+JUMP ER,one well split,1,1,4,,,,0.3075,wells,0.2606,0.2558,0.08485,0.491,0.461,False
+JUMP ER,one well split,1,2,4,,,,0.3123,now,0.05,0.05,0.05,0.05,0,False
+JUMP ER,one well split,1,2,4,,,,0.3123,rough,0.2637,0.2511,0.08267,0.4966,0.4848,False
+JUMP ER,one well split,1,2,4,,,,0.3123,fields,0.2538,0.2296,0.05,0.4705,0.4462,False
+JUMP ER,one well split,1,2,4,,,,0.3123,wells,0.2433,0.2143,0.05,0.5074,0.3688,False
+JUMP ER,one well split,2,1,4,,,,0.3162,now,0.1783,0.05,0.05,0.5051,0.192,False
+JUMP ER,one well split,2,1,4,,,,0.3162,rough,0.319,0.2984,0.1528,0.5452,0.508,False
+JUMP ER,one well split,2,1,4,,,,0.3162,fields,0.3587,0.3344,0.2096,0.5452,0.7035,False
+JUMP ER,one well split,2,1,4,,,,0.3162,wells,0.3587,0.3344,0.2096,0.5452,0.7035,False
+JUMP ER,one well split,2,1,4,,,,0.3162,repeats,0.2307,0.1529,0.05,0.5452,0.2702,False
+JUMP ER,one well split,2,2,4,,,,0.3065,now,0.1647,0.05,0.05,0.489,0.169,False
+JUMP ER,one well split,2,2,4,,,,0.3065,rough,0.358,0.3366,0.1961,0.5447,0.629,False
+JUMP ER,one well split,2,2,4,,,,0.3065,fields,0.354,0.3357,0.1684,0.5474,0.5835,False
+JUMP ER,one well split,2,2,4,,,,0.3065,wells,0.3516,0.3534,0.1185,0.568,0.5022,False
+JUMP ER,one well split,2,2,4,,,,0.3065,repeats,0.2334,0.1536,0.05,0.5447,0.2622,False
+JUMP ER,one well split,3,1,4,,,,0.3252,now,0.1839,0.06047,0.05,0.4677,0.2622,False
+JUMP ER,one well split,3,1,4,,,,0.3252,rough,0.3287,0.3234,0.1834,0.5137,0.6475,False
+JUMP ER,one well split,3,1,4,,,,0.3252,fields,0.3649,0.3694,0.2389,0.5137,0.8095,True
+JUMP ER,one well split,3,1,4,,,,0.3252,wells,0.3649,0.3694,0.2389,0.5137,0.8095,True
+JUMP ER,one well split,3,1,4,,,,0.3252,repeats,0.2585,0.2438,0.05,0.5137,0.4065,False
+JUMP ER,one well split,3,2,4,,,,0.3118,now,0.1563,0.05,0.05,0.4318,0.207,False
+JUMP ER,one well split,3,2,4,,,,0.3118,rough,0.3625,0.3615,0.2323,0.5098,0.7925,False
+JUMP ER,one well split,3,2,4,,,,0.3118,fields,0.3599,0.3552,0.2171,0.5104,0.7468,False
+JUMP ER,one well split,3,2,4,,,,0.3118,wells,0.3604,0.3607,0.1868,0.5273,0.6405,False
+JUMP ER,one well split,3,2,4,,,,0.3118,repeats,0.2578,0.2437,0.05,0.5098,0.4113,False
+JUMP Mito,one well split,1,1,4,,,,0.3608,now,0.05,0.05,0.05,0.05,0,False
+JUMP Mito,one well split,1,1,4,,,,0.3608,rough,0.2745,0.2199,0.1079,0.62,0.2208,False
+JUMP Mito,one well split,1,1,4,,,,0.3608,fields,0.3346,0.2881,0.1638,0.6676,0.5258,False
+JUMP Mito,one well split,1,1,4,,,,0.3608,wells,0.3346,0.2881,0.1638,0.6676,0.5258,False
+JUMP Mito,one well split,1,2,4,,,,0.3545,now,0.05,0.05,0.05,0.05,0,False
+JUMP Mito,one well split,1,2,4,,,,0.3545,rough,0.3264,0.2798,0.1459,0.6581,0.485,False
+JUMP Mito,one well split,1,2,4,,,,0.3545,fields,0.3168,0.2926,0.07085,0.6617,0.4905,False
+JUMP Mito,one well split,1,2,4,,,,0.3545,wells,0.2855,0.2506,0.05,0.6062,0.367,False
+JUMP Mito,one well split,2,1,4,,,,0.3882,now,0.1883,0.05,0.05,0.5646,0.192,False
+JUMP Mito,one well split,2,1,4,,,,0.3882,rough,0.3823,0.3335,0.1745,0.6158,0.5042,False
+JUMP Mito,one well split,2,1,4,,,,0.3882,fields,0.4234,0.3656,0.2355,0.6213,0.5723,False
+JUMP Mito,one well split,2,1,4,,,,0.3882,wells,0.4234,0.3656,0.2355,0.6213,0.5723,False
+JUMP Mito,one well split,2,1,4,,,,0.3882,repeats,0.263,0.1765,0.05,0.6158,0.2955,False
+JUMP Mito,one well split,2,2,4,,,,0.3807,now,0.1725,0.05,0.05,0.5504,0.159,False
+JUMP Mito,one well split,2,2,4,,,,0.3807,rough,0.4255,0.384,0.2227,0.6447,0.5427,False
+JUMP Mito,one well split,2,2,4,,,,0.3807,fields,0.4223,0.3896,0.2039,0.6564,0.531,False
+JUMP Mito,one well split,2,2,4,,,,0.3807,wells,0.4115,0.4097,0.1401,0.6827,0.515,False
+JUMP Mito,one well split,2,2,4,,,,0.3807,repeats,0.2677,0.1915,0.05,0.6341,0.2955,False
+JUMP Mito,one well split,3,1,4,,,,0.427,now,0.2007,0.05,0.05,0.5542,0.247,False
+JUMP Mito,one well split,3,1,4,,,,0.427,rough,0.4082,0.4486,0.1988,0.6198,0.5995,False
+JUMP Mito,one well split,3,1,4,,,,0.427,fields,0.4457,0.5007,0.257,0.6198,0.7167,False
+JUMP Mito,one well split,3,1,4,,,,0.427,wells,0.4457,0.5007,0.257,0.6198,0.7167,False
+JUMP Mito,one well split,3,1,4,,,,0.427,repeats,0.3075,0.2882,0.05,0.6198,0.4198,False
+JUMP Mito,one well split,3,2,4,,,,0.4175,now,0.1747,0.05,0.05,0.5269,0.1955,False
+JUMP Mito,one well split,3,2,4,,,,0.4175,rough,0.4467,0.4909,0.2499,0.6224,0.725,False
+JUMP Mito,one well split,3,2,4,,,,0.4175,fields,0.4462,0.4664,0.2444,0.6235,0.7335,False
+JUMP Mito,one well split,3,2,4,,,,0.4175,wells,0.4363,0.437,0.2095,0.6533,0.6595,False
+JUMP Mito,one well split,3,2,4,,,,0.4175,repeats,0.3116,0.2986,0.05,0.6224,0.433,False

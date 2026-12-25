@@ -22,7 +22,7 @@ class LiveUpdate:
 
     ``order_check`` is the acquisition-order check of the field's group so far
     (``live_session``), or ``None`` when none was run. ``results`` are the rules that decide
-    and ``watched`` those only shown. ``repeats`` holds the biological repeats of the field's
+    and ``watched`` those only shown. ``_repeats`` holds the biological repeats of the field's
     condition so far and the answer for its whole repeat (``None``: no ``live_session``).
     ``rule_changes`` holds, for each change of the rules that decide in this live folder, the
     number of fields already seen.
@@ -36,7 +36,7 @@ class LiveUpdate:
     observation_unit: str = "object"
     order_check: OrderCheck | None = None
     watched: list[StrategyResult] = field(default_factory=list)
-    repeats: RepeatState | None = None
+    _repeats: RepeatState | None = None
     rule_changes: tuple[int, ...] = ()
 
     def summary(self, detail: str = "short") -> str:

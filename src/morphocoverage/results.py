@@ -329,7 +329,7 @@ def stop_caution_parts(order_check: OrderCheck | None, *, rare: bool = False) ->
     return [plain, order_check.caution(rare=True).removeprefix(f"{plain}; ")]
 
 
-def standard_error_words(upper: bool) -> str:
+def _standard_error_words(upper: bool) -> str:
     """The quantity ``averaging_cv`` in words: the upper 95% limit of the standard error
     (``sd_estimate="upper_95"``, the default rules), or the standard error itself."""
     return "upper limit of the standard error" if upper else "standard error"
@@ -346,7 +346,7 @@ def _averaging_cv_note(results: Sequence[StrategyResult]) -> str:
         and "threshold" in policy.get("parameters", {})
     }
     return "; ".join(
-        f"the {standard_error_words(upper)} is at most {rate(limit)} of the mean, not a "
+        f"the {_standard_error_words(upper)} is at most {rate(limit)} of the mean, not a "
         f"±{rate(limit)} bound"
         for upper, limit in sorted(limits)
     )

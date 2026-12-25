@@ -27,7 +27,7 @@ help = "What to compare: population, fingerprint, both, label or fingerprint_lab
 
 [entry.features]
 unit = ""
-help = "The explainable features to assess, by column name, or \"all\" for every one of a feature output's object set; empty with other feature tables only."
+help = "The explainable features to assess, by column name, or \"all\" for every one of a feature output's object set but positions and identifiers; empty with other feature tables only."
 
 [entry.readout]
 unit = ""
