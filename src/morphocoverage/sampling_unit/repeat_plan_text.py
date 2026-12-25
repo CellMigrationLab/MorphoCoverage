@@ -24,8 +24,8 @@ from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
-from ._fields_text import rounded_fields
-from .contrast_sampling import MORE_WELLS, PRACTICAL, WELLS_DIFFER
+from ._fields_text import rounded_fields, wells_a_side
+from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
 
@@ -159,13 +159,16 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 ),
             ]
         )
+    # Two or more wells a side show too little of the variation between wells.
+    several = wells_a_side(getattr(contrast, "table", pd.DataFrame())) > 1
+    less = units_said(f", {LESS_OFTEN}", contrast) if several else ""
     columns = [
         "condition",
         "change across repeats",
         f"mean d per repeat ({words})",
         "repeats needed",
         f"with twice the {fields}",
-        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5)",
+        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
     ]
     return table(rows, columns, indent=indent)
 

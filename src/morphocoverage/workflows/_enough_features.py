@@ -391,6 +391,13 @@ def _undefined_part(rows: pd.DataFrame, word: str) -> str:
     )
 
 
+def _neediest(rows: pd.DataFrame) -> pd.DataFrame:
+    """The row of ``rows`` that needs the most fields; among those without an upper end, the
+    one with the largest number known."""
+    ends = [c for c in ("fields_high", "fields_most", "fields_low") if c in rows]
+    return rows.sort_values(ends, ascending=False).iloc[[0]]
+
+
 def features_status(
     features: FeatureEnough, word: str = "well", default: bool = False
 ) -> tuple[Status, str]:
@@ -424,9 +431,9 @@ def features_status(
         # More fields will not resolve these (owner, 2026-10-05; words of 25 December 2026).
         text += f"; in {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help"
     if len(open_):
-        worst = open_.loc[open_["fields_high"].idxmax()]
+        worst = _neediest(open_).iloc[0]
         needing = _needing(_table(features.contrasts[worst["feature"]]))
-        hardest = needing.loc[[needing["fields_high"].astype(float).idxmax()]]
+        hardest = _neediest(needing)
         which = "of the rest, " if len(small) or unsettled else ""
         text += (
             f"; {which}{worst['feature']} needs the most if its difference is real "

@@ -35,7 +35,8 @@ from .transforms import RobustStandardize, Standardize
 def not_reached(rows: pd.DataFrame) -> str:
     """No order met the rule: said of the fields imaged alone, never "never" (owner, 25 December
     2026)."""
-    return f"not within the {span(rows['acquired_fovs'])} fields imaged"
+    imaged = span(rows["acquired_fovs"])
+    return f"not within the {imaged} {'field' if imaged == '1' else 'fields'} imaged"
 
 
 # Under the rules when no biological repeat is named (owner, 25 December 2026).

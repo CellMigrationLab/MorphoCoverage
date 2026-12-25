@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .contrast_sampling import FEWER, MORE_WELLS_HERE
+from .contrast_sampling import LESS_OFTEN, MORE_WELLS_HERE
 
 # Said once where ranges are given: what they hold, and what they do not.
 RANGE_NOTE = (
@@ -33,17 +33,22 @@ def _ends(rows: pd.DataFrame, name: str) -> dict[str, float]:
     }
 
 
+def wells_a_side(rows: pd.DataFrame) -> float:
+    """The most wells a side of any comparison of ``rows`` (0 when none is recorded)."""
+    wells = rows.reindex(columns=["technical", "control_technical"]).to_numpy(float)
+    return float(np.nan_to_num(wells).max(initial=0))
+
+
 def fields_needed(rows: pd.DataFrame) -> dict[str, float]:
     """The projected fields over the comparisons ``rows`` that more fields would resolve
     (``_ends``), those that no number of fields shows in 4 of 5 counted apart
     (``never_4_of_5``), and the most wells a side of any."""
     never = np.isinf(rows["power_fields_low"].astype(float))
-    wells = rows.reindex(columns=["technical", "control_technical"]).to_numpy(float)
     return {
         **_ends(rows, "fields"),
         **_ends(rows[~never], "power_fields"),
         "never_4_of_5": int(never.sum()),
-        "wells_a_side": float(np.nan_to_num(wells).max(initial=0)),
+        "wells_a_side": wells_a_side(rows),
     }
 
 
@@ -70,7 +75,7 @@ def _four_of_five(needed: Mapping[str, Any]) -> tuple[str, str, str]:
     """For 4 of 5: the range (empty when no number of fields shows any), what to add with
     several wells a side, whose differences these few wells do not show in full, and the
     comparisons that need wells instead."""
-    several = f" ({FEWER})" if needed["wells_a_side"] > 1 else ""
+    several = f" ({LESS_OFTEN})" if needed["wells_a_side"] > 1 else ""
     if np.isnan(needed["power_fields_low"]):
         return "", several, f"4 of 5 needs {MORE_WELLS_HERE}"
     never = needed["never_4_of_5"]
@@ -102,4 +107,11 @@ def fields_sentence(rows: pd.DataFrame, fields: str, where: str = "") -> str:
     return f"{said}; {rest}" if rest else said
 
 
-__all__ = ["RANGE_NOTE", "fields_needed", "fields_sentence", "fields_short", "rounded_fields"]
+__all__ = [
+    "RANGE_NOTE",
+    "fields_needed",
+    "fields_sentence",
+    "fields_short",
+    "rounded_fields",
+    "wells_a_side",
+]

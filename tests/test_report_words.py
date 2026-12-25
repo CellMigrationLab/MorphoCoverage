@@ -341,6 +341,7 @@ def test_the_chance_is_at_least_and_never_is_within_the_fields_imaged():
     assert chance_words(0.86, 0.93) == "86% to 93%"
     assert FIELDS_NOT_COUNTED == "differences between fields are not counted here"
     assert not_reached(pd.DataFrame({"acquired_fovs": [7, 7]})) == "not within the 7 fields imaged"
+    assert not_reached(pd.DataFrame({"acquired_fovs": [1, 1]})) == "not within the 1 field imaged"
     final = pd.DataFrame({"n_fovs": [7], "biological_repeat": ["single"]})
     cols = ("condition", "biological_repeat")
     assert no_repeat_named(SimpleNamespace(final=final, group_cols=cols))

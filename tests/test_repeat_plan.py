@@ -542,3 +542,18 @@ def test_repeat_plan_edges():
 
 def test_plan_parts_unestimated():
     assert _plan_parts_unestimated() == EXPECTED_PLAN_PARTS_UNESTIMATED
+
+
+def test_the_plans_table_says_less_often_with_several_wells_a_side():
+    from morphocoverage.sampling_unit.repeat_plan_text import _plan_table
+
+    row = {"condition": "A", "control_condition": "c", "d_mean": 0.5, "planned_on": "d"}
+    row |= {"change": np.nan, "repeats_needed": 4, "repeats_needed_twice_fields": 3}
+    plan = pd.DataFrame([row | {"fields_per_repeat": 20.0, "power_fields_per_repeat": 40.0}])
+    said = {}
+    for wells in (1, 2):
+        sides = pd.DataFrame({"technical": [wells], "control_technical": [wells]})
+        contrast = SimpleNamespace(plan=plan, table=sides, settings={"unit": "technical_repeat"})
+        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0).split())
+    assert "for 1 experiment of 2 (4 of 5)" in said[1]
+    assert "for 1 experiment of 2 (4 of 5, less often if the wells differ)" in said[2]

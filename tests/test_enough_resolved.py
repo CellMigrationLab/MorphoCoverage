@@ -35,7 +35,7 @@ from morphocoverage.sampling_unit.contrast_sampling import (
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
 from morphocoverage.statistics import POWER, cohen_d
-from morphocoverage.workflows._enough_features import _needed
+from morphocoverage.workflows._enough_features import _needed, _neediest
 from morphocoverage.workflows._html_sections import _resolution
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -251,11 +251,13 @@ def test_a_flagged_feature_still_gets_its_projection():
     assert _needed(row, "images") == said
 
 
-def test_with_several_wells_fewer_than_4_of_5_if_the_wells_differ():
+def test_with_several_wells_less_often_than_4_of_5_if_the_wells_differ():
     rows = _needing((18, 18, 36, 36), wells=2)
-    assert "about 40 in 4 of 5 (fewer if the wells differ), if the" in fields_sentence(rows, "f")
+    assert "about 40 in 4 of 5 (less often if the wells differ), if the" in fields_sentence(
+        rows, "f"
+    )
     assert fields_short(fields_needed(rows), "f").endswith(
-        "40 for 4 of 5 (fewer if the wells differ)"
+        "40 for 4 of 5 (less often if the wells differ)"
     )
     folders = SimpleNamespace(settings={"unit": "repeat_folder"})
     said = units_said(fields_sentence(rows, "f"), folders)
@@ -281,6 +283,14 @@ def test_a_range_never_starts_below_the_fields_imaged_and_can_have_no_end():
     assert "about 75 or more fields a side" in fields_sentence(_needing(open_), "fields")
     both = fields_sentence(_needing((23, 40, 45, 80), open_), "fields")
     assert "about 25 to 75 or more fields a side" in both and "about 45 to 150 or more in" in both
+
+
+def test_the_neediest_of_open_ranges_has_the_largest_number_known():
+    rows = _needing((30, np.inf, 60, np.inf), (40, np.inf, 80, np.inf), (40, 65, 90, 350))
+    assert _neediest(rows).index.tolist() == [1]
+    each = pd.DataFrame([fields_needed(rows.iloc[[i]]) for i in range(3)])
+    assert _neediest(each).index.tolist() == [1]
+    assert _neediest(rows.iloc[[2]]).index.tolist() == [2]
 
 
 def test_close_to_too_small_the_range_has_no_upper_end():

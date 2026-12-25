@@ -96,7 +96,7 @@ MORE_WELLS = "more wells in the same repeat"
 MORE_WELLS_HERE = "more wells in this repeat"
 # The wells resampled show too little of the variation between wells: of the experiments said to
 # show a difference, in fact fewer do.
-FEWER = "fewer if the wells differ"
+LESS_OFTEN = "less often if the wells differ"
 REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
@@ -118,7 +118,7 @@ def units_said(text: str, contrast: object) -> str:
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
     more = MORE_REPEATS if declared else MORE_FOLDERS
     text = text.replace(f" {REPEATS_ANSWER}", "")
-    for words in (WELLS_DIFFER, FEWER):
+    for words in (WELLS_DIFFER, LESS_OFTEN):
         text = text.replace(words, words.replace("wells", technical_words(settings["unit"])[1]))
     return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
 
