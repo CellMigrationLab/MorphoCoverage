@@ -39,7 +39,7 @@ from typing import Any
 
 import numpy as np
 
-from ._checks import check_flag, is_integer, is_positive_finite
+from ._checks import check_flag, is_integer
 from ._frozen import owned
 from ._robust_sd import (
     CONSTANT_RELATIVE_SPREAD,
@@ -359,51 +359,6 @@ class PCA(FeatureTransform):
 
 
 @dataclass(frozen=True)
-class ColumnWeights(FeatureTransform):
-    """Multiply each feature by a fixed, declared weight: nothing is fitted.
-
-    Fixed weights, applied after a standardisation:
-    ``Chain([RobustStandardize(), ColumnWeights(weights)])``. Not fitted when the number of
-    features is not the number of weights.
-    """
-
-    weights: tuple[float, ...]
-
-    def __post_init__(self) -> None:
-        # Checked before any float(): True would become 1.0 and "2.0" 2.0 (#495).
-        weights = tuple(self.weights)
-        if not weights or not all(is_positive_finite(w) for w in weights):
-            raise ValueError("weights must be one positive finite number per feature")
-        object.__setattr__(self, "weights", tuple(float(w) for w in weights))
-
-    @property
-    def name(self) -> str:
-        """``column_weights``."""
-        return "column_weights"
-
-    @property
-    def parameters(self) -> dict[str, Any]:
-        """The weights, in the order of the features."""
-        return {"weights": list(self.weights)}
-
-    def output_width(self, n_inputs: int) -> int | None:
-        """One output per feature, when there is one weight per feature."""
-        return n_inputs if n_inputs == len(self.weights) else None
-
-    def fit_matrix(
-        self, matrix: np.ndarray, names: tuple[str, ...]
-    ) -> tuple[dict[str, Any], tuple[str, ...]] | str:
-        """Nothing to fit: only the number of features is checked."""
-        if matrix.shape[1] != len(self.weights):
-            return f"{matrix.shape[1]} features for {len(self.weights)} weights"
-        return {}, names
-
-    def apply_matrix(self, state: Mapping[str, Any], matrix: np.ndarray) -> np.ndarray:
-        """Each feature times its weight."""
-        return matrix * np.asarray(self.weights)
-
-
-@dataclass(frozen=True)
 class BlockWeights(FeatureTransform):
     """Weigh each block of features (each explainable feature table) as multiple factor
     analysis does, fitted on the visible observations (owner, 2026-10-06): the features of a
@@ -541,7 +496,6 @@ __all__ = [
     "PCA",
     "BlockWeights",
     "Chain",
-    "ColumnWeights",
     "FeatureTransform",
     "FittedTransform",
     "RobustStandardize",

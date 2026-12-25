@@ -11,7 +11,6 @@ from morphocoverage._seeds import group_rng
 from morphocoverage.calibration import (
     CALIBRATION_COLUMNS,
     calibrate_next_fov_novelty,
-    pool_calibration,
 )
 from morphocoverage.strategies import SupportNoveltyEstimator
 
@@ -130,41 +129,6 @@ def test_deterministic_under_a_seed():
     first, again = _calibrate(objects, fovs, seed=3), _calibrate(objects, fovs, seed=3)
     pd.testing.assert_frame_equal(first, again)
     assert not _calibrate(objects, fovs, seed=4).equals(first)
-
-
-def test_pooling_weights_groups_by_usable_draws():
-    table = pd.DataFrame(
-        {
-            "fovs_imaged": [5, 5],
-            "draws": [30, 10],
-            "predicted": [0.2, 0.6],
-            "actual": [0.1, 0.5],
-            "bound": [0.5, 0.9],
-            "bound_held": [1.0, 0.5],
-        }
-    )
-    pooled = pool_calibration(table).iloc[0]
-    assert pooled["draws"] == 40 and pooled["groups"] == 2
-    assert pooled["predicted"] == pytest.approx(0.3)
-    assert pooled["bound_held"] == pytest.approx(0.875)
-
-
-def test_pooling_counts_the_groups_without_usable_draws():
-    table = pd.DataFrame(
-        {
-            "fovs_imaged": [5, 5, 5],
-            "draws": [30, 10, 0],
-            "unavailable_draws": [0, 20, 30],
-            "predicted": [0.2, 0.6, None],
-            "actual": [0.1, 0.5, None],
-            "bound": [0.5, 0.9, None],
-            "bound_held": [1.0, 0.5, None],
-        }
-    )
-    pooled = pool_calibration(table).iloc[0]
-    assert pooled["groups"] == 2 and pooled["groups_without_draws"] == 1
-    assert pooled["draws"] == 40 and pooled["unavailable_draws"] == 50
-    assert pooled["predicted"] == pytest.approx(0.3)
 
 
 @pytest.mark.parametrize(

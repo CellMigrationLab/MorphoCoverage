@@ -71,9 +71,9 @@ Estimation and decision are separate. ``ScalarPrecisionEstimator`` reports the a
 (and, with a pilot, the averaging CV the pilot projects for the visible effort);
 ``ScalarPrecisionStrategy`` applies the paper's target to it with a ``ThresholdPolicy``. The
 projected CV reaches the target when the visible effort reaches the pilot's required number of
-objects (``required_objects``) or, up to floating-point rounding, of FOVs (``required_fovs``: at
-a rounding boundary the projection can need one FOV more than that count), so the stopping rule
-is the paper's.
+objects (``required_objects``) or, up to floating-point rounding, of FOVs (the pilot's FOVs times
+``(CV / target)^2``, rounded up: at a rounding boundary the projection can need one FOV more than
+that count), so the stopping rule is the paper's.
 
 A feature with no spread so far (a saturated intensity, the same integer count in every object)
 gives an averaging CV of 0, which says nothing about averaging noise: the quantity is
@@ -102,14 +102,13 @@ from ..evidence import Component, Direction, Evidence, Quantity
 from ..objectives import ObjectiveConfig
 from ..policies import ThresholdPolicy
 from ..schema import OBJECT_LIKE_UNITS, ValidatedInput, fov_positions
-from ..statistics import RELATIVE_TOLERANCE, sd_upper_bound_factor  # noqa: F401  (re-exported)
+from ..statistics import sd_upper_bound_factor  # noqa: F401  (re-exported)
 from ._averaging_cv import (  # the public names are re-exported (__all__)
     _central_sums,
     _missing_reason,
     _no_spread,
     fov_averaging_cv,
     object_averaging_cv,
-    required_fovs,
     required_objects,
 )
 from ._precision_steps import _cautions, _fov_estimate, _not_yet
@@ -540,6 +539,5 @@ __all__ = [
     "ScalarPrecisionStrategy",
     "fov_averaging_cv",
     "object_averaging_cv",
-    "required_fovs",
     "required_objects",
 ]

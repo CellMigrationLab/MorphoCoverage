@@ -70,7 +70,6 @@ from morphocoverage.strategies._averaging_cv import _field_size_check
 from morphocoverage.strategies.scalar_precision import (
     fov_averaging_cv,
     object_averaging_cv,
-    required_fovs,
     required_objects,
     sd_upper_bound_factor,
 )
@@ -323,7 +322,7 @@ def test_fov_pilot_stops_when_the_planned_number_of_fovs_is_reached():
         objective=POPULATION,
     )
     pilot = results[3].result.diagnostics["pilot"]
-    planned = required_fovs(pilot["cv_mean"], 4, 0.08)
+    planned = math.ceil(round(4 * (pilot["cv_mean"] / 0.08) ** 2, 9))
     assert 4 < planned < 40
     assert [r.step for r in results if r.result.decision == "stop"] == list(range(planned, 41))
 
@@ -564,8 +563,6 @@ def test_c1_empty_fields_leave_the_fov_unit_cv_and_its_bound_unchanged():
     residual = np.sum((sums - mean * counts) ** 2)
     assert alone["cv_mean"] == pytest.approx(math.sqrt(4 / 3 * residual) / counts.sum() / mean)
     assert alone["cv_mean_upper_95"] > alone["cv_mean"]
-    # Empty fields are still effort: the same CV over more acquired fields asks for more.
-    assert required_fovs(alone["cv_mean"], 13, 0.05) > required_fovs(alone["cv_mean"], 3, 0.05)
 
     # Through the strategy: appending empty fields to an acquisition moves neither the CV nor
     # the pilot projection (owner, 2026-12-22, #417).
@@ -691,11 +688,6 @@ def test_c15_the_scalar_precision_design_effect_has_its_own_name():
         (result.evidence.value("averaging_cv") / object_cv.evidence.value("averaging_cv")) ** 2
     )
     assert "ratio_design_effect" in ScalarPrecisionEstimator.__doc__
-
-
-def test_c16_required_fovs_is_rounded_like_the_object_count():
-    assert required_fovs(0.07, 1, 0.01) == 49
-    assert required_fovs(0.1, 4, 0.05) == 16
 
 
 def _replay(objects, fovs, strategies, incremental=False, feature="area"):
@@ -828,12 +820,11 @@ def test_c7_the_field_size_p_value_is_exact_for_few_fovs():
         assert warned / 1000 <= 0.05
 
 
-def test_c9_the_pilot_plan_is_not_claimed_to_stop_exactly_at_required_fovs():
+def test_c9_the_pilot_plan_is_not_claimed_to_stop_exactly_at_the_planned_fovs():
     assert "reaches the target exactly" not in _words(scalar_precision.__doc__)
-    # At a rounding boundary the projection needs one FOV more than required_fovs says.
-    assert required_fovs(0.05, 2, 0.01) == 50
+    # At a rounding boundary the projection needs one FOV more than 2 * (0.05 / 0.01)^2 = 50.
     assert 0.05 * math.sqrt(2 / 50) > 0.01 >= 0.05 * math.sqrt(2 / 51)
-    assert "one FOV later" in required_fovs.__doc__
+    assert "can need one FOV more than that count" in _words(scalar_precision.__doc__)
 
 
 def test_c11_the_fov_unit_rule_names_the_rows_it_averages():

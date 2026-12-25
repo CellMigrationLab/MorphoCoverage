@@ -286,12 +286,11 @@ class OnlineSession:
         its FOV row, so a column present in only one of them is refused here too.
         """
         fov_col, group_cols = self._resolved_for(observations, fov)
-        preferred = MORPHOBRICKS_FOV_CANDIDATES[
-            : MORPHOBRICKS_FOV_CANDIDATES.index(self._resolved_fov_col)
-        ]
+        # The order of the automatic candidates; a requested column needs none and may be another.
+        rank = MORPHOBRICKS_FOV_CANDIDATES.index
         # A lower-priority identifier means the resolved column is missing,
         # which _stamp_metadata refuses by name.
-        if self._requested_fov_col is None and fov_col in preferred:
+        if self._requested_fov_col is None and rank(fov_col) < rank(self._resolved_fov_col):
             raise ValueError(
                 "fov_metadata introduces higher-priority FOV identifier(s) "
                 f"{[fov_col]} after the session resolved "

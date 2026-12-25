@@ -37,7 +37,7 @@ from morphocoverage.retrospective import (
     stopping_calibration,
 )
 from morphocoverage.retrospective._text import order_name
-from morphocoverage.retrospective.adequacy import _median_point
+from morphocoverage.retrospective.adequacy_text import _median_point
 from morphocoverage.retrospective.frontier import family, frontier
 from morphocoverage.retrospective.spatial import EfficiencyResult, efficiency_summary
 

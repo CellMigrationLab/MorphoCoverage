@@ -42,8 +42,6 @@ CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN = MORPHOBRICKS_GROUP_CO
 # Optional: what each condition acts on (the gene two siRNAs silence), so the report can say
 # whether independent reagents for one target agree. Not a grouping column.
 TARGET_COLUMN = "target"
-# Group columns the shared contract makes optional.
-OPTIONAL_GROUP_COLUMNS = (TECHNICAL_REPEAT_COLUMN,)
 # Optional shared columns a producer writing every column (CellPatcher) leaves empty: position_id
 # when one file is one field, technical_repeat without wells. An entirely empty one is read as
 # absent; a partly empty one is still refused as ambiguous.
@@ -572,7 +570,6 @@ __all__ = [
     "MORPHOBRICKS_FOV_CANDIDATES",
     "MORPHOBRICKS_GROUP_COLUMNS",
     "MORPHOBRICKS_SHARED_COLUMNS",
-    "OPTIONAL_GROUP_COLUMNS",
     "REPEAT_COLUMN",
     "REPEAT_GROUP_COLUMN",
     "TARGET_COLUMN",

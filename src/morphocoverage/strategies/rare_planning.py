@@ -36,7 +36,7 @@ from ..objectives import ObjectiveConfig
 from ..policies import DecisionPolicy, Effort
 from ..results import Decision
 from ..schema import ValidatedInput
-from ..statistics import first_detection_fovs, fovs_to_detect  # noqa: F401  (re-exported)
+from ..statistics import fovs_to_detect
 from .base import ConstantState, Estimator, EstimatorState, SamplingStrategy
 
 _QUANTITY = "planned_fovs_for_rare_target"
