@@ -181,19 +181,30 @@ def _limited(result: StrategyResult, reading: Reading) -> str:
     return f"{_PROJECTED[reading.quantity]}{standard_error_words(upper)}"
 
 
+def _fixed_evidence(r: Reading, unit: str) -> tuple[str, str, list[str], list[str]]:
+    """:func:`_evidence` of a fixed amount."""
+    one, many = _effort_words(r.quantity, unit)
+    now = "unknown" if r.value is None else count(int(r.value), one, many)
+    stop_at = DASH if r.limit is None else f"≥{r.limit:g}"
+    if r.reason:
+        return now, stop_at, [], [f"no planned number ({r.reason})"]
+    if r.value is None or r.limit is None or r.value >= r.limit:
+        return now, stop_at, [], []
+    more = count(int(r.limit - r.value), f"more {one}", f"more {many}")
+    return now, stop_at, [more], []
+
+
 def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], list[str]]:
     """The rule's evidence now, its thresholds, what a fixed amount still needs, and the
     reasons a quantity is not yet computable: each policy of the rule once."""
     now, stop_at, needs, unavailable = [], [], [], []
     for r in readings(result):
         if r.effort:
-            one, many = _effort_words(r.quantity, unit)
-            now.append("unknown" if r.value is None else count(int(r.value), one, many))
-            stop_at.append(DASH if r.limit is None else f"≥{r.limit:g}")
-            if r.reason:
-                unavailable.append(f"no planned number ({r.reason})")
-            elif r.value is not None and r.limit is not None and r.value < r.limit:
-                needs.append(count(int(r.limit - r.value), f"more {one}", f"more {many}"))
+            amount, enough, more, missing = _fixed_evidence(r, unit)
+            now.append(amount)
+            stop_at.append(enough)
+            needs.extend(more)
+            unavailable.extend(missing)
         elif r.limit is None:
             now.append(r.quantity)
         else:
