@@ -197,7 +197,8 @@ def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], l
         elif r.limit is None:
             now.append(r.quantity)
         else:
-            words = _limited(result, r) or r.quantity.replace("_", " ")
+            limited = _limited(result, r)
+            words = limited or r.quantity.replace("_", " ")
             better = "≤" if r.lower_is_better else "≥"
             if r.value is None:
                 now.append("not computable yet")
@@ -205,7 +206,7 @@ def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], l
                 unavailable.append(f"{words} not computable yet ({r.reason})")
             else:
                 value, threshold = _distinct(r.value, r.limit)
-                now.append(f"{value} of the mean" if _limited(result, r) else f"{words} {value}")
+                now.append(f"{value} of the mean" if limited else f"{words} {value}")
                 stop_at.append(f"{better}{threshold}")
     return ", ".join(now) or DASH, ", ".join(stop_at) or DASH, needs, unavailable
 
@@ -275,6 +276,17 @@ def _whole_repeat(update: LiveUpdate) -> list[str]:
     return [wrap(f"This well: {well}{SEPARATOR}{whole}", 2)]
 
 
+def _not_yet(results: Sequence[StrategyResult], unit: str) -> str:
+    """The rules that ask for more, each with what a fixed amount still needs, or ``""``."""
+    waiting = []
+    for result in results:
+        if any(_needs(result, c) for c in results[0].objective.required_components):
+            _, _, needs, _ = _evidence(result, unit)
+            more = f" ({listing(needs)})" if needs else ""
+            waiting.append(f"{_label(result, unit)}{more}")
+    return f"; not yet: {'; '.join(waiting)}" if waiting else ""
+
+
 def headline(update: LiveUpdate) -> str:
     """``✅ field 8 · MOCK · repeat 1A · B6 — enough in this well, repeat 1 of 3: ...`` (see
     the module)."""
@@ -286,13 +298,7 @@ def headline(update: LiveUpdate) -> str:
     overall = entries[-1].decision
     required = results[0].objective.required_components
     saying = _enough(results, required, overall)
-    waiting = []
-    for result in results:
-        if any(_needs(result, c) for c in required):
-            _, _, needs, _ = _evidence(result, unit)
-            more = f" ({listing(needs)})" if needs else ""
-            waiting.append(f"{_label(result, unit)}{more}")
-    not_yet = f"; not yet: {'; '.join(waiting)}" if waiting else ""
+    not_yet = _not_yet(results, unit)
     if overall is Decision.UNSUPPORTED and not required:
         verdict = f"not decided: {NO_TARGET_WORDS}; {saying}"
     elif overall is Decision.UNSUPPORTED:

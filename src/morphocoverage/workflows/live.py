@@ -289,6 +289,16 @@ class LiveFolder:
             self.session, metadata, len(objects), results, read, rule_changes=changes
         )
 
+    def _reached(
+        self, until_stop: bool | str, latest: Mapping[tuple, bool], group_done: bool
+    ) -> bool:
+        """Whether ``watch(until_stop=...)`` ends: the latest group, or all and their repeats."""
+        if until_stop == "latest_group":
+            return group_done
+        checked = self.session if isinstance(self.session, _CheckedSession) else None
+        awaited = checked is not None and checked.repeats.awaited
+        return bool(until_stop) and all(latest.values()) and not awaited
+
     def watch(
         self,
         *,
@@ -331,7 +341,6 @@ class LiveFolder:
         started = time.monotonic()
         seen: list[LiveUpdate] = []
         latest: dict[tuple, bool] = {}  # each group's latest field: done
-        checked = self.session if isinstance(self.session, _CheckedSession) else None
         try:
             while True:
                 for update in self._fields():
@@ -340,10 +349,7 @@ class LiveFolder:
                         on_update(update)
                     group = tuple(update.results[0].group.items()) if update.results else ()
                     latest[group] = done(update.results, stop_on)
-                    awaited = checked is not None and checked.repeats.awaited
-                    if until_stop == "latest_group" and latest[group]:
-                        return seen
-                    if until_stop in (True, "all_groups") and all(latest.values()) and not awaited:
+                    if self._reached(until_stop, latest, latest[group]):
                         return seen
                     if max_fovs is not None and len(seen) >= max_fovs:
                         return seen
