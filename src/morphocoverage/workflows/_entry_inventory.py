@@ -116,7 +116,12 @@ SETUP_FIELDS = MappingProxyType(
         "observation_unit": _setting(
             "entry.observation_unit", why="entry.observation_unit, one of the export's units"
         ),
-        "rules": _fixed(None, "Setup's default stopping rules (the mean-precision rule)"),
+        "rules": _setting(
+            "stopping.rules", why="stopping.rules, else Setup's default (the mean-precision rule)"
+        ),
+        "watched_rules": _setting(
+            "stopping.watched", why="stopping.watched: shown by a live session, unused by a report"
+        ),
         "random_state": _fixed(0, "Setup's default seed of every random procedure"),
         "n_jobs": _setting("entry.n_jobs", why="entry.n_jobs, an execution setting"),
         "minimum_detection": _fixed(0.9, "Setup's provisional preset, printed in the declaration"),
