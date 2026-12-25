@@ -62,7 +62,7 @@ from __future__ import annotations
 import os
 import shutil
 import warnings
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -310,15 +310,11 @@ def configured(values: EntrySettings) -> dict[str, Any]:
 
 
 def _setup(
-    values: EntrySettings,
-    answers: Answers,
-    scan: DesignScan,
-    folder: object,
-    whole: tuple[str, ...] = (),
+    values: EntrySettings, answers: Answers, scan: DesignScan, folder: object, whole: Sequence[str]
 ) -> Setup:
     """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
     ``whole``: the features taken whole, not named one by one (``Setup.unnamed_features``)."""
-    fields = {**configured(values), "unnamed_features": whole}
+    fields = {**configured(values), "unnamed_features": tuple(whole)}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -426,7 +422,7 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
     scan = scan_declared(loaded.objects, given_fovs, told)
-    setup = _setup(values, answers, scan, table.path)
+    setup = _setup(values, answers, scan, table.path, ())
     run_folder, source = table_parts(table, loaded)
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 
@@ -499,8 +495,7 @@ def run_folder(
     if check:
         scan = prepared.scan
         few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
-        notes = (*prepared.notes, few) if few else prepared.notes
-        return EntryResult(target, False, planned, notes=notes)
+        return EntryResult(target, False, planned, notes=(*prepared.notes, *few))
     return _compute(prepared, target)
 
 

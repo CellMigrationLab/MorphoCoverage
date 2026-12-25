@@ -403,8 +403,8 @@ def check_table(
     """
     read = _read(path, settings, fovs)
     check = _check(read)
-    few = few_fields_line(read.objects, None, read.given.get("entry.control")) if check.ok else ""
-    return replace(check, understood=(*check.understood, few)) if few else check
+    few = few_fields_line(read.objects, None, read.given.get("entry.control")) if check.ok else ()
+    return replace(check, understood=(*check.understood, *few)) if few else check
 
 
 def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
