@@ -395,9 +395,8 @@ def test_worker_processes_give_identical_replays():
 
 
 def test_outcome_prefixes_are_in_acquisition_order():
-    # Outcome metrics and estimators that subsample rows by position (energy,
-    # MMD) see the prefix rows in acquisition order, as a live session joins
-    # the FOVs one by one (second audit, B-2).
+    # Outcome metrics and estimators see the prefix rows in acquisition order, as a live
+    # session joins the FOVs one by one (second audit, B-2).
     from morphocoverage.sequential import _Acquisition
 
     built = SCENARIOS["unequal_objects_per_fov"]()

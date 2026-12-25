@@ -194,8 +194,9 @@ def change_words(contrast: Any, condition: Any) -> str:
     values, _, fold = repeat_values(rows["mean"], rows["control_mean"], log)
     if not len(rows) or values != "normalised":
         return ""
-    side = "lower" if fold < 1 else "higher"
-    return f"mean {percent_fine(abs(fold - 1))} {side} than the control"
+    changed = f"{percent_fine(abs(fold - 1))} {'lower' if fold < 1 else 'higher'} than the control"
+    one = len(rows) == 1
+    return f"mean {changed}" if one else f"{changed} (geometric mean of the ratios per repeat)"
 
 
 def limited_words(row: Any, values: str) -> str:

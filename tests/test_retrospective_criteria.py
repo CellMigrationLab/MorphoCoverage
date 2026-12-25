@@ -14,7 +14,7 @@ from _helpers_workflows import _sictrl_tables
 from morphocoverage import FixedFOVStrategy
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.data_check import validate_input_tables
-from morphocoverage.multivariate_outcomes import CovarianceError, EnergyError, QuantileError
+from morphocoverage.multivariate_outcomes import CovarianceError, QuantileError
 from morphocoverage.outcomes import RareStateDetected, RelativeMeanError
 from morphocoverage.retrospective import (
     OutcomeCriterion,
@@ -146,7 +146,6 @@ def test_f11_too_few_objects_for_the_metric_is_not_preserved():
     )
     metric = CovarianceError(("a", "b"), standardize=False)
     assert metric.min_observations == 2 and RelativeMeanError("a").min_observations == 1
-    assert EnergyError(("a",), False, None, 0).min_observations == 2
     criterion = OutcomeCriterion(metric, 0.5, "lower_is_better")
     assert criterion.assess(data, one) == (Preservation.NOT_PRESERVED, None)
     # A reference that leaves the metric undefined still gives undefined.

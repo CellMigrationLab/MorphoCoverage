@@ -44,6 +44,7 @@ from .._integrity_tables import integrity_by_table
 from .._plane_rules import PlanesAsFieldsWarning
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import REPEAT_GROUP_COLUMN
+from .._single_values import READINGS_COLUMN
 from .._style import Status, check_detail
 from .._unpaired_declared import PAIRED
 from ..data_check import DataCheck, check_designed_tables
@@ -62,7 +63,7 @@ from ..metadata import (
 from ..sampling_unit.contrast_cells import IMBALANCE, sparse
 from ..schema import MissingFovTableWarning
 from ._described import described_design, described_setup
-from ._scan_fields import ADDED_FOV_COLUMN, Fields, fields
+from ._scan_fields import ADDED_FOV_COLUMN, Fields, as_read, fields
 from ._scan_names import control_guess, reagent_groups
 from ._scan_parts import (
     declared_controls,
@@ -82,6 +83,7 @@ _METADATA = {
     *WITHIN_FOV_METADATA_COLUMNS,
     TARGET_COLUMN,
     REPEAT_GROUP_COLUMN,
+    READINGS_COLUMN,
     "label_id",
     "fov_id",
     "source_row",
@@ -468,7 +470,7 @@ def scan_declared(
         raise TypeError(f"objects must be a pandas DataFrame, not {type(objects).__name__}")
     refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
     described = described_tables(objects, fovs, description)  # False when undescribed
-    objects = objects.copy()
+    objects = as_read(objects, fovs, fov_col, observation_unit, declared.group_cols)
     control_declared, features_declared = control is not None, feature_cols is not None
     controls, control_value = declared_controls(control)
     known = fields(objects, fovs, fov_col, declared.group_cols)

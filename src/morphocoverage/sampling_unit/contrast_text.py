@@ -32,9 +32,9 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
+from .._single_values import SINGLE_VALUES
 from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
-from .._too_few import none_run
 from .._unpaired_declared import ONE_TEST
 from .._wording import (
     between_words,
@@ -61,7 +61,14 @@ from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 from .reading_text import readings_parts
 from .reagents_text import reagents_parts
 from .repeat_plan_text import plan_parts
-from .repeats_text import _range, _repeat_head, _repeat_rows, _repeats, repeat_cautions
+from .repeats_text import (
+    _range,
+    _repeat_head,
+    _repeat_rows,
+    _repeats,
+    repeat_cautions,
+    where_the_numbers_are,
+)
 
 # Units a side at or below which a d on unit means is not computed: from so few means a d
 # can be very large by chance, so it could not help.
@@ -112,17 +119,15 @@ def _head(contrast: Any, short: bool) -> str:
             f"fields of a condition's analysis groups are pooled. Cohen's d with {units} as "
             "the unit:"
         )
+    compared = f"Feature {settings['feature']}, each condition against {against}{within}"
+    if settings.get(SINGLE_VALUES):
+        return f"{compared}:"
+    above = f"with the {technical_named(shared, False)} as the unit" if shared else ""
+    above = above and f" and, where each side has at least two, {above}"
     return (
-        f"Feature {settings['feature']}, each condition against {against}"
-        f"{within}. The fields of a condition's analysis groups are pooled for this comparison. "
+        f"{compared}. The fields of a condition's analysis groups are pooled for this comparison. "
         f"{words.capitalize()} are compared as Plot&Stats does and, since a "
-        "microscope acquires them through fields, with the field as the unit"
-        + (
-            f" and, where each side has at least two, with the {technical_named(shared, False)} "
-            "as the unit."
-            if shared
-            else "."
-        )
+        f"microscope acquires them through fields, with the field as the unit{above}."
     )
 
 
@@ -386,17 +391,8 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
     if across and within_untested:
-        unit, units = observation_words(contrast.settings)
-        text = f"No test within a single repeat: {_no_within_test(contrast)}. "
-        text += (
-            "Every number is in the full report (report_full.txt)."
-            if none_run(contrast.cells)  # no screen above, no d
-            else f"The {units} of one well share its conditions: the {unit}-level "
-            "screen above is exploratory, and whether a difference is reproducible is tested on "
-            "the biological repeats. The per-repeat d are in question 2, and every number in "
-            "the full report (report_full.txt)."
-        )
-        lines[-1] = wrap(text, indent, hang=indent + 2)
+        text = f"{_no_within_test(contrast)}. {where_the_numbers_are(contrast)}"
+        lines[-1] = wrap(f"No test within a single repeat: {text}", indent, hang=indent + 2)
     elif across and len(rows) > SHORT_CONTRASTS:
         lines[-1] = wrap(
             f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "

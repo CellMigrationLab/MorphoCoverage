@@ -90,7 +90,7 @@ def title(
     part: str,
     layout: Any,
     unit: str,
-    summary: str,
+    summary: str | None,
     level: float,
     clusters: Sequence[tuple[int, list[int]]] = (),
     units: str | None = None,
@@ -104,7 +104,8 @@ def title(
     technical repeat, whose interval resamples its fields and so shows
     field-to-field variation only (it covered the repeat's median about half
     the time with a well SD above the field SD). ``units``: the rows' plural name when each
-    row is its own sampling unit (``_plain_words``), so no field is named.
+    row is its own sampling unit (``_plain_words``), so no field is named. ``summary`` is
+    ``None`` with one value per condition and repeat side by side: there is no interval.
     """
     # A technical repeat is a well, dish or coverslip: "well" in lab words (owner, 2026-10-01).
     technical_word = _named("well", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
@@ -114,15 +115,15 @@ def title(
     coloured = ""
     if layout.technical_col:
         coloured = f", its shape the {technical_word}"
+    head = f"{feature}{part}{repeats}\nevery {unit} a point in its condition's colour{coloured}"
+    if summary is None:
+        return head
     resampled, caveat = (plain(t, units) for t in _resampled(layout, cluster, clusters))
     if summary == "median":
         across = units is None or layout.repeat_col
         means = "the tests across repeats use the repeat means" if across else "the tests use means"
         caveat += f"\nthe median is drawn; {means}"
-    return (
-        f"{feature}{part}{repeats}\nevery {unit} a point in its condition's colour{coloured}\n"
-        f"{summary} with its {rate(level)} interval from resampling {resampled}{caveat}"
-    )
+    return f"{head}\n{summary} with its {rate(level)} interval from resampling {resampled}{caveat}"
 
 
 def _split_phrase(layout: Any) -> str:

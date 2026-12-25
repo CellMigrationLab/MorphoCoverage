@@ -11,7 +11,7 @@ from _helpers_feature_tables import _two_tables
 from _helpers_strategies import POPULATION, _estimate_input
 
 from morphocoverage import validate_input_tables
-from morphocoverage.multivariate_outcomes import CentroidError, EnergyError, SlicedWassersteinError
+from morphocoverage.multivariate_outcomes import CentroidError, SlicedWassersteinError
 from morphocoverage.outcomes import RareStateDetected
 from morphocoverage.sampling_unit import unusual_objects
 from morphocoverage.schema import fov_positions
@@ -196,7 +196,6 @@ def test_d_9_numpy_integers_are_accepted_and_stored_as_python_ints():
         IncidenceCoverageEstimator("s", np.int64(3)),
         PCA(np.int64(2)),
         RareStateDetected("r", np.int64(2)),
-        EnergyError(("a",), True, np.int64(500), np.int64(0)),
         SlicedWassersteinError(("a",), True, np.int32(10), np.int64(0)),
     ]
     for item in made:
