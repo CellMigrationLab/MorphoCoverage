@@ -32,7 +32,7 @@ from ._wording import count, listing, rate
 from .evidence import Component, Evidence
 from .objectives import ObjectiveConfig
 from .order_check import RANDOM_SAMPLE_ASSUMPTION, RARE_ASSUMPTION, OrderCheck
-from .schema import unit_plural
+from .schema import OBJECT_LIKE_UNITS, unit_plural
 
 # Plain words for each objective component, as reports and the live view print them.
 COMPONENT_WORDS: dict[Component, str] = {
@@ -155,7 +155,7 @@ class StrategyResult:
         reader can see when a stop rests on the number of FOVs alone.
 
         A rule that treats objects as independent says so
-        (``assumes_spatial_uniformity``). Beside a stop, the line says what the
+        (``treats_observations_as_independent``). Beside a stop, the line says what the
         stop rests on: the caution of ``order_check`` (the acquisition-order check
         of the fields seen so far), or without one the assumption that the fields
         are a random sample of the well's positions; a rule deciding the rare
@@ -163,14 +163,17 @@ class StrategyResult:
         """
         effort = f"after {self._fovs()}, {self._observations()}"
         line = f"{self._decision_words()}: {'; '.join(self._rules())}; {effort}"
-        diagnostics = self.evidence.diagnostics
-        if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
-            "assumes_random_object_sampling"
-        ):
+        if self.treats_observations_as_independent:
             line += "; treats observations as independent: assumes a spatially uniform sample"
         if Decision.STOP in (self.decision, self.rule_decision):
             line += f"; {stop_caution(order_check, rare=self.decides_rare)}"
         return line
+
+    @property
+    def treats_observations_as_independent(self) -> bool:
+        """Whether the rule reads the observations (cells) as independent samples
+        (``_counts_observations``)."""
+        return _counts_observations(self.configuration)
 
     def _decision_words(self) -> str:
         """The decision, with the rule's own verdict when the objective's differs."""
@@ -209,7 +212,7 @@ class StrategyResult:
                         f"{quantity.component.value})"
                     )
             elif "effort" in parameters and "target" in parameters:
-                current = getattr(self, parameters["effort"], None)
+                current = _effort_now(self, parameters["effort"])
                 parts.append(
                     f"{parameters['effort']} = {current} (stop at >= {parameters['target']}, "
                     f"{parameters.get('component', 'population')})"
@@ -421,6 +424,31 @@ def _check_one_state(results: Sequence[StrategyResult]) -> None:
             "decision_view reads the rules at one moment of one acquisition; these results were "
             f"computed on different fields or observations (numbers of fields: {fields})"
         )
+
+
+def _effort_now(result: StrategyResult, effort: str) -> int | None:
+    """How much of ``effort`` (a fixed-effort policy's setting) ``result`` has: its fields or
+    its rows (shared-private: ``explain`` and the live text). The rows are the objects when the
+    observation unit is an object; on other rows (patches) a number of objects is unknown."""
+    if effort == "n_objects":
+        return result.n_observations if result.observation_unit in OBJECT_LIKE_UNITS else None
+    return getattr(result, effort, None)
+
+
+def _counts_observations(configuration: Mapping[str, Any]) -> bool:
+    """Whether the rule of this ``configuration`` (``SamplingStrategy.configuration``, kept by
+    its results) counts or redraws single observations (cells) where the microscope samples
+    fields: a fixed or a planned number of them, or an estimate per cell. The one definition
+    (shared-private): a result's note reads it, and ``_stopping_settings`` to refuse a stop."""
+    parts = {
+        kind: [part.get("parameters", {}) for part in configuration.get(kind, [])]
+        for kind in ("estimators", "policies")
+    }
+    return (
+        any(p.get("resampling_unit") == "object" for p in parts["estimators"])
+        or any(p.get("effort") in ("n_objects", "n_observations") for p in parts["policies"])
+        or any(p.get("name") == "planned_count" for p in configuration.get("policies", []))
+    )
 
 
 def _target_decisions(

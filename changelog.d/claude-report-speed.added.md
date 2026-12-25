@@ -1,0 +1,1 @@
+- `morphocoverage run` and `run_folder` say what they are doing on the error output: one line per stage, and in the long ones how far they are ("measurement 40 of 161"), at most every ten seconds. The one JSON object on the standard output, the report and its files are unchanged.

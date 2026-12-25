@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._progress import stage
 from .._wording import plural
 from ..sampling_unit import (
     FOVClustering,
@@ -89,6 +90,7 @@ def feature_results(
 ) -> dict[str, Any]:
     """The feature discovery and ranking over the ``compared`` features, and the readout's
     ``contrast`` in the discovery's correction family."""
+    stage("comparing the conditions, one measurement after the other")
     shared = with_share(objects, setup)
     discovery = feature_discovery(
         shared,

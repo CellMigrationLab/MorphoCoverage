@@ -118,6 +118,15 @@ class _Read:
     dropped: tuple[str, ...]
 
 
+# The data check's fixes in the words of a settings file, by problem code.
+_FIXES = {
+    "no_feature": "Write in the settings file, under [entry], with your names: "
+    'aim = "population", features = ["area"], control = {condition = "control"}.',
+    "observation_unit_undeclared": "Say in the settings file, under [entry], what one row is, "
+    'e.g. observation_unit = "cell", "blot" or "mouse"; the report otherwise says \'object\'.',
+}
+
+
 def unreadable(message: str) -> DescriptionRefused:
     """``coverage_table_unreadable`` with ``message``."""
     return DescriptionRefused(TABLE_UNREADABLE, message)
@@ -366,14 +375,17 @@ def _group_cols(read: _Read) -> tuple[str, ...]:
 
 def _check(read: _Read) -> DataCheck:
     """``check_tables`` on the tables read, with the settings' features, groups, unit and
-    control."""
-    return check_tables(
+    control; the fixes name the settings (``_FIXES``)."""
+    check = check_tables(
         read.objects,
         read.fovs,
         feature_cols=list(read.features),
         group_cols=_check_groups(read),
         observation_unit=read.given.get("entry.observation_unit"),
         control=read.given.get("entry.control"),
+    )
+    return replace(
+        check, problems=tuple(replace(p, fix=_FIXES.get(p.code, p.fix)) for p in check.problems)
     )
 
 
