@@ -131,10 +131,14 @@ def _compared(results: Mapping[str, Any]) -> list[object]:
 
 
 def with_findings(result: Report, findings: Findings | None) -> Report:
-    """``result`` with no green answer on the data or on the conditions when a finding concerns
-    a condition compared (see the module); unchanged otherwise."""
-    about = [] if findings is None else findings.about(_compared(result.results))
-    if findings is None or not about:
+    """``result`` holding ``findings`` for the page (``results["findings"]``), with no green
+    answer on the data or on the conditions when one concerns a condition compared (see the
+    module); unchanged without findings."""
+    if findings is None:
+        return result
+    result = replace(result, results={**result.results, "findings": findings})
+    about = findings.about(_compared(result.results))
+    if not about:
         return result
     document = result.document
     statuses, headlines = dict(document.statuses), dict(document.headlines)

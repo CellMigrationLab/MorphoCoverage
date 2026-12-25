@@ -58,9 +58,7 @@ def write_report(
     started = time.time() - 1
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
     with many_features_said():
-        html_report(
-            result, scan.objects, scan.fovs, folder, attach=attach, notes=notes, findings=findings
-        )
+        html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)
     if archive:
         zip_results(folder, since=started)
     return result

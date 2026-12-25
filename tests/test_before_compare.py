@@ -132,7 +132,7 @@ def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
 )
 def test_other_findings_change_no_answer(found) -> None:
     given = _report()
-    assert with_findings(given, found) is given
+    assert with_findings(given, found).document is given.document
 
 
 def test_an_answer_that_is_not_green_is_left() -> None:
