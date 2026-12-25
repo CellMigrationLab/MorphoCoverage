@@ -6,7 +6,7 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 or newer and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
+You need Python 3.11 to 3.14 and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
 refuses unchanged tables (corrected in the next release). On a Mac, you need an Apple chip (M1 or later): a
 package MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or
 masks and does not measure features: it reads the features another tool measured (fiberfeatures,

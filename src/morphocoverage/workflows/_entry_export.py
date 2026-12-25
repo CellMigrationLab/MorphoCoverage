@@ -74,10 +74,12 @@ from ._before_compare import Findings, findings_of
 from ._entry_measured import (
     ROWS,
     checked_rows,
+    failed_note,
     malformed_keys,
     observations_note,
     removed_features,
     values_note,
+    without_field,
 )
 from ._guided_tables import TEXT_IDENTITY, Tables
 from ._no_measurement import left_out_words, no_biology
@@ -102,13 +104,16 @@ class ProducerRecord:
     no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
     (``identity`` and ``sha256``). ``run_folder`` is the preprocessing run it names, and
     ``findings_sha256`` the digest it lists for that run's findings, passed on in the output
-    (``_before_compare``); None when it has none."""
+    (``_before_compare``); None when it has none. ``failed`` are the images that could not be
+    measured, as it lists them (``execution.failed_images``, ADR 0007 A6: paths in the
+    experiment folder)."""
 
     identity: str | None = None
     problem: str | None = None
     sha256: str | None = None
     run_folder: str | None = None
     findings_sha256: str | None = None
+    failed: tuple[str, ...] = ()
 
     @property
     def observed(self) -> str:
@@ -161,8 +166,8 @@ class FeatureOutput:
         why = self.producer.problem.split(" (", 1)[0]
         note = (
             f"The features' own run record ({ENTRY_FILENAME}) cannot be used: {why}. The analysis "
-            "does not read it, so no result changes; only the link to the run that made the "
-            "features is missing."
+            "does not read it, so no result changes; the link to the run that made the features "
+            "is missing, and it is unknown whether any image failed when they were measured."
         )
         return (note,)
 
@@ -215,6 +220,12 @@ class ExportedSet:
         ones, by ``"all"`` or typed; else none: the user named them one by one."""
         every = set(self.measurements) - set(dropped)
         return tuple(features) if every <= set(features) else ()
+
+    def failed_note(self, fovs: pd.DataFrame) -> tuple[str, ...]:
+        """What the report says of the images that failed and are no field of ``fovs``, the set's
+        own FOV table (``_entry_measured``)."""
+        images = without_field(self.output.producer.failed, fovs)
+        return failed_note(images, self.coverage.experiment)
 
     def not_tested_note(self, whole: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
         """What the report says of the columns left out of the features taken ``whole``."""
@@ -271,7 +282,10 @@ def _producer_record(path: Path) -> ProducerRecord:
     source, outputs = (record.get(key) for key in ("run_folder", "outputs"))
     folder = source.get("path") if isinstance(source, dict) else None
     findings = outputs.get(FINDINGS_FILE) if isinstance(outputs, dict) else None
-    return ProducerRecord(identity, None, digest, folder, findings)
+    execution = record.get("execution")
+    failed = execution.get("failed_images") if isinstance(execution, dict) else None
+    images = tuple(map(str, failed)) if isinstance(failed, list) else ()
+    return ProducerRecord(identity, None, digest, folder, findings, images)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:

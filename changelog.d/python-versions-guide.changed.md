@@ -1,0 +1,2 @@
+- The installation guide names the supported Python versions, 3.11 to 3.14 (before: "3.11 or newer").
+- The tests on Windows with Python 3.14 also write a first report from the made-up table.

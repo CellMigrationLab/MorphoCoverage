@@ -442,6 +442,7 @@ def test_the_warning_of_an_unreadable_producer_record_holds_no_path(tmp_path) ->
     (source / "morphobricks_entry.json").mkdir()
     (note,) = _prepare(source).notes
     assert "cannot be used: it cannot be read. The analysis" in note
+    assert "it is unknown whether any image failed when they were measured." in note
     assert str(tmp_path) not in note
 
 
