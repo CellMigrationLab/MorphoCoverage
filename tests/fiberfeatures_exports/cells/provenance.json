@@ -1,0 +1,16 @@
+{
+  "command": "fiberfeatures run (cellular mode, device cpu, CSV)",
+  "fiberfeatures_commit": "204cf49b5c4e3573478792d818c0b70bed1043ba",
+  "fiberfeatures_version": "0.11.0",
+  "images": "drawn by the script; none from a microscope",
+  "installed": {
+    "cellpatcher": "0.12.0",
+    "morphobricks-normalization": "0.12.1",
+    "morphobricks-preprocessing": "0.12.0a1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "torch": "2.16.0"
+  },
+  "python": "3.11.18",
+  "script": "make_exports.py"
+}

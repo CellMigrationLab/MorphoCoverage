@@ -1,0 +1,1 @@
+patch_id,condition,biological_repeat,technical_repeat,position_id,repeat_group,condition_id,technical_repeat_id,image_file,sample_id,labels_file,mask_file,source_relative_path,pixel_size_y_um,pixel_size_x_um,pixel_size_source,t,c,channel_id,device,resolver_version,description_sha256,labels_mask_id,analysis_mask_id

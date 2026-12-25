@@ -1,0 +1,2748 @@
+{
+ "brick": {
+  "brick_id": "fiberfeatures",
+  "code": {
+   "reason": "editable install",
+   "record_sha256": "5f16d4fbe5cdab6fd290c94e79a319dd2bfe3f98d1a21251781e281be7fea99d",
+   "vcs_commit": null,
+   "verified": false
+  },
+  "distribution": "fiberfeatures",
+  "libraries": {
+   "abi3audit": {
+    "absent": true
+   },
+   "adbc-driver-postgresql": {
+    "absent": true
+   },
+   "adbc-driver-sqlite": {
+    "absent": true
+   },
+   "adlfs": {
+    "absent": true
+   },
+   "aiobotocore": {
+    "absent": true
+   },
+   "aiohttp": {
+    "absent": true
+   },
+   "aiomysql": {
+    "absent": true
+   },
+   "aioodbc": {
+    "absent": true
+   },
+   "aiosqlite": {
+    "absent": true
+   },
+   "alabaster": {
+    "absent": true
+   },
+   "alembic": {
+    "record_sha256": "f652366e6511943b7496f704dc79530303f4070ea81d82ec2c61467e8e7bd2f0",
+    "vcs_commit": null,
+    "version": "1.20.1"
+   },
+   "altair": {
+    "absent": true
+   },
+   "anyio": {
+    "record_sha256": "0a5fe666e319c2b96eda2c53460986d30fcaca2f6f90a57c67e7a97291c38d21",
+    "vcs_commit": null,
+    "version": "4.16.0"
+   },
+   "appnope": {
+    "absent": true
+   },
+   "argcomplete": {
+    "absent": true
+   },
+   "argon2-cffi": {
+    "record_sha256": "7b05311a76142835613fdae1391416c7e7c14a4732fa512ed474e648f5c521ec",
+    "vcs_commit": null,
+    "version": "25.1.0"
+   },
+   "argon2-cffi-bindings": {
+    "record_sha256": "45b4c7bb1586c1d6927f3b05adaf73ffebd38457b4723e84d56ebb536eb017b5",
+    "vcs_commit": null,
+    "version": "26.2.0"
+   },
+   "array-api-strict": {
+    "absent": true
+   },
+   "arro3-compute": {
+    "absent": true
+   },
+   "arro3-core": {
+    "absent": true
+   },
+   "arrow": {
+    "record_sha256": "8d5df7cb0131fdd5dd35125ac97ecbc3f73cbf2cff0d969b4dc08415e9d55f63",
+    "vcs_commit": null,
+    "version": "1.4.0"
+   },
+   "ase": {
+    "absent": true
+   },
+   "astroid": {
+    "absent": true
+   },
+   "astropy": {
+    "absent": true
+   },
+   "asttokens": {
+    "record_sha256": "f2c065795b7a790b3d9efa4749bc78898ac85a7ede01ae0f99f42d3b54dc34d0",
+    "vcs_commit": null,
+    "version": "3.0.2"
+   },
+   "asv": {
+    "absent": true
+   },
+   "async-lru": {
+    "record_sha256": "050cf63036d3e01b82a6e476f823a6589d903660cdcc5bf75e84eab7bb03ab36",
+    "vcs_commit": null,
+    "version": "2.5.0"
+   },
+   "asyncmy": {
+    "absent": true
+   },
+   "asyncpg": {
+    "absent": true
+   },
+   "asynctest": {
+    "absent": true
+   },
+   "atomicwrites": {
+    "absent": true
+   },
+   "attrs": {
+    "record_sha256": "bd56b0a44556594a01dc2fae804b1cefe21d37943ba7e2f622dde22c0709def2",
+    "vcs_commit": null,
+    "version": "26.1.0"
+   },
+   "autodoc-traits": {
+    "absent": true
+   },
+   "av": {
+    "absent": true
+   },
+   "babel": {
+    "record_sha256": "5743103b13eb9a99d2166557e9087b7b286e46ae5d1cb3d0e3a599d7a0b75fc3",
+    "vcs_commit": null,
+    "version": "2.19.0"
+   },
+   "backports-zoneinfo": {
+    "absent": true
+   },
+   "backports-zstd": {
+    "absent": true
+   },
+   "beautifulsoup4": {
+    "record_sha256": "4ef352419a718ec393c833b7857954b0652ab396354bdf6fcfc885b76ff2f1b5",
+    "vcs_commit": null,
+    "version": "4.15.0"
+   },
+   "bitshuffle": {
+    "absent": true
+   },
+   "black": {
+    "absent": true
+   },
+   "blosc": {
+    "absent": true
+   },
+   "blosc2": {
+    "absent": true
+   },
+   "bokeh": {
+    "absent": true
+   },
+   "boto3": {
+    "absent": true
+   },
+   "bottleneck": {
+    "absent": true
+   },
+   "brotli": {
+    "absent": true
+   },
+   "brotlicffi": {
+    "absent": true
+   },
+   "build": {
+    "absent": true
+   },
+   "bump-my-version": {
+    "absent": true
+   },
+   "cached-property": {
+    "absent": true
+   },
+   "cairocffi": {
+    "absent": true
+   },
+   "cchardet": {
+    "absent": true
+   },
+   "cellpatcher": {
+    "record_sha256": "4c11a7f1a230cf24a5f3f09ec815d1868b12fbc3b67410fded99e5b7ac6d278d",
+    "vcs_commit": "36d17589c52e7dd5c58aaf8b3034de547bb05231",
+    "version": "0.12.0"
+   },
+   "certifi": {
+    "record_sha256": "b9b2924d718ec4357fdcef26fe0a3c43b4fe3e5392d38a55a8dde732c081eb51",
+    "vcs_commit": null,
+    "version": "2026.11.20"
+   },
+   "cffi": {
+    "record_sha256": "4d912e0c5bdba4e4056022f75378c47c0340de358c1847441ff089fe57ab2b32",
+    "vcs_commit": null,
+    "version": "2.1.1"
+   },
+   "changelist": {
+    "absent": true
+   },
+   "chardet": {
+    "absent": true
+   },
+   "charset-normalizer": {
+    "record_sha256": "ed90b34ada56dd4d06a61464798ff27b99544b20670eb4d3bb881c9aade21416",
+    "vcs_commit": null,
+    "version": "3.5.3"
+   },
+   "check-manifest": {
+    "absent": true
+   },
+   "click": {
+    "absent": true
+   },
+   "cloudpickle": {
+    "record_sha256": "60b80ddc828bbe830d571c8a866d43f4b0717085e4274aac69b51df96b6fc978",
+    "vcs_commit": null,
+    "version": "3.1.3"
+   },
+   "cmaes": {
+    "absent": true
+   },
+   "cmapfile": {
+    "absent": true
+   },
+   "codecov": {
+    "absent": true
+   },
+   "colorama": {
+    "absent": true
+   },
+   "colorcet": {
+    "absent": true
+   },
+   "colorlog": {
+    "record_sha256": "0cb9d9ad25ec9b3a727d6a59d5fe6b251c6685f4015f337b2dd4c0d77289308f",
+    "vcs_commit": null,
+    "version": "6.12.0"
+   },
+   "comm": {
+    "record_sha256": "857135f6f98fff9aaba8d2e9e7d460e34c4137ed5d40a08e2765594bef4c0833",
+    "vcs_commit": null,
+    "version": "0.2.3"
+   },
+   "contextily": {
+    "absent": true
+   },
+   "contourpy": {
+    "record_sha256": "f64770812b948e954eeb76f82c937bc5133fdd72026b30501e6a15d91c322189",
+    "vcs_commit": null,
+    "version": "1.3.3"
+   },
+   "copier": {
+    "absent": true
+   },
+   "coverage": {
+    "record_sha256": "208402bf1ab6038af7b55c4d2808fcd8fc20c982cc56fb0ed7bab00927b7f177",
+    "vcs_commit": null,
+    "version": "7.18.0"
+   },
+   "coverage-enable-subprocess": {
+    "absent": true
+   },
+   "crc32c": {
+    "absent": true
+   },
+   "cuda-bindings": {
+    "record_sha256": "ea12c55e6352033b310f6859b0fde902bae395def242f2532ec6c8e22cfb8de6",
+    "vcs_commit": null,
+    "version": "13.5.1"
+   },
+   "cuda-pathfinder": {
+    "record_sha256": "d9dce9e8648512194b23bb4cbc5a29497691441bd770e9643b59733b6230aa95",
+    "vcs_commit": null,
+    "version": "1.10.2"
+   },
+   "cuda-toolkit": {
+    "record_sha256": "ccddd2e7b3f9a0722f7b6bacd9a0c94f634d4997ab92bda205f762dffcfbe7fb",
+    "vcs_commit": null,
+    "version": "13.2.2"
+   },
+   "cudf-cu12": {
+    "absent": true
+   },
+   "cupy-cuda12x": {
+    "absent": true
+   },
+   "curio": {
+    "absent": true
+   },
+   "cx-oracle": {
+    "absent": true
+   },
+   "cycler": {
+    "record_sha256": "564b9fd56f9f1730196522406a8ac8766040b69bc979b97b325e05f3490f6108",
+    "vcs_commit": null,
+    "version": "0.12.1"
+   },
+   "cymysql": {
+    "absent": true
+   },
+   "cython": {
+    "absent": true
+   },
+   "cython-lint": {
+    "absent": true
+   },
+   "czifile": {
+    "absent": true
+   },
+   "dask": {
+    "absent": true
+   },
+   "datashader": {
+    "absent": true
+   },
+   "dateparser": {
+    "absent": true
+   },
+   "debugpy": {
+    "record_sha256": "fd83ad2bd806149c45e33da876b6141391226290e88d3ece56f52be149a7ca3e",
+    "vcs_commit": null,
+    "version": "1.8.23"
+   },
+   "defusedxml": {
+    "record_sha256": "a28e03ffb568a1bbda75fe2548aba0acf51da3e3ad42ab7a894111fab825f0dd",
+    "vcs_commit": null,
+    "version": "0.7.1"
+   },
+   "deptry": {
+    "absent": true
+   },
+   "distributed": {
+    "absent": true
+   },
+   "django": {
+    "absent": true
+   },
+   "doc8": {
+    "absent": true
+   },
+   "docopt": {
+    "absent": true
+   },
+   "docrepr": {
+    "absent": true
+   },
+   "docstub": {
+    "absent": true
+   },
+   "docutils": {
+    "absent": true
+   },
+   "docutils-stubs": {
+    "absent": true
+   },
+   "donfig": {
+    "record_sha256": "e6aaf6a2aeae89d23389b27225380c59f32f8493697ced6d549868d573ec8bb3",
+    "vcs_commit": null,
+    "version": "0.8.1.post1"
+   },
+   "dropbox": {
+    "absent": true
+   },
+   "dropboxdrivefs": {
+    "absent": true
+   },
+   "duckdb": {
+    "absent": true
+   },
+   "envwrap": {
+    "absent": true
+   },
+   "exceptiongroup": {
+    "absent": true
+   },
+   "execnet": {
+    "record_sha256": "8d2b53481ad211e7584d0ffb94e9126ba3c17365ea7f281b7ce1bb17956b8612",
+    "vcs_commit": null,
+    "version": "2.1.2"
+   },
+   "executing": {
+    "record_sha256": "c80a984ddf540344919d9aa49a1807faae7777efa758cd6d59ea9231f8ea92f9",
+    "vcs_commit": null,
+    "version": "2.3.0"
+   },
+   "fastjsonschema": {
+    "record_sha256": "d0a7bc550748e3c674ab59f37e8bc162400f3ac7811f29f800df8b4043de246d",
+    "vcs_commit": null,
+    "version": "2.22.3"
+   },
+   "fastparquet": {
+    "absent": true
+   },
+   "filelock": {
+    "record_sha256": "5358ccd3c95c768ef7e7369ce2a0b6a6ab40c62896be2b3c6fcbe1d2e65ec003",
+    "vcs_commit": null,
+    "version": "4.7.0"
+   },
+   "flake8": {
+    "absent": true
+   },
+   "flake8-annotations": {
+    "absent": true
+   },
+   "flake8-bandit": {
+    "absent": true
+   },
+   "flake8-bugbear": {
+    "absent": true
+   },
+   "flake8-commas": {
+    "absent": true
+   },
+   "flake8-comprehensions": {
+    "absent": true
+   },
+   "flake8-continuation": {
+    "absent": true
+   },
+   "flake8-datetimez": {
+    "absent": true
+   },
+   "flake8-docstrings": {
+    "absent": true
+   },
+   "flake8-import-order": {
+    "absent": true
+   },
+   "flake8-literal": {
+    "absent": true
+   },
+   "flake8-modern-annotations": {
+    "absent": true
+   },
+   "flake8-noqa": {
+    "absent": true
+   },
+   "flake8-pyproject": {
+    "absent": true
+   },
+   "flake8-requirements": {
+    "absent": true
+   },
+   "flake8-typechecking-import": {
+    "absent": true
+   },
+   "flake8-use-fstring": {
+    "absent": true
+   },
+   "flaky": {
+    "absent": true
+   },
+   "fonttools": {
+    "record_sha256": "e2f15cecf9ab8317079f3c9c1a792c2dc1a9e2ca2ce32ad657ab57304d46a2df",
+    "vcs_commit": null,
+    "version": "4.69.1"
+   },
+   "fqdn": {
+    "record_sha256": "ac1156f088b9d1d46789ac0ba0a87284f9db9a25377f839fbba459428614d634",
+    "vcs_commit": null,
+    "version": "1.6.0"
+   },
+   "freezegun": {
+    "absent": true
+   },
+   "fsspec": {
+    "record_sha256": "81cff5cfa0a051b6efbe6a0a5e8a5cd4f422277fd6d211a6f701c2dce907c2a5",
+    "vcs_commit": null,
+    "version": "2026.9.0"
+   },
+   "furo": {
+    "absent": true
+   },
+   "fusepy": {
+    "absent": true
+   },
+   "fvcore": {
+    "absent": true
+   },
+   "gcsfs": {
+    "absent": true
+   },
+   "gdal": {
+    "absent": true
+   },
+   "gmpy2": {
+    "absent": true
+   },
+   "google-cloud-storage": {
+    "absent": true
+   },
+   "google-crc32c": {
+    "record_sha256": "cb0c4f5be28bda4d28a11896a610daf18878ab993453920292156e81b1298a2b",
+    "vcs_commit": null,
+    "version": "1.9.1"
+   },
+   "greenlet": {
+    "absent": true
+   },
+   "grpcio": {
+    "absent": true
+   },
+   "h11": {
+    "record_sha256": "393c249c97166fed45d8a448190cc41603f56a08f76f1ee42db3a920a55468b1",
+    "vcs_commit": null,
+    "version": "0.16.0"
+   },
+   "h2": {
+    "absent": true
+   },
+   "harmonypy": {
+    "absent": true
+   },
+   "hatch": {
+    "absent": true
+   },
+   "holoviews": {
+    "absent": true
+   },
+   "html5lib": {
+    "absent": true
+   },
+   "httpcore2": {
+    "record_sha256": "3a8d58eae08de8880b11d7fc5a711acefee702c3978e4a50890bb94a19b9e64d",
+    "vcs_commit": null,
+    "version": "2.18.1"
+   },
+   "httpx2": {
+    "record_sha256": "415b1143887195903b0156db6d2aeb85178c6bdbbbaf230c0a073cccd40785ca",
+    "vcs_commit": null,
+    "version": "2.18.1"
+   },
+   "httpx2-jsfetch": {
+    "absent": true
+   },
+   "hypothesis": {
+    "absent": true
+   },
+   "ibis-framework": {
+    "absent": true
+   },
+   "idna": {
+    "record_sha256": "2aa3620f9f5c1fba7b35f50894f5942c50b5c606eb1200b73a776b494d20c84c",
+    "vcs_commit": null,
+    "version": "3.22"
+   },
+   "igraph": {
+    "absent": true
+   },
+   "imagecodecs": {
+    "record_sha256": "28fe4bb2d9876b97d6a9206ef0f91902bab2d678720ae0a12d68b21232d4ada2",
+    "vcs_commit": null,
+    "version": "2026.3.6"
+   },
+   "imageio": {
+    "record_sha256": "3a022ff09483793e435972868898773e59faa044a2dc1399f51d65868dfa26ce",
+    "vcs_commit": null,
+    "version": "2.39.0"
+   },
+   "imageio-ffmpeg": {
+    "absent": true
+   },
+   "imagesize": {
+    "absent": true
+   },
+   "importlib-metadata": {
+    "absent": true
+   },
+   "iniconfig": {
+    "record_sha256": "a0d284b060e810c6e4f68f04865689580e435a8f2d6d1bf77ce7658114132804",
+    "vcs_commit": null,
+    "version": "2.3.1"
+   },
+   "interegular": {
+    "absent": true
+   },
+   "intersphinx-registry": {
+    "absent": true
+   },
+   "iplotx": {
+    "absent": true
+   },
+   "ipykernel": {
+    "record_sha256": "f1ae353cdb2fcee9c940e05d3d60a540ab4cadfe9a0e66c3f9e46d659636dfa9",
+    "vcs_commit": null,
+    "version": "7.4.0"
+   },
+   "ipython": {
+    "record_sha256": "df712f737bf563838a2ee899f5103e33b896808d65535e9671b891e17d9466d3",
+    "vcs_commit": null,
+    "version": "9.19.1"
+   },
+   "ipython-pygments-lexers": {
+    "record_sha256": "bedbdd542d452a39f1f9e405ff8ca421a51d96e9cb239746e1225ba50f58a2f7",
+    "vcs_commit": null,
+    "version": "1.2.0"
+   },
+   "ipywidgets": {
+    "record_sha256": "976dc2cf1f81068038c49cb3168f1cf49bdc75e08d3485fc52e5951fbf284b10",
+    "vcs_commit": null,
+    "version": "8.1.9"
+   },
+   "isoduration": {
+    "record_sha256": "b47e4e8a980f127022bb6677fb9445ede46f3fbc40436dd6a2359796bba087d1",
+    "vcs_commit": null,
+    "version": "20.11.0"
+   },
+   "itk": {
+    "absent": true
+   },
+   "jedi": {
+    "record_sha256": "4dbbeb5f1a7f043c63a2a259c6711764c46a028984ad916fd3a7ba18a182ee1f",
+    "vcs_commit": null,
+    "version": "0.20.2"
+   },
+   "jinja2": {
+    "record_sha256": "91151bad4737abfc252611c853e57e3d14dc7e64151a2dd0949766ad33886c22",
+    "vcs_commit": null,
+    "version": "3.1.6"
+   },
+   "jinja2-time": {
+    "absent": true
+   },
+   "jl-hidecode": {
+    "absent": true
+   },
+   "joblib": {
+    "record_sha256": "af9cf32323e8998e4ffafdad5a6d2950047c7fa7923da0fcad8c6058ee51932b",
+    "vcs_commit": null,
+    "version": "1.6.0"
+   },
+   "js2py": {
+    "absent": true
+   },
+   "json-spec": {
+    "absent": true
+   },
+   "json5": {
+    "record_sha256": "93382015bacb4e1839f4ee0d2cdddf072e2cabc0f5ce26a915166c37eec4820e",
+    "vcs_commit": null,
+    "version": "0.17.3"
+   },
+   "jsonpointer": {
+    "record_sha256": "4de6ebd8b5b69b76bc7ea88170167ecca2248ba14a8e9959e3a7fdb44c50b944",
+    "vcs_commit": null,
+    "version": "3.13"
+   },
+   "jsonschema": {
+    "record_sha256": "208e55530c4402c2496f2e06c7454a2fe8c457b2f7656f3ed45093d29f672b22",
+    "vcs_commit": null,
+    "version": "4.26.0"
+   },
+   "jsonschema-specifications": {
+    "record_sha256": "a9628ff8294efc8a627c0ca5d4d38500d8609ef893a73a554c164e12bd0c1243",
+    "vcs_commit": null,
+    "version": "2025.9.1"
+   },
+   "jupyter": {
+    "record_sha256": "1086096603cc47cebb9983767d4793e2e691c960329e3a5a3c75c3a1acec2246",
+    "vcs_commit": null,
+    "version": "1.1.1"
+   },
+   "jupyter-ai": {
+    "absent": true
+   },
+   "jupyter-builder": {
+    "record_sha256": "152fd2934d1733affc970e25254ff48209568dc3587b26bbaacc938036b98afc",
+    "vcs_commit": null,
+    "version": "1.4.0"
+   },
+   "jupyter-client": {
+    "record_sha256": "92860bee47610ceb40bdfe82368880718ed075dbe422f3920e9a9654715fd9de",
+    "vcs_commit": null,
+    "version": "8.10.0"
+   },
+   "jupyter-console": {
+    "record_sha256": "f3b63cf18e48533a721f7d50ad63cbaa9c0804fe3e4259bde61d02e558f711a1",
+    "vcs_commit": null,
+    "version": "6.6.3"
+   },
+   "jupyter-core": {
+    "record_sha256": "89eed19c795a51cb54870d9f1194055a93cd2f6a11d9797ff0aa81b28ea883eb",
+    "vcs_commit": null,
+    "version": "5.9.1"
+   },
+   "jupyter-events": {
+    "record_sha256": "91facc21d59078650bac57fcef2893ad1fba2854c59ce2ec6997acbeab073733",
+    "vcs_commit": null,
+    "version": "0.12.1"
+   },
+   "jupyter-lsp": {
+    "record_sha256": "a09284256ee6ca78d262d115b66de9ada78a3fd6e5f5e204a26437166e360906",
+    "vcs_commit": null,
+    "version": "2.3.1"
+   },
+   "jupyter-server": {
+    "record_sha256": "3182a595307a8f0cb550f456898799414a3053b3fc1da4f0b5b2e760d4099af2",
+    "vcs_commit": null,
+    "version": "2.21.3"
+   },
+   "jupyter-server-terminals": {
+    "record_sha256": "521744b66348edef3232d29aa2364ce1bcdb5f8aa2c80a888f1fa9c86b69289b",
+    "vcs_commit": null,
+    "version": "0.5.4"
+   },
+   "jupyterlab": {
+    "record_sha256": "60706d1a638bd3236e317e9e0450b1bb6ca87296566768f3bb0d76c2ec9c3b1c",
+    "vcs_commit": null,
+    "version": "4.7.0"
+   },
+   "jupyterlab-geojson": {
+    "absent": true
+   },
+   "jupyterlab-language-pack-zh-cn": {
+    "absent": true
+   },
+   "jupyterlab-pygments": {
+    "record_sha256": "672ff8865167dd879c859996afcd0b19eb2d900819c1f605d67a50d716fa6d1d",
+    "vcs_commit": null,
+    "version": "0.3.0"
+   },
+   "jupyterlab-server": {
+    "record_sha256": "ec67e3bb55af1bea6c5315e4e8945b2c1f0b65bec3a648a71096e8346b8dcc95",
+    "vcs_commit": null,
+    "version": "2.29.0"
+   },
+   "jupyterlab-widgets": {
+    "record_sha256": "a0dc91e80bb96f416834d5253ed5f51692203bb1967cf3e098ede136b0482af6",
+    "vcs_commit": null,
+    "version": "3.0.17"
+   },
+   "jupyterlite-pyodide-kernel": {
+    "absent": true
+   },
+   "jupyterlite-sphinx": {
+    "absent": true
+   },
+   "jupytext": {
+    "absent": true
+   },
+   "kaleido": {
+    "absent": true
+   },
+   "kerchunk": {
+    "absent": true
+   },
+   "kiwisolver": {
+    "record_sha256": "026de1a2707ce8f1e3fe8d90ad0e3c2e837ff2c0b4a00b4e866fc80dfca35c0a",
+    "vcs_commit": null,
+    "version": "1.5.1"
+   },
+   "lark": {
+    "record_sha256": "755873457e638d4597783a10627185c85a7b91cce4fa74943cd0726c7c18ae07",
+    "vcs_commit": null,
+    "version": "1.3.1"
+   },
+   "lazy-loader": {
+    "record_sha256": "b42a5f1cfc47020c85e39c545d873e4db9163aea493b3b6118993e092c2eaddd",
+    "vcs_commit": null,
+    "version": "0.6"
+   },
+   "lfdfiles": {
+    "absent": true
+   },
+   "libarchive-c": {
+    "absent": true
+   },
+   "liffile": {
+    "absent": true
+   },
+   "lightgbm": {
+    "absent": true
+   },
+   "lingua": {
+    "absent": true
+   },
+   "linkify-it-py": {
+    "absent": true
+   },
+   "littleutils": {
+    "absent": true
+   },
+   "llvmlite": {
+    "record_sha256": "38e0eed1ba9974e814b1a278dc3b51e21683278c871bd6bed44b7d0eb077aa69",
+    "vcs_commit": null,
+    "version": "0.50.0"
+   },
+   "lxml": {
+    "absent": true
+   },
+   "lz4": {
+    "absent": true
+   },
+   "mako": {
+    "record_sha256": "2940c01f02a8b34d28f7c4c33e40dc3923735bde941d60a706222f491105d498",
+    "vcs_commit": null,
+    "version": "1.4.3"
+   },
+   "mariadb": {
+    "absent": true
+   },
+   "markdown2": {
+    "absent": true
+   },
+   "markupsafe": {
+    "record_sha256": "ce2b9cae8f6a5df0ebad367aba0d2ddf0451710e1423b143846225aa995146cf",
+    "vcs_commit": null,
+    "version": "3.0.4"
+   },
+   "matplotlib": {
+    "record_sha256": "3d65cd7506f2e7559ab94be561e7eb01c8c5c2d285f01dfceb7c8c672163edd6",
+    "vcs_commit": null,
+    "version": "3.11.2"
+   },
+   "matplotlib-inline": {
+    "record_sha256": "6e8ae6543f5867325f6eecb99be1482464311d8dad3e6d0d4210b74112eb9452",
+    "vcs_commit": null,
+    "version": "0.2.2"
+   },
+   "memory-profiler": {
+    "absent": true
+   },
+   "meson": {
+    "absent": true
+   },
+   "meson-python": {
+    "absent": true
+   },
+   "mistune": {
+    "record_sha256": "cb7eebf4cb74e47cfd8b087685533e5a33af79055d8b14d68f716de20769717d",
+    "vcs_commit": null,
+    "version": "3.4.0"
+   },
+   "mock": {
+    "absent": true
+   },
+   "modin": {
+    "absent": true
+   },
+   "momepy": {
+    "absent": true
+   },
+   "morphobricks-normalization": {
+    "record_sha256": "967f82685dce3d80821f757be043dfbac4cac3e83fd2368307711e6dfaaaf2d6",
+    "vcs_commit": "618045636d2c6cbd60fda0f7fad8c79ef2f3a900",
+    "version": "0.12.1"
+   },
+   "morphobricks-preprocessing": {
+    "record_sha256": "7cba490254385659b8aa35ccf4906b0555122a446ceb3128c2a99616574730c6",
+    "vcs_commit": "81e692a98acad2f5ed05c1ab07df5aed74a3efd1",
+    "version": "0.12.0a1"
+   },
+   "morphocoverage": {
+    "record_sha256": "3706ef8811b649f5f02ea582610094648a6f50999c441d00de0257f4009d5e3e",
+    "vcs_commit": "1b2e7e5eed5d60f9c781c3e9f699cc1f7b9872c2",
+    "version": "0.4.0"
+   },
+   "moto": {
+    "absent": true
+   },
+   "mpmath": {
+    "record_sha256": "8052e4c7314cdcbc6c50183c546a342e58a1a9e4589d1354d31a4ef3a705c395",
+    "vcs_commit": null,
+    "version": "1.3.0"
+   },
+   "msgpack": {
+    "absent": true
+   },
+   "mssql-python": {
+    "absent": true
+   },
+   "munkres": {
+    "absent": true
+   },
+   "mypy": {
+    "absent": true
+   },
+   "mysql-connector-python": {
+    "absent": true
+   },
+   "mysqlclient": {
+    "absent": true
+   },
+   "myst-nb": {
+    "absent": true
+   },
+   "myst-parser": {
+    "absent": true
+   },
+   "nanoarrow": {
+    "absent": true
+   },
+   "narwhals": {
+    "record_sha256": "3274d99dc0f91419fb45cfcac66e56f493eab2248beecef2498164abb664e042",
+    "vcs_commit": null,
+    "version": "2.31.0"
+   },
+   "narwhals-dask": {
+    "absent": true
+   },
+   "nbclient": {
+    "record_sha256": "50bc6ff22c807906e07676745a1b8d9c88d5456b0a735b2fbe3615e9756453e2",
+    "vcs_commit": null,
+    "version": "0.11.0"
+   },
+   "nbconvert": {
+    "record_sha256": "a5f6d3701e65c5d7049c471d7d2ac1f48f68550d8b50f94eeb0fd72265a0ad99",
+    "vcs_commit": null,
+    "version": "7.18.0"
+   },
+   "nbdime": {
+    "absent": true
+   },
+   "nbformat": {
+    "record_sha256": "0fdb4d7dfe025b19745a9518bd10291ab87a22ca882cdc224e4ae6fa32130097",
+    "vcs_commit": null,
+    "version": "5.11.1"
+   },
+   "nbsphinx": {
+    "absent": true
+   },
+   "nbval": {
+    "absent": true
+   },
+   "ndtiff": {
+    "absent": true
+   },
+   "nest-asyncio2": {
+    "record_sha256": "6654a7ce4701a421337dd5180ff822e8987423fea7af6a071e2b7eef627cbbca",
+    "vcs_commit": null,
+    "version": "1.7.4"
+   },
+   "networkx": {
+    "record_sha256": "49f886bed4a792d468907152977bc6f3ce2f2cca84732c927f3df057be2f5657",
+    "vcs_commit": null,
+    "version": "3.6.1"
+   },
+   "ninja": {
+    "absent": true
+   },
+   "notebook": {
+    "record_sha256": "a8741029789c6117006026c107b851051603a7c9ca4f8a990f726ecebfa60373",
+    "vcs_commit": null,
+    "version": "7.7.0"
+   },
+   "notebook-shim": {
+    "record_sha256": "2decf2f284ddd31bb63009bc917c80c8a46d43ce06f81e08e71e81c9ae6532a8",
+    "vcs_commit": null,
+    "version": "0.2.4"
+   },
+   "numba": {
+    "record_sha256": "d5a78f8d5b7a0f8d250240d196a5c6dbd3cb7a8f6fe2830d9ae57f3acc616990",
+    "vcs_commit": null,
+    "version": "0.68.1"
+   },
+   "numcodecs": {
+    "record_sha256": "de908fee87c997a9e5049f72595ce299fe423ada66a8a4cc9dc335e9c66b2a00",
+    "vcs_commit": null,
+    "version": "0.16.6"
+   },
+   "numexpr": {
+    "absent": true
+   },
+   "numpy": {
+    "record_sha256": "ebcdc82e2cf57251a66018a6489f89f74bf57d7790f7e47d5a7e7fd83098fe58",
+    "vcs_commit": null,
+    "version": "2.4.6"
+   },
+   "numpydoc": {
+    "absent": true
+   },
+   "nvidia-cublas": {
+    "record_sha256": "9e7753bf2c3da1a230b44b399b1016d9142787f9ced9487c778eea47ef8a38e2",
+    "vcs_commit": null,
+    "version": "13.4.3.11"
+   },
+   "nvidia-cuda-cccl": {
+    "record_sha256": "c6618d7f4efd0429c9e4b1a13c86e69dbd3ee64589aeb202fe0004351818e87c",
+    "vcs_commit": null,
+    "version": "13.3.5.0.6"
+   },
+   "nvidia-cuda-crt": {
+    "absent": true
+   },
+   "nvidia-cuda-culibos": {
+    "absent": true
+   },
+   "nvidia-cuda-cuobjdump": {
+    "absent": true
+   },
+   "nvidia-cuda-cupti": {
+    "record_sha256": "aceb7a577e3140cc0654a3095603b5b98a17d6ea8c1c4f2ef3298ea8ba2cca0f",
+    "vcs_commit": null,
+    "version": "13.2.86"
+   },
+   "nvidia-cuda-cuxxfilt": {
+    "absent": true
+   },
+   "nvidia-cuda-nvcc": {
+    "absent": true
+   },
+   "nvidia-cuda-nvdisasm": {
+    "absent": true
+   },
+   "nvidia-cuda-nvrtc": {
+    "record_sha256": "f561080672e3d2f50fd6bd45d93669e4a28a1090ffd99c9da6cec3a8468ae0b0",
+    "vcs_commit": null,
+    "version": "13.2.86"
+   },
+   "nvidia-cuda-opencl": {
+    "absent": true
+   },
+   "nvidia-cuda-profiler-api": {
+    "absent": true
+   },
+   "nvidia-cuda-runtime": {
+    "record_sha256": "2f5aeed1e86995243696c2010e8df5663975ede771fad9e0c6a7826a0802f274",
+    "vcs_commit": null,
+    "version": "13.2.86"
+   },
+   "nvidia-cuda-sanitizer-api": {
+    "absent": true
+   },
+   "nvidia-cuda-tileiras": {
+    "absent": true
+   },
+   "nvidia-cudla": {
+    "absent": true
+   },
+   "nvidia-cudnn-cu13": {
+    "record_sha256": "3c2e5788309c7845642553ca1c939f5a0bc5066f0bfd70c973122f8195037c3e",
+    "vcs_commit": null,
+    "version": "9.28.1.4"
+   },
+   "nvidia-cufft": {
+    "record_sha256": "a4b56ae86e997b37ef32f75d51b220b3fef46f1b90d46003a0c6cac7e4d44350",
+    "vcs_commit": null,
+    "version": "12.2.0.57"
+   },
+   "nvidia-cufile": {
+    "record_sha256": "f4c1a11fe777ea5df906044da53b88b351743409a1a767af4083441715d9d6b8",
+    "vcs_commit": null,
+    "version": "1.17.1.22"
+   },
+   "nvidia-curand": {
+    "absent": true
+   },
+   "nvidia-cusolver": {
+    "record_sha256": "2a1abac9579df4fca3f4d338a566d8472a07ba41e55015e094f8888a81afb028",
+    "vcs_commit": null,
+    "version": "12.2.0.11"
+   },
+   "nvidia-cusparse": {
+    "record_sha256": "7dd57b546528613bc1a4fdfec9ecdcc7fd347eeb7ebd650477a72ccc01d4e5da",
+    "vcs_commit": null,
+    "version": "12.7.10.12"
+   },
+   "nvidia-cusparselt-cu13": {
+    "record_sha256": "8d49bc7cf9a7fbb497bfba69a5124c22ce87162efd96bf89da699ac747be78b1",
+    "vcs_commit": null,
+    "version": "0.8.1.post1"
+   },
+   "nvidia-nccl-cu13": {
+    "record_sha256": "c3a674102c9ab55de3eed1b649abbaad11c5a9a9e9570a069ceab1696e9d1f03",
+    "vcs_commit": null,
+    "version": "2.32.3"
+   },
+   "nvidia-npp": {
+    "absent": true
+   },
+   "nvidia-nvfatbin": {
+    "absent": true
+   },
+   "nvidia-nvjitlink": {
+    "record_sha256": "fe0a70091e421fc4d58468cceba384c576976e638316f137d8a1b4b6692f26b4",
+    "vcs_commit": null,
+    "version": "13.5.79"
+   },
+   "nvidia-nvjpeg": {
+    "absent": true
+   },
+   "nvidia-nvml-dev": {
+    "absent": true
+   },
+   "nvidia-nvptxcompiler": {
+    "absent": true
+   },
+   "nvidia-nvshmem-cu13": {
+    "record_sha256": "bb408b27662ddf0906477984c07ce633dce2ebe619d057a6a48142d565ba6893",
+    "vcs_commit": null,
+    "version": "3.8.0"
+   },
+   "nvidia-nvtx": {
+    "record_sha256": "9901a999a17212dbe108db4b9e7e7097839c3e3d27d2894e78f9dd5ca8bafb8e",
+    "vcs_commit": null,
+    "version": "13.2.86"
+   },
+   "nvidia-nvvm": {
+    "absent": true
+   },
+   "obstore": {
+    "absent": true
+   },
+   "ocifs": {
+    "absent": true
+   },
+   "odfpy": {
+    "absent": true
+   },
+   "oiffile": {
+    "absent": true
+   },
+   "olefile": {
+    "absent": true
+   },
+   "openapi-core": {
+    "absent": true
+   },
+   "openapi-spec-validator": {
+    "absent": true
+   },
+   "openpyxl": {
+    "absent": true
+   },
+   "opt-einsum": {
+    "absent": true
+   },
+   "optree": {
+    "absent": true
+   },
+   "optuna": {
+    "record_sha256": "eb3e0991e57ade176a707b352395c6a7edd5e4bcaf8717bf0b2f7598e956cf9c",
+    "vcs_commit": null,
+    "version": "5.1.0"
+   },
+   "oracledb": {
+    "absent": true
+   },
+   "orjson": {
+    "absent": true
+   },
+   "osmnx": {
+    "absent": true
+   },
+   "overrides": {
+    "record_sha256": "3852876124709311aae2f7ff108283d1d010b466482fd92908cf32bb92bdf80e",
+    "vcs_commit": null,
+    "version": "7.7.0"
+   },
+   "packaging": {
+    "record_sha256": "7cf66363c1cf49aa6337e949d90047fc964dc42f2fc2c5c78370edc8622f372a",
+    "vcs_commit": null,
+    "version": "26.4"
+   },
+   "pandas": {
+    "record_sha256": "32a55c22e9dd61cb542f1850d3c471fb9fc031f9d08bcbe454cfa37b2087afbe",
+    "vcs_commit": null,
+    "version": "3.1.2"
+   },
+   "pandocfilters": {
+    "record_sha256": "5b2c3c43873997467183668faa7c02e0760bb288123f2edad5857fd32dd87d55",
+    "vcs_commit": null,
+    "version": "1.5.1"
+   },
+   "panel": {
+    "absent": true
+   },
+   "paramiko": {
+    "absent": true
+   },
+   "parso": {
+    "record_sha256": "d2269f0e29b4f1a615e757e71186ebc30e0d48ec6992aabd6fe59a351621c0bc",
+    "vcs_commit": null,
+    "version": "0.8.8"
+   },
+   "pcodec": {
+    "absent": true
+   },
+   "pep8-naming": {
+    "absent": true
+   },
+   "pexpect": {
+    "record_sha256": "766d27e46231f47e7d65ca97a3d7ce913ca74e4e032881c7ae7f6e5df44697ea",
+    "vcs_commit": null,
+    "version": "4.9.0"
+   },
+   "pg8000": {
+    "absent": true
+   },
+   "pillow": {
+    "record_sha256": "a983da796a47c9b8dff80931437d962a076ceb9b784e89aa03f611a4322ce01a",
+    "vcs_commit": null,
+    "version": "13.0.0"
+   },
+   "pillow-heif": {
+    "absent": true
+   },
+   "pillow-jxl-plugin": {
+    "absent": true
+   },
+   "platformdirs": {
+    "record_sha256": "4241567a728d4da86375f81f131a23dde1cdee5da425b7e1609935ad25dad36e",
+    "vcs_commit": null,
+    "version": "4.16.0"
+   },
+   "playwright": {
+    "absent": true
+   },
+   "plotly": {
+    "absent": true
+   },
+   "pluggy": {
+    "record_sha256": "6fa99462fc03bd91c87be073e808fec816f4d3c1fcbb979c8e260a35ef708ac4",
+    "vcs_commit": null,
+    "version": "1.7.0"
+   },
+   "polars": {
+    "absent": true
+   },
+   "pooch": {
+    "absent": true
+   },
+   "pre-commit": {
+    "absent": true
+   },
+   "process-tests": {
+    "absent": true
+   },
+   "prometheus-client": {
+    "record_sha256": "17567cfdcbde88727a8feebbc622a8762bd70bc0b9dc850db164c3e1d14b3942",
+    "vcs_commit": null,
+    "version": "0.27.0"
+   },
+   "prompt-toolkit": {
+    "record_sha256": "7ed142430e0c5a0634a803f43eee73ee3e358a0436864a12b451a92db43d0227",
+    "vcs_commit": null,
+    "version": "3.0.53"
+   },
+   "protobuf": {
+    "absent": true
+   },
+   "psdtags": {
+    "absent": true
+   },
+   "psleak": {
+    "absent": true
+   },
+   "psutil": {
+    "record_sha256": "cdc0fdcbe823c0533785085d41a002e8d67d4ea338515edb4d063e74062e8d07",
+    "vcs_commit": null,
+    "version": "7.2.2"
+   },
+   "psycopg": {
+    "absent": true
+   },
+   "psycopg2": {
+    "absent": true
+   },
+   "psycopg2-binary": {
+    "absent": true
+   },
+   "psycopg2cffi": {
+    "absent": true
+   },
+   "ptyprocess": {
+    "record_sha256": "2d42d9811f9067a05ac93dbd58ed3ca150ede319709c0b54976b5c642b7027a7",
+    "vcs_commit": null,
+    "version": "0.7.0"
+   },
+   "pure-eval": {
+    "record_sha256": "81c5863ca8865002311979698447a04fcbd22b9c14b830501ebb81f9162cfe5a",
+    "vcs_commit": null,
+    "version": "0.2.4"
+   },
+   "pyamg": {
+    "absent": true
+   },
+   "pyarrow": {
+    "record_sha256": "b655f32fd87b39f7ab5a820232dd26e5859202a6d4f55d8911c1b22c280778fa",
+    "vcs_commit": null,
+    "version": "27.0.0"
+   },
+   "pyarrow-hotfix": {
+    "absent": true
+   },
+   "pycairo": {
+    "absent": true
+   },
+   "pycodestyle": {
+    "absent": true
+   },
+   "pycparser": {
+    "record_sha256": "7ee71a4435152db95848ccb7b6f3f8e9c7fb45246487ed3e7b7b8a697184df4b",
+    "vcs_commit": null,
+    "version": "3.12"
+   },
+   "pydantic": {
+    "absent": true
+   },
+   "pydata-sphinx-theme": {
+    "absent": true
+   },
+   "pydicom": {
+    "absent": true
+   },
+   "pydot": {
+    "absent": true
+   },
+   "pyftpdlib": {
+    "absent": true
+   },
+   "pygit2": {
+    "absent": true
+   },
+   "pygments": {
+    "record_sha256": "063febc47c2ff2216c28ec08ff5a88c04b6a67b602c358f5ff7ec1d46d9f3ddc",
+    "vcs_commit": null,
+    "version": "2.21.1"
+   },
+   "pygraphviz": {
+    "absent": true
+   },
+   "pyiceberg": {
+    "absent": true
+   },
+   "pyliblzfse": {
+    "absent": true
+   },
+   "pylint": {
+    "absent": true
+   },
+   "pymssql": {
+    "absent": true
+   },
+   "pymysql": {
+    "absent": true
+   },
+   "pynndescent": {
+    "record_sha256": "2e9c3892e6ae55680bd2fc625b833df11e83c8ba34954a76a5a345b832e9c42e",
+    "vcs_commit": null,
+    "version": "0.8.2"
+   },
+   "pyobjc": {
+    "absent": true
+   },
+   "pyodbc": {
+    "absent": true
+   },
+   "pyparsing": {
+    "record_sha256": "c5c630b82fe2058a781cdbeb3423af3285c2dddcda0d33f7db9bec9f7ec8e996",
+    "vcs_commit": null,
+    "version": "3.3.4"
+   },
+   "pyperf": {
+    "absent": true
+   },
+   "pypinfo": {
+    "absent": true
+   },
+   "pyqt5": {
+    "absent": true
+   },
+   "pyqtwebengine": {
+    "absent": true
+   },
+   "pyreadline3": {
+    "absent": true
+   },
+   "pyreadstat": {
+    "absent": true
+   },
+   "pysocks": {
+    "absent": true
+   },
+   "pysource-minimize": {
+    "absent": true
+   },
+   "pyspark": {
+    "absent": true
+   },
+   "pytest": {
+    "record_sha256": "36a32c67587da5046c8bff602504dbef944d1102892d4c0cea3ec0bdfec9c322",
+    "vcs_commit": null,
+    "version": "9.2.0"
+   },
+   "pytest-asyncio": {
+    "absent": true
+   },
+   "pytest-benchmark": {
+    "absent": true
+   },
+   "pytest-cache": {
+    "absent": true
+   },
+   "pytest-check-links": {
+    "absent": true
+   },
+   "pytest-console-scripts": {
+    "absent": true
+   },
+   "pytest-cov": {
+    "record_sha256": "9f548ca68a7b10c9a52d2cc950b6d64af498b39113be82b1094b2f9ddf97a41e",
+    "vcs_commit": null,
+    "version": "7.1.0"
+   },
+   "pytest-doctestplus": {
+    "absent": true
+   },
+   "pytest-faulthandler": {
+    "absent": true
+   },
+   "pytest-instafail": {
+    "absent": true
+   },
+   "pytest-jupyter": {
+    "absent": true
+   },
+   "pytest-localserver": {
+    "absent": true
+   },
+   "pytest-mock": {
+    "absent": true
+   },
+   "pytest-mpl": {
+    "absent": true
+   },
+   "pytest-mypy-testing": {
+    "absent": true
+   },
+   "pytest-pretty": {
+    "absent": true
+   },
+   "pytest-randomly": {
+    "absent": true
+   },
+   "pytest-recording": {
+    "absent": true
+   },
+   "pytest-rerunfailures": {
+    "absent": true
+   },
+   "pytest-run-parallel": {
+    "absent": true
+   },
+   "pytest-timeout": {
+    "absent": true
+   },
+   "pytest-tornasync": {
+    "absent": true
+   },
+   "pytest-xdist": {
+    "record_sha256": "f631252e64ea8e0a319ed3fdd6c413a0ce934febfa365d090c4e3b42fa73a935",
+    "vcs_commit": null,
+    "version": "3.9.0"
+   },
+   "python-calamine": {
+    "absent": true
+   },
+   "python-dateutil": {
+    "record_sha256": "968baf9cd5122e6b88d492be22bf78dd39cc3e92f024826e0e392de0f8ada4ea",
+    "vcs_commit": null,
+    "version": "4.0.0"
+   },
+   "python-json-logger": {
+    "record_sha256": "2a8591c9ba0cf740122fdb67fe5416d17ca3b07ae58269cce8139b88ab171c96",
+    "vcs_commit": null,
+    "version": "4.2.0"
+   },
+   "python-lzf": {
+    "absent": true
+   },
+   "python-snappy": {
+    "absent": true
+   },
+   "python-socks": {
+    "absent": true
+   },
+   "pythran": {
+    "absent": true
+   },
+   "pytz": {
+    "absent": true
+   },
+   "pywavelets": {
+    "absent": true
+   },
+   "pywin32": {
+    "absent": true
+   },
+   "pywinpty": {
+    "absent": true
+   },
+   "pyxlsb": {
+    "absent": true
+   },
+   "pyyaml": {
+    "record_sha256": "b2c979030ca09daeba639941010809586162eb93686d21a7ea108528607ca4aa",
+    "vcs_commit": null,
+    "version": "6.0.5"
+   },
+   "pyyaml-include": {
+    "absent": true
+   },
+   "pyzmq": {
+    "record_sha256": "4e6416c6aa921741ff437fb73432ba875a983876c44d295779609487b66bf250",
+    "vcs_commit": null,
+    "version": "27.3.0"
+   },
+   "pyzstd": {
+    "absent": true
+   },
+   "qtpy": {
+    "absent": true
+   },
+   "railroad-diagrams": {
+    "absent": true
+   },
+   "rawpy": {
+    "absent": true
+   },
+   "redis": {
+    "absent": true
+   },
+   "referencing": {
+    "record_sha256": "dec74300561a47a0d28ec39371da5c952d4b0bb713aa6529694b6a6b52ec4060",
+    "vcs_commit": null,
+    "version": "0.37.0"
+   },
+   "regex": {
+    "absent": true
+   },
+   "requests": {
+    "record_sha256": "4882c2159dc838fdf38cce6ac86cbe9fe5697b6c02ad1986ef8594ad6f71b0a3",
+    "vcs_commit": null,
+    "version": "2.34.2"
+   },
+   "requests-cache": {
+    "absent": true
+   },
+   "requests-mock": {
+    "absent": true
+   },
+   "rfc3339-validator": {
+    "record_sha256": "e0de2375f9b5d93b1cb7551ac35d9f5590ee4a4ecb2336aac7cbaea98c0e11f0",
+    "vcs_commit": null,
+    "version": "0.1.4"
+   },
+   "rfc3986-validator": {
+    "record_sha256": "7d8436bbbdef66774eaa1d131f7b232be497d098b5aee03955e75acbf5217c00",
+    "vcs_commit": null,
+    "version": "0.1.1"
+   },
+   "rfc3987": {
+    "absent": true
+   },
+   "rfc3987-syntax": {
+    "record_sha256": "0e8cdb6d4d56bc98b403eb0d098d21aeac79090c45b89528fe596732b6c590ad",
+    "vcs_commit": null,
+    "version": "1.1.0"
+   },
+   "rich": {
+    "absent": true
+   },
+   "rinnd": {
+    "absent": true
+   },
+   "roifile": {
+    "absent": true
+   },
+   "roman-numerals": {
+    "absent": true
+   },
+   "rpds-py": {
+    "record_sha256": "bd1a1404540fdb4256c32dffa313187875d31e759d5873ee4d80600b8591f76a",
+    "vcs_commit": null,
+    "version": "2026.9.1"
+   },
+   "rstcheck": {
+    "absent": true
+   },
+   "ruamel-yaml": {
+    "absent": true
+   },
+   "ruff": {
+    "record_sha256": "71c6585bd9ef3bd4c0812220a32424c2348c74e9ed681734ad890d9e7c14f386",
+    "vcs_commit": null,
+    "version": "0.17.3"
+   },
+   "s3fs": {
+    "absent": true
+   },
+   "scikit-image": {
+    "record_sha256": "59abc95a43e79276411a683c38e994aa8fdffb888a28663dd1d865376efdab9c",
+    "vcs_commit": null,
+    "version": "0.26.0"
+   },
+   "scikit-learn": {
+    "record_sha256": "2672b1a04580bb22ac31fd50cf2c22733b112a9da8ff3abc2310888ed4fd75c9",
+    "vcs_commit": null,
+    "version": "1.9.1"
+   },
+   "scikit-umfpack": {
+    "absent": true
+   },
+   "scipy": {
+    "record_sha256": "485fe4ad92e86f03501d939dff29a16350947458d449264d313e506b3a47fde4",
+    "vcs_commit": null,
+    "version": "1.17.1"
+   },
+   "seaborn": {
+    "absent": true
+   },
+   "selenium": {
+    "absent": true
+   },
+   "send2trash": {
+    "record_sha256": "549188424463e8a9e4365a85fae450fbf7819b729e99b128516286913213d61d",
+    "vcs_commit": null,
+    "version": "2.2.0"
+   },
+   "setproctitle": {
+    "absent": true
+   },
+   "shellcheck-py": {
+    "absent": true
+   },
+   "simpleitk": {
+    "absent": true
+   },
+   "simplejson": {
+    "absent": true
+   },
+   "six": {
+    "record_sha256": "b4da9e24e598662bf65a3e2314bf54cb7d88a8cb29e42b5dfcb50d6bb746b777",
+    "vcs_commit": null,
+    "version": "1.17.0"
+   },
+   "skia-pathops": {
+    "absent": true
+   },
+   "slack-sdk": {
+    "absent": true
+   },
+   "smbprotocol": {
+    "absent": true
+   },
+   "snowballstemmer": {
+    "absent": true
+   },
+   "socksio": {
+    "absent": true
+   },
+   "soupsieve": {
+    "record_sha256": "975c3ea1422177b2a364230aaa87d802819d1cec18fde07ed142b2903cd3d10a",
+    "vcs_commit": null,
+    "version": "4.1.6"
+   },
+   "sphinx": {
+    "absent": true
+   },
+   "sphinx-autobuild": {
+    "absent": true
+   },
+   "sphinx-autodoc-typehints": {
+    "absent": true
+   },
+   "sphinx-book-theme": {
+    "absent": true
+   },
+   "sphinx-copybutton": {
+    "absent": true
+   },
+   "sphinx-design": {
+    "absent": true
+   },
+   "sphinx-gallery": {
+    "absent": true
+   },
+   "sphinx-inline-tabs": {
+    "absent": true
+   },
+   "sphinx-issues": {
+    "absent": true
+   },
+   "sphinx-notfound-page": {
+    "absent": true
+   },
+   "sphinx-rtd-theme": {
+    "absent": true
+   },
+   "sphinx-toml": {
+    "absent": true
+   },
+   "sphinxcontrib-applehelp": {
+    "absent": true
+   },
+   "sphinxcontrib-devhelp": {
+    "absent": true
+   },
+   "sphinxcontrib-github-alt": {
+    "absent": true
+   },
+   "sphinxcontrib-htmlhelp": {
+    "absent": true
+   },
+   "sphinxcontrib-jquery": {
+    "absent": true
+   },
+   "sphinxcontrib-jsmath": {
+    "absent": true
+   },
+   "sphinxcontrib-openapi": {
+    "absent": true
+   },
+   "sphinxcontrib-qthelp": {
+    "absent": true
+   },
+   "sphinxcontrib-serializinghtml": {
+    "absent": true
+   },
+   "sphinxcontrib-spelling": {
+    "absent": true
+   },
+   "sphinxemoji": {
+    "absent": true
+   },
+   "sphinxext-opengraph": {
+    "absent": true
+   },
+   "spin": {
+    "absent": true
+   },
+   "sqlalchemy": {
+    "record_sha256": "4a06bbc935d6a987fb72bd56b37138d61d1b5e643a6809e1040f128f41fc2738",
+    "vcs_commit": null,
+    "version": "2.1.10"
+   },
+   "sqlcipher3-binary": {
+    "absent": true
+   },
+   "sqlframe": {
+    "absent": true
+   },
+   "sqlparse": {
+    "absent": true
+   },
+   "stack-data": {
+    "record_sha256": "9d52616ad2f745f7e5df4f854103e7dd69c55cebe8a2861d48059ef1b2a969b2",
+    "vcs_commit": null,
+    "version": "0.6.3"
+   },
+   "statsmodels": {
+    "absent": true
+   },
+   "strict-rfc3339": {
+    "absent": true
+   },
+   "sympy": {
+    "record_sha256": "f89338deb445e3194cb042e7270ad86d8655616a3500a7d82cef5b565ecfd2d1",
+    "vcs_commit": null,
+    "version": "1.14.0"
+   },
+   "tables": {
+    "absent": true
+   },
+   "tabulate": {
+    "absent": true
+   },
+   "tbb": {
+    "absent": true
+   },
+   "tensorflow": {
+    "absent": true
+   },
+   "terminado": {
+    "record_sha256": "11be5a479be597ebb893413925be4057ec45463d933bd1202bd647e432f15020",
+    "vcs_commit": null,
+    "version": "0.19.0"
+   },
+   "testpath": {
+    "absent": true
+   },
+   "texext": {
+    "absent": true
+   },
+   "threadpoolctl": {
+    "record_sha256": "9a2f58ecf1ab695d8bb3647971bd89d48dea5393639bf77e88383a1758f745ab",
+    "vcs_commit": null,
+    "version": "3.8.0"
+   },
+   "tifffile": {
+    "record_sha256": "6abb74d99b412ad279084f0e8185c5eb593a1ebb375c8fc48992ad4d6e267169",
+    "vcs_commit": null,
+    "version": "2026.3.3"
+   },
+   "toml-sort": {
+    "absent": true
+   },
+   "tomli": {
+    "absent": true
+   },
+   "tomli-w": {
+    "absent": true
+   },
+   "torch": {
+    "record_sha256": "864b002471ad1ddeff1a5ddbab1da12f1059240fabeaa706cbee1c2d4d06fc1d",
+    "vcs_commit": null,
+    "version": "2.16.0"
+   },
+   "torchvision": {
+    "absent": true
+   },
+   "tornado": {
+    "record_sha256": "b4f485177038459f285cbd2a4b7acd091f42d1381edab8298b488b51d193d8a7",
+    "vcs_commit": null,
+    "version": "6.6.2"
+   },
+   "tox": {
+    "absent": true
+   },
+   "tqdm": {
+    "record_sha256": "014d6ba6a57705ad501e99ecaec1e5c3a05825dea406e1b657393aa1ddd6c9bc",
+    "vcs_commit": null,
+    "version": "4.70.2"
+   },
+   "traitlets": {
+    "record_sha256": "5f60746bd43c84b88498fb44723e995fb3a01528b2744c33101a7c0a666380df",
+    "vcs_commit": null,
+    "version": "5.16.1"
+   },
+   "trio": {
+    "absent": true
+   },
+   "triton": {
+    "record_sha256": "f0a9d00d3832f94fc16c23115153606552ae03cc28225caa6775de693d467b6c",
+    "vcs_commit": null,
+    "version": "3.9.0"
+   },
+   "trove-classifiers": {
+    "absent": true
+   },
+   "truststore": {
+    "record_sha256": "20ca447291e4aa1c1ad3ab0138dd06edb74866c31c4fde4c11829baef6b35ebd",
+    "vcs_commit": null,
+    "version": "0.10.5"
+   },
+   "turbohtml": {
+    "record_sha256": "65014932aa2498bcdb00bcbee9f1dfa1944a349931000923647cac79c608fbbd",
+    "vcs_commit": null,
+    "version": "1.17.5"
+   },
+   "twine": {
+    "absent": true
+   },
+   "twisted": {
+    "absent": true
+   },
+   "ty": {
+    "absent": true
+   },
+   "typeguard": {
+    "absent": true
+   },
+   "typer": {
+    "absent": true
+   },
+   "types-colorama": {
+    "absent": true
+   },
+   "types-greenlet": {
+    "absent": true
+   },
+   "types-pillow": {
+    "absent": true
+   },
+   "types-psutil": {
+    "absent": true
+   },
+   "types-pyyaml": {
+    "absent": true
+   },
+   "types-setuptools": {
+    "absent": true
+   },
+   "typing": {
+    "absent": true
+   },
+   "typing-extensions": {
+    "record_sha256": "bef8a87e9866f1a161c8eb7a1b1c1af3a2d81b6cecf39368228972c0078d1988",
+    "vcs_commit": null,
+    "version": "4.16.0"
+   },
+   "tzdata": {
+    "record_sha256": "d3d04fed778f6671e05d66dd5c61c701828ee50ceedbfd7b143093350abb7d42",
+    "vcs_commit": null,
+    "version": "2026.6"
+   },
+   "uharfbuzz": {
+    "absent": true
+   },
+   "umap-learn": {
+    "record_sha256": "d7e228ee8794d271e965ee189c541c6b9848ca2285695e59cafa37da0e0e06dc",
+    "vcs_commit": null,
+    "version": "0.6.1"
+   },
+   "unicodedata2": {
+    "absent": true
+   },
+   "universal-pathlib": {
+    "absent": true
+   },
+   "uri-template": {
+    "record_sha256": "f45f33e2cd44b06b73e8e03ef45f3c780e3aa9b77b8f19efb7e4f420b612c17c",
+    "vcs_commit": null,
+    "version": "1.3.0"
+   },
+   "urllib3": {
+    "record_sha256": "8a616af6457ef338c152896643eb0e138a0d74d35e204ec6b2ce93ed1931ee16",
+    "vcs_commit": null,
+    "version": "2.8.1"
+   },
+   "validate-pyproject": {
+    "absent": true
+   },
+   "validictory": {
+    "absent": true
+   },
+   "virtualenv": {
+    "absent": true
+   },
+   "vulture": {
+    "absent": true
+   },
+   "wcwidth": {
+    "record_sha256": "e0cac822229dbc3e3ec458c7f9de1a15d33d57cb4215bbf7e8394ae85ae29541",
+    "vcs_commit": null,
+    "version": "0.9.6"
+   },
+   "webcolors": {
+    "record_sha256": "b5b74c83020cb8643c5f40e2a4cb1fdbf73ef46c0b1276fede9b3da00367292f",
+    "vcs_commit": null,
+    "version": "25.10.0"
+   },
+   "websocket-client": {
+    "record_sha256": "dd50522a428e1ed7dc1d65617a7c144a1ce54f038bf46cd474dc8a1ac7f2fba2",
+    "vcs_commit": null,
+    "version": "1.9.2"
+   },
+   "websockets": {
+    "absent": true
+   },
+   "werkzeug": {
+    "absent": true
+   },
+   "widgetsnbextension": {
+    "record_sha256": "cba24bfd3bbd68d4e64594c2589bbdb22a58ebd575b47c3bb03eb4d9951a0de1",
+    "vcs_commit": null,
+    "version": "4.0.16"
+   },
+   "wmi": {
+    "absent": true
+   },
+   "wsaccel": {
+    "absent": true
+   },
+   "wsproto": {
+    "absent": true
+   },
+   "wurlitzer": {
+    "absent": true
+   },
+   "xarray": {
+    "absent": true
+   },
+   "xattr": {
+    "absent": true
+   },
+   "xlrd": {
+    "absent": true
+   },
+   "xlsxwriter": {
+    "absent": true
+   },
+   "xmlschema": {
+    "absent": true
+   },
+   "xmltodict": {
+    "absent": true
+   },
+   "yarl": {
+    "absent": true
+   },
+   "zarr": {
+    "record_sha256": "1da25f4e2e2a6a49621d97a5a9ed682961fa92f22bff56eb4c6c7677c238331c",
+    "vcs_commit": null,
+    "version": "3.1.6"
+   },
+   "zfpy": {
+    "absent": true
+   },
+   "zopfli": {
+    "absent": true
+   },
+   "zopflipy": {
+    "absent": true
+   },
+   "zstandard": {
+    "absent": true
+   },
+   "zuban": {
+    "absent": true
+   }
+  },
+  "machine": "x86_64",
+  "provider_manifest_sha256": "b0553d96957f49940bd091e2ebe3f433288304b8b1be7d01a82af2467d3f44f5",
+  "python": "3.11.18",
+  "threads": {
+   "environment": {
+    "MKL_NUM_THREADS": "2",
+    "NUMBA_NUM_THREADS": "2",
+    "NUMEXPR_NUM_THREADS": null,
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "VECLIB_MAXIMUM_THREADS": null
+   }
+  },
+  "uncertain": "fiberfeatures: editable install",
+  "version": "0.11.0",
+  "weights": {}
+ },
+ "entry_version": 1,
+ "execution": {
+  "device": "cpu",
+  "failed_images": [
+   "treated/rep3/f2.tif"
+  ],
+  "feature_columns": {
+   "features.csv": [
+    "ridge_support_mean",
+    "ridge_support_std",
+    "ridge_support_q10",
+    "ridge_support_q50",
+    "ridge_support_q90",
+    "linearity_mean",
+    "linearity_std",
+    "linearity_q10",
+    "linearity_q50",
+    "linearity_q90",
+    "tensor_coherence_mean",
+    "tensor_coherence_std",
+    "tensor_coherence_q10",
+    "tensor_coherence_q50",
+    "tensor_coherence_q90",
+    "fa_mean",
+    "fa_std",
+    "fa_q10",
+    "fa_q50",
+    "fa_q90",
+    "cornerness_mean",
+    "cornerness_std",
+    "cornerness_q10",
+    "cornerness_q50",
+    "cornerness_q90",
+    "curvature_proxy_mean",
+    "curvature_proxy_std",
+    "curvature_proxy_q10",
+    "curvature_proxy_q50",
+    "curvature_proxy_q90",
+    "entropy_mean",
+    "entropy_std",
+    "entropy_q10",
+    "entropy_q50",
+    "entropy_q90",
+    "persistence_mean",
+    "persistence_std",
+    "persistence_q10",
+    "persistence_q50",
+    "persistence_q90",
+    "bundle_map_mean",
+    "bundle_map_std",
+    "bundle_map_q10",
+    "bundle_map_q50",
+    "bundle_map_q90",
+    "junction_map_mean",
+    "junction_map_std",
+    "junction_map_q10",
+    "junction_map_q50",
+    "junction_map_q90",
+    "mesh_map_mean",
+    "mesh_map_std",
+    "mesh_map_q10",
+    "mesh_map_q50",
+    "mesh_map_q90",
+    "isotropic_map_mean",
+    "isotropic_map_std",
+    "isotropic_map_q10",
+    "isotropic_map_q50",
+    "isotropic_map_q90",
+    "transition_map_mean",
+    "transition_map_std",
+    "transition_map_q10",
+    "transition_map_q50",
+    "transition_map_q90",
+    "bundle_evidence_mean",
+    "bundle_evidence_std",
+    "bundle_evidence_q10",
+    "bundle_evidence_q50",
+    "bundle_evidence_q90",
+    "organization_strength_mean",
+    "organization_strength_std",
+    "organization_strength_q10",
+    "organization_strength_q50",
+    "organization_strength_q90",
+    "state_confidence_mean",
+    "state_confidence_std",
+    "state_confidence_q10",
+    "state_confidence_q50",
+    "state_confidence_q90",
+    "dominant_scale_valid_fraction",
+    "local_nematic_order_at_2um_mean",
+    "local_nematic_order_at_2um_std",
+    "local_nematic_order_at_2um_q10",
+    "local_nematic_order_at_2um_q50",
+    "local_nematic_order_at_2um_q90",
+    "bundle_dominant_fraction",
+    "junction_dominant_fraction",
+    "mesh_dominant_fraction",
+    "isotropic_dominant_fraction",
+    "transition_dominant_fraction",
+    "high_bundle_fraction",
+    "high_mesh_fraction",
+    "high_persistence_fraction",
+    "high_curvature_fraction",
+    "bundle_mesh_ratio_mean",
+    "nematic_order",
+    "nematic_order_ridge_weighted",
+    "nematic_axis_gap_global",
+    "tetratic_order_ridge_weighted",
+    "periphery_bundle_mean",
+    "periphery_mesh_mean",
+    "periphery_persistence_mean",
+    "center_bundle_mean",
+    "center_mesh_mean",
+    "center_persistence_mean",
+    "periphery_center_bundle_diff",
+    "periphery_center_mesh_diff"
+   ],
+   "patches.csv": []
+  },
+  "left_out_fovs": [
+   {
+    "condition_id": "treated",
+    "fields": 1,
+    "repeat_group": "rep3",
+    "status": "failed"
+   }
+  ],
+  "nematic_scales": {
+   "length_unit": "um",
+   "rule": {
+    "fields_per_sigma": 16.0,
+    "first_pixels": 4.0,
+    "largest_pixels": 128.0
+   },
+   "sigmas": [
+    2.0
+   ],
+   "source": "default"
+  },
+  "torch_threads": 2
+ },
+ "identity": "ba7415f22c816575405e26b568389a49993909b663e40633eeb0280523884ebf",
+ "locations": {
+  "experiment_root": "<run>/experiment",
+  "masks_root": "<run>/masks"
+ },
+ "outputs": {
+  "features.csv": "445b456575e35e78769b21c475c36d8f9850bc6b9d6299021c9bf1c7afd0c1a0",
+  "fovs.csv": "53f943c62b7334fb5b23eee51f73d026e9c83dfe2dfa072848a62e77bb86b8e7",
+  "patches.csv": "abe68b718ee4576aa2c7ce9c369a5eda2b3f6dcaa75c76cf6dde9b1e90ef1648",
+  "settings_used.toml": "79a22034ab72553f0998f3f8b53929ea3473e2c10747e6efe62fea3ef63f4961",
+  "status.csv": "4dd0e8c1d4027d6dcff532c28c97b74fb33bbb02b3f9685412f95f27b3621b64"
+ },
+ "resolver": {
+  "description_sha256": "bf662b806c41c96de3aa7cf715bcfe26f446cde1b77a42eba189f18a5efeb306",
+  "fov_scope": {
+   "excluded": [],
+   "fov_subset": "all",
+   "fovs": [
+    [
+     "ctrl",
+     "rep1",
+     "single",
+     "f0"
+    ],
+    [
+     "ctrl",
+     "rep1",
+     "single",
+     "f1"
+    ],
+    [
+     "ctrl",
+     "rep1",
+     "single",
+     "f2"
+    ],
+    [
+     "ctrl",
+     "rep2",
+     "single",
+     "f0"
+    ],
+    [
+     "ctrl",
+     "rep2",
+     "single",
+     "f1"
+    ],
+    [
+     "ctrl",
+     "rep2",
+     "single",
+     "f2"
+    ],
+    [
+     "ctrl",
+     "rep3",
+     "single",
+     "f0"
+    ],
+    [
+     "ctrl",
+     "rep3",
+     "single",
+     "f1"
+    ],
+    [
+     "ctrl",
+     "rep3",
+     "single",
+     "f2"
+    ],
+    [
+     "treated",
+     "rep1",
+     "single",
+     "f0"
+    ],
+    [
+     "treated",
+     "rep1",
+     "single",
+     "f1"
+    ],
+    [
+     "treated",
+     "rep1",
+     "single",
+     "f2"
+    ],
+    [
+     "treated",
+     "rep2",
+     "single",
+     "f0"
+    ],
+    [
+     "treated",
+     "rep2",
+     "single",
+     "f1"
+    ],
+    [
+     "treated",
+     "rep2",
+     "single",
+     "f2"
+    ],
+    [
+     "treated",
+     "rep3",
+     "single",
+     "f0"
+    ],
+    [
+     "treated",
+     "rep3",
+     "single",
+     "f1"
+    ],
+    [
+     "treated",
+     "rep3",
+     "single",
+     "f2"
+    ]
+   ],
+   "repeats": [
+    {
+     "repeat_group": "rep1",
+     "run_images": 6,
+     "selected": 6
+    },
+    {
+     "repeat_group": "rep2",
+     "run_images": 6,
+     "selected": 6
+    },
+    {
+     "repeat_group": "rep3",
+     "run_images": 6,
+     "selected": 6
+    }
+   ],
+   "run_images": 18,
+   "scope_digest": "65386a6b0ec3a0bc19c4c99ecfc568fea5dc2fe669dda6696de1c385c62e7f74",
+   "selected": 18,
+   "selected_biological_repeats": 3,
+   "z_indices": null
+  },
+  "mask_conversions": [],
+  "request": {
+   "capabilities": {
+    "parent_labels_support": false,
+    "rgb_support": false,
+    "volume_support": true
+   },
+   "channel_ids": [
+    "ACTIN"
+   ],
+   "device": "cpu",
+   "fov_subset": null,
+   "masks": [
+    {
+     "binary_mask_policy": null,
+     "mask_id": "Cells",
+     "role": "objects"
+    }
+   ],
+   "planes": "plane",
+   "z_indices": null
+  },
+  "resolver_version": 5,
+  "section_digests": {
+   "channels": "f81d5ec7a2cbeebf159380f0f1bcd861ba2257fe37519f1a529ce4d872bd9897",
+   "conditions": "25bcd9f20c6da5033b18b7b02d44e2ae89094b981f78d713bfa4dc83dc3887ab",
+   "masks": "63f686e178b681ae19f08df2a05c16168fd78cc0700b1b3bcdcf4cff296e15f2",
+   "repeats": "1048e760c06a6275d89430c575753d6bc0ca0d88891cf566cb15ce69053dbc22"
+  }
+ },
+ "run_folder": {
+  "description_sha256": "bf662b806c41c96de3aa7cf715bcfe26f446cde1b77a42eba189f18a5efeb306",
+  "path": "<run>/preprocessing",
+  "plane_histograms": {
+   "content_sha256": "d65e60ce29aee505cda805361ebed9f0a53022ef5de24ebbaf5ae2314d159d42",
+   "file_sha256": "2b0bc777aec85f25fe51322f886e3a161def9db28267e6e01eb013b6a8190371",
+   "schema_version": "6"
+  },
+  "run_manifest_sha256": "f3becc318c0456da81d60133121d0abfc8f34c48060381f9e3bbe2f873f45c46",
+  "section_digests": {
+   "channels": "f81d5ec7a2cbeebf159380f0f1bcd861ba2257fe37519f1a529ce4d872bd9897",
+   "conditions": "25bcd9f20c6da5033b18b7b02d44e2ae89094b981f78d713bfa4dc83dc3887ab",
+   "masks": "63f686e178b681ae19f08df2a05c16168fd78cc0700b1b3bcdcf4cff296e15f2",
+   "repeats": "1048e760c06a6275d89430c575753d6bc0ca0d88891cf566cb15ce69053dbc22"
+  }
+ },
+ "settings": {
+  "common.allow_eigh_cpu_fallback": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": false
+  },
+  "common.allow_scipy_fallback": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": false
+  },
+  "common.allow_unit_spacing": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": false
+  },
+  "common.channel_ids": {
+   "affects_values": true,
+   "source": "given",
+   "value": [
+    "ACTIN"
+   ]
+  },
+  "common.device": {
+   "affects_values": true,
+   "equals_default": false,
+   "source": "given",
+   "value": "cpu"
+  },
+  "common.distance": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": "euclidean"
+  },
+  "common.fiber_polarity": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": "bright"
+  },
+  "common.high_bundle_threshold": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.6
+  },
+  "common.high_curvature_threshold": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.6
+  },
+  "common.high_mesh_threshold": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.6
+  },
+  "common.high_persistence_threshold": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.6
+  },
+  "common.inspection": {
+   "affects_values": false,
+   "source": "given",
+   "value": "none"
+  },
+  "common.keep_border_objects": {
+   "affects_values": true,
+   "source": "given",
+   "value": false
+  },
+  "common.local_contrast_floor": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.25
+  },
+  "common.mask_output_maps": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": true
+  },
+  "common.min_region_size": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 25
+  },
+  "common.nematic_min_support": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.05
+  },
+  "common.orientation_hessian_threshold": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.25
+  },
+  "common.orientation_source": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": "auto"
+  },
+  "common.patch_min_coverage": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.25
+  },
+  "common.projection_axis_3d": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0
+  },
+  "common.prototypes_2d": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": {
+    "B": [
+     1.0,
+     0.95,
+     0.95,
+     0.95,
+     0.1,
+     0.1,
+     0.1
+    ],
+    "I": [
+     0.05,
+     0.05,
+     0.1,
+     0.1,
+     0.05,
+     0.05,
+     0.2
+    ],
+    "J": [
+     0.55,
+     0.45,
+     0.45,
+     0.5,
+     1.0,
+     0.55,
+     0.85
+    ],
+    "M": [
+     0.35,
+     0.25,
+     0.55,
+     0.45,
+     0.3,
+     0.2,
+     0.85
+    ],
+    "T": [
+     0.55,
+     0.65,
+     0.6,
+     0.6,
+     0.25,
+     0.95,
+     0.45
+    ]
+   }
+  },
+  "common.prototypes_3d": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": {
+    "B": [
+     1.0,
+     0.95,
+     0.05,
+     0.95,
+     0.95,
+     0.1,
+     0.1
+    ],
+    "I": [
+     0.05,
+     0.05,
+     0.05,
+     0.1,
+     0.1,
+     0.05,
+     0.05
+    ],
+    "J": [
+     0.55,
+     0.3,
+     0.35,
+     0.5,
+     0.45,
+     1.0,
+     0.5
+    ],
+    "M": [
+     0.3,
+     0.2,
+     0.9,
+     0.55,
+     0.55,
+     0.35,
+     0.2
+    ],
+    "T": [
+     0.55,
+     0.6,
+     0.25,
+     0.6,
+     0.6,
+     0.35,
+     0.95
+    ]
+   }
+  },
+  "common.radial_center_fraction": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.3
+  },
+  "common.radial_edge_fraction": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.3
+  },
+  "common.scale_weight_mode": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": "legacy_state_entropy"
+  },
+  "common.sigma_out_factor": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 2.0
+  },
+  "common.temperature": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.35
+  },
+  "common.vessel_alpha": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.5
+  },
+  "common.vessel_beta": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.5
+  },
+  "common.vessel_gamma": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.2
+  },
+  "entry.analysis_mode": {
+   "affects_values": true,
+   "source": "given",
+   "value": "cellular"
+  },
+  "entry.execution_route": {
+   "affects_values": true,
+   "source": "given",
+   "value": "whole_plane"
+  },
+  "entry.format": {
+   "affects_values": true,
+   "equals_default": false,
+   "source": "given",
+   "value": "csv"
+  },
+  "entry.objects_mask": {
+   "affects_values": true,
+   "source": "given",
+   "value": "Cells"
+  },
+  "entry.patches": {
+   "affects_values": true,
+   "source": "given",
+   "value": "none"
+  },
+  "entry.sample_id_from": {
+   "affects_values": true,
+   "source": "given",
+   "value": "fov"
+  },
+  "um.preprocess_denoise_sigma": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.2
+  },
+  "um.scales": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": [
+    0.5,
+    1.0
+   ]
+  },
+  "um.sigma_in": {
+   "affects_values": true,
+   "equals_default": true,
+   "source": "given",
+   "value": 0.26
+  }
+ },
+ "source": {
+  "images": {
+   "ctrl/rep1/f0.tif": "5226dde029d633e17921d89b124b3a393bbad09df8e7ebb7f1a269d4e916edd2",
+   "ctrl/rep1/f1.tif": "f73fefbac3d9839caf25583e1789a17756d650dd5c8f1eafbb80d3768ebad96c",
+   "ctrl/rep1/f2.tif": "7fc35e6e7b306f2424045a95c47f78df6d4e2263ce65e3b9b17f69a77b9cdbad",
+   "ctrl/rep2/f0.tif": "07b4d3f49104d16a7ff987d078f0e696430efd1be7a28ffc36cebecb4a047e69",
+   "ctrl/rep2/f1.tif": "14d1595e7be83e17664d9811b0957b7f01fd9a7e8d83b3ecd09ed631836c12ed",
+   "ctrl/rep2/f2.tif": "c39e8bf6ab54661039ec6655b244f9837eb1feea8c5dcba877a209c835869d44",
+   "ctrl/rep3/f0.tif": "27b61b510193b931548dd6e65b71bff5857f98e1817a5ea40c721779fbaff592",
+   "ctrl/rep3/f1.tif": "25e81decbf13a981d2d3f28d0fac9d5098ce82b9dcecaa50c51fb8f1bd8cfe9e",
+   "ctrl/rep3/f2.tif": "d660c58282c951909bb179d92dced0b409a886e1c7f9ce60adee298251222464",
+   "treated/rep1/f0.tif": "71394498284474871d90941ff5572d661fa14d899f368882b28f28af99e5e285",
+   "treated/rep1/f1.tif": "864fe778daef0b3209cb77f29419a262aaac18af751581abac74baf31845f9d9",
+   "treated/rep1/f2.tif": "fcd5697ed92b4518e5429143c5f6b03ddbcb5e158eebd7e38e0c9760110ee01e",
+   "treated/rep2/f0.tif": "baad1f23ee7aea68b885a01c2dca8e4440c77fdd815050a400153f9b065488ad",
+   "treated/rep2/f1.tif": "9e17bde58e7f4eb0926131638d60487d4e1e50e68856c2b4713cf176a75cf884",
+   "treated/rep2/f2.tif": "a2eb783baddf2ce532611bb393d1a00f4935f1e02bf9a9a99af9993e5344edb1",
+   "treated/rep3/f0.tif": "0c34830055ff0a3cad03faec10a50ccb39410d61da34e3b09e69bcbaa2a2ab0a",
+   "treated/rep3/f1.tif": "e47268f1187f3f2858ad56f2296c59f8c43985c9608246f640a25163f9263a99",
+   "treated/rep3/f2.tif": "82078ab3b93445c7eae6bf7b58180cb545ea2c5e5a4fcad7e6a92aa850d7f263"
+  },
+  "masks": {
+   "Cells:ctrl/rep1/f0.tif": "fingerprint_only",
+   "Cells:ctrl/rep1/f1.tif": "fingerprint_only",
+   "Cells:ctrl/rep1/f2.tif": "fingerprint_only",
+   "Cells:ctrl/rep2/f0.tif": "fingerprint_only",
+   "Cells:ctrl/rep2/f1.tif": "fingerprint_only",
+   "Cells:ctrl/rep2/f2.tif": "fingerprint_only",
+   "Cells:ctrl/rep3/f0.tif": "fingerprint_only",
+   "Cells:ctrl/rep3/f1.tif": "fingerprint_only",
+   "Cells:ctrl/rep3/f2.tif": "fingerprint_only",
+   "Cells:treated/rep1/f0.tif": "fingerprint_only",
+   "Cells:treated/rep1/f1.tif": "fingerprint_only",
+   "Cells:treated/rep1/f2.tif": "fingerprint_only",
+   "Cells:treated/rep2/f0.tif": "fingerprint_only",
+   "Cells:treated/rep2/f1.tif": "fingerprint_only",
+   "Cells:treated/rep2/f2.tif": "fingerprint_only",
+   "Cells:treated/rep3/f0.tif": "fingerprint_only",
+   "Cells:treated/rep3/f1.tif": "fingerprint_only",
+   "Cells:treated/rep3/f2.tif": "fingerprint_only"
+  }
+ },
+ "written_at": "2026-12-25T00:19:00+00:00"
+}
