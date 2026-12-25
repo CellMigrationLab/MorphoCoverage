@@ -29,8 +29,6 @@ the strategy. Realized points are reported for all criteria together
 (``ALL_CRITERIA``) and for each criterion on its own. The summary names the
 groups the replay skipped (``ReplayResult.skipped``); its wording, short and
 full, is ``adequacy_text``.
-
-Shared-private: ``_unjudged`` (used by ``spatial``), re-exported from ``adequacy_text``.
 """
 
 from __future__ import annotations
@@ -42,14 +40,7 @@ from typing import Any
 import pandas as pd
 
 from .._frozen import owned
-from .adequacy_text import (  # noqa: F401  (the point helpers, re-exported for their callers)
-    ALL_CRITERIA,
-    _median_point,
-    _reached,
-    _tail_point,
-    _unjudged,
-    adequacy_summary,
-)
+from .adequacy_text import ALL_CRITERIA, adequacy_summary
 from .criteria import Preservation
 from .replay import ReplayResult
 
