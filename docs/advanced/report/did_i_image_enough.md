@@ -17,14 +17,18 @@ declared, a line each says in how many wells it was seen in enough fields, or is
 within its tolerance. A compact table follows, one row per feature: the comparisons
 shown and what would show the rest (how many comparisons would need about how many
 fields a side, or cells, tracks, patches when the comparison counts those, how
-many are too small to show even with 4 times as many, and how many more fields will
-not resolve: more wells or biological repeats). The fields a side are projected from
+many are too small to show even with 4 times as many, or from |d| 0.2 on not settled, and in
+how many the wells differ too much to tell: more wells in the same repeat would help). The fields a side are projected from
 the part of the interval of d within wells only (owner, 2026-10-05): the interval
 comes from resampling the wells and then their fields as acquired, fields without
 cells included, and a nested bootstrap splits its variance into a part between wells,
 which more fields of the same wells do not reduce, and a part within wells, which
 shrinks as 1/fields. When the part between wells alone is as wide as the difference,
-the answer is that more fields will not resolve it: more wells or biological repeats.
+the answer is that the wells differ too much to tell: more wells in this repeat would help.
+More biological repeats answer another question: is it reproducible? Below |d| 0.1 the answer
+adds that the difference seen is very small. "Shown" reads "yes, in these wells", and under the
+table once that other wells of the same conditions may differ, which 1 or 2 wells a side cannot
+judge (owner, 25 December 2026).
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. Two numbers of fields are given (owner, 25 December
 2026), both if the difference is as large as seen here: about how many a side would show it

@@ -268,7 +268,7 @@ def test_nothing_paired_leaves_the_cross_repeat_d_out_of_panel_b_and_the_pairs_t
 
 def test_partly_paired_repeats_keep_the_cross_repeat_d_marked():
     # ctrl and drugA share patients 1-3; drugB has its own patients: its d against ctrl
-    # stays, described as imaged in different repeats (marked † in panel B).
+    # stays, described as imaged in different repeats (marked † in panel C).
     objects, _ = _tables("paired")
     other = objects[objects["condition"] == "treated"].assign(
         condition="drugB",

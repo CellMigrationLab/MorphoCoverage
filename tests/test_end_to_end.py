@@ -214,9 +214,7 @@ def test_a_live_session_stops_every_well_at_the_declared_count(tables, tmp_path)
 
 def test_plots_draw_the_readout_with_its_ranking(reported, tables):
     objects, fovs, _ = tables
-    figures = plots(
-        objects, fovs, synthetic_setup(), ranking=reported.results["ranking"], n_boot=50
-    )
+    figures = plots(objects, fovs, synthetic_setup(), ranking=reported.results["ranking"])
     assert list(figures) == ["area"]  # the readout is the best-ranked feature
     assert figures["area"][0].axes[0].get_ylabel() == "area"
 

@@ -7,7 +7,7 @@ plotly.js in the page from the numbers of the static figures.
   conditions), the data the page's script draws: every observation as a point at its
   cluster (a condition and biological repeat, side by side as in the static figure), in
   its condition's colour (``_palette.COLOURS``, as the PCA and UMAP), with its repeat,
-  technical repeat and field on hover; each cluster's summary and interval, the very
+  technical repeat and field on hover; each cluster's median and quartiles, the very
   numbers of the static figure (``Figure.cluster_summaries``); and every pair of conditions
   (``Figure.pairwise``) for the matrix under it. Beyond ``MAX_POINTS`` observations a
   figure shows a seeded sample of each cluster in proportion (the summaries and tests keep
@@ -32,11 +32,13 @@ from ..plots_pairwise import (
     ALPHA,
     APART,
     APART_MARK,
+    CELL_PANEL,
     D_CAP,
+    PAIRED_PANEL,
     UNRESOLVED_MARK,
     format_p,
     p_shade,
-    unpaired_words,
+    paired_square,
 )
 from ..sampling_unit._null_counts import UNRESOLVED
 from ..schema import fov_positions
@@ -94,23 +96,25 @@ def _pairwise(table: pd.DataFrame, names: list[Any]) -> dict[str, Any] | None:
             if i == j or pair is None:
                 continue
             d[i][j], p[i][j], text[i][j], hover[i][j] = _pair_cell(pair, row, column, i > j)
-    panel_b = {"lower": d, "upper": p, "text": text, "hover": hover, "lower_scale": "d"}
+    cells = {"lower": d, "upper": p, "text": text, "hover": hover, "lower_scale": "d"}
     return {
         "names": [str(c) for c in names],
-        "b": panel_b,
-        "c": _paired_panel(lookup, names),
+        PAIRED_PANEL: _paired_panel(lookup, names),
+        CELL_PANEL: cells,
         "alpha": ALPHA,
         "cap": D_CAP,
     }
 
 
-# A cell of panel B: its d (lower-left), its shade of p (upper-right), its text and hover.
+# A cell of the randomization panel: its d (lower-left), its shade of p (upper-right), its
+# text and hover.
 _Cell = tuple[float | None, float | None, str, str]
 
 
 def _pair_cell(pair: Any, row: Any, column: Any, lower: bool) -> _Cell:
-    """The cell of ``row`` and ``column`` in panel B: d in the ``lower`` triangle, the
-    corrected p above, or the mark of two conditions normalised to different controls."""
+    """The cell of ``row`` and ``column`` in the randomization panel: d in the ``lower``
+    triangle, the corrected p above, or the mark of two conditions normalised to different
+    controls."""
     if pair.status == APART:  # normalised to different controls
         hover = f"{row} and {column}: normalised to different controls, {APART}"
         return (0.0, None, APART_MARK, hover) if lower else (None, 0.0, "–", hover)
@@ -166,8 +170,8 @@ def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
 
 
 def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
-    """Panel C: the paired t-test on the repeats' means, uncorrected p in the lower-left
-    triangle, the Benjamini-Hochberg q above."""
+    """The paired t-test on the repeats' means: uncorrected p in the lower-left triangle, the
+    adjusted p of the report's table above (``plots_pairwise.with_reported``)."""
     n = len(names)
     lower = [[None] * n for _ in range(n)]
     upper = [[None] * n for _ in range(n)]
@@ -178,19 +182,13 @@ def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
             pair = lookup.get((row, column)) or lookup.get((column, row))
             if i == j or pair is None:
                 continue
-            value = float(pair.p_paired if i > j else pair.q_paired)
+            value, text[i][j], words = paired_square(pair, i > j)
             target = lower if i > j else upper
             target[i][j] = round(p_shade(value), 3) if np.isfinite(value) else 0.0
             if not np.isfinite(value):  # why there is no p, never "not significant" (#90)
-                text[i][j], words = unpaired_words(pair)
                 hover[i][j] = f"{row} and {column}: {words}"
                 continue
-            text[i][j] = format_p(value)
-            what = (
-                "p, uncorrected"
-                if i > j
-                else "adjusted over this figure only (Benjamini-Hochberg over its pairs)"
-            )
+            what = "p, uncorrected" if i > j else "adjusted p of the report's table"
             hover[i][j] = (
                 f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
                 f"({pair.paired_values}), {what} {text[i][j]}"
@@ -288,9 +286,9 @@ def feature_specs(
                         else str(getattr(row, REPEAT_COLUMN)),
                         "x": round(float(row.x), 3),
                         "width": float(row.width),
-                        "summary": _number(row.summary),
-                        "low": _number(row.low),
-                        "high": _number(row.high),
+                        "median": _number(row.median),
+                        "low": _number(row.quartile_low),
+                        "high": _number(row.quartile_high),
                     }
                     for row in summaries.itertuples()
                 ],

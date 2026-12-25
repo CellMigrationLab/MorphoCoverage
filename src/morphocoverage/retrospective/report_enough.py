@@ -32,7 +32,7 @@ from ..sufficiency_short import short_parts
 from .calibration import calibration_short_parts
 from .controls_text import pooled_over
 from .report_profile import _CONFIDENCE, _detection, _detection_adjusted_bounds, _words
-from .report_resolved import has_resolution, resolved_full, resolved_parts
+from .report_resolved import has_resolution, other_wells, resolved_full, resolved_parts
 
 
 def _span(values: list[float]) -> str:
@@ -92,6 +92,7 @@ def enough_short(
     cautions: list[str] = []
     if has_resolution(contrast):
         lines, cautions = resolved_parts(contrast, indent=indent)
+        lines.append(wrap(other_wells(contrast), indent, hang=indent + 2))
         if sufficiency is not None:
             lines.append(wrap("The precision of each group's own mean:", indent, hang=indent + 2))
     if sufficiency is not None:

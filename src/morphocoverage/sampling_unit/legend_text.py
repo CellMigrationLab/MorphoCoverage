@@ -311,8 +311,9 @@ def figure_legend(
         points = f"fields, each its share of labelled {unit_words}"
         read = f"each repeat's share of all its {unit_words}"
     drawn = (
-        f"Points: {points}, coloured by condition; bars: the median with its 95% interval "
-        f"(the tests use {read})."
+        f"Points: {points}, coloured by condition; thick line: the median; thin line: the "
+        f"middle half of the {'fields' if by_field else unit_words} (quartiles); the tests use "
+        f"{read}."
     )
     unit_words = "fields" if by_field else unit_words
     counts = table_counts(contrast) if counts is None else counts

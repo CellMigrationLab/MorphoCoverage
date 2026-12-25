@@ -17,7 +17,13 @@ from _helpers_html import _tables
 
 from morphocoverage import _statistics_roles as roles
 from morphocoverage.glossary import glossary_markdown
-from morphocoverage.plots_pairwise import PAIR_READING, PAIRED_READING, PANEL_TITLES
+from morphocoverage.plots_pairwise import (
+    CELL_PANEL,
+    PAIR_READING,
+    PAIRED_PANEL,
+    PAIRED_READING,
+    PANEL_TITLES,
+)
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._exploratory import exploratory_line, exploratory_names
 
@@ -107,9 +113,9 @@ def test_the_role_label_is_not_the_benchmark_note():
     assert "it describes the nuclei imaged" in roles.screen_role("nucleus")
     assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
     assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
-    assert "decides" not in PANEL_TITLES["C"] + PAIRED_READING
+    assert "decides" not in PANEL_TITLES[PAIRED_PANEL] + PAIRED_READING
     assert (
-        roles.EXPLORATORY_SCREEN in PANEL_TITLES["B"]
+        roles.EXPLORATORY_SCREEN in PANEL_TITLES[CELL_PANEL]
         and roles.EXPLORATORY_SCREEN in PAIR_READING.lower()
     )
     assert roles.REPRODUCIBILITY_ROLE in PAIRED_READING

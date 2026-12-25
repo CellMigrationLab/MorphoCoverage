@@ -333,20 +333,21 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
     table = contrast.table
     assert table["between_wells"].all() and table["fields_to_resolve"].isna().all()
     _, headline = enough_status(None, None, contrast)
-    assert "2 that more fields will not resolve: more wells or biological repeats" in headline
+    assert "in 2 the wells differ too much to tell: more wells in the same repeat" in headline
     assert "would show" not in headline
     full = " ".join(resolved_full(contrast).split())
-    assert "no, more fields will not resolve it: more wells or biological repeats" in full
+    assert "no, the wells differ too much to tell: more wells in this repeat would help" in full
+    assert "More biological repeats answer another question: is it reproducible?" in full
     page = " ".join(_resolution(contrast))
-    assert "In 2 comparisons more fields will not resolve it: more wells or biological" in page
+    assert "the wells differ too much to tell" in page
     # The plan's fields a side per repeat take the same projection.
     plan = " ".join(" ".join(plan_parts(contrast, full=True)[0]).split())
-    assert plan.endswith("more wells or biological repeats")
+    assert plan.endswith("more wells in the same repeat")
 
 
 def test_twice_the_fields_do_not_reduce_the_repeats_needed_when_the_wells_blur_it():
     """#96: the plan halved the whole sampling error of each repeat with twice the fields,
-    so a wells-limited difference read "more wells or biological repeats" for the fields
+    so a wells-limited difference read "more wells" for the fields
     and 29 repeats with twice the fields. Only the part within wells halves now: the two
     repeat counts agree."""
     contrast = condition_contrast(

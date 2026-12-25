@@ -24,7 +24,7 @@ from ..plots_pairwise import (
     PANEL_KEYS,
     PANEL_TITLES,
     pair_notes,
-    verdict_note,
+    panel_letters,
 )
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
@@ -58,13 +58,6 @@ def save(figure: Any, folder: Path, name: str) -> str:
     figure.savefig(folder / f"{name}.png", dpi=min(150, PNG_PIXELS / width))
     figure.savefig(folder / f"{name}.pdf")
     return figure_uri(name)
-
-
-def _verdict_paragraph(figure: Any) -> str:
-    """Under panel C, each condition's verdict q on the figure's feature (audit 10, owner,
-    2026-10-06): panel C's q is adjusted over the figure only."""
-    note = verdict_note(getattr(figure, "pairwise_verdicts", None) or {})
-    return f"<p>{html.escape(note)}</p>" if note else ""
 
 
 def figure_block(uri: str, name: str, caption: str) -> str:
@@ -114,19 +107,22 @@ def feature_figures(
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
-    drawn = plots(objects, fovs, setup, ranking=result.discovery)
+    # The table across repeats the figures take the adjusted p from: every feature's, or the
+    # readout's alone.
+    table = result.discovery if result.discovery is not None else result.results.get("contrast")
+    drawn = plots(objects, fovs, setup, ranking=table)
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
     views = _views(setup, checked, checked_fovs)
     figures_by_view = {views[0][0]: drawn}
     for key, view in views[1:]:
-        figures_by_view[key] = plots(objects, fovs, view, features=list(drawn))
+        figures_by_view[key] = plots(objects, fovs, view, features=list(drawn), ranking=table)
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
     blocks, names = [], {}
-    explained: list[str] = []  # panel B's notes the figures above give
+    explained: list[str] = []  # the randomization panel's notes the figures above give
     switch = _switch(views)
     taken: set[str] = set()
     saved = []
@@ -193,7 +189,7 @@ def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
 
 def _legend(figure: Any, paired: bool, explained: list[str], notes: list[str]) -> str:
     """A figure's legend: panel A's caption, and panels B and C's when it has them, which
-    read the same in every figure: explained under the first, and a note of panel B
+    read the same in every figure: explained under the first, and a note of panel C
     (``notes``) under the first figure that needs it (``explained``: the notes given above)."""
     caption = f'<span class="caption">{html.escape(interactive_caption(figure))}</span>'
     if not paired:
@@ -201,10 +197,10 @@ def _legend(figure: Any, paired: bool, explained: list[str], notes: list[str]) -
     new = html.escape(" ".join(note for note in notes if note not in explained))
     if explained:
         panels = "<p>(B) and (C): as in the first figure above.</p>"
-        panels += f"<p>Also in (B): {new}</p>" if new else ""
+        panels += f"<p>Also in (C): {new}</p>" if new else ""
     else:
-        panels = f"<p>(B) {new}</p><p>(C) {html.escape(PAIRED_NOTE)}</p>"
-    return f"<p>(A) {caption}</p>{panels}{_verdict_paragraph(figure)}"
+        panels = f"<p>(B) {html.escape(PAIRED_NOTE)}</p><p>(C) {new}</p>"
+    return f"<p>(A) {caption}</p>{panels}"
 
 
 def _switch(views: list[tuple[str, Any]]) -> str:
@@ -233,21 +229,23 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
     view shown (``figures``: the feature's static figure of each view, for its pairs)."""
     words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
 
-    def said(letter: str) -> str:
+    letters = panel_letters()
+
+    def said(panel: str) -> str:
         return "".join(
             f'<span class="panel-key" {_of_view(views, key)}><strong>'
-            f"{html.escape(own[letter][:1].upper() + own[letter][1:])}</strong></span>"
+            f"{html.escape(own[panel][:1].upper() + own[panel][1:])}</strong></span>"
             for key, own in words.items()
-            if own[letter]
+            if own[panel]
         )
 
     return (
         '<div class="pair-row">'
         + "".join(
-            f'<div class="panel"><p class="panel-title"><b>{letter}</b> {title}'
-            f'<span class="panel-key">{html.escape(PANEL_KEYS[letter])}</span>{said(letter)}</p>'
-            f'<div class="pl-pair" data-panel="{letter.lower()}"></div></div>'
-            for letter, title in PANEL_TITLES.items()
+            f'<div class="panel"><p class="panel-title"><b>{letters[panel]}</b> {title}'
+            f'<span class="panel-key">{html.escape(PANEL_KEYS[panel])}</span>{said(panel)}</p>'
+            f'<div class="pl-pair" data-panel="{panel}"></div></div>'
+            for panel, title in PANEL_TITLES.items()
         )
         + "</div>"
     )

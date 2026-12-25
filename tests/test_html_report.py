@@ -28,6 +28,7 @@ from morphocoverage._parallel import work_beside
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
+from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
@@ -392,7 +393,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert entry["current"] == "raw" and set(entry["views"]) == {"raw", "normalised"}
     readout, normalised = entry["views"]["raw"], entry["views"]["normalised"]
     assert "relative to control" in normalised["ylabel"]
-    control = [c["summary"] for c in normalised["clusters"] if c["condition"] == 0]
+    control = [c["median"] for c in normalised["clusters"] if c["condition"] == 0]
     assert control == pytest.approx([1.0], abs=0.15) or all(0.8 < v < 1.2 for v in control)
     assert 'data-value="normalised"' in page
     assert [c["name"] for c in readout["conditions"]] == ["ctrl", "drug"]
@@ -400,17 +401,18 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     # One cluster per condition and repeat, every observation drawn (few here).
     assert len(readout["clusters"]) == 6
     assert readout["points"]["shown"] == readout["points"]["total"] == len(objects)
-    assert all(c["low"] <= c["summary"] <= c["high"] for c in readout["clusters"])
+    assert all(c["low"] <= c["median"] <= c["high"] for c in readout["clusters"])
     # The matrix: d below the diagonal, the corrected p above it.
     matrix = readout["pairwise"]
     assert matrix["names"] == ["ctrl", "drug"]
-    assert "randomization test on d" in matrix["b"]["hover"][0][1]
-    assert "paired t-test" in matrix["c"]["hover"][1][0]
+    assert "randomization test on d" in matrix[CELL_PANEL]["hover"][0][1]
+    assert "paired t-test" in matrix[PAIRED_PANEL]["hover"][1][0]
     assert (
         "<strong>Legend:</strong>" in page
-        and "<p>(C) The test that assesses whether the difference is reproducible" in page
+        and "<p>(B) The test that assesses whether the difference is reproducible" in page
     )
-    assert matrix["b"]["text"][1][0].startswith("+") and matrix["b"]["text"][0][1]
+    cells = matrix[CELL_PANEL]["text"]
+    assert cells[1][0].startswith("+") and cells[0][1]
     assert 'class="pl-pair"' in page and "The static figure (as in the PDF)" in page
     # Its caption says how the interactive figure is coloured.
     assert "a point in its condition&#x27;s colour" in page
@@ -451,7 +453,7 @@ def test_the_zip_leaves_out_only_itself(tmp_path):
 
 
 def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
-    # F12 note (e02): the chip read "⚠️ No consistent difference" when nothing was compared.
+    # F12 note (e02): the chip read "⚠️ Not shown across repeats" when nothing was compared.
     # The report now screens such a design (owner decision of 12 December 2026): the
     # paired test is said not to run, with the code; the paired contrast alone still reads
     # "Nothing compared".
@@ -459,7 +461,7 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
     assert "the paired test across repeats was not run" in headline and UNPAIRED in headline
-    assert "No consistent difference" not in chip(status, "conditions", headline)
+    assert "Not shown across repeats" not in chip(status, "conditions", headline)
     loaded = make_scenarios.load("e02_control_in_other_repeats")
     setup = Setup(**loaded.setup)
     contrast = condition_contrast(
@@ -469,7 +471,7 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     assert status is Status.NOT_ASSESSED
     assert headline.startswith("nothing compared: no biological repeat holds both a condition")
     assert "Nothing compared" in chip(status, "conditions", headline)
-    assert "No consistent difference" not in chip(status, "conditions", headline)
+    assert "Not shown across repeats" not in chip(status, "conditions", headline)
 
 
 CONFIG = re.compile(r"config [0-9a-f]{16}")
@@ -596,7 +598,7 @@ def test_the_chip_words_the_answers_decide():
         "> Trend only</span>"
     )
     assert chip(Status.CAUTION, "conditions", "differs in 1 repeat").endswith(
-        "> No consistent difference</span>"
+        "> Not shown across repeats</span>"
     )
     assert chip(Status.OK, "conditions", "n = 2, higher").endswith("> No conclusion (n = 2)</span>")
     assert chip(Status.CAUTION, "enough", "shown in 0 of 4").endswith("> Not yet</span>")

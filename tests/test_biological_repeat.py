@@ -373,7 +373,7 @@ def _analyses():
         ),
         "plots_of_data": lambda o, f: [
             ax.figure.caption
-            for figure in plots_of_data(o, f, features=["area"], n_boot=20)["area"]
+            for figure in plots_of_data(o, f, features=["area"])["area"]
             for ax in figure.axes
         ],
         "plan_objects_to_average": lambda o, f: plan_objects_to_average(

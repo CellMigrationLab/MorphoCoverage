@@ -25,7 +25,7 @@ from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
 from ._fields_text import rounded_fields
-from .contrast_sampling import MORE_WELLS, PRACTICAL
+from .contrast_sampling import MORE_WELLS, PRACTICAL, WELLS_DIFFER
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
 
@@ -60,7 +60,7 @@ def _fields_cell(
     if pd.isna(value):
         return "–"
     if np.isinf(value) and wells:
-        # More fields will not resolve it (owner, 2026-10-05).
+        # The wells differ too much to tell (owner, 25 December 2026).
         return MORE_WELLS
     if np.isinf(value):
         return f"more than {PRACTICAL} times the {fields}"
@@ -252,7 +252,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
                 f"The {fields} a side per repeat are the most any repeat needs, projected from "
                 "the part of its interval of d within wells (narrowing as 1/sqrt of the number); "
                 f"the part between wells stays, and when it alone is as wide as the difference, "
-                f"more {fields} will not resolve it: {MORE_WELLS}."
+                f"{WELLS_DIFFER}: {MORE_WELLS} would help."
             )
         )
         notes.append(

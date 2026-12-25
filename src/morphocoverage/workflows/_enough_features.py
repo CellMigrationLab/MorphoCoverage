@@ -42,14 +42,22 @@ from ..retrospective.report_resolved import (
     _table,
     _unassessed,
     between_wells,
+    beyond_fields,
     has_resolution,
+    not_settled,
+    other_wells,
     resolved_full,
     resolved_notes,
     unassessed_reason,
 )
 from ..sampling_unit._fields_text import fields_needed, fields_short
 from ..sampling_unit.contrast import contrasts_by_feature
-from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit.contrast_sampling import (
+    MORE_WELLS,
+    PRACTICAL,
+    WELLS_DIFFER,
+    units_said,
+)
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency import rules_on_acquired
 from ..sufficiency_short import rule_tallies
@@ -146,7 +154,7 @@ def _row(
     """One feature's row: its comparisons, those shown, its verdict, the fields to resolve the
     rest, and its mean-precision ``tally`` or why its rule is ``undefined`` in every group."""
     rows = _table(contrast)
-    shown, small, wells = _resolved_counts(rows)
+    shown, small, open_, wells = _resolved_counts(rows)
     needing = _needing(rows) if len(rows) else rows
     unassessed = _unassessed(rows) if len(rows) else 0
     return {
@@ -157,6 +165,7 @@ def _row(
         "needing": len(needing),
         **fields_needed(needing),
         "too_small": small,
+        "unsettled": open_,
         "between_wells": wells,
         "unassessed": unassessed,
         "reason": unassessed_reason(rows, field_words(contrast)[1]),
@@ -167,13 +176,14 @@ def _row(
     }
 
 
-def _resolved_counts(rows: pd.DataFrame) -> tuple[int, int, int]:
-    """The comparisons shown, too small to show and apart between wells (0 without any)."""
+def _resolved_counts(rows: pd.DataFrame) -> tuple[int, int, int, int]:
+    """The comparisons shown, too small to show, not settled and apart between wells (0 without
+    any)."""
     if not len(rows):
-        return 0, 0, 0
+        return 0, 0, 0, 0
     return (
         int(rows["resolved"].sum()),
-        int(rows["too_small"].sum()),
+        *beyond_fields(rows),
         int(between_wells(rows).sum()),
     )
 
@@ -258,6 +268,8 @@ def _needed(row: dict[str, Any], fields: str) -> str:
         parts.append(f"{row['needing']} not projected (no candidate difference)")
     if row["too_small"]:
         parts.append(f"{row['too_small']} too small to show")
+    if row["unsettled"]:
+        parts.append(f"{row['unsettled']} not settled (more than {PRACTICAL} times the {fields})")
     if row.get("between_wells", 0):
         wells = int(row["between_wells"])  # "1 needs more wells ..." (audit 10, A19)
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
@@ -404,15 +416,18 @@ def features_status(
     open_ = rows[(rows["needing"] > 0) & flagged]
     if len(small):
         text += _too_small(small, len(rows), fields)
+    unsettled = int(rows["unsettled"].sum())
+    if unsettled:
+        text += f"; {count(unsettled, 'comparison')} not settled: {not_settled(fields)}"
     wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
     if wells:
-        # More fields will not resolve these: the wells differ more (owner, 2026-10-05).
-        text += f"; {count(wells, 'comparison')} that more {fields} will not resolve: {MORE_WELLS}"
+        # More fields will not resolve these (owner, 2026-10-05; words of 25 December 2026).
+        text += f"; in {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help"
     if len(open_):
         worst = open_.loc[open_["fields_high"].idxmax()]
         needing = _needing(_table(features.contrasts[worst["feature"]]))
         hardest = needing.loc[needing["fields_high"].astype(float).idxmax()]
-        which = "of the rest, " if len(small) else ""
+        which = "of the rest, " if len(small) or unsettled else ""
         text += (
             f"; {which}{worst['feature']} needs the most if its difference is real "
             f"({fields_short(hardest, fields)})"
@@ -460,7 +475,8 @@ def with_features(
         2,
         hang=4,
     )
-    summary = f"{intro}\n{features_table(features, word, indent=4)}"
+    other = wrap(other_wells(next(iter(features.contrasts.values()))), 2, hang=4)
+    summary = f"{intro}\n{features_table(features, word, indent=4)}\n{other}"
     short, sections = dict(document.short), dict(document.sections)
     opening = "" if gate is None else gate.line
     rest = short.get("enough", "").removeprefix(f"{opening}\n")

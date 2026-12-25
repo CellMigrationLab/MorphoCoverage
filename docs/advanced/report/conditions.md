@@ -152,7 +152,7 @@ The page saves every row as `tests_without_shared_repeats.csv`. The readings nam
 "and 1 more" (owner, 2026-10-05). In the table within each repeat such a row reads "no own
 control in this repeat", never "0 vs 0" fields; when no repeat holds any condition with its
 control, the answer is ➖ "nothing compared" with that reason, on the page "Nothing
-compared", never "No consistent difference", and the discovery adds no sentence of its own
+compared", never "Not shown across repeats", and the discovery adds no sentence of its own
 (audit 10, owner, 2026-10-06). A control is named by its label, never as a Python
 dictionary.
 
@@ -242,7 +242,7 @@ least
 Below either limit there is no exploratory d, p or q. The test leaves its correction family, as
 every test that is not run does, and the report, the page and the tables say "not run: too few
 values" (`too_few_values` in `contrast.cells`, the `status` of `feature_discovery.csv` and of a
-figure's pairs table). The same rule leaves out the d of a pair in panel B and the d per repeat.
+figure's pairs table). The same rule leaves out the d of a pair in panel C and the d per repeat.
 
 - **From 3 biological repeats** the reproducibility test alone gives the label: `reproducible`
   at q ≤ 0.05, else `not reproducible (exploratory test not run)`. A feature is never held back for lacking the
@@ -363,7 +363,7 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   `evidence_note`, and the page's plan says that the paired test needs a condition and its
   control in the same biological repeat, never to declare `repeat_group`.
   - **Two kinds of d.** The readout's figure gives no Cohen's d between conditions imaged in
-    different repeats: panel B and `figures/<readout>_pairs.csv` leave those pairs out, and
+    different repeats: panel C and `figures/<readout>_pairs.csv` leave those pairs out, and
     when no pair is left (two conditions, for example) the figure is panel A alone and no
     pairs table is written. When some repeats are paired, such a pair keeps its d, marked †.
     The screen does give a whole-table d for each condition against the control (in question
@@ -375,8 +375,8 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     without biological repeats, since the screen has no result across repeats to sway.
   - When the screen does not run (a library call on the paired analyses alone), question 9
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,
-    an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "No
-    consistent difference" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
+    an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "Not
+    shown across repeats" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
     between conditions imaged in different repeats is given, and question 6 that the
     influence on the result was not assessed.
 - **Benjamini-Hochberg** correction is applied within each sub-experiment

@@ -5,6 +5,7 @@ import base64
 import json
 import re
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -88,9 +89,7 @@ def test_past_12_the_control_and_the_hits_are_coloured_the_rest_grey():
 
 def test_each_part_of_a_split_figure_colours_its_own_conditions():
     objects, fovs = _tables()
-    figures = plots_of_data(
-        objects, fovs, features=["area"], control={"condition": "ctrl"}, n_boot=50
-    )["area"]
+    figures = plots_of_data(objects, fovs, features=["area"], control={"condition": "ctrl"})["area"]
     assert len(figures) == 2
     for figure in figures:
         conditions = list(dict.fromkeys(figure.cluster_summaries["condition"]))
@@ -102,8 +101,6 @@ def test_each_part_of_a_split_figure_colours_its_own_conditions():
 def test_a_figure_in_parts_says_its_legend_counts_them_all(tmp_path):
     """The legend sits under the first part and its n counts every condition, so a reader took
     it for that figure's."""
-    from types import SimpleNamespace
-
     from morphocoverage.workflows import Setup
     from morphocoverage.workflows._html_figures import feature_figures
 
@@ -111,7 +108,7 @@ def test_a_figure_in_parts_says_its_legend_counts_them_all(tmp_path):
         objects, fovs = _tables(conditions=conditions, features=("area",), fields=1)
         objects, fovs = (t.assign(repeat_group=t["biological_repeat"]) for t in (objects, fovs))
         setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
-        result = SimpleNamespace(setup=setup, discovery=None)
+        result = SimpleNamespace(setup=setup, discovery=None, results={})
         blocks, _ = feature_figures(result, objects, fovs, tmp_path, {"area": "n = 1."})
         page = "".join(map(str, blocks))
         assert ("figures, one legend: n and the tests are of all of them. n = 1." in page) is said
@@ -126,7 +123,6 @@ def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlight
         control={"condition": "ctrl"},
         max_conditions=16,
         highlight=["c07", "c03"],
-        n_boot=50,
     )["area"]
     assert figure.colours["c07"] == COLOURS[1] and figure.colours["c03"] == COLOURS[2]
     assert sum(colour == GREY for colour in figure.colours.values()) == 13
@@ -135,9 +131,9 @@ def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlight
 
 def test_repeat_names_wider_than_their_slot_are_slanted():
     objects, fovs = _tables(conditions=CONDITIONS[:12], features=("area",), fields=1)
-    (figure,) = plots_of_data(
-        objects, fovs, features=["area"], control={"condition": "ctrl"}, n_boot=20
-    )["area"]
+    (figure,) = plots_of_data(objects, fovs, features=["area"], control={"condition": "ctrl"})[
+        "area"
+    ]
     names = [t for t in figure.axes[0].texts if t.get_text().startswith("2026_")]
     assert names and all(t.get_rotation() == 40 for t in names)
 
@@ -286,6 +282,7 @@ def _contrast(fields):
                 "power_fields_low": [2 * f for f in fields],
                 "power_fields_high": [2 * f for f in fields],
                 "d_low": 0.1,
+                "d_objects": 0.5,
                 "resolved": False,
                 "too_small": [False] * len(fields),
             }
@@ -406,7 +403,7 @@ def test_long_condition_names_are_cut_in_the_static_matrices():
     long = "siRNA_pool_against_CCT8_targeting_exon_3_batch_2026_03_15_plate_A_well_B07_4471"
     objects, fovs = _tables(conditions=["ctrl", long, "c01"], features=("area",), fields=1)
     (figure,) = plots(objects, fovs, _setup(("area",)))["area"]
-    labels = [t.get_text() for ax in figure.axes for t in ax.get_xticklabels()]
+    labels = [t.get_text().split("\n")[0] for ax in figure.axes for t in ax.get_xticklabels()]
     assert long not in labels and shortened(long, 24) in labels and shortened(long, 30) in labels
     assert long in set(figure.pairwise["second"]) | set(figure.pairwise["first"])
 
@@ -447,6 +444,8 @@ def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
 def test_a_feature_shown_that_is_no_candidate_comes_with_why():
     """The page said "enough" of a feature and listed no candidate, and nothing said why."""
     table = pd.DataFrame({"feature": ["a", "b"], "shown": [1, 0], "flagged": [False, False]})
-    assert "a feature can be shown here and not be a candidate" in shown_note(table)
-    assert shown_note(table.assign(flagged=True)) == ""
-    assert shown_note(table.assign(shown=0)) == ""
+    wells = SimpleNamespace(settings={"unit": "technical_repeat"})
+    assert "a feature can be shown here and not be a candidate" in shown_note(table, wells)
+    flagged = shown_note(table.assign(flagged=True), wells)
+    assert "candidate" not in flagged and "Other wells of the same conditions" in flagged
+    assert shown_note(table.assign(shown=0), wells) == ""

@@ -43,13 +43,17 @@ from .._statistics_roles import (
     compares_the,
     comparing_observations,
 )
-from .._style import low_to_high
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
-from .._wording import WITHIN_FAMILY, count, listing, p_value, percent, unpaired_code
+from .._wording import WITHIN_FAMILY, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit._reading_cells import decided_for, too_few_words
+from ..sampling_unit._reading_cells import (
+    FIELDS_NOT_COUNTED,
+    chance_words,
+    decided_for,
+    too_few_words,
+)
 from ..sampling_unit.cells_text import (
     ONE_REPEAT_CHANCE,
     balance_lines,
@@ -136,11 +140,7 @@ def figure_legends(
 
 def _chance(row: Any, columns: tuple[str, str]) -> str:
     low, high = (row.get(c, np.nan) for c in columns)
-    if pd.isna(low):
-        return "–"
-    if np.isclose(low, high):
-        return f"about {percent(low)}"
-    return low_to_high(percent(low), percent(high))
+    return chance_words(low, high) or "–"
 
 
 def _version(normalised: Any, balanced: Any) -> str:
@@ -291,9 +291,9 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
         rates = "; ".join(f"{condition}: {c}" for condition, c in known)
         caption += (
             f"<p>How often this test gives p ≤ 0.05 when there is no effect at all, computed "
-            f"for the readout ({html.escape(readout)}): {html.escape(rates)}. It is "
-            "5% where the averages do not change between repeats; above it, more false "
-            "positives.</p>"
+            f"for the readout ({html.escape(readout)}): {html.escape(rates)}: "
+            f"{FIELDS_NOT_COUNTED}. It is at least 5% where the averages do not change between "
+            "repeats; above it, more false positives.</p>"
         )
     return caption
 
