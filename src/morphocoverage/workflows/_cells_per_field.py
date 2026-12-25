@@ -63,6 +63,12 @@ def _about(value: float) -> str:
     return f"{value:.0f}" if value >= 9.95 or value == 0 else f"{value:.1f}"
 
 
+def _advice(found: list[tuple]) -> str:
+    """What to check first: fewer cells than the control, more, or both among the conditions."""
+    lower = [cells < others for _, _, cells, others, _ in found]
+    return FEWER if all(lower) else BOTH if any(lower) else MORE
+
+
 def lost_cells(results: Mapping[str, Any]) -> str | None:
     """The sentence on the conditions whose cells per field are far from their own control's
     (the farthest first, ``SHOWN`` named), or None (see the module)."""
@@ -95,9 +101,7 @@ def lost_cells(results: Mapping[str, Any]) -> str | None:
         parts.append(part)
     more = f"; and {len(found) - SHOWN} more" if len(found) > SHOWN else ""
     words = observation_words(named)[1]
-    lower = [row[2] < row[3] for row in found]
-    advice = FEWER if all(lower) else BOTH if any(lower) else MORE
-    return f"Outlined {words} per field: {'; '.join(parts)}{more}. {advice}"
+    return f"Outlined {words} per field: {'; '.join(parts)}{more}. {_advice(found)}"
 
 
 def with_lost_cells(document: MicroscopistReport, results: Mapping[str, Any]) -> MicroscopistReport:
