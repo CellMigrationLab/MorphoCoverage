@@ -177,9 +177,8 @@ def check_tables(
     groups into blocks of fields (a well or a plate under another name),
     multi-position files that repeat a ``label_id``, repeats without a
     control, and a table without a ``condition`` or ``biological_repeat`` column (name the
-    column, or accept one level, ``single``: ``_single_levels``, decision 82). A table,
-    ``group_cols``, ``fov_col`` or ``control`` that uses the former name ``repeat`` is refused,
-    naming ``biological_repeat``. With a ``control`` (the entry's case), once the tables are
+    column, or accept one level, ``single``: ``_single_levels``, decision 82).
+    With a ``control`` (the entry's case), once the tables are
     otherwise valid, the repeats are paired as every analysis reading the control pairs them
     (``_repeat_groups.paired_tables``): a refusal (``biological_repeat`` without
     ``repeat_group``: ``repeat_group_absent``) is an error naming its code. Without a control
@@ -462,8 +461,8 @@ def validate_input_tables(
       are part of the field identity. Identity values are complete labels (no
       missing or blank value, no list). Near-miss spellings
       (``Biological_Repeat``, ``bio_repeat``, ``technical.repeat``, ``Z``) are
-      refused unless named explicitly. The former name ``repeat`` (a column,
-      or in ``group_cols``/``fov_col``) is refused, naming ``biological_repeat``.
+      refused unless named explicitly. The former name ``repeat`` is refused even
+      then, naming ``biological_repeat``.
     - An optional shared column (``position_id``, ``technical_repeat``) empty
       in every row of a table is read as absent from it; when only the
       observation table's copy is empty, the FOV table's values are used.

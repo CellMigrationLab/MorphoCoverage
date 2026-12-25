@@ -155,9 +155,8 @@ def control_means(
     out of that feature's mean, so with missing values this is the smallest
     count over the features), ``negative_features`` (the features whose
     control objects in that repeat include negative values, as a tuple; see
-    the module docstring) and the mean of every feature. The former name
-    ``repeat`` (a column, a key of ``control``, ``repeat_col``) is refused, naming
-    ``biological_repeat``.
+    the module docstring) and the mean of every feature. A ``repeat`` column
+    (the former name of ``biological_repeat``) is refused.
     """
     rows, problem = _control_rows(
         objects,

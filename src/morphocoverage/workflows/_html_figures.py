@@ -121,12 +121,10 @@ def feature_figures(
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
-    once, notes_above = _said_once(figures_by_view)
-    blocks, names = [once] if once else [], {}
+    blocks, notes_above = _said_once(figures_by_view)
     explained: list[str] = []  # the randomization panel's notes the figures above give
     switch = _switch(views)
-    taken: set[str] = set()
-    saved = []
+    names, taken, saved = {}, set(), []
     for feature, parts in drawn.items():
         stem = file_stem(feature, taken)
         # The data each figure draws, to draw it again outside (owner, 2026-10-02).
@@ -274,7 +272,7 @@ def _in_every(texts: list[list[str]]) -> list[str]:
     return [line for line in texts[0] if all(line in text for text in texts[1:])]
 
 
-def _said_once(figures_by_view: dict[str, Any]) -> tuple[str, list[str]]:
+def _said_once(figures_by_view: dict[str, Any]) -> tuple[list[str], list[str]]:
     """What stands under every figure of the page, said once above them (owner, 25 December
     2026): the sentences of their captions (``figure.said_above``, left out below), in every
     view, and those under the report's results, returned too. A sentence that one figure lacks
@@ -282,7 +280,7 @@ def _said_once(figures_by_view: dict[str, Any]) -> tuple[str, list[str]]:
     legend and the static figures stay whole, as each is used alone."""
     drawn = [[f for parts in view.values() for f in parts] for view in figures_by_view.values()]
     if len(drawn[0]) < 2:
-        return "", []
+        return [], []
     every = [figure for figures in drawn for figure in figures]
     captions = _in_every([caption_lines(figure)[1:] for figure in every])
     for figure in every:
@@ -296,7 +294,7 @@ def _said_once(figures_by_view: dict[str, Any]) -> tuple[str, list[str]]:
     rows = "".join(
         f"<p><strong>{html.escape(where)}</strong> {html.escape(text)}</p>" for where, text in said
     )
-    return (f'<div class="figure-legend">{rows}</div>' if rows else ""), notes
+    return ([f'<div class="figure-legend">{rows}</div>'] if rows else []), notes
 
 
 def _feature_block(

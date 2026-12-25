@@ -446,8 +446,8 @@ def _read_arguments(
     group_cols: Sequence[str] | None,
     fov_col: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame | None, Any, Any, str | None]:
-    """The tables checked and refused when they use the former name ``repeat``, the column
-    names read once; ``TypeError``/``ValueError`` for tables or names that cannot be read."""
+    """The tables checked, the column names read once;
+    ``TypeError``/``ValueError`` for tables or names that cannot be read."""
     if not isinstance(objects, pd.DataFrame):
         raise TypeError("objects must be a pandas DataFrame")
     if fovs is not None and not isinstance(fovs, pd.DataFrame):

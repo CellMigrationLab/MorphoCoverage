@@ -252,3 +252,30 @@ def test_a_taken_key_and_a_taken_condition_name_ask_for_a_key_448():
     )
     assert controls == ["ctrl"]
     assert found == {"ctrl": {"drugA": "drugB", "drugA2": "drugA"}}
+
+
+def test_positions_are_named_but_not_listed_among_the_features(tmp_path):
+    cells = _cells()
+    where = {"DNA__Nuclei__center_mass_x": cells["area"] * 1.5, "centroid_y": cells["area"] / 3}
+    cells = cells.assign(**where)
+
+    def run(name, answers):
+        script = Script(answers)
+        folder = tmp_path / name
+        return guide(cells, folder=folder, ask=script.ask, say=script.say, run_report=False), script
+
+    enter = ["y", "", "", "", "", "", "", ""]
+    result, script = run("enter", enter)
+    assert (
+        "2 columns are not listed, as they say which object it is or where it lies" in script.text
+    )
+    assert "DNA__Nuclei__center_mass_x and centroid_y. To assess one, type its name." in script.text
+    chosen = result.answers.features
+    assert not set(where) & set(chosen) and "area" in chosen
+    assert result.setup.unnamed_features == tuple(chosen)  # still taken whole
+    every, _ = run("all", [*enter[:6], "all", ""])
+    assert every.answers.features == chosen
+    named = [*enter[:6], "area, centroid_y", ""]
+    result, _ = run("named", named)
+    assert result.answers.features == ["area", "centroid_y"]
+    assert result.setup.unnamed_features == ()

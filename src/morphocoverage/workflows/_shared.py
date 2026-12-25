@@ -111,8 +111,7 @@ def check_workflow_inputs(
 ) -> tuple[pd.DataFrame, pd.DataFrame, DataCheck | None]:
     """Refuse inputs the workflows cannot use, before any analysis runs, and check the rest.
 
-    Returns the tables every analysis of the workflow reads (refused when
-    they use the former name ``repeat``, naming ``biological_repeat``), and
+    Returns the tables every analysis of the workflow reads and
     ``check_tables`` on the setup's columns and control, whose warnings
     (copied rows, labels that print alike, repeats without a control, ...) a
     workflow would otherwise never mention. With ``warn`` they are also issued
