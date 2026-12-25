@@ -1,0 +1,2 @@
+- The number the mean-precision rules limit is called what it is, the "upper limit of the standard error" (a share of the mean), where the text said "averaging CV" or "standard error". The number, the limit and the rules stay, and so does the name `averaging_cv` in tables and records.
+- A stop on an average says "enough fields here for the average of area, all this session was asked for", and before all planned repeats are in also "whether the result repeats needs more biological repeats". It said "both rules say enough".

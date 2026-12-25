@@ -126,6 +126,9 @@ def live_session(
     ``setup.watched_rules`` run beside the rules: each update shows them (``LiveUpdate.watched``)
     and they never decide; one that cannot read the fields says "no answer" and why.
 
+    ``setup.planned_repeats`` is the number of biological repeats you plan: until all of them
+    were seen and each of their wells says enough, a well is "enough", never "stop".
+
     Refused here (``ValueError``): a rule that counts cells among those that decide, the default
     pair apart (it can be watched), and a deciding rule on a feature the session does not read.
     A column it needs (an area, a label, an order) is looked for in the first field.
@@ -136,6 +139,7 @@ def live_session(
     return _CheckedSession(
         strategies=tuple(setup.stopping_rules() if rules is None else rules),
         watched=setup.watched_rules,
+        planned_repeats=setup.planned_repeats,
         declared=declared,
         feature_cols=columns or setup.columns,
         objective=setup.objective() if objective is None else objective,
@@ -285,6 +289,16 @@ class LiveFolder:
             self.session, metadata, len(objects), results, read, rule_changes=changes
         )
 
+    def _reached(
+        self, until_stop: bool | str, latest: Mapping[tuple, bool], group_done: bool
+    ) -> bool:
+        """Whether ``watch(until_stop=...)`` ends: the latest group, or all and their repeats."""
+        if until_stop == "latest_group":
+            return group_done
+        checked = self.session if isinstance(self.session, _CheckedSession) else None
+        awaited = checked is not None and checked.repeats.awaited
+        return bool(until_stop) and all(latest.values()) and not awaited
+
     def watch(
         self,
         *,
@@ -300,7 +314,8 @@ class LiveFolder:
         ``until_stop=True`` (or ``"all_groups"``) returns once a group is done in
         every group seen so far, each group judged by its latest field: on a
         plate acquired well by well in turn, the watch goes on while any well
-        still needs fields. ``until_stop="latest_group"`` returns as soon as the
+        still needs fields, and with ``Setup(planned_repeats=...)`` until every condition
+        seen has them all. ``until_stop="latest_group"`` returns as soon as the
         latest field's group is done (one well done).
 
         A group is done when the objective's overall decision is stop, the last
@@ -334,9 +349,7 @@ class LiveFolder:
                         on_update(update)
                     group = tuple(update.results[0].group.items()) if update.results else ()
                     latest[group] = done(update.results, stop_on)
-                    if until_stop == "latest_group" and latest[group]:
-                        return seen
-                    if until_stop in (True, "all_groups") and all(latest.values()):
+                    if self._reached(until_stop, latest, latest[group]):
                         return seen
                     if max_fovs is not None and len(seen) >= max_fovs:
                         return seen

@@ -92,6 +92,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
+from .._single_values import SINGLE_VALUES, single_values
 from .._too_few import not_run
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -144,9 +145,11 @@ class ConditionContrast:
       fields acquired resolve the difference (``contrast_sampling``: ``d_low``
       and ``d_high``, the 95% bootstrap interval of ``d_objects`` over whole
       fields; ``resolved``; ``fields_to_resolve`` per side when not, from the
-      interval's part within wells; ``too_small`` when that is beyond a practical
-      number of fields; ``between_wells`` when the part between wells alone is as
-      wide as the difference, ``between_share`` that part's share).
+      interval's part within wells, with its range (``fields_low`` to ``fields_high``)
+      and that for 80% power (``power_fields_low`` to ``power_fields_high``);
+      ``too_small`` when that is beyond a practical number of fields; ``between_wells``
+      when the part between wells alone is as wide as the difference, ``between_share`` that
+      part's share).
     - ``effects``: one row per repeat, condition, sampling and object count:
       the median and interquartile band of the JCS effect size over the draws,
       the share of draws with the sign of ``effect_full``, and for whole
@@ -411,6 +414,7 @@ def _settings(
         "random_state": run.random_state,
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
+        SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
         "declared_experiments": bool(families),  # Setup.experiment (audit 10)

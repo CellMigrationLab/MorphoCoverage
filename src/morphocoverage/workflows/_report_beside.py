@@ -28,6 +28,7 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import change, count, listing, p_value, shortened, unpaired_code
 from ..metadata import CONDITION_COLUMN
 from ..normalize import control_mean_problem
+from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, panel_letters
 from ..sampling_unit import FeatureDiscovery
 from ..sampling_unit._discovery_tests import paired_test_note
 from ..sampling_unit._experiments import family_noun
@@ -60,28 +61,28 @@ def values_label(setup: Setup) -> str:
 
 
 def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, str]:
-    """What panel B's statistics and panel C's test use, from the figure's ``pairs``
-    (``plots_pairwise``), empty for a panel without any. The paired test compares the log
+    """What each panel under a figure uses, by its key (``plots_pairwise.PANEL_TITLES``), from
+    the figure's ``pairs``, empty for a panel without any. The paired test compares the log
     ratios of the repeat means when every value is positive, and dividing each repeat by its
     control leaves those as they are: its p is then the same in both views."""
     label = values_label(setup)
-    words = {"B": "", "C": ""}
+    words = dict.fromkeys(PANEL_TITLES, "")
     if pairs["d"].notna().any():
-        words["B"] = f"statistics {label}, the values drawn above"
+        words[CELL_PANEL] = f"statistics {label}, the values drawn above"
         if feature == share_column(setup):
-            words["B"] = (
+            words[CELL_PANEL] = (
                 f"statistics on the {setup.unit_words}, each 1 (in the state) or 0, {label}; "
                 "each point above is the share of a field"
             )
     compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
     if compared.eq("log ratios").any():  # the feature's scale, so of every pair
         whose = "" if setup.own_references is None else ", between conditions with the same control"
-        words["C"] = (
+        words[PAIRED_PANEL] = (
             "compares the log ratios of the repeat means, "
             f"the same for raw and for normalised values{whose}"
         )
     elif len(compared):
-        words["C"] = f"compares the differences between the repeat means, {label}"
+        words[PAIRED_PANEL] = f"compares the differences between the repeat means, {label}"
     return words
 
 
@@ -96,8 +97,8 @@ def report_result(
     """What the report found for ``feature`` in the ``conditions`` of a raw figure, read from
     its ``discovery``; ``None`` without a discovery, or when it compared none of them.
     ``tables``: the raw observations and fields the figure draws, read only to say why the
-    report could not normalise the feature. ``panels``: the figure has B and C, whose adjusted
-    p are over other tests."""
+    report could not normalise the feature. ``panels``: the figure has panels B and C, C's
+    adjusted p over other tests."""
     if not isinstance(discovery, FeatureDiscovery) or not len(discovery.tests):
         return None
     settings = discovery.settings
@@ -242,7 +243,7 @@ def _role_notes(
     settings: dict[str, Any],
 ) -> list[str]:
     """What each test of the table is for, and the tests its adjusted p are over: the same
-    family for both, another than that of the figure's ``panels``."""
+    family for both, another than that of the randomization test in the figure's ``panels``."""
     one, units = observation_words(settings)
     explored = tests["q_cells"].notna().any()
     notes = []
@@ -252,7 +253,8 @@ def _role_notes(
         )
     if explored or across[1]:
         both = "Both adjusted p are" if explored and across[1] else "The adjusted p is"
-        than = ", not over the pairs of this figure as in B and C" if panels else ""
+        letter = panel_letters()[CELL_PANEL]
+        than = f", not over the pairs of this figure as in {letter}" if panels else ""
         notes.append(
             f"{both} over every feature and condition of the {family_noun(settings)}{than}."
         )
@@ -271,11 +273,12 @@ def _role_notes(
 def draw_beside(
     figure: Figure, words: dict[str, str], result: ReportResult | None, pointer: str = ""
 ) -> None:
-    """On a static figure: what its panels B and C use (``panel_words``), above them, and
+    """On a static figure: what each panel under its plot uses (``panel_words``), above them, and
     ``result``, or the sentence that points to it, between the panels and the legend."""
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
-    said = [f"({panel}): {text}" for panel, text in words.items() if text]
+    letters = panel_letters()
+    said = [f"({letters[panel]}): {text}" for panel, text in words.items() if text]
     lines = [part for text in said for part in textwrap.wrap(text, int(0.9 * chars))]
     line = line_inches(figure)
     if panels and lines:

@@ -29,6 +29,7 @@ from .._data_rules import _loose
 from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, named_by_id
+from .._single_values import SINGLE_VALUES, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
 from .._style import table as style_table
 from .._wording import column_word, count, listing
@@ -43,7 +44,7 @@ from ..metadata import (
 )
 from ..sampling_unit._experiments import experiments
 from ..schema import ValidatedInput, fov_positions, observation_words
-from ._value_checks import value_checks
+from ._value_checks import AS_GIVEN, given_text, normalised_features, value_checks
 from .report_status import data_check_status
 
 MAX_FEATURES_LISTED = 12
@@ -163,10 +164,10 @@ class DatasetOverview:
         each = f" (one {unit} per field)" if one else ""
         lines = [f"{objects} in {count(c['fields'], 'field')}{each}{empty}{key}."]
         normalized = settings.get("normalized")
-        values = f"values: {normalized}" if normalized else "values as given (not normalised)"
+        values = f": {normalized}" if normalized else f" {settings.get('given', AS_GIVEN)}"
         lines.append(
             f"{count(c['features'], 'feature')} "
-            f"({_listed(self.features, min(3, max_features_listed))}); {values}."
+            f"({_listed(self.features, min(3, max_features_listed))}); values{values}."
             if self.features
             else NO_FEATURES
         )
@@ -209,12 +210,11 @@ class DatasetOverview:
         per = self.layout["fields"] if len(self.layout) and "fields" in self.layout else []
         spread = ""
         if len(per):
-            low, high = int(min(per)), int(max(per))
-            fields = f"{low}" if low == high else f"{low} to {high}"
+            fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
             # One observation per field: the fields are the cells a biologist counts.
-            one = c["objects"] == c["fields"]
-            word = observation_words(settings)[1] if one else "fields"
-            spread = f"; {fields} {word} per condition and repeat"
+            word = observation_words(settings)[1] if c["objects"] == c["fields"] else "fields"
+            each = "one value" if settings.get(SINGLE_VALUES) else f"{fields} {word}"
+            spread = f"; {each} per condition and repeat"
         joined = "; ".join(parts) if arrangement else ", ".join(parts)
         return f"{joined + '; ' if parts else ''}{groups}{spread}."
 
@@ -397,10 +397,7 @@ class DatasetOverview:
         """How the values were normalised, the other feature tables, the data check's
         warnings (or its status) and the checks of the values."""
         normalized = self.settings.get("normalized")
-        if normalized:
-            lines = [f"Values: {normalized}."]
-        else:
-            lines = ["Values: as given (not normalised)."]
+        lines = [f"Values: {normalized or self.settings.get('given', AS_GIVEN)}."]
         lines += list(self.settings.get("feature_tables", ()))
         status, text = data_check_status(self)
         if self.warnings:
@@ -566,7 +563,10 @@ def dataset_overview(
         "acquisition_scope": ACQUIRED_FIELDS,
     }
     warnings = tuple(data_check.warnings) if data_check is not None else ()
-    checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN)
+    held = normalised_features(data, condition_col or CONDITION_COLUMN, settings["control"])
+    checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN, held)
+    settings["given"] = given_text(held, settings["control"])
+    settings[SINGLE_VALUES] = single_values(data.observations, data.observation_unit)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
 

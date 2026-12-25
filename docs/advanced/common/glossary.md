@@ -130,10 +130,10 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 ## Figures
 
-**PlotsOfData-style plot.** Every cell a point in its condition's colour, shaped by technical repeat; the biological repeats side by side; each repeat's median with its 95% interval from resampling whole technical repeats with their fields as acquired (never single cells), or whole repeats when they are pooled.
+**PlotsOfData-style plot.** Every cell a point in its condition's colour, shaped by technical repeat; the biological repeats side by side; each repeat's median and the range that holds the middle half of its cells (quartiles): how the cells spread, not how sure the median is.
 
 *Where:* The figures of 'Do the conditions differ?'.
-*See:* [Postma M, Goedhart J. PlotsOfData: a web app for visualizing data together with their summaries. PLoS Biol. 2019;17(3):e3000202.](https://doi.org/10.1371/journal.pbio.3000202); [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064); Ren et al. Nonparametric bootstrapping for hierarchical data. J Appl Stat. 2010.
+*See:* [Postma M, Goedhart J. PlotsOfData: a web app for visualizing data together with their summaries. PLoS Biol. 2019;17(3):e3000202.](https://doi.org/10.1371/journal.pbio.3000202); [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
 **PCA and loadings.** The two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.
 

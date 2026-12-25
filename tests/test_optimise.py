@@ -144,11 +144,11 @@ def test_a_technical_repeat_column_derives_the_hierarchy_and_ranks_the_features(
     assert "technical repeats (technical_repeat, a well or a dish" in text
     assert "Which features separate the conditions?" in text
     assert "technical repeat" in result.summary().split("What is in the dataset")[1]
-    figures = plots(objects, fovs, setup, ranking=result.ranking, n_boot=10)
+    figures = plots(objects, fovs, setup, ranking=result.ranking)
     expected = [READOUT, *[f for f in result.ranking.top() if f != READOUT]]
     assert list(figures) == expected
     with pytest.raises(TypeError, match="ranking"):
-        plots(objects, fovs, setup, ranking="x", n_boot=10)
+        plots(objects, fovs, setup, ranking="x")
     plan = optimise(
         objects,
         fovs,

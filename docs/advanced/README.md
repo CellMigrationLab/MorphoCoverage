@@ -124,7 +124,7 @@ measurements or diagnostics to report, not to rank.
 Two distinctions run through all three workflows:
 
 - **What a rule says is not what the sample achieved.** A criterion's own
-  threshold ("the averaging CV is below 5%") is apparent adequacy; held-back
+  threshold ("the upper limit of the standard error is below 5% of the mean") is apparent adequacy; held-back
   FOVs preserving the outcome is realized adequacy.
 - **Retrospective representability is not the prospective sampling
   requirement.** A completed dataset may be represented by a few well-chosen

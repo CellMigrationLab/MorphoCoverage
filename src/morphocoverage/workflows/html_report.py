@@ -58,7 +58,6 @@ from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
 from ._before_compare import findings_card
-from ._cells_per_field import lost_cells_html
 from ._exploratory import exploratory_html
 from ._feature_space import attached
 from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
@@ -346,8 +345,7 @@ def _conditions_card(
     if whole is not None and len(whole.tests):  # its own block, among the extras
         rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the readings answer.
-    body = lost_cells_html(result.results) + (summary or _html(reading))
-    body += split_folders_html(contrast)
+    body = (summary or _html(reading)) + split_folders_html(contrast)
     body += unshared_html(result.results.get("unshared"), folder) + extras
     if rest.strip():
         # One kind of test at a time (_html_tabs).

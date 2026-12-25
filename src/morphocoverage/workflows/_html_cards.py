@@ -33,10 +33,15 @@ from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..retrospective.report_status_conditions import screened_alone
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import not_compared
-from ..sampling_unit._reading_cells import too_few_words
+from ..sampling_unit._reading_cells import _cell_version, chance_words, too_few_words
 from ..sampling_unit.acquisition import difference_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
-from ..sampling_unit.reading_text import VERDICTS, condition_readings, unpaired_conditions
+from ..sampling_unit.reading_text import (
+    VERDICTS,
+    condition_readings,
+    one_repeat,
+    unpaired_conditions,
+)
 from ..schema import observation_words
 from ..strategies.novelty_null import uninformative_line
 from ._distribution import split_words
@@ -253,17 +258,22 @@ def _change(row: Any) -> str:
     return change(value, getattr(row, "paired_values", "")) if pd.notna(value) else ""
 
 
+def _in_repeats(row: Any) -> tuple[str, str]:
+    """The direction and its count from the repeats (``3 of 3 repeats``), as the test across
+    repeats reads them."""
+    word = "higher" if row.higher >= row.lower else "lower"
+    return word, f"{max(row.lower, row.higher)} of {row.repeats} repeats"
+
+
 def _significant(row: Any, unit: str) -> str:
     q = f"adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
     # Beside it, over every test against a control label several families share (audit 10).
     screen = getattr(row, "q_screen", np.nan)
     q += f" (screen-wide {p_value(screen)})" if q and pd.notna(screen) else ""
     size = ", ".join(x for x in (_change(row), q) if x)
-    # The direction and its count from the repeats, as the test across repeats reads them.
-    word = "higher" if row.higher >= row.lower else "lower"
-    return (
-        f"{row.feature}: {word} in {max(row.lower, row.higher)} of {row.repeats} "
-        f"repeats ({size}" + (f"; {unit}-level d {row.d:+.2f})" if pd.notna(row.d) else ")")
+    word, held = _in_repeats(row)
+    return f"{row.feature}: {word} in {held} ({size}" + (
+        f"; {unit}-level d {row.d:+.2f})" if pd.notna(row.d) else ")"
     )
 
 
@@ -274,10 +284,11 @@ def _candidate(row: Any, unit: str) -> str:
 
 
 def _condition_words(
-    condition: Any, rows: Any, beyond: list[str], unit: str, split: str = ""
+    rows: Any, beyond: list[str], unit: str, split: str = "", alone: str = ""
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
-    word for one observation)."""
+    word for one observation; ``alone``: what its candidates of one repeat are worth,
+    ``_one_repeat_words``)."""
     # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
     few = rows["status"] == TOO_FEW
     keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
@@ -299,7 +310,7 @@ def _condition_words(
                 )
                 & (candidates["repeats"] >= TREND_REPEATS)
             ]
-            words = "no feature reproducible across repeats"
+            words = _not_shown(repeats)
             if len(consistent):
                 named = [f"{r.feature} {_direction(r)}" for r in consistent.itertuples()]
                 trend = listing(named, 4)
@@ -312,7 +323,8 @@ def _condition_words(
         kept = same if repeats > 1 else candidates
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
-        words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _quiet(unit)[1]
+        words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _none_found(unit)
+        words += f"; {alone}" if alone and len(kept) else ""
         if none_screened(rows):  # the screen was run for no feature: no candidate sought
             words = f"described only, too few values for the {unit}-level screen"
         listed = _named(kept, lambda row: _candidate(row, unit)) if len(kept) else ""
@@ -323,10 +335,61 @@ def _condition_words(
     return words, listed
 
 
-def _quiet(unit: str) -> tuple[str, str]:
-    """The words of a condition with nothing to say beyond them, one of the quiet ones
-    (``unit``: the word for one observation)."""
-    return "no feature reproducible across repeats", f"no candidate in the {unit}-level screen"
+def _not_shown(repeats: int) -> str:
+    return f"not shown yet with {count(repeats, 'repeat')}"
+
+
+def _none_found(unit: str) -> str:
+    return f"no candidate in the {unit}-level screen"
+
+
+NOT_NO_EFFECT = "This is not evidence of no effect."
+
+
+def _largest_change(rows: Any) -> str:
+    """The largest change of a condition no feature is reproducible for (owner, 25 December
+    2026). The rule: among its features tested across repeats, the one with the largest
+    |Cohen's d| over all observations, the order the report ranks features by; without a d (too
+    few values for the screen), the smallest adjusted p, then the largest |d| within the
+    repeats. Named with its change, its direction in the repeats and its adjusted p, never as a
+    trend."""
+    tested = rows[(rows["repeats"] >= MIN_REPEATS) & rows["change"].notna()]
+    if not len(tested):
+        return NOT_NO_EFFECT
+    keyed = tested.assign(
+        _size=tested["d"].abs(),
+        _q=tested["q_paired"].where(tested["d"].isna()),
+        _within=tested["d_repeat_mean"].abs(),
+    )
+    order = ["_size", "_q", "_within"]
+    row = next(keyed.sort_values(order, ascending=[False, True, False]).itertuples())
+    way, held = _in_repeats(row)
+    q = f", adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
+    return f"Largest change: {row.feature} {_change(row)}, {way} in {held}{q}. {NOT_NO_EFFECT}"
+
+
+def _one_repeat_words(contrast: Any, condition: Any) -> str:
+    """What the candidates of one biological repeat are worth (owner, 25 December 2026): how
+    often the screen finds a difference without any effect (the readout's, ``_cell_version``),
+    and with one field a side, that they may be a difference between two fields; empty for more
+    repeats and for repeats that were not paired."""
+    settings = getattr(contrast, "settings", None) or {}
+    cells = getattr(contrast, "cells", None)
+    if cells is None or not len(cells) or settings.get("repeat_col") is None:
+        return ""
+    if not one_repeat(contrast):
+        return ""
+    said = []
+    for _, row in cells[cells["condition"] == condition].iterrows():
+        if chance := chance_words(*_cell_version(row)[3:5]):
+            said.append(
+                f"one repeat: without any effect this test finds a difference in {chance} of "
+                "experiments"
+            )
+    table = contrast.table[contrast.table["condition"] == condition]
+    if len(table) and (table[["fields", "control_fields"]] == 1).all(axis=None):
+        said.append("this may be a difference between two fields")
+    return "; ".join(said)
 
 
 # From this many quiet conditions on, they share one line (stress test, 2026-10-05: 150
@@ -397,15 +460,21 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
             mine = differing[differing["condition"] == condition]
             beyond = [str(f) for f in mine["feature"]]
         split = split_words(distribution, condition)
-        words, listed = _condition_words(condition, rows, beyond, unit, split)
-        if words in _quiet(unit) and not listed:
+        alone = _one_repeat_words(contrast, condition)
+        words, listed = _condition_words(rows, beyond, unit, split, alone)
+        here = int(rows["repeats"].max())
+        unshown = words.startswith(_not_shown(here))
+        if words in (_not_shown(here), _none_found(unit)) and not listed:
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
-        bullets.append((words, f"<li>{name}: {html.escape(words)}{listed}</li>"))
+        said = f"{words}. {_largest_change(rows)}" if unshown else words
+        bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
     folded = {w for w, names in quiet.items() if len(names) >= QUIET_FOLDED}
     bullets = [b for w, b in bullets if w not in folded] + [
         f"<li><strong>{count(len(quiet[w]), 'condition')}</strong>: {html.escape(w)} "
-        f"({html.escape(listing(quiet[w], 6))})</li>"
+        f"({html.escape(listing(quiet[w], 6))})"
+        + ("" if w == _none_found(unit) else f". Their changes: the heatmap below. {NOT_NO_EFFECT}")
+        + "</li>"
         for w in quiet
         if w in folded
     ]

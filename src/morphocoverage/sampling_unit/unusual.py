@@ -79,6 +79,7 @@ from .._frozen import owned
 from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
+from .._single_values import SINGLE_VALUES, single_values
 from .._style import check_detail
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, observation_words
@@ -404,6 +405,7 @@ def _settings(
         "distance": "mean Euclidean distance to the n_neighbors nearest reference observations",
         "observation_unit": data.observation_unit,
         "observation_unit_declared": data.observation_unit_declared,
+        SINGLE_VALUES: single_values(data.observations, data.observation_unit),
     }
 
 

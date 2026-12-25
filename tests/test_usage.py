@@ -7,6 +7,7 @@
   four fields each, and the guide's three feature columns.
 - ``<!-- usage: first-analysis -->`` checks the tables and writes the report through ``run_folder``,
   verbatim.
+- ``<!-- usage: blot-table -->`` and ``<!-- usage: blot-settings -->`` pass the data check.
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+
+from morphocoverage import check_table
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "usage.md"
 
@@ -56,6 +59,14 @@ def write_tables(folder: Path) -> None:
                     )
     pd.DataFrame(cells).to_csv(folder / "features.csv", index=False)
     pd.DataFrame(fields).to_csv(folder / "fovs.csv", index=False)
+
+
+def test_the_guide_s_blot_table_passes_the_check_without_a_word_on_fields(tmp_path: Path) -> None:
+    (tmp_path / "blot.csv").write_text(block("blot-table", "text"), encoding="utf-8")
+    (tmp_path / "blot.toml").write_text(block("blot-settings", "toml"), encoding="utf-8")
+    check = check_table(tmp_path / "blot.csv", tmp_path / "blot.toml")
+    assert check.problems == () and "6 observations (blot)" in check.summary()
+    assert "A field is identified" not in check.summary()
 
 
 @pytest.mark.slow

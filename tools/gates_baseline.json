@@ -42,14 +42,6 @@
    "size": 1,
    "what": "calls resampling draw"
   },
-  "G4 src/morphocoverage/multivariate_outcomes.py::_subsample calls resampling draw": {
-   "file": "src/morphocoverage/multivariate_outcomes.py",
-   "function": "_subsample",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls resampling draw"
-  },
   "G4 src/morphocoverage/order_check.py::_moran calls permutation draw": {
    "file": "src/morphocoverage/order_check.py",
    "function": "_moran",
@@ -714,14 +706,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 50,
    "what": "clone ~ src/morphocoverage/transforms.py::FeatureTransform"
-  },
-  "G5 src/morphocoverage/results.py::_component_entry clone ~ src/morphocoverage/workflows/_live_text.py::_cautions": {
-   "file": "src/morphocoverage/results.py",
-   "function": "_component_entry",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 52,
-   "what": "clone ~ src/morphocoverage/workflows/_live_text.py::_cautions"
   },
   "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/calibration.py::StoppingCalibration": {
    "file": "src/morphocoverage/retrospective/adequacy.py",

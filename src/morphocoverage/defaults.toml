@@ -27,7 +27,7 @@ help = "What to compare: population, fingerprint, both, label or fingerprint_lab
 
 [entry.features]
 unit = ""
-help = "The explainable features to assess, by column name; empty with other feature tables only."
+help = "The explainable features to assess, by column name, or \"all\" for every one of a feature output's object set but positions and identifiers; empty with other feature tables only."
 
 [entry.readout]
 unit = ""
@@ -146,3 +146,7 @@ help = "The rules that decide when to stop, [{rule = \"FixedFOVStrategy\", targe
 [stopping.watched]
 unit = ""
 help = "Rules only shown and recorded by a live session, written as rules are; they never decide."
+
+[stopping.planned_repeats]
+unit = "1"
+help = "The biological repeats you plan for each condition: a live session says stop only once all are in."

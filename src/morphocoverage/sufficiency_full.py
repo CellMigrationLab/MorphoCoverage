@@ -51,6 +51,7 @@ from .sufficiency_short import (
     _warning_list,
     rule_tallies,
 )
+from .sufficiency_text import not_reached
 
 
 def _stop_cell(stops: pd.DataFrame, row: Mapping[str, Any], kind: str) -> str | None:
@@ -61,7 +62,7 @@ def _stop_cell(stops: pd.DataFrame, row: Mapping[str, Any], kind: str) -> str | 
     stop = rows.iloc[0]
     orders, met = int(stop["orders"]), int(stop["orders"]) - int(stop["never_stopped"])
     if not met:
-        return "never"
+        return not_reached(rows)
     median = number(stop["stop_fov_median"])
     if kind == "recorded" and orders == 1:
         return median

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .._frozen import owned
+from .._stopping_settings import check_planned_repeats
 from .._unpaired_declared import PAIRED, check_design
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
@@ -38,6 +39,7 @@ own_setup_fields = owned(
     "experiment",
     "targets",
     "left_out_features",
+    "units",
 )
 
 
@@ -75,6 +77,7 @@ def check_declared_types(setup: Setup) -> None:
     object.__setattr__(setup, "watched_rules", tuple(setup.watched_rules))
     if any(not isinstance(rule, SamplingStrategy) for rule in setup.watched_rules):
         raise TypeError("watched_rules must be a sequence of stopping rules (SamplingStrategy)")
+    check_planned_repeats(setup.planned_repeats)
     if not isinstance(setup.fields_independent, (bool, np.bool_)):
         raise TypeError("fields_independent must be True or False")
     object.__setattr__(setup, "fields_independent", bool(setup.fields_independent))
@@ -153,3 +156,19 @@ def check_declared_columns(setup: Setup) -> None:
     names = [c.name for c in setup.criteria()]
     if len(set(names)) != len(names):
         raise ValueError("the declared criteria must be distinct (same metric and features)")
+
+
+def live_only(setup: Setup) -> list[str]:
+    """What the setup states for a live session only, each said for a report that ignores it."""
+    notes = []
+    if setup.watched_rules:
+        notes.append(
+            "[stopping] watched is not used here: its rules are only shown by a live session, "
+            "and the report does not change"
+        )
+    if setup.planned_repeats is not None:
+        notes.append(
+            "[stopping] planned_repeats is not used here: only a live session reads it, and the "
+            "report does not change"
+        )
+    return notes

@@ -8,7 +8,7 @@ import pandas as pd
 
 from .._style import low_to_high, table, wrap
 from .._wording import count, listing
-from ._scan_rules import fields_line, repeat_lines, technical_line, unit_words
+from ._scan_rules import fields_line, repeat_lines, single, technical_line, unit_words
 
 # Repeats shown as columns of the layout table; more are summarised per condition.
 MAX_REPEAT_COLUMNS = 8
@@ -18,7 +18,9 @@ MAX_OPTIONS = 8
 def _title(scan: Any) -> str:
     design = scan.design
     _, words = unit_words(scan)
-    parts = [f"{design['observations']} {words} in {count(design['fields'], 'field')}"]
+    parts = [f"{design['observations']} {words}"]
+    if not single(scan):
+        parts[0] += f" in {count(design['fields'], 'field')}"
     if design["conditions"]:
         parts.append(count(len(design["conditions"]), "condition"))
     if design["repeats"]:

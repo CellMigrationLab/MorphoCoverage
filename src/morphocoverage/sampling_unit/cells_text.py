@@ -39,6 +39,7 @@ from ..schema import observation_words
 from ._experiments import control_only, family_noun
 from ._few_observations import few_in_test
 from ._reading_cells import (
+    FIELDS_NOT_COUNTED,
     ONE_REPEAT_SCREEN,
     decided_by,
     too_few_words,
@@ -451,7 +452,7 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
             f"{words}): it {compares_the(words)}, "
             "and it responds with one or two repeats. Limitation: when the "
             f"difference varies between repeats it gives p ≤ {ALPHA:g} without an effect in "
-            f"about 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each repeat "
+            f"at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each repeat "
             "weighted by its share when they differ; s the SD between repeats in observation "
             "SDs; data/simulations/test_choice.py and unbalanced.py), the "
             "'with no effect' column"
@@ -461,8 +462,8 @@ def _notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
                 if single
                 else ""
             )
-            + f"; more {words} per well raise it, and a stricter cutoff does not remove it "
-            "(22% at p ≤ 0.01 with 30 per well and s = 0.5)."
+            + f"; {FIELDS_NOT_COUNTED}; more {words} per well raise it, and a stricter cutoff "
+            "does not remove it (22% at p ≤ 0.01 with 30 per well and s = 0.5)."
         ),
         assumption(
             "Normalised: each value divided by the mean of its own repeat's control, which "

@@ -79,9 +79,9 @@ def _tables(groups: dict = CROSSED, seed: int = 0) -> tuple[pd.DataFrame, pd.Dat
 
 def _summaries(group_cols, groups: dict = CROSSED, **options) -> pd.DataFrame:
     objects, fovs = _tables(groups)
-    figure = plots_of_data(
-        objects, fovs, features=["area"], group_cols=group_cols, n_boot=50, **options
-    )["area"][0]
+    figure = plots_of_data(objects, fovs, features=["area"], group_cols=group_cols, **options)[
+        "area"
+    ][0]
     return figure.cluster_summaries, figure.caption
 
 
@@ -103,7 +103,7 @@ def test_the_figure_places_the_repeat_groups_labelled_by_their_values():
     objects, _ = _tables()
     drug_g1 = summaries.query("condition == 'drug' and biological_repeat == 'G1'")
     cells = objects.query("condition == 'drug' and repeat_group == 'G1'")["area"]
-    assert drug_g1["summary"].item() == pytest.approx(np.median(cells))
+    assert drug_g1["median"].item() == pytest.approx(np.median(cells))
     # The repeat group is a biological repeat, named as one without its column.
     assert "biological repeat" in caption and "(repeat_group)" not in caption
 

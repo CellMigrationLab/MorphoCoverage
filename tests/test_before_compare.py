@@ -20,7 +20,7 @@ from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
 
 from morphocoverage._style import Status
 from morphocoverage.described import DescriptionRefused
-from morphocoverage.workflows import entry
+from morphocoverage.workflows import Setup, entry, html_report, report
 from morphocoverage.workflows._before_compare import (
     Findings,
     findings_card,
@@ -156,6 +156,26 @@ def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
     assert "This does not say that nothing is wrong" in card and NOT_CHECKED in card
     assert "Solve first" not in card and Status.OK.marker not in card
     assert findings_card(Findings((), ())) == [] and findings_text(None) == []
+
+
+def test_the_page_says_each_sentence_once(tmp_path) -> None:
+    rows = [
+        {"condition": name, "biological_repeat": "r1", "position_id": f"{name}{f}", "x": 1.0 * i}
+        for name, cells in (("ctrl", 30), ("drug", 6))
+        for f in range(4)
+        for i in range(cells + f)
+    ]
+    objects = pd.DataFrame(rows).assign(repeat_group="r1")
+    fovs = objects.drop(columns="x").drop_duplicates(ignore_index=True)
+    setup = Setup(
+        readout="x", features=("x",), control={"condition": "ctrl"}, observation_unit="cell"
+    )
+    result = with_findings(report(objects, fovs, setup), Findings((LIGHT,), (NOT_CHECKED,)))
+    page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
+    page = page[: page.index('id="files-data"')]  # the text reports it carries come after
+    assert page.count("Outlined cells per field") == 1
+    for said in (LIGHT[0], NOT_CHECKED, "Preprocessing found 1 thing to solve before"):
+        assert page.count(said) == 1
 
 
 # --- through the entry -----------------------------------------------------------------------

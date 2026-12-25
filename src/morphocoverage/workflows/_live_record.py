@@ -5,7 +5,9 @@ Two files beside the fields:
 - ``sampling_plan.json``: the rules in force, every setting named (``SamplingPlan``). When the
   rules change, the new ones are written beside it (``sampling_plan_2.json``, ...).
 - ``decisions.csv``: one line per field, rule and limit (``COLUMNS``), only ever appended to.
-  ``role`` is ``decides`` or ``watched``; ``answer`` is the overall decision of the field.
+  ``role`` is ``decides`` or ``watched``; ``answer`` is the overall decision of the field, for
+  its group: ``enough`` while planned repeats are still to come (or none are stated), ``stop``
+  once they are in. ``repeat_answer`` is the same rules' answer for all wells of the repeat.
 
 **Changing a rule is allowed and never hidden.** A new session on the same folder reads its
 fields again from the first. With the rules of the last session nothing is written twice; with
@@ -37,6 +39,7 @@ from .._style import rule_label
 from ..online import OnlineSession
 from ..results import Decision, StrategyResult, _target_decisions
 from ._live_order import _CheckedSession
+from ._live_repeats import RepeatState
 from ._live_text import readings
 from ._live_update import LiveUpdate
 from ._manifest import fields_listed
@@ -51,6 +54,9 @@ COLUMNS = (
     "field_in_group",
     "position",
     "answer",
+    "repeat_number",
+    "planned_repeats",
+    "repeat_answer",
     "must_cover",
     "role",
     "rule",
@@ -64,17 +70,18 @@ COLUMNS = (
     "chosen_after",
 )
 _SAYS = {Decision.STOP: "enough", Decision.CONTINUE: "not yet", None: "undefined"}
-_ANSWERS = {**_SAYS, Decision.STOP: "stop", Decision.CONTINUE: "continue"}
+_ANSWERS = {**_SAYS, Decision.CONTINUE: "continue"}
 _NOT_DECIDED = "not decided"  # a declared target that no rule decides
 
 
 @dataclass
 class _RuleSet:
     """The rules one session ran on this folder: ``(role, config_id)`` with ``chosen_after``;
-    ``after`` is the number of fields seen before it began."""
+    ``after`` is the number of fields seen before it began, ``planned`` the repeats planned."""
 
     cover: str
     after: int = 0
+    planned: str = ""
     chosen_after: dict[tuple[str, str], int] = field(default_factory=dict)
 
     def deciding(self) -> tuple[str, set[str]]:
@@ -82,8 +89,9 @@ class _RuleSet:
         return self.cover, {config for role, config in self.chosen_after if role == DECIDES}
 
     def same(self, other: _RuleSet) -> bool:
-        """Whether both ran the same rules in the same roles."""
-        return self.cover == other.cover and set(self.chosen_after) == set(other.chosen_after)
+        """Whether both ran the same rules in the same roles, for as many planned repeats."""
+        mine, others = (self.cover, self.planned), (other.cover, other.planned)
+        return mine == others and set(self.chosen_after) == set(other.chosen_after)
 
 
 class LiveRecord:
@@ -137,7 +145,8 @@ class LiveRecord:
         recorded = max((int(line["field"]) for line in lines), default=0)
         seen = 0 if last is None else max(recorded, fields_listed(self.folder))
         cover = ";".join(sorted(c.value for c in session.objective.required_components))
-        now = _RuleSet(cover, seen)
+        planned = session.repeats.planned
+        now = _RuleSet(cover, seen, "" if planned is None else str(planned))
         roles = [(DECIDES, rule) for rule in session.strategies]
         roles += [(WATCHED, rule) for rule in session.watched.rules]
         for role, rule in roles:
@@ -179,6 +188,11 @@ class LiveRecord:
             return
         last = self._sets[-1]
         overall = _target_decisions(update.results)[-1].decision
+        answer = _ANSWERS.get(overall, _NOT_DECIDED)
+        state = update._repeats or RepeatState()
+        if overall is Decision.STOP and state.complete:
+            answer = "stop"
+        whole = _target_decisions(state.results)[-1].decision if state.results else None
         for role, results in ((DECIDES, update.results), (WATCHED, update.watched)):
             for result in results:
                 group, position = _place(result, update.fov_metadata)
@@ -188,7 +202,10 @@ class LiveRecord:
                         "group": group,
                         "field_in_group": result.n_fovs,
                         "position": position,
-                        "answer": _ANSWERS.get(overall, _NOT_DECIDED),
+                        "answer": answer,
+                        "repeat_number": state.number or "",
+                        "planned_repeats": last.planned,
+                        "repeat_answer": _ANSWERS.get(whole, _NOT_DECIDED) if state.results else "",
                         "must_cover": last.cover,
                         "role": role,
                         "rule": rule_label(_row(result), update.observation_unit),
@@ -263,7 +280,8 @@ def _rule_sets(lines: Sequence[Mapping[str, str]]) -> list[_RuleSet]:
     sets: dict[int, _RuleSet] = {}
     for line in lines:
         after = int(line["rule_set_after"])
-        rules = sets.setdefault(int(line["rule_set"]), _RuleSet(line["must_cover"], after))
+        begun = _RuleSet(line["must_cover"], after, line["planned_repeats"])
+        rules = sets.setdefault(int(line["rule_set"]), begun)
         rules.chosen_after[(line["role"], line["config_id"])] = int(line["chosen_after"])
     return list(sets.values())
 

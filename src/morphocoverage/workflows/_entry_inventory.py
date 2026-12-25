@@ -122,6 +122,10 @@ SETUP_FIELDS = MappingProxyType(
         "watched_rules": _setting(
             "stopping.watched", why="stopping.watched: shown by a live session, unused by a report"
         ),
+        "planned_repeats": _setting(
+            "stopping.planned_repeats",
+            why="stopping.planned_repeats: read by a live session, unused by a report",
+        ),
         "random_state": _fixed(0, "Setup's default seed of every random procedure"),
         "n_jobs": _setting("entry.n_jobs", why="entry.n_jobs, an execution setting"),
         "minimum_detection": _fixed(0.9, "Setup's provisional preset, printed in the declaration"),
@@ -145,10 +149,13 @@ SETUP_FIELDS = MappingProxyType(
         "targets": _setting("entry.targets"),
         "sampling_objective": _setting("objective.objective"),
         "calibration": _setting(*_CALIBRATION),
-        "unnamed_features": _fixed((), "entry.features names each feature"),
+        "unnamed_features": Inventoried(
+            FROM_EXPORT, (), "entry.features when it holds every feature of a feature output"
+        ),
         "left_out_features": Inventoried(
             FROM_EXPORT, (), "read from the tables: the columns with no usable values"
         ),
+        "units": Inventoried(FROM_EXPORT, (), "each feature's unit, as coverage.json names it"),
     }
 )
 

@@ -13,12 +13,11 @@ a cell count. Only for individual outlined objects (``OBJECT_LIKE_UNITS``), seve
 the number of patches, slices or tracks per field is no such sign, and a table with one cell or
 fewer per field on both sides gives no number per field.
 
-Shared-private: used by ``_report_steps`` (the answer) and ``html_report`` (its card).
+It is part of the answer (``_report_steps``), which the page gives in "At a glance".
 """
 
 from __future__ import annotations
 
-import html
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
@@ -108,10 +107,4 @@ def with_lost_cells(document: MicroscopistReport, results: Mapping[str, Any]) ->
     return replace(document, headlines={**document.headlines, "conditions": joined})
 
 
-def lost_cells_html(results: Mapping[str, Any]) -> str:
-    """The sentence as the first line of the page's card of question 9, or nothing."""
-    said = lost_cells(results)
-    return "" if said is None else f"<p>{html.escape(said)}</p>"
-
-
-__all__ = ["lost_cells", "lost_cells_html", "with_lost_cells"]
+__all__ = ["lost_cells", "with_lost_cells"]

@@ -309,7 +309,7 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
     status, parts, limited, trend = Status.OK, [], False, False
     if contrast is not None and len(contrast.table) and none_compared(contrast.table):
         # No repeat holds a condition and its control: nothing was compared, no difference
-        # sought (audit 10, F12): ➖, never "no consistent difference".
+        # sought (audit 10, F12): ➖, never "not shown across repeats".
         return Status.NOT_ASSESSED, NOTHING_COMPARED
     if contrast is not None and declared_unpaired(unpaired_code(contrast.settings)):
         # One test across repeats is declared, Welch's (Spec ADR 0017, question 2): the

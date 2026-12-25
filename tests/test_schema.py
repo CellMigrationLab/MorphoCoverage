@@ -5,13 +5,11 @@ import inspect
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_sampling_unit import _well_tables_with_empty_fields
 from _helpers_tables import _four_cell_tables, _validated_mixed
 
 import morphocoverage.plots as plots_module
 from morphocoverage import ValidatedInput, schema, validate_input_tables
 from morphocoverage.evaluator import restrict_input
-from morphocoverage.plots import plots_of_data
 from morphocoverage.schema import _validate_input_tables, canonical_fields
 
 
@@ -427,13 +425,6 @@ def test_j3_j9_j11_plots_use_the_shared_helpers():
     assert "sampling_unit" not in source.split('"""', 2)[2]  # no private import from there
     assert not hasattr(plots_module, "_technical_count")
     assert not hasattr(plots_module, "_ordinal")
-    assert plots_module.fov_values is schema.fov_values
-    with pytest.raises(ValueError, match="n_boot must be a positive integer"):
-        plots_of_data(
-            *_well_tables_with_empty_fields([("ctrl", "r1", "w", 2, 0, 0)]),
-            features=["x"],
-            n_boot=True,
-        )
 
 
 def test_the_validator_refuses_tables_that_are_not_tables():
