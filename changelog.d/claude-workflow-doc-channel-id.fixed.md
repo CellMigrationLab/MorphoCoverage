@@ -1,0 +1,1 @@
+- The workflow guide's example for a fiberfeatures table selects by `channel_id`, the column such a table has (`channel` was refused), and the guide says to give `--output` for a table that is still in the output folder of the tool that wrote it.

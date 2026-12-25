@@ -154,6 +154,12 @@ def _written(manifest: Path) -> tuple[list[list[str]], str]:
     return [fields for fields, _ in records], data[end:].decode("utf-8", errors="replace")
 
 
+def fields_listed(folder: Path) -> int:
+    """How many fields the manifest of ``folder`` lists now, read by a session or not."""
+    records, _ = _written(folder / MANIFEST)
+    return len({tuple(fields) for fields in records[1:] if fields})
+
+
 def value_kind(values: pd.Series) -> str:
     """``number``, ``text`` or ``other``: what the non-missing values of a key column are."""
     kind = pd.api.types.infer_dtype(values, skipna=True)
