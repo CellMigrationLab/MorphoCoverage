@@ -29,10 +29,10 @@ from ..plots_pairwise import (
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
-from ._html_plotly import feature_specs, interactive_caption
+from ._html_plotly import caption_lines, feature_specs, interactive_caption
 from ._pairing import figure_inputs
 from ._rare_share import with_share
-from ._report_beside import panel_words, report_pointer, report_result, result_markup
+from ._report_beside import panel_words, report_pointer, result_markup
 from .figures import highlighted, plots
 from .retrospective import Report
 
@@ -121,11 +121,10 @@ def feature_figures(
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
-    blocks, names = [], {}
+    blocks, notes_above = _said_once(figures_by_view)
     explained: list[str] = []  # the randomization panel's notes the figures above give
     switch = _switch(views)
-    taken: set[str] = set()
-    saved = []
+    names, taken, saved = {}, set(), []
     for feature, parts in drawn.items():
         stem = file_stem(feature, taken)
         # The data each figure draws, to draw it again outside (owner, 2026-10-02).
@@ -152,7 +151,7 @@ def feature_figures(
             explained += notes
             box = _legend_box(legends.get(feature), index, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
-            beside = _result_beside(discovery, feature, drawn_in, prepared, checked_fovs, views)
+            beside = _result_beside(discovery, drawn_in, views, notes_above)
             panels = _pair_row(feature, drawn_in, views) if paired else ""
             blocks.append(
                 _feature_block(name, label, switch, (panels, beside), legend, box, uri, data)
@@ -252,27 +251,50 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
 
 
 def _result_beside(
-    discovery: Any,
-    feature: str,
-    figures: dict[str, Any],
-    prepared: dict[str, Any],
-    fovs: pd.DataFrame,
-    views: list[tuple[str, Any]],
+    discovery: Any, figures: dict[str, Any], views: list[tuple[str, Any]], above: list[str]
 ) -> str:
-    """Under the raw view, the report's own result for the feature (``_report_beside``);
-    empty when the page draws no raw values or the report compared nothing."""
+    """Under the raw view, the report's own result for the feature (``figure.report_result``,
+    ``_report_beside``) without the sentences said ``above`` every figure; empty when the page
+    draws no raw values or the report compared nothing."""
     setup = dict(views).get("raw")
-    summaries = getattr(figures.get("raw"), "cluster_summaries", None)
-    if setup is None or summaries is None or summaries.empty:
+    if setup is None:
         return ""
-    conditions = list(dict.fromkeys(summaries["condition"]))
-    tables = (prepared["raw"], fovs)
-    pairs = getattr(figures["raw"], "pairwise", None)
-    panels = pairs is not None and len(pairs) > 0
-    found = report_result(discovery, feature, conditions, tables, setup, panels)
     pointer = report_pointer(setup, discovery)
-    markup = result_markup(found) or (f'<p class="note">{pointer}</p>' if pointer else "")
+    markup = result_markup(getattr(figures["raw"], "report_result", None), above)
+    markup = markup or (f'<p class="note">{pointer}</p>' if pointer else "")
     return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
+
+
+def _in_every(texts: list[list[str]]) -> list[str]:
+    """The sentences that stand in every one of several ``texts``, in the first one's order."""
+    if len(texts) < 2:
+        return []
+    return [line for line in texts[0] if all(line in text for text in texts[1:])]
+
+
+def _said_once(figures_by_view: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """What stands under every figure of the page, said once above them (owner, 25 December
+    2026): the sentences of their captions (``figure.said_above``, left out below), in every
+    view, and those under the report's results, returned too. A sentence that one figure lacks
+    stays under the others: it does not hold for all of them. The text to paste as a figure
+    legend and the static figures stay whole, as each is used alone."""
+    drawn = [[f for parts in view.values() for f in parts] for view in figures_by_view.values()]
+    if len(drawn[0]) < 2:
+        return [], []
+    every = [figure for figures in drawn for figure in figures]
+    captions = _in_every([caption_lines(figure)[1:] for figure in every])
+    for figure in every:
+        figure.said_above = captions
+    results = [getattr(figure, "report_result", None) for figure in every]
+    notes = _in_every([result.notes for result in results if result is not None])
+    lines = " ".join(f"{line[:1].upper()}{line[1:]}." for line in captions)
+    said = [("In every figure below:", lines)] if captions else []
+    if notes:
+        said.append(("Under every “The report's result for this feature” below:", " ".join(notes)))
+    rows = "".join(
+        f"<p><strong>{html.escape(where)}</strong> {html.escape(text)}</p>" for where, text in said
+    )
+    return ([f'<div class="figure-legend">{rows}</div>'] if rows else []), notes
 
 
 def _feature_block(

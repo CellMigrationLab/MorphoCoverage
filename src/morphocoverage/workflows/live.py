@@ -77,7 +77,6 @@ from typing import Any
 import pandas as pd
 
 from .._checks import check_flag
-from .._repeat_alias import refuse_repeat_alias
 from ..objectives import ObjectiveConfig
 from ..online import OnlineSession
 from ..strategies.base import SamplingStrategy
@@ -253,7 +252,6 @@ class LiveFolder:
         """Read one manifest line's field and add it to the session."""
         started = time.perf_counter()
         metadata = self._typed(row)
-        refuse_repeat_alias(**{MANIFEST: metadata})
         same = self._manifest.same_field_as(row)
         if same is not None:
             raise ValueError(
@@ -269,7 +267,6 @@ class LiveFolder:
             objects = self._read(path, row)
         else:
             objects = pd.DataFrame(columns=self.session.feature_cols)
-        refuse_repeat_alias(**{str(row[OBJECTS_FILE]) if path else "objects": objects})
         read = time.perf_counter() - started
         # The manifest is the authority on metadata: an object file that repeats a
         # metadata column (say a plate number read back as an integer) is compared

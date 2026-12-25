@@ -23,8 +23,12 @@ from ._condition_ids import (
     refuse_not_labels,
     refuse_uncovered,
 )
-from ._repeat_alias import refuse_repeat_alias
-from .metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN, empty_values
+from .metadata import (
+    REPEAT_COLUMN,
+    REPEAT_GROUP_COLUMN,
+    check_canonical_spellings,
+    empty_values,
+)
 
 # Why a pairing is refused, by code (``PairingRefused.code``).
 ABSENT = "repeat_group_absent"
@@ -52,9 +56,9 @@ def _checked_groups(
     objects: pd.DataFrame, fovs: pd.DataFrame, condition_col: str
 ) -> dict[tuple[Any, Any], Any]:
     """The repeat group of every ``(condition, folder label)``, checked (``repeat_groups``)."""
-    refuse_repeat_alias(objects=objects, fovs=fovs)
     if REPEAT_COLUMN not in fovs.columns:
         if REPEAT_GROUP_COLUMN in fovs.columns:
+            check_canonical_spellings(objects, fovs, ())  # there under another name: named
             raise PairingRefused(
                 NO_SOURCE,
                 f"the FOV table has a {REPEAT_GROUP_COLUMN!r} column but no {REPEAT_COLUMN!r} "

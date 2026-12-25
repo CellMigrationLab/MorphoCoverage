@@ -40,7 +40,6 @@ from ._plane_rules import (  # noqa: F401  (re-exported: the plane rule)
     _within_fov_axes,
     plane_features,
 )
-from ._repeat_alias import refuse_repeat_alias
 from ._wording import count
 from .metadata import (
     CONDITION_COLUMN,
@@ -447,15 +446,14 @@ def _read_arguments(
     group_cols: Sequence[str] | None,
     fov_col: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame | None, Any, Any, str | None]:
-    """The tables checked and refused when they use the former name ``repeat``, the column
-    names read once; ``TypeError``/``ValueError`` for tables or names that cannot be read."""
+    """The tables checked, the column names read once;
+    ``TypeError``/``ValueError`` for tables or names that cannot be read."""
     if not isinstance(objects, pd.DataFrame):
         raise TypeError("objects must be a pandas DataFrame")
     if fovs is not None and not isinstance(fovs, pd.DataFrame):
         raise TypeError("fovs must be a pandas DataFrame when provided")
     if feature_cols is None:
         raise TypeError("feature_cols is required: name the phenotype columns explicitly")
-    refuse_repeat_alias(objects=objects, fovs=fovs, group_cols=group_cols, fov_col=fov_col)
     feature_cols = column_names(feature_cols, "feature_cols")
     group_cols = column_names(group_cols, "group_cols")
     for table_name, table in (("objects", objects), ("fovs", fovs)):

@@ -41,7 +41,6 @@ import pandas as pd
 from .._input_traps import InvalidRowsWarning
 from .._integrity_tables import integrity_by_table
 from .._plane_rules import PlanesAsFieldsWarning
-from .._repeat_alias import refuse_repeat_alias
 from .._style import Status, check_detail
 from .._unpaired_declared import PAIRED
 from ..data_check import DataCheck, check_designed_tables
@@ -57,7 +56,7 @@ from ..metadata import (
 from ..sampling_unit.contrast_cells import IMBALANCE, sparse
 from ..schema import MissingFovTableWarning
 from ._described import described_design, described_setup
-from ._no_measurement import STAGE, describes_row
+from ._no_measurement import STAGE, describes_row, no_biology
 from ._scan_fields import ADDED_FOV_COLUMN, Fields, as_read, fields
 from ._scan_names import control_guess, reagent_groups
 from ._scan_parts import (
@@ -192,9 +191,12 @@ class DesignScan:
 
     def taken_whole(self, features: Sequence[str]) -> tuple[str, ...]:
         """The ``features`` that were not named one by one (``Setup.unnamed_features``): when
-        they are every column the scan offers, those it found itself; else none."""
-        every = set(self.settings["feature_cols"]) <= set(features)
-        return tuple(self.settings.get("unnamed_features") or ()) if every else ()
+        they hold every column the scan offers but the positions and identifiers
+        (``no_biology``), those it found itself; else none."""
+        offered = [c for c in self.settings["feature_cols"] if not no_biology(c)]
+        every = set(offered or self.settings["feature_cols"]) <= set(features)
+        found = self.settings.get("unnamed_features") or ()
+        return tuple(c for c in found if c in features) if every else ()
 
 
 def _feature_candidates(objects: pd.DataFrame, taken: set[str]) -> list[str]:
@@ -431,7 +433,6 @@ def scan_declared(
     feature_cols, control, observation_unit, fov_col, feature_tables, description = declared[:6]
     if not isinstance(objects, pd.DataFrame):
         raise TypeError(f"objects must be a pandas DataFrame, not {type(objects).__name__}")
-    refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
     described = described_tables(objects, fovs, description)  # False when undescribed
     objects = as_read(objects, fovs, fov_col, observation_unit, declared.group_cols)
     control_declared, features_declared = control is not None, feature_cols is not None

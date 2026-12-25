@@ -64,7 +64,6 @@ import pandas as pd
 from .._checks import as_count, check_seed, is_integer, is_number, is_share
 from .._control import check_comparisons
 from .._frozen import owned
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_rng
 from .._style import DASH, table, wrap
@@ -448,7 +447,6 @@ def effect_preservation(
         raise TypeError("feature must be one column name")
     if comparisons is not None:
         comparisons = check_comparisons(comparisons)
-    refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
         objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
     )

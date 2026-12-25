@@ -121,8 +121,7 @@ No evidence is shared between groups unless the caller deliberately chooses a
 different grouping contract.
 
 A field whose observations or `fov_metadata` name the biological repeat `repeat`
-(its former name), or whose `group_cols` or `fov_col` name it, is refused with an
-error that names `biological_repeat`, and the session is left as it was
+(its former name) is refused with an error that names `biological_repeat`, and the session is left as it was
 (`docs/common/data_format.md`).
 
 ## Incremental versus recomputed methods

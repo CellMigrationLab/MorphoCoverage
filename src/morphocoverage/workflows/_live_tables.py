@@ -12,9 +12,9 @@ from typing import Any
 
 import pandas as pd
 
-from .._repeat_alias import refuse_repeat_alias
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
+    check_canonical_spellings,
     drop_empty_optional_columns,
     resolve_fov_col,
     resolve_group_cols,
@@ -50,7 +50,6 @@ class LiveTables:
             raise TypeError("session must be an OnlineSession (see live_session)")
         if isinstance(key, str):
             raise TypeError("key must be a sequence of column names")
-        refuse_repeat_alias(key=key)
         self.session = session
         self.key: tuple[str, ...] | None = None if key is None else tuple(key)
         self._n_objects = 0
@@ -147,12 +146,13 @@ class LiveTables:
     def update(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[LiveUpdate]:
         """Add every field whose FOV row was appended since the last call, in order.
 
-        A ``repeat`` column (the former name of ``biological_repeat``) is refused,
-        naming ``biological_repeat``.
+        A misspelt column (``repeat`` for ``biological_repeat``) is refused before the fields
+        are told apart, as the session refuses it.
         """
         if not isinstance(objects, pd.DataFrame) or not isinstance(fovs, pd.DataFrame):
             raise TypeError("objects and fovs must be pandas DataFrames")
-        refuse_repeat_alias(objects=objects, fovs=fovs)
+        named = [*self.session._named_columns, *(self.key or ())]
+        check_canonical_spellings(objects, fovs, named)
         self._read[0].check(objects, self._n_objects, self.key, self._waiting)
         self._read[1].check(fovs, self._n_fovs, self.key, ())
         new_objects = objects.iloc[self._n_objects :]

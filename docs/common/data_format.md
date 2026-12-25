@@ -111,11 +111,11 @@ is skipped with its reason; everything else runs.
 MorphoBricks named the biological repeat `repeat` before it became
 `biological_repeat` (`technical_repeat` is unchanged). The former name is no
 longer accepted (owner ruling, 2026-11-10: no backward compatibility before
-the first pipeline release). A table or file with a `repeat` column, and a
-`group_cols`, `fov_col`, `repeat_col`, `control`, `Setup` or
-`SamplingHierarchy` field naming `repeat`, is refused with an error that
-names `biological_repeat`; nothing is renamed for you. Rename the column (a
-file written with the old name must be written again).
+the first pipeline release). A table or file with a `repeat` column is
+refused as a misspelt `biological_repeat` (below), even when `group_cols` or
+`fov_col` names it; nothing is renamed for you. Rename the column (a file
+written with the old name must be written again). An argument that names
+`repeat`, such as a key of `control`, is refused too.
 
 ## Rules the validator enforces
 
@@ -410,7 +410,7 @@ is reworded. These are the codes that the check gives itself:
 `feature_is_identifier`, `feature_looks_random`, `feature_named_twice`, `feature_not_numeric`,
 `feature_values_missing`, `field_identifier_absent`, `field_identifier_in_one_table`,
 `field_listed_twice`, `field_not_in_fovs`, `field_with_several_groups`,
-`fields_without_observations`, `file_with_several_positions`, `former_repeat_column`,
+`fields_without_observations`, `file_with_several_positions`,
 `fov_col_invalid`, `fovs_not_a_table`, `group_column_absent`, `group_column_not_in_fovs`,
 `group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`, `image_converted_twice`,
 `invalid_rows`, `label_twice_in_field`, `labels_almost_alike`, `level_not_recorded`,

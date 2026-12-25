@@ -43,8 +43,12 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from morphocoverage._repeat_alias import refuse_repeat_alias
-from morphocoverage.metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from morphocoverage.metadata import (
+    CONDITION_COLUMN,
+    REPEAT_COLUMN,
+    TECHNICAL_REPEAT_COLUMN,
+    check_canonical_spellings,
+)
 from morphocoverage.statistics import nested_variance_components
 
 HERE = Path(__file__).resolve().parent
@@ -270,7 +274,7 @@ def summarise(
 ) -> pd.DataFrame:
     """Every statistic of one dataset, one row each (see the module)."""
     # The former name ``repeat`` is refused, as the package refuses it (owner ruling 14).
-    refuse_repeat_alias(objects=objects, fovs=fovs)
+    check_canonical_spellings(objects, fovs, ())
     rows = design_rows(dataset, objects, fovs, control)
     rows += feature_rows(dataset, objects, control, features)
     if embedding:

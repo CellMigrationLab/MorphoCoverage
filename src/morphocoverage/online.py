@@ -31,7 +31,6 @@ import pandas as pd
 from ._data_problems import Collector
 from ._data_rules import _check_copies
 from ._input_traps import refuse_mixed_stains
-from ._repeat_alias import refuse_repeat_alias
 from .data_check import validate_input_tables
 from .evaluator import IncrementalReplay, restrict_input
 from .metadata import (
@@ -173,7 +172,6 @@ class OnlineSession:
         self.objective = objective
         if fov_col is not None and not isinstance(fov_col, str):
             raise TypeError("fov_col must be a column name")
-        refuse_repeat_alias(fov_col=fov_col, group_cols=group_cols)
         self._requested_fov_col = fov_col
         self._requested_group_cols = column_names(group_cols, "group_cols")
         self.observation_unit, self._unit_declared = resolve_observation_unit(observation_unit)
@@ -207,6 +205,12 @@ class OnlineSession:
             raise TypeError("fov_metadata must be a mapping or one-row DataFrame")
         return pd.DataFrame([dict(fov_metadata)])
 
+    @property
+    def _named_columns(self) -> list[str]:
+        """The columns the caller named: ``group_cols`` and ``fov_col``."""
+        fov_col = [] if self._requested_fov_col is None else [self._requested_fov_col]
+        return [*(self._requested_group_cols or ()), *fov_col]
+
     def _resolve_columns(
         self, observations: pd.DataFrame, fov: pd.DataFrame
     ) -> tuple[str, tuple[str, ...]]:
@@ -234,10 +238,7 @@ class OnlineSession:
         optional column empty in both (``position_id``, ``technical_repeat``) is
         absent.
         """
-        explicit = [
-            *(self._requested_group_cols or ()),
-            *([self._requested_fov_col] if self._requested_fov_col is not None else []),
-        ]
+        explicit = self._named_columns
         from_row = [
             column
             for column in (*MORPHOBRICKS_FOV_CANDIDATES, *MORPHOBRICKS_GROUP_COLUMNS)
@@ -372,7 +373,6 @@ class OnlineSession:
         started = perf_counter()
         observations = self._as_observations(observations)
         fov = self._metadata_frame(fov_metadata)
-        refuse_repeat_alias(observations=observations, fov_metadata=fov)
         fov_col, group_cols = self._resolve_columns(observations, fov)
         stamped = self._stamp_metadata(observations, fov, [*group_cols, fov_col])
         validated = validate_input_tables(

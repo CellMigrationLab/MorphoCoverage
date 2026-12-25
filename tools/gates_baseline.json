@@ -592,7 +592,7 @@
    "function": "_check_spellings",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 8,
+   "size": 6,
    "what": "body ~ src/morphocoverage/metadata.py::check_canonical_spellings"
   },
   "G5 src/morphocoverage/_integrity_match.py::longest_run body ~ src/morphocoverage/_integrity_match.py::repeated_run": {

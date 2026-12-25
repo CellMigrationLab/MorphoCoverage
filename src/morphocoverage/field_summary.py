@@ -40,7 +40,6 @@ from ._acquisition import ACQUISITION, acquisition_identity
 from ._binary_scale import mean_and_var
 from ._frozen import owned
 from ._identity import row_keys
-from ._repeat_alias import refuse_repeat_alias
 from ._wording import count, listing
 from .metadata import WITHIN_FOV_METADATA_COLUMNS
 from .schema import validate_input_tables
@@ -226,7 +225,6 @@ def summarise_fields(
     """The summary of every acquired image (see the module). ``fovs`` lists every acquired field,
     those without cells too, and ``planes`` every acquired plane when the cells lie in several.
     ``area_col`` and ``border_col`` are columns of ``planes`` when it is given, else of ``fovs``."""
-    refuse_repeat_alias(objects=objects, fovs=fovs)
     checked = _checked_kinds(kinds)
     absent = [feature for feature in checked if feature not in objects.columns]
     if absent:

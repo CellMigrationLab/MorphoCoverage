@@ -283,8 +283,9 @@ def _plain_spelling(name: str) -> str:
 
 # The shared names whose near misses are refused.
 _NAMED = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMNS)
+_FORMER_REPEAT = "repeat"  # what ``biological_repeat`` was called (``refused_spelling``)
 # The canonical names by their squashed form, with the short and former names of the repeats
-# (``bio_repeat``, ``tech_rep``; the exact former ``repeat`` is refused by ``_repeat_alias``).
+# (``bio_repeat``, ``tech_rep``, ``repeat``).
 _CANONICAL_BY_SQUASHED = (
     {_squashed(name): name for name in _NAMED}
     | {
@@ -296,7 +297,7 @@ _CANONICAL_BY_SQUASHED = (
         for prefix in prefixes
         for word in ("repeat", "rep", "replicate")
     }
-    | {"repeat": REPEAT_COLUMN}
+    | {_FORMER_REPEAT: REPEAT_COLUMN}
 )
 # Other names of the within-field coordinates, by their squashed form: a plane,
 # channel or frame column under any of them would be read as an ordinary column,
@@ -314,24 +315,15 @@ _METADATA_PREFIX = re.compile(r"^metadata[\s_.-]*", re.IGNORECASE)
 def canonical_spelling(column: str) -> str | None:
     """The MorphoBricks column or within-field coordinate that ``column`` misspells, or ``None``.
 
-    A near miss of a shared column differs only in case, in spaces, hyphens,
-    dots, camelCase or no separator for underscores, in a plural ``s``, in
-    surrounding whitespace, in a byte-order mark that a spreadsheet wrote
-    before the first header, or in the ``.1`` pandas gives a second column of
-    the same name (``Biological_Repeat``, ``technical repeat``, ``technical.repeat``,
-    ``technicalRepeat``, ``PositionID``, ``Conditions``, ``condition ``,
-    ``\ufeffcondition``, ``Repeat.1``), or is a short or former name of a repeat
-    (``bio_repeat``, ``biological replicate``, ``tec_repeat``, ``tech_rep``; ``Repeat``
-    or ``repeats`` for the former ``repeat``). A near miss of a within-field
-    coordinate (``z``, ``z0``, ``z1``, ``c``, ``t``) differs only in case or
-    whitespace (``Z``, ``T ``), or is one of its other names (``plane``,
-    ``slice``, ``channel``, ``frame``, ``timepoint``, ...). Either may carry
-    CellProfiler's ``Metadata_`` prefix (``Metadata_Z``, ``Metadata_condition``).
-    A typing error of a shared column (``biological_repat``, ``techincal_repeat``,
-    ``conditon``, ``image_flie``) is a near miss too: one edit (a letter added, missing,
-    changed, or two swapped), or two for the repeats' longer names. Such a column would
-    otherwise be ignored: its groups pooled, or its planes counted as fields, without a word.
-    The exact name is not a near miss.
+    A near miss of a shared column differs only in case, separators, a plural ``s``, surrounding
+    whitespace, a spreadsheet's byte-order mark or the ``.1`` pandas gives a second column of the
+    same name (``Biological_Repeat``, ``technical.repeat``, ``PositionID``, ``condition ``,
+    ``Repeat.1``), or is a short or former name of a repeat (``bio_repeat``, ``tech_rep``,
+    ``repeats``). One of a within-field coordinate differs only in case or whitespace (``Z``), or
+    is another of its names (``plane``, ``channel``, ``frame``, ...). Either may carry
+    CellProfiler's ``Metadata_`` prefix. A typing error (``conditon``) is a near miss too: one edit,
+    or two for the repeats' longer names. Such a column would otherwise be ignored: its groups
+    pooled, or its planes counted as fields.
     """
     cleaned = column.replace("\ufeff", "").replace("\u200b", "")
     # CellProfiler's Metadata_ prefix is forgiven only before a name that is then a near miss.
@@ -386,10 +378,23 @@ def near_miss_advice(column: str, meant: str) -> str:
             f"pandas names the second of two {base!r} columns {column!r}: keep one of them"
             f"{rename}, or name it in group_cols/fov_col to use it as it is."
         )
-    return (
-        f"Did you mean {meant!r}? Rename it to {meant!r}, or name it in group_cols/fov_col "
-        "to use it as it is. " + table_settings_line(column, meant, coordinate=False)
-    )
+    named = ", or name it in group_cols/fov_col to use it as it is" * (column != _FORMER_REPEAT)
+    line = table_settings_line(column, meant, coordinate=False)
+    return f"Did you mean {meant!r}? Rename it to {meant!r}{named}. {line}"
+
+
+def refused_spelling(column: str, named: Sequence[str]) -> str | None:
+    """The column that ``column`` misspells, unless the caller ``named`` it to use it as it is;
+    ``repeat`` even then: its groups would not be read as biological repeats (owner ruling 14)."""
+    return None if column in named and column != _FORMER_REPEAT else canonical_spelling(column)
+
+
+def refuse_former_repeat(*names: object) -> None:
+    """Refuse ``repeat`` among the column ``names`` an argument gives, or a table that is renamed
+    before it is checked: the repeats would be left out without a word."""
+    if _FORMER_REPEAT in names:
+        text = f"{_FORMER_REPEAT!r} is the former name of the column {REPEAT_COLUMN!r}: use the new"
+        raise ValueError(f"{text} name, in the tables and wherever a column is named")
 
 
 def check_canonical_spellings(
@@ -400,9 +405,7 @@ def check_canonical_spellings(
     """Reject near-miss spellings such as Repeat, or Z, that would bypass defaults."""
     for table_name, table in _tables(objects, fovs):
         for column in table.columns:
-            if column in explicit_columns:
-                continue
-            meant = canonical_spelling(column)
+            meant = refused_spelling(column, explicit_columns)
             if meant is not None:
                 kind = (
                     "within-field coordinate"

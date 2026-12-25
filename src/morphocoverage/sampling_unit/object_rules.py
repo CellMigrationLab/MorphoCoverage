@@ -71,7 +71,6 @@ from .._checks import as_count, check_seed
 from .._control import control_name
 from .._frozen import owned
 from .._identity import identity_key
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._style import check_detail, group_label
@@ -227,7 +226,6 @@ def object_rule_check(
     arguments are those of ``validate_input_tables``.
     """
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
-    refuse_repeat_alias(control=control, repeat_col=repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
         objects, fovs, repeat_col, control=control, field=(fov_col, group_cols)
     )

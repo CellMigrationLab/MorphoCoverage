@@ -93,11 +93,10 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import check_seed, is_integer
 from .._frozen import owned
 from .._identity import unit_labels
-from .._repeat_alias import refuse_repeat_alias
 from .._seeds import group_rng
 from .._wording import rows_of
 from ..data_check import validate_input_tables
-from ..metadata import column_names
+from ..metadata import check_canonical_spellings, column_names
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import design_effect as _design_effect
 from ..statistics import nested_variance_components
@@ -511,9 +510,9 @@ def effort_projection(
     _check_arguments(hierarchy, n_boot, random_state)
     chosen = _check_allocations(allocations)
     strata = list(column_names(strata, "strata"))
-    refuse_repeat_alias(objects=objects, fovs=fovs, strata=strata)
     missing_levels = [c for c in hierarchy.levels if c not in fovs.columns]
     if missing_levels:
+        check_canonical_spellings(objects, fovs, hierarchy.levels)  # there under another name
         raise ValueError(f"hierarchy columns missing from the FOV table: {missing_levels}")
     data = validate_input_tables(
         objects,

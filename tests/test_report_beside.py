@@ -3,6 +3,7 @@ raw plot (``workflows._report_beside``): read from the discovery, never computed
 
 from __future__ import annotations
 
+import html
 import re
 import sys
 import warnings
@@ -138,6 +139,24 @@ def test_the_page_shows_each_views_label_and_the_result_with_the_raw_view(public
     beside = re.search(r'<div class="beside" data-view="raw">(.*)', block, re.DOTALL).group(1)
     assert beside.count("<tr><td>") == 2 and "on normalised values" in beside
     assert "querySelectorAll('[data-view]')" in page
+
+
+def test_a_sentence_under_every_figure_is_said_once_above_them(public, tmp_path):
+    result, objects, fovs, setup = public
+    path = html_report(result, objects, fovs, tmp_path)
+    page = html.unescape(path.read_text(encoding="utf-8"))
+    grid = page[page.index('<div class="feature-grid">') :]
+    above, *figures = re.split(r'<div class="feature" data-spec=', grid)
+    assert len(figures) > 1
+    [figure] = _figure(result, objects, fovs, setup, "Round")
+    # The report's result in the normalised view is the same table, so one figure's notes do.
+    shared = [note for note in figure.report_result.notes if note in above]
+    assert len(shared) == 3 and "The thick line is the median" in above
+    for said in [*shared, "The thick line is the median", "hover for its repeat, well and field"]:
+        assert grid.count(said) == 1, said
+    # What is of one figure stays with it, and the static figure keeps every sentence.
+    assert all("each biological repeat side by side" in block for block in figures)
+    assert shared[0] in _words(figure)
 
 
 @pytest.mark.parametrize("held", [1, 2])

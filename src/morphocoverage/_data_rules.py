@@ -39,9 +39,9 @@ from .metadata import (
     REPEAT_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
     attach_mapping,
-    canonical_spelling,
     empty_values,
     near_miss_advice,
+    refused_spelling,
     repeated_names,
 )
 from .metadata import _tables as _linked_tables
@@ -61,9 +61,7 @@ def _check_spellings(
     """Near-miss spellings of the MorphoBricks columns (``bio_repeat``, ``Z``)."""
     for name, table in _tables(objects, fovs):
         for column in table.columns:
-            if column in explicit:
-                continue
-            meant = canonical_spelling(column)
+            meant = refused_spelling(column, explicit)
             if meant is not None:
                 kind = (
                     "the within-field coordinate"

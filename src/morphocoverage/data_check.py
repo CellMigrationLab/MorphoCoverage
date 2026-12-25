@@ -26,7 +26,6 @@ from ._data_check_steps import (
     _check_repeated_columns,
     _not_tables,
     _read_arguments,
-    _report_former_repeat,
     _understand_empty_columns,
     _understand_sizes,
 )
@@ -42,7 +41,6 @@ from ._data_rules import (
 )
 from ._design_rules import check_control_repeats, check_unpaired_design
 from ._feature_rules import _check_features
-from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import (
     FOLDER_CONTROL,
     INVALID,
@@ -179,9 +177,8 @@ def check_tables(
     groups into blocks of fields (a well or a plate under another name),
     multi-position files that repeat a ``label_id``, repeats without a
     control, and a table without a ``condition`` or ``biological_repeat`` column (name the
-    column, or accept one level, ``single``: ``_single_levels``, decision 82). A table,
-    ``group_cols``, ``fov_col`` or ``control`` that uses the former name ``repeat`` is refused,
-    naming ``biological_repeat``. With a ``control`` (the entry's case), once the tables are
+    column, or accept one level, ``single``: ``_single_levels``, decision 82).
+    With a ``control`` (the entry's case), once the tables are
     otherwise valid, the repeats are paired as every analysis reading the control pairs them
     (``_repeat_groups.paired_tables``): a refusal (``biological_repeat`` without
     ``repeat_group``: ``repeat_group_absent``) is an error naming its code. Without a control
@@ -232,13 +229,6 @@ def _checked(
     if _not_tables(c, objects, fovs):
         return _found(c)
     given = (objects, fovs)
-    try:
-        refuse_repeat_alias(
-            objects=objects, fovs=fovs, group_cols=group_cols, fov_col=fov_col, control=control
-        )
-    except ValueError as error:  # fallback: reported as a problem of the check
-        _report_former_repeat(c, error)
-        return _found(c)
     _check_repeated_columns(c, objects, fovs)
     if c.has_errors():
         # Every other rule reads columns by name, which is ambiguous here.
@@ -471,8 +461,8 @@ def validate_input_tables(
       are part of the field identity. Identity values are complete labels (no
       missing or blank value, no list). Near-miss spellings
       (``Biological_Repeat``, ``bio_repeat``, ``technical.repeat``, ``Z``) are
-      refused unless named explicitly. The former name ``repeat`` (a column,
-      or in ``group_cols``/``fov_col``) is refused, naming ``biological_repeat``.
+      refused unless named explicitly. The former name ``repeat`` is refused even
+      then, naming ``biological_repeat``.
     - An optional shared column (``position_id``, ``technical_repeat``) empty
       in every row of a table is read as absent from it; when only the
       observation table's copy is empty, the FOV table's values are used.

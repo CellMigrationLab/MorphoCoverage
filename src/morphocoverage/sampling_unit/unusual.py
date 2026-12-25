@@ -76,7 +76,6 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import caveat_lines
 from .._checks import as_count, check_seed
 from .._frozen import owned
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._single_values import SINGLE_VALUES, single_values
@@ -159,7 +158,6 @@ def unusual_objects(
     2026-10-06).
     """
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
-    refuse_repeat_alias(reference=reference)
     # The sub-experiments are found from the repeat groups (#617); conditions by their IDs.
     repeat_col = REPEAT_GROUP_COLUMN if within_experiment else None
     objects, fovs = pair_by_repeat_group(

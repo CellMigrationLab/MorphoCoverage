@@ -49,6 +49,7 @@ from morphocoverage.benchmark import (
     run_benchmark,
 )
 from morphocoverage.calibration import calibrate_next_fov_novelty
+from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     MORPHOBRICKS_SHARED_COLUMNS,
@@ -432,7 +433,7 @@ def test_one_table_with_the_former_name_is_enough():
     _refused(validate_input_tables, other, fovs=fovs, feature_cols=["area"])
     check = check_tables(other, fovs, feature_cols=["area"])
     assert not check.ok
-    assert any("no longer accepted" in p.title for p in check.errors)
+    assert "column_misspelt" in {p.code for p in check.errors}
 
 
 def test_a_file_with_the_former_name_is_refused_when_it_is_read_into_an_analysis(tmp_path):
@@ -441,7 +442,7 @@ def test_a_file_with_the_former_name_is_refused_when_it_is_read_into_an_analysis
     _former(fovs).to_csv(tmp_path / "fovs.csv", index=False)
     read = pd.read_csv(tmp_path / "cells.csv"), pd.read_csv(tmp_path / "fovs.csv")
     message = _refused(validate_input_tables, read[0], fovs=read[1], feature_cols=["area"])
-    assert "no longer accepted" in message
+    assert "Did you mean 'biological_repeat'?" in message and "to use it as it is" not in message
     # A file with the new name is read as it always was.
     objects.to_csv(tmp_path / "new.csv", index=False)
     new = pd.read_csv(tmp_path / "new.csv")
@@ -518,42 +519,80 @@ def test_live_tables_and_live_folders_refuse_the_former_name(tmp_path):
     _refused(folder.poll)
 
 
-def test_column_arguments_and_setup_fields_naming_the_former_name_are_refused():
+def test_a_column_argument_does_not_let_a_table_with_the_former_name_through():
+    """Any other near miss can be named in ``group_cols`` or ``fov_col`` to use it as it is; not
+    ``repeat``, whose groups would not be read as biological repeats."""
     objects, fovs = _tables()
+    old = _former(objects), _former(fovs).drop(columns="repeat_group")
     groups = ["condition", FORMER, "technical_repeat"]
-    _refused(validate_input_tables, objects, fovs=fovs, feature_cols=["area"], group_cols=groups)
-    _refused(validate_input_tables, objects, fovs=fovs, feature_cols=["area"], fov_col=FORMER)
-    check = check_tables(
-        objects,
-        fovs,
+    for named in ({"group_cols": groups}, {"group_cols": pd.Index(groups)}, {"fov_col": FORMER}):
+        _refused(validate_input_tables, old[0], fovs=old[1], feature_cols=["area"], **named)
+        assert "column_misspelt" in {
+            p.code for p in check_tables(*old, feature_cols=["area"], **named).errors
+        }
+    other = {FORMER: "Biological_Repeat"}
+    named = {"group_cols": ["condition", "Biological_Repeat", "technical_repeat"]}
+    kept = validate_input_tables(
+        old[0].rename(columns=other),
+        fovs=old[1].rename(columns=other),
         feature_cols=["area"],
-        control={"condition": "control", FORMER: fovs[REPEAT_COLUMN].iloc[0]},
+        **named,
     )
-    assert not check.ok and USE in check.summary()
-    _refused(Setup, readout="area", control={"condition": "control"}, group_cols=groups)
-    _refused(Setup, readout="area", control={"condition": "control"}, effort_strata=(FORMER,))
-    _refused(PositiveControl, {"condition": "drug"}, fovs_seen=2, pair_cols=(FORMER,))
-    _refused(SamplingHierarchy, "image_file", "technical_repeat", FORMER)
-    _refused(
-        OnlineSession,
-        strategies=[FixedFOVStrategy(2)],
-        feature_cols=["area"],
-        objective=POPULATION,
-        group_cols=groups,
-    )
+    assert "Biological_Repeat" in kept.group_cols
 
 
-def test_column_names_given_as_an_index_or_array_naming_the_former_name_are_refused():
-    """Not only lists and tuples: a ``pd.Index`` or array of names (``fovs.columns[:3]``) too."""
+def _numbered(objects, name):
+    """Another feature table of the same cells, with a feature ``name`` and a numeric ``repeat``."""
+    key = ["condition", REPEAT_COLUMN, "technical_repeat", "image_file", "label_id"]
+    return objects[key].assign(**{name: objects["area"] * 2.0, FORMER: range(len(objects))})
+
+
+WITH_FORMER = {"condition": "control", FORMER: "r1"}
+SILENT = {
+    "overview repeat_col": lambda o, f: dataset_overview(
+        o, f, feature_cols=["area"], repeat_col=FORMER
+    ),
+    "overview control": lambda o, f: dataset_overview(
+        o, f, feature_cols=["area"], control=WITH_FORMER
+    ),
+    "setup control": lambda o, f: _setup(control=WITH_FORMER),
+    "setup effort_strata": lambda o, f: _setup(effort_strata=("condition", FORMER)),
+    "setup group_cols": lambda o, f: _setup(group_cols=("condition", FORMER)),
+    "setup fov_col": lambda o, f: _setup(fov_col=FORMER),
+    "positive selector": lambda o, f: PositiveControl(WITH_FORMER, fovs_seen=2),
+    "positive pair_cols": lambda o, f: PositiveControl(
+        {"condition": "drug"}, fovs_seen=2, pair_cols=(FORMER,)
+    ),
+    "report": lambda o, f: report(o, f, _setup(effort_strata=("condition", FORMER))),
+    "live": lambda o, f: live_session(_setup(control=WITH_FORMER)),
+    "two feature tables": lambda o, f: attach_feature_tables(
+        o, f, {"one": _numbered(o, "x"), "two": _numbered(o, "y")}
+    ),
+    "one feature table": lambda o, f: attach_feature_tables(o, f, {"one": _numbered(o, "x")}),
+    "an embedding": lambda o, f: attach_feature_tables(
+        o, f, {"one": (_numbered(o, "x"), "non-explainable")}
+    ),
+    "field table": lambda o, f: attach_feature_tables(
+        o, f.assign(**{FORMER: 1}), {"one": _numbered(o, "x").drop(columns=FORMER)}
+    ),
+}
+
+
+@pytest.mark.parametrize("entry", SILENT)
+def test_the_former_name_is_refused_where_it_would_be_ignored_or_read_as_a_feature(entry):
+    """Nothing later looks at these names, so the repeats would be left out without a word."""
+    _refused(SILENT[entry], *_tables())
+
+
+def test_a_column_argument_naming_the_former_name_is_refused_with_correct_tables():
     objects, fovs = _tables()
-    groups = ["condition", FORMER, "technical_repeat"]
-    for given in (pd.Index(groups), np.array(groups), pd.Series(groups)):
-        message = _refused(
-            validate_input_tables, objects, fovs=fovs, feature_cols=["area"], group_cols=given
+    control = {"condition": "control", FORMER: fovs[REPEAT_COLUMN].iloc[0]}
+    check = check_tables(objects, fovs, feature_cols=["area"], control=control)
+    assert not check.ok
+    with pytest.raises(ValueError, match="not a column"):
+        condition_contrast(
+            objects, fovs, feature="area", control={"condition": "control"}, repeat_col=FORMER
         )
-        assert "no longer accepted" in message, message
-        check = check_tables(objects, fovs, feature_cols=["area"], group_cols=given)
-        assert any("no longer accepted" in p.title for p in check.errors), check.summary()
 
 
 # --- Output columns name the biological repeat the same way ----------------------------

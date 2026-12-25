@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import html
 import textwrap
+from collections.abc import Collection
 from typing import Any, NamedTuple
 
 import pandas as pd
@@ -363,8 +364,9 @@ def _write(figure: Figure, left: float, y: float, text: str, **style: Any) -> No
     figure.text(left / width, y / height, text, **style)
 
 
-def result_markup(result: ReportResult | None) -> str:
-    """The table for the page, empty without a result."""
+def result_markup(result: ReportResult | None, above: Collection[str] = ()) -> str:
+    """The table for the page, empty without a result, and the sentences under it but those the
+    page says once ``above`` every figure."""
     if result is None:
         return ""
     head = "".join(f"<th>{html.escape(name)}</th>" for name in result.columns)
@@ -377,8 +379,9 @@ def result_markup(result: ReportResult | None) -> str:
         + "</tr>"
         for row in result.rows
     )
+    notes = html.escape(" ".join(note for note in result.notes if note not in above))
     return (
         f'<p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody>'
-        f'</table></div><p class="note">{html.escape(" ".join(result.notes))}</p>'
+        "</table></div>" + (f'<p class="note">{notes}</p>' if notes else "")
     )
