@@ -41,7 +41,7 @@ morphocoverage check features.csv --settings settings.toml   # the data check, n
 morphocoverage run features.csv --settings settings.toml     # writes features__morphocoverage/
 ```
 
-When the table is still in the output folder of the tool that wrote it (the folder holds a `morphobricks_entry.json`, as a fiberfeatures output does), both commands refuse the default place (`ENTRY_OUTPUT_PLACE`): nothing is written inside another tool's output. Give `--output` with a folder outside it:
+When the table is still in the output folder of the tool that wrote it (the folder holds a `morphobricks_entry.json`), both commands refuse the default place (`ENTRY_OUTPUT_PLACE`): nothing is written inside another tool's output. Give `--output` with a folder outside it:
 
 ```bash
 morphocoverage check my_output/features.csv --settings settings.toml --output my_report
