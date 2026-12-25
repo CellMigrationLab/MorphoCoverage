@@ -271,8 +271,8 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
             f"{TREND_REPEATS} repeats"
             if held >= TREND_REPEATS
-            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
-            "way by chance too often (1 experiment in 4 with 3 repeats)"
+            else "All repeats going the same way is not evidence by itself: with 3 repeats this "
+            f"happens by chance 1 time in 4. A trend is called from {TREND_REPEATS} repeats"
         )
         head = (
             f"Reading, condition by condition, against {control}. Reproducible across repeats: "

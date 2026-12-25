@@ -15,14 +15,17 @@ from ._observation_units import observation_words
 MEASUREMENT_COLUMN = "measurement_id"
 
 # In order: the longer phrases first.
-_PLAIN = (
-    ("the observations imaged", "the {units} measured"),
-    ("biological repeats with all their fields", "repeats with all their {units}"),
-    ("whole fields", "the {units}"),
+_HELD = (
     ("the repeats that imaged both", "the repeats that hold both"),
     ("in every repeat that imaged both", "in every repeat that holds both"),
     ("in every repeat imaged both", "in every repeat that holds both"),
     ("repeats imaged both", "repeats hold both"),
+)
+_PLAIN = (
+    ("the observations imaged", "the {units} measured"),
+    ("biological repeats with all their fields", "repeats with all their {units}"),
+    ("whole fields", "the {units}"),
+    *_HELD,
     ("were imaged in", "were measured in"),
     ("biological repeat", "repeat"),
 )
@@ -35,6 +38,13 @@ def row_units(data: Any) -> tuple[str, str] | None:
     """The unit in words, singular and plural, when each row of the validated ``data`` is its
     own sampling unit; ``None`` for a table with fields of view."""
     return observation_words(data) if data.fov_col == MEASUREMENT_COLUMN else None
+
+
+def held(text: str) -> str:
+    """``text`` with "imaged both" said "hold both": the values of a table without images."""
+    for microscopy, general in _HELD:
+        text = text.replace(microscopy, general)
+    return text
 
 
 def plain(text: str, units: str | None) -> str:

@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from .._repeat_groups import REPEAT_GROUP_COLUMN
+from .._single_values import READINGS_COLUMN
 from ..metadata import (
     MORPHOBRICKS_SHARED_COLUMNS,
     TARGET_COLUMN,
@@ -27,6 +28,7 @@ _METADATA = {
     *WITHIN_FOV_METADATA_COLUMNS,
     TARGET_COLUMN,
     REPEAT_GROUP_COLUMN,
+    READINGS_COLUMN,
     "label_id",
     "fov_id",
     "source_row",

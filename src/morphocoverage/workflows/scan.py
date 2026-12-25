@@ -58,7 +58,7 @@ from ..sampling_unit.contrast_cells import IMBALANCE, sparse
 from ..schema import MissingFovTableWarning
 from ._described import described_design, described_setup
 from ._no_measurement import STAGE, describes_row
-from ._scan_fields import ADDED_FOV_COLUMN, Fields, fields
+from ._scan_fields import ADDED_FOV_COLUMN, Fields, as_read, fields
 from ._scan_names import control_guess, reagent_groups
 from ._scan_parts import (
     declared_controls,
@@ -433,7 +433,7 @@ def scan_declared(
         raise TypeError(f"objects must be a pandas DataFrame, not {type(objects).__name__}")
     refuse_repeat_alias(objects=objects, fovs=fovs, control=control)  # in this order
     described = described_tables(objects, fovs, description)  # False when undescribed
-    objects = objects.copy()
+    objects = as_read(objects, fovs, fov_col, observation_unit, declared.group_cols)
     control_declared, features_declared = control is not None, feature_cols is not None
     controls, control_value = declared_controls(control)
     known = fields(objects, fovs, fov_col, declared.group_cols)

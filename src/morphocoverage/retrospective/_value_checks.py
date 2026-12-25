@@ -22,12 +22,13 @@ one measurement (copies, exact affine relations, near copies), is ``_feature_rel
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import numpy as np
 from scipy import stats
 
+from .._single_values import single_values
 from .._wording import count, listing, percent
 from ..evaluator import iter_analysis_groups
 from ..metadata import CONDITION_COLUMN, TECHNICAL_REPEAT_COLUMN
@@ -43,6 +44,8 @@ ONE_VALUE = 0.9
 # At most this many values, the most common holding COMMON_LEVEL, is also few values.
 FEW_LEVELS = 25
 COMMON_LEVEL = 1 / 3
+# What the overview says of values that were not normalised.
+AS_GIVEN = "as given (not normalised)"
 # Features named at most in a sentence.
 _LISTED = 4
 
@@ -110,12 +113,45 @@ def has_few_values(values: np.ndarray) -> bool:
     return share >= ONE_VALUE or (len(levels) <= FEW_LEVELS and share >= COMMON_LEVEL)
 
 
-def few_values(data: ValidatedInput) -> str | None:
-    """The sentence naming the features that take few distinct values (see the module);
-    ``None`` when none does."""
+def normalised_features(data: ValidatedInput, condition_col: str, control: Any) -> dict[str, int]:
+    """With single values (``_single_values``), the features held at 1 or at 100 in every repeat
+    of the ``control`` (two or more), as values divided by it are, and at which. Never one whose
+    other values are few too: a knock-out at 0, a column filled down."""
+    table = data.observations
+    if condition_col not in table or not single_values(table, data.observation_unit):
+        return {}
+    own = (table[condition_col] == control).to_numpy()
+    found = {}
+    for feature in data.feature_cols:
+        values = data.feature_values(feature)
+        mine, others = values[own & ~np.isnan(values)], values[~own & ~np.isnan(values)]
+        level = next((n for n in (1, 100) if len(mine) > 1 and np.allclose(mine, n, 1e-9, 0)), None)
+        repeated = len(np.unique(others)) < len(others) and has_few_values(others)
+        if level is not None and not repeated:
+            found[feature] = level
+    return found
+
+
+def given_text(normalised: Mapping[str, int], control: Any) -> str:
+    """The values as given: not normalised, or, with ``normalised_features``, ``as given; band is
+    1 in every repeat of control, as after normalising to it, so control has no spread``."""
+    if not normalised:
+        return AS_GIVEN
+    named = [f"{feature} is {level}" for feature, level in normalised.items()]
+    return (
+        f"as given; {listing(named, _LISTED)} in every repeat of {control}, as after normalising "
+        f"to it, so {control} has no spread"
+    )
+
+
+def few_values(data: ValidatedInput, normalised: Collection[str] = ()) -> str | None:
+    """The sentence naming the features that take few distinct values (see the module), but
+    the ``normalised`` ones (``normalised_features``); ``None`` when none does."""
     words = observation_words(data)[1]
     named = []
     for feature in data.feature_cols:
+        if feature in normalised:
+            continue
         values = data.feature_values(feature)
         values = values[~np.isnan(values)]
         if not len(values):
@@ -137,9 +173,10 @@ def value_checks(
     data: ValidatedInput,
     experiments: Mapping[Any, Sequence[Any]] | None = None,
     condition_col: str = CONDITION_COLUMN,
+    normalised: Collection[str] = (),
 ) -> tuple[str, ...]:
     """The checks' sentences, those that found something: fields more alike than chance,
-    few distinct values, then one per group of related features (``_feature_relations``,
-    within each of several ``experiments`` too)."""
-    found = tuple(text for text in (alike_fields(data), few_values(data)) if text)
+    few distinct values (but of the ``normalised`` features), then one per group of related
+    features (``_feature_relations``, within each of several ``experiments`` too)."""
+    found = tuple(text for text in (alike_fields(data), few_values(data, normalised)) if text)
     return (*found, *relation_checks(data, experiments, condition_col))
