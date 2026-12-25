@@ -21,7 +21,8 @@ contract in every brick, is accepted as its other name (owner decision of 2 Dece
 Q5); giving both is refused (``ENTRY_SETTING_INVALID``).
 
 Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
-``identity``); ``1`` refused, nothing written (one JSON object on stderr: ``code``, ``message``,
+``identity``, and ``notes`` when a ``check`` has something to say first); ``1`` refused,
+nothing written (one JSON object on stderr: ``code``, ``message``,
 ``fix``, ``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output``
 and ``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where``, ``fix``
 and ``code``, and the ``summary`` in full), and exits ``0`` when the data check finds no error. It
@@ -172,6 +173,7 @@ def _run(arguments: argparse.Namespace) -> dict[str, Any]:
         "output": str(result.output),
         "reused": result.reused,
         "identity": result.record["identity"],
+        **({"notes": list(result.notes)} if result.notes else {}),
     }
 
 

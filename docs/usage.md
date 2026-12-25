@@ -68,6 +68,22 @@ fovs = "fovs.csv"
 pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the same way, without a
 `fovs` line ([Run on a feature output](advanced/workflow.md#run-on-a-feature-output)).
 
+## Choose your main measurements before you look
+
+Before you open a report, write down the few measurements your question is about, and name them in
+`features`. Every feature you list is one more test, and the correction for many tests then asks for a
+stronger difference from each. In a public Cell Painting example (two conditions, three repeats), the
+nuclear area was reproducible across repeats among 11 chosen measurements (q 0.045) and not among 161
+(q 0.093), on the same nuclei.
+
+Look at the rest afterwards, in another output folder. On a feature output, `features = "all"` takes every
+measurement except the positions and identifiers, and the report says how many columns it left out. What
+such a report finds is exploratory: a candidate for your next experiment. Do not choose your main
+measurements from it.
+
+Plan at least 5 fields a side, for the condition and for its control, in each biological repeat. With fewer,
+"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run.
+
 ## Your first analysis
 
 This example checks the tables, then writes the report. Run it in the folder that holds `features.csv`,

@@ -31,7 +31,6 @@ the scan added, when it added one), ready for ``report`` and ``optimise``.
 
 from __future__ import annotations
 
-import re
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -43,7 +42,6 @@ from .._input_traps import InvalidRowsWarning
 from .._integrity_tables import integrity_by_table
 from .._plane_rules import PlanesAsFieldsWarning
 from .._repeat_alias import refuse_repeat_alias
-from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._style import Status, check_detail
 from .._unpaired_declared import PAIRED
 from ..data_check import DataCheck, check_designed_tables
@@ -51,17 +49,15 @@ from ..described import DescribedExperiment
 from ..integrity import IntegrityResult
 from ..metadata import (
     CONDITION_COLUMN,
-    MORPHOBRICKS_SHARED_COLUMNS,
     REPEAT_COLUMN,
-    TARGET_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
-    WITHIN_FOV_METADATA_COLUMNS,
     column_has_values,
     sorted_labels,
 )
 from ..sampling_unit.contrast_cells import IMBALANCE, sparse
 from ..schema import MissingFovTableWarning
 from ._described import described_design, described_setup
+from ._no_measurement import STAGE, describes_row
 from ._scan_fields import ADDED_FOV_COLUMN, Fields, fields
 from ._scan_names import control_guess, reagent_groups
 from ._scan_parts import (
@@ -76,35 +72,6 @@ from .setup import Setup
 
 T = TypeVar("T")
 
-# Columns that describe a row rather than measure it; never offered as features.
-_METADATA = {
-    *MORPHOBRICKS_SHARED_COLUMNS,
-    *WITHIN_FOV_METADATA_COLUMNS,
-    TARGET_COLUMN,
-    REPEAT_GROUP_COLUMN,
-    "label_id",
-    "fov_id",
-    "source_row",
-    "acquisition_order",
-    "valid",
-    "experiment",
-    "plate",
-    "well",
-    "site",
-    "field",
-    "frame",
-    "index",
-}
-_STAGE = re.compile(r"stage", re.IGNORECASE)
-# Where a patch sits in its image and how it was cut, not what it shows: CellPatcher's
-# coordinates (y0, center_x, output_height) and fiberfeatures' copies of them (patch_y0,
-# patch_raw_x1, patch_center_y, patch_was_clipped).
-_PATCH_GEOMETRY = re.compile(
-    r"^(?:patch_(?:raw_)?)?(?:[yxz][01]|center_[yxz]|output_(?:height|width))$"
-    r"|^patch_(?:height|width|coverage|original_coverage|touches_border|(?:original_|measured_)?"
-    r"area_px|clipped_fraction|was_clipped)$",
-    re.IGNORECASE,
-)
 GOALS = ("averages", "fingerprint", "rare")
 
 
@@ -231,15 +198,13 @@ class DesignScan:
 
 
 def _feature_candidates(objects: pd.DataFrame, taken: set[str]) -> list[str]:
-    """Numeric columns that may be features: not metadata, not stage coordinates, not where a
-    patch was cut (``patch_y0``, ``center_x``), not a row number (an integer column with a
+    """Numeric columns that may be features: none that describes the row (``describes_row``),
+    not a row number (an integer column with a
     different value in every row), not one value in every row."""
     found = []
     for column in objects.columns:
         name = str(column)
-        if column in taken or name.lower() in _METADATA or name.lower().endswith("_id"):
-            continue
-        if _STAGE.search(name) or _PATCH_GEOMETRY.match(name):
+        if column in taken or describes_row(name):
             continue
         if name.startswith(("Unnamed", "source")):
             continue
@@ -555,7 +520,7 @@ def _copy_checks(
 def _stage_and_order(objects: pd.DataFrame, fovs: pd.DataFrame | None) -> tuple[list[str], bool]:
     """The stage-coordinate columns of either table, and whether one records the order."""
     columns = [*objects.columns, *(fovs.columns if fovs is not None else ())]
-    stage = list(dict.fromkeys(str(c) for c in columns if _STAGE.search(str(c))))
+    stage = list(dict.fromkeys(str(c) for c in columns if STAGE.search(str(c))))
     order = "acquisition_order" in objects.columns or (
         fovs is not None and "acquisition_order" in fovs.columns
     )

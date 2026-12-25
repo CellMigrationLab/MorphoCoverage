@@ -8,12 +8,19 @@ Shared-private: used by ``workflows.scan`` (``scan_declared``).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from typing import NamedTuple
+from collections.abc import Mapping, Sequence
+from typing import Any, NamedTuple
 
 import pandas as pd
 
-from ..metadata import MORPHOBRICKS_FOV_CANDIDATES, column_has_values
+from ..metadata import (
+    CONDITION_COLUMN,
+    MORPHOBRICKS_FOV_CANDIDATES,
+    REPEAT_COLUMN,
+    TECHNICAL_REPEAT_COLUMN,
+    column_has_values,
+)
+from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ._scan_parts import groups_with_values, with_fov_groups
 
 # The image identifier the scan adds when the tables have none: one image per row.
@@ -52,6 +59,29 @@ def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
         if column_has_values(objects, name):
             return name
     return None
+
+
+def few_fields_line(
+    objects: pd.DataFrame, fov_col: str | None, control: Mapping[str, Any] | None
+) -> str:
+    """What a check says before the run when "Did I sample enough?" cannot judge some comparison:
+    a condition of one biological repeat holds observations in fewer than ``MIN_FIELDS`` fields.
+    Empty with enough fields, without a control, a condition or a recorded field."""
+    column = fov_column(objects, fov_col)
+    within = [REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN]
+    key = [c for c in (CONDITION_COLUMN, *within, column) if c in objects.columns]
+    if control is None or CONDITION_COLUMN not in key or column not in key:
+        return ""
+    if rows_are_units(objects):
+        return ""
+    side = [c for c in key if c in (CONDITION_COLUMN, REPEAT_COLUMN)]
+    fewest = objects[key].drop_duplicates().groupby(side, sort=False, dropna=False).size().min()
+    if fewest >= MIN_FIELDS:
+        return ""
+    return (
+        f'"Did I sample enough?" needs at least {MIN_FIELDS} fields a side, the condition and its '
+        f"control, in each biological repeat; the fewest here is {fewest}."
+    )
 
 
 class Fields(NamedTuple):

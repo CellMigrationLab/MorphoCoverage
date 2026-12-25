@@ -558,6 +558,7 @@ src/morphocoverage/
         _rare_share.py     # private: the labelled rare state's share, compared like a feature
         _label_control.py  # private: the rare label as a positive control of the features (question 1)
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
+        _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan and by `features = "all"` (owner, 2026-12-25)
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)
         _population_spaces.py # private: question 10's groups found in each feature space and merged by Jaccard index
         population_shares.py  # population_shares: each group's share per condition and repeat, the report's enrichment tests and a figure (#796)

@@ -119,6 +119,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
+from ._scan_fields import few_fields_line
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
 from .scan import Declared, DesignScan, scan_declared
@@ -198,6 +199,14 @@ def _allowed_of(output: FeatureOutput, chosen: object) -> Any:
     return allowed
 
 
+def _every_feature(exported: ExportedSet, given: Mapping[str, object]) -> list[str]:
+    """The names ``entry.features = "all"`` stands for: the set's ``measurements``, and the
+    readout the user names, a position too."""
+    named = given.get(f"{ENTRY}.readout")
+    chosen = {*exported.measurements, *([named] if isinstance(named, str) else [])}
+    return [c for c in exported.explainable_columns if c in chosen]
+
+
 def resolve_settings(
     output: FeatureOutput | FeatureTable, settings: str | os.PathLike | Mapping | None
 ) -> EntrySettings:
@@ -212,8 +221,8 @@ def resolve_settings(
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
     if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
-        known = chosen in output.sets
-        given[FEATURES] = list(read_set(output, chosen).explainable_columns) if known else []
+        every = read_set(output, chosen) if chosen in output.sets else None
+        given[FEATURES] = [] if every is None else _every_feature(every, given)
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
@@ -343,7 +352,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    notes = (*exported.output.notes, *tables.notes)
+    left = exported.not_tested_note(whole, tables.dropped)
+    notes = (*exported.output.notes, *tables.notes, *left)
     return Prepared(values, answers, scan, setup, run_folder, source, notes)
 
 
@@ -458,8 +468,15 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        return EntryResult(target, False, planned)
+        return EntryResult(target, False, planned, notes=_check_notes(prepared))
     return _compute(prepared, target)
+
+
+def _check_notes(prepared: Prepared) -> tuple[str, ...]:
+    """What the check of a feature output says: the report's first notes, and too few fields."""
+    scan = prepared.scan
+    few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
+    return (*prepared.notes, *([few] if few else []))
 
 
 def _check_table(

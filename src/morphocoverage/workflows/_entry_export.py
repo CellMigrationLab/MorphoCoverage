@@ -66,6 +66,7 @@ import pandas as pd
 from morphobricks_preprocessing import ENTRY_FILENAME
 
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
+from .._wording import count, listing
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
 from ..feature_tables import EXPLAINABLE_TAG
@@ -78,6 +79,7 @@ from ._entry_measured import (
     values_note,
 )
 from ._guided_tables import TEXT_IDENTITY, Tables
+from ._no_measurement import no_biology
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
 
@@ -86,6 +88,7 @@ MANIFEST_FILE = "run_manifest.json"
 FOV_KEY = ("condition", "biological_repeat", "technical_repeat", "position_id")
 TABLE_FORMATS = ("csv", "parquet")
 _TAGS = ("explainable", "non-explainable")
+_NAMED = 6  # the columns a note names
 _Parsed = TypeVar("_Parsed")
 
 
@@ -183,11 +186,31 @@ class ExportedSet:
         tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]
         return tuple(column for entry in tables for column in entry["units"])
 
+    @property
+    def measurements(self) -> tuple[str, ...]:
+        """What ``entry.features = "all"`` names: the explainable columns but the positions and
+        identifiers (``no_biology``; owner, 2026-12-25)."""
+        return tuple(c for c in self.explainable_columns if not no_biology(c))
+
     def taken_whole(self, features: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
-        """``features`` when they are every explainable column but the ``dropped`` ones, by
-        ``"all"`` or typed; else none: the user named them one by one."""
-        every = set(self.explainable_columns) - set(dropped)
+        """``features`` when they hold every one of the ``measurements`` but the ``dropped``
+        ones, by ``"all"`` or typed; else none: the user named them one by one."""
+        every = set(self.measurements) - set(dropped)
         return tuple(features) if every <= set(features) else ()
+
+    def not_tested_note(self, whole: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
+        """What the report says of the columns left out of the features taken ``whole``."""
+        left = [c for c in self.explainable_columns if c not in {*whole, *dropped}]
+        if not whole or not left:
+            return ()
+        many = len(left) > 1
+        note = (
+            f"{count(len(left), 'column')} of the feature output {'are' if many else 'is'} not "
+            f"tested, as {'they say' if many else 'it says'} which object it is or where it lies "
+            f"in the image, not what it is like: {listing(left, _NAMED)}. To test one, give "
+            "features as a list that names it."
+        )
+        return (note,)
 
     @property
     def observation_unit(self) -> str | None:
