@@ -271,8 +271,8 @@ def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
     means). 0 with one well a side: the interval then holds no variation between wells."""
     with np.errstate(divide="ignore", invalid="ignore"):
         share = np.maximum(_variance(wells) - _variance(fields), 0.0) / total
-    # fallback: draws without variation, or none of the wells: nothing is between wells
-    return np.where(np.isfinite(share), np.minimum(share, 1.0), 0.0)
+    # Draws without variation, or one well a side: nothing is between wells.
+    return np.where(np.isfinite(share), np.minimum(share, 1.0), 0.0)  # fallback: as said above
 
 
 def projected_fields(
