@@ -95,7 +95,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._checks import is_integer
+from .._checks import is_integer, is_number
 from .._identity import key_labels
 from .._wording import plural
 from ..evidence import Component, Direction, Evidence, Quantity
@@ -485,6 +485,10 @@ class ScalarPrecisionStrategy(SamplingStrategy):
     def __post_init__(self) -> None:
         if not isinstance(self.feature, str):
             raise TypeError("feature must be one column name")
+        if not is_number(self.target_cv):
+            raise TypeError(
+                f"target_cv must be a number, not {self.target_cv!r}: write 0.05 for 5%"
+            )
         if not 0 < self.target_cv < 1:
             raise ValueError("target_cv must be between 0 and 1")
         _check_configuration(

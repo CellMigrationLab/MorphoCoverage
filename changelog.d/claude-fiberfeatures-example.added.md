@@ -1,0 +1,1 @@
+- Tables that fiberfeatures wrote for drawn images, with its FOV table, are tested end to end through `morphocoverage check` and `run`, so T13 of Spec ADR 0007 is done (#690). No number changes.

@@ -32,7 +32,8 @@ The steps; every refusal comes before anything is computed or written:
    are the settings of ``[entry]``: the saved answers are its recorded settings.
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
-   ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
+   ``rules`` and ``watched_rules`` (owner, 24 December 2026). Every other ``Setup`` field is
    made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
    setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
    (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
@@ -87,7 +88,16 @@ from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
 from ..objectives import RareTarget
 from ..provenance import table_checksum
-from ..settings import CALIBRATION, ENTRY, OBJECTIVE, RARE, calibration_settings, default_settings
+from ..settings import (
+    CALIBRATION,
+    ENTRY,
+    OBJECTIVE,
+    RARE,
+    STOPPING,
+    calibration_settings,
+    default_settings,
+    stopping_rules,
+)
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -126,6 +136,16 @@ from .table_input import LoadedTable, check_table, load_table
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
+# What a feature table needs named, in the file written without a feature output: comments, so the
+# file still holds the defaults only.
+TO_FILL = """\
+# For a feature table, remove the "# " of these lines and write your own names:
+# aim = "population"                    # compare the mean of the readout between conditions
+# features = ["area"]                   # the measured columns
+# readout = "area"                      # the one you report
+# observation_unit = "cell"             # what one row is: "cell", "blot", "mouse", ...
+# control = {condition = "control"}     # the control, as written in the condition column
+"""
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [entry] give (the others are facts of the tables).
@@ -148,6 +168,12 @@ ANSWER_SETTINGS = (
 # The answers' fields that are not settings: the dataset they were given for, the file's own, and
 # the column naming what was sampled, which the entry reads from [entry.columns] position_id.
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version", "sampling_unit")
+
+
+WATCHED_UNUSED = (
+    "[stopping] watched is not used here: its rules are only shown by a live session, and the "
+    "report does not change"
+)
 
 
 class ProducerRecordWarning(UserWarning):
@@ -247,9 +273,10 @@ def _invalid(error: Exception, subject: str = "settings") -> Exception:
 
 
 def configured(values: EntrySettings) -> dict[str, Any]:
-    """The ``Setup`` fields ``[objective]``, ``[rare]`` and ``[calibration]`` give, those given
-    only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``) and ``calibration``; a value
-    they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
+    """The ``Setup`` fields ``[objective]``, ``[rare]``, ``[calibration]`` and ``[stopping]`` give,
+    those given only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``), ``calibration``,
+    ``rules`` and ``watched_rules``; a value they refuse is an ``ENTRY_SETTING_INVALID`` item
+    naming the section."""
     sections = values.as_settings()
     found: dict[str, Any] = {}
     if OBJECTIVE in sections:
@@ -265,6 +292,11 @@ def configured(values: EntrySettings) -> dict[str, Any]:
         raise _invalid(error, CALIBRATION) from error
     if calibration is not None:
         found["calibration"] = calibration
+    if STOPPING in sections:
+        try:
+            found["rules"], found["watched_rules"] = stopping_rules(sections)
+        except ValueError as error:  # SettingsError
+            raise _invalid(error, STOPPING) from error
     return found
 
 
@@ -438,6 +470,8 @@ def run_folder(
     if isinstance(source, FeatureOutput):  # said of these features, an output reused too
         for note in source.notes:
             warnings.warn(note, ProducerRecordWarning, stacklevel=2)
+    if prepared.setup.watched_rules:
+        warnings.warn(WATCHED_UNUSED, UserWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})
@@ -518,6 +552,7 @@ def write_settings(
     if feature_output is None:
         defaults = default_settings()
         text = brick.dumps({k: v for k, v in defaults.items() if k != "settings_version"})
+        text = text.replace("[entry]\n", f"[entry]\n{TO_FILL}", 1)
     else:
         source = open_feature_output(Path(feature_output))
         chosen = source.sets[0] if len(source.sets) == 1 else None
