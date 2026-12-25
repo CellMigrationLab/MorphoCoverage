@@ -329,14 +329,27 @@ def stop_caution_parts(order_check: OrderCheck | None, *, rare: bool = False) ->
     return [plain, order_check.caution(rare=True).removeprefix(f"{plain}; ")]
 
 
-def _averaging_cv_note(thresholds: Sequence[float]) -> str:
-    """An averaging CV is a standard error as a fraction of the mean, not a tolerance."""
-    notes = [
-        f"an averaging CV of {rate(t)}: the standard error is {rate(t)} of the mean, "
-        f"not a ±{rate(t)} bound"
-        for t in sorted(set(thresholds))
-    ]
-    return "; ".join(notes)
+def standard_error_words(upper: bool) -> str:
+    """The quantity ``averaging_cv`` in words: the upper 95% limit of the standard error
+    (``sd_estimate="upper_95"``, the default rules), or the standard error itself."""
+    return "upper limit of the standard error" if upper else "standard error"
+
+
+def _averaging_cv_note(results: Sequence[StrategyResult]) -> str:
+    """What the thresholds of the mean-precision rules among ``results`` limit: a standard
+    error (or its upper limit) as a fraction of the mean, not a tolerance; ``""`` without one."""
+    limits = {
+        (r.parameters.get("sd_estimate") == "upper_95", float(policy["parameters"]["threshold"]))
+        for r in results
+        for policy in r.configuration.get("policies", [])
+        if str(policy.get("parameters", {}).get("quantity", "")).endswith("averaging_cv")
+        and "threshold" in policy.get("parameters", {})
+    }
+    return "; ".join(
+        f"the {standard_error_words(upper)} is at most {rate(limit)} of the mean, not a "
+        f"±{rate(limit)} bound"
+        for upper, limit in sorted(limits)
+    )
 
 
 def _component_entry(
@@ -366,15 +379,8 @@ def _component_entry(
     if not named:
         return f"{word}: {_word(combined)} ({rules})"
     if combined is Decision.STOP:
-        thresholds = [
-            float(policy["parameters"]["threshold"])
-            for r in chosen
-            for policy in r.configuration.get("policies", [])
-            if str(policy.get("parameters", {}).get("quantity", "")).endswith("averaging_cv")
-            and "threshold" in policy.get("parameters", {})
-        ]
-        note = f"; {_averaging_cv_note(thresholds)}" if thresholds else ""
-        return f"{word}: stop ({rules}, met: {', '.join(named)}{note})"
+        note = _averaging_cv_note(chosen)
+        return f"{word}: stop ({rules}, met: {', '.join(named)}{f'; {note}' if note else ''})"
     return f"{word}: {_word(combined)} ({rules}; not yet met: {', '.join(named)})"
 
 
@@ -383,8 +389,8 @@ def decision_view(results: Sequence[StrategyResult], order_check: OrderCheck | N
 
     For each objective component, the decision combined over the rules that
     decide it (``combine_decisions``), with the number of rules and the
-    criteria that decided it: at a stop every rule's threshold (an averaging
-    CV is named as the standard error it is, not a tolerance on the mean),
+    criteria that decided it: at a stop every rule's threshold (the limit of a
+    standard error is named as one, not as a tolerance on the mean),
     otherwise the thresholds not yet met. A required component that no rule
     decides is said so. The overall decision is the objective's:
     ``unsupported`` while a required component has no rule, otherwise the

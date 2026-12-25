@@ -94,7 +94,7 @@ def test_every_answer_is_written_once(tmp_path):
     assert (tmp_path / "decisions.csv").read_bytes() == first
     lines = _lines(tmp_path)
     decides = lines[lines["role"] == "decides"]
-    assert list(decides["answer"]) == ["continue", "continue", "stop"]
+    assert list(decides["answer"]) == ["continue", "continue", "enough"]
     assert list(decides["position"]) == ["p1", "p2", "p3"]
     assert set(decides["group"]) == {"condition=drug; biological_repeat=R1"}
     watched = lines[lines["role"] == "watched"]
@@ -188,7 +188,7 @@ def test_a_stop_says_how_many_repeats_were_seen(tmp_path):
     assert "nothing about whether a result would repeat" in said
     _write(tmp_path, 3, 4, "R2")
     waiting, stop = live.poll()
-    assert stop.repeats_seen == 2 and "2 biological repeats of drug" in stop.summary()
+    assert stop.repeats.seen == 2 and "2 biological repeats of drug" in stop.summary()
     assert "biological repeats" not in waiting.summary()
 
 
@@ -263,7 +263,7 @@ def test_tables_in_memory_show_the_watched_rules_too():
     fov = {"condition": "drug", "biological_repeat": "R1", "position_id": "p1"}
     objects = pd.DataFrame({"area": [1.0, 2.0], **fov})
     update = LiveTables(live_session(setup)).update(objects, pd.DataFrame([fov]))[0]
-    assert update.watched[0].rule_decision is Decision.STOP and update.repeats_seen == 1
+    assert update.watched[0].rule_decision is Decision.STOP and update.repeats.seen == 1
 
 
 RARE = RareTarget(
@@ -399,5 +399,112 @@ def test_a_stop_on_the_average_alone_does_not_contradict_itself(tmp_path):
     assert update.results[0].decision is Decision.STOP
     assert update.results[0].rule_decision is Decision.CONTINUE
     said = " ".join(update.summary().split())
-    assert "stop: the rule says enough for the population summary, all a stop needs here" in said
+    assert "stop: enough fields here for the average of area, all this session was asked" in said
     assert "does not yet say" not in said
+
+
+def _wells(folder, *wells):
+    """Fields of ``(repeat, well, how many)``, numbered through."""
+    number = len(list((folder / "objects").glob("*"))) if (folder / "objects").exists() else 0
+    for repeat, well, fields in wells:
+        for _ in range(fields):
+            number += 1
+            area = np.random.default_rng(number).normal(100, 10, 20)
+            place = {"biological_repeat": repeat, "technical_repeat": well}
+            metadata = {"condition": "drug", **place, "position_id": f"p{number}"}
+            write_fov(folder, pd.DataFrame({"area": area}), metadata)
+
+
+def _said(update, detail="short"):
+    return " ".join(update.summary(detail).split())
+
+
+def test_the_word_stop_waits_for_every_planned_repeat(tmp_path):
+    _wells(tmp_path, ("R1", "A1", 2), ("R1", "A2", 1), ("R2", "A1", 2), ("R3", "A1", 2))
+    live = _live(tmp_path, FixedFOVStrategy(2), planned_repeats=3)
+    updates = live.watch(until_stop=True, timeout=0, on_update=None)
+    assert len(updates) == 7  # until_stop: not after the first well, nor with a well missing
+    first, last = _said(updates[1]), _said(updates[6])
+    assert "— enough in this well, repeat 1 of 3: the rule says enough" in first
+    assert "stop" not in first.split("rule says")[0]
+    # Every repeat was seen, and one well of the first still waits.
+    assert "repeat 3 of 3 (not yet: drug · repeat R1 · A2)" in last and "— stop" not in last
+    _wells(tmp_path, ("R1", "A2", 1))
+    (done,) = live.watch(until_stop=True, timeout=0, on_update=None)
+    assert "— stop, repeat 1 of 3: the rule says enough" in _said(done)
+    lines = _lines(tmp_path)
+    assert list(lines["answer"]) == ["continue", "enough", "continue"] + (
+        ["continue", "enough"] * 2 + ["stop"]
+    )
+    assert set(lines["planned_repeats"]) == {3}
+    assert list(lines["repeat_number"]) == [1, 1, 1, 2, 2, 3, 3, 1]
+
+
+def test_no_decision_depends_on_the_planned_repeats(tmp_path):
+    _wells(tmp_path, ("R1", "A1", 6), ("R1", "A2", 6), ("R2", "A1", 6))
+    kept = []
+    for planned in (None, 1, 3):
+        session = live_session(
+            Setup(readout="area", observation_unit="cell", planned_repeats=planned)
+        )
+        results = [r for u in LiveFolder(tmp_path, session).poll() for r in u.results]
+        kept.append([(r.decision, r.evidence.quantities) for r in results])
+        for file in tmp_path.glob("*.json"):
+            file.unlink()
+        (tmp_path / "decisions.csv").unlink()
+    assert kept[0] == kept[1] == kept[2]
+
+
+def test_the_whole_repeat_is_judged_beside_its_wells(tmp_path):
+    """The second answer is what a session of whole repeats gives on the same fields."""
+    _wells(tmp_path, ("R1", "A1", 4), ("R1", "A2", 3))
+    setup = Setup(readout="area", observation_unit="cell", planned_repeats=3)
+    update = LiveFolder(tmp_path, live_session(setup)).poll()[-1]
+    (tmp_path / "decisions.csv").unlink()
+    whole = Setup(readout="area", observation_unit="cell", group_cols=COLUMNS["group_cols"])
+    alone = LiveFolder(tmp_path, live_session(whole)).poll()[-1]
+    assert [r.evidence.quantities for r in update.repeats.results] == [
+        r.evidence.quantities for r in alone.results
+    ]
+    for detail in ("short", "full"):
+        said = _said(update, detail)
+        assert (
+            "This well: ⏳ not yet · repeat R1 (its 2 wells together, 7 fields): ✅ enough" in said
+        )
+
+
+def test_repeats_pooled_in_one_group_are_warned_of(tmp_path):
+    _wells(tmp_path, ("R1", "A1", 2), ("R2", "A1", 1), ("R3", "A1", 1))
+    live = _live(tmp_path, FixedFOVStrategy(2), planned_repeats=3, group_cols=("condition",))
+    with pytest.warns(UserWarning, match="2 biological repeats are judged as one group"):
+        updates = live.poll()
+    assert "enough here, 1 repeat seen of 3 planned" in _said(updates[1])
+    assert "stop, 3 repeats seen of 3 planned" in _said(updates[3])
+    for update in updates[1:]:
+        assert "Add it to group_cols" in _said(update) and "Add it" in _said(update, "full")
+
+
+def test_planned_repeats_need_fields_that_name_theirs(tmp_path):
+    write_fov(tmp_path, pd.DataFrame({"area": [1.0]}), {"condition": "drug", "position_id": "1"})
+    with pytest.raises(ValueError, match="the first field has no biological_repeat"):
+        _live(tmp_path, FixedFOVStrategy(2), planned_repeats=3).poll()
+    for wrong in (0, 2.5, True, "3"):
+        with pytest.raises(ValueError, match="number of biological repeats you plan"):
+            Setup(readout="area", planned_repeats=wrong)
+
+
+def test_another_number_of_planned_repeats_is_recorded_as_a_change(tmp_path):
+    _wells(tmp_path, ("R1", "A1", 2))
+    _live(tmp_path, FixedFOVStrategy(2), planned_repeats=3).poll()
+    update = _live(tmp_path, FixedFOVStrategy(2), planned_repeats=1).poll()[-1]
+    assert "— stop, repeat 1 of 1" in _said(update)
+    assert update.rule_changes == ()  # the rules are the same
+    lines = _lines(tmp_path)
+    assert list(lines["planned_repeats"]) == [3, 3, 1, 1] and list(lines["rule_set"]) == [
+        1,
+        1,
+        2,
+        2,
+    ]
+    plan = SamplingPlan.load(tmp_path / "sampling_plan_2.json")
+    assert plan.setup.planned_repeats == 1 and "Biological repeats planned: 1" in plan.summary()

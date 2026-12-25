@@ -8,7 +8,12 @@ import pytest
 
 from morphocoverage import strategies
 from morphocoverage.results import _counts_observations
-from morphocoverage.settings import SettingsError, load_settings, stopping_rules
+from morphocoverage.settings import (
+    SettingsError,
+    load_settings,
+    planned_repeats,
+    stopping_rules,
+)
 from morphocoverage.strategies.base import SamplingStrategy
 from morphocoverage.workflows import Setup
 
@@ -121,3 +126,10 @@ def test_python_takes_every_rule():
     """A comparison of rules needs them all: the settings and a live session refuse."""
     rule = strategies.FixedObjectStrategy(100)
     assert Setup(readout="area", rules=(rule,)).stopping_rules() == (rule,)
+
+
+def test_the_planned_repeats_are_read_and_checked():
+    assert planned_repeats(load_settings({"stopping": {"planned_repeats": 3}})) == 3
+    assert planned_repeats(load_settings({})) is None
+    with pytest.raises(SettingsError, match=r"\[stopping\] planned_repeats must be"):
+        load_settings({"stopping": {"planned_repeats": 0}})

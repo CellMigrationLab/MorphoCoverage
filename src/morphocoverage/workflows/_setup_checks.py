@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .._frozen import owned
+from .._stopping_settings import check_planned_repeats
 from .._unpaired_declared import PAIRED, check_design
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
@@ -75,6 +76,7 @@ def check_declared_types(setup: Setup) -> None:
     object.__setattr__(setup, "watched_rules", tuple(setup.watched_rules))
     if any(not isinstance(rule, SamplingStrategy) for rule in setup.watched_rules):
         raise TypeError("watched_rules must be a sequence of stopping rules (SamplingStrategy)")
+    check_planned_repeats(setup.planned_repeats)
     if not isinstance(setup.fields_independent, (bool, np.bool_)):
         raise TypeError("fields_independent must be True or False")
     object.__setattr__(setup, "fields_independent", bool(setup.fields_independent))

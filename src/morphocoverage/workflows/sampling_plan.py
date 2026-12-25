@@ -67,6 +67,7 @@ LIVE_FIELDS = (
     "observation_unit",
     "acquisition_order_col",
     "stage_cols",
+    "planned_repeats",
 )
 _KEYS = {
     FORMAT,
@@ -122,6 +123,11 @@ class SamplingPlan:
             ),
             f"Features read: {listing(list(self.setup.columns), 12)}.",
             f"A stop must cover: {targets}.",
+            *(
+                [f"Biological repeats planned: {self.setup.planned_repeats}."]
+                if self.setup.planned_repeats is not None
+                else []
+            ),
             f"Fields are named by {self.setup.fov_col}; {self._groups()}.",
             f"Status: {STATUSES[self.status]}{':' if self.evidence else '.'}",
             *self.evidence,

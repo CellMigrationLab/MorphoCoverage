@@ -24,7 +24,8 @@ The sections (ADR 0011, migration row 7; ADR 0013 as amended on 16 December 2026
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for
   ``sufficiency_report(..., calibration=...)``;
 - ``stopping``: the stopping rules (``stopping_rules``): ``rules`` decide, ``watched`` are only
-  shown by the live session. Off by default: the default rules then decide.
+  shown by the live session, ``planned_repeats`` counts the biological repeats you
+  plan. Off by default: the default rules then decide.
 
 Every key of ``objective``, ``rare`` and ``calibration`` is off by default (no ``default`` in
 ``defaults.toml``): ``objective_config`` gives ``ObjectiveConfig``'s own default objective
@@ -84,6 +85,7 @@ def _checked(settings: dict[str, Any]) -> dict[str, Any]:
     calibration_settings(settings)
     # Only whether the rules can be built: the readout may be named later.
     stopping_rules(settings, (settings.get(ENTRY) or {}).get("readout") or "readout")
+    planned_repeats(settings)
     return settings
 
 
@@ -160,6 +162,12 @@ def calibration_settings(settings: Mapping) -> CalibrationSettings | None:
     return _built(CalibrationSettings, {**values, "fov_counts": tuple(counts)}, CALIBRATION)
 
 
+def planned_repeats(settings: Mapping) -> int | None:
+    """``[stopping] planned_repeats``: the biological repeats you plan for each condition
+    (``Setup.planned_repeats``; ``None``: not stated)."""
+    return _stopping.planned_repeats(settings.get(STOPPING) or {})
+
+
 def stopping_rules(
     settings: Mapping, readout: str | None = None
 ) -> tuple[tuple[SamplingStrategy, ...] | None, tuple[SamplingStrategy, ...]]:
@@ -190,6 +198,7 @@ __all__ = [
     "default_settings",
     "load_settings",
     "objective_config",
+    "planned_repeats",
     "request_parameters",
     "save_settings",
     "stopping_rules",

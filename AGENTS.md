@@ -574,6 +574,7 @@ src/morphocoverage/
         _live_record.py    # private: what a live folder keeps of its answers: decisions.csv, sampling_plan.json, and the rules changed on the way
         _live_order.py     # private: the live session that runs the order check of each group's fields so far, and refuses at the start a deciding rule that counts cells or lacks a feature or a column
         _watched_rules.py  # private: the watched rules of a live session, judged apart: one that fails says "no answer" and never blocks those that decide
+        _live_repeats.py   # private: the planned biological repeats of a live session: "enough in this well, repeat 1 of 3" until all are in, the answer for a whole repeat, the warning on pooled repeats
         _live_update.py    # private: LiveUpdate and its printing, re-exported by live
         _live_tables.py    # private: LiveTables, a live session fed from tables in memory, re-exported by live
         _read_rows.py      # private: LiveTables' rows already read: refused when a value the session judged was changed (#465), the last 5 million values compared at each update

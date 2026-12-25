@@ -150,7 +150,7 @@
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
-    "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'must_cover', 'role',",
+    "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'repeat_number', 'pla",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
    ],
    "COMMON": [

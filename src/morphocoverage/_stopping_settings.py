@@ -7,11 +7,16 @@
     watched = [{rule = "ScalarPrecisionStrategy", target_cv = 0.1, resampling_unit = "fov", \
 sd_estimate = "upper_95"}]
 
+    planned_repeats = 3
+
 (each list on one line). ``rule`` is the class name of a packaged rule (``morphocoverage.
 strategies``) and the other names are that class's own settings. A rule read on one feature
 takes the readout when ``feature`` is left out; ``transform = "none"`` takes several features
 as they are (another transform is ``{type = "...", settings = {...}}``, as a sampling plan
 writes it). Without ``rules`` the default rules decide.
+
+``planned_repeats`` is the number of biological repeats you plan for each condition: a live
+session says "stop" only once it has seen them all (owner, 25 December 2026).
 
 **A rule that counts cells may not decide** (owner, 24 December 2026): the microscope samples
 fields, so in ``rules`` it is refused and in ``watched`` it is shown
@@ -31,6 +36,7 @@ from dataclasses import MISSING, fields, is_dataclass, replace
 from typing import Any
 
 from ._brick_settings import SettingsError
+from ._checks import is_integer
 from ._packaged_rules import RULES, loaded
 from ._style import rule_label
 from ._wording import listing
@@ -40,8 +46,28 @@ from .strategies.base import SamplingStrategy
 
 STOPPING = "stopping"
 DECIDE, WATCHED = "rules", "watched"
+PLANNED = "planned_repeats"
 RULE = "rule"
 NO_TRANSFORM = "none"  # a rule on several features that takes them as they are: TOML has no null
+
+
+def check_planned_repeats(planned: object) -> None:
+    """Refuse (``ValueError``) a ``planned_repeats`` that is not a whole number from 1 on;
+    ``None``: not stated."""
+    if planned is not None and not (is_integer(planned) and planned >= 1):
+        raise ValueError(
+            f"{PLANNED} must be the number of biological repeats you plan, not {planned!r}"
+        )
+
+
+def planned_repeats(section: Mapping[str, Any]) -> int | None:
+    """The planned repeats of the values of ``[stopping]`` (``None``: not stated)."""
+    planned = section.get(PLANNED)
+    try:
+        check_planned_repeats(planned)
+    except ValueError as error:
+        raise SettingsError(f"[{STOPPING}] {error}") from error
+    return planned
 
 
 def _paired_with_fields(rule: SamplingStrategy, rules: Sequence[SamplingStrategy]) -> bool:
@@ -142,4 +168,11 @@ def _refuse_repeated(
         seen.add(rule.config_id)
 
 
-__all__ = ["RULE", "STOPPING", "counting_problem", "stopping_rules"]
+__all__ = [
+    "RULE",
+    "STOPPING",
+    "check_planned_repeats",
+    "counting_problem",
+    "planned_repeats",
+    "stopping_rules",
+]

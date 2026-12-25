@@ -86,13 +86,15 @@ def test_p2_3_view_names_the_criterion_and_the_standard_error():
     view = decision_view(stop.results)
     assert "met: scalar_precision_object_upper95 averaging_cv <= 0.05" in view
     assert "scalar_precision_fov_upper95 averaging_cv <= 0.05" in view
-    assert "an averaging CV of 5%: the standard error is 5% of the mean, not a ±5% bound" in view
+    assert (
+        "the upper limit of the standard error is at most 5% of the mean, not a ±5% bound" in view
+    )
     before = next(u for u in updates if not _overall_stop(u))
     assert "not yet met: scalar_precision_fov_upper95 averaging_cv <= 0.05" in decision_view(
         before.results
     )
     rules = [s for s in Setup(readout=READOUT).declaration() if s.startswith("Stopping rules")]
-    stop = "the standard error of the mean is 5% of the mean (its averaging CV), not on a bound"
+    stop = "upper limit of the standard error of the mean is 5% of the mean, not on a bound"
     assert f"{stop} of ±5%" in rules[0]
 
 
@@ -102,7 +104,10 @@ def test_the_short_block_marks_continue_and_stop_and_names_what_is_missing():
     assert first.startswith("⏳ field 1 · MOCK · repeat 1A — continue: 1 of 3 rules say enough")
     assert "fixed 8 fields (7 more fields)" in _flat(first)
     assert "mean-precision rule, per field, 5%" in first
-    assert eighth.startswith("✅ field 8 · MOCK · repeat 1A — stop: all 3 rules say enough")
+    said = (
+        "✅ field 8 · MOCK · repeat 1A — enough here, repeat 1 (planned repeats not stated): all 3"
+    )
+    assert _flat(eighth).startswith(f"{said} rules say enough")
     # The counts: this field, the group so far, in the declared unit.
     assert "f07.tif: 30 nuclei (read in" in eighth and "240 nuclei in 8 fields so far" in eighth
     # One table of the rules: each rule's verdict and its evidence against its threshold.

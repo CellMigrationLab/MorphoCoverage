@@ -220,5 +220,10 @@
     "type": "list[table]",
     "required": "never",
     "affects_values": false
+  },
+  "stopping.planned_repeats": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": false
   }
 }

@@ -206,6 +206,9 @@ class Setup:
       (the declaration names them and marks the default).
     - ``watched_rules``: rules the live session runs beside ``rules``, shows and records, and
       never stops on; the report, ``optimise`` and ``benchmark`` do not read them.
+    - ``planned_repeats``: how many biological repeats of each condition you plan, for the live
+      session: until all were seen it says "enough in this well, repeat 1 of 3", not "stop". The
+      report does not read it. ``None`` (the default): not stated.
     - ``random_state``: the seed of every random procedure the workflows run (subset draws,
       hold-outs, replay orders, the report's random orders, the default benchmark families'
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
@@ -261,6 +264,7 @@ class Setup:
     observation_unit: str | None = None
     rules: tuple[SamplingStrategy, ...] | None = None
     watched_rules: tuple[SamplingStrategy, ...] = ()
+    planned_repeats: int | None = None
     random_state: int = 0
     n_jobs: int = 0
     minimum_detection: float = 0.9

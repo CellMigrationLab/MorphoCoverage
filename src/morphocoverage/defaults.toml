@@ -146,3 +146,7 @@ help = "The rules that decide when to stop, [{rule = \"FixedFOVStrategy\", targe
 [stopping.watched]
 unit = ""
 help = "Rules only shown and recorded by a live session, written as rules are; they never decide."
+
+[stopping.planned_repeats]
+unit = "1"
+help = "The biological repeats you plan for each condition: a live session says stop only once all are in."
