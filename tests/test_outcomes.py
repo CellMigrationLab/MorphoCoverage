@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from _helpers_strategies import _fovs, _validated_values
 
-from morphocoverage.multivariate_outcomes import MMDError
+from morphocoverage.multivariate_outcomes import QuantileError
 from morphocoverage.outcomes import RandomObjectRelativeError, RareStateDetected, RelativeMeanError
 from morphocoverage.strategies.rare_incidence import _positive_fovs
 
@@ -43,16 +43,16 @@ def test_d_6_rare_state_detected_counts_like_the_estimator_and_accepts_missing_l
 
 
 def test_d_7_a_label_names_the_metric_and_the_default_name_is_unchanged():
-    narrow = MMDError(("a", "b"), True, 500, 0, 0.5, label="mmd_bw0.5")
-    wide = MMDError(("a", "b"), True, 500, 0, 2.0, label="mmd_bw2")
-    assert (narrow.name, wide.name) == ("mmd_bw0.5", "mmd_bw2")
-    plain = MMDError(("a", "b"), True, 500, 0, 0.5)
-    assert plain.name == "mmd_error:a,b"
+    middle = QuantileError(("a", "b"), True, (0.5,), label="middle")
+    tails = QuantileError(("a", "b"), True, (0.1, 0.9), label="tails")
+    assert (middle.name, tails.name) == ("middle", "tails")
+    plain = QuantileError(("a", "b"), True, (0.5,))
+    assert plain.name == "quantile_error:a,b"
     assert "label" not in plain.parameters
-    assert narrow.parameters["label"] == "mmd_bw0.5"
+    assert middle.parameters["label"] == "middle"
     # Without a label the config id is the one computed from the settings alone.
-    assert plain.config_id == MMDError(("a", "b"), True, 500, 0, 0.5, label=None).config_id
-    assert narrow.config_id != plain.config_id
+    assert plain.config_id == QuantileError(("a", "b"), True, (0.5,), label=None).config_id
+    assert middle.config_id != plain.config_id
     assert RelativeMeanError("a", label="mean a").name == "mean a"
     assert RelativeMeanError("a").name == "relative_mean_error:a"
     assert RandomObjectRelativeError("a", label="srs a").name == "srs a"
