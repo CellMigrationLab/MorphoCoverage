@@ -192,6 +192,12 @@ class ExportedSet:
         identifiers (``no_biology``; owner, 2026-12-25)."""
         return tuple(c for c in self.explainable_columns if not no_biology(c))
 
+    def every_feature(self, readout: object) -> list[str]:
+        """The names ``entry.features = "all"`` stands for: the ``measurements``, and the readout
+        the user names, a position too."""
+        chosen = {*self.measurements, *([readout] if isinstance(readout, str) else [])}
+        return [c for c in self.explainable_columns if c in chosen]
+
     def taken_whole(self, features: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
         """``features`` when they hold every one of the ``measurements`` but the ``dropped``
         ones, by ``"all"`` or typed; else none: the user named them one by one."""

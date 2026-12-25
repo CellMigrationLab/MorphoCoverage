@@ -226,14 +226,6 @@ def _allowed_of(output: FeatureOutput, chosen: object) -> Any:
     return allowed
 
 
-def _every_feature(exported: ExportedSet, given: Mapping[str, object]) -> list[str]:
-    """The names ``entry.features = "all"`` stands for: the set's ``measurements``, and the
-    readout the user names, a position too."""
-    named = given.get(f"{ENTRY}.readout")
-    chosen = {*exported.measurements, *([named] if isinstance(named, str) else [])}
-    return [c for c in exported.explainable_columns if c in chosen]
-
-
 def resolve_settings(
     output: FeatureOutput | FeatureTable, settings: str | os.PathLike | Mapping | None
 ) -> EntrySettings:
@@ -249,7 +241,9 @@ def resolve_settings(
     allowed = _allowed_of(output, chosen)
     if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
         every = read_set(output, chosen) if chosen in output.sets else None
-        given[FEATURES] = [] if every is None else _every_feature(every, given)
+        given[FEATURES] = (
+            [] if every is None else every.every_feature(given.get(f"{ENTRY}.readout"))
+        )
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
@@ -503,15 +497,11 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        return EntryResult(target, False, planned, notes=_check_notes(prepared))
+        scan = prepared.scan
+        few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
+        notes = (*prepared.notes, few) if few else prepared.notes
+        return EntryResult(target, False, planned, notes=notes)
     return _compute(prepared, target)
-
-
-def _check_notes(prepared: Prepared) -> tuple[str, ...]:
-    """What the check of a feature output says: the report's first notes, and too few fields."""
-    scan = prepared.scan
-    few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
-    return (*prepared.notes, *([few] if few else []))
 
 
 def _check_table(
