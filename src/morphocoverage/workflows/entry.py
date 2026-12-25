@@ -88,12 +88,13 @@ from ..described import read_experiment
 from ..objectives import RareTarget
 from ..provenance import table_checksum
 from ..settings import CALIBRATION, ENTRY, OBJECTIVE, RARE, calibration_settings, default_settings
-from ._before_compare import Findings, read_findings
+from ._before_compare import Findings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
     FeatureOutput,
     open_feature_output,
+    read_findings,
     read_set,
     read_tables,
 )

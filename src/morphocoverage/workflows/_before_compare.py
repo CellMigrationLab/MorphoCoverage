@@ -3,8 +3,9 @@
 
 preprocessing writes the list "solve these first" of its report page as ``report_findings.json``
 (its contract §9.5), and MorphoFeature passes the file on unchanged in the feature output. It is
-read here only, with preprocessing's own ``parse_findings``: no second format, and nothing is
-judged again. A feature output without the file, and a feature table, give the report as before.
+read in one place (``_entry_export.read_findings``) with preprocessing's own ``parse_findings``:
+no second format, and nothing is judged again. A feature output without the file, and a feature
+table, give the report as before.
 
 - **The box** lists every finding by its title, what preprocessing did not check in its own
   words, and where to read what to do. An empty list is never shown as "nothing is wrong".
@@ -27,7 +28,6 @@ from typing import TYPE_CHECKING, Any
 
 from .._style import Status, wrap
 from .._wording import count
-from ._entry_export import FINDINGS_FILE, FeatureOutput, verified_read
 from ._html_render import CHECK_FIRST, chip
 
 if TYPE_CHECKING:
@@ -53,23 +53,14 @@ class Findings:
         return [title for title, concerned in self.listed if concerned & names]
 
 
-def read_findings(output: FeatureOutput) -> tuple[Findings | None, dict[str, str]]:
-    """The findings a feature output passes on, and the digest of the file read, by its name
-    (nothing when its record lists no such file). A file that is not the one recorded, or not as
-    preprocessing writes it, is refused as every file of the output is (``verified_read``)."""
-    if FINDINGS_FILE not in output.digests:
-        return None, {}
-    from morphobricks_preprocessing.report_findings import parse_findings
-
-    path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
-    (_, found), digest = verified_read(output, path, what, lambda h: parse_findings(h.read()))
+def findings_of(found: Any, run_folder: str | None) -> Findings:
+    """What preprocessing's ``ReportFindings`` say, for the box, with the page of ``run_folder``."""
     listed = tuple(
         (f.title, frozenset(() if f.code in RUN_WIDE else f.conditions or ()))
         for f in found.findings
     )
-    folder = output.producer.run_folder
-    page = None if folder is None else f"{PurePath(folder).name}/report.html"
-    return Findings(listed, found.not_checked, page), {FINDINGS_FILE: digest}
+    page = None if run_folder is None else f"{PurePath(run_folder).name}/report.html"
+    return Findings(listed, found.not_checked, page)
 
 
 def _lines(findings: Findings) -> tuple[str, list[str], list[str]]:
@@ -157,4 +148,4 @@ def with_findings(result: Report, findings: Findings | None) -> Report:
     return replace(result, document=replace(document, statuses=statuses, headlines=headlines))
 
 
-__all__ = ["Findings", "findings_card", "findings_text", "read_findings", "with_findings"]
+__all__ = ["Findings", "findings_card", "findings_of", "findings_text", "with_findings"]

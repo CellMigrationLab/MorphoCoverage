@@ -68,6 +68,7 @@ from morphobricks_preprocessing import ENTRY_FILENAME
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ._before_compare import Findings, findings_of
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -370,6 +371,19 @@ def verified_read(
         raise _refused(EXPORT_MALFORMED, message) from error
     except (OSError, ValueError, ImportError) as error:
         raise _refused(EXPORT_MALFORMED, f"{path}: the {what} cannot be read ({error})") from error
+
+
+def read_findings(output: FeatureOutput) -> tuple[Findings | None, dict[str, str]]:
+    """preprocessing's findings the output passes on, and the digest of the file read, by its
+    name (nothing when its record lists none). A file that is not the one recorded, or not as
+    preprocessing writes it, is refused as every file of the output is (``verified_read``)."""
+    if FINDINGS_FILE not in output.digests:
+        return None, {}
+    from morphobricks_preprocessing import parse_findings  # from the next preprocessing on
+
+    path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
+    (_, found), digest = verified_read(output, path, what, lambda h: parse_findings(h.read()))
+    return findings_of(found, output.producer.run_folder), {FINDINGS_FILE: digest}
 
 
 def _checked_record(record: Mapping[str, Any], source: Path) -> None:
