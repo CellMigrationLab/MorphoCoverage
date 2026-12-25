@@ -32,7 +32,9 @@ if TYPE_CHECKING:
 
 FAR = 2.0
 SHOWN = 3
-ADVICE = "Missing outlines can cause this: check them first."
+FEWER = "Missing outlines can cause this: check them first."
+MORE = "Cells cut into pieces can cause this: check the outlines first."
+BOTH = "Missing outlines, or cells cut into pieces, can cause this: check the outlines first."
 
 
 def _side(rows: pd.DataFrame) -> float:
@@ -93,7 +95,9 @@ def lost_cells(results: Mapping[str, Any]) -> str | None:
         parts.append(part)
     more = f"; and {len(found) - SHOWN} more" if len(found) > SHOWN else ""
     words = observation_words(named)[1]
-    return f"Outlined {words} per field: {'; '.join(parts)}{more}. {ADVICE}"
+    lower = [row[2] < row[3] for row in found]
+    advice = FEWER if all(lower) else BOTH if any(lower) else MORE
+    return f"Outlined {words} per field: {'; '.join(parts)}{more}. {advice}"
 
 
 def with_lost_cells(document: MicroscopistReport, results: Mapping[str, Any]) -> MicroscopistReport:

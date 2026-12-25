@@ -75,6 +75,13 @@ def test_far_more_cells_are_said_too_and_three_conditions_are_named() -> None:
     assert " in a and" not in said  # the farthest first: b and c (5 times), d (3.3 times)
 
 
+def test_the_last_sentence_fits_more_cells_and_both_directions() -> None:
+    more = lost_cells(_results({"ctrl": [100, 100], "a": [300, 300]})) or ""
+    assert more.endswith("Cells cut into pieces can cause this: check the outlines first.")
+    both = lost_cells(_results({"ctrl": [100, 100], "a": [300, 300], "b": [20, 20]})) or ""
+    assert "Missing outlines, or cells cut into pieces, can cause this" in both
+
+
 @pytest.mark.parametrize(
     ("cells", "unit"),
     [
