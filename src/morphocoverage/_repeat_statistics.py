@@ -12,12 +12,15 @@
   t-based 95% interval of their mean (plan v2, owner, 2026-10-06);
 - ``bimodality_coefficient``: Sarle's coefficient, above ``BIMODAL`` (5/9) when the values
   may form two groups; ``excess_kurtosis`` tells a heavy tail apart from two groups;
-- ``clustered_median_se``: the standard error of a median whose values come in clusters.
+- ``clustered_median_se``: the standard error of a median whose values come in clusters;
+- ``resampled``: a statistic of each resample of whole units (``statistics.bootstrap_fields``).
 """
 
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
+from functools import cache
 
 import numpy as np
 from scipy import stats
@@ -237,3 +240,18 @@ def clustered_median_se(
     )
     spread = np.std((low + high) / 2, ddof=1)
     return float(spread * np.sqrt(n_clusters / (n_clusters - 1)))
+
+
+def resampled(
+    units: list[np.ndarray], statistic: Callable, n_boot: int, rng: np.random.Generator
+) -> np.ndarray:
+    """``statistic`` of each resample of ``units``, NaN without a value; one met again (of few
+    units, most are) is not worked out again."""
+
+    @cache
+    def read(*chosen: int) -> float:
+        sample = np.concatenate([units[i] for i in chosen])
+        return statistic(sample) if len(sample) else np.nan
+
+    k = len(units)
+    return np.array([read(*rng.integers(0, k, size=k).tolist()) for _ in range(n_boot)], float)

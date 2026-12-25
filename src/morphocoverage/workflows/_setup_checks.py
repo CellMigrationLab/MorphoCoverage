@@ -18,6 +18,7 @@ from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
 from ..objectives import RareTarget
 from ..retrospective.criteria import OutcomeCriterion
+from ..strategies.base import SamplingStrategy
 from ._feature_space import table_columns
 from ._missing_features import TakenByPrefix
 
@@ -71,6 +72,9 @@ def check_declared_types(setup: Setup) -> None:
     ``fingerprint``, ``rare`` and ``rare_label`` of another type (a label needs its target)."""
     if setup.rules is not None:
         object.__setattr__(setup, "rules", tuple(setup.rules))
+    object.__setattr__(setup, "watched_rules", tuple(setup.watched_rules))
+    if any(not isinstance(rule, SamplingStrategy) for rule in setup.watched_rules):
+        raise TypeError("watched_rules must be a sequence of stopping rules (SamplingStrategy)")
     if not isinstance(setup.fields_independent, (bool, np.bool_)):
         raise TypeError("fields_independent must be True or False")
     object.__setattr__(setup, "fields_independent", bool(setup.fields_independent))

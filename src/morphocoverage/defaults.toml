@@ -138,3 +138,11 @@ help = "Columns whose each value is analysed apart (a channel), beside condition
 [entry.select]
 unit = ""
 help = "The rows to keep, {column = value}: the rows of one value (one channel, one plane)."
+
+[stopping.rules]
+unit = ""
+help = "The rules that decide when to stop, [{rule = \"FixedFOVStrategy\", target_fovs = 8}]; else the default."
+
+[stopping.watched]
+unit = ""
+help = "Rules only shown and recorded by a live session, written as rules are; they never decide."

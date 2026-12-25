@@ -360,7 +360,8 @@ def enough_table(
     refuse_result_names(group_cols, (), "table of answers")
     keys = [*group_cols, "strategy", "config_id"]
     rows = []
-    for _, row in final.iterrows():
+    for _, series in final.iterrows():
+        row = dict(series)  # read many times below
         own = rows_of(stops, {column: row[column] for column in keys}) if len(stops) else stops
         kinds = [part for _, part in own.iterrows()]
         by_kind = {part["order_kind"]: part for part in kinds}

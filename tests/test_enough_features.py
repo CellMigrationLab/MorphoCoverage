@@ -22,7 +22,7 @@ from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
-from morphocoverage.sampling_unit.contrast import condition_contrast
+from morphocoverage.sampling_unit.contrast import condition_contrast, contrasts_by_feature
 from morphocoverage.sufficiency import sufficiency_report
 from morphocoverage.sufficiency_short import rule_tallies
 from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
@@ -65,6 +65,17 @@ def test_the_light_contrast_leaves_out_the_cell_level_test_only():
     assert light.cells.empty and not full.cells.empty
     columns = ["d_low", "d_high", "resolved", "too_small"]
     pd.testing.assert_frame_equal(light.table[columns], full.table[columns])
+
+
+def test_features_compared_together_give_what_each_gives_alone():
+    objects, fovs = _tables()
+    common = {"control": {"condition": "ctrl"}, "observation_unit": "cell"}
+    together = contrasts_by_feature(objects, fovs, {"area": None, "speed": "ratio"}, **common)
+    for found, (feature, scale) in zip(together, (("area", None), ("speed", "ratio")), strict=True):
+        alone = condition_contrast(objects, fovs, feature=feature, scale=scale, **common)
+        assert found.settings == alone.settings
+        for name in ("table", "repeats", "plan", "cells"):
+            pd.testing.assert_frame_equal(getattr(found, name), getattr(alone, name))
 
 
 def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
