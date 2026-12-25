@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from .._binary_scale import RELATIVE_TOLERANCE
 from ..statistics import monte_carlo_p
 from ._null_counts import count_extreme, zero_spread
 
@@ -168,25 +169,21 @@ class BalancedDesign:
         gives a d (ChatGPT review bl; a stable fallback below the floor is issue #677)."""
         sums = [0.0, 0.0]
         squares = [0.0, 0.0]
-        magnitude: Any = 0.0
+        scales: list[np.ndarray | None] = []
         for index, order in enumerate(orders):
             n_t = self.treated_sizes[index]
             values, squared = self.shifted[index][order], self.squared[index][order]
-            absolute = self.absolute[index][order]
             scale = offset = None
             if self.normalise:
                 control = values[:, n_t:].mean(axis=1, keepdims=True)
                 mean = self.control_means[index] + control
                 # x / m - 1 = y / m + (m0 / m - 1), y = x - m0: the shift stays exact.
                 scale, offset = 1.0 / mean, -control / mean
+            scales.append(None if scale is None else np.abs(scale))
             for side, columns in enumerate((slice(None, n_t), slice(n_t, None))):
                 matrix = taken[side][index]
                 total = values[:, columns] @ matrix
                 square = squared[:, columns] @ matrix
-                taken_absolute = absolute[:, columns] @ matrix
-                magnitude = magnitude + (
-                    taken_absolute if scale is None else np.abs(scale) * taken_absolute
-                )
                 if scale is not None:
                     count = self.keep[side]
                     square = scale**2 * square + 2 * scale * offset * total + count * offset**2
@@ -200,10 +197,31 @@ class BalancedDesign:
         pooled = (deviation_a + deviation_b) / (n_a + n_b - 2)
         sd = np.sqrt(np.maximum(pooled, 0.0))
         floor = _ZERO_VARIANCE * (squares[0] + squares[1]) / (n_a + n_b)
-        flat = zero_spread(sd, magnitude / (n_a + n_b)) | ~(pooled > floor)
+        flat = ~(pooled > floor)
+        # A mean absolute value is at most the largest: far above it, no draw has zero spread.
+        largest = max(
+            float(np.max(values)) * (1.0 if scale is None else float(np.max(scale)))
+            for values, scale in zip(self.absolute, scales, strict=True)
+        )
+        if not (sd > 2 * RELATIVE_TOLERANCE * largest).all():
+            flat |= zero_spread(sd, self._magnitude(orders, taken, scales) / (n_a + n_b))
         # fallback: a draw without spread: NaN, left out of the median
         with np.errstate(divide="ignore", invalid="ignore"):
             return np.where(flat, np.nan, (sums[0] / n_a - sums[1] / n_b) / sd)
+
+    def _magnitude(
+        self, orders: list[np.ndarray], taken: Taken, scales: list[np.ndarray | None]
+    ) -> np.ndarray:
+        """The sum of the absolute values each draw takes on its two sides (``draw_d``), each
+        repeat's times its ``scales``."""
+        magnitude: Any = 0.0
+        for index, (order, scale) in enumerate(zip(orders, scales, strict=True)):
+            n_t = self.treated_sizes[index]
+            absolute = self.absolute[index][order]
+            for side, columns in enumerate((slice(None, n_t), slice(n_t, None))):
+                total = absolute[:, columns] @ taken[side][index]
+                magnitude = magnitude + (total if scale is None else scale * total)
+        return magnitude
 
     def observed(self, taken: Taken) -> float:
         """The statistic of the labelling as observed."""

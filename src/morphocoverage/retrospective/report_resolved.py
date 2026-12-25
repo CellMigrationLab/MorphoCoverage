@@ -93,14 +93,18 @@ def _unassessed(rows: pd.DataFrame) -> int:
 def unassessed_reason(rows: pd.DataFrame, fields: str) -> str:
     """Why comparisons of ``rows`` are not assessable: too few fields a side or, when enough
     were acquired in each of them, too few holding a value of the feature, or no variation."""
-    few = f"fewer than {MIN_FIELDS} {fields} a side"
     sides = ["fields", "control_fields"]
     if not len(rows) or not set(sides) <= set(rows):
-        return few
-    acquired = rows.loc[~assessable(rows), sides].min(axis=1)
-    if len(acquired) and (acquired >= MIN_FIELDS).all():
+        return _reason([], fields)
+    return _reason(rows.loc[~assessable(rows), sides].min(axis=1).tolist(), fields)
+
+
+def _reason(acquired: list[float], fields: str) -> str:
+    """``unassessed_reason`` from the fields ``acquired`` on the smaller side of each
+    comparison that is not assessable."""
+    if acquired and all(n >= MIN_FIELDS for n in acquired):
         return f"too few {fields} with a value, or no variation"
-    return few
+    return f"fewer than {MIN_FIELDS} {fields} a side"
 
 
 def resolved_headline(contrast: Any) -> tuple[Status, str]:
@@ -144,7 +148,7 @@ def _name(row: dict[str, Any]) -> str:
 
 def _answer(row: dict[str, Any], fields: str = "fields") -> str:
     if pd.isna(row["d_low"]) or not row.get("assessable", True):
-        return f"not assessable: {unassessed_reason(pd.DataFrame([row]), fields)}"
+        return f"not assessable: {_reason([min(row['fields'], row['control_fields'])], fields)}"
     if row["resolved"]:
         return "yes (shown)"
     if row["too_small"]:
