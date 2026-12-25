@@ -1,0 +1,1 @@
+- `morphocoverage check` on a table prints the data check as text on a terminal; its JSON object is unchanged when the output is piped or saved. `morphocoverage settings -o FILE` shows, as comments, how to name the aim, features, readout, unit and control, and the check's fixes name them as the settings file does.
