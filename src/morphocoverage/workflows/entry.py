@@ -273,10 +273,16 @@ def configured(values: EntrySettings) -> dict[str, Any]:
     return found
 
 
-def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: object) -> Setup:
-    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``)."""
-    # The settings name each feature, also when they name every one.
-    fields = {**configured(values), "unnamed_features": ()}
+def _setup(
+    values: EntrySettings,
+    answers: Answers,
+    scan: DesignScan,
+    folder: object,
+    whole: tuple[str, ...] = (),
+) -> Setup:
+    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
+    ``whole``: the features taken whole, not named one by one (``Setup.unnamed_features``)."""
+    fields = {**configured(values), "unnamed_features": whole}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -327,7 +333,9 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         design=answers.design,
     )
     scan = scan_declared(tables.objects, tables.fovs, told)
-    setup = _setup(values, answers, scan, exported.folder)
+    # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
+    whole = exported.taken_whole(answers.features, tables.dropped)
+    setup = _setup(values, answers, scan, exported.folder, whole)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,

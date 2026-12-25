@@ -16,7 +16,8 @@ share it is kept, and an observation still missing a value is left out and count
 - A feature the user named is never left out: it is kept, and what it costs is said
   (``missing_notes``). Named are the readout and ``Setup.features``, but for
   ``Setup.unnamed_features``: those taken whole, every column a scan or an explainable table
-  offered, and those found by the start of their names (``TakenByPrefix``). The
+  offered, every feature of a feature output (``entry.features``, by ``"all"`` or typed;
+  owner, 2026-12-25), and those found by the start of their names (``TakenByPrefix``). The
   columns of the other feature tables are never named one by one.
 - The shares are read on the values as given, once, when the tables are attached
   (``with_left_out``, by ``_feature_space.attached``), and recorded in

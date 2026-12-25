@@ -57,7 +57,7 @@ changed or removed once opened, ``EXPORT_MALFORMED``.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
@@ -182,6 +182,12 @@ class ExportedSet:
         """The feature columns ``entry.features`` can name: those of the explainable tables."""
         tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]
         return tuple(column for entry in tables for column in entry["units"])
+
+    def taken_whole(self, features: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
+        """``features`` when they are every explainable column but the ``dropped`` ones, by
+        ``"all"`` or typed; else none: the user named them one by one."""
+        every = set(self.explainable_columns) - set(dropped)
+        return tuple(features) if every <= set(features) else ()
 
     @property
     def observation_unit(self) -> str | None:
