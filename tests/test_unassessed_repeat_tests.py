@@ -2,7 +2,7 @@
 
 With 3 or more biological repeats whose changes are all the same, the paired t-test has no
 variance to test with: it gives no p. That is not a test that found nothing, and not a design
-with too few repeats: the verdict, the table on the page, panel C of the figures and the plan
+with too few repeats: the verdict, the table on the page, panel B of the figures and the plan
 of the next experiment say it is not assessed and why, never "not significant", and never
 leave the condition out without a word.
 """
@@ -19,6 +19,7 @@ from matplotlib.figure import Figure
 
 from morphocoverage.plots_pairwise import (
     PAIRED_NOTE,
+    PAIRED_PANEL,
     add_pairwise,
     pairwise_contrasts,
 )
@@ -149,7 +150,7 @@ def test_the_page_table_says_not_assessed_with_the_reason() -> None:
     assert verdicts["D"] == "not tested (needs 3 repeats)"
 
 
-def test_panel_c_marks_equal_repeat_changes_apart_from_too_few_repeats() -> None:
+def test_the_paired_panel_marks_equal_repeat_changes_apart_from_too_few_repeats() -> None:
     objects, fovs = _same_change()
     table = pairwise_contrasts(objects, fovs, feature="x", control="CTRL", n_permutations=99)
     [pair] = table.itertuples()
@@ -157,20 +158,22 @@ def test_panel_c_marks_equal_repeat_changes_apart_from_too_few_repeats() -> None
     figure = Figure(figsize=(7, 5))
     figure.add_subplot()
     add_pairwise(figure, table, ["CTRL", "A"])
-    panel_c = figure.axes[-1]
-    cells = {t.get_text() for t in panel_c.texts}
+    panel = figure.axes[-2]
+    cells = {t.get_text() for t in panel.texts}
     assert "=" in cells and "–" not in cells
     assert "=: not assessed" in PAIRED_NOTE
     assert "– : fewer than 3 repeats imaged both" in PAIRED_NOTE
-    hovers = [h for line in _pairwise(table, ["CTRL", "A"])["c"]["hover"] for h in line if h]
+    panel = _pairwise(table, ["CTRL", "A"])[PAIRED_PANEL]
+    hovers = [h for line in panel["hover"] for h in line if h]
     assert hovers and all("not assessed" in h and "fewer than" not in h for h in hovers)
-    assert {t for line in _pairwise(table, ["CTRL", "A"])["c"]["text"] for t in line if t} == {"="}
+    assert {t for line in panel["text"] for t in line if t} == {"="}
 
 
-def test_panel_c_still_says_too_few_repeats_with_two() -> None:
+def test_the_paired_panel_still_says_too_few_repeats_with_two() -> None:
     objects, fovs = _same_change(repeats=2)
     table = pairwise_contrasts(objects, fovs, feature="x", control="CTRL", n_permutations=99)
-    hovers = [h for line in _pairwise(table, ["CTRL", "A"])["c"]["hover"] for h in line if h]
+    panel = _pairwise(table, ["CTRL", "A"])[PAIRED_PANEL]
+    hovers = [h for line in panel["hover"] for h in line if h]
     assert hovers and all("2 repeats imaged both, fewer than 3" in h for h in hovers)
 
 

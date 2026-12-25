@@ -260,7 +260,7 @@ def test_saved_figures_stay_in_the_folder_and_never_share_a_file(tmp_path):
     objects = objects.rename(columns={"feature_a": "a/b", "feature_b": "../outside"})
     setup = Setup(readout="a/b", features=("a/b", "../outside"))
     folder = tmp_path / "figures"
-    plots(objects, fovs, setup, features=["a/b", "../outside"], folder=folder, n_boot=5)
+    plots(objects, fovs, setup, features=["a/b", "../outside"], folder=folder)
     assert sorted(p.name for p in tmp_path.rglob("*.png")) == [".._outside.png", "a_b.png"]
     assert all(p.parent == folder for p in tmp_path.rglob("*.png"))
     taken: set[str] = set()

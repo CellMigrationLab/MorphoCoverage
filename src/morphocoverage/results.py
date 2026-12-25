@@ -32,7 +32,7 @@ from ._wording import count, listing, rate
 from .evidence import Component, Evidence
 from .objectives import ObjectiveConfig
 from .order_check import RANDOM_SAMPLE_ASSUMPTION, RARE_ASSUMPTION, OrderCheck
-from .schema import unit_plural
+from .schema import OBJECT_LIKE_UNITS, unit_plural
 
 # Plain words for each objective component, as reports and the live view print them.
 COMPONENT_WORDS: dict[Component, str] = {
@@ -107,7 +107,7 @@ class StrategyResult:
       required ones; ``rule_decision`` combines the ones the rule decides.
     - ``compute_seconds`` is the wall-clock time of the estimators' own calls
       for this decision (``estimate``, or ``update`` when replaying
-      incrementally). ``runtime_seconds`` is an alias. ``timing`` breaks the
+      incrementally). ``timing`` breaks the
       whole decision down, including framework overhead; see ``Timing``.
     - ``feature_cols``, ``fov_key`` and ``observation_unit`` record the phenotype
       representation, spatial identity and row semantics;
@@ -155,7 +155,7 @@ class StrategyResult:
         reader can see when a stop rests on the number of FOVs alone.
 
         A rule that treats objects as independent says so
-        (``assumes_spatial_uniformity``). Beside a stop, the line says what the
+        (``treats_observations_as_independent``). Beside a stop, the line says what the
         stop rests on: the caution of ``order_check`` (the acquisition-order check
         of the fields seen so far), or without one the assumption that the fields
         are a random sample of the well's positions; a rule deciding the rare
@@ -163,14 +163,17 @@ class StrategyResult:
         """
         effort = f"after {self._fovs()}, {self._observations()}"
         line = f"{self._decision_words()}: {'; '.join(self._rules())}; {effort}"
-        diagnostics = self.evidence.diagnostics
-        if diagnostics.get("assumes_spatial_uniformity") or diagnostics.get(
-            "assumes_random_object_sampling"
-        ):
+        if self.treats_observations_as_independent:
             line += "; treats observations as independent: assumes a spatially uniform sample"
         if Decision.STOP in (self.decision, self.rule_decision):
             line += f"; {stop_caution(order_check, rare=self.decides_rare)}"
         return line
+
+    @property
+    def treats_observations_as_independent(self) -> bool:
+        """Whether the rule reads the observations (cells) as independent samples
+        (``_counts_observations``)."""
+        return _counts_observations(self.configuration)
 
     def _decision_words(self) -> str:
         """The decision, with the rule's own verdict when the objective's differs."""
@@ -209,7 +212,7 @@ class StrategyResult:
                         f"{quantity.component.value})"
                     )
             elif "effort" in parameters and "target" in parameters:
-                current = getattr(self, parameters["effort"], None)
+                current = _effort_now(self, parameters["effort"])
                 parts.append(
                     f"{parameters['effort']} = {current} (stop at >= {parameters['target']}, "
                     f"{parameters.get('component', 'population')})"
@@ -262,11 +265,6 @@ class StrategyResult:
     def without_timing(self) -> StrategyResult:
         """This result with the time measurements removed, for comparing results."""
         return replace(self, compute_seconds=None, timing=None)
-
-    @property
-    def runtime_seconds(self) -> float | None:
-        """Alias of ``compute_seconds``."""
-        return self.compute_seconds
 
     @property
     def diagnostics(self) -> Mapping[str, Any]:
@@ -331,14 +329,27 @@ def stop_caution_parts(order_check: OrderCheck | None, *, rare: bool = False) ->
     return [plain, order_check.caution(rare=True).removeprefix(f"{plain}; ")]
 
 
-def _averaging_cv_note(thresholds: Sequence[float]) -> str:
-    """An averaging CV is a standard error as a fraction of the mean, not a tolerance."""
-    notes = [
-        f"an averaging CV of {rate(t)}: the standard error is {rate(t)} of the mean, "
-        f"not a ±{rate(t)} bound"
-        for t in sorted(set(thresholds))
-    ]
-    return "; ".join(notes)
+def _standard_error_words(upper: bool) -> str:
+    """The quantity ``averaging_cv`` in words: the upper 95% limit of the standard error
+    (``sd_estimate="upper_95"``, the default rules), or the standard error itself."""
+    return "upper limit of the standard error" if upper else "standard error"
+
+
+def _averaging_cv_note(results: Sequence[StrategyResult]) -> str:
+    """What the thresholds of the mean-precision rules among ``results`` limit: a standard
+    error (or its upper limit) as a fraction of the mean, not a tolerance; ``""`` without one."""
+    limits = {
+        (r.parameters.get("sd_estimate") == "upper_95", float(policy["parameters"]["threshold"]))
+        for r in results
+        for policy in r.configuration.get("policies", [])
+        if str(policy.get("parameters", {}).get("quantity", "")).endswith("averaging_cv")
+        and "threshold" in policy.get("parameters", {})
+    }
+    return "; ".join(
+        f"the {_standard_error_words(upper)} is at most {rate(limit)} of the mean, not a "
+        f"±{rate(limit)} bound"
+        for upper, limit in sorted(limits)
+    )
 
 
 def _component_entry(
@@ -368,15 +379,8 @@ def _component_entry(
     if not named:
         return f"{word}: {_word(combined)} ({rules})"
     if combined is Decision.STOP:
-        thresholds = [
-            float(policy["parameters"]["threshold"])
-            for r in chosen
-            for policy in r.configuration.get("policies", [])
-            if str(policy.get("parameters", {}).get("quantity", "")).endswith("averaging_cv")
-            and "threshold" in policy.get("parameters", {})
-        ]
-        note = f"; {_averaging_cv_note(thresholds)}" if thresholds else ""
-        return f"{word}: stop ({rules}, met: {', '.join(named)}{note})"
+        note = _averaging_cv_note(chosen)
+        return f"{word}: stop ({rules}, met: {', '.join(named)}{f'; {note}' if note else ''})"
     return f"{word}: {_word(combined)} ({rules}; not yet met: {', '.join(named)})"
 
 
@@ -385,8 +389,8 @@ def decision_view(results: Sequence[StrategyResult], order_check: OrderCheck | N
 
     For each objective component, the decision combined over the rules that
     decide it (``combine_decisions``), with the number of rules and the
-    criteria that decided it: at a stop every rule's threshold (an averaging
-    CV is named as the standard error it is, not a tolerance on the mean),
+    criteria that decided it: at a stop every rule's threshold (the limit of a
+    standard error is named as one, not as a tolerance on the mean),
     otherwise the thresholds not yet met. A required component that no rule
     decides is said so. The overall decision is the objective's:
     ``unsupported`` while a required component has no rule, otherwise the
@@ -428,11 +432,39 @@ def _check_one_state(results: Sequence[StrategyResult]) -> None:
         )
 
 
+def _effort_now(result: StrategyResult, effort: str) -> int | None:
+    """How much of ``effort`` (a fixed-effort policy's setting) ``result`` has: its fields or
+    its rows (shared-private: ``explain`` and the live text). The rows are the objects when the
+    observation unit is an object; on other rows (patches) a number of objects is unknown."""
+    if effort == "n_objects":
+        return result.n_observations if result.observation_unit in OBJECT_LIKE_UNITS else None
+    return getattr(result, effort, None)
+
+
+def _counts_observations(configuration: Mapping[str, Any]) -> bool:
+    """Whether the rule of this ``configuration`` (``SamplingStrategy.configuration``, kept by
+    its results) counts or redraws single observations (cells) where the microscope samples
+    fields: a fixed or a planned number of them, or an estimate per cell. The one definition
+    (shared-private): a result's note reads it, and ``_stopping_settings`` to refuse a stop."""
+    parts = {
+        kind: [part.get("parameters", {}) for part in configuration.get(kind, [])]
+        for kind in ("estimators", "policies")
+    }
+    return (
+        any(p.get("resampling_unit") == "object" for p in parts["estimators"])
+        or any(p.get("effort") in ("n_objects", "n_observations") for p in parts["policies"])
+        or any(p.get("name") == "planned_count" for p in configuration.get("policies", []))
+    )
+
+
 def _target_decisions(
-    results: Sequence[StrategyResult], order_check: OrderCheck | None = None
+    results: Sequence[StrategyResult],
+    order_check: OrderCheck | None = None,
+    stop: str | None = None,
 ) -> list[_TargetDecision]:
     """The entries of ``decision_view``: each target the rules decide or the objective
-    requires, then the overall (shared-private: the live view reads them)."""
+    requires, then the overall (shared-private: the live view reads them). ``stop`` is what an
+    overall stop is called in its text, where a live session waits for more repeats."""
     results = list(results)
     if not results:
         raise ValueError("decision_view needs at least one result")
@@ -477,7 +509,7 @@ def _target_decisions(
             # The overall stop rests on the rare phenotype only when the objective requires
             # it; a rare rule shown beside another objective keeps its caveat out of it.
             rare = Component.RARE in required
-            final += f"; {stop_caution(order_check, rare=rare)}"
+            final = f"{stop or final}; {stop_caution(order_check, rare=rare)}"
     text = f"Overall ({objective.objective.value} objective): {final}"
     return [*entries, _TargetDecision(None, combined, text)]
 

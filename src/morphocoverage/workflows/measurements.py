@@ -513,22 +513,21 @@ def measurement_figures(
     *,
     control: Any = None,
     features: Sequence[str] | None = None,
-    summary: str = "median",
     pairwise: bool = True,
     random_state: int = 0,
 ) -> dict[str, list[Figure]]:
-    """Every row a point, the repeats side by side, the ``summary`` with its 95% interval
+    """Every row a point, the repeats side by side, the median and quartiles of each
     (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
     of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
-    ``pairwise``: the exploratory test on the rows and, with paired repeats, the test on the
-    repeat means. An unpaired design has none, since no repeat holds two conditions, nor have
-    rows declared independent, whose legend says who declared it."""
+    ``pairwise``: with paired repeats the test on the repeat means, uncorrected (its adjusted p
+    is ``compare_measurements``'), then the exploratory test on the rows. An unpaired design has
+    none, since no repeat holds two conditions, nor have rows declared independent, whose legend
+    says who declared it."""
     chosen = list(column_names(features, "features") or measured.features)
     figures = plots_of_data(
         measured.objects,
         measured.fovs,
         features=chosen,
-        summary=summary,
         control=None if control is None else {CONDITION_COLUMN: control},
         value_note=measured.value_note,
         random_state=random_state,

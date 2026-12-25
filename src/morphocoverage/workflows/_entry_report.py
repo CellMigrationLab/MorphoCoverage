@@ -14,6 +14,9 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+from .._progress import stage
+from .._wording import count
+from ._before_compare import Findings, findings_text, with_findings
 from ._results import Report
 from ._setup_parts import many_features_said
 from .html_report import html_report, zip_results
@@ -31,26 +34,35 @@ def write_report(
     setup: Setup,
     *,
     notes: Sequence[str] = (),
+    findings: Findings | None = None,
     fovs_from_observations: bool = False,
     archive: bool = False,
 ) -> Report:
     """Write one report's files in ``folder``, beside the answers already saved there: the
-    scan, the report's short and full text (``notes`` first), its page with its figures and,
+    scan, the report's short and full text (``findings``, what preprocessing asks to solve
+    before comparing, then ``notes``, first), its page with its figures and,
     with ``archive``, the folder zipped (``zip_results``). ``fovs_from_observations``: a FOV
     table rebuilt from the observations, never passed on as the acquisition's (T5). Returns
     the report."""
     notes = list(notes)
     (folder / SCAN_FILE).write_text(scan.summary() + "\n", encoding="utf-8")
     rebuilt = fovs_from_observations
+    held = [count(len(setup.columns), "measurement")] if setup.columns else []
+    held.append(count(len(scan.objects), setup.unit_word, setup.unit_words))
+    held += [] if scan.fovs is None else [count(len(scan.fovs), "field")]
+    stage(f"checking the data ({', '.join(held)})")
     with many_features_said():
         result = report(
             scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt
         )
+    result = with_findings(result, findings)
+    said = [*findings_text(findings), *notes]
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
-        text = "\n\n".join([*notes, result.summary(detail=detail)])
+        text = "\n\n".join([*said, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")
     # The figures an earlier session left in figures/ are not this report's.
     started = time.time() - 1
+    stage("drawing the figures and maps, writing the page")
     attach = [folder / SCAN_FILE, folder / ANSWERS_FILE]
     with many_features_said():
         html_report(result, scan.objects, scan.fovs, folder, attach=attach, notes=notes)

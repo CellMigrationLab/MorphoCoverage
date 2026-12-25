@@ -67,7 +67,6 @@ UMAP = Reference(
     "dimension reduction. arXiv:1802.03426. 2018.",
     "https://arxiv.org/abs/1802.03426",
 )
-REN = Reference("Ren et al. Nonparametric bootstrapping for hierarchical data. J Appl Stat. 2010.")
 COHEN = Reference("Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.")
 PLOT_AND_STATS = Reference("Plot&Stats, the Cell Migration Lab's analysis notebook.")
 LAB_PAPER = Reference(
@@ -327,11 +326,11 @@ GLOSSARY: tuple[Term, ...] = (
         "Figures",
         "PlotsOfData-style plot",
         "Every cell a point in its condition's colour, shaped by technical repeat; the "
-        "biological repeats side by side; each repeat's median with its 95% interval from "
-        "resampling whole technical repeats with their fields as acquired (never single cells), "
-        "or whole repeats when they are pooled.",
+        "biological repeats side by side; each repeat's median and the range that holds the "
+        "middle half of its cells (quartiles): how the cells spread, not how sure the median "
+        "is.",
         "The figures of 'Do the conditions differ?'",
-        (PLOTSOFDATA, SUPERPLOTS, REN),
+        (PLOTSOFDATA, SUPERPLOTS),
     ),
     Term(
         "Figures",

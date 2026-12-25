@@ -260,7 +260,7 @@ def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and
     # e02: no repeat holds a condition and its control. The page was once refused a KeyError
     # on an empty ranking; since the owner's decision of 12 December 2026 the exploratory
     # screen runs over the whole table, and the page says the paired test was not run, why,
-    # and never "No consistent difference" (F12).
+    # and never "Not shown across repeats" (F12).
     loaded = make_scenarios.load("e02_control_in_other_repeats")
     result = _report(loaded, Setup(**loaded.setup))
     _page(result, loaded, {"table_column": False}, tmp_path)
@@ -268,7 +268,7 @@ def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and
     headline = result.document.headlines["conditions"]
     assert headline != NOTHING_COMPARED and UNPAIRED in headline
     assert "exploratory" in headline
-    assert "No consistent difference" not in page
+    assert "Not shown across repeats" not in page
     assert "compared with it over the whole table" in page
 
 

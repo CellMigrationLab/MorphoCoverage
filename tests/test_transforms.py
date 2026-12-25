@@ -11,7 +11,7 @@ from _helpers_feature_tables import _two_tables
 from _helpers_strategies import POPULATION, _estimate_input
 
 from morphocoverage import validate_input_tables
-from morphocoverage.multivariate_outcomes import CentroidError, EnergyError, SlicedWassersteinError
+from morphocoverage.multivariate_outcomes import CentroidError, SlicedWassersteinError
 from morphocoverage.outcomes import RareStateDetected
 from morphocoverage.sampling_unit import unusual_objects
 from morphocoverage.schema import fov_positions
@@ -25,7 +25,6 @@ from morphocoverage.transforms import (
     PCA,
     BlockWeights,
     Chain,
-    ColumnWeights,
     RobustStandardize,
     Standardize,
 )
@@ -197,7 +196,6 @@ def test_d_9_numpy_integers_are_accepted_and_stored_as_python_ints():
         IncidenceCoverageEstimator("s", np.int64(3)),
         PCA(np.int64(2)),
         RareStateDetected("r", np.int64(2)),
-        EnergyError(("a",), True, np.int64(500), np.int64(0)),
         SlicedWassersteinError(("a",), True, np.int32(10), np.int64(0)),
     ]
     for item in made:
@@ -319,11 +317,7 @@ def test_d2_pca_refuses_components_beyond_the_data_rank():
 
 
 def test_weight_settings_are_refused_not_coerced_495():
-    # float(True) is 1.0 and float("2.0") is 2.0; bool("False") is True.
-    for bad in ((True,), ("2.0",), (np.bool_(True),), (1.0, "1")):
-        with pytest.raises(ValueError, match="weights"):
-            ColumnWeights(bad)
-    assert ColumnWeights((1, np.float32(0.5), np.int64(2))).weights == (1.0, 0.5, 2.0)
+    # bool("False") is True.
     for flag in ("False", 1, None):
         with pytest.raises(TypeError, match="inertia_radius"):
             BlockWeights((("a", "b"),), inertia_radius=flag)

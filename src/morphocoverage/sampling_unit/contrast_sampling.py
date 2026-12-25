@@ -27,10 +27,26 @@ observations of each draw. From the draws:
   as ``1 / fields`` in variance and its part between wells staying (a projection
   from these fields, not a promise), counted as acquired, fields without
   observations included. When the part between wells alone is as wide as |d|
-  (``between_wells``), more fields will not resolve it: more wells or biological
-  repeats would. Beyond ``PRACTICAL`` times the fields acquired, the difference
-  is called too small to settle with more fields of these wells: it is
-  described, not flagged.
+  (``between_wells``), the wells differ too much to tell: more wells in the same
+  repeat would help (more biological repeats answer another question). Beyond
+  ``PRACTICAL`` times the fields acquired, the difference is called too small to show with
+  more fields of these wells, or from ``SMALL_D`` on not settled: described, not flagged.
+
+**Two numbers of fields** (owner, 25 December 2026). At the fields to resolve it, an
+experiment with a true difference as large as the one seen shows it in 1 case of 2 only: d
+comes out below its true value as often as above. ``projected_fields`` therefore also gives
+the fields for ``POWER`` (4 of 5), where the interval's half-width leaves room for d to come
+out lower (normal approximation; about twice as many with one well a side).
+
+**More draws close to a limit** (owner, 25 December 2026). The interval comes from random
+draws, so the answer and the fields projected have a scatter of their own. ``_scatter``
+measures it by resampling the draws themselves: when more than ``1 - level`` of the resamples
+give another answer (shown, more fields, too small, more wells), the comparison is close to a
+limit, and the draws are continued to ``N_CLOSE``. The fields are given as the range the
+resamples with the same answer span (``fields_low`` to ``fields_high``, and
+``power_fields_low`` to ``power_fields_high`` for 4 of 5), never below one more than
+acquired, and without an upper end when more than half of ``1 - level`` of the resamples say
+too small or more wells; ``draws`` says how many draws were taken. An exact interval has no scatter.
 
 **Fewer than ``MIN_FIELDS`` fields a side: not assessable** (audit 10, owner,
 2026-10-06). A percentile bootstrap of 3 fields a side called a difference "shown" in 22%
@@ -49,23 +65,39 @@ repeats. The draws are seeded from each contrast's labels.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
+import pandas as pd
 from scipy import optimize, stats
 
-from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, unpaired_code
-from ..statistics import cohen_d
+from .._binary_scale import exponent_of, largest, mean_and_var
+from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
+from ..bounds import normal_quantile
+from ..statistics import POWER, d_of_sides, resample_indices
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
-# Draws per contrast.
+# Draws per contrast, and those of a contrast whose answer is close to a limit (owner, 25
+# December 2026).
 N_BOOT = 400
+N_CLOSE = 4000
 # Fields to resolve a difference beyond this many times the fields acquired: too small to
 # settle with more fields of these wells.
 PRACTICAL = 4
-# What a difference that more fields will not resolve needs (owner, 2026-10-05).
-MORE_WELLS = "more wells or biological repeats"
+# Below this |d| the difference seen is said to be very small; from ``SMALL_D`` (small by Cohen's
+# convention) a difference beyond ``PRACTICAL`` times the fields is not settled, never "too
+# small" (owner, 25 December 2026).
+VERY_SMALL_D, SMALL_D = 0.1, 0.2
+# Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
+# of the same repeat, since repeats answer another question (``REPEATS_ANSWER``).
+WELLS_DIFFER = "the wells differ too much to tell"
+MORE_WELLS = "more wells in the same repeat"
+MORE_WELLS_HERE = "more wells in this repeat"
+# The wells resampled show too little of the variation between wells: of the experiments said to
+# show a difference, in fact fewer do.
+LESS_OFTEN = "less often if the wells differ"
+REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"
@@ -76,13 +108,19 @@ MORE_REPEATS = "more biological repeats"
 def units_said(text: str, contrast: object) -> str:
     """``text`` with what a difference needs said for the unit of ``contrast``: on an
     unpaired table, more repeat folders (``MORE_FOLDERS``) or biological
-    repeats, never more wells."""
+    repeats, never more wells; over a whole table, more wells of no repeat in particular."""
     settings = getattr(contrast, "settings", None) or {}
     if not folder_unit(settings.get("unit")):
+        if settings.get("repeat_col", "") is None:
+            return text.replace(MORE_WELLS, "more wells").replace(MORE_WELLS_HERE, "more wells")
         return text
     # Under the declared design n counts individuals: two folders of one are no more repeats.
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
-    return text.replace(MORE_WELLS, MORE_REPEATS if declared else MORE_FOLDERS)
+    more = MORE_REPEATS if declared else MORE_FOLDERS
+    text = text.replace(f" {REPEATS_ANSWER}", "")
+    for words in (WELLS_DIFFER, LESS_OFTEN):
+        text = text.replace(words, words.replace("wells", technical_words(settings["unit"])[1]))
+    return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
 
 
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,
@@ -95,6 +133,11 @@ SAMPLING_COLUMNS = [
     "interval",
     "resolved",
     "fields_to_resolve",
+    "fields_low",
+    "fields_high",
+    "power_fields_low",
+    "power_fields_high",
+    "draws",
     "too_small",
     "between_wells",
     "between_share",
@@ -109,6 +152,11 @@ NOT_SAMPLED: dict[str, Any] = {
     "interval": "",
     "resolved": False,
     "fields_to_resolve": np.nan,
+    "fields_low": np.nan,
+    "fields_high": np.nan,
+    "power_fields_low": np.nan,
+    "power_fields_high": np.nan,
+    "draws": 0,
     "too_small": False,
     "between_wells": False,
     "between_share": np.nan,
@@ -117,46 +165,134 @@ NOT_SAMPLED: dict[str, Any] = {
 }
 
 
-def _draw(
-    units: list[list[np.ndarray]],
+def _draw(bounds: Any, rng: np.random.Generator) -> np.ndarray:
+    """One number below each of ``bounds``, in their order: the numbers one call a unit
+    (``rng.integers(n, size=n)``) would give."""
+    return rng.integers(bounds)
+
+
+class _Side:
+    """One side's units (each its fields' values), resampled. A side of few wells and fields
+    gives the same resample many times: what each one's d reads is worked out once."""
+
+    def __init__(self, units: list[list[np.ndarray]]) -> None:
+        self.count = len(units)
+        self.units = [unit for unit in units if unit]
+        self._last: tuple[tuple, np.ndarray] = ((), np.empty(0))
+        self._read: dict[tuple, tuple[int, float, float]] = {}
+        self._scaled: dict[tuple, tuple[float, float]] = {}
+
+    def bounds(self, by_unit: bool, by_field: bool) -> list[int] | None:
+        """What one resample draws, as each number's upper bound, in order: the unit of each
+        place, then its fields; ``None`` when the fields to draw depend on the units drawn."""
+        sizes = [len(unit) for unit in self.units]
+        if by_unit and by_field and len(set(sizes)) > 1:
+            return None
+        fields = [size for size in sizes for _ in range(size)] if by_field else []
+        return [len(sizes)] * len(sizes) * by_unit + fields
+
+    def drawn(self, numbers: list[int], by_unit: bool, by_field: bool) -> tuple:
+        """One resample from its ``numbers`` (``bounds``), as the fields taken of each unit
+        taken (``None``: as acquired)."""
+        n = len(self.units)
+        picks = numbers[:n] if by_unit else range(n)
+        if not by_field:
+            return tuple((i, None) for i in picks)
+        taken, start = [], n if by_unit else 0
+        for i in picks:
+            stop = start + len(self.units[i])
+            taken.append((i, tuple(numbers[start:stop])))
+            start = stop
+        return tuple(taken)
+
+    def draw(self, rng: np.random.Generator) -> tuple:
+        """One resample of units and fields, drawn one unit after the other (``drawn``)."""
+        n = len(self.units)
+        numbers = _draw([n] * n, rng).tolist()
+        for i in numbers[:n]:
+            size = len(self.units[i])
+            numbers += _draw([size] * size, rng).tolist()
+        return self.drawn(numbers, True, True)
+
+    def values(self, drawn: tuple) -> np.ndarray:
+        """The observations of one resample (``draw``)."""
+        if drawn != self._last[0]:
+            taken: list[np.ndarray] = []
+            for i, fields in drawn:
+                unit = self.units[i]
+                taken += unit if fields is None else [unit[j] for j in fields]
+            self._last = drawn, np.concatenate(taken)
+        return self._last[1]
+
+    def read(self, drawn: tuple) -> tuple[int, float, float]:
+        """One resample's number of observations, mean (NaN without any) and ``largest``."""
+        if drawn not in self._read:
+            values = self.values(drawn)
+            n = len(values)
+            mean = np.add.reduce(values) / n if n else np.nan
+            self._read[drawn] = n, mean, largest(values)
+        return self._read[drawn]
+
+    def scaled(self, drawn: tuple, exponent: int) -> tuple[float, float]:
+        """One resample's mean and variance, its values times ``2**exponent``."""
+        key = (drawn, exponent)
+        if key not in self._scaled:
+            self._scaled[key] = mean_and_var(np.ldexp(self.values(drawn), exponent))
+        return self._scaled[key]
+
+
+def _resamples(
+    treated: _Side,
+    control: _Side,
     rng: np.random.Generator,
-    by_unit: bool = True,
-    by_field: bool = True,
-) -> np.ndarray:
-    """One resample of a side: units with replacement, then their fields with replacement,
-    fields without observations included (#289). ``by_unit=False`` keeps the units as
-    acquired, ``by_field=False`` each unit's fields as acquired."""
-    units = [u for u in units if u]
-    picks = rng.integers(len(units), size=len(units)) if by_unit else range(len(units))
-    taken = []
-    for i in picks:
-        unit = units[int(i)]
-        if by_field:
-            taken += [unit[j] for j in rng.integers(len(unit), size=len(unit)).tolist()]
-        else:
-            taken += unit
-    return np.concatenate(taken) if taken else np.empty(0)
+    n_boot: int,
+    by_unit: bool,
+    by_field: bool,
+) -> list[tuple[tuple, tuple]]:
+    """``n_boot`` resamples of both sides (``_Side.drawn``): units with replacement, then their
+    fields with replacement, fields without observations included (#289). ``by_unit=False``
+    keeps the units as acquired, ``by_field=False`` each unit's fields as acquired. One call
+    draws every number where their bounds are known, the same numbers as one call a unit."""
+    first, second = (side.bounds(by_unit, by_field) for side in (treated, control))
+    if first is None or second is None:
+        return [(treated.draw(rng), control.draw(rng)) for _ in range(n_boot)]
+    numbers = _draw(np.tile([*first, *second], (n_boot, 1)), rng).tolist()
+    return [
+        (
+            treated.drawn(row[: len(first)], by_unit, by_field),
+            control.drawn(row[len(first) :], by_unit, by_field),
+        )
+        for row in numbers
+    ]
 
 
 def _draws(
-    t_units: list[list[np.ndarray]],
-    c_units: list[list[np.ndarray]],
+    treated: _Side,
+    control: _Side,
     rng: np.random.Generator,
     n_boot: int,
     by_unit: bool = True,
     by_field: bool = True,
 ) -> np.ndarray:
-    """``n_boot`` resamples of both sides: d and each side's mean (NaN when a side drew fewer
-    than two observations, which can happen once empty fields are drawn)."""
+    """``n_boot`` resamples of both sides: d (``statistics.cohen_d``) and each side's mean (NaN
+    when a side drew fewer than two observations, which can happen once empty fields are
+    drawn)."""
     sampled = []
-    for _ in range(n_boot):
-        treated = _draw(t_units, rng, by_unit, by_field)
-        control = _draw(c_units, rng, by_unit, by_field)
-        if len(treated) < 2 or len(control) < 2:
+    for first, second in _resamples(treated, control, rng, n_boot, by_unit, by_field):
+        n1, mean1, top1 = treated.read(first)
+        n2, mean2, top2 = control.read(second)
+        if n1 < 2 or n2 < 2:
             sampled.append((np.nan, np.nan, np.nan))
             continue
-        means = (np.add.reduce(side) / len(side) for side in (treated, control))
-        sampled.append((cohen_d(treated, control), *means))
+        scale = exponent_of(max(top1, top2))
+        d = d_of_sides(
+            (n1, *treated.scaled(first, scale)),
+            (n2, *control.scaled(second, scale)),
+            lambda t=first, c=second, k=scale: np.ldexp(
+                np.concatenate([treated.values(t), control.values(c)]), k
+            ),
+        )
+        sampled.append((d, mean1, mean2))
     return np.array(sampled, dtype=float)
 
 
@@ -194,43 +330,75 @@ def _one_per_field(units: list[list[np.ndarray]]) -> bool:
     return len(units) == 1 and all(len(field) <= 1 for field in units[0])
 
 
-def _variance(values: np.ndarray) -> float:
-    """The variance of the finite draws of d."""
-    d = values[:, 0]
-    d = d[np.isfinite(d)]
-    return float(np.var(d, ddof=1)) if len(d) > 1 else np.nan
+def _variance(d: np.ndarray) -> np.ndarray:
+    """The variance of draws of d, over the last axis (NaN without two)."""
+    if d.shape[-1] < 2:
+        return np.full(d.shape[:-1], np.nan)
+    return np.var(d, axis=-1, ddof=1)
 
 
-def _between_share(
-    t_units: list[list[np.ndarray]],
-    c_units: list[list[np.ndarray]],
-    total: float,
+class _Draws(NamedTuple):
+    """The draws of one contrast: d and the means of every finite draw of the interval
+    (``values``) and, with two wells or more on a side, the d of the wells resampled with their
+    fields as acquired (``wells``) and of the fields resampled within the wells (``fields``)."""
+
+    values: np.ndarray
+    wells: np.ndarray
+    fields: np.ndarray
+
+
+def _sample(
+    treated: _Side,
+    control: _Side,
     rng: np.random.Generator,
     n_boot: int,
-) -> float:
-    """The share of the variance of d that is between wells, which more fields per well do
-    not reduce (#96): the wells resampled with their fields as acquired carry the variation
-    between wells and their field error once, the fields resampled within wells held as
-    acquired carry the field error alone, and the difference is the part between wells
+) -> _Draws:
+    """``n_boot`` draws of each kind (``_Draws``), those without a d left out."""
+    values = _draws(treated, control, rng, n_boot)
+    values = values[np.isfinite(values[:, 0])]
+    if max(treated.count, control.count) < 2:
+        return _Draws(values, np.empty(0), np.empty(0))
+    wells = _draws(treated, control, rng, n_boot, by_field=False)[:, 0]
+    fields = _draws(treated, control, rng, n_boot, by_unit=False)[:, 0]
+    return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
+
+
+def _bounds(d: np.ndarray, level: float) -> np.ndarray:
+    """The central ``level`` share of draws of d, over the last axis: its low and high ends."""
+    tail = (1 - level) / 2
+    return np.quantile(d, [tail, 1 - tail], axis=-1)
+
+
+def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
+    """The share of the variance of d (``total``) that is between wells, which more fields per
+    well do not reduce (#96): the wells resampled with their fields as acquired carry the
+    variation between wells and their field error once, the fields resampled within wells held
+    as acquired carry the field error alone, and the difference is the part between wells
     (a nested bootstrap, as a one-way analysis of variance splits the variance of well
     means). 0 with one well a side: the interval then holds no variation between wells."""
-    if max(len(t_units), len(c_units)) < 2 or not total > 0:
-        return 0.0
-    wells = _variance(_draws(t_units, c_units, rng, n_boot, by_field=False))
-    fields = _variance(_draws(t_units, c_units, rng, n_boot, by_unit=False))
-    if not (np.isfinite(wells) and np.isfinite(fields)):
-        return 0.0
-    return float(min(max(wells - fields, 0.0) / total, 1.0))
+    between = np.nan_to_num(np.maximum(_variance(wells) - _variance(fields), 0.0))
+    total = np.asarray(total)
+    # Draws of d without variation: nothing is between wells.
+    share = np.divide(between, total, out=np.zeros(np.shape(total)), where=total > 0)
+    return np.minimum(share, 1.0)
 
 
 def projected_fields(
-    fields: float, d: float, low: float, high: float, between_share: float = 0.0
+    fields: float,
+    d: float,
+    low: float,
+    high: float,
+    between_share: float = 0.0,
+    power: float = 0.5,
+    level: float = LEVEL,
 ) -> tuple[float, bool]:
     """The fields a side at which the interval's half-width would fall to |d|, projected from
     its field part only (``between_share`` of its variance does not shrink with more fields,
     the rest as ``1 / fields``), and whether the part between wells alone is already as wide
-    as |d|: then more fields will not resolve it (``inf``, ``True``)."""
-    half = (high - low) / 2
+    as |d|: then more fields will not resolve it (``inf``, ``True``). There, a true difference
+    of |d| is shown in half of the experiments; for another ``power`` the half-width must leave
+    room for a d that comes out lower, ``(z + z_power) / z`` times narrower."""
+    half = (high - low) / 2 * (1 + normal_quantile(power) / normal_quantile((1 + level) / 2))
     share = float(between_share) if np.isfinite(between_share) else 0.0
     if not d:
         return np.inf, False
@@ -238,6 +406,87 @@ def projected_fields(
     if between >= d**2:
         return np.inf, True
     return fields * within / (d**2 - between), False
+
+
+# The answers of an assessable comparison.
+_SHOWN, _MORE_FIELDS, _TOO_SMALL, _MORE_WELLS = "shown", "more fields", "too small", "more wells"
+# The answers with no number of fields within reach.
+_NO_FIELDS = (_TOO_SMALL, _MORE_WELLS)
+
+
+def _answer(
+    acquired: int, d: float, low: float, high: float, share: float, level: float
+) -> tuple[str, float]:
+    """The answer of one assessable comparison and, where more fields would resolve it, how
+    many a side (``projected_fields``)."""
+    if low > 0 or high < 0:
+        return _SHOWN, np.nan
+    needed, between = projected_fields(acquired, d, low, high, share, level=level)
+    if between:
+        return _MORE_WELLS, np.nan
+    return (_TOO_SMALL if needed > PRACTICAL * acquired else _MORE_FIELDS), needed
+
+
+def _scatter(
+    draws: _Draws, acquired: int, d: float, level: float, rng: np.random.Generator
+) -> pd.DataFrame:
+    """The answer, the fields it takes and the fields for ``POWER`` over resamples of the
+    draws themselves: how far another set of as many draws could have moved them."""
+
+    def again(d_draws: np.ndarray) -> np.ndarray:
+        return d_draws[resample_indices(len(d_draws), N_BOOT, rng)]
+
+    sampled = again(draws.values[:, 0])
+    lows, highs = _bounds(sampled, level)
+    shares = np.zeros(N_BOOT)
+    if len(draws.wells) and len(draws.fields):
+        shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields))
+    rows = []
+    for low, high, share in zip(lows, highs, shares, strict=True):
+        answer, needed = _answer(acquired, d, low, high, share, level)
+        most, _ = projected_fields(acquired, d, low, high, share, POWER, level)
+        rows.append((answer, needed, most))
+    return pd.DataFrame(rows, columns=["answer", "fields", "power_fields"])
+
+
+def _range(fields: pd.Series, acquired: int, level: float) -> tuple[float, float]:
+    """The central ``level`` share of the projected ``fields``, whole and beyond those
+    acquired, which do not show the difference (``inf`` where no number would)."""
+    tail = (1 - level) / 2
+    ends = np.quantile(fields.to_numpy(float), [tail, 1 - tail], method="inverted_cdf")
+    low, high = np.maximum(np.ceil(ends), acquired + 1)
+    return float(low), float(high)
+
+
+def _projection(
+    acquired: int,
+    d: float,
+    bounds: tuple[float, float],
+    share: float,
+    level: float,
+    scatter: pd.DataFrame | None,
+) -> dict[str, Any]:
+    """The columns of a comparison not shown: why, and the fields that would show it, with
+    their ``scatter`` (``None``: an exact interval, or none asked)."""
+    answer, needed = _answer(acquired, d, *bounds, share, level)
+    if answer == _MORE_WELLS:
+        return {"between_wells": True}
+    row = {
+        "fields_to_resolve": float(np.ceil(needed)) if np.isfinite(needed) else np.inf,
+        "too_small": answer == _TOO_SMALL,
+    }
+    if answer == _TOO_SMALL:
+        return row
+    most, _ = projected_fields(acquired, d, *bounds, share, POWER, level)
+    same = pd.DataFrame({"fields": [needed], "power_fields": [most]})
+    if scatter is not None and scatter["answer"].eq(answer).any():
+        same = scatter[scatter["answer"] == answer]
+    for column in ("fields", "power_fields"):
+        row[f"{column}_low"], row[f"{column}_high"] = _range(same[column], acquired, level)
+    # Close to an answer no number of fields within reach gives: the range has no upper end.
+    if scatter is not None and scatter["answer"].isin(_NO_FIELDS).mean() > (1 - level) / 2:
+        row["fields_high"] = row["power_fields_high"] = np.inf
+    return row
 
 
 def sampling_row(
@@ -248,37 +497,47 @@ def sampling_row(
     n_boot: int = N_BOOT,
     level: float = LEVEL,
     min_fields: int = MIN_FIELDS,
+    n_close: int = N_CLOSE,
 ) -> dict[str, Any]:
     """Whether the fields acquired resolve the difference ``d`` (see the module); below
-    ``min_fields`` fields a side, not ``assessable``."""
+    ``min_fields`` fields a side, not ``assessable``. ``n_close``: the draws of a comparison
+    close to a limit; at most ``n_boot``, the scatter is not looked at."""
     empty = dict(NOT_SAMPLED)
     n_fields = min(
         sum(1 for u in t_units for f in u if len(f)), sum(1 for u in c_units for f in u if len(f))
     )
     if not np.isfinite(d) or n_fields < 2:
         return empty
-    values = _draws(t_units, c_units, rng, n_boot)
-    values = values[np.isfinite(values[:, 0])]
-    draws = values[:, 0]
-    if len(draws) < n_boot / 2:
+    treated, control = _Side(t_units), _Side(c_units)
+    draws = _sample(treated, control, rng, n_boot)
+    if len(draws.values) < n_boot / 2:
         return empty
-    tail = (1 - level) / 2
-    low, high = np.quantile(draws, [tail, 1 - tail])
-    interval = "bootstrap"
-    if _one_per_field(t_units) and _one_per_field(c_units):
+    # In fields acquired, empty ones included: the draws hold them too (#289).
+    acquired = min(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
+    assessable = n_fields >= min_fields
+    exact = _one_per_field(t_units) and _one_per_field(c_units)
+    scatter = None
+    if assessable and not exact and n_close > n_boot:
+        scatter = _scatter(draws, acquired, d, level, rng)
+        if scatter["answer"].value_counts(normalize=True).iloc[0] < level:
+            more = _sample(treated, control, rng, n_close - n_boot)
+            draws = _Draws(*map(np.concatenate, zip(draws, more, strict=True)))
+            scatter, n_boot = _scatter(draws, acquired, d, level, rng), n_close
+    values = draws.values
+    bounds, interval = _bounds(values[:, 0], level), "bootstrap"
+    if exact:
         # Independent observations: the exact interval (see the module).
         counts = [sum(len(f) for u in units for f in u) for units in (t_units, c_units)]
-        low, high = noncentral_d_interval(d, *counts, level)
-        interval = "noncentral t"
-    assessable = n_fields >= min_fields
-    resolved = bool(assessable and (low > 0 or high < 0))
+        bounds, interval = noncentral_d_interval(d, *counts, level), "noncentral t"
+    low, high = map(float, bounds)
     row = {
         **empty,
-        "d_low": float(low),
-        "d_high": float(high),
+        "d_low": low,
+        "d_high": high,
         "assessable": assessable,
         "interval": interval,
-        "resolved": resolved,
+        "resolved": bool(assessable and (low > 0 or high < 0)),
+        "draws": n_boot,
         "difference_se": float(np.std(values[:, 1] - values[:, 2], ddof=1)),
     }
     # The log ratio from the draws whose means are both positive (a draw of only the lowest
@@ -288,16 +547,10 @@ def sampling_row(
     if positive.sum() >= n_boot / 2:
         ratios = np.log(values[positive, 1] / values[positive, 2])
         row["log_ratio_se"] = float(np.std(ratios, ddof=1))
-    # After the draws above, so the interval does not depend on it.
-    row["between_share"] = _between_share(t_units, c_units, _variance(values), rng, n_boot)
-    if assessable and not resolved:
-        # In fields acquired, empty ones included: the draws hold them too (#289).
-        acquired = min(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
-        needed, between = projected_fields(acquired, d, low, high, row["between_share"])
-        row["between_wells"] = between
-        if not between:
-            row["fields_to_resolve"] = float(np.ceil(needed)) if np.isfinite(needed) else np.inf
-            row["too_small"] = bool(needed > PRACTICAL * acquired)
+    share = float(_between_share(_variance(values[:, 0]), draws.wells, draws.fields))
+    row["between_share"] = share
+    if assessable and not row["resolved"]:
+        row.update(_projection(acquired, d, (low, high), share, level, scatter))
     return row
 
 
@@ -308,6 +561,7 @@ __all__ = [
     "MORE_WELLS",
     "NOT_SAMPLED",
     "N_BOOT",
+    "N_CLOSE",
     "PRACTICAL",
     "SAMPLING_COLUMNS",
     "noncentral_d_interval",

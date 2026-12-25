@@ -20,13 +20,12 @@ Shared settings, explicit on every metric:
 - ``weights`` (keyword only, optional): one fixed weight per feature, multiplied in after
   the scaling; enters the parameters only when given.
 
-Metric-specific settings (quantiles, kernel bandwidth, subsample size, number
-of projections, seeds) have no defaults: they define the geometry of the
-outcome and belong in its provenance.
+Metric-specific settings (quantiles, number of projections, seeds) have no
+defaults: they define the geometry of the outcome and belong in its provenance.
 
 Names: a metric's ``name`` (the key of its value in benchmark records) is
 ``<family>:<feature,...>``, which does not show the other settings, so two
-settings of one family (two MMD bandwidths) share it. Give each an explicit
+settings of one family (two sets of quantiles) share it. Give each an explicit
 ``label=`` (keyword only), which then is the name and enters the parameters;
 without one the name and ``config_id`` are unchanged.
 
@@ -44,36 +43,10 @@ although the FOV-weighted centroids differ by 5). This favours object-count
 rules when sparse FOVs hold different biology; read these outcomes alongside
 FOV-level ones and check sensitivity to observations per FOV.
 
-Bias: the energy distance and MMD are unbiased U-statistics only when the
-stop and the reference are independent samples of independent observations.
-Against the default reference, the full acquisition, the stop is contained
-in the reference: identical observations enter the cross term and bias both
-downward (about -0.0035 for the energy distance and -0.0013 for MMD with
-bandwidth 1, for a 100-observation stop inside 1,000 i.i.d. two-dimensional
-standard normal observations: the stop's own observations make up 1/N of the
-cross term, so the expected bias is -2E|X-X'|/N for the energy distance and
--2(1-E k(X,X'))/N for MMD). Values against the full acquisition are therefore descriptive,
-not unbiased; a held-out reservoir (``morphocoverage.reservoir``) keeps the
-two samples disjoint. Cells within one FOV are usually correlated as well,
-and then even a disjoint reservoir of the same population gives a positive
-expected value that shrinks as FOVs are added: objects of one FOV are closer
-to each other than to objects of other FOVs, so the within-sample terms are
-too small. In a simulation with 20 objects per FOV and 30% of the variance
-between FOVs, the null energy distance of one feature averaged 0.07 for a
-3-FOV stop and 0.03 for a 10-FOV stop against a 20-FOV reservoir, and of two
-independent features 0.11 and 0.04, against 0.000 for independent objects:
-the offset grows with the number of features. So these values are not zero-centred per run: compare
-strategies at matched FOV and observation counts, over repeated orders and
-splits, never against zero. The U-statistics can also be negative (an
-energy distance of -0.2 for a stop at 0 and 1 against a reference at 0.4
-and 0.6); a negative value is sampling noise around a small discrepancy, not
-an error smaller than none. The centroid,
-covariance, quantile and Fréchet errors use plug-in estimates and are biased
-upward for small stops; compare them at matched observation counts or read
-them alongside ``RandomObjectRelativeError``-style references. The quadratic
-metrics take ``max_observations``: each sample larger than that is replaced
-by a seeded random subsample of observations (a Monte Carlo approximation of
-the same statistic, not a resampling of FOVs).
+Bias: the centroid, covariance and quantile errors use plug-in estimates and are biased
+upward for small stops; compare them at matched observation counts or read them alongside
+``RandomObjectRelativeError``-style references. Cells within one FOV are usually correlated,
+so match the FOV counts too.
 """
 
 from __future__ import annotations
@@ -135,18 +108,6 @@ def _samples(
         weights = np.asarray(metric.weights)
         sample, reference = sample * weights, reference * weights
     return sample, reference
-
-
-def _subsample(values: np.ndarray, limit: int | None, seed: int) -> np.ndarray:
-    """At most ``limit`` rows, chosen at random without replacement from ``seed``.
-
-    The rows are put in the order of their values first, so the same observations give the
-    same subset however the table that held them was sorted (#426)."""
-    if limit is None or len(values) <= limit:
-        return values
-    values = values[np.lexsort(values.T[::-1])]
-    rows = np.random.default_rng(seed).choice(len(values), size=limit, replace=False)
-    return values[np.sort(rows)]
 
 
 @dataclass(frozen=True)
@@ -277,119 +238,6 @@ class QuantileError(_MultivariateOutcome):
             reference, self.quantiles, axis=0
         )
         return float(np.sqrt(np.mean(difference**2)))
-
-
-@dataclass(frozen=True)
-class FrechetError(_MultivariateOutcome):
-    """Fréchet distance between the stop and the reference (``distances.frechet_distance``)."""
-
-    family: ClassVar[str] = "frechet_error"
-
-    @property
-    def min_observations(self) -> int:
-        """A Fréchet distance needs a covariance, so two observations."""
-        return 2
-
-    def evaluate(self, full: ValidatedInput, stopped: ValidatedInput) -> float | None:
-        """Fréchet distance; needs two observations at the stop."""
-        pair = _samples(self, full, stopped, self.min_observations)
-        return None if pair is None else distances.frechet_distance(*pair)
-
-
-@dataclass(frozen=True)
-class _SubsampledOutcome(_MultivariateOutcome):
-    """A quadratic-cost metric: samples above ``max_observations`` are subsampled with ``seed``."""
-
-    max_observations: int | None
-    seed: int
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        limit = self.max_observations
-        if limit is not None and not is_integer(limit):
-            raise TypeError("max_observations must be an integer or None")
-        if limit is not None and limit < 2:
-            raise ValueError("max_observations must be at least 2")
-        if not is_integer(self.seed):
-            raise TypeError("seed must be an integer")
-        # numpy integers are stored as Python ints, so the provenance is JSON.
-        object.__setattr__(self, "max_observations", None if limit is None else int(limit))
-        object.__setattr__(self, "seed", int(self.seed))
-
-    @property
-    def parameters(self) -> dict[str, Any]:
-        """Features, scaling, the subsample limit and its seed."""
-        return {**super().parameters, "max_observations": self.max_observations, "seed": self.seed}
-
-    @property
-    def min_observations(self) -> int:
-        """A U-statistic needs two observations."""
-        return 2
-
-    def _pair(
-        self, full: ValidatedInput, stopped: ValidatedInput
-    ) -> tuple[np.ndarray, np.ndarray] | None:
-        """Scaled (stop, reference) samples, each subsampled to ``max_observations``."""
-        pair = _samples(self, full, stopped, self.min_observations)
-        if pair is None:
-            return None
-        sample, reference = pair
-        # Distinct seeds for the two samples, so equal sizes do not pick equal rows.
-        return (
-            _subsample(sample, self.max_observations, self.seed),
-            _subsample(reference, self.max_observations, self.seed + 1),
-        )
-
-
-@dataclass(frozen=True)
-class EnergyError(_SubsampledOutcome):
-    """Energy-distance U-statistic between the stop and the reference (``distances``).
-
-    Unbiased only for a reference disjoint from the stop, such as a held-out
-    reservoir; against the full acquisition, which contains the stop, it is
-    biased downward (module docstring). Not zero-centred when objects within a FOV
-    are correlated, and can be negative: compare runs at matched effort,
-    not against zero.
-    """
-
-    family: ClassVar[str] = "energy_error"
-
-    def evaluate(self, full: ValidatedInput, stopped: ValidatedInput) -> float | None:
-        """Energy distance; needs two observations at the stop."""
-        pair = self._pair(full, stopped)
-        return None if pair is None else distances.energy_distance(*pair)
-
-
-@dataclass(frozen=True)
-class MMDError(_SubsampledOutcome):
-    """Squared-MMD U-statistic with a Gaussian kernel of explicit ``bandwidth`` (``distances``).
-
-    ``bandwidth`` is in the metric's feature units (standard deviations when
-    ``standardize`` is true). Unbiased only for a reference disjoint from the
-    stop (module docstring). Not zero-centred when objects within a FOV
-    are correlated, and can be negative: compare runs at matched effort,
-    not against zero.
-    """
-
-    bandwidth: float
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        if not (float(self.bandwidth) > 0 and np.isfinite(self.bandwidth)):
-            raise ValueError("bandwidth must be positive and finite")
-        object.__setattr__(self, "bandwidth", float(self.bandwidth))
-
-    family: ClassVar[str] = "mmd_error"
-
-    @property
-    def parameters(self) -> dict[str, Any]:
-        """Shared settings and the kernel bandwidth."""
-        return {**super().parameters, "bandwidth": self.bandwidth}
-
-    def evaluate(self, full: ValidatedInput, stopped: ValidatedInput) -> float | None:
-        """Squared MMD; needs two observations at the stop."""
-        pair = self._pair(full, stopped)
-        return None if pair is None else distances.mmd_squared(*pair, self.bandwidth)
 
 
 @dataclass(frozen=True)
@@ -578,9 +426,6 @@ __all__ = [
     "CentroidError",
     "ComponentsError",
     "CovarianceError",
-    "EnergyError",
-    "FrechetError",
-    "MMDError",
     "QuantileError",
     "SlicedWassersteinError",
 ]

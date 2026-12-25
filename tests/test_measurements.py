@@ -432,7 +432,7 @@ def test_a_table_without_conditions_is_plotted_and_not_compared():
         _mice(), features=["weight"], condition=None, design="independent", unit="mouse"
     )
     (figure,) = measurement_figures(measured)["weight"]
-    assert figure.axes[0].get_xticklabels()[0].get_text() == "all mice"
+    assert figure.axes[0].get_xticklabels()[0].get_text() == "96 mice"
     with pytest.raises(ValueError, match="not a condition"):
         compare_measurements(measured, "vehicle")
 

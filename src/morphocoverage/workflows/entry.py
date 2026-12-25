@@ -32,16 +32,15 @@ The steps; every refusal comes before anything is computed or written:
    are the settings of ``[entry]``: the saved answers are its recorded settings.
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
-   ``calibration`` (owner decision of 2 December 2026, B7 Q4). Every other ``Setup`` field is
-   made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
-   setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
-   (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
-   ``entry.control`` (T10).
-4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
-   ``<table stem>__morphocoverage``,
-   ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
-   nothing computed or written; another is never overwritten (preprocessing's record code,
-   ``_entry_record``).
+   ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
+   ``rules``, ``watched_rules`` and ``planned_repeats`` (owner, 24 and 25 December 2026). Every
+   other ``Setup`` field is made from the settings, a fact of the export or fixed at ``Setup``'s
+   default, never a hidden setting (``_entry_inventory``, row E5). A feature table is read by
+   ``load_table`` instead (``coverage_table_unreadable``, ``coverage_tables_refused``), its
+   control only ``entry.control`` (T10).
+4. The output (by default ``<parent>/<feature output name>__morphocoverage``, a table's
+   ``<table stem>__morphocoverage``; ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity
+   (RE10, ``_entry_record``): an equal one is reused, nothing computed; another never replaced.
 5. The report of the guided session (``report``, its text and page, the scan and the saved
    answers), written by ``_entry_report.write_report``, the one writer ``guide`` writes with
    too (owner decision 101), into a staging folder beside the output, with
@@ -83,16 +82,29 @@ from morphobricks_preprocessing import (
 
 from .. import _brick_settings as brick
 from .._described_shape import TABLES_REFUSED, DescriptionRefused
+from .._progress import saying
 from .._repeat_groups import FOLDER_CONTROL, NOT_FOUND, PairingRefused
 from ..described import read_experiment
 from ..objectives import RareTarget
 from ..provenance import table_checksum
-from ..settings import CALIBRATION, ENTRY, OBJECTIVE, RARE, calibration_settings, default_settings
+from ..settings import (
+    CALIBRATION,
+    ENTRY,
+    OBJECTIVE,
+    RARE,
+    STOPPING,
+    _planned_repeats,
+    calibration_settings,
+    default_settings,
+    stopping_rules,
+)
+from ._before_compare import Findings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
     FeatureOutput,
     open_feature_output,
+    read_findings,
     read_set,
     read_tables,
 )
@@ -108,6 +120,8 @@ from ._entry_measured import failed_note
 from ._entry_record import EntryResult, default_output, reuse_or_refuse
 from ._entry_report import write_report
 from ._entry_settings import (
+    ALL,
+    FEATURES,
     EntrySettings,
     changes_of,
     given_values,
@@ -118,6 +132,8 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
+from ._scan_fields import few_fields_line
+from ._setup_checks import live_only
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
 from .scan import Declared, DesignScan, scan_declared
@@ -127,6 +143,16 @@ from .table_input import LoadedTable, check_table, load_table
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
 SETTINGS_USED = "settings_used.toml"
+# What a feature table needs named, in the file written without a feature output: comments, so the
+# file still holds the defaults only.
+TO_FILL = """\
+# For a feature table, remove the "# " of these lines and write your own names:
+# aim = "population"                    # compare the mean of the readout between conditions
+# features = ["area"]                   # the measured columns
+# readout = "area"                      # the one you report
+# observation_unit = "cell"             # what one row is: "cell", "blot", "mouse", ...
+# control = {condition = "control"}     # the control, as written in the condition column
+"""
 # The commands that write a file to fill, named by ENTRY_SETTING_MISSING's fix (#674).
 SETTINGS_FIX = "Correct the settings file."
 # The answers' fields the settings of [entry] give (the others are facts of the tables).
@@ -158,7 +184,7 @@ class ProducerRecordWarning(UserWarning):
 @dataclass(frozen=True)
 class Prepared:
     """What step 3 found: the settings, the answers, scan and ``Setup``, the record's parts of
-    the input read (``run_folder`` and ``source``) and what the report says first (``notes``)."""
+    the input read (``run_folder``, ``source``), what opens the report (``findings``, ``notes``)."""
 
     values: EntrySettings
     answers: Answers
@@ -167,6 +193,7 @@ class Prepared:
     run_folder: Mapping[str, object]
     source: Mapping[str, object]
     notes: tuple[str, ...] = ()
+    findings: Findings | None = None
 
 
 def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:
@@ -210,6 +237,11 @@ def resolve_settings(
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
+    if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
+        every = read_set(output, chosen) if chosen in output.sets else None
+        given[FEATURES] = (
+            [] if every is None else every.every_feature(given.get(f"{ENTRY}.readout"))
+        )
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
@@ -248,9 +280,10 @@ def _invalid(error: Exception, subject: str = "settings") -> Exception:
 
 
 def configured(values: EntrySettings) -> dict[str, Any]:
-    """The ``Setup`` fields ``[objective]``, ``[rare]`` and ``[calibration]`` give, those given
-    only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``) and ``calibration``; a value
-    they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
+    """The ``Setup`` fields ``[objective]``, ``[rare]``, ``[calibration]`` and ``[stopping]`` give,
+    those given only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``), ``calibration``,
+    ``rules``, ``watched_rules`` and ``planned_repeats``; a value they refuse is an
+    ``ENTRY_SETTING_INVALID`` item naming the section."""
     sections = values.as_settings()
     found: dict[str, Any] = {}
     if OBJECTIVE in sections:
@@ -266,13 +299,21 @@ def configured(values: EntrySettings) -> dict[str, Any]:
         raise _invalid(error, CALIBRATION) from error
     if calibration is not None:
         found["calibration"] = calibration
+    if STOPPING in sections:
+        try:
+            found["rules"], found["watched_rules"] = stopping_rules(sections)
+            found["planned_repeats"] = _planned_repeats(sections)
+        except ValueError as error:  # SettingsError
+            raise _invalid(error, STOPPING) from error
     return found
 
 
-def _setup(values: EntrySettings, answers: Answers, scan: DesignScan, folder: object) -> Setup:
-    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``)."""
-    # The settings name each feature, also when they name every one.
-    fields = {**configured(values), "unnamed_features": ()}
+def _setup(
+    values: EntrySettings, answers: Answers, scan: DesignScan, folder: object, read: Mapping
+) -> Setup:
+    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
+    ``read``: its fields read from the tables (``Setup.unnamed_features`` and ``units``)."""
+    fields = {**configured(values), **read}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -312,6 +353,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     exported = read_set(output, values.entry("object_set"))
     tables = read_tables(exported)
     _refuse_empty_readout(values, tables.dropped)
+    findings, findings_digest = read_findings(output)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
     told = Declared(
@@ -323,17 +365,21 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         design=answers.design,
     )
     scan = scan_declared(tables.objects, tables.fovs, told)
-    setup = _setup(values, answers, scan, exported.folder)
+    # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
+    whole = exported.taken_whole(answers.features, tables.dropped)
+    read = {"unnamed_features": whole, "units": exported.units}
+    setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
-        "tables": dict(tables.digests),
+        "tables": dict(tables.digests) | findings_digest,
         "plane_histograms": {},
     }
     source = exported.output.source
     failed = failed_note(exported.output.producer.failed, exported.coverage.experiment)
     notes = (*exported.output.notes, *failed, *tables.notes)
-    return Prepared(values, answers, scan, setup, run_folder, source, notes)
+    notes += exported.not_tested_note(whole, tables.dropped)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -378,7 +424,7 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
     scan = scan_declared(loaded.objects, given_fovs, told)
-    setup = _setup(values, answers, scan, table.path)
+    setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
     run_folder, source = table_parts(table, loaded)
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 
@@ -440,6 +486,8 @@ def run_folder(
     if isinstance(source, FeatureOutput):  # said of these features, an output reused too
         for note in source.notes:
             warnings.warn(note, ProducerRecordWarning, stacklevel=2)
+    for note in live_only(prepared.setup):
+        warnings.warn(note, UserWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})
@@ -447,7 +495,9 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        return EntryResult(target, False, planned)
+        scan = prepared.scan
+        few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
+        return EntryResult(target, False, planned, notes=(*prepared.notes, *few))
     return _compute(prepared, target)
 
 
@@ -481,6 +531,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         prepared.scan,
         prepared.setup,
         notes=prepared.notes,
+        findings=prepared.findings,
         # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
         fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
     )
@@ -490,7 +541,8 @@ def _compute(prepared: Prepared, target: Path) -> EntryResult:
     """Step 5: compute into a staging folder, write the record last, publish it exclusively."""
     staging = staging_folder(target)
     try:
-        with own_workers(prepared.setup, prepared.scan.objects, prepared.scan.fovs) as workers:
+        tables = prepared.scan.objects, prepared.scan.fovs
+        with saying(), own_workers(prepared.setup, *tables) as workers:
             _write_report(prepared, staging)
         brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
         record = _record(prepared, output_files(staging), workers.n_jobs)
@@ -520,6 +572,7 @@ def write_settings(
     if feature_output is None:
         defaults = default_settings()
         text = brick.dumps({k: v for k, v in defaults.items() if k != "settings_version"})
+        text = text.replace("[entry]\n", f"[entry]\n{TO_FILL}", 1)
     else:
         source = open_feature_output(Path(feature_output))
         chosen = source.sets[0] if len(source.sets) == 1 else None

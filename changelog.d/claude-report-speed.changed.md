@@ -1,0 +1,1 @@
+- A report on many measurements takes much less time, with the same results to the last digit. "Did I image enough?" reads a resample that comes back (few wells and fields give the same ones many times) once, draws its random numbers in one call instead of one per well, and checks the tables once for several measurements instead of once for each.

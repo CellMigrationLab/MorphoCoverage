@@ -42,14 +42,6 @@
    "size": 1,
    "what": "calls resampling draw"
   },
-  "G4 src/morphocoverage/multivariate_outcomes.py::_subsample calls resampling draw": {
-   "file": "src/morphocoverage/multivariate_outcomes.py",
-   "function": "_subsample",
-   "gate": "G4",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 1,
-   "what": "calls resampling draw"
-  },
   "G4 src/morphocoverage/order_check.py::_moran calls permutation draw": {
    "file": "src/morphocoverage/order_check.py",
    "function": "_moran",
@@ -344,7 +336,7 @@
    "function": "_draw",
    "gate": "G4",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 2,
+   "size": 1,
    "what": "calls resampling draw"
   },
   "G4 src/morphocoverage/sampling_unit/contrast_sampling.py::_variance calls var with ddof": {
@@ -715,14 +707,6 @@
    "size": 50,
    "what": "clone ~ src/morphocoverage/transforms.py::FeatureTransform"
   },
-  "G5 src/morphocoverage/results.py::_component_entry clone ~ src/morphocoverage/workflows/_live_text.py::_cautions": {
-   "file": "src/morphocoverage/results.py",
-   "function": "_component_entry",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 52,
-   "what": "clone ~ src/morphocoverage/workflows/_live_text.py::_cautions"
-  },
   "G5 src/morphocoverage/retrospective/adequacy.py::AdequacyResult clone ~ src/morphocoverage/retrospective/calibration.py::StoppingCalibration": {
    "file": "src/morphocoverage/retrospective/adequacy.py",
    "function": "AdequacyResult",
@@ -770,14 +754,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 62,
    "what": "clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult"
-  },
-  "G5 src/morphocoverage/retrospective/effect_preservation.py::effect_preservation clone ~ src/morphocoverage/sampling_unit/contrast.py::condition_contrast": {
-   "file": "src/morphocoverage/retrospective/effect_preservation.py",
-   "function": "effect_preservation",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 55,
-   "what": "clone ~ src/morphocoverage/sampling_unit/contrast.py::condition_contrast"
   },
   "G5 src/morphocoverage/retrospective/effort.py::EffortResult clone ~ src/morphocoverage/retrospective/spatial.py::EfficiencyResult": {
    "file": "src/morphocoverage/retrospective/effort.py",

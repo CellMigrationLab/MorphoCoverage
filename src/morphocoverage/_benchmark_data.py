@@ -60,7 +60,7 @@ def _check_metrics(metrics: Sequence[OutcomeMetric], dataset: Any) -> None:
     if len(set(names)) != len(names):
         raise ValueError(
             f"outcome metric names must be distinct: {names}; give two settings of one "
-            "metric different names with label=, e.g. MMDError(..., label='mmd_wide')"
+            "metric different names with label=, e.g. QuantileError(..., label='tails')"
         )
     if dataset.area_col is not None and dataset.area_col in dataset.feature_cols:
         raise ValueError("the area column is acquisition metadata, not a phenotype feature")

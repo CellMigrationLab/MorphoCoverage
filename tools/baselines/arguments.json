@@ -1,5 +1,4 @@
 {
- "_plots_clusters:_draw_cluster": 12,
  "benchmark:run_benchmark": 13,
  "calibration:calibrate_next_fov_novelty": 10,
  "embedding:embed": 16,
@@ -10,7 +9,7 @@
  "normalize:control_means": 10,
  "normalize:normalize_to_control": 10,
  "normalize:normalize_to_own": 9,
- "plots:plots_of_data": 20,
+ "plots:plots_of_data": 18,
  "plots_pairwise:pairwise_contrasts": 12,
  "retrospective.controls:representation_control": 14,
  "retrospective.effect_preservation:effect_preservation": 18,

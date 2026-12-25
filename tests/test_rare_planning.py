@@ -1,5 +1,7 @@
 """Tests for binomial FOV-incidence planning of a rare target."""
 
+import math
+
 import numpy as np
 import pytest
 from scenarios import FEATURE_COLS, ORDER_COL, SCENARIOS
@@ -17,7 +19,6 @@ from morphocoverage import (
 from morphocoverage.strategies import FOVIncidencePlanEstimator, FOVIncidencePlanStrategy
 from morphocoverage.strategies.rare_planning import (
     _PlannedFOVPolicy,
-    first_detection_fovs,
     fovs_to_detect,
 )
 
@@ -43,7 +44,7 @@ def _replay(strategy, objective, scenario="homogeneous"):
 @pytest.mark.parametrize("p", [0.5, 0.1, 0.01, 0.001])
 @pytest.mark.parametrize("beta", [0.5, 0.8, 0.95, 0.99])
 def test_one_occurrence_matches_the_closed_form(p, beta):
-    assert fovs_to_detect(p, beta, 1) == first_detection_fovs(p, beta)
+    assert fovs_to_detect(p, beta, 1) == math.ceil(round(math.log1p(-beta) / math.log1p(-p), 9))
 
 
 @pytest.mark.parametrize("p, beta, r", [(0.01, 0.95, 2), (0.1, 0.95, 3), (0.3, 0.5, 5)])

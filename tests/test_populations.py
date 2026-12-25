@@ -84,7 +84,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     assert "refitted with whole fields held out" in flat
     # Population enrichment is exploratory: ⚠️, never "Enriched" (audit 10).
     assert status is Status.CAUTION
-    assert chip(status, "populations", headline).endswith("No consistent difference</span>")
+    assert chip(status, "populations", headline).endswith("Not shown across repeats</span>")
 
 
 def test_the_enrichment_is_tested_on_the_log_odds_across_repeats():

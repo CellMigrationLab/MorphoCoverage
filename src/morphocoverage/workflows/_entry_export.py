@@ -57,7 +57,7 @@ changed or removed once opened, ``EXPORT_MALFORMED``.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, TypeVar
@@ -66,8 +66,11 @@ import pandas as pd
 from morphobricks_preprocessing import ENTRY_FILENAME
 
 from .._described_shape import EXPORT_MALFORMED, EXPORT_MISSING, DescriptionRefused
+from .._wording import count, listing
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
+from ..feature_tables import EXPLAINABLE_TAG
+from ._before_compare import Findings, findings_of
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -77,14 +80,18 @@ from ._entry_measured import (
     values_note,
 )
 from ._guided_tables import TEXT_IDENTITY, Tables
+from ._no_measurement import no_biology
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
 
+# preprocessing's findings, passed on in the feature output (``_before_compare``).
+FINDINGS_FILE = "report_findings.json"
 COVERAGE_DIR = "coverage"
 MANIFEST_FILE = "run_manifest.json"
 FOV_KEY = ("condition", "biological_repeat", "technical_repeat", "position_id")
 TABLE_FORMATS = ("csv", "parquet")
 _TAGS = ("explainable", "non-explainable")
+_NAMED = 6  # the columns a note names
 _Parsed = TypeVar("_Parsed")
 
 
@@ -94,12 +101,17 @@ class ProducerRecord:
     (Spec ADR 0007 A9), in one of three states: absent (``identity``, ``problem`` and
     ``sha256`` None), invalid (``problem`` the reason: it cannot be read, is not JSON, or has
     no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
-    (``identity`` and ``sha256``). ``failed`` are the images that could not be measured, as it
-    lists them (``execution.failed_images``, ADR 0007 A6: paths in the experiment folder)."""
+    (``identity`` and ``sha256``). ``run_folder`` is the preprocessing run it names, and
+    ``findings_sha256`` the digest it lists for that run's findings, passed on in the output
+    (``_before_compare``); None when it has none. ``failed`` are the images that could not be
+    measured, as it lists them (``execution.failed_images``, ADR 0007 A6: paths in the
+    experiment folder)."""
 
     identity: str | None = None
     problem: str | None = None
     sha256: str | None = None
+    run_folder: str | None = None
+    findings_sha256: str | None = None
     failed: tuple[str, ...] = ()
 
     @property
@@ -179,6 +191,50 @@ class ExportedSet:
         return tuple(column for entry in tables for column in entry["units"])
 
     @property
+    def units(self) -> dict[str, str]:
+        """Each feature column's unit, as ``coverage.json`` records it (``um^2``)."""
+        tables = self.record["tables"].values()
+        return {column: str(unit) for entry in tables for column, unit in entry["units"].items()}
+
+    @property
+    def explainable_columns(self) -> tuple[str, ...]:
+        """The feature columns ``entry.features`` can name: those of the explainable tables."""
+        tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]
+        return tuple(column for entry in tables for column in entry["units"])
+
+    @property
+    def measurements(self) -> tuple[str, ...]:
+        """What ``entry.features = "all"`` names: the explainable columns but the positions and
+        identifiers (``no_biology``; owner, 2026-12-25)."""
+        return tuple(c for c in self.explainable_columns if not no_biology(c))
+
+    def every_feature(self, readout: object) -> list[str]:
+        """The names ``entry.features = "all"`` stands for: the ``measurements``, and the readout
+        the user names, a position too."""
+        chosen = {*self.measurements, *([readout] if isinstance(readout, str) else [])}
+        return [c for c in self.explainable_columns if c in chosen]
+
+    def taken_whole(self, features: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
+        """``features`` when they hold every one of the ``measurements`` but the ``dropped``
+        ones, by ``"all"`` or typed; else none: the user named them one by one."""
+        every = set(self.measurements) - set(dropped)
+        return tuple(features) if every <= set(features) else ()
+
+    def not_tested_note(self, whole: Sequence[str], dropped: Sequence[str]) -> tuple[str, ...]:
+        """What the report says of the columns left out of the features taken ``whole``."""
+        left = [c for c in self.explainable_columns if c not in {*whole, *dropped}]
+        if not whole or not left:
+            return ()
+        many = len(left) > 1
+        note = (
+            f"{count(len(left), 'column')} of the feature output {'are' if many else 'is'} not "
+            f"tested, as {'they say' if many else 'it says'} which object it is or where it lies "
+            f"in the image, not what it is like: {listing(left, _NAMED)}. To test one, give "
+            "features as a list that names it."
+        )
+        return (note,)
+
+    @property
     def observation_unit(self) -> str | None:
         """The unit the feature providers agree on, as ``coverage.json`` records it."""
         return self.record.get("observation_unit")
@@ -218,10 +274,13 @@ def _producer_record(path: Path) -> ProducerRecord:
     identity = record.get("identity") if isinstance(record, dict) else None
     if not isinstance(identity, str):
         return ProducerRecord(problem="it has no identity (text)", sha256=digest)
+    source, outputs = (record.get(key) for key in ("run_folder", "outputs"))
+    folder = source.get("path") if isinstance(source, dict) else None
+    findings = outputs.get(FINDINGS_FILE) if isinstance(outputs, dict) else None
     execution = record.get("execution")
     failed = execution.get("failed_images") if isinstance(execution, dict) else None
     images = tuple(map(str, failed)) if isinstance(failed, list) else ()
-    return ProducerRecord(identity=identity, sha256=digest, failed=images)
+    return ProducerRecord(identity, None, digest, folder, findings, images)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:
@@ -247,6 +306,8 @@ def open_feature_output(path: Path) -> FeatureOutput:
         )
     digests, manifest = _manifest_digests(path)
     record = _producer_record(path)
+    if record.findings_sha256 is not None:  # beside the tables, listed by the record alone
+        digests[FINDINGS_FILE] = record.findings_sha256
     return FeatureOutput(path, sets, record.identity, digests, (manifest, record.observed), record)
 
 
@@ -364,6 +425,19 @@ def verified_read(
         raise _refused(EXPORT_MALFORMED, message) from error
     except (OSError, ValueError, ImportError) as error:
         raise _refused(EXPORT_MALFORMED, f"{path}: the {what} cannot be read ({error})") from error
+
+
+def read_findings(output: FeatureOutput) -> tuple[Findings | None, dict[str, str]]:
+    """preprocessing's findings the output passes on, and the digest of the file read, by its
+    name (nothing when its record lists none). A file that is not the one recorded, or not as
+    preprocessing writes it, is refused as every file of the output is (``verified_read``)."""
+    if FINDINGS_FILE not in output.digests:
+        return None, {}
+    from morphobricks_preprocessing import parse_findings  # from the next preprocessing on
+
+    path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
+    (_, found), digest = verified_read(output, path, what, lambda h: parse_findings(h.read()))
+    return findings_of(found, output.producer.run_folder), {FINDINGS_FILE: digest}
 
 
 def _checked_record(record: Mapping[str, Any], source: Path) -> None:

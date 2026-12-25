@@ -134,12 +134,17 @@ def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float, floa
     return "", np.nan, np.nan, np.nan, np.nan, np.nan
 
 
+# What the chance of p <= 0.05 without an effect leaves out (owner, 25 December 2026).
+FIELDS_NOT_COUNTED = "differences between fields are not counted here"
+
+
 def chance_words(low: float, high: float) -> str:
-    """How often the cell-level test gives p <= 0.05 without an effect, in words."""
+    """How often the cell-level test gives p <= 0.05 without an effect, in words: "at least",
+    since ``FIELDS_NOT_COUNTED``."""
     if pd.isna(low):
         return ""
     if np.isclose(low, high):
-        return f"about {percent(low)}"
+        return f"at least {percent(low)}"
     return low_to_high(percent(low), percent(high))
 
 
@@ -169,7 +174,11 @@ def _chance_sentence(chance: str, single: bool | str = False) -> str:
             f"repeat cannot show, it gives p ≤ {ALPHA:g} in {chance} of experiments whose "
             "conditions do not differ"
         )
-    return f"with no real effect it gives p ≤ {ALPHA:g} in {chance} of experiments like this one"
+    least = chance if chance.startswith("at least") else f"at least {chance}"
+    return (
+        f"with no real effect it gives p ≤ {ALPHA:g} in {least} of experiments like this one: "
+        f"{FIELDS_NOT_COUNTED}"
+    )
 
 
 def _why_raw(row: pd.Series, label: str, units: str) -> str:
@@ -271,8 +280,8 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
             "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
             f"{TREND_REPEATS} repeats"
             if held >= TREND_REPEATS
-            else f"No trend is called below {TREND_REPEATS} repeats: every repeat goes the same "
-            "way by chance too often (1 experiment in 4 with 3 repeats)"
+            else "All repeats going the same way is not evidence by itself: with 3 repeats this "
+            f"happens by chance 1 time in 4. A trend is called from {TREND_REPEATS} repeats"
         )
         head = (
             f"Reading, condition by condition, against {control}. Reproducible across repeats: "

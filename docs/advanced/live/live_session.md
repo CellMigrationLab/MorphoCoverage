@@ -48,6 +48,100 @@ still more than 5% off when the session said stop: in 21% of samples with fields
 17% with fields spread out and 51% with fields side by side
 ([Stopping rules](stopping_rules.md)).
 
+### Say how many biological repeats you plan
+
+The rules look at one well at a time. They cannot know that other repeats are still to come, so tell them:
+
+```toml
+[stopping]
+planned_repeats = 3
+```
+
+In Python: `Setup(planned_repeats=3)`. Then the session says:
+
+| When | Words |
+|---|---|
+| This well has enough fields | `enough in this well, repeat 1 of 3` |
+| All repeats were seen, a well still needs fields | `enough in this well, repeat 3 of 3 (not yet: drug · repeat R1 · A2)` |
+| All repeats were seen and each well has enough | `stop, repeat 3 of 3` |
+| You did not state the number | `enough in this well, repeat 1 (planned repeats not stated)` |
+
+- **No rule and no decision changes.** Only the word does, and `watch(until_stop=True)` goes on until every
+  condition seen so far has its planned repeats.
+- **"Enough" is shown twice: for the well and for its whole repeat.** The second line takes the fields of
+  all wells of the repeat together: `This well: ⏳ not yet · repeat R1 (its 2 wells together, 7 fields): ✅
+  enough`. It is shown and recorded, and never decides. The rules that decide run a second time for it.
+- **Keep the repeats apart.** With `group_cols` that leave out `biological_repeat`, the fields of all repeats
+  are judged as one group. The session warns when the second repeat enters a group, and at every stop.
+- Every field must then name its `biological_repeat`; the first field without it is refused.
+- `morphocoverage run` does not use `planned_repeats`, and says so.
+
+### Swap the stopping rule
+
+Write the rules in the settings file, each on its class name in `morphocoverage.strategies`. The
+other names are that class's own settings:
+
+```toml
+[stopping]
+rules = [{rule = "FixedFOVStrategy", target_fovs = 8}]
+watched = [{rule = "ScalarPrecisionStrategy", target_cv = 0.1, resampling_unit = "fov", sd_estimate = "upper_95"}]
+```
+
+- **`rules` decide.** With several, all must say enough. Leave the line out to keep the default.
+- **`watched` are only shown.** They run on the same fields and never decide. One that cannot read the
+  fields (a column is missing) says "no answer" and why; the other rules go on.
+- **A slow watched rule delays every answer.** The text is shown once the watched rules have read the
+  field too. Most take a few milliseconds. The rules that resample take longer with every field:
+  `DescriptorSpreadStrategy` with 1000 resamples takes 0.5 to 1 s per field at field 40. When the
+  microscope waits for the answer, try such a rule in a replay (`benchmark`) instead.
+- A rule on one feature takes the readout, unless you add `feature = "..."`.
+- `transform = "none"` takes several features as they are.
+- A rule in `rules` that needs a feature the session does not read is refused before the first field. One
+  that needs a column your tables do not have (an area, a label) is refused at the first field.
+
+```python
+from morphocoverage.settings import load_settings, stopping_rules
+from morphocoverage.workflows import Setup, live_session
+
+rules, watched = stopping_rules(load_settings("settings.toml"), readout="area")
+session = live_session(Setup(readout="area", rules=rules, watched_rules=watched))
+```
+
+`morphocoverage run` reads `rules` for its report. It does not use `watched`, and says so: the report
+and its identity stay the same.
+
+**A rule that counts cells can only be watched.** The microscope samples fields. As a rule that decides,
+the settings and every live session (from Python or from a plan file) refuse:
+
+- a fixed or planned number of cells (`FixedObjectStrategy`, `FixedObservationStrategy`,
+  `PlannedObjectCountStrategy`);
+- the mean-precision rule per cell and the descriptor spread per cell (`resampling_unit = "object"`).
+
+The default keeps its rule per cell, because it only decides together with the same rule per field. A
+replay (`optimise`, `benchmark`) takes every rule, so that you can compare them. An `OnlineSession`
+that you build yourself and give to `LiveFolder` is the low-level way: nothing is refused there, and it
+can stop on a number of cells.
+
+### What a live folder keeps
+
+`LiveFolder` writes its answers beside the fields:
+
+| File | What it holds |
+|---|---|
+| `decisions.csv` | one line per field, rule and limit: the group, the overall `answer` (`continue`, `enough`, or `stop` once all planned repeats are in), the answer for the whole repeat, the rule and its `role` (`decides` or `watched`), what it `says`, its `value` and its `limit` |
+| `sampling_plan.json` | the rules in force, with every setting ([a frozen plan](#a-frozen-plan-samplingplan)) |
+
+**You may change a rule on the way, and it is recorded.** Start a new session on the same folder with
+the new rules. They judge every field again from the first. The new lines have the next `rule_set`
+(another number of planned repeats gives one too, without the note at a stop).
+`rule_set_after` says how many fields had been seen at that change, and `chosen_after` how many when
+that rule was chosen: all those in the folder, also the ones measured but not judged yet. Every stop
+then says so, because a rule chosen with the data in view can stop too early. The new rules are saved
+as `sampling_plan_2.json`.
+
+A file that cannot be written never stops the session: a warning says it, and the lines are written with
+the next field.
+
 ### A frozen plan: `SamplingPlan`
 
 The plan is often made on one computer and run on another. `sampling_plan` writes down
@@ -100,8 +194,12 @@ live = LiveFolder(folder, live_session(setup))
 live.watch(interval=1.0, until_stop=True)    # or live.poll() from your own loop
 ```
 
+When your fields name their `biological_repeat`, every stop also says how many repeats of the condition
+were seen. With or without that column, a stop is about the number of fields, and says nothing about
+whether a result would repeat.
+
 `until_stop=True` returns once the objective's overall decision is stop in
-every group seen so far, each group judged by its latest field: on a plate
+every group seen so far (and every planned repeat was seen), each group judged by its latest field: on a plate
 acquired well by well, the watch goes on while any well still needs fields.
 `until_stop="latest_group"` returns as soon as the latest field's group is
 done. The overall decision is the last line of each update's view, as in

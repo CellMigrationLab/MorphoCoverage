@@ -78,7 +78,7 @@ def test_p2_1_live_stops_carry_the_order_caution_and_are_never_vetoed():
     assert "(a flag, not a veto" in summary
     # The short block states the caution once, and marks the stop to look at (⚠️).
     short = " ".join(flagged[0].summary().split())
-    assert short.startswith("⚠️ field ") and "stop: both rules say enough" in short
+    assert short.startswith("⚠️ field ") and "enough here, repeat 1 (planned" in short
     assert short.count("the field means of intensity trend with acquisition order") == 1
     assert "(a flag, not a veto" in short
     # The flag changes no decision: the same rules without columns decide the same.
@@ -189,9 +189,12 @@ def test_caveats_are_stated_once_at_a_stop_and_wait_while_the_objective_continue
     flat = _flat(stop)
     assert flat.count(RANDOM_SAMPLE_ASSUMPTION) == 1
     assert flat.count(INDEPENDENT) == 1 and "Mean-precision rule, per nucleus, 5% treats" in flat
-    assert flat.count("the standard error is 5% of the mean, not a ±5% bound") == 1
+    assert (
+        flat.count("upper limit of the standard error is at most 5% of the mean, not a ±5% bound")
+        == 1
+    )
     # No order check ran here: that is a caution about these fields (⚠️); the rules'
-    # independence of observations and what an averaging CV is are standing assumptions.
+    # independence of observations and what the standard error's limit is are standing assumptions.
     assert stop.count("⚠️") == 1
     assert "⚠️ The acquisition order was not checked, so every stop treats" in stop
     standing = _flat(stop.split("Assumptions:")[1])
@@ -223,7 +226,7 @@ def test_a_target_without_a_rule_reads_not_decided_and_a_rare_stop_says_where_it
     both = [u for u in updates if all(r.rule_decision is Decision.STOP for r in u.results)]
     assert both
     short = _flat(both[0].summary())
-    assert "rare phenotype ✅ stop" in short
+    assert "rare phenotype ✅ enough" in short
     assert "The rare-phenotype stop: the fields so far cover the stage at" in short
     assert short.count(RARE_ASSUMPTION) == 1 and short.count(RANDOM_SAMPLE_ASSUMPTION) == 1
 

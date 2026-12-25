@@ -46,7 +46,7 @@ from __future__ import annotations
 import os
 import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any
 
@@ -54,6 +54,7 @@ import pandas as pd
 from morphobricks_preprocessing import InvalidSetting, entry_setting_invalid
 
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
+from .._single_values import averaged_readings, readings_said, single_values
 from ..data_check import DataCheck, check_tables, validate_input_tables
 from ..metadata import (
     REPEAT_COLUMN,
@@ -65,7 +66,7 @@ from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._sampling_unit import each_row
-from ._scan_fields import fov_column
+from ._scan_fields import few_fields_line, fov_column
 from ._scan_parts import groups_with_values
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
@@ -115,6 +116,15 @@ class _Read:
     digests: dict[str, str]
     files: dict[str, str]
     dropped: tuple[str, ...]
+
+
+# The data check's fixes in the words of a settings file, by problem code.
+_FIXES = {
+    "no_feature": "Write in the settings file, under [entry], with your names: "
+    'aim = "population", features = ["area"], control = {condition = "control"}.',
+    "observation_unit_undeclared": "Say in the settings file, under [entry], what one row is, "
+    'e.g. observation_unit = "cell", "blot" or "mouse"; the report otherwise says \'object\'.',
+}
 
 
 def unreadable(message: str) -> DescriptionRefused:
@@ -345,6 +355,8 @@ def _read(path: str | os.PathLike, settings: Any, fovs: str | os.PathLike | None
     objects = objects.drop(columns=list(dropped)).reset_index(drop=True)
     if tables[FOVS] is None and fov_column(objects, None) is None:
         objects = each_row(objects)  # no field named: each row is a sampling unit
+        groups = given.get("entry.group_cols")
+        objects = averaged_readings(objects, given.get("entry.observation_unit"), groups)
     return _Read(
         objects,
         None if tables[FOVS] is None else tables[FOVS].reset_index(drop=True),
@@ -363,8 +375,8 @@ def _group_cols(read: _Read) -> tuple[str, ...]:
 
 def _check(read: _Read) -> DataCheck:
     """``check_tables`` on the tables read, with the settings' features, groups, unit and
-    control."""
-    return check_tables(
+    control; the fixes name the settings (``_FIXES``)."""
+    check = check_tables(
         read.objects,
         read.fovs,
         feature_cols=list(read.features),
@@ -372,6 +384,26 @@ def _check(read: _Read) -> DataCheck:
         observation_unit=read.given.get("entry.observation_unit"),
         control=read.given.get("entry.control"),
     )
+    return replace(
+        check, problems=tuple(replace(p, fix=_FIXES.get(p.code, p.fix)) for p in check.problems)
+    )
+
+
+def _checked(read: _Read) -> DataCheck:
+    """``_check``, without what it says of the fields when the table holds single values."""
+    check = _check(read)
+    if not _single(read):
+        return check
+    problems = tuple(p for p in check.problems if p.code != "no_fov_table")
+    understood = tuple(u for u in check.understood if not u.startswith("A field is identified"))
+    readings = readings_said(read.objects, read.given.get("entry.observation_unit"))
+    understood += (readings,) if readings else ()
+    return replace(check, problems=problems, understood=understood)
+
+
+def _single(read: _Read) -> bool:
+    """``single_values`` of the tables read."""
+    return single_values(read.objects, read.given.get("entry.observation_unit"), read.fovs)
 
 
 def check_table(
@@ -389,12 +421,15 @@ def check_table(
     ``coverage_table_unreadable`` (``DescriptionRefused``) for a file that cannot be read and
     ``ENTRY_SETTING_INVALID`` for a setting of the wrong type.
     """
-    return _check(_read(path, settings, fovs))
+    read = _read(path, settings, fovs)
+    check = _checked(read)
+    few = few_fields_line(read.objects, None, read.given.get("entry.control")) if check.ok else ()
+    return replace(check, understood=(*check.understood, *few)) if few else check
 
 
 def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
     """The FOV table ``fov_table_from_observations`` rebuilds on the validator's field key
-    (it warns that fields without observations are missing)."""
+    (it warns that fields without observations are missing, but single values miss none)."""
     with warnings.catch_warnings():
         # fallback: fov_table_from_observations, next, warns the same, once
         warnings.simplefilter("ignore", MissingFovTableWarning)
@@ -404,7 +439,11 @@ def _rebuilt_fovs(read: _Read) -> pd.DataFrame:
             group_cols=_check_groups(read),
             observation_unit=read.given.get("entry.observation_unit"),
         )
-    return fov_table_from_observations(read.objects, validated.fov_key)
+    with warnings.catch_warnings():
+        if _single(read):
+            # fallback: no field was recorded, so none without observations is missing
+            warnings.simplefilter("ignore", MissingFovTableWarning)
+        return fov_table_from_observations(read.objects, validated.fov_key)
 
 
 def _check_groups(read: _Read) -> list[str] | None:
@@ -430,7 +469,7 @@ def load_table(
     table, the one rebuilt from the observations, with its warning.
     """
     read = _read(path, settings, fovs)
-    check = _check(read)
+    check = _checked(read)
     if not check.ok:
         raise DescriptionRefused(TABLES_REFUSED, f"{path}: {check.summary(detail='full')}")
     rebuilt = read.fovs is None

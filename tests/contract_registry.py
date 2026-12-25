@@ -100,9 +100,6 @@ METRICS_UNDER_CONTRACT: list[outcomes.OutcomeMetric] = [
     multivariate_outcomes.CentroidError(FEATURE_COLS, True),
     multivariate_outcomes.CovarianceError(FEATURE_COLS, True),
     multivariate_outcomes.QuantileError(FEATURE_COLS, True, (0.05, 0.5, 0.95)),
-    multivariate_outcomes.FrechetError(FEATURE_COLS, False),
-    multivariate_outcomes.EnergyError(FEATURE_COLS, True, 200, 0),
-    multivariate_outcomes.MMDError(FEATURE_COLS, True, 200, 0, 1.0),
     multivariate_outcomes.SlicedWassersteinError(FEATURE_COLS, True, 20, 0),
     multivariate_outcomes.ComponentsError(
         multivariate_outcomes.CovarianceError(("pc1", "pc2"), False),
@@ -120,7 +117,6 @@ TRANSFORMS_UNDER_CONTRACT: list[transforms.FeatureTransform] = [
     transforms.RobustStandardize(),
     transforms.PCA(1),
     transforms.Chain([transforms.Standardize(), transforms.PCA(2)]),
-    transforms.Chain([transforms.RobustStandardize(), transforms.ColumnWeights((1.0, 0.5))]),
     transforms.Chain(
         [transforms.RobustStandardize(), transforms.BlockWeights((("feature_a",), ("feature_b",)))]
     ),

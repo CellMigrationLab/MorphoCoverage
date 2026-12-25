@@ -56,7 +56,6 @@ def test_strategies_are_swappable_on_same_validated_tables():
     # The fixed-FOV rule needs no estimator, so there is no estimation time.
     assert results[0].compute_seconds == 0
     assert all(result.compute_seconds >= 0 for result in results)
-    assert all(result.runtime_seconds == result.compute_seconds for result in results)
 
 
 def test_strategy_result_preserves_objective_and_parameters():

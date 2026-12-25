@@ -360,12 +360,12 @@ def test_watch_hands_each_update_over_and_stops_on_ctrl_c(tmp_path):
 def test_a_stop_the_order_check_flags_is_marked_to_look_at():
     setup = _nucleus_setup(acquisition_order_col="order", stage_cols=("stage_x", "stage_y"))
     updates = _updates(setup, *_well(drift=0.02))
-    flagged = [u for u in updates if u.order_check.flagged and u.summary().count("stop:")]
+    flagged = [u for u in updates if u.order_check.flagged and "enough here" in u.summary()]
     assert flagged
     short = _flat(flagged[0].summary())
     assert short.startswith("⚠️ field ") and "but the order check flags these fields" in short
     assert short.count("(a flag, not a veto") == 1
-    calm = [u for u in updates if not u.order_check.flagged and "— stop:" in u.summary()]
+    calm = [u for u in updates if not u.order_check.flagged and "— enough here" in u.summary()]
     assert all(u.summary().startswith("✅") for u in calm)
 
 

@@ -70,8 +70,7 @@ from __future__ import annotations
 
 import time
 import warnings
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -79,21 +78,14 @@ import pandas as pd
 
 from .._checks import check_flag
 from .._repeat_alias import refuse_repeat_alias
-from ..metadata import (
-    MORPHOBRICKS_GROUP_COLUMNS,
-    drop_empty_optional_columns,
-    resolve_fov_col,
-    resolve_group_cols,
-    resolve_identity_cols,
-)
 from ..objectives import ObjectiveConfig
 from ..online import OnlineSession
-from ..order_check import OrderCheck
-from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
 from ._guided_tables import TEXT_IDENTITY, session_identity
-from ._live_order import _CheckedSession, _order_check, embedding_columns
-from ._live_text import live_summary
+from ._live_order import _CheckedSession, embedding_columns
+from ._live_record import DECISIONS, PLAN, LiveRecord
+from ._live_tables import LiveTables
+from ._live_update import LiveUpdate, live_update, print_update
 from ._live_watch import check_watch, done
 from ._manifest import (
     MANIFEST,
@@ -103,10 +95,8 @@ from ._manifest import (
     manifest_text,
     object_file,
     read_coordinates,
-    value_kind,
     write_fov,
 )
-from ._read_rows import ReadRows
 from ._snapshot import regular_file, snapshot
 from ._table_read import read_delimited
 from .sampling_plan import SamplingPlan, live_parts
@@ -132,11 +122,25 @@ def live_session(
     print the check's caution beside every stop; without either column, the
     stop states that it treats the fields as a random sample of the well's
     positions. The check flags; it never changes a decision.
+
+    ``setup.watched_rules`` run beside the rules: each update shows them (``LiveUpdate.watched``)
+    and they never decide; one that cannot read the fields says "no answer" and why.
+
+    ``setup.planned_repeats`` is the number of biological repeats you plan: until all of them
+    were seen and each of their wells says enough, a well is "enough", never "stop".
+
+    Refused here (``ValueError``): a rule that counts cells among those that decide, the default
+    pair apart (it can be watched), and a deciding rule on a feature the session does not read.
+    A column it needs (an area, a label, an order) is looked for in the first field.
     """
+    declared = setup
     setup, rules, objective = live_parts(setup, rules, objective)
     columns = embedding_columns(setup, rules)
     return _CheckedSession(
-        strategies=list(setup.stopping_rules() if rules is None else rules),
+        strategies=tuple(setup.stopping_rules() if rules is None else rules),
+        watched=setup.watched_rules,
+        planned_repeats=setup.planned_repeats,
+        declared=declared,
         feature_cols=columns or setup.columns,
         objective=setup.objective() if objective is None else objective,
         fov_col=setup.fov_col,
@@ -148,44 +152,6 @@ def live_session(
     )
 
 
-@dataclass(frozen=True)
-class LiveUpdate:
-    """One field added to the session: its metadata, object count and the rules' results.
-
-    ``order_check`` is the acquisition-order check of the field's group so far
-    (``live_session``), or ``None`` when none was run.
-    """
-
-    fov_metadata: dict[str, Any]
-    n_objects: int
-    results: list[StrategyResult]
-    read_seconds: float
-    pending_objects: int = 0
-    observation_unit: str = "object"
-    order_check: OrderCheck | None = None
-
-    def summary(self, detail: str = "short") -> str:
-        """The field's block of the live view: ``"short"`` (the default) or ``"full"``.
-
-        Short: ``✅ field 8 · MOCK · 1A · B6 — stop: all 3 rules say enough``
-        (``⏳ continue: ...`` while a target is not yet met, with what it still
-        needs), the field's counts, one table of the rules (each one's verdict,
-        evidence and threshold), and at a stop what it rests on (the order
-        check's caution, or the assumption that the fields are a random sample
-        of the well's positions), each caveat once. Full: every rule's
-        ``StrategyResult.explain`` line and every entry of ``decision_view``,
-        one per line with its marker (``workflows._live_text``). A pure function
-        of the update.
-        """
-        return live_summary(self, detail)
-
-
-def print_update(update: LiveUpdate, detail: str = "short") -> None:
-    """Print one update's summary (the default ``on_update`` of ``watch``; ``detail`` as
-    ``LiveUpdate.summary``)."""
-    print(update.summary(detail), flush=True)
-
-
 class LiveFolder:
     """Watch a live folder (see the module) and feed each completed field to a session.
 
@@ -194,6 +160,9 @@ class LiveFolder:
     session only compares them; the session's stage columns are read as numbers). ``reader``
     reads one object file (default ``pandas.read_csv``). An object file must be inside the
     folder unless ``outside_files=True`` (#360).
+
+    With a ``live_session``, every answer is written beside the fields, in ``decisions.csv``,
+    and the rules in force in ``sampling_plan.json`` (``_live_record``).
     """
 
     def __init__(
@@ -214,6 +183,7 @@ class LiveFolder:
         self.metadata_dtypes = dict(metadata_dtypes or {})
         self._manifest = ManifestReader(self.folder)
         self.updates: list[LiveUpdate] = []
+        self._record = LiveRecord(self.folder, session)
 
     def _typed(self, row: dict[str, str]) -> dict[str, Any]:
         typed: dict[str, Any] = {}
@@ -276,6 +246,7 @@ class LiveFolder:
             # read again on the next poll instead of being skipped.
             manifest.accept(row, raw)
             self.updates.append(update)
+            self._record.write(update, len(self.updates))
             yield update
 
     def _add(self, row: dict[str, str], line: int) -> LiveUpdate:
@@ -313,14 +284,20 @@ class LiveFolder:
                 f"{self.folder / MANIFEST}; the watcher reads it again on the next poll."
             )
             raise
-        return LiveUpdate(
-            metadata,
-            len(objects),
-            results,
-            read,
-            observation_unit=self.session.observation_unit,
-            order_check=_order_check(self.session, results),
+        changes = self._record.changes(len(self.updates) + 1, metadata, results)
+        return live_update(
+            self.session, metadata, len(objects), results, read, rule_changes=changes
         )
+
+    def _reached(
+        self, until_stop: bool | str, latest: Mapping[tuple, bool], group_done: bool
+    ) -> bool:
+        """Whether ``watch(until_stop=...)`` ends: the latest group, or all and their repeats."""
+        if until_stop == "latest_group":
+            return group_done
+        checked = self.session if isinstance(self.session, _CheckedSession) else None
+        awaited = checked is not None and checked.repeats.awaited
+        return bool(until_stop) and all(latest.values()) and not awaited
 
     def watch(
         self,
@@ -337,7 +314,8 @@ class LiveFolder:
         ``until_stop=True`` (or ``"all_groups"``) returns once a group is done in
         every group seen so far, each group judged by its latest field: on a
         plate acquired well by well in turn, the watch goes on while any well
-        still needs fields. ``until_stop="latest_group"`` returns as soon as the
+        still needs fields, and with ``Setup(planned_repeats=...)`` until every condition
+        seen has them all. ``until_stop="latest_group"`` returns as soon as the
         latest field's group is done (one well done).
 
         A group is done when the objective's overall decision is stop, the last
@@ -371,9 +349,7 @@ class LiveFolder:
                         on_update(update)
                     group = tuple(update.results[0].group.items()) if update.results else ()
                     latest[group] = done(update.results, stop_on)
-                    if until_stop == "latest_group" and latest[group]:
-                        return seen
-                    if until_stop in (True, "all_groups") and all(latest.values()):
+                    if self._reached(until_stop, latest, latest[group]):
                         return seen
                     if max_fovs is not None and len(seen) >= max_fovs:
                         return seen
@@ -384,212 +360,12 @@ class LiveFolder:
             return seen
 
 
-class LiveTables:
-    """Feed a session from an object table and a FOV table held in memory (see the module).
-
-    Call ``update(objects, fovs)`` with the current tables whenever rows were
-    appended; rows already read stay in place, and as they were once their field is added.
-    ``key`` names the columns that tie an object row to its FOV row (default:
-    the FOV identity, resolved with the validator's own resolvers
-    (``metadata.resolve_fov_col``, ``resolve_group_cols``,
-    ``resolve_identity_cols``, after ``drop_empty_optional_columns``): the
-    session's analysis-group columns, then every MorphoBricks group column
-    (condition, repeat and, when it holds values, technical_repeat), each when
-    the object table has it too, then the FOV column; so a well ``B02`` of two
-    repeats is two fields even when ``group_cols`` pool the repeats). The
-    default key is resolved once the FOV table has a row, so objects appended
-    before the first FOV row wait without fixing it. Objects of a field must
-    be appended no later than its FOV row; an object row for a field already
-    added raises, since it would change a field the rules have already judged.
-    """
-
-    def __init__(self, session: OnlineSession, *, key: Sequence[str] | None = None) -> None:
-        if not isinstance(session, OnlineSession):
-            raise TypeError("session must be an OnlineSession (see live_session)")
-        if isinstance(key, str):
-            raise TypeError("key must be a sequence of column names")
-        refuse_repeat_alias(key=key)
-        self.session = session
-        self.key: tuple[str, ...] | None = None if key is None else tuple(key)
-        self._n_objects = 0
-        self._n_fovs = 0
-        self._read = ReadRows("object", session), ReadRows("FOV", session)
-        self._waiting: list[int] = []  # the object rows read whose field is not added yet
-        self._added: set[tuple] = set()
-        self.updates: list[LiveUpdate] = []
-
-    def _resolve_key(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> tuple[str, ...]:
-        if self.key is None:
-            self.key = self._default_key(objects, fovs)
-        missing = [c for c in self.key if c not in objects.columns or c not in fovs.columns]
-        if missing:
-            raise ValueError(f"key columns {missing} must be in both the object and FOV tables")
-        return self.key
-
-    def _default_key(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> tuple[str, ...]:
-        """The FOV identity the validator resolves for these tables, as the key.
-
-        Resolved on the FOV table's columns, where every field's metadata is:
-        a group column only the FOV table holds is attached to the objects by
-        the validator when the FOV identifier maps to one value, so it is left
-        out of the key (a reused identifier then reads as a field appearing
-        twice, which raises). An optional column empty in both tables is
-        absent, as for the validator.
-        """
-        requested_fov = self.session.fov_col or self.session._requested_fov_col
-        groups = self.session.group_cols
-        if groups is None:
-            groups = self.session._requested_group_cols
-        explicit = [*(groups or ()), *([requested_fov] if requested_fov else [])]
-        observed, table = drop_empty_optional_columns(objects, fovs, explicit)
-        assert table is not None
-        try:
-            fov_col = resolve_fov_col(table, None, requested_fov)
-        except ValueError as error:
-            raise ValueError(
-                f"could not find the FOV column; pass fov_col to the session ({error})"
-            ) from None
-        resolved = resolve_group_cols(table, None, groups)
-        identity = resolve_identity_cols(table, None, resolved, fov_col)
-        return (*(c for c in identity if c in observed.columns), fov_col)
-
-    @staticmethod
-    def _check_key_types(objects: pd.DataFrame, fovs: pd.DataFrame, key: tuple[str, ...]) -> None:
-        # 1 and "1" never compare equal: the field would be counted as empty and its
-        # objects would wait forever. Refuse numbers against text instead.
-        for column in key:
-            kinds = {value_kind(objects[column]), value_kind(fovs[column])}
-            if kinds == {"number", "text"}:
-                raise TypeError(
-                    f"key column {column!r} holds numbers in one table and text in the other; "
-                    "give it the same type in both (for example .astype(str))"
-                )
-
-    def _check_fov_keys(
-        self, fovs: pd.DataFrame, new_fovs: pd.DataFrame, key: tuple[str, ...]
-    ) -> None:
-        """Refuse, before adding any field, a key that does not name one field.
-
-        A group column of the FOV table that the key leaves out (the objects
-        do not carry it) must hold one value per key, as the validator requires
-        to attach it; and no key may appear twice in the FOV table.
-        """
-        requested = self.session.group_cols or self.session._requested_group_cols or ()
-        groups = [
-            c
-            for c in dict.fromkeys((*requested, *MORPHOBRICKS_GROUP_COLUMNS))
-            if c in fovs.columns and c not in key
-        ]
-        for column in groups:
-            pairs = fovs.loc[:, [*key, column]].drop_duplicates()
-            if pairs.duplicated(subset=list(key)).any():
-                raise ValueError(
-                    f"cannot attach {column!r} from the FOV table because the key {list(key)} "
-                    "is reused across different metadata values; include the grouping column "
-                    "in the object table (or pass it in key) or use a globally unique FOV "
-                    "identifier. No field of this update was added."
-                )
-        seen = set(self._added)
-        for fov_key in self._keys(new_fovs, key):
-            if fov_key in seen:
-                raise ValueError(
-                    f"field {fov_key} appears twice in the FOV table; no field of this update "
-                    "was added"
-                )
-            seen.add(fov_key)
-
-    @staticmethod
-    def _keys(table: pd.DataFrame, key: tuple[str, ...]) -> list[tuple]:
-        return list(zip(*(table[c].tolist() for c in key), strict=True))
-
-    def update(self, objects: pd.DataFrame, fovs: pd.DataFrame) -> list[LiveUpdate]:
-        """Add every field whose FOV row was appended since the last call, in order.
-
-        A ``repeat`` column (the former name of ``biological_repeat``) is refused,
-        naming ``biological_repeat``.
-        """
-        if not isinstance(objects, pd.DataFrame) or not isinstance(fovs, pd.DataFrame):
-            raise TypeError("objects and fovs must be pandas DataFrames")
-        refuse_repeat_alias(objects=objects, fovs=fovs)
-        self._read[0].check(objects, self._n_objects, self.key, self._waiting)
-        self._read[1].check(fovs, self._n_fovs, self.key, ())
-        new_objects = objects.iloc[self._n_objects :]
-        new_fovs = fovs.iloc[self._n_fovs :]
-        if new_fovs.empty and new_objects.empty:
-            return []
-        if fovs.empty:
-            # No field yet: the objects wait, and the key is resolved with the first
-            # FOV row (an empty FOV table would read every optional column as absent).
-            self._take(objects)
-            return []
-        key = self._resolve_key(objects, fovs)
-        self._check_key_types(new_objects if len(new_objects) else objects, fovs, key)
-        # Before any field is added: a key that names two fields would pool their objects.
-        self._check_fov_keys(fovs, new_fovs, key)
-        waiting = [*self._waiting, *range(self._n_objects, len(objects))]
-        self._check_late(objects.loc[:, list(key)].iloc[waiting], key)
-        self._take(objects)
-        self._read[1].keep(fovs)
-        updates = []
-        # Records keep each column's type; iterrows would turn integers into floats
-        # when every other column is numeric.
-        for metadata in new_fovs.to_dict("records"):
-            updates.append(self._add_field(metadata, key, objects))
-        return updates
-
-    def _check_late(self, new_objects: pd.DataFrame, key: tuple[str, ...]) -> None:
-        """Refuse objects appended for a field already added."""
-        late = [k for k in self._keys(new_objects, key) if k in self._added]
-        if late:
-            raise ValueError(
-                f"objects appended for field(s) already added {sorted(set(late))[:3]}; "
-                "append a field's objects before its FOV row"
-            )
-
-    def _add_field(
-        self, metadata: dict[str, Any], key: tuple[str, ...], objects: pd.DataFrame
-    ) -> LiveUpdate:
-        """Add the field of one FOV row with its buffered objects, and return its update."""
-        started = time.perf_counter()
-        fov_key = tuple(metadata[c] for c in key)
-        named = self._keys(objects.loc[:, list(key)].iloc[self._waiting], key)
-        mine = [row for row, k in zip(self._waiting, named, strict=True) if k == fov_key]
-        selected = objects.iloc[mine]
-        read = time.perf_counter() - started
-        results = self.session.add_fov(selected.reset_index(drop=True), metadata)
-        # Consume the row and its objects only once the session has the field: a field
-        # that raises stays in place and is tried again on the next update.
-        self._waiting = sorted(set(self._waiting).difference(mine))
-        self._added.add(fov_key)
-        self._n_fovs += 1
-        update = LiveUpdate(
-            metadata,
-            len(selected),
-            results,
-            read,
-            self.pending_objects,
-            self.session.observation_unit,
-            _order_check(self.session, results),
-        )
-        self.updates.append(update)
-        return update
-
-    def _take(self, objects: pd.DataFrame) -> None:
-        """Count every row of ``objects`` as read; the new ones wait for their FOV row."""
-        self._waiting.extend(range(self._n_objects, len(objects)))
-        self._n_objects = len(objects)
-        self._read[0].keep(objects)
-
-    @property
-    def pending_objects(self) -> int:
-        """Object rows read whose FOV row has not arrived yet."""
-        return len(self._waiting)
-
-
 __all__ = [
+    "DECISIONS",
     "MANIFEST",
     "OBJECTS_DIR",
     "OBJECTS_FILE",
+    "PLAN",
     "LiveFolder",
     "LiveTables",
     "LiveUpdate",

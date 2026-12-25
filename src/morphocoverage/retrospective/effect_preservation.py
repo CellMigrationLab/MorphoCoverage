@@ -236,7 +236,8 @@ def _reference(
     row = {"reference_d": d, "d_low": np.nan, "d_high": np.nan}
     if filled < 2:
         return {**row, "status": SHALLOW}
-    sampled = sampling_row(t_units, c_units, d, rng, N_BOOT, LEVEL, min_fields=2)
+    # Its 400 draws alone (``n_close``): many splits, whose results are committed.
+    sampled = sampling_row(t_units, c_units, d, rng, N_BOOT, LEVEL, min_fields=2, n_close=N_BOOT)
     row.update(d_low=sampled["d_low"], d_high=sampled["d_high"])
     return {**row, "status": OK if sampled["resolved"] else UNCLEAR}
 

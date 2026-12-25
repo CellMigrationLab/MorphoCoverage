@@ -60,7 +60,7 @@ from .._frozen import owned
 from .._repeat_statistics import clustered_median_se
 from .._style import check_detail, group_columns, group_label, low_to_high, span, table, wrap
 from .._wording import listing, number
-from ..calibration import calibrate_next_fov_novelty, pool_calibration
+from ..calibration import calibrate_next_fov_novelty
 from ._run_identity import HOLDOUT
 from ._text import fields, order_name, percent, rule_names, skipped_lines
 from .adequacy import ALL_CRITERIA, combined_status, first_apparent_adequacy, run_decisions
@@ -518,6 +518,5 @@ __all__ = [
     "calibration_short",
     "calibration_short_parts",
     "calibration_summary",
-    "pool_calibration",
     "stopping_calibration",
 ]

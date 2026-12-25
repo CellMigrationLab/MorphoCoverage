@@ -6,10 +6,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 from _helpers_workflows import _scenario_report
 
 from morphocoverage.sampling_unit.contrast_sampling import (
     MIN_FIELDS,
+    _draws,
+    _Side,
     noncentral_d_interval,
     sampling_row,
 )
@@ -60,7 +63,7 @@ def test_question_2_says_not_assessable_below_five_fields_a_side() -> None:
     # e01: three fields a side in each repeat.
     text = " ".join(_scenario_report("e01_two_repeats").summary("full").split())
     assert f"not assessable: fewer than {MIN_FIELDS} fields a side" in text
-    assert "yes (shown)" not in text
+    assert "yes, in these wells" not in text
     assert "not assessed: too few fields" not in text
 
 
@@ -87,3 +90,42 @@ def test_the_moderated_paired_t_borrows_the_familys_variance() -> None:
         ).values()
     ]
     assert 0.03 <= np.mean(rejected) <= 0.07
+
+
+def _one_by_one(t_units, c_units, rng, n_boot, by_unit, by_field) -> np.ndarray:
+    """The reference: every resample drawn and read on its own (before 25 December 2026)."""
+
+    def side(units):
+        units = [u for u in units if u]
+        picks = rng.integers(len(units), size=len(units)) if by_unit else range(len(units))
+        taken = []
+        for unit in (units[int(i)] for i in picks):
+            fields = rng.integers(len(unit), size=len(unit)) if by_field else range(len(unit))
+            taken += [unit[j] for j in fields]
+        return np.concatenate(taken)
+
+    rows = []
+    for _ in range(n_boot):
+        t, c = side(t_units), side(c_units)
+        few = len(t) < 2 or len(c) < 2
+        rows.append((np.nan,) * 3 if few else (cohen_d(t, c), t.mean(), c.mean()))
+    return np.array(rows, dtype=float)
+
+
+@pytest.mark.parametrize(("by_unit", "by_field"), [(True, True), (True, False), (False, True)])
+@pytest.mark.parametrize("fields", [(2, 2), (2, 3), (7,)])
+def test_resamples_read_once_give_the_same_numbers(fields, by_unit, by_field) -> None:
+    """The same random numbers in the same order and the same digits: wells of as many fields
+    and of different numbers, an empty field and an empty well, values of any size, a constant."""
+    make = np.random.default_rng(12)
+    for size, spread in ((1.0, 1.0), (1e-300, 1.0), (1e200, 5.0), (0.1, 0.0)):
+        t_units, c_units = (
+            [[size * (3 + spread * make.normal(size=n)) for n in range(count)] for count in fields]
+            for _ in range(2)
+        )
+        t_units.append([])
+        old, new = np.random.default_rng(1), np.random.default_rng(1)
+        expected = _one_by_one(t_units, c_units, old, 60, by_unit, by_field)
+        found = _draws(_Side(t_units), _Side(c_units), new, 60, by_unit, by_field)
+        np.testing.assert_array_equal(found, expected)
+        assert old.bit_generator.state == new.bit_generator.state

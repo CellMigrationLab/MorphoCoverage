@@ -119,6 +119,10 @@ RESULT_WORDS = {
 }
 
 
+# In an answer that a finding of preprocessing puts in doubt (``_before_compare``).
+CHECK_FIRST = "(see Before you compare)"
+
+
 # The page calls the Benjamini-Hochberg q the adjusted p (owner, 2026-10-02): the text
 # report's wording, rewritten in the page's text (never inside its tags or scripts).
 _ADJUSTED = (
@@ -205,7 +209,7 @@ def _answer_word(status: Status, key: str, answer: str) -> str | None:
     the fields to inspect, or None
     when the question's word stands."""
     if key == "conditions" and answer.startswith("nothing compared"):
-        return "Nothing compared"  # audit 10 (F12): never "No consistent difference"
+        return "Nothing compared"  # audit 10 (F12): never "Not shown across repeats"
     if key == "inspect" and answer.startswith("no field stands out;"):
         # A caution on what was not judged, never "Fields to inspect" without a field; one the
         # integrity checks name is a field to inspect (``_document``).
@@ -231,9 +235,12 @@ def _population_caution(answer: str) -> str:
 
 
 def _trend(answer: str) -> str:
-    """A difference with a caution: a trend when it keeps one direction, else none."""
+    """A difference with a caution: one to check first, a trend when it keeps one direction,
+    else none."""
+    if CHECK_FIRST in answer:
+        return "Differs, but check first"  # preprocessing's findings (owner, 2026-12-25)
     consistent = "same direction" in answer or "in every repeat" in answer
-    return "Trend only" if consistent else "No consistent difference"
+    return "Trend only" if consistent else "Not shown across repeats"
 
 
 def _table(rows: list[str]) -> str:

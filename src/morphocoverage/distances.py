@@ -7,17 +7,16 @@ metrics and, later, by estimators (AGENTS.md section 6).
 
 Small-sample bias matters when a distance is compared across stops with
 different numbers of observations: a biased estimate shrinks as observations
-accumulate even when no information is gained. The energy distance and MMD
-here are therefore the unbiased U-statistic estimates, which can be slightly
-negative when the two distributions are equal. The Fréchet distance uses
-plug-in means and covariances and remains biased upward for small samples.
+accumulate even when no information is gained. The energy distance here is
+therefore the unbiased U-statistic estimate, which can be slightly negative
+when the two distributions are equal.
 
-"Unbiased" assumes independent observations within each sample (Gretton et
-al. 2012, eq. 3). Cells of one FOV are usually correlated, and duplicated
-observations are not independent, so on microscopy data the within-sample
-terms, and hence the estimates, can still depend on how many observations
-come from each FOV. Treating whole FOVs as the unit is the caller's job, for
-example by comparing at matched FOV and observation counts.
+"Unbiased" assumes independent observations within each sample. Cells of one
+FOV are usually correlated, and duplicated observations are not independent, so
+on microscopy data the within-sample terms, and hence the estimates, can still
+depend on how many observations come from each FOV. Treating whole FOVs as the
+unit is the caller's job, for example by comparing at matched FOV and
+observation counts.
 """
 
 from __future__ import annotations
@@ -25,8 +24,6 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 from scipy.spatial import distance
-
-from .statistics import RELATIVE_TOLERANCE
 
 
 def _pair(x: np.ndarray, y: np.ndarray, minimum: int) -> tuple[np.ndarray, np.ndarray]:
@@ -45,48 +42,6 @@ def _off_diagonal_mean(pairwise: np.ndarray) -> float:
     return float((pairwise.sum() - np.trace(pairwise)) / (n * (n - 1)))
 
 
-def _psd_root(matrix: np.ndarray) -> np.ndarray:
-    """Square root of a symmetric positive semi-definite matrix, by its eigendecomposition.
-
-    Eigenvalues below zero are rounding noise of a singular covariance (fewer
-    observations than features, a constant feature) and are set to zero.
-    """
-    values, vectors = np.linalg.eigh(matrix)
-    return (vectors * np.sqrt(np.clip(values, 0, None))) @ vectors.T
-
-
-def frechet_distance(x: np.ndarray, y: np.ndarray) -> float:
-    """Fréchet (2-Wasserstein between Gaussians) distance of the samples' means and covariances.
-
-    ``sqrt(|mu_x - mu_y|^2 + Tr(S_x + S_y - 2 (S_x^1/2 S_y S_x^1/2)^1/2))``, with
-    sample covariances (``ddof=1``). It ignores structure beyond the second
-    moment. The matrix square roots come from symmetric eigendecompositions
-    (covariances are positive semi-definite), which stay accurate for the
-    singular covariances of a stop with fewer observations than features. The
-    covariance term below ``RELATIVE_TOLERANCE`` of ``tr(S_x) + tr(S_y)`` is
-    rounding noise and counts as 0; the mean term is kept as computed, so the
-    distance does not depend on where the features' origin lies.
-    """
-    x, y = _pair(x, y, 2)
-    cov_x = np.atleast_2d(np.cov(x, rowvar=False))
-    cov_y = np.atleast_2d(np.cov(y, rowvar=False))
-    root_x = _psd_root(cov_x)
-    product = root_x @ cov_y @ root_x
-    eigenvalues = np.linalg.eigvalsh((product + product.T) / 2)
-    cross = float(np.sum(np.sqrt(np.clip(eigenvalues, 0, None))))
-    spread = float(np.trace(cov_x) + np.trace(cov_y))
-    # The square roots leave a residual of order 1e-15 of the spread for equal
-    # covariances, which the final square root would magnify; treat it as zero.
-    # The tolerance is relative to the covariances only: the means' magnitude
-    # (an offset of 1e6 in every feature) must not hide a difference in spread,
-    # and in any units the distance scales with them.
-    covariance_term = spread - 2 * cross
-    if covariance_term <= RELATIVE_TOLERANCE * spread:
-        covariance_term = 0.0
-    squared = float(np.sum((x.mean(axis=0) - y.mean(axis=0)) ** 2)) + covariance_term
-    return float(np.sqrt(squared))
-
-
 def energy_distance(x: np.ndarray, y: np.ndarray) -> float:
     """Unbiased U-statistic estimate of the energy distance ``2E|X-Y| - E|X-X'| - E|Y-Y'|``.
 
@@ -98,24 +53,6 @@ def energy_distance(x: np.ndarray, y: np.ndarray) -> float:
     within_x = _off_diagonal_mean(distance.squareform(distance.pdist(x)))
     within_y = _off_diagonal_mean(distance.squareform(distance.pdist(y)))
     return float(2 * between - within_x - within_y)
-
-
-def mmd_squared(x: np.ndarray, y: np.ndarray, bandwidth: float) -> float:
-    """Unbiased estimate of squared MMD with the Gaussian kernel ``exp(-|a-b|^2 / (2 bw^2))``.
-
-    Gretton et al. (JMLR 2012), equation 3. Quadratic in the number of
-    observations. ``bandwidth`` is in the units of the supplied features.
-    """
-    x, y = _pair(x, y, 2)
-    if not (bandwidth > 0 and np.isfinite(bandwidth)):
-        raise ValueError("bandwidth must be positive and finite")
-    scale = -1.0 / (2.0 * bandwidth**2)
-
-    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return np.exp(scale * distance.cdist(a, b, "sqeuclidean"))
-
-    within = _off_diagonal_mean(kernel(x, x)) + _off_diagonal_mean(kernel(y, y))
-    return float(within - 2 * kernel(x, y).mean())
 
 
 def random_directions(n_features: int, n_projections: int, seed: int) -> np.ndarray:
@@ -149,8 +86,6 @@ def sliced_wasserstein(x: np.ndarray, y: np.ndarray, directions: np.ndarray) -> 
 
 __all__ = [
     "energy_distance",
-    "frechet_distance",
-    "mmd_squared",
     "random_directions",
     "sliced_wasserstein",
 ]

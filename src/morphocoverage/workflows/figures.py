@@ -9,17 +9,20 @@ from typing import Any
 import pandas as pd
 from matplotlib.figure import Figure
 
+from .._control import comparison_pairs
 from .._palette import COLOURS, GREY
 from .._repeat_groups import pairs_nothing_declared
+from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
-from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
-from ..sampling_unit import FeatureDiscovery, FeatureRanking
+from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts, with_reported
+from ..sampling_unit import ConditionContrast, FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._file_names import unique_name
+from ._html_across import _repeats_frame, _tests_frame
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
@@ -38,7 +41,7 @@ def plots(
     *,
     features: Sequence[str] | None = None,
     folder: str | Path | None = None,
-    ranking: FeatureDiscovery | FeatureRanking | None = None,
+    ranking: FeatureDiscovery | FeatureRanking | ConditionContrast | None = None,
     top: int = TOP_FEATURES,
     pairwise: bool = True,
     **settings: Any,
@@ -53,14 +56,13 @@ def plots(
 
     Within each condition the biological repeats sit side by side; every
     object is a point in its condition's colour, shaped by technical repeat (a
-    well), with each biological repeat's median and its interval from resampling its whole
-    technical repeats with their fields as acquired, not reliable with only
-    2-3 technical repeats, which the legend says (``plots.plots_of_data``, which
-    also takes ``settings`` such as ``summary`` or ``max_conditions``). Normalised
-    values (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default)
-    and two or more conditions, every pair of the figure's conditions is drawn under it, as
-    Plot&Stats does (``plots_pairwise``): Cohen's d and its randomization test, and
-    each figure carries the table as ``pairwise``. The panels say whether they use raw or
+    well), with each biological repeat's median and quartiles (``plots.plots_of_data``, which
+    also takes ``settings`` such as ``max_conditions``). Normalised values
+    (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default) and two or
+    more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
+    does (``plots_pairwise``): the paired test on the repeat means, its adjusted p from the
+    report (``reported_q``: ``ranking``, or with one feature the ``contrast``), then Cohen's d
+    and its randomization test; ``pairwise`` holds the table. The panels say if they use raw or
     normalised values, those drawn; under raw values, with the report's discovery, the report's
     own result for the feature is written beside them (``figure.report_result``).
     With ``folder`` each figure is also saved there as
@@ -72,7 +74,7 @@ def plots(
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
     if features is None:
         chosen = [setup.readout]
-        if ranking is not None:
+        if ranking is not None and not isinstance(ranking, ConditionContrast):
             if not isinstance(ranking, (FeatureDiscovery, FeatureRanking)):
                 raise TypeError("ranking must be the report's discovery or ranking")
             # The report is neutral (owner, 2026-10-02): the readout is plotted only when it
@@ -85,11 +87,10 @@ def plots(
         raise ValueError(f"features to plot must be declared in the setup: {undeclared}")
     prepared = with_share(with_left_out(objects, setup).prepared(objects, fovs), setup)
     options = {
-        "random_state": settings.pop("random_state", setup.random_state),
-        "value_note": settings.pop(
-            "value_note", None if setup.normalize is None else "relative to control"
-        ),
-        "control": settings.pop("control", setup.figure_control),
+        "random_state": setup.random_state,
+        "value_note": None if setup.normalize is None else "relative to control",
+        "units": setup.units,
+        "control": setup.figure_control,
         **settings,
     }
     share = share_column(setup)
@@ -138,16 +139,22 @@ def _file_name(name: str, taken: set[str]) -> str:
     return unique_name(stem, taken)
 
 
-def verdicts(ranking: Any, feature: str, conditions: Sequence[Any]) -> dict[Any, float]:
-    """The verdict's q of each of ``conditions`` against its control on ``feature``: the
-    discovery's paired q, adjusted over the feature's family (audit 10, owner, 2026-10-06);
-    empty without a discovery, and only the q that exist."""
-    tests = getattr(ranking, "tests", None)
-    if not isinstance(ranking, FeatureDiscovery) or tests is None or not len(tests):
+def reported_q(ranking: Any, feature: str, setup: Setup) -> dict[tuple[str, str], float]:
+    """The adjusted p of the report's table across repeats for ``feature``, by ``(condition,
+    control)``: the discovery's, or with one feature the contrast's (the readout's); empty
+    without either. With several controls the table names a comparison (``siA vs ctrl``)."""
+    if isinstance(ranking, FeatureDiscovery) and len(ranking.tests):
+        frame, settings = _tests_frame(ranking), ranking.settings
+    elif isinstance(ranking, ConditionContrast) and len(ranking.repeats):
+        frame, settings = _repeats_frame(ranking, setup.readout), ranking.settings
+    else:
         return {}
-    mine = tests[tests["feature"].eq(feature) & tests["q_paired"].notna()]
-    found = dict(zip(mine["condition"], mine["q_paired"].astype(float), strict=True))
-    return {c: found[c] for c in conditions if c in found}
+    frame = frame[frame["feature"].eq(feature) & frame["adjusted_p"].notna()]
+    named = comparison_pairs(settings.get("comparisons") or [])
+    return {
+        tuple(map(str, named.get(r.condition, (r.condition, r.control)))): float(r.adjusted_p)
+        for r in frame.itertuples()
+    }
 
 
 def _add_pairwise(
@@ -158,9 +165,9 @@ def _add_pairwise(
     ranking: Any = None,
 ) -> None:
     """Every pair of each figure's conditions under it (see ``plots``), tested on that
-    figure's conditions alone, so the q-values are adjusted over the pairs it shows, as its
-    legend says, and a split figure costs its own pairs only; with the report's discovery
-    (``ranking``), the verdict's q beside them (``verdicts``, audit 10, owner, 2026-10-06).
+    figure's conditions alone, so the randomization test's q are adjusted over the pairs it
+    shows, as its legend says, and a split figure costs its own pairs only; the paired test's
+    adjusted p is the report's (``reported_q``; owner, 25 December 2026).
     With several controls, the normalised values compare only the conditions normalised to
     the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
     of raw values has the report's own result beside them (``_report_beside``; owner,
@@ -172,6 +179,7 @@ def _add_pairwise(
     # a split figure may show no condition beside its own control (dp B1).
     unpaired = pairs_nothing_declared(fovs, control, own)
     for feature, parts in figures.items():
+        reported = reported_q(ranking, feature, setup)
         for figure in parts:
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is None or summaries.empty:
@@ -191,14 +199,13 @@ def _add_pairwise(
             table = paired_only(table, control, own, unpaired)
             if setup.design == UNPAIRED_DESIGN:
                 table = table.iloc[:0]  # no pair of conditions is compared within a repeat
-            figure.pairwise = table.reset_index(drop=True)
-            figure.pairwise_verdicts = verdicts(ranking, feature, conditions)
+            figure.pairwise = with_reported(table, reported).reset_index(drop=True)
             add_pairwise(
                 figure,
-                table,
+                figure.pairwise,
                 conditions,
                 several=own is not None,
-                verdicts=figure.pairwise_verdicts,
+                imaged=not rows_are_units(prepared),
             )
             raw = setup.normalize is None
             tables = (prepared, fovs)

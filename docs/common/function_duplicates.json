@@ -150,6 +150,7 @@
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'repeat_number', 'pla",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
    ],
    "COMMON": [
@@ -507,6 +508,7 @@
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
+    "data.simulations.cell_chance = Path(__file__).resolve().parent / 'results' / 'cell_chance.csv'",
     "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
@@ -542,6 +544,7 @@
     "data.crick_idr.jcs_effect_fovs = 0",
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
+    "data.simulations.cell_chance = 20261225",
     "data.simulations.label_errors = 195",
     "data.simulations.settings_search.real = 606",
     "data.simulations.settings_search.run_optuna = 606",
@@ -567,6 +570,7 @@
     "sampling_unit.unpaired_text = 10"
    ],
    "SHOWN": [
+    "workflows._cells_per_field = 3",
     "workflows._effect_plan = 12",
     "workflows._unshared_repeats = 12"
    ],
@@ -583,6 +587,14 @@
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
     "data.lab.cct8_filopodia_screen.convert = ['Condition', 'Filopodia number', 'Repeat', 'dataset']"
    ],
+   "STAGE": [
+    "data.crick_idr.report_steps_idr0028 = ('stage_x_um', 'stage_y_um')",
+    "workflows._no_measurement = re.compile('stage', re.IGNORECASE)"
+   ],
+   "STOPPING": [
+    "_stopping_settings = 'stopping'",
+    "settings = _stopping.STOPPING"
+   ],
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
@@ -592,10 +604,6 @@
    "STRUCTURES": [
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
-   ],
-   "SUMMARIES": [
-    "plots = {'median': np.median, 'mean': np.mean}",
-    "strategies._fov_bootstrap_checks = ('centroid', 'covariance', 'quantiles', 'eigenspectrum', 'subspace')"
    ],
    "TESTS": [
     "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
@@ -610,7 +618,8 @@
    "TITLE": [
     "_integrity_text = 'Data integrity'",
     "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
-    "sampling_unit.acquisition = 'Acquisition anomalies'"
+    "sampling_unit.acquisition = 'Acquisition anomalies'",
+    "workflows._before_compare = 'Before you compare'"
    ],
    "TOLERANCE": [
     "_integrity_match = 1e-05",
@@ -682,12 +691,13 @@
    ],
    "_METADATA": [
     "feature_tables = {*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADAT",
-    "workflows.scan = {*MORPHOBRICKS_SHARED_COLUMNS, *WITHIN_FOV_METADATA_COLUMNS, TARGET_COLUMN, REPE"
+    "workflows._no_measurement = {*MORPHOBRICKS_SHARED_COLUMNS, *WITHIN_FOV_METADATA_COLUMNS, TARGET_COLUMN, REPE"
    ],
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit._few_observations = 4",
     "sampling_unit.acquisition = 4",
+    "workflows._entry_export = 6",
     "workflows._html_enough = 7",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"
@@ -797,6 +807,10 @@
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",
     "data.simulations.decisions.runner: 20261006"
+   ],
+   "3001": [
+    "data.scenarios.scenario_edges: 3001",
+    "data.simulations.cell_chance: 3001"
    ],
    "384": [
     "data.simulations.decisions.p3_embedding: 384",

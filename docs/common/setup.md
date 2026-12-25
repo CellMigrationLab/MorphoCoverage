@@ -47,7 +47,11 @@ names what a row is, and the report's words follow it: "every patch a point",
 `Setup.unit_word`); left at `None`, the rows are analysed as generic objects
 (`observation_unit_declared=False`) and the report calls them cells. The stopping rules
 default to the mean-precision rule (upper-95 SD, first tolerance), per object and per
-field; pass `rules=(...)` to assess others. A stop needs every declared target unless
+field; pass `rules=(...)` to assess others. `watched_rules=(...)` are rules that a live
+session only shows and records, and `planned_repeats=3` is the number of biological repeats you plan
+([The live session](../advanced/live/live_session.md#say-how-many-biological-repeats-you-plan)); the report reads
+neither.
+A stop needs every declared target unless
 `sampling_objective` names the objective it must cover (its rare component is `rare`), and
 `calibration` (`CalibrationSettings`, with a definition of new) checks the report's next-field
 prediction by shuffling; both are off by default. `random_state` (default 0) seeds
@@ -289,7 +293,7 @@ Every document opens with the declaration (`setup.declaration()`), one
 sentence per target, and a target that is not declared says so, so that an
 answer about the mean is never read as an answer about the distribution or
 about rare states. The declaration also names the JCB criterion as what it
-is (an averaging CV of 5% is one standard error of 5% of the mean, not a
+is (the upper limit of the standard error is 5% of the mean, not a
 bound of ±5% on its error; the tolerances are judged on held-back fields) and
 has an "Acquisition order:" line: the order check printed beside every stop
 (with `acquisition_order_col`, a trend of the readout's field means with

@@ -13,6 +13,8 @@ import numpy as np
 import pandas as pd
 
 from .._parallel import map_units
+from .._progress import stage, steps
+from .._wording import count
 from ..statistics import ALPHA
 from ._cell_sums import cell_test
 from ._experiments import family_sizes
@@ -95,7 +97,10 @@ def refined(
         needed = permutations_for(int(sizes[position]), int(counts[position]), alpha)
         if needed > counts[position]:
             rerun[position] = (pairs, needed, rng_for(index))
-    results = map_units(_rerun, list(rerun.values()), n_jobs)
+    if rerun:
+        stage(f"{count(len(rerun), 'low p-value')} worked out again with more shuffles")
+    done = steps("test", len(rerun))
+    results = map_units(_rerun, list(rerun.values()), n_jobs, done=done)
     for position, (value, lost) in zip(rerun, results, strict=True):
         values[position], counts[position] = value, rerun[position][1]
         if lost:

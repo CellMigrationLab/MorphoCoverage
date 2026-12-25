@@ -156,6 +156,7 @@ def test_the_file_to_fill_then_the_settings_reproduce_the_output(computed, tmp_p
     text = path.read_text(encoding="utf-8")
     assert 'aim = "<CHOOSE: population | fingerprint | both | label | fingerprint_label>"' in text
     assert 'object_set = "Cells"' in text and "#   readout =" in text
+    assert '# Instead of a list, features = "all" names every' in text
     _refused("ENTRY_SETTING_MISSING", source, tmp_path / "out", settings=path)
     filled = text.replace(text.split("aim = ")[1].split("\n")[0], '"population"')
     filled = filled.replace(filled.split("features = ")[1].split("\n")[0], '["x"]')
@@ -411,6 +412,113 @@ def test_every_problem_of_a_given_setting_is_refused(computed, common, subject) 
     assert subject in error.subjects
 
 
+def _with_embedding(root: Path) -> Path:
+    """The feature output with a second table, an embedding (``e0``, ``e1``)."""
+    source = feature_output(root)
+    export, record = source / "coverage" / SET, coverage_record(source)
+    shape = pd.read_csv(export / "tables" / "shape.csv")
+    deep = shape.drop(columns=["x", "Cells__area"]).assign(e0=shape["x"], e1=-shape["x"])
+    deep.to_csv(export / "tables" / "deep.csv", index=False)
+    units = {"e0": "1", "e1": "1"}
+    record["tables"]["deep"] = {
+        "file": "tables/deep.csv", "tag": "non-explainable", "units": units
+    }  # fmt: skip
+    write_record(export, record)
+    write_manifest(source)
+    return source
+
+
+def test_all_the_features_are_recorded_by_name_as_if_named_one_by_one(tmp_path) -> None:
+    source = _with_embedding(tmp_path)
+    named, every = (
+        entry.run_folder(
+            source, settings={"entry": {**SETTINGS["entry"], "features": features}}, check=True
+        ).record
+        for features in (["Cells__area", "x"], "all")
+    )
+    recorded = every["settings"]["entry.features"]["value"]
+    assert list(recorded) == ["Cells__area", "x"]  # not the embedding's columns
+    assert every["settings"] == named["settings"] and every["identity"] == named["identity"]
+
+
+def test_all_the_features_of_an_object_set_not_chosen_asks_for_the_set_alone(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    shutil.copytree(source / "coverage" / SET, source / "coverage" / "Nuclei")
+    export, record = source / "coverage" / "Nuclei", coverage_record(source)
+    write_record(export, {**record, "object_set": "Nuclei"})
+    write_manifest(source)
+    settings = {"entry": {**SETTINGS["entry"], "features": "all"}}
+    error = _refused("ENTRY_SETTING_MISSING", source, settings=settings, check=True)
+    assert "entry.object_set" in error.subjects and "entry.features" not in error.subjects
+
+
+POSITIONS = ("Cells__center_x", "DNA__Cells__peak_y", "Cells__box_minimum_x", "Cells__label")
+
+
+@pytest.fixture(scope="module")
+def with_positions(tmp_path_factory):
+    """A feature output that also holds positions, a label and the area of a bounding box."""
+    source = feature_output(tmp_path_factory.mktemp("positions"))
+    path = source / "coverage" / SET / "tables" / "shape.csv"
+    shape, record = pd.read_csv(path), coverage_record(source)
+    for i, name in enumerate((*POSITIONS, "Cells__box_area")):
+        shape[name] = shape["x"] * (i + 2) + shape.index % 7
+        record["tables"]["shape"]["units"][name] = "pixels"
+    shape.to_csv(path, index=False)
+    write_record(source / "coverage" / SET, record)
+    write_manifest(source)
+    return source
+
+
+def _notes_of_check(source, tmp_path, **settings):
+    """The features recorded by a check with these settings, its identity and its notes."""
+    given = {"entry": {**SETTINGS["entry"], **settings}}
+    found = entry.run_folder(source, tmp_path / "none", settings=given, check=True)
+    features = list(found.record["settings"]["entry.features"]["value"])
+    return features, found.record["identity"], found.notes
+
+
+def test_all_leaves_out_positions_and_identifiers_and_says_so(with_positions, tmp_path) -> None:
+    names, identity, notes = _notes_of_check(with_positions, tmp_path, features="all")
+    assert names == ["Cells__area", "x", "Cells__box_area"]
+    assert notes[0].startswith("4 columns of the feature output are not tested, as they say")
+    assert all(name in notes[0] for name in POSITIONS)
+    assert _notes_of_check(with_positions, tmp_path, features=names) == (names, identity, notes)
+
+
+def test_a_position_the_user_names_is_tested(with_positions, tmp_path) -> None:
+    typed = ["x", "Cells__center_x"]
+    names, _, notes = _notes_of_check(with_positions, tmp_path, features=typed)
+    assert names == typed and not any("not tested" in note for note in notes)
+    names, _, notes = _notes_of_check(
+        with_positions, tmp_path, features="all", readout="Cells__center_x"
+    )
+    assert "Cells__center_x" in names and notes[0].startswith("3 columns")
+
+
+def test_the_check_says_when_a_side_has_too_few_fields(tmp_path) -> None:
+    source = feature_output(tmp_path)
+    export = source / "coverage" / SET
+    assert not _notes_of_check(source, tmp_path)[2]  # 7 fields a side or more
+    for table in ("objects.csv", "fovs.csv", "tables/shape.csv"):
+        frame = pd.read_csv(export / table)
+        kept = frame["position_id"].isin(["img0", "img1"]) | (frame["condition"] != "CTRL")
+        frame[kept].to_csv(export / table, index=False)
+    write_manifest(source)
+    (note,) = _notes_of_check(source, tmp_path)[2]
+    assert "needs at least 5 fields a side" in note and "the fewest here is 2." in note
+
+
+def test_a_wrong_feature_name_is_refused_with_the_closest_names(computed) -> None:
+    settings = {"entry": {**SETTINGS["entry"], "features": ["area"]}}
+    error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+    assert "The closest names: Cells__area. All the names: Cells__area | x" in str(error)
+    for names in (["all"], ["x", "all"], ["area", "all"]):
+        settings = {"entry": {**SETTINGS["entry"], "features": names}}
+        error = _refused("ENTRY_SETTING_INVALID", computed[0], settings=settings, check=True)
+        assert 'Write features = "all".' in str(error)
+
+
 # --- [objective], [rare] and [calibration]: settings like [entry]'s (owner, 2 December 2026) ---
 
 CONFIGURED = {
@@ -423,6 +531,11 @@ CONFIGURED = {
         "object_prevalence": 0.05,
     },
     "calibration": {"fov_counts": [5], "draws": 3, "random_state": 0},
+    "stopping": {
+        "rules": [{"rule": "FixedFOVStrategy", "target_fovs": 4}],
+        "watched": [{"rule": "FixedObjectStrategy", "target_objects": 30}],
+        "planned_repeats": 3,
+    },
 }
 
 
@@ -440,19 +553,23 @@ def configured(computed, tmp_path_factory):
 
 def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -> None:
     settings = configured.record["settings"]
-    for section in ("objective", "rare", "calibration"):
+    for section in ("objective", "rare", "calibration", "stopping"):
         for key, value in CONFIGURED[section].items():
             recorded = settings[f"{section}.{key}"]
-            assert recorded["source"] == "given" and recorded["affects_values"] is True
+            # Only a live session reads the watched rules and the planned repeats.
+            affects = section != "stopping" or key == "rules"
+            assert recorded["source"] == "given" and recorded["affects_values"] is affects
             found = recorded["value"]
             assert (list(found) if isinstance(value, list) else found) == value
     used = (configured.output / entry.SETTINGS_USED).read_text(encoding="utf-8")
+    assert 'rules = [{rule = "FixedFOVStrategy", target_fovs = 4}]' in used
     assert "[rare]\n" in used and 'objective = "balanced"' in used and "fov_counts = [5]" in used
 
 
 def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) -> None:
     from morphocoverage import ObjectiveConfig, RareTarget, SamplingObjective
     from morphocoverage.settings import calibration_settings
+    from morphocoverage.strategies import FixedFOVStrategy, FixedObjectStrategy
 
     source = entry.open_feature_output(computed[0])
     prepared = entry.prepare(source, entry.resolve_settings(source, CONFIGURED))
@@ -461,6 +578,8 @@ def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) ->
     assert setup.rare == RareTarget(**CONFIGURED["rare"])
     assert setup.calibration == calibration_settings(CONFIGURED)
     assert setup.objective() == ObjectiveConfig("balanced", rare=setup.rare)
+    assert setup.rules == (FixedFOVStrategy(4),)
+    assert setup.watched_rules == (FixedObjectStrategy(30),) and setup.planned_repeats == 3
 
 
 def test_the_other_sections_change_the_report(computed, configured) -> None:
@@ -472,6 +591,7 @@ def test_the_other_sections_change_the_report(computed, configured) -> None:
         "Rare phenotype: mitotic, present in 5% of objects",
         "a stop needs the targets of the declared objective, balanced",
         "Check on this dataset: from 5 random fields",
+        "fixed 4 fields",
     ):
         assert line in " ".join(text.split()), line
         assert line not in " ".join(plain.split()), line
@@ -485,12 +605,23 @@ def test_the_other_sections_rerun_reuse_and_a_changed_value_is_named(configured)
         ("objective", "objective", "all"),
         ("rare", "phenotype", "dividing"),
         ("calibration", "draws", 4),
+        ("stopping", "rules", [{"rule": "FixedFOVStrategy", "target_fovs": 5}]),
     ):
         changed = {**CONFIGURED, section: {**CONFIGURED[section], key: value}}
         error = _refused(
             "ENTRY_OUTPUT_EXISTS", source, configured.output, settings=changed, check=True
         )
         assert f"settings.{section}.{key}" in error.subjects
+
+
+def test_the_watched_rules_are_not_identity_and_a_run_says_they_are_unused(configured) -> None:
+    watched = [{"rule": "FixedFOVStrategy", "target_fovs": 9}]
+    stopping = {**CONFIGURED["stopping"], "watched": watched, "planned_repeats": 4}
+    changed = {**CONFIGURED, "stopping": stopping}
+    source = configured.record["run_folder"]["path"]
+    with pytest.warns(UserWarning, match=r"\[stopping\] watched is not used here"):
+        again = entry.run_folder(source, configured.output, settings=changed)
+    assert again.reused
 
 
 def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) -> None:
@@ -507,6 +638,13 @@ def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) 
         ("objective", {"objective": "rare_discovery"}, "rare component"),  # no rare target
         ("rare", {"phenotype": "mitotic"}, "rare"),  # not a whole RareTarget
         ("calibration", {"draws": 3}, "calibration"),
+        ("stopping", {"rules": [{"rule": "FixedFOVStrategy"}]}, "needs target_fovs"),
+        (
+            "stopping",
+            {"rules": [{"rule": "FixedObjectStrategy", "target_objects": 30}]},
+            "counts cells",
+        ),
+        ("stopping", {"rules": "FixedFOVStrategy"}, "list[table]"),
         ("calibration", {"fov_counts": [5], "draws": 3, "random_state": 0}, "definition of new"),
     ],
 )

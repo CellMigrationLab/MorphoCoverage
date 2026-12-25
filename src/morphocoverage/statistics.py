@@ -28,12 +28,15 @@ from ._repeat_statistics import (
     paired_t,
     repeat_effect,
     repeat_values,
+    resampled,
     welch_t,
 )
 from ._robust_sd import MAD_TO_SD, MAD_TO_SD_ROUNDED, robust_sd
 
 # The significance level and false discovery rate of the tests the report reads.
 ALPHA = 0.05
+# The power a plan aims at: an effect of the size seen is found in 4 experiments of 5.
+POWER = 0.8
 
 
 def _scale(values: np.ndarray) -> float:
@@ -101,9 +104,20 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     if n1 < 2 or n2 < 2:
         return float("nan")
     first, second = scaled_by_power_of_two(first, second)
-    (mean1, var1), (mean2, var2) = mean_and_var(first), mean_and_var(second)
+    sides = (n1, *mean_and_var(first)), (n2, *mean_and_var(second))
+    return d_of_sides(*sides, lambda: np.concatenate([first, second]))
+
+
+# One side of a comparison: its number of values, their mean and variance.
+Side = tuple[int, float, float]
+
+
+def d_of_sides(first: Side, second: Side, values: Callable[[], np.ndarray]) -> float:
+    """``cohen_d`` from each side's count (two or more), mean and variance on one scale below 1;
+    ``values`` gives both sides' values on it, read only when the pooled SD is about zero."""
+    (n1, mean1, var1), (n2, mean2, var2) = first, second
     sd = math.sqrt(max(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2), 0.0))
-    if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, np.concatenate([first, second])):
+    if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, values()):
         return float("nan")
     return float((mean1 - mean2) / sd)
 
@@ -206,6 +220,11 @@ def _interval(
     return point, float(point - (point - low) * widen), float(point + (high - point) * widen)
 
 
+def resample_indices(size: int, n_boot: int, rng: np.random.Generator) -> np.ndarray:
+    """``n_boot`` resamples, one a row, of ``size`` positions drawn with replacement."""
+    return rng.integers(size, size=(n_boot, size))
+
+
 def bootstrap_fields(
     fields: Sequence[np.ndarray],
     statistic: Callable[[np.ndarray], float],
@@ -232,13 +251,7 @@ def bootstrap_fields(
     filled = sum(len(f) > 0 for f in values)
     if filled < 2:
         return point, float("nan"), float("nan")
-    draws = np.empty(n_boot)
-    k = len(values)
-    for b in range(n_boot):
-        chosen = rng.integers(0, k, size=k)
-        sample = np.concatenate([values[i] for i in chosen])
-        draws[b] = statistic(sample) if len(sample) else np.nan
-    return _interval(point, draws, filled, confidence)
+    return _interval(point, resampled(values, statistic, n_boot, rng), filled, confidence)
 
 
 def bootstrap_nested(
@@ -271,10 +284,7 @@ def bootstrap_nested(
         return bootstrap_fields(fields, statistic, n_boot=n_boot, rng=rng, confidence=confidence)
     pooled_units = [np.concatenate(unit) for unit in groups]
     point = float(statistic(np.concatenate(pooled_units)))
-    draws = np.empty(n_boot)
-    for b in range(n_boot):
-        chosen = rng.integers(0, len(groups), size=len(groups))
-        draws[b] = statistic(np.concatenate([pooled_units[i] for i in chosen]))
+    draws = resampled(pooled_units, statistic, n_boot, rng)
     return _interval(point, draws, len(groups), confidence)
 
 
@@ -413,16 +423,6 @@ def fovs_to_detect(fov_incidence: float, detection_probability: float, occurrenc
         middle = (low + high) // 2
         low, high = (low, middle) if detected(middle) else (middle, high)
     return high
-
-
-def first_detection_fovs(fov_incidence: float, detection_probability: float) -> int:
-    """FOVs to see one occurrence: ``ceil(log(1 - beta) / log(1 - p))``, as ``fovs_to_detect``.
-
-    The closed form is computed from ``fovs_to_detect`` itself, since the
-    logarithms can round across an integer at an exact boundary (``p = 0.2``,
-    ``beta = 0.36`` gives 2.0000000000000004, which would ceil to 3).
-    """
-    return fovs_to_detect(fov_incidence, detection_probability, 1)
 
 
 def srs_relative_rmse(variance: float, mean: float, n: float, total: float) -> float:
@@ -574,7 +574,6 @@ __all__ = [
     "field_sample",
     "field_weighted_mean_se",
     "fields_holding",
-    "first_detection_fovs",
     "fovs_to_detect",
     "jcb_required_objects",
     "jcs_effect_size",

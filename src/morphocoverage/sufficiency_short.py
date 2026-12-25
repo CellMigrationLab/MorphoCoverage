@@ -51,6 +51,7 @@ from ._wording import count, listing, number, percent, plural, rows_of
 from .order_check import order_caveat
 from .schema import observation_words
 from .sufficiency_null import split_uninformative, uninformative_sentence
+from .sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 
 _MET = ("yes", "target reached")
 
@@ -151,7 +152,7 @@ def _stops_cell(stops: pd.DataFrame, config: str, kind: str, groups: int) -> str
     met = rows["orders"] - rows["never_stopped"]
     reached = rows[met > 0]
     if reached.empty:
-        return "never"
+        return not_reached(rows)
     if kind == "recorded":
         text = _span(reached["stop_fov_median"])
         return text if len(reached) == groups else f"{text} ({len(reached)} of {groups})"
@@ -233,6 +234,8 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
         )
         text = "; ".join([*first, *spreads])
         lines.append(wrap(f"{text}.", indent, hang=indent + 2))
+    if no_repeat_named(report):
+        lines.append(wrap(NAME_THE_REPEAT, indent, hang=indent + 2))
     return lines
 
 
