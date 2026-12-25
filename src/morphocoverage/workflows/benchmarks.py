@@ -187,7 +187,9 @@ def _grid_problem(runs: pd.DataFrame, first_field: int) -> str | None:
 def _grid_problems(result: Benchmark) -> list[tuple[str, str, str]]:
     """Each family whose grid does not bracket these data: its name, its grid, the problem.
 
-    The stops do not depend on the criterion, so the first frontier's runs decide.
+    Its rule would read as "never got there" when only the absolute thresholds (a spread or a
+    standard error in the readout's units) failed to reach these data. The stops do
+    not depend on the criterion, so the first frontier's runs decide.
     """
     if not result.frontiers:
         return []
@@ -238,19 +240,6 @@ def _short_warnings(result: Benchmark, problems: list[tuple[str, str, str]]) -> 
     head = caveat_lines([text], indent=0)
     rows = [wrap(f"- {name}{span}: {problem}.", 3, hang=5) for name, span, problem in problems]
     return "\n".join([*head, *rows])
-
-
-def grid_warnings(result: Benchmark) -> list[str]:
-    """One warning per family whose threshold grid does not bracket these data.
-
-    A family that never stops at any setting reads as "never got there", as if
-    the rule were worse, when the grid only failed to reach these data: the
-    thresholds are absolute (a spread or a standard error in the readout's
-    units), so a readout in other units (an area in µm², a ratio times 1000)
-    needs another grid. The stops do not depend on the criterion, so the
-    first frontier's runs decide.
-    """
-    return [f"Warning: {_warning(result, *problem)}" for problem in _grid_problems(result)]
 
 
 def _benchmark_settings(settings: dict[str, Any]) -> str:
@@ -413,4 +402,4 @@ def benchmark(
     return Benchmark(frontiers, tuple(f.name for f in families), settings)
 
 
-__all__ = ["Benchmark", "Family", "benchmark", "default_families", "grid_warnings"]
+__all__ = ["Benchmark", "Family", "benchmark", "default_families"]

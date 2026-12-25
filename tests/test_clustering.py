@@ -17,7 +17,7 @@ from _helpers_sampling_unit import (
 from morphocoverage._wording import percent
 from morphocoverage.objectives import RareTarget
 from morphocoverage.sampling_unit import feature_ranking, fov_clustering
-from morphocoverage.statistics import first_detection_fovs, fovs_to_detect
+from morphocoverage.statistics import fovs_to_detect
 from morphocoverage.workflows import Setup
 from morphocoverage.workflows._shared import rare_clustering
 
@@ -63,7 +63,7 @@ def test_h14_d5_fields_if_random_use_the_shared_detection_count():
         detection_probability=0.36,
         n_permutations=9,
     ).table.iloc[0]
-    assert row["fovs_needed_if_random"] == first_detection_fovs(0.2, 0.36) == 2
+    assert row["fovs_needed_if_random"] == fovs_to_detect(0.2, 0.36, 1) == 2
     assert row["fovs_needed"] == 2
 
 
@@ -175,10 +175,10 @@ def test_p6_1_a_field_holds_an_unusual_state_only_with_m_objects():
     before = plain.table.set_index("condition").loc["drug"]
     after = held.table.set_index("condition").loc["drug"]
     # Before: 7 of 30 fields "hold" it, so a handful of fields seem enough.
-    assert before["fovs_needed"] == first_detection_fovs(7 / 30, 0.95) < 15
+    assert before["fovs_needed"] == fovs_to_detect(7 / 30, 0.95, 1) < 15
     # After: only the field with the state holds it, and the truth (89) is given.
     assert after["fovs_holding_state"] == 1
-    assert after["fovs_needed"] == first_detection_fovs(1 / 30, 0.95) == 89
+    assert after["fovs_needed"] == fovs_to_detect(1 / 30, 0.95, 1) == 89
     # The clustering test still counts every field with one of the objects.
     assert after["fovs_with_state"] == 7 and after["p_clustered"] == before["p_clustered"]
     # The reference groups' own incidence is printed beside it.

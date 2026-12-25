@@ -83,16 +83,6 @@ from .data_check import validate_input_tables
 from .metadata import column_names
 from .schema import ValidatedInput, fov_positions
 
-CHECKS = (
-    "copied field",
-    "reordered copy",
-    "scaled copy",
-    "repeated block",
-    "shared observations",
-    "copied small field",
-    "repeated within a field",
-    "repeated field summary",
-)
 FINDING_COLUMNS = (
     "check",
     "field",
@@ -514,4 +504,4 @@ def _summaries(rows: match.Rows, whole: list[int], paired: set[tuple[int, int]],
     return len(whole)
 
 
-__all__ = ["CHECKS", "DISTINCTIVE_FEATURES", "IntegrityResult", "integrity_checks"]
+__all__ = ["DISTINCTIVE_FEATURES", "IntegrityResult", "integrity_checks"]

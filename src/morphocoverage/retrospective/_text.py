@@ -27,7 +27,6 @@ from .._wording import (  # noqa: F401  (re-exported)
     where,
 )
 from ..metadata import TECHNICAL_REPEAT_COLUMN
-from ..schema import unit_plural  # noqa: F401  (re-exported for the summaries)
 
 _ORDER_PHRASES = {
     "recorded": "in the recorded order",

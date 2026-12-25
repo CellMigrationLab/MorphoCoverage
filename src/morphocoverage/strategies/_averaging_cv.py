@@ -77,9 +77,8 @@ def fov_averaging_cv(sums: np.ndarray, counts: np.ndarray, random_state: int = 0
     replaces the chi-square bound on Kish's effective FOVs minus one, which
     covered 70-85% with over-dispersed field sizes): ``_bootstrap_upper``,
     seeded with ``random_state``. Acquired FOVs without objects are still
-    effort: they count in ``required_fovs``, since future FOVs may be empty too,
-    and not in the pilot projection, as they add no precision (owner, 2026-12-22,
-    #417). The unweighted mean of FOV means (``field_weighted_mean_se``) is a
+    effort, but do not count in the pilot projection, as they add no precision
+    (owner, 2026-12-22, #417). The unweighted mean of FOV means (``field_weighted_mean_se``) is a
     different estimand;
     ``sampling_unit.object_rule_check`` uses it.
     """
@@ -156,18 +155,6 @@ def _one_sided_widening(units: int) -> float:
 def required_objects(cv_objects: float, target_cv: float) -> int:
     """The paper's number of objects to average (``statistics.jcb_required_objects``)."""
     return jcb_required_objects(cv_objects, target_cv)
-
-
-def required_fovs(cv_mean: float, n_fovs: int, target_cv: float) -> int:
-    """FOVs needed for ``target_cv``, since Var(mean) scales as 1/k under FOV resampling.
-
-    Rounded as ``jcb_required_objects``: floating-point error never adds a FOV.
-    The estimator does not use it (its stopping rule compares the projected CV
-    with the target), so at a rounding boundary the projection can first reach
-    the target one FOV later than this count (a pilot CV of 0.05 from 2 FOVs
-    and a target of 0.01: 50 here, 51 by the projection).
-    """
-    return math.ceil(round(n_fovs * (cv_mean / target_cv) ** 2, 9))
 
 
 def _field_size_check(
@@ -343,4 +330,4 @@ def _missing_reason(fov: Any, position: int, n_fovs: int, unit: str) -> str:
     )
 
 
-__all__ = ["fov_averaging_cv", "object_averaging_cv", "required_fovs", "required_objects"]
+__all__ = ["fov_averaging_cv", "object_averaging_cv", "required_objects"]
