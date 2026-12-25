@@ -278,8 +278,8 @@ src/morphocoverage/
     online.py              # live OnlineSession: add one newly acquired spatial FOV at a time
     order_check.py         # acquisition-order check beside every stop: readout trend with order, Moran's I on the stage (flags, never vetoes)
     outcomes.py            # retrospective group-local outcome metrics, strategy-independent
-    multivariate_outcomes.py  # distribution-level outcome metrics (centroid ... MMD)
-    distances.py           # pure two-sample distance primitives (energy, MMD, Fréchet, SW)
+    multivariate_outcomes.py  # distribution-level outcome metrics (centroid ... sliced Wasserstein)
+    distances.py           # pure two-sample distance primitives (energy, SW)
     transforms.py          # feature transforms fitted on the visible prefix only
     benchmark.py           # dataset roles, acquisition orders, one record per run
     _benchmark_data.py     # private: a benchmark run's data: the dataset loaded and validated, its groups, streams and reservoirs, imaged area
