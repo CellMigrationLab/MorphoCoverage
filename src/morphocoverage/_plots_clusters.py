@@ -1,14 +1,13 @@
 """The clusters of a ``plots.plots_of_data`` figure (private): one cluster drawn (its
-points by technical repeat, its summary and resampled interval), and each cluster's
-top-level units and technical repeats.
+points by technical repeat, its median and quartiles), and the most technical repeats a
+biological repeat holds.
 
 ``layout`` is the figure's ``plots._Layout``. Shared-private: ``_mask``, ``_draw_cluster``
-and ``_cluster_units``, used by ``plots``.
+and ``_most_technical``, used by ``plots``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -17,7 +16,6 @@ from matplotlib.axes import Axes
 
 from ._identity import identity_key
 from ._palette import INK, MARKERS, OTHER_MARKER
-from .statistics import bootstrap_nested
 
 
 def _mask(table: pd.DataFrame, column: str | None, value: Any) -> np.ndarray:
@@ -53,40 +51,28 @@ def _unit_mask(frame: pd.DataFrame, layout: Any, top: tuple, replicate: Any) -> 
 
 def _draw_cluster(
     ax: Axes,
-    x: float,
-    width: float,
+    slot: tuple[float, float],
     rows: np.ndarray,
     values: np.ndarray,
-    fields: tuple[pd.DataFrame, pd.DataFrame, list[np.ndarray], np.ndarray, np.ndarray],
+    observed: pd.DataFrame,
     layout: Any,
     colour: str,
-    statistic: Callable[[np.ndarray], float],
-    n_boot: int,
-    confidence: float,
     rng: np.random.Generator,
 ) -> tuple[float, float, float]:
-    """One cluster (a condition and biological repeat): its points in the condition's
-    ``colour``, each technical repeat by shape, then the summary and interval. Returns the
-    summary and its interval.
+    """One cluster (a condition and biological repeat) at ``slot`` (its x and width): its points
+    in the condition's ``colour``, each technical repeat by shape, then its median (a thick
+    line) and the range that holds the middle half of its points (a thin line, without the caps
+    of an interval). Returns the quartiles: the lower, the median, the upper.
 
-    ``rows`` is the boolean mask of the cluster's observations; ``fields``
-    holds every acquired field's metadata, every observation's (its field's),
-    every field's values, the boolean mask of the cluster's fields, empty
-    ones included, and every field's position in the canonical order of the fields. The
-    resamples draw units and fields in that order, so sorting a table moves no interval.
-    """
-    meta, observed, per_field, in_cluster, order = fields
-    # Units holding observations, then units whose fields are all empty.
-    units = dict.fromkeys(
-        [*_unit_keys(observed, rows, layout), *_unit_keys(meta, in_cluster, layout)]
-    )
+    ``rows`` is the boolean mask of the cluster's observations, ``observed`` every
+    observation's metadata (its field's)."""
+    x, width = slot
     half = 0.4 * width
-    by_top: dict[tuple, list[list[np.ndarray]]] = {}
-    for top, replicate in units:
+    ranks: dict[tuple, int] = {}
+    for top, replicate in _unit_keys(observed, rows, layout):
         # Shapes by rank within the top-level unit (the biological repeat), as the legend says.
-        rank = len(by_top.setdefault(top, []))
-        unit_fields = in_cluster & _unit_mask(meta, layout, top, replicate)
-        by_top[top].append([per_field[i] for i in order[unit_fields[order]]])
+        rank = ranks.get(top, 0)
+        ranks[top] = rank + 1
         y = values[rows & _unit_mask(observed, layout, top, replicate)]
         y = y[~np.isnan(y)]
         if not len(y):
@@ -104,36 +90,22 @@ def _draw_cluster(
             rasterized=True,
             zorder=1,
         )
-    tops = [t for t in by_top.values() if any(len(f) for unit in t for f in unit)]
-    if len(tops) > 1:
-        # Pooled repeats: the repeats alone resampled, all their fields as acquired (Ren 2010).
-        units_resampled = [[f for unit in top for f in unit] for top in tops]
-    else:
-        units_resampled = tops[0] if tops else [[]]
-    point, low, high = bootstrap_nested(
-        units_resampled, statistic, n_boot=n_boot, rng=rng, confidence=confidence
-    )
-    if np.isfinite(low) and np.isfinite(high):
-        # The interval as an error bar with caps, so a narrow one stays visible.
-        ax.vlines(x, low, high, color=INK, lw=1.8, zorder=3)
-        ax.hlines([low, high], x - 0.13 * width, x + 0.13 * width, color=INK, lw=1.8, zorder=3)
-    if np.isfinite(point):
-        ax.hlines(point, x - 0.34 * width, x + 0.34 * width, color=INK, lw=3, zorder=4)
-    return float(point), float(low), float(high)
+    drawn = values[rows]
+    drawn = drawn[~np.isnan(drawn)]
+    if not len(drawn):
+        return np.nan, np.nan, np.nan
+    low, median, high = (float(q) for q in np.percentile(drawn, [25, 50, 75]))
+    ax.vlines(x, low, high, color=INK, lw=1.8, zorder=3)
+    ax.hlines(median, x - 0.34 * width, x + 0.34 * width, color=INK, lw=3, zorder=4)
+    return low, median, high
 
 
-def _cluster_units(observed: pd.DataFrame, layout: Any) -> list[tuple[int, list[int]]]:
-    """Per cluster: its top-level units with observations, and each one's technical repeats."""
+def _most_technical(observed: pd.DataFrame, layout: Any) -> int:
+    """The most technical repeats with observations one biological repeat of a cluster holds."""
+    if layout.technical_col is None or not len(observed):
+        return 0
     shown = [layout.condition_col] + ([] if layout.pooled_repeats else [layout.repeat_col])
-    cluster_cols = [c for c in shown if c is not None]
-    top_cols = [*cluster_cols, *layout.pooled_cols]
-    clusters = observed.groupby(cluster_cols, sort=False) if cluster_cols else [((), observed)]
-    result = []
-    for _, cluster in clusters:
-        tops = cluster.groupby(top_cols, sort=False) if top_cols else [((), cluster)]
-        technical = [
-            int(top[layout.technical_col].nunique()) if layout.technical_col else 0
-            for _, top in tops
-        ]
-        result.append((len(technical), technical))
-    return result
+    top = [*(c for c in shown if c is not None), *layout.pooled_cols]
+    if not top:
+        return int(observed[layout.technical_col].nunique())
+    return int(observed.groupby(top, sort=False)[layout.technical_col].nunique().max())

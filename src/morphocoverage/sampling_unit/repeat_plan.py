@@ -61,12 +61,11 @@ from scipy import stats
 
 from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
-from ..statistics import ALPHA, repeat_values
+from ..statistics import ALPHA, POWER, repeat_values
 from ._experiments import declared, experiments
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import PRACTICAL, projected_fields
 
-POWER = 0.8
 MAX_REPEATS = 30
 _Z = float(stats.norm.ppf(0.975))
 # The columns the plan reads: the paired test's values and their sampling errors, and the
@@ -83,6 +82,7 @@ PLAN_COLUMNS = [
     "planned_on",
     "change",
     "fields_per_repeat",
+    "power_fields_per_repeat",
     "limited_by",
     "repeats_needed",
     "repeats_needed_twice_fields",
@@ -146,20 +146,21 @@ def repeats_needed(delta: float, sd: float, alpha: float, power: float = POWER) 
     return np.inf
 
 
-def _fields_per_repeat(block: pd.DataFrame) -> float:
+def _fields_per_repeat(block: pd.DataFrame, power: float = 0.5) -> float:
     """The most fields a side any repeat needs to resolve its difference: the fields at which
     its interval's half-width falls below |d|, from its part within wells
     (``projected_fields``; fewer than acquired where it is resolved); ``inf`` when a repeat's
     difference is too small to settle with ``PRACTICAL`` times its fields, or the part
-    between wells alone is as wide as |d|."""
+    between wells alone is as wide as |d|. ``power``: the share of experiments that would show
+    a difference as large as the one seen."""
     needed = []
     for row in block.to_dict("records"):
         fields = float(min(row["fields"], row["control_fields"]))
         share = row["between_share"]
-        projected, between = projected_fields(
-            fields, abs(row["d_objects"]), row["d_low"], row["d_high"], share
-        )
+        ask = (fields, abs(row["d_objects"]), row["d_low"], row["d_high"], share)
+        projected, between = projected_fields(*ask)
         too_many = between or projected > PRACTICAL * fields
+        projected, _ = projected_fields(*ask, power)
         needed.append(np.inf if too_many else max(2.0, np.ceil(projected)))
     return max(needed) if needed else np.nan
 
@@ -256,6 +257,7 @@ def _plan_row(
         "planned_on": "d",
         "change": np.nan,
         "fields_per_repeat": _fields_per_repeat(block),
+        "power_fields_per_repeat": _fields_per_repeat(block, POWER),
         "limited_by": "",
         "repeats_needed": np.nan,
         "repeats_needed_twice_fields": np.nan,

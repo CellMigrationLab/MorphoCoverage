@@ -63,7 +63,7 @@ def test_question_2_says_not_assessable_below_five_fields_a_side() -> None:
     # e01: three fields a side in each repeat.
     text = " ".join(_scenario_report("e01_two_repeats").summary("full").split())
     assert f"not assessable: fewer than {MIN_FIELDS} fields a side" in text
-    assert "yes (shown)" not in text
+    assert "yes, in these wells" not in text
     assert "not assessed: too few fields" not in text
 
 

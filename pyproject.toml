@@ -251,6 +251,7 @@ extend-select = ["E501"]
 "morphocoverage.sampling_unit._groups" = "pure"
 "morphocoverage.sampling_unit._label_shuffles" = "pure"
 "morphocoverage.sampling_unit._null_counts" = "pure"
+"morphocoverage.sampling_unit._fields_text" = "pure"
 "morphocoverage.sampling_unit._outliers" = "pure"
 "morphocoverage.sampling_unit._population_rule" = "pure"
 "morphocoverage.sampling_unit._reach" = "pure"

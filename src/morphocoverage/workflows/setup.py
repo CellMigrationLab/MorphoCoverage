@@ -236,6 +236,8 @@ class Setup:
       ``normalize`` any feature but the readout that is 0, or one same negative value,
       in every observation (share 0), set by the workflows from the tables
       (``_missing_features``), never declared.
+    - ``units``: features' units (``{"Nuclei__area": "um^2"}``), for the figures' axes only; the
+      command-line entry reads them from the feature output.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
@@ -284,6 +286,7 @@ class Setup:
     design: str = PAIRED
     unnamed_features: tuple[str, ...] = ()
     left_out_features: Mapping[str, float] | None = field(default=None, compare=False)
+    units: Mapping[str, str] | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         normalise_sequences(self)

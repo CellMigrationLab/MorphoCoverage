@@ -17,16 +17,30 @@ declared, a line each says in how many wells it was seen in enough fields, or is
 within its tolerance. A compact table follows, one row per feature: the comparisons
 shown and what would show the rest (how many comparisons would need about how many
 fields a side, or cells, tracks, patches when the comparison counts those, how
-many are too small to show even with 4 times as many, and how many more fields will
-not resolve: more wells or biological repeats). The fields a side are projected from
+many are too small to show even with 4 times as many, or from |d| 0.2 on not settled, and in
+how many the wells differ too much to tell: more wells in the same repeat would help). The fields a side are projected from
 the part of the interval of d within wells only (owner, 2026-10-05): the interval
 comes from resampling the wells and then their fields as acquired, fields without
 cells included, and a nested bootstrap splits its variance into a part between wells,
 which more fields of the same wells do not reduce, and a part within wells, which
 shrinks as 1/fields. When the part between wells alone is as wide as the difference,
-the answer is that more fields will not resolve it: more wells or biological repeats.
+the answer is that the wells differ too much to tell: more wells in this repeat would help.
+More biological repeats answer another question: is it reproducible? Below |d| 0.1 the answer
+adds that the difference seen is very small. "Shown" reads "yes, in these wells", and under the
+table once that other wells of the same conditions may differ, which 1 or 2 wells a side cannot
+judge (owner, 25 December 2026).
 With one well a side the interval holds no variation between wells, and the
-projection is from its fields alone. With one observation per field and no wells the
+projection is from its fields alone. Two numbers of fields are given (owner, 25 December
+2026), both if the difference is as large as seen here: about how many a side would show it
+in 1 experiment of 2, and in 4 of 5 (about twice as many; the comparisons whose wells differ too
+much for that are counted apart: they need more wells in this repeat). With 2 or more wells a
+side the answer, and the header of the plan's table, add "less often if the wells differ": in simulations with 2 wells, 4 of 5 was 3 of
+4 without a true difference between wells and 3 of 5 with a small one. They are rounded ranges,
+not one number: the interval comes from random draws, and other draws move the projection.
+Another pilot experiment could give another number, which the range does not hold. Close to
+"too small" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
+those draws gives another answer in more than 5% of the resamples (shown or not, more fields,
+too small, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
 observations are independent, and the interval of d is the exact one, from the
 noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile

@@ -57,7 +57,8 @@ measured, and whether a difference is reproducible needs biological repeats, at 
   the figure then both use it.
 - `q` is adjusted as in the report, over every feature and condition compared with the same
   control in the same repeats (Benjamini-Hochberg); for `independent`, over the whole table. The
-  matrix under a figure adjusts over that figure's pairs only, so its values differ.
+  cell-level matrix under a figure adjusts over that figure's pairs only, so its values differ;
+  the paired matrix gives p without adjustment: the adjusted one is in `result.tests`.
 - `result.discovery.tests` also holds the exploratory test on the rows (`p_cells`, `q_cells`). It
   finds candidates; it does not show that an effect repeats: the mice of one repeat share that
   repeat's conditions. `independent` has no such test.

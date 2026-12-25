@@ -106,7 +106,7 @@ def test_the_glioma_reading_names_why_the_raw_test_differs(glioma):
     assert readings.loc["siCCT7#3", "verdict"] == MIXED
     text = readings.loc["siCCT7#3", "reading"]
     assert "the raw pooled test is not read here: it pools the control of repeats" in text
-    assert "(balanced, normalised; with no real effect it gives p ≤ 0.05 in about" in text
+    assert "(balanced, normalised; with no real effect it gives p ≤ 0.05 in at least" in text
     assert readings.loc["siCCT8#5", "verdict"] == NOT_SIGNIFICANT
     assert (
         "siCCT8#8 (CCT8) agrees in 3 of 3 biological repeats" in readings.loc["siCCT8#5", "reading"]

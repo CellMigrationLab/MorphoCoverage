@@ -357,6 +357,7 @@ def _plan_parts_unestimated():
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
                 "fields_per_repeat": 4.0,
+                "power_fields_per_repeat": 9.0,
                 "status": "1 of 2 repeats with an interval of d",
             },
             {
@@ -369,6 +370,7 @@ def _plan_parts_unestimated():
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
                 "fields_per_repeat": np.inf,
+                "power_fields_per_repeat": np.inf,
                 "status": "one biological repeat: the variation between repeats is unknown",
             },
         ]
@@ -390,6 +392,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
         "planned_on",
         "change",
         "fields_per_repeat",
+        "power_fields_per_repeat",
         "limited_by",
         "repeats_needed",
         "repeats_needed_twice_fields",
@@ -409,6 +412,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "planned_on": "d",
             "change": None,
             "fields_per_repeat": None,
+            "power_fields_per_repeat": None,
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
@@ -429,6 +433,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "planned_on": "log ratio",
             "change": 2.0,
             "fields_per_repeat": 4.0,
+            "power_fields_per_repeat": 9.0,
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
@@ -449,6 +454,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "planned_on": "log ratio",
             "change": 2.0,
             "fields_per_repeat": 4.0,
+            "power_fields_per_repeat": 9.0,
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
@@ -469,6 +475,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "planned_on": "d",
             "change": None,
             "fields_per_repeat": 4.0,
+            "power_fields_per_repeat": 9.0,
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
@@ -497,9 +504,10 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
         ),
         (
             "    condition  change across repeats  mean d per repeat (cells)  "
-            "repeats needed  with twice the fields  fields a side per repeat\n    "
+            "repeats needed  with twice the fields  fields a side per repeat, "
+            "for 1 experiment of 2 (4 of 5)\n    "
             "A vs c     –                      +0.50                      –        "
-            "       –                      about 4\n    B vs c     –               "
+            "       –                      about 4 (9)\n    B vs c     –               "
             "       +0.40                      –               –                   "
             "   more than 4 times the fields"
         ),
@@ -534,3 +542,18 @@ def test_repeat_plan_edges():
 
 def test_plan_parts_unestimated():
     assert _plan_parts_unestimated() == EXPECTED_PLAN_PARTS_UNESTIMATED
+
+
+def test_the_plans_table_says_less_often_with_several_wells_a_side():
+    from morphocoverage.sampling_unit.repeat_plan_text import _plan_table
+
+    row = {"condition": "A", "control_condition": "c", "d_mean": 0.5, "planned_on": "d"}
+    row |= {"change": np.nan, "repeats_needed": 4, "repeats_needed_twice_fields": 3}
+    plan = pd.DataFrame([row | {"fields_per_repeat": 20.0, "power_fields_per_repeat": 40.0}])
+    said = {}
+    for wells in (1, 2):
+        sides = pd.DataFrame({"technical": [wells], "control_technical": [wells]})
+        contrast = SimpleNamespace(plan=plan, table=sides, settings={"unit": "technical_repeat"})
+        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0).split())
+    assert "for 1 experiment of 2 (4 of 5)" in said[1]
+    assert "for 1 experiment of 2 (4 of 5, less often if the wells differ)" in said[2]
