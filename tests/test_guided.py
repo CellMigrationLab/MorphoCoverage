@@ -585,6 +585,27 @@ def test_357_saved_labels_keep_their_type(tmp_path):
         save_answers(tmp_path, replace(answers, positive={"condition": object()}))
 
 
+def test_positions_are_named_but_not_listed_among_the_features(tmp_path):
+    cells = _cells()
+    where = {"DNA__Nuclei__center_mass_x": cells["area"] * 1.5, "center_y": cells["area"] / 3}
+    cells = cells.assign(**where)
+    enter = ["y", "", "", "", "", "", "", ""]
+    result, script = _run(cells, tmp_path / "enter", enter, run_report=False)
+    assert (
+        "2 columns are not listed, as they say which object it is or where it lies" in script.text
+    )
+    assert "DNA__Nuclei__center_mass_x and center_y. To assess one, type its name." in script.text
+    chosen = result.answers.features
+    assert not set(where) & set(chosen) and "area" in chosen
+    assert result.setup.unnamed_features == tuple(chosen)  # still taken whole
+    every, _ = _run(cells, tmp_path / "all", [*enter[:6], "all", ""], run_report=False)
+    assert every.answers.features == chosen
+    named = [*enter[:6], "area, center_y", ""]
+    result, _ = _run(cells, tmp_path / "named", named, run_report=False)
+    assert result.answers.features == ["area", "center_y"]
+    assert result.setup.unnamed_features == ()
+
+
 def test_enter_leaves_a_phenotype_column_out_of_the_features(tmp_path):
     # Enter took every numeric column, the 0/1 label among them, so the phenotype described
     # itself and could no longer be chosen as the phenotype (#549).

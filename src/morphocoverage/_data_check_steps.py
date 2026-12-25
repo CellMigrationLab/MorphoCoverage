@@ -81,17 +81,6 @@ def _not_tables(c: Collector, objects: Any, fovs: Any) -> bool:
     return False
 
 
-def _report_former_repeat(c: Collector, error: ValueError) -> None:
-    """A table, column name or ``control`` that uses the former name ``repeat``."""
-    c.error(
-        "The former column name 'repeat' is no longer accepted.",
-        f"{error}",
-        "Rename the 'repeat' column (or control key) to 'biological_repeat', the biological "
-        "repeat.",
-        code="former_repeat_column",
-    )
-
-
 def _check_repeated_columns(c: Collector, objects: pd.DataFrame, fovs: pd.DataFrame | None) -> None:
     """A table with two columns of one name."""
     for name, table in (("observation table", objects), ("FOV table", fovs)):

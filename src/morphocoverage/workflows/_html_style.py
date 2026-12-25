@@ -195,7 +195,8 @@ dl.glossary dt.hit { background: var(--caution-bg); border-radius: 4px; }
 .panel-title .panel-key { display: block; margin-top: 2px; font-size: 13px; }
 .feature [data-view][hidden] { display: none; }
 .beside { margin-top: 10px; max-width: 130ch; }
-.figure-legend { color: var(--text-2); font-size: 13.5px; margin-top: 8px; max-width: 130ch; }
+.figure-legend { color: var(--text-2); font-size: 13.5px; margin-top: 8px; max-width: 130ch;
+  grid-column: 1 / -1; }
 .figure-legend p { margin: 4px 0; }
 .feature .tools { margin: 4px 0; }
 .feature.full { position: fixed; inset: 0; z-index: 50; margin: 0; padding: 16px 28px;

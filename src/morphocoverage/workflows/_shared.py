@@ -29,7 +29,6 @@ import pandas as pd
 
 from .._control import NO_CONTROL, not_found
 from .._rare_label import check_rare_labels
-from .._repeat_alias import refuse_repeat_alias
 from .._wording import count
 from ..benchmark import AcquisitionOrder
 from ..data_check import DataCheck, Problem
@@ -125,7 +124,6 @@ def check_workflow_inputs(
     was rebuilt from the observations, and the check says so (``check_tables``).
     """
     _check_input_types(objects, fovs, setup)
-    refuse_repeat_alias(objects=objects, fovs=fovs)
     if tables_given is None:  # the other feature tables a Setup names must be attached already
         attached(objects, fovs, setup, None)
     _check_labels_and_scales(objects, setup)

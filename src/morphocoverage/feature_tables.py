@@ -83,7 +83,6 @@ from ._observation_keys import (
     observation_identity,
     observed_keys,
 )
-from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import REPEAT_GROUP_COLUMN
 from ._within_identity import (
     LABEL_COLUMN,
@@ -389,10 +388,7 @@ def attach_feature_tables(
         )
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
-    refuse_repeat_alias(objects=objects, fovs=fovs)
     tables = {name: table for name, (table, _) in given.items()}
-    for name, table in tables.items():
-        refuse_repeat_alias(**{f"feature table {name!r}": table})
     if check_flag(one_field, "one_field"):
         check_one_row(fovs)
     identity = observation_identity(objects, fovs, fov_col=fov_col, group_cols=group_cols)

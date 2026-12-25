@@ -11,7 +11,8 @@ from typing import Any
 
 import pandas as pd
 
-from .._wording import listing
+from .._wording import count, listing
+from ._no_measurement import left_out_words, no_biology
 
 Ask = Callable[[str], str]
 Say = Callable[[str], None]
@@ -88,12 +89,15 @@ def choose(
         _again(say, f"{answer!r} is not one of the {len(options)} options.")
 
 
-def _selection(answer: str, options: Sequence[Any]) -> list[Any] | str:
+def _selection(answer: str, options: Sequence[Any], unlisted: Sequence[Any] = ()) -> Any:
     """The options an answer names (``all``, ``1,3-5``, names separated by commas), in the
-    options' order, or the reason it cannot be read."""
+    options' order, then those of the ``unlisted`` ones it names; or the reason it cannot be
+    read."""
     if answer.strip().lower() in ("all", "*"):
         return list(options)
-    names = {str(o).strip().lower(): i for i, o in enumerate(options)}
+    known = [*options, *unlisted]
+    names = {str(o).strip().lower(): i for i, o in enumerate(unlisted, len(options))}
+    names |= {str(o).strip().lower(): i for i, o in enumerate(options)}
     chosen: set[int] = set()
     for part in (p.strip() for p in answer.split(",")):
         if not part:
@@ -112,7 +116,7 @@ def _selection(answer: str, options: Sequence[Any]) -> list[Any] | str:
             return f"{part!r} is not one of the options."
     if not chosen:
         return "nothing was chosen."
-    return [options[i] for i in sorted(chosen)]
+    return [known[i] for i in sorted(chosen)]
 
 
 def choose_many(
@@ -123,9 +127,11 @@ def choose_many(
     default: Sequence[Any] | None = None,
     *,
     enter_all: bool = True,
+    unlisted: Sequence[Any] = (),
 ) -> list[Any]:
     """Several of ``options``: numbers, ranges or names; Enter takes ``default`` (all of them
-    when ``None``, or, with ``enter_all=False``, nothing: the question is asked again)."""
+    when ``None``, or, with ``enter_all=False``, nothing: the question is asked again). The
+    ``unlisted`` ones are chosen by name only."""
     say(f"{prompt}\n{_numbered(options, None)}")
     if default is None:
         hint = "'all' (the default)" if enter_all else "'all'"
@@ -139,7 +145,7 @@ def choose_many(
         if not answer and not enter_all:
             _again(say, "Nothing was chosen.")
             continue
-        selected = _selection(answer or "all", options)
+        selected = _selection(answer or "all", options, unlisted)
         if isinstance(selected, list):
             return selected
         _again(say, selected)
@@ -345,11 +351,23 @@ def ask_features(
 ) -> list[str]:
     """The features to assess, among the scan's numeric columns. A 0/1 column (``labels``) may
     mark a phenotype, which would then be judged by itself: Enter leaves it out, for the
-    question about a phenotype column, and it can still be chosen by name (#549)."""
-    candidates = list(candidates)
+    question about a phenotype column, and it can still be chosen by name (#549). Positions and
+    other columns that are no biology are not listed, as ``features = "all"`` leaves them out
+    (``no_biology``; owner, 2026-12-25), and can be chosen by name."""
+    unlisted = [c for c in candidates if no_biology(c)]
+    if len(unlisted) == len(candidates):  # nothing else to choose from
+        unlisted = []
+    candidates = [c for c in candidates if c not in unlisted]
+    if unlisted:
+        are = "are" if len(unlisted) > 1 else "is"
+        say(
+            f"{count(len(unlisted), 'column')} {are} not listed, {left_out_words(unlisted)}. "
+            "To assess one, type its name."
+        )
     measured = [c for c in candidates if c not in labels]
     default = None if len(measured) in (0, len(candidates)) else measured
-    return choose_many(ask, say, "Which features do you want to assess?", candidates, default)
+    prompt = "Which features do you want to assess?"
+    return choose_many(ask, say, prompt, candidates, default, unlisted=unlisted)
 
 
 def ask_readout(ask: Ask, say: Say, features: Sequence[str]) -> str:

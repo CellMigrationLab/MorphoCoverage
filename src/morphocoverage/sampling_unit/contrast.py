@@ -89,7 +89,6 @@ from .._control import (
     table_conditions,
 )
 from .._frozen import owned
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
 from .._single_values import SINGLE_VALUES, single_values
@@ -329,7 +328,6 @@ def _prepared(
     control, condition_col, fov_col = given.control, given.condition_col, given.fov_col
     group_cols = column_names(given.group_cols, "group_cols")  # read once: may be a generator
     comparisons = given.comparisons if declared is None else own_pairs(declared)
-    refuse_repeat_alias(control=control, repeat_col=given.repeat_col)
     # The comparisons' and contrasts' conditions too: a folder label is refused with its ID.
     named = [declared_conditions(control, condition_col), comparisons]
     if declared is not None:

@@ -27,7 +27,6 @@ from .._acquisition_scope import ACQUIRED_FIELDS, OBSERVED_FIELDS, refuse_result
 from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import declared_conditions, named_by_id
 from .._single_values import SINGLE_VALUES, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
@@ -522,7 +521,6 @@ def dataset_overview(
     plates is two technical repeats). ``control`` (``{"condition": ...}``)
     puts the control condition first; ``data_check`` adds its warnings.
     """
-    refuse_repeat_alias(repeat_col=repeat_col, control=control)
     if condition_col is not None:
         named = [*declared_conditions(control, condition_col), control_experiments or {}]
         objects, fovs = named_by_id(objects, fovs, {condition_col: named}, condition_col)[:2]

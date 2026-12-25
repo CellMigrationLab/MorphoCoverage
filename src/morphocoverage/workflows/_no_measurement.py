@@ -6,22 +6,26 @@ unit only, and a position is in pixels like a length of an uncalibrated image, s
 - ``describes_row``: a row's identity, metadata, stage position and patch geometry. The scan never
   offers such a column as a feature.
 - ``no_biology``: these and the positions in the image, read on the measurement's own name (what
-  follows the last ``__`` of ``DNA__Nuclei__center_mass_x``). ``features = "all"`` leaves them out
-  (owner, 2026-12-25); a feature the user names is always tested.
+  follows the last ``__`` of ``DNA__Nuclei__center_mass_x``). ``features = "all"`` and the guided
+  session leave them out (owner, 2026-12-25); a feature the user names is always tested.
+- ``left_out_words``: what both say of the columns left out.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from .._repeat_groups import REPEAT_GROUP_COLUMN
 from .._single_values import READINGS_COLUMN
+from .._wording import listing
 from ..metadata import (
     MORPHOBRICKS_SHARED_COLUMNS,
     TARGET_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
 )
 
+_NAMED = 6  # the columns a sentence names
 # Columns that describe a row rather than measure it; never offered as features.
 _METADATA = {
     *MORPHOBRICKS_SHARED_COLUMNS,
@@ -71,3 +75,12 @@ def no_biology(column: str) -> bool:
     """Whether a feature column is a position, an identifier or the image's own size."""
     measured = column.rpartition("__")[2]
     return describes_row(measured) or bool(_IN_IMAGE.search(measured))
+
+
+def left_out_words(columns: Sequence[str]) -> str:
+    """Why the ``columns`` (``no_biology``) are left out, and which they are."""
+    says = "they say" if len(columns) > 1 else "it says"
+    return (
+        f"as {says} which object it is or where it lies in the image, not what it is like: "
+        f"{listing(list(columns), _NAMED)}"
+    )

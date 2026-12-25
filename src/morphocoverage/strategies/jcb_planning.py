@@ -78,7 +78,6 @@ import numpy as np
 import pandas as pd
 
 from .._identity import identity_key
-from .._repeat_alias import refuse_repeat_alias
 from .._seeds import plain
 from .._wording import listing, plural
 from ..data_check import validate_input_tables
@@ -206,7 +205,6 @@ def plan_objects_to_average(
     if isinstance(sample_cols, str) or not sample_cols:
         raise TypeError("sample_cols must be a non-empty sequence of column names")
     sample_cols = tuple(sample_cols)
-    refuse_repeat_alias(sample_cols=sample_cols, control=control)
     if not 0 < target_cv < 1:
         raise ValueError("target_cv must be between 0 and 1")
     if sd_estimate not in _SD_ESTIMATES:

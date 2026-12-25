@@ -71,7 +71,6 @@ from ._palette import (
 from ._plain_words import row_units
 from ._plots_clusters import _draw_cluster, _mask, _most_technical
 from ._plots_text import axis_name, condition_counts, legend, title, without_objects
-from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
 from ._single_values import single_values
@@ -280,7 +279,6 @@ def plots_of_data(
     conditions keep a colour, the others are grey and the legend says so. Each carries its
     colours as ``colours``.
     """
-    refuse_repeat_alias(repeat_col=repeat_col)
     if not (features := list(column_names(features, "features"))):
         raise ValueError("features must name at least one column")
     max_features = as_count(max_features, "max_features")

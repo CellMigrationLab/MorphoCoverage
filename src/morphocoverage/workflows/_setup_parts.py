@@ -29,7 +29,6 @@ from .._parallel import (
     free_workers,
     start_method,
 )
-from .._repeat_alias import refuse_repeat_alias
 from .._wording import count, rate
 from ..calibration import check_calibration
 from ..evidence import Component
@@ -105,7 +104,6 @@ class PositiveControl:
             if isinstance(self.pair_cols, str):
                 raise TypeError("pair_cols must be a sequence of column names, not a string")
             object.__setattr__(self, "pair_cols", tuple(self.pair_cols))
-        refuse_repeat_alias(selector=self.selector, pair_cols=self.pair_cols)
 
     def resolved_pair_cols(self, fovs: pd.DataFrame) -> tuple[str, ...]:
         """``pair_cols`` as declared; by default the repeat column when the FOV table has one."""

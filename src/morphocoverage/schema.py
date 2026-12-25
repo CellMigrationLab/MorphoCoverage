@@ -40,7 +40,6 @@ from ._plane_rules import (  # noqa: F401  (re-exported: the plane rule)
     _within_fov_axes,
     plane_features,
 )
-from ._repeat_alias import refuse_repeat_alias
 from ._wording import count
 from .metadata import (
     CONDITION_COLUMN,
@@ -455,7 +454,6 @@ def _read_arguments(
         raise TypeError("fovs must be a pandas DataFrame when provided")
     if feature_cols is None:
         raise TypeError("feature_cols is required: name the phenotype columns explicitly")
-    refuse_repeat_alias(objects=objects, fovs=fovs, group_cols=group_cols, fov_col=fov_col)
     feature_cols = column_names(feature_cols, "feature_cols")
     group_cols = column_names(group_cols, "group_cols")
     for table_name, table in (("objects", objects), ("fovs", fovs)):

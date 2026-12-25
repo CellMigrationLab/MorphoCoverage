@@ -36,7 +36,6 @@ import numpy as np
 import pandas as pd
 
 from ._checks import is_number
-from ._repeat_alias import refuse_repeat_alias
 from ._wording import count
 from .metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
@@ -115,7 +114,6 @@ def planes_as_features(
         raise TypeError("objects must be a pandas DataFrame")
     if fovs is not None and not isinstance(fovs, pd.DataFrame):
         raise TypeError("fovs must be a pandas DataFrame when provided")
-    refuse_repeat_alias(objects=objects, fovs=fovs, fov_col=fov_col)
     features = list(column_names(features, "features") or ())
     axes = _plane_columns(objects, list(column_names(axes, "axes") or ()))
     if not isinstance(allow_missing_planes, bool):

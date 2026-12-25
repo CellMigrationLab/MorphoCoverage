@@ -48,7 +48,6 @@ import pandas as pd
 from ._binary_scale import stable_mean
 from ._control import control_mask, control_text
 from ._identity import is_among
-from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import pair_by_repeat_group
 from ._wording import listing
 from .data_check import validate_input_tables
@@ -291,14 +290,6 @@ def _control_rows(
     """The rows of ``control_means``, and the first repeat that cannot be normalised (its
     label, and the refused means: none when it has no control objects), or ``None``."""
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
-    refuse_repeat_alias(
-        objects=objects,
-        fovs=fovs,
-        control=control,
-        repeat_col=repeat_col,
-        fov_col=fov_col,
-        group_cols=group_cols,
-    )
     if not isinstance(control, Mapping) or condition_col not in control:
         raise ValueError(f"control must name the condition column {condition_col!r}")
     # Each repeat's control is the control of its repeat group, never of a folder label (#617).
@@ -392,14 +383,6 @@ def normalize_to_control(
     keeps the sentence. A ``repeat`` column is refused (see ``control_means``).
     """
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
-    refuse_repeat_alias(
-        objects=objects,
-        fovs=fovs,
-        control=control,
-        repeat_col=repeat_col,
-        fov_col=fov_col,
-        group_cols=group_cols,
-    )
     # The divisors are found on the tables paired by repeat group (#617); the copy returned
     # keeps the caller's rows, index and folder labels.
     paired, paired_fovs, paired_col, _ = pair_by_repeat_group(

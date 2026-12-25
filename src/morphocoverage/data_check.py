@@ -26,7 +26,6 @@ from ._data_check_steps import (
     _check_repeated_columns,
     _not_tables,
     _read_arguments,
-    _report_former_repeat,
     _understand_empty_columns,
     _understand_sizes,
 )
@@ -42,7 +41,6 @@ from ._data_rules import (
 )
 from ._design_rules import check_control_repeats, check_unpaired_design
 from ._feature_rules import _check_features
-from ._repeat_alias import refuse_repeat_alias
 from ._repeat_groups import (
     FOLDER_CONTROL,
     INVALID,
@@ -232,13 +230,6 @@ def _checked(
     if _not_tables(c, objects, fovs):
         return _found(c)
     given = (objects, fovs)
-    try:
-        refuse_repeat_alias(
-            objects=objects, fovs=fovs, group_cols=group_cols, fov_col=fov_col, control=control
-        )
-    except ValueError as error:  # fallback: reported as a problem of the check
-        _report_former_repeat(c, error)
-        return _found(c)
     _check_repeated_columns(c, objects, fovs)
     if c.has_errors():
         # Every other rule reads columns by name, which is ambiguous here.

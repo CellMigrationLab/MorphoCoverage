@@ -283,8 +283,9 @@ def _plain_spelling(name: str) -> str:
 
 # The shared names whose near misses are refused.
 _NAMED = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMNS)
+_FORMER_REPEAT = "repeat"  # what ``biological_repeat`` was called (``refused_spelling``)
 # The canonical names by their squashed form, with the short and former names of the repeats
-# (``bio_repeat``, ``tech_rep``; the exact former ``repeat`` is refused by ``_repeat_alias``).
+# (``bio_repeat``, ``tech_rep``, ``repeat``).
 _CANONICAL_BY_SQUASHED = (
     {_squashed(name): name for name in _NAMED}
     | {
@@ -296,7 +297,7 @@ _CANONICAL_BY_SQUASHED = (
         for prefix in prefixes
         for word in ("repeat", "rep", "replicate")
     }
-    | {"repeat": REPEAT_COLUMN}
+    | {_FORMER_REPEAT: REPEAT_COLUMN}
 )
 # Other names of the within-field coordinates, by their squashed form: a plane,
 # channel or frame column under any of them would be read as an ordinary column,
@@ -386,10 +387,15 @@ def near_miss_advice(column: str, meant: str) -> str:
             f"pandas names the second of two {base!r} columns {column!r}: keep one of them"
             f"{rename}, or name it in group_cols/fov_col to use it as it is."
         )
-    return (
-        f"Did you mean {meant!r}? Rename it to {meant!r}, or name it in group_cols/fov_col "
-        "to use it as it is. " + table_settings_line(column, meant, coordinate=False)
-    )
+    named = ", or name it in group_cols/fov_col to use it as it is" * (column != _FORMER_REPEAT)
+    line = table_settings_line(column, meant, coordinate=False)
+    return f"Did you mean {meant!r}? Rename it to {meant!r}{named}. {line}"
+
+
+def refused_spelling(column: str, named: Sequence[str]) -> str | None:
+    """The column that ``column`` misspells, unless the caller ``named`` it to use it as it is;
+    ``repeat`` even then: its groups would not be read as biological repeats (owner ruling 14)."""
+    return None if column in named and column != _FORMER_REPEAT else canonical_spelling(column)
 
 
 def check_canonical_spellings(
@@ -400,9 +406,7 @@ def check_canonical_spellings(
     """Reject near-miss spellings such as Repeat, or Z, that would bypass defaults."""
     for table_name, table in _tables(objects, fovs):
         for column in table.columns:
-            if column in explicit_columns:
-                continue
-            meant = canonical_spelling(column)
+            meant = refused_spelling(column, explicit_columns)
             if meant is not None:
                 kind = (
                     "within-field coordinate"

@@ -20,7 +20,6 @@ import pandas as pd
 from .._acquisition import ACQUISITION, acquisition_identity
 from .._checks import is_number
 from .._control import check_comparisons
-from .._repeat_alias import refuse_repeat_alias
 from .._repeat_groups import pair_by_repeat_group
 from ..metadata import column_names
 from ..schema import ValidatedInput
@@ -84,7 +83,6 @@ def screen_opening(
     # The grouping declaration read once (it may be a generator), and the same tuple paired
     # and validated.
     r = replace(request, group_cols=column_names(request.group_cols, "group_cols"))
-    refuse_repeat_alias(control=r.control, repeat_col=r.repeat_col)
     objects, fovs, repeat_col, _ = pair_by_repeat_group(
         objects, fovs, r.repeat_col, r.condition_col, r.control, field=(r.fov_col, r.group_cols)
     )

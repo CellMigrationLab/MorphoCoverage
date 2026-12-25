@@ -27,7 +27,6 @@ from typing import Any
 
 import pandas as pd
 
-from .._repeat_alias import refuse_repeat_alias
 from .._unpaired_declared import PAIRED
 from ..described import ControlSource, confirmed_targets
 from ..metadata import (
@@ -293,12 +292,6 @@ class Setup:
         if self.described is not None and not isinstance(self.described, ControlSource):
             raise TypeError("described is set by described_setup (a ControlSource)")
         object.__setattr__(self, "targets", confirmed_targets(self.targets))
-        refuse_repeat_alias(
-            control=self.control,
-            fov_col=self.fov_col,
-            group_cols=self.group_cols,
-            effort_strata=self.effort_strata,
-        )
         check_declared_types(self)
         check_tolerances_and_control(self)
         check_unpaired(self)

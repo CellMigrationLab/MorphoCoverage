@@ -234,12 +234,19 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
     return out
 
 
-def interactive_caption(figure: Any) -> str:
-    """The static figure's title in sentences, and what hovering a point gives."""
+def caption_lines(figure: Any) -> list[str]:
+    """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
         lines[1] += "; hover for its repeat, well and field"
-    return sentences("\n".join(lines))
+    return lines
+
+
+def interactive_caption(figure: Any) -> str:
+    """``caption_lines`` in sentences, without those the page says once above every figure
+    (``figure.said_above``, ``_html_figures``)."""
+    above = getattr(figure, "said_above", ())
+    return sentences("\n".join(line for line in caption_lines(figure) if line not in above))
 
 
 def feature_specs(
