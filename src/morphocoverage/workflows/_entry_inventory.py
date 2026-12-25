@@ -145,7 +145,9 @@ SETUP_FIELDS = MappingProxyType(
         "targets": _setting("entry.targets"),
         "sampling_objective": _setting("objective.objective"),
         "calibration": _setting(*_CALIBRATION),
-        "unnamed_features": _fixed((), "entry.features names each feature"),
+        "unnamed_features": Inventoried(
+            FROM_EXPORT, (), "entry.features when it holds every feature of a feature output"
+        ),
         "left_out_features": Inventoried(
             FROM_EXPORT, (), "read from the tables: the columns with no usable values"
         ),

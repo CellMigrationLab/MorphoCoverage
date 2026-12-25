@@ -508,6 +508,7 @@
    "RESULTS": [
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
+    "data.simulations.cell_chance = Path(__file__).resolve().parent / 'results' / 'cell_chance.csv'",
     "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
@@ -543,6 +544,7 @@
     "data.crick_idr.jcs_effect_fovs = 0",
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
+    "data.simulations.cell_chance = 20261225",
     "data.simulations.label_errors = 195",
     "data.simulations.settings_search.real = 606",
     "data.simulations.settings_search.run_optuna = 606",
@@ -798,6 +800,10 @@
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",
     "data.simulations.decisions.runner: 20261006"
+   ],
+   "3001": [
+    "data.scenarios.scenario_edges: 3001",
+    "data.simulations.cell_chance: 3001"
    ],
    "384": [
     "data.simulations.decisions.p3_embedding: 384",

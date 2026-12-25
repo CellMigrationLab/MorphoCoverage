@@ -118,6 +118,8 @@ from ._entry_input import (
 from ._entry_record import EntryResult, default_output, reuse_or_refuse
 from ._entry_report import write_report
 from ._entry_settings import (
+    ALL,
+    FEATURES,
     EntrySettings,
     changes_of,
     given_values,
@@ -236,6 +238,9 @@ def resolve_settings(
     if chosen is None and len(output.sets) == 1:
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
+    if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
+        known = chosen in output.sets
+        given[FEATURES] = list(read_set(output, chosen).explainable_columns) if known else []
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
@@ -306,12 +311,13 @@ def _setup(
     answers: Answers,
     scan: DesignScan,
     folder: object,
+    whole: tuple[str, ...] = (),
     units: Mapping[str, str] | None = None,
 ) -> Setup:
-    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``);
+    """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
+    ``whole``: the features taken whole, not named one by one (``Setup.unnamed_features``);
     ``units``: the feature columns' units, for the figures' axes."""
-    # The settings name each feature, also when they name every one.
-    fields = {**configured(values), "unnamed_features": (), "units": units}
+    fields = {**configured(values), "unnamed_features": whole, "units": units}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -362,7 +368,9 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         design=answers.design,
     )
     scan = scan_declared(tables.objects, tables.fovs, told)
-    setup = _setup(values, answers, scan, exported.folder, exported.units)
+    # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
+    whole = exported.taken_whole(answers.features, tables.dropped)
+    setup = _setup(values, answers, scan, exported.folder, whole, exported.units)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
