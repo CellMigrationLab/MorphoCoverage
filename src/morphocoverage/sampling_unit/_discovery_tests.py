@@ -16,6 +16,7 @@ import pandas as pd
 
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
+from .._progress import steps
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._style import low_to_high
@@ -328,6 +329,7 @@ def tested_rows(
     rows: list[dict[str, Any]] = []
     retests: dict[int, Any] = {}
     held: dict[Any, set] = {}
+    done = steps("measurement", len(features))
     with worker_pool(workers) as pool:
         # A few features a worker at a time, so the values of every feature are never held.
         for first in range(0, len(features), workers * UNITS_PER_WORKER):
@@ -343,6 +345,7 @@ def tested_rows(
                     if retest:
                         retests[len(rows)] = retest
                     rows.append(row)
+            done(min(first + len(jobs), len(features)))
     return rows, retests, held
 
 

@@ -291,6 +291,7 @@ src/morphocoverage/
     _version.py            # private: which MorphoCoverage computed a result, in words (version, commit), closing every report and plan
     _machine.py            # private: the CPUs and memory this process may use (affinity, control groups), and whether workers can start here safely
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
+    _progress.py           # private: what a long run is doing, on the error output, when the entry asks (stage, steps)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups
     _style.py              # private: the one text style: markers and Status, rule and group labels, tables, wrapping
     _statistics_roles.py   # private: the roles of the two testing levels in words (exploratory screen, reproducibility test, evidence_level; decision 69)
@@ -629,6 +630,7 @@ tests/
     fiberfeatures_exports/ # tables fiberfeatures wrote for drawn images, with their provenance.json (README.md)
     test_fiberfeatures_exports.py  # that output checked and reported by the command line, against numbers worked out by hand (T13)
     test_parallel.py       # n_jobs > 1 gives the results of n_jobs = 1
+    test_progress.py       # the lines a long run writes on the error output, and nowhere else
     test_docs.py           # the documentation's examples run and print what they say
     test_notebooks.py      # example notebooks compile, import existing names, carry no outputs
     test_notebook_route.py  # the example notebook, run on tests/notebook_tables, writes the files of the same calls from Python (ADR 0014 S6, G10)

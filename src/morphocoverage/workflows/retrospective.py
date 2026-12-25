@@ -47,6 +47,7 @@ import pandas as pd
 
 from .._checks import is_share
 from .._integrity_tables import integrity_by_table
+from .._progress import stage
 from .._single_levels import single_levels
 from .._unpaired_declared import INFLUENCE_KEY, INFLUENCE_UNDER_UNPAIRED
 from ..feature_tables import any_explainable
@@ -256,6 +257,7 @@ def _sufficiency(
     """R2, R3: the setup's rules in the recorded and the report's random orders, with
     next-field novelty when ``novelty`` is set; ``None`` without a rule or a definition of
     new (``tolerances=()`` without novelty: nothing to judge)."""
+    stage("reading the stopping rules and the fields to look at")
     combined, novelty_cols = space
     novelty = setup.novelty
     rules, novelty_target = sufficiency_rules(setup)
