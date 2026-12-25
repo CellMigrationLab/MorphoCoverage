@@ -421,6 +421,10 @@ CONFIGURED = {
         "object_prevalence": 0.05,
     },
     "calibration": {"fov_counts": [5], "draws": 3, "random_state": 0},
+    "stopping": {
+        "rules": [{"rule": "FixedFOVStrategy", "target_fovs": 4}],
+        "watched": [{"rule": "FixedObjectStrategy", "target_objects": 30}],
+    },
 }
 
 
@@ -438,19 +442,23 @@ def configured(computed, tmp_path_factory):
 
 def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -> None:
     settings = configured.record["settings"]
-    for section in ("objective", "rare", "calibration"):
+    for section in ("objective", "rare", "calibration", "stopping"):
         for key, value in CONFIGURED[section].items():
             recorded = settings[f"{section}.{key}"]
-            assert recorded["source"] == "given" and recorded["affects_values"] is True
+            # The watched rules are only shown by a live session: no output reads them.
+            affects = (section, key) != ("stopping", "watched")
+            assert recorded["source"] == "given" and recorded["affects_values"] is affects
             found = recorded["value"]
             assert (list(found) if isinstance(value, list) else found) == value
     used = (configured.output / entry.SETTINGS_USED).read_text(encoding="utf-8")
+    assert 'rules = [{rule = "FixedFOVStrategy", target_fovs = 4}]' in used
     assert "[rare]\n" in used and 'objective = "balanced"' in used and "fov_counts = [5]" in used
 
 
 def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) -> None:
     from morphocoverage import ObjectiveConfig, RareTarget, SamplingObjective
     from morphocoverage.settings import calibration_settings
+    from morphocoverage.strategies import FixedFOVStrategy, FixedObjectStrategy
 
     source = entry.open_feature_output(computed[0])
     prepared = entry.prepare(source, entry.resolve_settings(source, CONFIGURED))
@@ -459,6 +467,8 @@ def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) ->
     assert setup.rare == RareTarget(**CONFIGURED["rare"])
     assert setup.calibration == calibration_settings(CONFIGURED)
     assert setup.objective() == ObjectiveConfig("balanced", rare=setup.rare)
+    assert setup.rules == (FixedFOVStrategy(4),)
+    assert setup.watched_rules == (FixedObjectStrategy(30),)
 
 
 def test_the_other_sections_change_the_report(computed, configured) -> None:
@@ -470,6 +480,7 @@ def test_the_other_sections_change_the_report(computed, configured) -> None:
         "Rare phenotype: mitotic, present in 5% of objects",
         "a stop needs the targets of the declared objective, balanced",
         "Check on this dataset: from 5 random fields",
+        "fixed 4 fields",
     ):
         assert line in " ".join(text.split()), line
         assert line not in " ".join(plain.split()), line
@@ -483,12 +494,22 @@ def test_the_other_sections_rerun_reuse_and_a_changed_value_is_named(configured)
         ("objective", "objective", "all"),
         ("rare", "phenotype", "dividing"),
         ("calibration", "draws", 4),
+        ("stopping", "rules", [{"rule": "FixedFOVStrategy", "target_fovs": 5}]),
     ):
         changed = {**CONFIGURED, section: {**CONFIGURED[section], key: value}}
         error = _refused(
             "ENTRY_OUTPUT_EXISTS", source, configured.output, settings=changed, check=True
         )
         assert f"settings.{section}.{key}" in error.subjects
+
+
+def test_the_watched_rules_are_not_identity_and_a_run_says_they_are_unused(configured) -> None:
+    watched = [{"rule": "FixedFOVStrategy", "target_fovs": 9}]
+    changed = {**CONFIGURED, "stopping": {**CONFIGURED["stopping"], "watched": watched}}
+    source = configured.record["run_folder"]["path"]
+    with pytest.warns(UserWarning, match=r"\[stopping\] watched is not used here"):
+        again = entry.run_folder(source, configured.output, settings=changed)
+    assert again.reused
 
 
 def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) -> None:
@@ -505,6 +526,13 @@ def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) 
         ("objective", {"objective": "rare_discovery"}, "rare component"),  # no rare target
         ("rare", {"phenotype": "mitotic"}, "rare"),  # not a whole RareTarget
         ("calibration", {"draws": 3}, "calibration"),
+        ("stopping", {"rules": [{"rule": "FixedFOVStrategy"}]}, "needs target_fovs"),
+        (
+            "stopping",
+            {"rules": [{"rule": "FixedObjectStrategy", "target_objects": 30}]},
+            "counts cells",
+        ),
+        ("stopping", {"rules": "FixedFOVStrategy"}, "list[table]"),
         ("calibration", {"fov_counts": [5], "draws": 3, "random_state": 0}, "definition of new"),
     ],
 )

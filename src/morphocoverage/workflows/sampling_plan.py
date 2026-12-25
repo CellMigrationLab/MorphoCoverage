@@ -1,11 +1,12 @@
 """The frozen plan of an acquisition: what LIVE may run, written before it starts (#83).
 
 A ``SamplingPlan`` holds what the live session needs and nothing it could change: the columns it
-reads, each feature by name, the stopping rules with every setting, the objective a stop must
-cover, how the rules were chosen and how far they were checked. It is made once
-(``sampling_plan(setup)``, or ``optimise(...).sampling_plan()``), saved as one JSON file,
-and read on the computer of the microscope: ``live_session(SamplingPlan.load(path))``. Later
-changes of a default rule, of the Setup or of the incoming tables never change it.
+reads, each feature by name, the stopping rules with every setting (those that decide and those
+only shown), the objective a stop must cover, how the rules were chosen and how far they were
+checked. It is made once (``sampling_plan(setup)``, or ``optimise(...).sampling_plan()``), saved
+as one JSON file, and read on the computer of the microscope:
+``live_session(SamplingPlan.load(path))``. Later changes of a default rule, of the Setup or of the
+incoming tables never change it.
 
 **The columns are named.** A session that is told no field or group column reads them off the
 first field, so another column in the tables (a well) would change the groups; a plan therefore
@@ -30,14 +31,12 @@ import hashlib
 import json
 import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, fields, is_dataclass, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
-from .. import strategies, transforms
 from .._input_traps import caller_stacklevel
+from .._packaged_rules import PACKAGED, loaded, saved, settings_of
 from .._style import rule_label, wrap
 from .._version import DEVELOPMENT_COPY, version_text
 from .._wording import listing, percent, rate
@@ -48,7 +47,7 @@ from ..strategies.base import SamplingStrategy
 from .setup import Setup
 
 FORMAT = "morphocoverage_sampling_plan"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 STATUSES = {
     "candidate": "not checked on any data",
     "replayed": "replayed on this experiment, on fields held back",
@@ -69,11 +68,6 @@ LIVE_FIELDS = (
     "acquisition_order_col",
     "stage_cols",
 )
-# Every component that a file may name: not the base class, whose parts its fields do not hold.
-_PACKAGED = {
-    name: getattr(module, name) for module in (strategies, transforms) for name in module.__all__
-}
-del _PACKAGED["SamplingStrategy"]
 _KEYS = {
     FORMAT,
     "checksum",
@@ -84,6 +78,7 @@ _KEYS = {
     "rules",
     "setup",
     "status",
+    "watched",
 }
 
 
@@ -110,11 +105,21 @@ class SamplingPlan:
         """The stopping rules, exactly as saved."""
         return self.setup.stopping_rules()
 
+    @property
+    def watched(self) -> tuple[SamplingStrategy, ...]:
+        """The rules only shown and recorded, exactly as saved: they never decide."""
+        return self.setup.watched_rules
+
     def summary(self) -> str:
         """The plan in sentences."""
         targets = listing([c.value for c in self.objective.required_components], 4)
         lines = [
             f"Rules: {listing([rule_label(r) for r in self.rules], 6)}.",
+            *(
+                [f"Only shown: {listing([rule_label(r) for r in self.watched], 6)}."]
+                if self.watched
+                else []
+            ),
             f"Features read: {listing(list(self.setup.columns), 12)}.",
             f"A stop must cover: {targets}.",
             f"Fields are named by {self.setup.fov_col}; {self._groups()}.",
@@ -133,11 +138,12 @@ class SamplingPlan:
         """The plan as one JSON text, the same for the same plan."""
         record = {
             FORMAT: FORMAT_VERSION,
-            "setup": {name: _saved(getattr(self.setup, name)) for name in LIVE_FIELDS},
-            "rules": [{**_saved(r), "config_id": r.config_id} for r in self.rules],
+            "setup": {name: saved(getattr(self.setup, name)) for name in LIVE_FIELDS},
+            "rules": [{**saved(r), "config_id": r.config_id} for r in self.rules],
+            "watched": [{**saved(r), "config_id": r.config_id} for r in self.watched],
             "objective": {
                 "objective": self.objective.objective.value,
-                "rare": None if self.objective.rare is None else _settings(self.objective.rare),
+                "rare": None if self.objective.rare is None else settings_of(self.objective.rare),
             },
             "status": self.status,
             "chosen": self.chosen,
@@ -177,8 +183,9 @@ class SamplingPlan:
         if doubt:
             warnings.warn(doubt, PlanVersionWarning, stacklevel=caller_stacklevel())
         setup = Setup(
-            **{name: _loaded(value) for name, value in record["setup"].items()},
-            rules=tuple(_rule(saved) for saved in record["rules"]),
+            **{name: loaded(value) for name, value in record["setup"].items()},
+            rules=tuple(_rule(rule) for rule in record["rules"]),
+            watched_rules=tuple(_rule(rule) for rule in record["watched"]),
         )
         rare = record["objective"]["rare"]
         objective = ObjectiveConfig(
@@ -285,12 +292,16 @@ def _frozen(
     if not isinstance(setup, Setup):
         raise TypeError("setup must be a morphocoverage.workflows.Setup")
     kept = tuple(setup.stopping_rules() if rules is None else rules)
-    for rule in kept:
-        _rule({**_saved(rule), "config_id": rule.config_id})  # refused now, not when it is read
+    for rule in (*kept, *setup.watched_rules):
+        _rule({**saved(rule), "config_id": rule.config_id})  # refused now, not when it is read
     objective = setup.objective() if objective is None else objective
     if not isinstance(objective, ObjectiveConfig):
         raise TypeError("objective must be a morphocoverage.ObjectiveConfig")
-    live = Setup(**{name: getattr(setup, name) for name in LIVE_FIELDS}, rules=kept)
+    live = Setup(
+        **{name: getattr(setup, name) for name in LIVE_FIELDS},
+        rules=kept,
+        watched_rules=setup.watched_rules,
+    )
     return _checked(live, objective, status, chosen, evidence, version_text())
 
 
@@ -311,54 +322,15 @@ def live_parts(
     return setup.setup, setup.rules, setup.objective
 
 
-def _settings(component: Any) -> dict[str, Any]:
-    """A packaged rule's or transform's settings: its dataclass fields, as JSON values."""
-    if isinstance(component, transforms.Chain):
-        return {"transforms": [_saved(step) for step in component.transforms]}
-    if not is_dataclass(component):
-        return {}
-    return {f.name: _saved(getattr(component, f.name)) for f in fields(component) if f.init}
-
-
-def _saved(value: Any) -> Any:
-    """``value`` as JSON holds it: a packaged component as its class and settings."""
-    if _PACKAGED.get(type(value).__name__) is type(value):
-        return {"type": type(value).__name__, "settings": _settings(value)}
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, Mapping):
-        return {str(key): _saved(item) for key, item in value.items()}
-    if isinstance(value, tuple | list):
-        return [_saved(item) for item in value]
-    if value is None or isinstance(value, str | bool | int | float):
-        return value
-    raise TypeError(
-        f"{type(value).__name__} cannot be saved in a sampling plan: only the packaged rules "
-        "(morphocoverage.strategies) and their settings can"
-    )
-
-
-def _loaded(value: Any) -> Any:
-    """``_saved`` undone: lists are tuples, as the packaged components hold them."""
-    if isinstance(value, dict):
-        if set(value) == {"type", "settings"} and value["type"] in _PACKAGED:
-            settings = {name: _loaded(item) for name, item in value["settings"].items()}
-            return _PACKAGED[value["type"]](**settings)
-        return {key: _loaded(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return tuple(_loaded(item) for item in value)
-    return value
-
-
-def _rule(saved: Mapping[str, Any]) -> SamplingStrategy:
+def _rule(record: Mapping[str, Any]) -> SamplingStrategy:
     """One saved rule, built again and checked against its id."""
-    rule = _loaded({key: value for key, value in saved.items() if key != "config_id"})
-    if saved.get("type") not in _PACKAGED or not isinstance(rule, SamplingStrategy):
-        raise ValueError(f"this sampling plan names no packaged rule: {saved.get('type')!r}")
-    if rule.config_id != saved.get("config_id"):
+    rule = loaded({key: value for key, value in record.items() if key != "config_id"})
+    if record.get("type") not in PACKAGED or not isinstance(rule, SamplingStrategy):
+        raise ValueError(f"this sampling plan names no packaged rule: {record.get('type')!r}")
+    if rule.config_id != record.get("config_id"):
         raise ValueError(
             f"the rule {rule_label(rule)!r} is not the one that was saved: its id is "
-            f"{rule.config_id}, not {saved.get('config_id')}. The file was edited, or another "
+            f"{rule.config_id}, not {record.get('config_id')}. The file was edited, or another "
             "version of MorphoCoverage made it; make the plan again"
         )
     return rule

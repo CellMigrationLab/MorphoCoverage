@@ -55,7 +55,16 @@ DECLARATION_FILE = "entry_settings.json"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
 SPEC_DEFAULT = "spec_default"
 EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
-TYPES = ("string", "integer", "number", "boolean", "table", "list[string]", "list[integer]")
+TYPES = (
+    "string",
+    "integer",
+    "number",
+    "boolean",
+    "table",
+    "list[string]",
+    "list[integer]",
+    "list[table]",
+)
 _FIELDS = {"type", "allowed", "required", "affects_values", "default", "spec"}
 _FIX = "Give one of the allowed values."
 Allowed = Callable[[str], tuple | None]
@@ -225,7 +234,9 @@ def given_checked(
 
 
 def _scalar(item: object, kind: str) -> bool:
-    """Whether ``item`` is of the scalar type ``kind``."""
+    """Whether ``item`` is of the scalar type ``kind`` (or a table, in a list of them)."""
+    if kind == "table":
+        return isinstance(item, Mapping)
     if kind == "string":
         return isinstance(item, str)
     if kind == "boolean":

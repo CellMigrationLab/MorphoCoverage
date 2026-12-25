@@ -29,7 +29,6 @@ import pandas as pd
 
 from .._repeat_alias import refuse_repeat_alias
 from .._unpaired_declared import PAIRED
-from .._wording import count, rate
 from ..described import ControlSource, confirmed_targets
 from ..metadata import (
     CONDITION_COLUMN,
@@ -41,13 +40,11 @@ from ..metadata import (
     resolve_fov_col,
 )
 from ..objectives import ObjectiveConfig, RareTarget, SamplingObjective
-from ..outcomes import RareStateDetected, RelativeMeanError
 from ..retrospective.criteria import OutcomeCriterion
 from ..retrospective.hierarchy import SamplingHierarchy
-from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit, unit_words
-from ..strategies import ScalarPrecisionStrategy, SupportNoveltyEstimator, SupportNoveltyStrategy
+from ..schema import unit_words
+from ..strategies import SupportNoveltyEstimator, SupportNoveltyStrategy
 from ..strategies.base import SamplingStrategy
-from ..strategies.support_novelty import UPPER_QUANTITY
 from ..sufficiency import CalibrationSettings
 from ._contrasts import (
     check_controls,
@@ -85,6 +82,9 @@ from ._setup_parts import (
     check_scales,
     default_novelty,
     experiment_families,
+    judged_criteria,
+    novelty_bound_rule,
+    resolved_rules,
     setup_objective,
     warn_novelty_dimension,
 )
@@ -199,10 +199,13 @@ class Setup:
       well are not independent of each other, unless this is ``True``.
     - ``fov_col``, ``group_cols``, ``observation_unit``: as for ``validate_input_tables``
       (MorphoBricks defaults when ``None``).
-    - ``rules``: the stopping rules to assess, calibrate and run live; by
+    - ``rules``: the stopping rules to assess, calibrate and run live (a live session refuses a
+      rule that counts cells, which it can only watch); by
       default the mean-precision rule (upper-95 SD, first tolerance) per observation and
       per FOV, per FOV only for observations other than objects such as patches or tracks
       (the declaration names them and marks the default).
+    - ``watched_rules``: rules the live session runs beside ``rules``, shows and records, and
+      never stops on; the report, ``optimise`` and ``benchmark`` do not read them.
     - ``random_state``: the seed of every random procedure the workflows run (subset draws,
       hold-outs, replay orders, the report's random orders, the default benchmark families'
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
@@ -257,6 +260,7 @@ class Setup:
     group_cols: tuple[str, ...] | None = None
     observation_unit: str | None = None
     rules: tuple[SamplingStrategy, ...] | None = None
+    watched_rules: tuple[SamplingStrategy, ...] = ()
     random_state: int = 0
     n_jobs: int = 0
     minimum_detection: float = 0.9
@@ -498,27 +502,7 @@ class Setup:
         fingerprint criteria as declared, and, when ``rare_label`` is set, the
         rare state seen in at least ``rare.min_fov_occurrences`` fields.
         """
-        criteria = [
-            OutcomeCriterion(
-                RelativeMeanError(self.readout),
-                tolerance,
-                "lower_is_better",
-                f"the mean of {self.readout} within {rate(tolerance)}",
-            )
-            for tolerance in (self.tolerances if self.mean_target else ())
-        ]
-        criteria += list(self.fingerprint)
-        if self.rare is not None and self.rare_label is not None:
-            fields = self.rare.min_fov_occurrences
-            criteria.append(
-                OutcomeCriterion(
-                    RareStateDetected(self.rare_label, fields),
-                    1.0,
-                    "higher_is_better",
-                    f"{self.rare_label} seen in at least {count(fields, 'field')}",
-                )
-            )
-        return criteria
+        return judged_criteria(self)
 
     def declaration(self) -> tuple[str, ...]:
         """What this acquisition was asked to preserve, in sentences, one per target.
@@ -545,19 +529,7 @@ class Setup:
         ``novelty_target``: stop once the upper bound of the chance that one
         more field shows something new is at most the target.
         """
-        if self.novelty is None or self.novelty_target is None:
-            return None
-        novelty = self.novelty
-        return SupportNoveltyStrategy(
-            novelty.epsilon,
-            self.novelty_target,
-            novelty.min_other_fovs,
-            novelty.transform,
-            novelty.min_fovs,
-            novelty.min_novel_observations,
-            UPPER_QUANTITY,
-            novelty.confidence,
-        )
+        return novelty_bound_rule(self)
 
     @property
     def novelty_rule_declared(self) -> bool:
@@ -578,15 +550,7 @@ class Setup:
         """``rules``, or the mean-precision rule per observation and per FOV at the first
         tolerance; per FOV only for units other than objects (cells, nuclei), since patches
         or tracks of one image are far from independent of each other (owner, 2026-10-02)."""
-        if self.rules is not None:
-            return self.rules
-        if not self.mean_target:  # the mean-precision rules read the readout's tolerance
-            return ()
-        target = self.tolerances[0]
-        per_fov = ScalarPrecisionStrategy(self.readout, target, "fov", "upper_95")
-        if resolve_observation_unit(self.observation_unit)[0] not in OBJECT_LIKE_UNITS:
-            return (per_fov,)
-        return (ScalarPrecisionStrategy(self.readout, target, "object", "upper_95"), per_fov)
+        return resolved_rules(self)
 
 
 __all__ = ["PositiveControl", "Setup", "default_novelty"]

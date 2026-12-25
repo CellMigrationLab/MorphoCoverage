@@ -1,0 +1,1 @@
+- The live text of a rule on a fixed number of objects shows the number so far (it said "unknown") and, at its stop, that it treats the observations as independent; the rules on a planned number show their limit.
