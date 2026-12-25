@@ -11,7 +11,9 @@ object files (``live``) read a CSV or TSV with ``read_delimited``, by one rule:
   read decompressed: the caller hashes the bytes on disk, this reads the text within;
 - the header is read first and a column name given twice is refused (pandas would rename the
   second ``name.1``), two columns without a name too; one column without a name is
-  ``Unnamed: <position>``, as pandas names it;
+  ``Unnamed: <position>``, as pandas names it; a header of one field holding ``;`` is refused,
+  saying how to save the file (Excel writes ``;`` where the decimal mark is a comma), never read
+  by guess;
 - every row has as many fields as the header: a row with more (pandas would shift the columns
   under an implicit index) or fewer (pandas would fill the missing cells) is refused, naming
   its line; quoted fields, line breaks within quotes included, are one field, of any length; a
@@ -179,6 +181,11 @@ def _header(handle: IO[bytes], sep: str, where: str) -> list[str]:
     first = pd.read_csv(handle, sep=sep, header=None, nrows=1, dtype=str, keep_default_na=False)
     handle.seek(0)
     header = [str(name) for name in first.iloc[0]] if len(first) else []
+    if len(header) == 1 and ";" in header[0]:
+        raise MalformedTable(
+            f"{where} uses ';' between its columns: save it as CSV with ',' between the columns "
+            "and a decimal point in the numbers (1.25, not 1,25)"
+        )
     unique_header(header, where)
     return [name or f"Unnamed: {i}" for i, name in enumerate(header)]
 

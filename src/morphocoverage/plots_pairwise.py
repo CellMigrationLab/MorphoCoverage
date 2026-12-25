@@ -43,7 +43,7 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._palette import MUTED
-from ._plain_words import plain
+from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
@@ -493,6 +493,7 @@ def add_pairwise(
     verdicts: Mapping[Any, float] | None = None,
     rows: tuple[str, str] | None = None,
     across: bool = True,
+    imaged: bool = True,
 ) -> None:
     """Panels B (d and the randomization test) and C (the paired t-test on the repeats'
     means) under the figure's plot, side by side when the figure is wide enough, else one
@@ -501,7 +502,8 @@ def add_pairwise(
     control, the feature's family), those q beside panel C's (``verdict_note``). ``rows``, the
     unit in words, singular and plural, when each row is its own sampling unit
     (``_plain_words``): the legend then names no image. Without ``across`` (no biological
-    repeat is declared), panel B stands alone. Nothing with fewer than two conditions."""
+    repeat is declared), panel B stands alone; ``imaged`` is
+    false for a table without images. Nothing with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
@@ -545,7 +547,8 @@ def add_pairwise(
     _matrix(ax_c, conditions, table, "C", ylabels=not beside, side=side)
     panel_letter(ax_c, "C", pad=8)
     paired = " ".join(filter(None, [PAIRED_NOTE, verdict_note(verdicts or {})]))
-    set_legend(figure, [*legend, plain(paired, units)])
+    legend = [*legend, plain(paired, units)]
+    set_legend(figure, legend if imaged else [held(text) for text in legend])
 
 
 def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBboxPatch:
