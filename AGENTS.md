@@ -669,7 +669,8 @@ data/
                            # file for file, the run's stamps removed (reference_compare.py); reference_job.py, one job
     simulations/           # simulations behind the report's tests and labels (test_choice.py, unbalanced.py,
                            # unusual_calibration.py, whole_table.py, beyond_the_mean.py, unpaired_welch.py, shapes.py,
-                           # group_repeatability.py, label_errors.py: wrong labels and the rare-state rules, tissue.py) and results;
+                           # group_repeatability.py, label_errors.py: wrong labels and the rare-state rules, tissue.py,
+                           # cell_chance.py: the cell-level test's chance without an effect) and results;
                            # decisions/: the benchmark fixed before its runs (docs/common/validation.md, owner 2026-10-06)
     synthetic/             # a constructed end-to-end dataset with known answers (make_synthetic.py, expected.json)
     scenarios/             # one small dataset per kind of input (tables, controls, normalisation, unit, wells,
