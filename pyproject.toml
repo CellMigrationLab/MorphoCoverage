@@ -123,6 +123,7 @@ extend-select = ["E501"]
 "morphocoverage._observation_units" = "pure"
 "morphocoverage._palette" = "pure"
 "morphocoverage._parallel" = "pure"
+"morphocoverage._progress" = "pure"
 "morphocoverage._plane_rules" = "pure"
 "morphocoverage._plain_words" = "pure"
 "morphocoverage._plots_clusters" = "pure"

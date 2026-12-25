@@ -118,6 +118,12 @@ NOT_SAMPLED: dict[str, Any] = {
 }
 
 
+def _draw(bounds: Any, rng: np.random.Generator) -> np.ndarray:
+    """One number below each of ``bounds``, in their order: the numbers one call a unit
+    (``rng.integers(n, size=n)``) would give."""
+    return rng.integers(bounds)
+
+
 class _Side:
     """One side's units (each its fields' values), resampled. A side of few wells and fields
     gives the same resample many times: what each one's d reads is worked out once."""
@@ -155,10 +161,10 @@ class _Side:
     def draw(self, rng: np.random.Generator) -> tuple:
         """One resample of units and fields, drawn one unit after the other (``drawn``)."""
         n = len(self.units)
-        numbers = rng.integers(n, size=n).tolist()
+        numbers = _draw([n] * n, rng).tolist()
         for i in numbers[:n]:
             size = len(self.units[i])
-            numbers += rng.integers(size, size=size).tolist()
+            numbers += _draw([size] * size, rng).tolist()
         return self.drawn(numbers, True, True)
 
     def values(self, drawn: tuple) -> np.ndarray:
@@ -203,7 +209,7 @@ def _resamples(
     first, second = (side.bounds(by_unit, by_field) for side in (treated, control))
     if first is None or second is None:
         return [(treated.draw(rng), control.draw(rng)) for _ in range(n_boot)]
-    numbers = rng.integers(np.tile([*first, *second], (n_boot, 1))).tolist()
+    numbers = _draw(np.tile([*first, *second], (n_boot, 1)), rng).tolist()
     return [
         (
             treated.drawn(row[: len(first)], by_unit, by_field),
