@@ -200,6 +200,24 @@ def test_online_session_rejects_fov_identifier_contract_drift():
         )
 
 
+def test_a_requested_fov_column_of_any_name_takes_every_field():
+    """A column that is no MorphoBricks name failed at the second field."""
+    session = OnlineSession(
+        strategies=[FixedFOVStrategy(3)],
+        feature_cols=list(FEATURE_COLS),
+        objective=POPULATION,
+        fov_col="site",
+    )
+    objects = pd.DataFrame({"feature_a": [1.0], "feature_b": [2.0]})
+    results = [
+        session.add_fov(objects, {"site": f"S{n}", "image_file": f"{n}.tif"})[0] for n in range(3)
+    ]
+    assert [result.n_fovs for result in results] == [1, 2, 3]
+    assert results[-1].decision == "stop"
+    with pytest.raises(ValueError, match="already been added"):
+        session.add_fov(objects, {"site": "S1", "image_file": "other.tif"})
+
+
 def test_online_session_rejects_grouping_contract_drift():
     observations = pd.DataFrame(
         {
