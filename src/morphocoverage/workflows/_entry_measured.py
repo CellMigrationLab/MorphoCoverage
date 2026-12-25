@@ -9,27 +9,32 @@ with the reason (``observations_per_fov``, ``dropped_by``; ``left_out_fovs``: fi
 observations were all left out, which are not in the FOV table and so never read as empty
 fields). A key that is
 absent says nothing; one of another shape is ``EXPORT_MALFORMED``. The report says both first
-(``Prepared.notes``).
+(``Prepared.notes``), and before them the failed images its record lists
+(``without_field``, ``failed_note``).
 """
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
+from morphobricks_preprocessing import position_id
 
 from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
 from .._observation_units import unit_words
 from .._wording import count, listing
 from ..applicability import DETAIL, PROVIDER, STATE, Measured
+from ..described import ExperimentBlock
+from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 
 ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
 PER_FOV, DROPPED_BY, LEFT_OUT = "observations_per_fov", "dropped_by", "left_out_fovs"
 _REASONS = 5
+_FAILED = 10  # images named per condition and repeat
 # An object's own number at the end of its reason: `` (31)``.
 _OWN_NUMBER = re.compile(r" \([\d.,]+\)$")
 
@@ -126,6 +131,59 @@ def _by_kind(dropped: Mapping[str, Mapping[str, int]]) -> list[tuple[tuple[str, 
         for reason, n in by_reason.items():
             totals[_OWN_NUMBER.sub("", reason), provider] += n
     return totals.most_common()
+
+
+def without_field(images: Sequence[str], fovs: pd.DataFrame) -> tuple[str, ...]:
+    """The failed ``images`` that are no field of ``fovs``. The record lists an image that failed
+    for one part only, such as the patches, and the table of the objects may still hold it. An
+    image is the field its path names, ``condition/biological_repeat/technical_repeat/image``
+    (``single`` for a missing level); one whose path names none stays."""
+    key = [*MORPHOBRICKS_GROUP_COLUMNS, "position_id"]
+    present = set(fovs[key].astype(str).itertuples(index=False, name=None))
+
+    def field(image: str) -> tuple[str, ...]:
+        *folders, name = image.split("/")
+        try:
+            position = position_id(name)
+        except ValueError:  # fallback: only an extension, so no field: it stays named
+            return ()
+        return (*folders, *["single"] * (3 - len(folders)), position)
+
+    return tuple(image for image in images if field(image) not in present)
+
+
+def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[str, ...]:
+    """The note naming the ``images`` the feature brick recorded as failed, by the condition and
+    biological repeat whose folders hold them (``block``; the whole path without one), counted
+    only beyond ``_FAILED`` such places; no note without a failed image."""
+    folders = {
+        f"{block.conditions[name]}/{repeat}/": f"condition {name}, biological repeat {group}"
+        for group, members in (block.repeat_groups if block else {}).items()
+        for name, repeat in members.items()
+    }
+    places: dict[str, list[str]] = {}
+    for image in images:
+        folder = next((f for f in folders if image.startswith(f)), "")
+        places.setdefault(folder, []).append(image.removeprefix(folder))
+    if not places:
+        return ()
+    if len(places) > _FAILED:
+        where = "; ".join(
+            f"{folders.get(f, 'other folders')}: {count(len(names), 'image')}"
+            for f, names in sorted(places.items())
+        )
+    else:
+        where = "; ".join(
+            f"{folders[f]}: {listing(names, _FAILED)}" if f else listing(names, _FAILED)
+            for f, names in sorted(places.items())
+        )
+    note = (
+        f"{count(len(images), 'image')} failed when the features were measured, and what could not "
+        f"be measured is missing from this report: {where}. A failed image is left out completely: "
+        "it is counted neither as an acquired field nor as an empty one. The feature output says "
+        "why each one failed."
+    )
+    return (note,)
 
 
 def observations_note(record: Mapping[str, Any]) -> str | None:

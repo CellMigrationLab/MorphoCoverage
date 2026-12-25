@@ -375,7 +375,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    notes = (*exported.output.notes, *tables.notes)
+    notes = (*exported.output.notes, *exported.failed_note(tables.fovs), *tables.notes)
     notes += exported.not_tested_note(whole, tables.dropped)
     return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
