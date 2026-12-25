@@ -1,6 +1,6 @@
 """The made-up patch table and its FOV table (data/morphobricks) through the command users run:
-the whole route from a table with the columns fiberfeatures writes to the report. Real
-measurements are still to be tested this way."""
+the whole route from a table with the columns fiberfeatures writes to the report. What
+fiberfeatures itself writes is tested in test_fiberfeatures_exports.py."""
 
 import json
 import runpy

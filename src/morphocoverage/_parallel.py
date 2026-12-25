@@ -46,7 +46,7 @@ import pickle
 import sys
 import threading
 import warnings
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
@@ -215,11 +215,13 @@ def map_units(
     jobs: Sequence[tuple],
     n_jobs: int,
     pool: Executor | None = None,
+    done: Callable[[int], None] | None = None,
 ) -> list[Any]:
     """``[function(*job) for job in jobs]``, in worker processes when ``n_jobs > 1``.
 
     ``pool`` (from ``worker_pool``) reuses running workers; otherwise a pool
-    is opened for this call when there is more than one job.
+    is opened for this call when there is more than one job. ``done`` is told how many
+    results are in, after each one (``_progress.steps``).
     """
     jobs = list(jobs)
     chosen = chosen_workers()
@@ -227,20 +229,30 @@ def map_units(
     if workers > 1 and chosen is not None:
         workers = min(workers, chosen.n_jobs)  # 1 once one has stopped
     if workers <= 1:
-        return [function(*job) for job in jobs]
+        return _counted((function(*job) for job in jobs), done)
     chunksize = max(1, len(jobs) // (workers * UNITS_PER_WORKER))
     tasks = [(function, job) for job in jobs]
     try:
         if pool is not None:
-            return list(pool.map(_call, tasks, chunksize=chunksize))
+            return _counted(pool.map(_call, tasks, chunksize=chunksize), done)
         with worker_pool(workers) as own:
-            return list(own.map(_call, tasks, chunksize=chunksize))
+            return _counted(own.map(_call, tasks, chunksize=chunksize), done)
     except BrokenProcessPool as error:  # fallback: warned, then run in this process
         if chosen is None:
             raise RuntimeError(_BROKEN) from error
         warnings.warn(_ALONE, RuntimeWarning, stacklevel=2)
         chosen.n_jobs = 1
-    return [function(*job) for job in jobs]
+    return _counted((function(*job) for job in jobs), done)
+
+
+def _counted(results: Iterable[Any], done: Callable[[int], None] | None) -> list[Any]:
+    """The ``results`` as a list, ``done`` told their number after each one."""
+    found = []
+    for result in results:
+        found.append(result)
+        if done is not None:
+            done(len(found))
+    return found
 
 
 @contextmanager

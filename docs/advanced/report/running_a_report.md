@@ -286,6 +286,12 @@ columns, and 129 s and 70 s with one of 1,500 (pages of 23.7 MB, within the 25 M
 carries its files to); on the ECM tables (236 images, 8 conditions, 17 explainable features
 and a DINO table of 384), 94 s on 1 process, a page of 7.3 MB.
 
+Measured on 2026-12-25 on one process, with 1,878 cells in 24 fields, 2 conditions and 3
+repeats: 35 s with 11 measurements and 112 s with 161. On the same computer when busy, the same
+reports took 81 s and 187 s or more. Half a minute of each is the same for any number of
+measurements (the UMAP, the figures and the page). Cells matter less than measurements: with 40
+measurements, four times the cells took 1.6 times as long.
+
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,

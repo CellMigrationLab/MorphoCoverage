@@ -150,6 +150,7 @@
    "COLUMNS": [
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'must_cover', 'role',",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
    ],
    "COMMON": [
@@ -586,6 +587,10 @@
    "STAGE": [
     "data.crick_idr.report_steps_idr0028 = ('stage_x_um', 'stage_y_um')",
     "workflows._no_measurement = re.compile('stage', re.IGNORECASE)"
+   ],
+   "STOPPING": [
+    "_stopping_settings = 'stopping'",
+    "settings = _stopping.STOPPING"
    ],
    "STRESS": [
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",

@@ -239,3 +239,24 @@ def test_cohen_d_is_the_plain_formula_bit_for_bit():
         assert cohen_d(first, second) == (first.mean() - second.mean()) / np.sqrt(pooled)
     assert np.isnan(cohen_d(np.full(5, 0.1), np.full(4, 0.1)))
     assert np.isnan(cohen_d(np.array([1.0, np.nan]), np.array([1.0, 2.0])))
+
+
+@pytest.mark.parametrize("normalise", [False, True])
+@pytest.mark.parametrize("flat", [False, True])
+def test_the_scale_of_a_draw_is_read_only_where_it_can_matter(normalise, flat, monkeypatch):
+    """A draw's spread is judged against its mean absolute value: worked out only when some SD
+    is not far above the largest value's tolerance, with the same d either way."""
+    rng = np.random.default_rng(3)
+    pools = [rng.normal(0.5, 0.0 if flat else 0.1, 40 + n) for n in (12, 15)]
+    design, taken = _balanced.BalancedDesign.of(pools, [12, 15], 20, rng, normalise)
+    orders = design.labellings(30, rng)
+    read = []
+    whole = _balanced.BalancedDesign._magnitude
+    monkeypatch.setattr(
+        _balanced.BalancedDesign, "_magnitude", lambda *a: read.append(1) or whole(*a)
+    )
+    d = design.draw_d(orders, taken)
+    assert bool(read) == flat and np.isnan(d).all() == flat
+    monkeypatch.setattr(_balanced, "RELATIVE_TOLERANCE", np.inf)  # always worked out
+    np.testing.assert_array_equal(design.draw_d(orders, taken), d)
+    assert read

@@ -25,7 +25,8 @@ Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reus
 nothing written (one JSON object on stderr: ``code``, ``message``,
 ``fix``, ``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output``
 and ``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where``, ``fix``
-and ``code``, and the ``summary`` in full), and exits ``0`` when the data check finds no error. It
+and ``code``, and the ``summary`` in full), and exits ``0`` when the data check finds no error; on
+a terminal it prints the summary as text instead. It
 is a data check, not a full preflight: ``run`` may still refuse the other settings, an empty
 readout or an existing output. When the check finds an error, it also refuses as ``run`` would
 (``coverage_tables_refused`` on stderr, with the same summary) and exits ``1``. The guided
@@ -136,10 +137,17 @@ def _settings(arguments: argparse.Namespace) -> Any:
     return with_changes(base, arguments.set)
 
 
-def _checked(result: EntryResult, path: str) -> dict[str, Any]:
+def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
     """The JSON object of a feature table's check (T8); refused as ``run`` refuses it when the
-    check finds an error, after the check is printed."""
+    check finds an error, after the check is printed. On a terminal the check is printed as
+    text and there is no object (``None``)."""
     check = result.check
+    if sys.stdout.isatty():
+        print(check.summary(detail="full"))
+        if not check.ok:
+            message = f"{Path(path).resolve()}: correct the errors listed above, then check again"
+            raise DescriptionRefused(TABLES_REFUSED, message)
+        return None
     found = {
         "output": str(result.output),
         "check": {
@@ -156,8 +164,8 @@ def _checked(result: EntryResult, path: str) -> dict[str, Any]:
     return found
 
 
-def _run(arguments: argparse.Namespace) -> dict[str, Any]:
-    """Run the command; the JSON object written on stdout."""
+def _run(arguments: argparse.Namespace) -> dict[str, Any] | None:
+    """Run the command; the JSON object written on stdout, if any."""
     if arguments.command == "settings":
         path = write_settings(arguments.output, _feature_output(arguments))
         return {"settings": str(path)}
@@ -185,7 +193,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except REFUSALS as error:  # fallback: the refusal is the JSON on stderr, exit 1
         print(entry_error_json(error), file=sys.stderr)
         return 1
-    print(json.dumps(found, sort_keys=True))
+    if found is not None:
+        print(json.dumps(found, sort_keys=True))
     return 0
 
 

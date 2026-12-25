@@ -32,7 +32,8 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import pool_assumptions
-from .._parallel import map_units
+from .._parallel import UNITS_PER_WORKER, map_units
+from .._progress import stage, steps
 from .._style import Status, indented, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, unpaired_code
@@ -46,12 +47,15 @@ from ..retrospective.report_resolved import (
     resolved_notes,
     unassessed_reason,
 )
-from ..sampling_unit.contrast import condition_contrast
+from ..sampling_unit.contrast import contrasts_by_feature
 from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..sufficiency import rules_on_acquired
 from ..sufficiency_short import rule_tallies
 from ._setup_parts import report_jobs
+
+# Features compared in one job, their tables checked once: few enough to say how far it is.
+FEATURES_A_JOB = 20
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -182,19 +186,22 @@ def _verdict(comparisons: int, shown: int, unassessed: int) -> str:
     return ENOUGH if comparisons and shown == comparisons else PARTLY if shown else NOT_YET
 
 
-def _contrast(prepared: pd.DataFrame, fovs: pd.DataFrame, feature: str, setup: Setup) -> Any:
-    """One feature against the control, its sampling only (no cell-level test)."""
-    return condition_contrast(
-        prepared,
-        fovs,
-        feature=feature,
-        **setup.contrast_arguments,
-        random_state=setup.random_state,
-        fields_independent=setup.fields_independent,
-        object_counts=(),
-        cell_test=False,
-        scale=setup.scale_of(feature),
-        **setup.common,
+def _contrasts(
+    prepared: pd.DataFrame, fovs: pd.DataFrame, features: list[str], setup: Setup
+) -> list[Any]:
+    """Some features against the control, their sampling only (no cell-level test)."""
+    return list(
+        contrasts_by_feature(
+            prepared,
+            fovs,
+            {feature: setup.scale_of(feature) for feature in features},
+            **setup.contrast_arguments,
+            random_state=setup.random_state,
+            fields_independent=setup.fields_independent,
+            object_counts=(),
+            cell_test=False,
+            **setup.common,
+        )
     )
 
 
@@ -212,9 +219,16 @@ def enough_by_feature(
     if len(features) < 2 or not setup.compares:
         return None
     ordered = _order(features, discovery)
-    # One light contrast per feature, in worker processes when the setup allows them.
-    jobs = [(prepared, fovs, feature, setup) for feature in ordered]
-    contrasts = dict(zip(ordered, map_units(_contrast, jobs, report_jobs(setup)), strict=True))
+    # One light contrast per feature, in worker processes when the setup allows them; the
+    # tables are checked once for the few features of one job.
+    stage("was enough imaged? One measurement after the other")
+    workers = report_jobs(setup)
+    size = min(FEATURES_A_JOB, -(-len(ordered) // (workers * UNITS_PER_WORKER)))
+    parts = [ordered[first : first + size] for first in range(0, len(ordered), size)]
+    jobs = [(prepared, fovs, part, setup) for part in parts]
+    said = steps("measurement", len(ordered))
+    found = map_units(_contrasts, jobs, workers, done=lambda n: said(min(n * size, len(ordered))))
+    contrasts = dict(zip(ordered, [c for part in found for c in part], strict=True))
     if not any(has_resolution(c) for c in contrasts.values()):
         return None  # a feature without any interval stays, "not assessable" (#252)
     # One correction family on the page: each feature's verdicts are the discovery's

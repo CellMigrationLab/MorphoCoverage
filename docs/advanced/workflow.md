@@ -30,10 +30,10 @@ A fiberfeatures table has one row per image (or cell) and channel. Say which cha
 aim = "population"
 features = ["nematic_order", "linearity_mean", "entropy_mean"]
 readout = "nematic_order"
-observation_unit = "cell"
+observation_unit = "cell"             # what one row is; "image" for a table with one row per image
 control = {condition = "ctrl"}
 fovs = "fovs.csv"                     # next to features.csv
-select = {channel = "collagen"}       # the rows of one channel
+select = {channel_id = "collagen"}    # the rows of one channel
 ```
 
 A MorphoFeature run already holds the FOV table of each object set: pass `fovs = "<run>/coverage/<set>/fovs.parquet"` (the run's top-level `fovs.parquet` has no `repeat_group`, and is refused when a control is declared), or point `run` at the MorphoFeature run folder itself, the feature-output entry, which reads that export without the table's keys (`format`, `fovs`, `columns`, `group_cols`, `select`). In a table of another tool whose repeat column already names the biological repeats, declare it: in `[entry.columns]`, map `repeat_group` to the same column as `biological_repeat` (`repeat_group = "<that column>"`). It is your declaration that the folder labels are the repeats; it is recorded with the mapping and never inferred.
@@ -43,7 +43,14 @@ morphocoverage check features.csv --settings settings.toml   # the data check, n
 morphocoverage run features.csv --settings settings.toml     # writes features__morphocoverage/
 ```
 
-`check` also says when "Did I sample enough?" cannot judge every comparison: it needs at least 5 fields a side, the condition and its control, in each biological repeat (on a feature output in `notes`, on a table in `understood`). `check` on a table is `check_table`: it needs only the keys of `[entry]` that say how to read the table and the ones the check reads (`features`, `readout`, `observation_unit`, `control`), not `aim`, and prints the data check as one JSON object (`output` and `check`: `ok`, `understood`, every problem with its `where`, `fix` and `code`, and the `summary`). It finds the problems of the tables that `run` would refuse them for; the pairing of the repeats to the control is checked once the other errors are fixed, so a second `check` may find it. When it finds an error it also refuses as `run` would (`coverage_tables_refused` on stderr, exit status 1), and `run` refuses the same tables before anything is computed or written. It is a data check, not a full preflight: a table that passes it can still be refused by `run`, which asks for every setting and refuses a setting of its own (an empty `readout`, a positive control or an experiment mapping that names no condition) that `check` does not read, or an existing output.
+When the table is still in the output folder of the tool that wrote it (the folder holds a `morphobricks_entry.json`), both commands refuse the default place (`ENTRY_OUTPUT_PLACE`): nothing is written inside another tool's output. Give `--output` with a folder outside it:
+
+```bash
+morphocoverage check my_output/features.csv --settings settings.toml --output my_report
+morphocoverage run my_output/features.csv --settings settings.toml --output my_report
+```
+
+`check` also says when "Did I sample enough?" cannot judge every comparison: it needs at least 5 fields a side, the condition and its control, in each biological repeat (on a feature output in `notes`, on a table in `understood`). `check` on a table is `check_table`: it needs only the keys of `[entry]` that say how to read the table and the ones the check reads (`features`, `readout`, `observation_unit`, `control`), not `aim`, and prints the data check: as text on a terminal, else as one JSON object (`output` and `check`: `ok`, `understood`, every problem with its `where`, `fix` and `code`, and the `summary`). It finds the problems of the tables that `run` would refuse them for; the pairing of the repeats to the control is checked once the other errors are fixed, so a second `check` may find it. When it finds an error it also refuses as `run` would (`coverage_tables_refused` on stderr, exit status 1), and `run` refuses the same tables before anything is computed or written. It is a data check, not a full preflight: a table that passes it can still be refused by `run`, which asks for every setting and refuses a setting of its own (an empty `readout`, a positive control or an experiment mapping that names no condition) that `check` does not read, or an existing output.
 
 For a table whose channel names are its only channel column, `group_cols = ["channel"]` analyses each channel apart instead (fiberfeatures also writes the channel index `c`, which the data format's plane rule reads, so select one channel there). A column that splits a field into several rows (a channel, a plane, a time point) is never ignored: until the settings say what it is, the table is refused, and the fix names both lines.
 
