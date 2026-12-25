@@ -49,6 +49,7 @@ from morphocoverage.benchmark import (
     run_benchmark,
 )
 from morphocoverage.calibration import calibrate_next_fov_novelty
+from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     MORPHOBRICKS_SHARED_COLUMNS,
@@ -83,6 +84,7 @@ from morphocoverage.sufficiency import sufficiency_report
 from morphocoverage.workflows import (
     LiveFolder,
     LiveTables,
+    PositiveControl,
     Setup,
     default_novelty,
     live_session,
@@ -539,14 +541,52 @@ def test_a_column_argument_does_not_let_a_table_with_the_former_name_through():
     assert "Biological_Repeat" in kept.group_cols
 
 
-def test_a_column_argument_naming_the_former_name_is_an_absent_column():
+def _numbered(objects, name):
+    """Another feature table of the same cells, with a feature ``name`` and a numeric ``repeat``."""
+    key = ["condition", REPEAT_COLUMN, "technical_repeat", "image_file", "label_id"]
+    return objects[key].assign(**{name: objects["area"] * 2.0, FORMER: range(len(objects))})
+
+
+WITH_FORMER = {"condition": "control", FORMER: "r1"}
+SILENT = {
+    "overview repeat_col": lambda o, f: dataset_overview(
+        o, f, feature_cols=["area"], repeat_col=FORMER
+    ),
+    "overview control": lambda o, f: dataset_overview(
+        o, f, feature_cols=["area"], control=WITH_FORMER
+    ),
+    "setup control": lambda o, f: _setup(control=WITH_FORMER),
+    "setup effort_strata": lambda o, f: _setup(effort_strata=("condition", FORMER)),
+    "setup group_cols": lambda o, f: _setup(group_cols=("condition", FORMER)),
+    "setup fov_col": lambda o, f: _setup(fov_col=FORMER),
+    "positive selector": lambda o, f: PositiveControl(WITH_FORMER, fovs_seen=2),
+    "positive pair_cols": lambda o, f: PositiveControl(
+        {"condition": "drug"}, fovs_seen=2, pair_cols=(FORMER,)
+    ),
+    "report": lambda o, f: report(o, f, _setup(effort_strata=("condition", FORMER))),
+    "live": lambda o, f: live_session(_setup(control=WITH_FORMER)),
+    "two feature tables": lambda o, f: attach_feature_tables(
+        o, f, {"one": _numbered(o, "x"), "two": _numbered(o, "y")}
+    ),
+    "one feature table": lambda o, f: attach_feature_tables(o, f, {"one": _numbered(o, "x")}),
+    "an embedding": lambda o, f: attach_feature_tables(
+        o, f, {"one": (_numbered(o, "x"), "non-explainable")}
+    ),
+    "field table": lambda o, f: attach_feature_tables(
+        o, f.assign(**{FORMER: 1}), {"one": _numbered(o, "x").drop(columns=FORMER)}
+    ),
+}
+
+
+@pytest.mark.parametrize("entry", SILENT)
+def test_the_former_name_is_refused_where_it_would_be_ignored_or_read_as_a_feature(entry):
+    """Nothing later looks at these names, so the repeats would be left out without a word."""
+    _refused(SILENT[entry], *_tables())
+
+
+def test_a_column_argument_naming_the_former_name_is_refused_with_correct_tables():
     objects, fovs = _tables()
-    groups = ("condition", FORMER, "technical_repeat")
     control = {"condition": "control", FORMER: fovs[REPEAT_COLUMN].iloc[0]}
-    given = [{"group_cols": groups}, {"fov_col": FORMER}, {"control": control}]
-    for changes in given:
-        with pytest.raises(ValueError, match="'repeat'"):
-            _quiet(report, objects, fovs, _setup(**changes))
     check = check_tables(objects, fovs, feature_cols=["area"], control=control)
     assert not check.ok
     with pytest.raises(ValueError, match="not a column"):

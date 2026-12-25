@@ -25,7 +25,6 @@ from ..metadata import (
     WITHIN_FOV_METADATA_COLUMNS,
 )
 
-_NAMED = 6  # the columns a sentence names
 # Columns that describe a row rather than measure it; never offered as features.
 _METADATA = {
     *MORPHOBRICKS_SHARED_COLUMNS,
@@ -56,10 +55,19 @@ _PATCH_GEOMETRY = re.compile(
     r"area_px|clipped_fraction|was_clipped)$",
     re.IGNORECASE,
 )
-# One coordinate of something in the image (center_x, a bounding box's minimum_y), an object's
-# label, the size of the image itself.
+# One coordinate of a place in the image: a word for the place, then the axis (center_x,
+# center_mass_intensity_y, bounding_box_minimum_y, Location_MaxIntensity_X). An axis alone is not
+# enough, since velocity_x and displacement_x are measured, and so is a distance to a place.
+_POSITION = re.compile(
+    r"^(?!.*(?:distance|displace|offset|shift|velocity|speed|relative|(?:^|_)(?:from|to)_))"
+    r"(?:.*_)?(?:(?:weighted_)?cent(?:er|re|roid)(?:_?(?:of_)?mass)?(?:_?intensity)?"
+    r"|position|location|peak|coord(?:inate)?|(?:bbox|(?:bounding_?)?box)(?:_?(?:min|max)(?:imum)?)?"
+    r"|max(?:imum)?_?intensity)_[xyz]$|^(?:min|max)(?:imum)?_[xyz]$",
+    re.IGNORECASE,
+)
+# An object's label, the size of the image itself. A bare ``number`` may be a count.
 _IN_IMAGE = re.compile(
-    r"_[xyz]$|^(?:object_)?(?:label|number)$|^(?:image|fov|field)_(?:area|height|width)$",
+    r"^(?:object_)?label$|^object_number$|^(?:image|fov|field)_(?:area|height|width)$",
     re.IGNORECASE,
 )
 
@@ -74,13 +82,13 @@ def describes_row(name: str) -> bool:
 def no_biology(column: str) -> bool:
     """Whether a feature column is a position, an identifier or the image's own size."""
     measured = column.rpartition("__")[2]
-    return describes_row(measured) or bool(_IN_IMAGE.search(measured))
+    return describes_row(measured) or bool(_POSITION.match(measured) or _IN_IMAGE.match(measured))
 
 
 def left_out_words(columns: Sequence[str]) -> str:
-    """Why the ``columns`` (``no_biology``) are left out, and which they are."""
+    """Why the ``columns`` (``no_biology``) are left out, and every one of them."""
     says = "they say" if len(columns) > 1 else "it says"
     return (
         f"as {says} which object it is or where it lies in the image, not what it is like: "
-        f"{listing(list(columns), _NAMED)}"
+        f"{listing(list(columns), len(columns))}"
     )

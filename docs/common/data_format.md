@@ -115,7 +115,7 @@ the first pipeline release). A table or file with a `repeat` column is
 refused as a misspelt `biological_repeat` (below), even when `group_cols` or
 `fov_col` names it; nothing is renamed for you. Rename the column (a file
 written with the old name must be written again). An argument that names
-`repeat` names a column no accepted table has.
+`repeat`, such as a key of `control`, is refused too.
 
 ## Rules the validator enforces
 

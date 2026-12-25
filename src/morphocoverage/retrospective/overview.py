@@ -39,6 +39,7 @@ from ..metadata import (
     TECHNICAL_REPEAT_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
     column_names,
+    refuse_former_repeat,
     sorted_labels,
 )
 from ..sampling_unit._experiments import experiments
@@ -521,6 +522,7 @@ def dataset_overview(
     plates is two technical repeats). ``control`` (``{"condition": ...}``)
     puts the control condition first; ``data_check`` adds its warnings.
     """
+    refuse_former_repeat(repeat_col, *(control or {}))
     if condition_col is not None:
         named = [*declared_conditions(control, condition_col), control_experiments or {}]
         objects, fovs = named_by_id(objects, fovs, {condition_col: named}, condition_col)[:2]

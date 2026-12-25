@@ -36,6 +36,7 @@ from ..metadata import (
     TECHNICAL_REPEAT_COLUMN,
     column_has_values,
     drop_empty_optional_columns,
+    refuse_former_repeat,
     resolve_fov_col,
 )
 from ..objectives import ObjectiveConfig, RareTarget, SamplingObjective
@@ -293,6 +294,8 @@ class Setup:
             raise TypeError("described is set by described_setup (a ControlSource)")
         object.__setattr__(self, "targets", confirmed_targets(self.targets))
         check_declared_types(self)
+        named = (self.control, self.group_cols, self.effort_strata)
+        refuse_former_repeat(self.fov_col, *(name for names in named for name in names or ()))
         check_tolerances_and_control(self)
         check_unpaired(self)
         check_controls(self)

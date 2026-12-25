@@ -15,6 +15,7 @@ from ecm_design import CONTROLS, MASTER, PARENTS, tables
 
 from morphocoverage.workflows import Setup, guide, load_answers, report, save_answers
 from morphocoverage.workflows._guided_controls import ask_experiment, treatment_key
+from morphocoverage.workflows._no_measurement import no_biology
 
 # loaded; unit; one control? (No is proposed); the controls; the conditions of THBS5_SiNC, its
 # keys, those of VEC_SiNC, its keys, those of VEC, its keys; THBS5_SiNC under THBS5, its key;
@@ -252,6 +253,71 @@ def test_a_taken_key_and_a_taken_condition_name_ask_for_a_key_448():
     )
     assert controls == ["ctrl"]
     assert found == {"ctrl": {"drugA": "drugB", "drugA2": "drugA"}}
+
+
+# Each name says a place in the image or an object's identity; ``DNA__Nuclei__`` may stand before.
+PLACES = [
+    "center_x",
+    "center_y",
+    "center_mass_intensity_x",
+    "max_intensity_y",
+    "bounding_box_minimum_x",
+    "bounding_box_maximum_y",
+    "minimum_y",
+    "centroid_x",
+    "weighted_centroid_y",
+    "center_mass_x",
+    "stage_x",
+    "patch_center_x",
+    "patch_y0",
+    "x0",
+    "label",
+    "object_number",
+    "label_id",
+    "parent_label_id",
+    "image_height",
+    "AreaShape_Center_X",
+    "AreaShape_BoundingBoxMinimum_X",
+    "Location_CenterMassIntensity_Y",
+    "Location_MaxIntensity_X",
+]
+MEASURED = [
+    "velocity_x",
+    "velocity_y",
+    "displacement_x",
+    "number",
+    "track_max_x",
+    "centroid_velocity_x",
+    "displacement_from_center_x",
+    "centroid_offset_x",
+    "nucleus_centroid_offset",
+    "radial_centroid",
+    "flow_z",
+    "euler_number",
+    "maximum_intensity",
+]
+
+
+def test_a_column_is_a_position_or_an_identifier_only_when_its_name_says_so():
+    for before in ("", "DNA__Nuclei__"):
+        assert [n for n in PLACES if not no_biology(before + n)] == []
+        assert [n for n in MEASURED if no_biology(before + n)] == []
+    assert not no_biology("Mitochondria__number")
+
+
+def test_the_guided_session_lists_a_velocity_and_a_count_and_names_every_position(tmp_path):
+    """Eight positions come first: none of the names may fall under "and 2 more"."""
+    cells = _cells()
+    places = [f"Nuclei__{name}" for name in PLACES[:8]]
+    measured = ["velocity_x", "displacement_x", "Mitochondria__number"]
+    values = {name: cells["area"] * (i + 2.0) for i, name in enumerate([*places, *measured])}
+    script = Script(["y", *[""] * 7])
+    result = guide(
+        cells.assign(**values), folder=tmp_path, ask=script.ask, say=script.say, run_report=False
+    )
+    assert set(measured) <= set(result.answers.features)
+    assert not set(places) & set(result.answers.features)
+    assert f"{', '.join(places[:-1])} and {places[-1]}. To assess one" in script.text
 
 
 def test_positions_are_named_but_not_listed_among_the_features(tmp_path):

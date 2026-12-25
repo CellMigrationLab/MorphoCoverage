@@ -97,6 +97,7 @@ from .metadata import (
     MORPHOBRICKS_SHARED_COLUMNS,
     TARGET_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
+    refuse_former_repeat,
 )
 
 # The names of the explainable features, of the weighted combined space, and of the
@@ -389,6 +390,8 @@ def attach_feature_tables(
     problems: list[str] = []
     given = _given_tables(feature_tables, problems)
     tables = {name: table for name, (table, _) in given.items()}
+    for table in (objects, fovs, *tables.values()):  # one that is no table is refused below
+        refuse_former_repeat(*getattr(table, "columns", ()))
     if check_flag(one_field, "one_field"):
         check_one_row(fovs)
     identity = observation_identity(objects, fovs, fov_col=fov_col, group_cols=group_cols)

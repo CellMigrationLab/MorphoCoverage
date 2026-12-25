@@ -315,24 +315,15 @@ _METADATA_PREFIX = re.compile(r"^metadata[\s_.-]*", re.IGNORECASE)
 def canonical_spelling(column: str) -> str | None:
     """The MorphoBricks column or within-field coordinate that ``column`` misspells, or ``None``.
 
-    A near miss of a shared column differs only in case, in spaces, hyphens,
-    dots, camelCase or no separator for underscores, in a plural ``s``, in
-    surrounding whitespace, in a byte-order mark that a spreadsheet wrote
-    before the first header, or in the ``.1`` pandas gives a second column of
-    the same name (``Biological_Repeat``, ``technical repeat``, ``technical.repeat``,
-    ``technicalRepeat``, ``PositionID``, ``Conditions``, ``condition ``,
-    ``\ufeffcondition``, ``Repeat.1``), or is a short or former name of a repeat
-    (``bio_repeat``, ``biological replicate``, ``tec_repeat``, ``tech_rep``; ``Repeat``
-    or ``repeats`` for the former ``repeat``). A near miss of a within-field
-    coordinate (``z``, ``z0``, ``z1``, ``c``, ``t``) differs only in case or
-    whitespace (``Z``, ``T ``), or is one of its other names (``plane``,
-    ``slice``, ``channel``, ``frame``, ``timepoint``, ...). Either may carry
-    CellProfiler's ``Metadata_`` prefix (``Metadata_Z``, ``Metadata_condition``).
-    A typing error of a shared column (``biological_repat``, ``techincal_repeat``,
-    ``conditon``, ``image_flie``) is a near miss too: one edit (a letter added, missing,
-    changed, or two swapped), or two for the repeats' longer names. Such a column would
-    otherwise be ignored: its groups pooled, or its planes counted as fields, without a word.
-    The exact name is not a near miss.
+    A near miss of a shared column differs only in case, separators, a plural ``s``, surrounding
+    whitespace, a spreadsheet's byte-order mark or the ``.1`` pandas gives a second column of the
+    same name (``Biological_Repeat``, ``technical.repeat``, ``PositionID``, ``condition ``,
+    ``Repeat.1``), or is a short or former name of a repeat (``bio_repeat``, ``tech_rep``,
+    ``repeats``). One of a within-field coordinate differs only in case or whitespace (``Z``), or
+    is another of its names (``plane``, ``channel``, ``frame``, ...). Either may carry
+    CellProfiler's ``Metadata_`` prefix. A typing error (``conditon``) is a near miss too: one edit,
+    or two for the repeats' longer names. Such a column would otherwise be ignored: its groups
+    pooled, or its planes counted as fields.
     """
     cleaned = column.replace("\ufeff", "").replace("\u200b", "")
     # CellProfiler's Metadata_ prefix is forgiven only before a name that is then a near miss.
@@ -396,6 +387,14 @@ def refused_spelling(column: str, named: Sequence[str]) -> str | None:
     """The column that ``column`` misspells, unless the caller ``named`` it to use it as it is;
     ``repeat`` even then: its groups would not be read as biological repeats (owner ruling 14)."""
     return None if column in named and column != _FORMER_REPEAT else canonical_spelling(column)
+
+
+def refuse_former_repeat(*names: object) -> None:
+    """Refuse ``repeat`` among the column ``names`` an argument gives, or a table that is renamed
+    before it is checked: the repeats would be left out without a word."""
+    if _FORMER_REPEAT in names:
+        text = f"{_FORMER_REPEAT!r} is the former name of the column {REPEAT_COLUMN!r}: use the new"
+        raise ValueError(f"{text} name, in the tables and wherever a column is named")
 
 
 def check_canonical_spellings(
