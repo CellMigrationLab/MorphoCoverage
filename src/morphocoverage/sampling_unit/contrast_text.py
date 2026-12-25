@@ -34,10 +34,8 @@ from .._caveats import assumption, caveat_lines
 from .._control import control_name, versus
 from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
 from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
-from .._too_few import none_run
 from .._unpaired_declared import ONE_TEST
 from .._wording import (
-    NO_FIELD_KEY,
     between_words,
     column_word,
     count,
@@ -69,6 +67,7 @@ from .repeats_text import (
     _repeats,
     repeat_cautions,
     single_values,
+    where_the_numbers_are,
 )
 
 # Units a side at or below which a d on unit means is not computed: from so few means a d
@@ -396,23 +395,8 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     rows, columns = _contrast_rows(contrast, full=False)
     within_untested = bool((contrast.table["status"] != "ok").all())
     if across and within_untested:
-        unit, units = observation_words(contrast.settings)
-        every = "Every number is in the full report (report_full.txt)."
-        where = (
-            every  # without a field, question 2 is not assessed
-            if contrast.settings.get(NO_FIELD_KEY)
-            else "The per-repeat d are in question 2, and every number in the full report "
-            "(report_full.txt)."
-        )
-        text = f"No test within a single repeat: {_no_within_test(contrast)}. "
-        text += (
-            every
-            if none_run(contrast.cells)  # no screen above, no d
-            else f"The {units} of one well share its conditions: the {unit}-level "
-            "screen above is exploratory, and whether a difference is reproducible is tested on "
-            f"the biological repeats. {where}"
-        )
-        lines[-1] = wrap(text, indent, hang=indent + 2)
+        text = f"{_no_within_test(contrast)}. {where_the_numbers_are(contrast)}"
+        lines[-1] = wrap(f"No test within a single repeat: {text}", indent, hang=indent + 2)
     elif across and len(rows) > SHORT_CONTRASTS:
         lines[-1] = wrap(
             f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "

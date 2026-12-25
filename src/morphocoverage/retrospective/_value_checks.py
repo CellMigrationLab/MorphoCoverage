@@ -44,6 +44,8 @@ ONE_VALUE = 0.9
 # At most this many values, the most common holding COMMON_LEVEL, is also few values.
 FEW_LEVELS = 25
 COMMON_LEVEL = 1 / 3
+# What the overview says of values that were not normalised.
+AS_GIVEN = "as given (not normalised)"
 # Features named at most in a sentence.
 _LISTED = 4
 
@@ -127,18 +129,19 @@ def held_at(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> dict
     return found
 
 
-def held_text(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> str | None:
-    """``held_at`` in words, for the condition the most features are held at: ``band is 1 in
-    every repeat of control, as after normalising to it, so control has no spread``."""
+def given_text(data: ValidatedInput, condition_col: str = CONDITION_COLUMN) -> str:
+    """The values as given: not normalised, or ``held_at`` one value in a condition (the one
+    with most features): ``as given; band is 1 in every repeat of control, as after normalising
+    to it, so control has no spread``."""
     found = held_at(data, condition_col)
     if not found:
-        return None
+        return AS_GIVEN
     conditions = [c for c, _ in found.values()]
     condition = max(dict.fromkeys(conditions), key=conditions.count)
     named = [f"{f} is {value:g}" for f, (c, value) in found.items() if c == condition]
     return (
-        f"{listing(named, _LISTED)} in every repeat of {condition}, as after normalising to it, "
-        f"so {condition} has no spread"
+        f"as given; {listing(named, _LISTED)} in every repeat of {condition}, as after normalising "
+        f"to it, so {condition} has no spread"
     )
 
 

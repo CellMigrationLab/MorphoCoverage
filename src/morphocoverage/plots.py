@@ -452,16 +452,16 @@ def _figure(
     if rows and chunk == [None]:  # one group: the rows, never "all fields"
         ax.set_xticklabels([f"all {rows[1]}"])
     ax.set_ylabel(feature if plot.value_note is None else f"{feature} ({plot.value_note})")
+    single = one_value_each(per_repeat(plot.data.observations)) and not layout.pooled_repeats
     words = title(
         feature,
         part,
         layout,
         observation_words(plot.data)[0],
-        plot.summary,
+        None if single else plot.summary,
         plot.confidence,
         clusters,
         rows[1] if rows else None,
-        one_value_each(per_repeat(plot.data.observations)),
     )
     # The feature on top; what the figure shows is its legend, at the bottom.
     pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names

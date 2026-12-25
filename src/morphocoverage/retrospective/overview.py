@@ -43,7 +43,7 @@ from ..metadata import (
 )
 from ..sampling_unit._experiments import experiments
 from ..schema import ValidatedInput, fov_positions, observation_words
-from ._value_checks import held_text, value_checks
+from ._value_checks import AS_GIVEN, given_text, value_checks
 from .report_status import data_check_status
 
 MAX_FEATURES_LISTED = 12
@@ -163,10 +163,10 @@ class DatasetOverview:
         each = f" (one {unit} per field)" if one else ""
         lines = [f"{objects} in {count(c['fields'], 'field')}{each}{empty}{key}."]
         normalized = settings.get("normalized")
-        values = f"values: {normalized}" if normalized else f"values {self._as_given()}"
+        values = f": {normalized}" if normalized else f" {settings.get('given', AS_GIVEN)}"
         lines.append(
             f"{count(c['features'], 'feature')} "
-            f"({_listed(self.features, min(3, max_features_listed))}); {values}."
+            f"({_listed(self.features, min(3, max_features_listed))}); values{values}."
             if self.features
             else NO_FEATURES
         )
@@ -393,20 +393,11 @@ class DatasetOverview:
         align = "l" * len(header) + "r" * len(keys)
         return style_table(rows, [*header, *columns], indent=2, align=align)
 
-    def _as_given(self) -> str:
-        """The values as given: not normalised, or held at one value in a condition, as
-        values already normalised to it are (``_value_checks.held_text``)."""
-        held = self.settings.get("held")
-        return f"as given; {held}" if held else "as given (not normalised)"
-
     def _closing_lines(self) -> list[str]:
         """How the values were normalised, the other feature tables, the data check's
         warnings (or its status) and the checks of the values."""
         normalized = self.settings.get("normalized")
-        if normalized:
-            lines = [f"Values: {normalized}."]
-        else:
-            lines = [f"Values: {self._as_given()}."]
+        lines = [f"Values: {normalized or self.settings.get('given', AS_GIVEN)}."]
         lines += list(self.settings.get("feature_tables", ()))
         status, text = data_check_status(self)
         if self.warnings:
@@ -573,7 +564,7 @@ def dataset_overview(
     }
     warnings = tuple(data_check.warnings) if data_check is not None else ()
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN)
-    settings["held"] = held_text(data, condition_col or CONDITION_COLUMN)
+    settings["given"] = given_text(data, condition_col or CONDITION_COLUMN)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
 

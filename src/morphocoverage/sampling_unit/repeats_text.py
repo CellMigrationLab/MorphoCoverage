@@ -18,8 +18,8 @@ import pandas as pd
 from .._caveats import assumption
 from .._control import versus
 from .._style import span
-from .._too_few import one_value_each
-from .._wording import WITHIN_FAMILY, column_word, count, listing, p_value
+from .._too_few import none_run, one_value_each
+from .._wording import NO_FIELD_KEY, WITHIN_FAMILY, column_word, count, listing, p_value
 from ..schema import observation_words
 from ._experiments import family_words
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
@@ -84,6 +84,25 @@ def single_values(contrast: Any) -> bool:
     """Whether each condition and repeat compared holds one value (``one_value_each``)."""
     sizes = contrast.table.reindex(columns=["observations", "control_observations"])
     return one_value_each(sizes)
+
+
+def where_the_numbers_are(contrast: Any) -> str:
+    """What to read without a test within a repeat: the exploratory screen when it ran, and
+    question 2 for the per-repeat d, but not without a field: it is then not assessed."""
+    unit, units = observation_words(contrast.settings)
+    every = "Every number is in the full report (report_full.txt)."
+    if none_run(contrast.cells):  # no screen above, no d
+        return every
+    if not contrast.settings.get(NO_FIELD_KEY):
+        every = (
+            "The per-repeat d are in question 2, and every number in the full report "
+            "(report_full.txt)."
+        )
+    return (
+        f"The {units} of one well share its conditions: the {unit}-level screen above is "
+        "exploratory, and whether a difference is reproducible is tested on the biological "
+        f"repeats. {every}"
+    )
 
 
 def _repeat_head(contrast: Any) -> str:
