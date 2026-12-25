@@ -100,7 +100,7 @@ def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_eff
     assert "trend" not in words.lower()
     # Without a d, the smallest adjusted p.
     words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
-    assert "Largest change: dna ×1.30, higher in 3 of 3 repeats, adjusted p 0.051." in words
+    assert "Largest change: dna ×1.30, higher in 3 of 3 repeats, adjusted p 0.0510." in words
 
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():

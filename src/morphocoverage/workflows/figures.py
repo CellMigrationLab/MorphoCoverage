@@ -86,12 +86,10 @@ def plots(
         raise ValueError(f"features to plot must be declared in the setup: {undeclared}")
     prepared = with_share(with_left_out(objects, setup).prepared(objects, fovs), setup)
     options = {
-        "random_state": settings.pop("random_state", setup.random_state),
-        "value_note": settings.pop(
-            "value_note", None if setup.normalize is None else "relative to control"
-        ),
-        "units": settings.pop("units", setup.units),
-        "control": settings.pop("control", setup.figure_control),
+        "random_state": setup.random_state,
+        "value_note": None if setup.normalize is None else "relative to control",
+        "units": setup.units,
+        "control": setup.figure_control,
         **settings,
     }
     share = share_column(setup)
