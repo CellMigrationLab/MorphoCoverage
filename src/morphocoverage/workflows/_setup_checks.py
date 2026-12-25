@@ -155,3 +155,19 @@ def check_declared_columns(setup: Setup) -> None:
     names = [c.name for c in setup.criteria()]
     if len(set(names)) != len(names):
         raise ValueError("the declared criteria must be distinct (same metric and features)")
+
+
+def live_only(setup: Setup) -> list[str]:
+    """What the setup states for a live session only, each said for a report that ignores it."""
+    notes = []
+    if setup.watched_rules:
+        notes.append(
+            "[stopping] watched is not used here: its rules are only shown by a live session, "
+            "and the report does not change"
+        )
+    if setup.planned_repeats is not None:
+        notes.append(
+            "[stopping] planned_repeats is not used here: only a live session reads it, and the "
+            "report does not change"
+        )
+    return notes
