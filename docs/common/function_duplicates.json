@@ -570,6 +570,7 @@
     "sampling_unit.unpaired_text = 10"
    ],
    "SHOWN": [
+    "workflows._cells_per_field = 3",
     "workflows._effect_plan = 12",
     "workflows._unshared_repeats = 12"
    ],
@@ -617,7 +618,8 @@
    "TITLE": [
     "_integrity_text = 'Data integrity'",
     "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
-    "sampling_unit.acquisition = 'Acquisition anomalies'"
+    "sampling_unit.acquisition = 'Acquisition anomalies'",
+    "workflows._before_compare = 'Before you compare'"
    ],
    "TOLERANCE": [
     "_integrity_match = 1e-05",

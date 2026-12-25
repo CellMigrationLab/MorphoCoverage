@@ -33,17 +33,14 @@ The steps; every refusal comes before anything is computed or written:
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
    ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
-   ``rules``, ``watched_rules`` and ``planned_repeats`` (owner, 24 and 25 December
-   2026). Every other ``Setup`` field is made from the settings,
-   a fact of the export or fixed at ``Setup``'s default, never a hidden setting
-   (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
-   (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
-   ``entry.control`` (T10).
-4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
-   ``<table stem>__morphocoverage``,
-   ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity (RE10): an equal output is reused,
-   nothing computed or written; another is never overwritten (preprocessing's record code,
-   ``_entry_record``).
+   ``rules``, ``watched_rules`` and ``planned_repeats`` (owner, 24 and 25 December 2026). Every
+   other ``Setup`` field is made from the settings, a fact of the export or fixed at ``Setup``'s
+   default, never a hidden setting (``_entry_inventory``, row E5). A feature table is read by
+   ``load_table`` instead (``coverage_table_unreadable``, ``coverage_tables_refused``), its
+   control only ``entry.control`` (T10).
+4. The output (by default ``<parent>/<feature output name>__morphocoverage``, a table's
+   ``<table stem>__morphocoverage``; ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity
+   (RE10, ``_entry_record``): an equal one is reused, nothing computed; another never replaced.
 5. The report of the guided session (``report``, its text and page, the scan and the saved
    answers), written by ``_entry_report.write_report``, the one writer ``guide`` writes with
    too (owner decision 101), into a staging folder beside the output, with
@@ -101,11 +98,13 @@ from ..settings import (
     default_settings,
     stopping_rules,
 )
+from ._before_compare import Findings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
     FeatureOutput,
     open_feature_output,
+    read_findings,
     read_set,
     read_tables,
 )
@@ -184,7 +183,7 @@ class ProducerRecordWarning(UserWarning):
 @dataclass(frozen=True)
 class Prepared:
     """What step 3 found: the settings, the answers, scan and ``Setup``, the record's parts of
-    the input read (``run_folder`` and ``source``) and what the report says first (``notes``)."""
+    the input read (``run_folder``, ``source``), what opens the report (``findings``, ``notes``)."""
 
     values: EntrySettings
     answers: Answers
@@ -193,6 +192,7 @@ class Prepared:
     run_folder: Mapping[str, object]
     source: Mapping[str, object]
     notes: tuple[str, ...] = ()
+    findings: Findings | None = None
 
 
 def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:
@@ -352,6 +352,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     exported = read_set(output, values.entry("object_set"))
     tables = read_tables(exported)
     _refuse_empty_readout(values, tables.dropped)
+    findings, findings_digest = read_findings(output)
     description = read_experiment(exported.coverage, tables.fovs)
     answers = _answers(values, tables, exported)
     told = Declared(
@@ -370,13 +371,13 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
-        "tables": dict(tables.digests),
+        "tables": dict(tables.digests) | findings_digest,
         "plane_histograms": {},
     }
     source = exported.output.source
-    left = exported.not_tested_note(whole, tables.dropped)
-    notes = (*exported.output.notes, *tables.notes, *left)
-    return Prepared(values, answers, scan, setup, run_folder, source, notes)
+    notes = (*exported.output.notes, *tables.notes)
+    notes += exported.not_tested_note(whole, tables.dropped)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
 
 def _table_dataset(loaded: LoadedTable) -> dict[str, Any]:
@@ -528,6 +529,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         prepared.scan,
         prepared.setup,
         notes=prepared.notes,
+        findings=prepared.findings,
         # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
         fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
     )

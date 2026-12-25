@@ -119,6 +119,10 @@ RESULT_WORDS = {
 }
 
 
+# In an answer that a finding of preprocessing puts in doubt (``_before_compare``).
+CHECK_FIRST = "(see Before you compare)"
+
+
 # The page calls the Benjamini-Hochberg q the adjusted p (owner, 2026-10-02): the text
 # report's wording, rewritten in the page's text (never inside its tags or scripts).
 _ADJUSTED = (
@@ -231,7 +235,10 @@ def _population_caution(answer: str) -> str:
 
 
 def _trend(answer: str) -> str:
-    """A difference with a caution: a trend when it keeps one direction, else none."""
+    """A difference with a caution: one to check first, a trend when it keeps one direction,
+    else none."""
+    if CHECK_FIRST in answer:
+        return "Differs, but check first"  # preprocessing's findings (owner, 2026-12-25)
     consistent = "same direction" in answer or "in every repeat" in answer
     return "Trend only" if consistent else "Not shown across repeats"
 
