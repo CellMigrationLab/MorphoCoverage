@@ -32,7 +32,7 @@ from ._wording import count, listing, rate
 from .evidence import Component, Evidence
 from .objectives import ObjectiveConfig
 from .order_check import RANDOM_SAMPLE_ASSUMPTION, RARE_ASSUMPTION, OrderCheck
-from .schema import unit_plural
+from .schema import OBJECT_LIKE_UNITS, unit_plural
 
 # Plain words for each objective component, as reports and the live view print them.
 COMPONENT_WORDS: dict[Component, str] = {
@@ -212,7 +212,7 @@ class StrategyResult:
                         f"{quantity.component.value})"
                     )
             elif "effort" in parameters and "target" in parameters:
-                current = getattr(self, parameters["effort"], None)
+                current = _effort_now(self, parameters["effort"])
                 parts.append(
                     f"{parameters['effort']} = {current} (stop at >= {parameters['target']}, "
                     f"{parameters.get('component', 'population')})"
@@ -429,6 +429,15 @@ def _check_one_state(results: Sequence[StrategyResult]) -> None:
             "decision_view reads the rules at one moment of one acquisition; these results were "
             f"computed on different fields or observations (numbers of fields: {fields})"
         )
+
+
+def _effort_now(result: StrategyResult, effort: str) -> int | None:
+    """How much of ``effort`` (a fixed-effort policy's setting) ``result`` has: its fields or
+    its rows (shared-private: ``explain`` and the live text). The rows are the objects when the
+    observation unit is an object; on other rows (patches) a number of objects is unknown."""
+    if effort == "n_objects":
+        return result.n_observations if result.observation_unit in OBJECT_LIKE_UNITS else None
+    return getattr(result, effort, None)
 
 
 def _counts_observations(configuration: Mapping[str, Any]) -> bool:

@@ -9,9 +9,10 @@ Two files beside the fields:
 
 **Changing a rule is allowed and never hidden.** A new session on the same folder reads its
 fields again from the first. With the rules of the last session nothing is written twice; with
-others, ``rule_set`` goes up by one and ``chosen_after`` holds how many fields had been seen when
-that rule took its role: a line whose ``field`` is not above it was judged afterwards. Every field
-then in the folder counts as seen, also one measured but not recorded yet.
+others, ``rule_set`` goes up by one, ``rule_set_after`` holds how many fields had been seen at that
+change, whatever changed (a rule taken away too), and ``chosen_after`` how many when that rule took
+its role: a line whose ``field`` is not above it was judged afterwards. Every field then in the
+folder counts as seen, also one measured but not recorded yet.
 
 A watched rule that gave no answer ``says`` so, with its reason (``no answer: ...``).
 
@@ -59,6 +60,7 @@ COLUMNS = (
     "value",
     "limit",
     "rule_set",
+    "rule_set_after",
     "chosen_after",
 )
 _SAYS = {Decision.STOP: "enough", Decision.CONTINUE: "not yet", None: "undefined"}
@@ -68,9 +70,11 @@ _NOT_DECIDED = "not decided"  # a declared target that no rule decides
 
 @dataclass
 class _RuleSet:
-    """The rules one session ran on this folder: ``(role, config_id)`` with ``chosen_after``."""
+    """The rules one session ran on this folder: ``(role, config_id)`` with ``chosen_after``;
+    ``after`` is the number of fields seen before it began."""
 
     cover: str
+    after: int = 0
     chosen_after: dict[tuple[str, str], int] = field(default_factory=dict)
 
     def deciding(self) -> tuple[str, set[str]]:
@@ -126,13 +130,14 @@ class LiveRecord:
         except (OSError, ValueError) as error:  # fallback: the acquisition goes on, unrecorded
             self._stop(f"{error}; the answers are not recorded")
             return
-        self._sets, starts = _rule_sets(lines)
+        self._sets = _rule_sets(lines)
         self._where = {int(line["field"]): (line["group"], line["position"]) for line in lines}
-        now = _RuleSet(";".join(sorted(c.value for c in session.objective.required_components)))
         last = self._sets[-1] if self._sets else None
         # Rules changed on the way: every field measured by now was there to be looked at.
         recorded = max((int(line["field"]) for line in lines), default=0)
         seen = 0 if last is None else max(recorded, fields_listed(self.folder))
+        cover = ";".join(sorted(c.value for c in session.objective.required_components))
+        now = _RuleSet(cover, seen)
         roles = [(DECIDES, rule) for rule in session.strategies]
         roles += [(WATCHED, rule) for rule in session.watched.rules]
         for role, rule in roles:
@@ -146,10 +151,9 @@ class LiveRecord:
             self._written = {_line_key(line) for line in lines if line["rule_set"] == number}
         else:
             self._sets.append(now)
-            starts.append(seen)
             self._plan_due = True
-        pairs = zip(self._sets, self._sets[1:], starts[1:], strict=False)
-        self._changes = tuple(n for a, b, n in pairs if a.deciding() != b.deciding())
+        pairs = zip(self._sets, self._sets[1:], strict=False)
+        self._changes = tuple(b.after for a, b in pairs if a.deciding() != b.deciding())
 
     def write(self, update: LiveUpdate, number: int) -> None:
         """Append the answers of field ``number``, and the plan before the first of them."""
@@ -194,6 +198,7 @@ class LiveRecord:
                         "value": reading.value,
                         "limit": reading.limit,
                         "rule_set": len(self._sets),
+                        "rule_set_after": last.after,
                         "chosen_after": last.chosen_after[(role, result.config_id)],
                     }
 
@@ -253,21 +258,14 @@ def _line_key(line: Mapping[str, Any]) -> tuple[int, str, str, str]:
     return int(line["field"]), line["role"], line["config_id"], line["quantity"]
 
 
-def _rule_sets(lines: Sequence[Mapping[str, str]]) -> tuple[list[_RuleSet], list[int]]:
-    """The rule sets of the lines read, in order, and the fields seen before each began."""
+def _rule_sets(lines: Sequence[Mapping[str, str]]) -> list[_RuleSet]:
+    """The rule sets of the lines read, in order."""
     sets: dict[int, _RuleSet] = {}
-    starts: dict[int, int] = {}
-    seen = 0
     for line in lines:
-        number = int(line["rule_set"])
-        if number not in sets:
-            sets[number], starts[number] = _RuleSet(line["must_cover"]), seen
-        key = (line["role"], line["config_id"])
-        sets[number].chosen_after[key] = int(line["chosen_after"])
-        seen = max(seen, int(line["field"]))
-    for number, rules in sets.items():  # fields measured by then, but not recorded before it
-        starts[number] = max(starts[number], *rules.chosen_after.values())
-    return list(sets.values()), list(starts.values())
+        after = int(line["rule_set_after"])
+        rules = sets.setdefault(int(line["rule_set"]), _RuleSet(line["must_cover"], after))
+        rules.chosen_after[(line["role"], line["config_id"])] = int(line["chosen_after"])
+    return list(sets.values())
 
 
 def _read(path: Path) -> list[dict[str, str]]:

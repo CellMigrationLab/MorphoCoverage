@@ -201,6 +201,21 @@ def test_a_number_of_cells_says_its_count_and_its_assumption(tmp_path, rule):
     for detail in ("short", "full"):
         said = " ".join(updates[-1].summary(detail).split())
         assert "observations as independent" in said
+    # The full text too: it said "n_objects = None".
+    assert "= 60 (stop at >= 50" in " ".join(updates[-1].summary("full").split())
+
+
+def test_a_number_of_objects_is_unknown_on_other_rows(tmp_path):
+    _write(tmp_path, 1, 1)
+    setup = Setup(
+        readout="area",
+        observation_unit="patch",
+        rules=(FixedFOVStrategy(9),),
+        watched_rules=(FixedObjectStrategy(50),),
+    )
+    [update] = LiveFolder(tmp_path, live_session(setup)).poll()
+    assert "n_objects = None" in update.watched[0].explain()
+    assert "unknown" in update.summary()
 
 
 def test_a_planned_number_of_fields_names_its_limit(tmp_path):
@@ -354,6 +369,19 @@ def test_every_field_in_the_folder_counts_as_seen_when_a_rule_is_changed(tmp_pat
         assert _live(tmp_path, FixedFOVStrategy(3)).poll()[-1].rule_changes == (5,)
     lines = _lines(tmp_path)
     assert set(lines.loc[lines["rule_set"] == 2, "chosen_after"]) == {5}
+
+
+def test_the_fields_seen_are_read_back_when_a_rule_was_only_taken_away(tmp_path):
+    """The rule that stays keeps its own ``chosen_after``, so no line said when the change was."""
+    _write(tmp_path, 1, 6)
+    both = (FixedFOVStrategy(2), FixedFOVStrategy(3))
+    first = _live(tmp_path, *both)
+    assert len(first.watch(max_fovs=2, timeout=0, on_update=None)) == 2
+    for _ in range(2):  # the session that changes the rules, and a later one
+        assert _live(tmp_path, FixedFOVStrategy(3)).poll()[-1].rule_changes == (6,)
+    lines = _lines(tmp_path)
+    assert dict(lines.groupby("rule_set")["rule_set_after"].first()) == {1: 0, 2: 6}
+    assert set(lines["chosen_after"]) == {0}
 
 
 def test_a_stop_on_the_average_alone_does_not_contradict_itself(tmp_path):

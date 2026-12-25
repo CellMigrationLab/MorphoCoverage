@@ -65,6 +65,7 @@ from ..results import (
     StrategyResult,
     _averaging_cv_note,
     _distinct,
+    _effort_now,
     _target_decisions,
     stop_caution_parts,
 )
@@ -156,9 +157,7 @@ def readings(result: StrategyResult) -> list[Reading]:
             )
         elif "effort" in parameters and "target" in parameters:
             effort = parameters["effort"]
-            # The rows are the objects of a rule on objects: a rule on other rows says nothing.
-            counted = "n_observations" if effort == "n_objects" else effort
-            now = getattr(result, counted, None)
+            now = _effort_now(result, effort)
             found.append(Reading(effort, now, parameters["target"], effort=True))
         elif name in _PLANNED:
             counted, planned = _PLANNED[name]

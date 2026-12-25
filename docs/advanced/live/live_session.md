@@ -62,6 +62,10 @@ watched = [{rule = "ScalarPrecisionStrategy", target_cv = 0.1, resampling_unit =
 - **`rules` decide.** With several, all must say enough. Leave the line out to keep the default.
 - **`watched` are only shown.** They run on the same fields and never decide. One that cannot read the
   fields (a column is missing) says "no answer" and why; the other rules go on.
+- **A slow watched rule delays every answer.** The text is shown once the watched rules have read the
+  field too. Most take a few milliseconds. The rules that resample take longer with every field:
+  `DescriptorSpreadStrategy` with 1000 resamples takes 0.5 to 1 s per field at field 40. When the
+  microscope waits for the answer, try such a rule in a replay (`benchmark`) instead.
 - A rule on one feature takes the readout, unless you add `feature = "..."`.
 - `transform = "none"` takes several features as they are.
 - A rule in `rules` that needs a feature the session does not read is refused before the first field. One
@@ -86,7 +90,9 @@ the settings and every live session (from Python or from a plan file) refuse:
 - the mean-precision rule per cell and the descriptor spread per cell (`resampling_unit = "object"`).
 
 The default keeps its rule per cell, because it only decides together with the same rule per field. A
-replay (`optimise`, `benchmark`) takes every rule, so that you can compare them.
+replay (`optimise`, `benchmark`) takes every rule, so that you can compare them. An `OnlineSession`
+that you build yourself and give to `LiveFolder` is the low-level way: nothing is refused there, and it
+can stop on a number of cells.
 
 ### What a live folder keeps
 
@@ -98,10 +104,10 @@ replay (`optimise`, `benchmark`) takes every rule, so that you can compare them.
 | `sampling_plan.json` | the rules in force, with every setting ([a frozen plan](#a-frozen-plan-samplingplan)) |
 
 **You may change a rule on the way, and it is recorded.** Start a new session on the same folder with
-the new rules. They judge every field again from the first. The new lines have the next `rule_set`, and
-`chosen_after` says how many fields had been seen: all those in the folder, also the ones measured but
-not judged yet. Every stop then says so, because a rule chosen with the data in view can stop too early.
-The new rules are saved as `sampling_plan_2.json`.
+the new rules. They judge every field again from the first. The new lines have the next `rule_set`.
+`rule_set_after` says how many fields had been seen at that change, and `chosen_after` how many when
+that rule was chosen: all those in the folder, also the ones measured but not judged yet. Every stop
+then says so, because a rule chosen with the data in view can stop too early. The new rules are saved as `sampling_plan_2.json`.
 
 A file that cannot be written never stops the session: a warning says it, and the lines are written with
 the next field.
