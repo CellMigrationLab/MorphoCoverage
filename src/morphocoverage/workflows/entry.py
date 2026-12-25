@@ -130,6 +130,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
+from ._scan_fields import few_fields_line
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
 from .scan import Declared, DesignScan, scan_declared
@@ -239,8 +240,10 @@ def resolve_settings(
         chosen = output.sets[0]
     allowed = _allowed_of(output, chosen)
     if given.get(FEATURES) == ALL:  # none without a valid object set: resolve refuses that first
-        known = chosen in output.sets
-        given[FEATURES] = list(read_set(output, chosen).explainable_columns) if known else []
+        every = read_set(output, chosen) if chosen in output.sets else None
+        given[FEATURES] = (
+            [] if every is None else every.every_feature(given.get(f"{ENTRY}.readout"))
+        )
     return resolve(given, problems, allowed, recorded, OUTPUT_ABSENT)
 
 
@@ -307,17 +310,11 @@ def configured(values: EntrySettings) -> dict[str, Any]:
 
 
 def _setup(
-    values: EntrySettings,
-    answers: Answers,
-    scan: DesignScan,
-    folder: object,
-    whole: tuple[str, ...] = (),
-    units: Mapping[str, str] | None = None,
+    values: EntrySettings, answers: Answers, scan: DesignScan, folder: object, read: Mapping
 ) -> Setup:
     """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
-    ``whole``: the features taken whole, not named one by one (``Setup.unnamed_features``);
-    ``units``: the feature columns' units, for the figures' axes."""
-    fields = {**configured(values), "unnamed_features": whole, "units": units}
+    ``read``: its fields read from the tables (``Setup.unnamed_features`` and ``units``)."""
+    fields = {**configured(values), **read}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -370,7 +367,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_declared(tables.objects, tables.fovs, told)
     # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
     whole = exported.taken_whole(answers.features, tables.dropped)
-    setup = _setup(values, answers, scan, exported.folder, whole, exported.units)
+    read = {"unnamed_features": whole, "units": exported.units}
+    setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
@@ -378,7 +376,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
         "plane_histograms": {},
     }
     source = exported.output.source
-    notes = (*exported.output.notes, *tables.notes)
+    left = exported.not_tested_note(whole, tables.dropped)
+    notes = (*exported.output.notes, *tables.notes, *left)
     return Prepared(values, answers, scan, setup, run_folder, source, notes)
 
 
@@ -424,7 +423,7 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
     scan = scan_declared(loaded.objects, given_fovs, told)
-    setup = _setup(values, answers, scan, table.path)
+    setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
     run_folder, source = table_parts(table, loaded)
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 
@@ -495,7 +494,9 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        return EntryResult(target, False, planned)
+        scan = prepared.scan
+        few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
+        return EntryResult(target, False, planned, notes=(*prepared.notes, *few))
     return _compute(prepared, target)
 
 
