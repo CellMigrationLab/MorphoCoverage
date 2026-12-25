@@ -31,7 +31,12 @@ from morphocoverage.workflows import (
     optimise,
     report,
 )
-from morphocoverage.workflows.benchmarks import Benchmark, grid_warnings
+from morphocoverage.workflows.benchmarks import Benchmark, _grid_problems, _warning
+
+
+def _grid_warnings(bench: Benchmark) -> list[str]:
+    """The warnings of ``Benchmark.summary`` on the threshold grids, one per family."""
+    return [_warning(bench, *problem) for problem in _grid_problems(bench)]
 
 
 def test_i4_settings_print_the_fields_held_back_and_the_recorded_order():
@@ -99,7 +104,7 @@ def test_p9_6_benchmark_warns_when_a_grid_does_not_bracket_the_data():
         ("JCS spread per object", "JCB per object"),
         {"families": grids, "readout": "area"},
     )
-    warnings = grid_warnings(bench)
+    warnings = _grid_warnings(bench)
     assert len(warnings) == 1
     assert "the grid of JCS spread per object (max_descriptor_spread 0.001 to 0.1)" in warnings[0]
     assert "does not bracket these data: it never stopped at any setting tried" in warnings[0]
@@ -185,7 +190,7 @@ def bench():
 
 
 def test_benchmark_opens_with_the_worst_status_and_groups_grid_warnings(bench):
-    warnings = grid_warnings(bench)
+    warnings = _grid_warnings(bench)
     assert warnings  # the default grids do not bracket these constructed data
     short, full = bench.summary(), bench.summary(detail="full")
     statuses = [frontier_status(result)[0] for result in bench.frontiers.values()]
@@ -196,7 +201,7 @@ def test_benchmark_opens_with_the_worst_status_and_groups_grid_warnings(bench):
     for warning in warnings:
         name = warning.split("the grid of ", 1)[1].split(" (", 1)[0]
         assert f"- {name} (" in short
-        assert _flat(warning.removeprefix("Warning: the")) in _flat(full)
+        assert _flat(warning.removeprefix("the")) in _flat(full)
     for text in (short, full):
         assert "risk levels 5% and 10% of stopping too early (alphas" in _flat(text)
     for criterion in bench.frontiers:
@@ -209,5 +214,5 @@ def test_benchmark_without_a_grid_problem_is_not_cautioned_for_one():
     runs = pd.DataFrame({"family": ["saver"], "setting": [0.1], "stopped": [True], "effort": [3]})
     result = FrontierResult(scored.curve, scored.scores, runs, scored.settings)
     bench = Benchmark({"the mean": result}, ("saver",), {})
-    assert not grid_warnings(bench)
+    assert not _grid_warnings(bench)
     assert bench.summary().startswith(f"{OK} Benchmark")

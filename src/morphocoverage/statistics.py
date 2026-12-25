@@ -433,16 +433,6 @@ def fovs_to_detect(fov_incidence: float, detection_probability: float, occurrenc
     return high
 
 
-def first_detection_fovs(fov_incidence: float, detection_probability: float) -> int:
-    """FOVs to see one occurrence: ``ceil(log(1 - beta) / log(1 - p))``, as ``fovs_to_detect``.
-
-    The closed form is computed from ``fovs_to_detect`` itself, since the
-    logarithms can round across an integer at an exact boundary (``p = 0.2``,
-    ``beta = 0.36`` gives 2.0000000000000004, which would ceil to 3).
-    """
-    return fovs_to_detect(fov_incidence, detection_probability, 1)
-
-
 def srs_relative_rmse(variance: float, mean: float, n: float, total: float) -> float:
     """Expected relative RMSE of the mean of ``n`` objects drawn at random from ``total``.
 
@@ -592,7 +582,6 @@ __all__ = [
     "field_sample",
     "field_weighted_mean_se",
     "fields_holding",
-    "first_detection_fovs",
     "fovs_to_detect",
     "jcb_required_objects",
     "jcs_effect_size",

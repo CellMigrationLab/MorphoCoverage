@@ -107,7 +107,7 @@ class StrategyResult:
       required ones; ``rule_decision`` combines the ones the rule decides.
     - ``compute_seconds`` is the wall-clock time of the estimators' own calls
       for this decision (``estimate``, or ``update`` when replaying
-      incrementally). ``runtime_seconds`` is an alias. ``timing`` breaks the
+      incrementally). ``timing`` breaks the
       whole decision down, including framework overhead; see ``Timing``.
     - ``feature_cols``, ``fov_key`` and ``observation_unit`` record the phenotype
       representation, spatial identity and row semantics;
@@ -262,11 +262,6 @@ class StrategyResult:
     def without_timing(self) -> StrategyResult:
         """This result with the time measurements removed, for comparing results."""
         return replace(self, compute_seconds=None, timing=None)
-
-    @property
-    def runtime_seconds(self) -> float | None:
-        """Alias of ``compute_seconds``."""
-        return self.compute_seconds
 
     @property
     def diagnostics(self) -> Mapping[str, Any]:
