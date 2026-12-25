@@ -532,6 +532,7 @@ CONFIGURED = {
     "stopping": {
         "rules": [{"rule": "FixedFOVStrategy", "target_fovs": 4}],
         "watched": [{"rule": "FixedObjectStrategy", "target_objects": 30}],
+        "planned_repeats": 3,
     },
 }
 
@@ -553,8 +554,8 @@ def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -
     for section in ("objective", "rare", "calibration", "stopping"):
         for key, value in CONFIGURED[section].items():
             recorded = settings[f"{section}.{key}"]
-            # The watched rules are only shown by a live session: no output reads them.
-            affects = (section, key) != ("stopping", "watched")
+            # Only a live session reads the watched rules and the planned repeats.
+            affects = section != "stopping" or key == "rules"
             assert recorded["source"] == "given" and recorded["affects_values"] is affects
             found = recorded["value"]
             assert (list(found) if isinstance(value, list) else found) == value
@@ -576,7 +577,7 @@ def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) ->
     assert setup.calibration == calibration_settings(CONFIGURED)
     assert setup.objective() == ObjectiveConfig("balanced", rare=setup.rare)
     assert setup.rules == (FixedFOVStrategy(4),)
-    assert setup.watched_rules == (FixedObjectStrategy(30),)
+    assert setup.watched_rules == (FixedObjectStrategy(30),) and setup.planned_repeats == 3
 
 
 def test_the_other_sections_change_the_report(computed, configured) -> None:
@@ -613,7 +614,8 @@ def test_the_other_sections_rerun_reuse_and_a_changed_value_is_named(configured)
 
 def test_the_watched_rules_are_not_identity_and_a_run_says_they_are_unused(configured) -> None:
     watched = [{"rule": "FixedFOVStrategy", "target_fovs": 9}]
-    changed = {**CONFIGURED, "stopping": {**CONFIGURED["stopping"], "watched": watched}}
+    stopping = {**CONFIGURED["stopping"], "watched": watched, "planned_repeats": 4}
+    changed = {**CONFIGURED, "stopping": stopping}
     source = configured.record["run_folder"]["path"]
     with pytest.warns(UserWarning, match=r"\[stopping\] watched is not used here"):
         again = entry.run_folder(source, configured.output, settings=changed)

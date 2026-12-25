@@ -12,20 +12,23 @@ embedding-only Setup's session reads, or why it is refused) are used by ``workfl
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from .._input_traps import caller_stacklevel
 from .._stopping_settings import counting_problem
 from .._style import rule_label
 from .._wording import listing
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..metadata import REPEAT_COLUMN
 from ..online import OnlineSession, _GroupSession
 from ..order_check import OrderCheck, _order_ranks, _positions, check_acquisition_order
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
 from ._feature_space import table_columns
+from ._live_repeats import Repeats, RepeatState, pooled_words
 from ._watched_rules import WatchedRules
 
 if TYPE_CHECKING:
@@ -35,8 +38,9 @@ if TYPE_CHECKING:
 
 class _CheckedSession(OnlineSession):
     """An ``OnlineSession`` that can check the acquisition order of a group's fields so far,
-    and runs ``watched`` rules beside those that decide. ``declared`` is what it was made from,
-    for the record of a live folder."""
+    and runs ``watched`` rules beside those that decide. ``planned_repeats`` is the number of
+    biological repeats the user plans (``_live_repeats``); ``declared`` is what the session was
+    made from, for the record of a live folder."""
 
     def __init__(
         self,
@@ -46,6 +50,7 @@ class _CheckedSession(OnlineSession):
         stage_cols: tuple[str, str] | None,
         strategies: Sequence[SamplingStrategy],
         watched: Sequence[SamplingStrategy] = (),
+        planned_repeats: int | None = None,
         declared: Setup | SamplingPlan | None = None,
         **session: Any,
     ) -> None:
@@ -67,6 +72,9 @@ class _CheckedSession(OnlineSession):
         _refuse_unread_features(self.strategies, self.feature_cols)
         self.watched = WatchedRules(watched, self.objective)
         self.watched_results: list[StrategyResult] = []
+        self.repeats = Repeats(self.strategies, self.objective, planned_repeats)
+        self.repeat_state: RepeatState | None = None
+        self._pooling_said = False
         self.declared = declared
         self.readout = readout
         self.acquisition_order_col = acquisition_order_col
@@ -77,24 +85,27 @@ class _CheckedSession(OnlineSession):
     ) -> list[StrategyResult]:
         """``OnlineSession.add_fov``: the results of the rules that decide. Once they have the
         field, the watched rules read it (``watched_results``): nothing that reads an answer can
-        take one for a decision, and none can refuse the field."""
+        take one for a decision, and none can refuse the field. ``repeat_state`` then holds the
+        biological repeats of its condition; a second one in one group is warned of, once."""
+        metadata = self._metadata_frame(fov_metadata)
         if not self._groups:
             objects = self._as_observations(observations)
-            _refuse_missing_columns(self.strategies, objects, self._metadata_frame(fov_metadata))
+            _refuse_missing_columns(self.strategies, objects, metadata)
+            named = REPEAT_COLUMN in metadata.columns or REPEAT_COLUMN in objects.columns
+            if self.repeats.planned is not None and not named:
+                raise ValueError(
+                    f"planned_repeats counts biological repeats, and the first field has no "
+                    f"{REPEAT_COLUMN} column: add it to every field, or leave planned_repeats out"
+                )
         results = super().add_fov(observations, fov_metadata)
         group = self._groups[tuple(results[0].group.values())]
         self.watched_results = self.watched.judge(group, results[0])
+        state = self.repeats.add(group, results, metadata.iloc[0].to_dict())
+        self.repeat_state = state
+        if state.pooled and state.seen > 1 and not self._pooling_said:
+            self._pooling_said = True
+            warnings.warn(pooled_words(state), UserWarning, stacklevel=caller_stacklevel())
         return results
-
-    def repeats_seen(self, group: Mapping[str, Any]) -> int | None:
-        """The biological repeats of ``group``'s condition with a field so far; ``None``
-        when the groups do not name their repeat."""
-        columns = self.group_cols or ()
-        if REPEAT_COLUMN not in columns:
-            return None
-        rows = [dict(zip(columns, values, strict=True)) for values in self._groups]
-        condition = group.get(CONDITION_COLUMN)
-        return len({r[REPEAT_COLUMN] for r in rows if r.get(CONDITION_COLUMN) == condition})
 
     def order_check(self, group: Mapping[str, Any]) -> OrderCheck | None:
         """The check of ``group``'s fields added so far; ``None`` with neither column declared.

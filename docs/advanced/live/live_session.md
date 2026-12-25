@@ -48,6 +48,34 @@ still more than 5% off when the session said stop: in 21% of samples with fields
 17% with fields spread out and 51% with fields side by side
 ([Stopping rules](stopping_rules.md)).
 
+### Say how many biological repeats you plan
+
+The rules look at one well at a time. They cannot know that other repeats are still to come, so tell them:
+
+```toml
+[stopping]
+planned_repeats = 3
+```
+
+In Python: `Setup(planned_repeats=3)`. Then the session says:
+
+| When | Words |
+|---|---|
+| This well has enough fields | `enough in this well, repeat 1 of 3` |
+| All repeats were seen, a well still needs fields | `enough in this well, repeat 3 of 3 (not yet: drug · repeat R1 · A2)` |
+| All repeats were seen and each well has enough | `stop, repeat 3 of 3` |
+| You did not state the number | `enough in this well, repeat 1 (planned repeats not stated)` |
+
+- **No rule and no decision changes.** Only the word does, and `watch(until_stop=True)` goes on until every
+  condition seen so far has its planned repeats.
+- **"Enough" is shown twice: for the well and for its whole repeat.** The second line takes the fields of
+  all wells of the repeat together: `This well: ⏳ not yet · repeat R1 (its 2 wells together, 7 fields): ✅
+  enough`. It is shown and recorded, and never decides. The rules that decide run a second time for it.
+- **Keep the repeats apart.** With `group_cols` that leave out `biological_repeat`, the fields of all repeats
+  are judged as one group. The session warns when the second repeat enters a group, and at every stop.
+- Every field must then name its `biological_repeat`; the first field without it is refused.
+- `morphocoverage run` does not use `planned_repeats`, and says so.
+
 ### Swap the stopping rule
 
 Write the rules in the settings file, each on its class name in `morphocoverage.strategies`. The
@@ -100,11 +128,12 @@ can stop on a number of cells.
 
 | File | What it holds |
 |---|---|
-| `decisions.csv` | one line per field, rule and limit: the group, the overall `answer`, the rule and its `role` (`decides` or `watched`), what it `says`, its `value` and its `limit` |
+| `decisions.csv` | one line per field, rule and limit: the group, the overall `answer` (`continue`, `enough`, or `stop` once all planned repeats are in), the answer for the whole repeat, the rule and its `role` (`decides` or `watched`), what it `says`, its `value` and its `limit` |
 | `sampling_plan.json` | the rules in force, with every setting ([a frozen plan](#a-frozen-plan-samplingplan)) |
 
 **You may change a rule on the way, and it is recorded.** Start a new session on the same folder with
-the new rules. They judge every field again from the first. The new lines have the next `rule_set`.
+the new rules. They judge every field again from the first. The new lines have the next `rule_set`
+(another number of planned repeats gives one too, without the note at a stop).
 `rule_set_after` says how many fields had been seen at that change, and `chosen_after` how many when
 that rule was chosen: all those in the folder, also the ones measured but not judged yet. Every stop
 then says so, because a rule chosen with the data in view can stop too early. The new rules are saved
@@ -170,7 +199,7 @@ were seen. With or without that column, a stop is about the number of fields, an
 whether a result would repeat.
 
 `until_stop=True` returns once the objective's overall decision is stop in
-every group seen so far, each group judged by its latest field: on a plate
+every group seen so far (and every planned repeat was seen), each group judged by its latest field: on a plate
 acquired well by well, the watch goes on while any well still needs fields.
 `until_stop="latest_group"` returns as soon as the latest field's group is
 done. The overall decision is the last line of each update's view, as in

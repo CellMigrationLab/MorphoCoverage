@@ -427,6 +427,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._unshared_repeats" = "orchestration"
 "morphocoverage.workflows._unusual_values" = "orchestration"
 "morphocoverage.workflows._watched_rules" = "orchestration"
+"morphocoverage.workflows._live_repeats" = "orchestration"
 "morphocoverage.workflows._whole_table" = "orchestration"
 "morphocoverage.workflows.benchmarks" = "orchestration"
 "morphocoverage.workflows.cli" = "ui"

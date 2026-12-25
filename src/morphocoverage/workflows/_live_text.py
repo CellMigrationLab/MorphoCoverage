@@ -4,11 +4,12 @@ It is read during acquisition, one block per field, so the short form (the
 default) is compact:
 
 - a headline: the field's number in its group, the group
-  (``MOCK · 1A · B6``) and the decision. ``✅ stop`` when the objective's
-  targets are met; ``⚠️ stop`` when they are but the acquisition-order check
-  flags the fields; ``⏳ continue`` while a rule a target needs says not yet
-  (the ⏳ marker is the live view's own); ``➖`` while a declared target has no
-  rule, or a decision is undefined;
+  (``MOCK · 1A · B6``) and the decision. ``✅`` when the objective's targets
+  are met, called ``enough in this well, repeat 1 of 3`` until every planned
+  repeat is in and ``stop`` from then on (``_live_repeats``); ``⚠️`` when they
+  are but the acquisition-order check flags the fields; ``⏳ continue`` while a
+  rule a target needs says not yet (the ⏳ marker is the live view's own); ``➖`` while
+  a declared target has no rule, or a decision is undefined;
 - the field's counts: its observations, the group's so far, the read time;
 - one table of the rules: each one's own verdict, its evidence now and its
   threshold; a quantity not yet computable says why below it;
@@ -18,11 +19,13 @@ default) is compact:
   of the order check, or no check run, is a ⚠️ caution about these fields;
   the standing assumptions (the fields as a random sample of the well's
   positions when the check found nothing, where a rare-phenotype stop has
-  looked, the rules that treat observations as independent, what an
-  averaging CV is at an overall stop of the population summary) are listed
+  looked, the rules that treat observations as independent, what the limit of
+  the standard error is at an overall stop of the population summary) are listed
   under "Assumptions:". The full form states them beside every stop, as
   ``explain`` does. An overall stop also says how many biological repeats of the
   condition were seen, and whether the rules were changed on the way;
+- the answer for the whole biological repeat, its wells together, beside the well's own
+  (``_live_repeats``), which never decides;
 - the watched rules, if any, in a table of their own: they never decide. One that could
   not read the fields says ``no answer``, and why.
 
@@ -66,9 +69,12 @@ from ..results import (
     _averaging_cv_note,
     _distinct,
     _effort_now,
+    _standard_error_words,
     _target_decisions,
     stop_caution_parts,
 )
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._live_repeats import enough, pooled_words, verdict_words
 from ._manifest import OBJECTS_FILE
 from ._watched_rules import no_answer
 
@@ -76,10 +82,7 @@ if TYPE_CHECKING:
     from .live import LiveUpdate
 
 WAITING = "⏳"
-_QUANTITY_WORDS = {
-    "averaging_cv": "averaging CV",
-    "pilot_projected_averaging_cv": "projected averaging CV",
-}
+_PROJECTED = {"averaging_cv": "", "pilot_projected_averaging_cv": "projected "}
 INDEPENDENT_OBSERVATIONS = "observations as independent: assumes a spatially uniform sample"
 
 
@@ -170,23 +173,44 @@ def readings(result: StrategyResult) -> list[Reading]:
     return found
 
 
+def _limited(result: StrategyResult, reading: Reading) -> str:
+    """``upper limit of the standard error`` for the quantity of a mean-precision rule, else
+    ``""``."""
+    if reading.quantity not in _PROJECTED:
+        return ""
+    upper = result.parameters.get("sd_estimate") == "upper_95"
+    return f"{_PROJECTED[reading.quantity]}{_standard_error_words(upper)}"
+
+
+def _fixed_evidence(r: Reading, unit: str) -> tuple[str, str, list[str], list[str]]:
+    """:func:`_evidence` of a fixed amount."""
+    one, many = _effort_words(r.quantity, unit)
+    now = "unknown" if r.value is None else count(int(r.value), one, many)
+    stop_at = DASH if r.limit is None else f"≥{r.limit:g}"
+    if r.reason:
+        return now, stop_at, [], [f"no planned number ({r.reason})"]
+    if r.value is None or r.limit is None or r.value >= r.limit:
+        return now, stop_at, [], []
+    more = count(int(r.limit - r.value), f"more {one}", f"more {many}")
+    return now, stop_at, [more], []
+
+
 def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], list[str]]:
     """The rule's evidence now, its thresholds, what a fixed amount still needs, and the
     reasons a quantity is not yet computable: each policy of the rule once."""
     now, stop_at, needs, unavailable = [], [], [], []
     for r in readings(result):
         if r.effort:
-            one, many = _effort_words(r.quantity, unit)
-            now.append("unknown" if r.value is None else count(int(r.value), one, many))
-            stop_at.append(DASH if r.limit is None else f"≥{r.limit:g}")
-            if r.reason:
-                unavailable.append(f"no planned number ({r.reason})")
-            elif r.value is not None and r.limit is not None and r.value < r.limit:
-                needs.append(count(int(r.limit - r.value), f"more {one}", f"more {many}"))
+            amount, enough, more, missing = _fixed_evidence(r, unit)
+            now.append(amount)
+            stop_at.append(enough)
+            needs.extend(more)
+            unavailable.extend(missing)
         elif r.limit is None:
             now.append(r.quantity)
         else:
-            words = _QUANTITY_WORDS.get(r.quantity, r.quantity.replace("_", " "))
+            limited = _limited(result, r)
+            words = limited or r.quantity.replace("_", " ")
             better = "≤" if r.lower_is_better else "≥"
             if r.value is None:
                 now.append("not computable yet")
@@ -194,7 +218,7 @@ def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], l
                 unavailable.append(f"{words} not computable yet ({r.reason})")
             else:
                 value, threshold = _distinct(r.value, r.limit)
-                now.append(f"{words} {value}")
+                now.append(f"{value} of the mean" if limited else f"{words} {value}")
                 stop_at.append(f"{better}{threshold}")
     return ", ".join(now) or DASH, ", ".join(stop_at) or DASH, needs, unavailable
 
@@ -234,8 +258,54 @@ def _enough(
     return f"{_saying(len(deciding), len(results))} enough for the {targets}, all a stop needs here"
 
 
+def _suffices(update: LiveUpdate, required: Collection[Component]) -> str:
+    """What is enough at an overall stop on averages alone (owner, 25 December 2026):
+    ``enough fields here for the average of area, all this session was asked for``; ``""`` when
+    a stop must cover more, or a rule reads no single feature."""
+    features = {r.parameters.get("feature") for r in update.results}
+    if set(required) != {Component.POPULATION} or None in features:
+        return ""
+    said = (
+        f"enough fields here for the average of {listing(sorted(map(str, features)))}, all this "
+        "session was asked for"
+    )
+    state = update._repeats
+    if (
+        state is not None
+        and state.planned is not None
+        and state.seen >= max(state.planned, MIN_REPEATS)
+    ):
+        return said
+    return f"{said}; whether the result repeats needs more biological repeats"
+
+
+def _whole_repeat(update: LiveUpdate) -> list[str]:
+    """The answer for the field's biological repeat, all its wells together."""
+    state = update._repeats
+    if state is None or not state.results:
+        return []
+    wells = "this well so far" if state.wells == 1 else f"its {state.wells} wells together"
+    decision = _target_decisions(state.results)[-1].decision
+    fields = count(state.results[0].n_fovs or 0, "field")
+    whole = f"repeat {state.repeat} ({wells}, {fields}): {_says(decision)}"
+    well = _says(_target_decisions(update.results)[-1].decision)
+    return [wrap(f"This well: {well}{SEPARATOR}{whole}", 2)]
+
+
+def _not_yet(results: Sequence[StrategyResult], unit: str) -> str:
+    """The rules that ask for more, each with what a fixed amount still needs, or ``""``."""
+    waiting = []
+    for result in results:
+        if any(_needs(result, c) for c in results[0].objective.required_components):
+            _, _, needs, _ = _evidence(result, unit)
+            more = f" ({listing(needs)})" if needs else ""
+            waiting.append(f"{_label(result, unit)}{more}")
+    return f"; not yet: {'; '.join(waiting)}" if waiting else ""
+
+
 def headline(update: LiveUpdate) -> str:
-    """``✅ field 8 · MOCK · 1A · B6 — stop: all 3 rules say enough`` (see the module)."""
+    """``✅ field 8 · MOCK · repeat 1A · B6 — enough in this well, repeat 1 of 3: ...`` (see
+    the module)."""
     results = update.results
     if not results:
         return f"{NOT_ASSESSED} {_field(update)} {DASH} no rule was run"
@@ -244,13 +314,7 @@ def headline(update: LiveUpdate) -> str:
     overall = entries[-1].decision
     required = results[0].objective.required_components
     saying = _enough(results, required, overall)
-    waiting = []
-    for result in results:
-        if any(_needs(result, c) for c in required):
-            _, _, needs, _ = _evidence(result, unit)
-            more = f" ({listing(needs)})" if needs else ""
-            waiting.append(f"{_label(result, unit)}{more}")
-    not_yet = f"; not yet: {'; '.join(waiting)}" if waiting else ""
+    not_yet = _not_yet(results, unit)
     if overall is Decision.UNSUPPORTED and not required:
         verdict = f"not decided: {NO_TARGET_WORDS}; {saying}"
     elif overall is Decision.UNSUPPORTED:
@@ -261,10 +325,10 @@ def headline(update: LiveUpdate) -> str:
         ]
         verdict = f"not decided: no rule decides the {listing(missing)}; {saying}{not_yet}"
     elif overall is Decision.STOP:
+        verdict = f"{verdict_words(update._repeats)}: {_suffices(update, required) or saying}"
         if update.order_check is not None and update.order_check.flagged:
-            verdict = f"stop: {saying}; but the order check flags these fields (below)"
+            verdict += "; but the order check flags these fields (below)"
             return wrap(f"{CAUTION} {_field(update)} {DASH} {verdict}", hang=3)
-        verdict = f"stop: {saying}"
     elif overall is Decision.CONTINUE:
         verdict = f"continue: {saying}{not_yet}"
     else:
@@ -338,16 +402,13 @@ def _cautions(update: LiveUpdate) -> list[str]:
     cautions += _independent(stopped, unit)
     population = next((e for e in entries if e.component is Component.POPULATION), None)
     if population is not None and population.decision is Decision.STOP:
-        thresholds = [
-            float(policy["parameters"]["threshold"])
+        deciding = [
+            r
             for r in results
             if r.component_decisions.get(Component.POPULATION.value) is Decision.STOP
-            for policy in r.configuration.get("policies", [])
-            if str(policy.get("parameters", {}).get("quantity", "")).endswith("averaging_cv")
-            and "threshold" in policy.get("parameters", {})
         ]
-        if thresholds:
-            cautions.append(assumption(_averaging_cv_note(thresholds)))
+        if note := _averaging_cv_note(deciding):
+            cautions.append(assumption(note))
     return caveat_lines([*cautions, *_beside_a_stop(update)], indent=2)
 
 
@@ -363,7 +424,7 @@ def _independent(stopped: Sequence[StrategyResult], unit: str) -> list[str]:
 def _beside_a_stop(update: LiveUpdate) -> list[str]:
     """What every stop says of the acquisition around it: the rules changed on the way, and
     the biological repeats it was reached in (an overall stop only; else nothing)."""
-    if not update.results or _target_decisions(update.results)[-1].decision is not Decision.STOP:
+    if not enough(update.results):
         return []
     notes = []
     if update.rule_changes:
@@ -372,16 +433,21 @@ def _beside_a_stop(update: LiveUpdate) -> list[str]:
             f"the stopping rules were changed after {seen} had been seen: a rule chosen with "
             "the data in view can stop too early"
         )
-    if update.repeats_seen is not None:
+    state = update._repeats
+    if pooled := pooled_words(state):
+        notes.append(pooled)
+    seen, word = "the fields name no biological repeat", "the stop"
+    if state is not None and state.seen:
         condition = dict(update.results[0].group).get(CONDITION_COLUMN)
         of = "" if condition is None else f" of {condition}"
-        repeats = count(update.repeats_seen, "biological repeat")
-        notes.append(
-            assumption(
-                f"{repeats}{of} seen so far: the stop is about the number of fields, and says "
-                "nothing about whether a result would repeat in another biological repeat"
-            )
-        )
+        seen = f"{count(state.seen, 'biological repeat')}{of} seen so far"
+        word = "the stop" if state.complete else '"enough"'
+    about = (
+        f"{word} is about the number of fields, and says nothing about whether a result would "
+        "repeat in another biological repeat"
+    )
+    # Without a ``live_session`` nobody looked for the repeats.
+    notes.append(assumption(about if state is None else f"{seen}: {about}"))
     return notes
 
 
@@ -399,8 +465,9 @@ def _watched(update: LiveUpdate) -> list[str]:
 
 
 def _rule_rows(results: Sequence[StrategyResult], unit: str) -> tuple[list[list[str]], list[str]]:
-    """One table row per rule, and why a quantity is not yet computable."""
-    rows, notes = [], []
+    """One table row per rule, what its share of the mean is, and why a quantity is not yet
+    computable."""
+    rows, notes, shares = [], [], []
     for result in results:
         label = _label(result, unit)
         if why := no_answer(result):
@@ -410,7 +477,9 @@ def _rule_rows(results: Sequence[StrategyResult], unit: str) -> tuple[list[list[
         now, stop_at, _, unavailable = _evidence(result, unit)
         rows.append([label, _says(result.rule_decision), now, stop_at])
         notes += [f"{label}: {reason}" for reason in unavailable]
-    return rows, notes
+        limits = [_limited(result, r) for r in readings(result) if r.value is not None]
+        shares += [f'"of the mean": the {words}' for words in limits if words]
+    return rows, [*dict.fromkeys(shares), *notes]
 
 
 def _targets(update: LiveUpdate) -> list[str]:
@@ -421,7 +490,7 @@ def _targets(update: LiveUpdate) -> list[str]:
     required = update.results[0].objective.required_components
     parts = []
     for entry in entries:
-        words = {Decision.STOP: "stop", Decision.CONTINUE: "continue"}
+        words = {Decision.STOP: "enough", Decision.CONTINUE: "continue"}
         said = words.get(entry.decision, "undefined")
         if entry.decision is Decision.UNSUPPORTED:
             said = "no rule decides it"
@@ -444,6 +513,7 @@ def _short(update: LiveUpdate) -> str:
     if rows:
         lines.append(table(rows, ["rule", "says", "now", "stop at"], indent=4))
     lines += [wrap(f"{note}.", 4) for note in notes]
+    lines += _whole_repeat(update)
     lines += _targets(update)
     lines += _cautions(update)
     lines += _watched(update)
@@ -460,8 +530,10 @@ def _full(update: LiveUpdate) -> str:
         lines.append(wrap(result.explain(update.order_check), 5))
     if update.results:
         lines.append("  Targets and the overall decision:")
-        for entry in _target_decisions(update.results, update.order_check):
+        words = verdict_words(update._repeats)
+        for entry in _target_decisions(update.results, update.order_check, words):
             lines.append(wrap(f"{mark(entry.decision)} {entry.text}", 4, hang=7))
+        lines += _whole_repeat(update)
         lines += caveat_lines(_beside_a_stop(update), indent=2)
     if update.watched:
         lines.append("  Only shown, these never decide:")

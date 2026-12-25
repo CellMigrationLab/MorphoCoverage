@@ -2,7 +2,7 @@
 
 ``Setup.declaration()`` returns ``declaration(setup)``: one sentence per
 target, then the representation, the novelty rule, the positive control, the
-stopping rules (an averaging CV named as the standard error it is), the order
+stopping rules (the limit of a standard error named as one), the order
 check beside every stop (or the random-sample assumption it rests on without
 one), the values the rules read, and the live decision. Every preset
 a workflow applies without being asked (``minimum_detection``, the default
@@ -25,7 +25,7 @@ from .._wording import count, listing, percent, plural, rate
 from ..described import targets_line
 from ..evidence import Component
 from ..order_check import RANDOM_SAMPLE_ASSUMPTION
-from ..results import COMPONENT_WORDS, NO_TARGET_WORDS
+from ..results import COMPONENT_WORDS, NO_TARGET_WORDS, _standard_error_words
 from ..retrospective.replay import strategy_label
 from ..schema import resolve_observation_unit
 from ..strategies import ScalarPrecisionStrategy
@@ -346,8 +346,8 @@ def _rules(setup: Setup) -> str:
         # The JCB criterion is the paper's: a CV of the mean, not a tolerance on it.
         cvs = " and ".join(rate(t) for t in targets)
         line += (
-            f" The mean-precision rules stop when the standard error of the mean is {cvs} of "
-            f"the mean (its averaging CV), not on a bound of ±{rate(targets[0])} on its error; "
+            f" The mean-precision rules stop when the {_limited(setup)} of the mean is {cvs} of "
+            f"the mean, not on a bound of ±{rate(targets[0])} on its error; "
             + (
                 f"whether the mean is within {' and '.join(rate(t) for t in setup.tolerances)} "
                 "is judged on held-back fields by optimise, never by the rules or this report."
@@ -356,6 +356,16 @@ def _rules(setup: Setup) -> str:
             )
         )
     return line
+
+
+def _limited(setup: Setup) -> str:
+    """What the setup's mean-precision rules limit: the standard error, or its upper limit."""
+    kinds = {
+        rule.sd_estimate == "upper_95"
+        for rule in setup.stopping_rules()
+        if isinstance(rule, ScalarPrecisionStrategy)
+    }
+    return " or the ".join(_standard_error_words(upper) for upper in sorted(kinds))
 
 
 def _order(setup: Setup) -> str:
@@ -492,7 +502,7 @@ def _positive_short(setup: Setup) -> tuple[str, list[str]]:
 
 def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
     """The stopping rules in one line (``None`` without any), and the caveat of the
-    mean-precision rules' averaging CV."""
+    mean-precision rules' limit."""
     unit = resolve_observation_unit(setup.observation_unit)[0]
     rules = listing([rule_label(rule, unit) for rule in setup.stopping_rules()], limit=10)
     default = " (the default)" if setup.rules is None else ""
@@ -507,8 +517,8 @@ def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
     cvs = " and ".join(rate(t) for t in targets)
     return line, [
         assumption(
-            f"the mean-precision rules stop when the standard error of the mean is {cvs} of "
-            f"the mean (its averaging CV), not on a ±{rate(targets[0])} bound on its error"
+            f"the mean-precision rules stop when the {_limited(setup)} of the mean is {cvs} of "
+            f"the mean, not on a ±{rate(targets[0])} bound on its error"
             + (
                 f"; whether the mean is within {tolerances} is judged on held-back fields "
                 "by optimise"

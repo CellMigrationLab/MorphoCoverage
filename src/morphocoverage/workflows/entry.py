@@ -33,9 +33,10 @@ The steps; every refusal comes before anything is computed or written:
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
    ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
-   ``rules`` and ``watched_rules`` (owner, 24 December 2026). Every other ``Setup`` field is
-   made from the settings, a fact of the export or fixed at ``Setup``'s default, never a hidden
-   setting (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
+   ``rules``, ``watched_rules`` and ``planned_repeats`` (owner, 24 and 25 December
+   2026). Every other ``Setup`` field is made from the settings,
+   a fact of the export or fixed at ``Setup``'s default, never a hidden setting
+   (``_entry_inventory``, row E5). A feature table is read by ``load_table`` instead
    (``coverage_table_unreadable``, ``coverage_tables_refused``), its control only
    ``entry.control`` (T10).
 4. The output (``<parent>/<feature output name>__morphocoverage`` by default, a table's
@@ -95,6 +96,7 @@ from ..settings import (
     OBJECTIVE,
     RARE,
     STOPPING,
+    _planned_repeats,
     calibration_settings,
     default_settings,
     stopping_rules,
@@ -131,6 +133,7 @@ from ._entry_settings import (
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
 from ._scan_fields import few_fields_line
+from ._setup_checks import live_only
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
 from .scan import Declared, DesignScan, scan_declared
@@ -172,12 +175,6 @@ ANSWER_SETTINGS = (
 # The answers' fields that are not settings: the dataset they were given for, the file's own, and
 # the column naming what was sampled, which the entry reads from [entry.columns] position_id.
 ANSWER_FACTS = ("loaded_correctly", "dataset", "saved", "version", "sampling_unit")
-
-
-WATCHED_UNUSED = (
-    "[stopping] watched is not used here: its rules are only shown by a live session, and the "
-    "report does not change"
-)
 
 
 class ProducerRecordWarning(UserWarning):
@@ -284,8 +281,8 @@ def _invalid(error: Exception, subject: str = "settings") -> Exception:
 def configured(values: EntrySettings) -> dict[str, Any]:
     """The ``Setup`` fields ``[objective]``, ``[rare]``, ``[calibration]`` and ``[stopping]`` give,
     those given only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``), ``calibration``,
-    ``rules`` and ``watched_rules``; a value they refuse is an ``ENTRY_SETTING_INVALID`` item
-    naming the section."""
+    ``rules``, ``watched_rules`` and ``planned_repeats``; a value they refuse is an
+    ``ENTRY_SETTING_INVALID`` item naming the section."""
     sections = values.as_settings()
     found: dict[str, Any] = {}
     if OBJECTIVE in sections:
@@ -304,6 +301,7 @@ def configured(values: EntrySettings) -> dict[str, Any]:
     if STOPPING in sections:
         try:
             found["rules"], found["watched_rules"] = stopping_rules(sections)
+            found["planned_repeats"] = _planned_repeats(sections)
         except ValueError as error:  # SettingsError
             raise _invalid(error, STOPPING) from error
     return found
@@ -485,8 +483,8 @@ def run_folder(
     if isinstance(source, FeatureOutput):  # said of these features, an output reused too
         for note in source.notes:
             warnings.warn(note, ProducerRecordWarning, stacklevel=2)
-    if prepared.setup.watched_rules:
-        warnings.warn(WATCHED_UNUSED, UserWarning, stacklevel=2)
+    for note in live_only(prepared.setup):
+        warnings.warn(note, UserWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)
     planned = _record(prepared, {})

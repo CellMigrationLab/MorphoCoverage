@@ -12,6 +12,7 @@ from ..online import OnlineSession
 from ..order_check import OrderCheck
 from ..results import StrategyResult
 from ._live_order import _CheckedSession, _order_check
+from ._live_repeats import RepeatState
 from ._live_text import live_summary
 
 
@@ -21,9 +22,10 @@ class LiveUpdate:
 
     ``order_check`` is the acquisition-order check of the field's group so far
     (``live_session``), or ``None`` when none was run. ``results`` are the rules that decide
-    and ``watched`` those only shown. ``repeats_seen`` counts the biological repeats of the
-    group's condition so far (``None``: not named). ``rule_changes`` holds, for each change of
-    the rules that decide in this live folder, the number of fields already seen.
+    and ``watched`` those only shown. ``_repeats`` holds the biological repeats of the field's
+    condition so far and the answer for its whole repeat (``None``: no ``live_session``).
+    ``rule_changes`` holds, for each change of the rules that decide in this live folder, the
+    number of fields already seen.
     """
 
     fov_metadata: dict[str, Any]
@@ -34,18 +36,19 @@ class LiveUpdate:
     observation_unit: str = "object"
     order_check: OrderCheck | None = None
     watched: list[StrategyResult] = field(default_factory=list)
-    repeats_seen: int | None = None
+    _repeats: RepeatState | None = None
     rule_changes: tuple[int, ...] = ()
 
     def summary(self, detail: str = "short") -> str:
         """The field's block of the live view: ``"short"`` (the default) or ``"full"``.
 
-        Short: ``✅ field 8 · MOCK · 1A · B6 — stop: all 3 rules say enough``
-        (``⏳ continue: ...`` while a target is not yet met, with what it still
-        needs), the field's counts, one table of the rules (each one's verdict,
-        evidence and threshold), and at a stop what it rests on (the order
-        check's caution, or the assumption that the fields are a random sample
-        of the well's positions), each caveat once. Full: every rule's
+        Short: ``✅ field 8 · MOCK · repeat 1A · B6 — enough in this well, repeat 1 of 3: ...``
+        (``stop, repeat 3 of 3: ...`` once every planned repeat was seen and is enough;
+        ``⏳ continue: ...`` while a target is not yet met, with what it still
+        needs), the answer for the whole repeat, the field's counts,
+        one table of the rules (each one's verdict, evidence and threshold), and at a stop
+        what it rests on (the order check's caution, or the assumption that the fields are
+        a random sample of the well's positions), each caveat once. Full: every rule's
         ``StrategyResult.explain`` line and every entry of ``decision_view``,
         one per line with its marker (``workflows._live_text``). A pure function
         of the update.
@@ -74,7 +77,7 @@ def live_update(
         session.observation_unit,
         _order_check(session, results),
         [] if checked is None else checked.watched_results,
-        None if checked is None or not results else checked.repeats_seen(results[0].group),
+        None if checked is None or not results else checked.repeat_state,
         rule_changes,
     )
 
