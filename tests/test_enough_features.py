@@ -385,15 +385,13 @@ def test_comparisons_too_small_are_counted_over_the_features_they_sum(result):
 
 
 def test_one_comparison_needs_more_wells_a19():
-    row = {"needing": 0, "too_small": 2, "between_wells": 1}
-    assert _needed(row, "fields") == "2 too small to show; 1 needs more wells or biological repeats"
-    assert _needed({**row, "between_wells": 2}, "fields").endswith(
-        "2 need more wells or biological repeats"
-    )
+    row = {"needing": 0, "too_small": 2, "unsettled": 0, "between_wells": 1}
+    assert _needed(row, "fields") == "2 too small to show; 1 needs more wells in the same repeat"
+    assert "2 need more wells" in _needed({**row, "between_wells": 2}, "fields")
 
 
 def _row(**changes):
-    row = {"needing": 0, "too_small": 0, "between_wells": 0, "unassessed": 0}
+    row = {"needing": 0, "too_small": 0, "unsettled": 0, "between_wells": 0, "unassessed": 0}
     return {**row, "reason": "fewer than 5 images a side", **changes}
 
 
@@ -476,11 +474,6 @@ def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
     assert document.statuses["enough"] is Status.CAUTION
     assert document.headlines["enough"].startswith("small-state representation not assessed; ")
     assert "Small-state representation not assessed" in document.short["enough"]
-
-
-def test_a_flagged_feature_still_gets_its_projection():
-    said = _needed(_row(needing=2, flagged=True, fields_low=12, fields_high=20), "images")
-    assert "about 12 to 20 images a side" in said and "not projected" not in said
 
 
 def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
@@ -588,13 +581,14 @@ def test_comparisons_too_small_are_counted_over_the_features_named(designs):
             "feature": ["area", "intensity", "perimeter"],
             "verdict": ["partly"] * 3,
             "too_small": [2, 3, 0],
-            "needing": [0, 0, 1],
-            "fields_high": [np.nan, np.nan, 12],
+            "unsettled": [0, 0, 1],
+            "needing": [0, 0, 0],
             "precision_met": [np.nan] * 3,
         }
     )
     _, headline = features_status(FeatureEnough(table, {"area": contrast}, {}))
     assert "5 comparisons over area and intensity too small to show even with" in headline
+    assert "1 comparison not settled: more than 4 times the" in headline
     one = table.assign(too_small=[2, 0, 0])
     _, headline = features_status(FeatureEnough(one, {"area": contrast}, {}))
     assert "2 comparisons of area too small to show" in headline

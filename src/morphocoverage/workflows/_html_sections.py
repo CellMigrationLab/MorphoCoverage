@@ -39,11 +39,20 @@ from ..retrospective.report_resolved import (
     _table,
     _unassessed,
     between_wells,
+    beyond_fields,
     has_resolution,
+    not_settled,
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
-from ..sampling_unit.contrast_sampling import MORE_WELLS, PRACTICAL, units_said
+from ..sampling_unit._fields_text import fields_sentence
+from ..sampling_unit.contrast_sampling import (
+    MORE_WELLS,
+    PRACTICAL,
+    REPEATS_ANSWER,
+    WELLS_DIFFER,
+    units_said,
+)
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
@@ -310,7 +319,7 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         return []
     _, fields = field_words(contrast)
     resolved = int(rows["resolved"].sum())
-    small = int(rows["too_small"].sum())
+    small, open_ = beyond_fields(rows)
     needing = _needing(rows)
     verdict = "Yes" if resolved == len(rows) else ("Partly" if resolved else "Not yet")
     whole = contrast.settings.get("repeat_col") is None
@@ -324,13 +333,12 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         )
     ]
     if len(needing):
-        counts = needing["fields_to_resolve"].astype(float)
-        low, high = int(counts.min()), int(counts.max())
-        about = f"{low}" if low == high else f"{low} to {high}"
+        said = fields_sentence(needing, fields, "" if whole else " in that repeat")
         lines.append(
-            f"In {count(len(needing), 'comparison')} the interval still includes 0: about "
-            f"{about} {fields} a side{'' if whole else ' in that repeat'} would show a "
-            "difference of that size."
+            units_said(
+                f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}.",
+                contrast,
+            )
         )
     if small:
         lines.append(
@@ -339,11 +347,14 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
             "that is not evidence of "
             "no effect."
         )
+    if open_:
+        lines.append(f"{count(open_, 'comparison')} not settled: {not_settled(fields)}.")
     wells = int(between_wells(rows).sum())
     if wells:
         lines.append(
             units_said(
-                f"In {count(wells, 'comparison')} more {fields} will not resolve it: {MORE_WELLS}.",
+                f"In {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help. "
+                f"{REPEATS_ANSWER}",
                 contrast,
             )
         )

@@ -62,7 +62,7 @@ from __future__ import annotations
 import os
 import shutil
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -310,11 +310,11 @@ def configured(values: EntrySettings) -> dict[str, Any]:
 
 
 def _setup(
-    values: EntrySettings, answers: Answers, scan: DesignScan, folder: object, whole: Sequence[str]
+    values: EntrySettings, answers: Answers, scan: DesignScan, folder: object, read: Mapping
 ) -> Setup:
     """The ``Setup`` of the answers on a scan the data check accepted (``TABLES_REFUSED``).
-    ``whole``: the features taken whole, not named one by one (``Setup.unnamed_features``)."""
-    fields = {**configured(values), "unnamed_features": tuple(whole)}
+    ``read``: its fields read from the tables (``Setup.unnamed_features`` and ``units``)."""
+    fields = {**configured(values), **read}
     if not scan.data_check.ok:
         message = f"{folder}: {scan.data_check.summary(detail='full')}"
         raise DescriptionRefused(TABLES_REFUSED, message)
@@ -367,7 +367,8 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_declared(tables.objects, tables.fovs, told)
     # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
     whole = exported.taken_whole(answers.features, tables.dropped)
-    setup = _setup(values, answers, scan, exported.folder, whole)
+    read = {"unnamed_features": whole, "units": exported.units}
+    setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),
         "object_set": exported.object_set,
@@ -422,7 +423,7 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     # so it says so and reads condition_id from the observations (no control guessed, #631).
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
     scan = scan_declared(loaded.objects, given_fovs, told)
-    setup = _setup(values, answers, scan, table.path, ())
+    setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
     run_folder, source = table_parts(table, loaded)
     return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
 

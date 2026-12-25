@@ -2,8 +2,8 @@
 ``html_report``), so the same figure can be drawn again outside (owner, 2026-10-02).
 
 - ``feature_data``: per feature figure, every observation plotted (long: one row per
-  observation and kind of values, raw or normalised), each biological repeat's summary and
-  interval (the figure's ``cluster_summaries``) and every pair of conditions (``pairwise``).
+  observation and kind of values, raw or normalised), each biological repeat's median and
+  quartiles (the figure's ``cluster_summaries``) and every pair of conditions (``pairwise``).
 - ``embedding_data``: the PCA and UMAP coordinates of every point, with its condition,
   repeat, field, observation (its index in the observation table), ``label_id`` when the
   table has one, population and standardised features, and the PCA loadings.

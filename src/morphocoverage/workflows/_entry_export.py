@@ -181,6 +181,12 @@ class ExportedSet:
         return tuple(column for entry in tables for column in entry["units"])
 
     @property
+    def units(self) -> dict[str, str]:
+        """Each feature column's unit, as ``coverage.json`` records it (``um^2``)."""
+        tables = self.record["tables"].values()
+        return {column: str(unit) for entry in tables for column, unit in entry["units"].items()}
+
+    @property
     def explainable_columns(self) -> tuple[str, ...]:
         """The feature columns ``entry.features`` can name: those of the explainable tables."""
         tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]

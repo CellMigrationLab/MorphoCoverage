@@ -151,6 +151,7 @@ SETUP_FIELDS = MappingProxyType(
         "left_out_features": Inventoried(
             FROM_EXPORT, (), "read from the tables: the columns with no usable values"
         ),
+        "units": Inventoried(FROM_EXPORT, (), "each feature's unit, as coverage.json names it"),
     }
 )
 

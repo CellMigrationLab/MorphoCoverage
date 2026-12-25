@@ -1,5 +1,5 @@
 """The HTML report's Plotly figures (private; ``html_report``): the script that draws, from
-the page's data, every feature figure (its observations, each repeat's summary and interval,
+the page's data, every feature figure (its observations, each repeat's median and quartiles,
 and the matrix of every pair of conditions under it) and the PCA and UMAP (with a lasso
 that says which conditions the points drawn around come from). It follows the page's light
 or dark theme; without plotly.js (``_html_plotly.plotly_js``) the static figures stay."""
@@ -62,7 +62,7 @@ PLOTLY_SCRIPT = r"""
     });
   }
 
-  // Feature figures: the observations, each repeat's summary and interval, every pair.
+  // Feature figures: the observations, each repeat's median and quartiles, every pair.
   var store = document.getElementById('feature-data');
   var specs = store ? JSON.parse(store.textContent) : [];
   specs.forEach(function (entry) {
@@ -71,7 +71,7 @@ PLOTLY_SCRIPT = r"""
     var plot = block.querySelector('.pl-plot');
     var pairs = Array.prototype.slice.call(block.querySelectorAll('.pl-pair'));
     // The values shown (raw, or normalised to each repeat's control): the switch redraws the
-    // points, the summaries, the intervals and the matrix's d from that view's numbers.
+    // points, the medians, the quartiles and the matrix's d from that view's numbers.
     var state = entry.current, height = 460;
     block.querySelectorAll('.seg button').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -91,7 +91,7 @@ PLOTLY_SCRIPT = r"""
       });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
         points.shown + ' of ' + points.total + ' observations drawn (a seeded sample of ' +
-        'each cluster); the summaries, intervals and tests use every one.' : '';
+        'each cluster); the medians, quartiles and tests use every one.' : '';
       var t = theme(), traces = [];
       spec.conditions.forEach(function (c, ci) {
         var x = [], y = [], text = [], symbol = [];
@@ -108,23 +108,23 @@ PLOTLY_SCRIPT = r"""
       });
       spec.conditions.forEach(function (c, ci) {
         var mine = spec.clusters.filter(function (k) {
-          return k.condition === ci && k.summary !== null;
+          return k.condition === ci && k.median !== null;
         });
         traces.push({ type: 'scatter', mode: 'markers', name: c.name, legendgroup: c.name,
           showlegend: false,
           x: mine.map(function (k) { return k.x; }),
-          y: mine.map(function (k) { return k.summary; }),
+          y: mine.map(function (k) { return k.median; }),
           customdata: mine.map(function (k) {
             return [k.biological_repeat || 'repeats pooled', k.low, k.high];
           }),
           marker: { symbol: 'line-ew', size: 30, line: { width: 4, color: t.text } },
-          error_y: { type: 'data', symmetric: false, thickness: 2.5, width: 9, color: t.text,
-            array: mine.map(function (k) { return k.high === null ? 0 : k.high - k.summary; }),
+          error_y: { type: 'data', symmetric: false, thickness: 2.5, width: 0, color: t.text,
+            array: mine.map(function (k) { return k.high === null ? 0 : k.high - k.median; }),
             arrayminus: mine.map(function (k) {
-              return k.low === null ? 0 : k.summary - k.low;
+              return k.low === null ? 0 : k.median - k.low;
             }) },
           hovertemplate: '<b>' + escape(c.name) + '</b> · %{customdata[0]}<br>median %{y}' +
-            '<br>95% interval %{customdata[1]} to %{customdata[2]}<extra></extra>' });
+            '<br>middle half %{customdata[1]} to %{customdata[2]}<extra></extra>' });
       });
       var xs = spec.clusters.map(function (k) { return k.x; });
       var span = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1.4;

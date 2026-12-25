@@ -1,7 +1,7 @@
-# Figures: every observation a point, the interval from fields
+# Figures: every observation a point, the median and the quartiles
 
 The figures show every observation, grouped by condition and biological repeat, with
-each repeat's median and an interval from resampling how the data were sampled. This page
+each repeat's median and the range that holds the middle half of the observations. This page
 is `plots`, the figures of the HTML page, and the data each figure carries. The PCA and
 UMAP are in [Feature tables and maps](feature_tables_and_maps.md).
 
@@ -27,24 +27,21 @@ take no room. The figure's title is the feature; what it shows is its legend, at
 the bottom. Under the plot (panel A), with two or more conditions, the matrices of
 every pair of conditions, as Plot&Stats draws them (`plots(..., pairwise=False)`
 leaves them out), side by side when the figure is wide enough, else one under the
-other, the legend then lettered (A) to (C). Panel B: Cohen's d on the observations
-below the diagonal, the row's condition
-minus the column's (signed, blue lower, red higher), and above it the
-randomization test on d (the condition labels shuffled over every observation of
-the two conditions, pooled over the repeats, 1999 shuffles seeded from
-`random_state`), Benjamini-Hochberg corrected over the pairs (q, green and bold
-at 0.05). It compares the observations themselves; it does not show that the
-difference is reproducible. When the
-repeats differ it passes more often than 5% without an effect; the table keeps
-the paired t-test on the repeats' means beside it, drawn as panel C (`p_paired`
-below the diagonal, uncorrected, and `q_paired`, Benjamini-Hochberg over the pairs
-tested, above; with 3 repeats that imaged both: "–" with fewer, "=" not assessed when the
-difference is the same in every repeat imaged both, so the test has no variance to test with,
-never read as not significant, #90). Panel C's q is adjusted over the figure
-only, so its key says "adjusted over this figure only", and the legend gives each
-condition's verdict q beside it, the feature family's ("Verdict q (the feature's family):
-KD 0.074"; `figure.pairwise_verdicts`), since the two can fall either side of 0.05 (audit 10,
-owner, 2026-10-06). A pair imaged in different repeats is marked †, since the
+other, the legend then lettered (A) to (C), the repeats before the observations (owner, 25
+December 2026). Panel B: the paired t-test on the repeats' means, its uncorrected p
+(`p_paired`) below the diagonal and above it `q_paired`, the adjusted p of the report's table
+across repeats, for each condition against its control: one comparison has one adjusted p. An
+empty square has none: a pair of two treatments, or a figure drawn without the report
+(`ranking=result.discovery`, or with one feature `ranking=result.results["contrast"]`). The
+test needs 3 repeats that imaged both: "–" with fewer, "=" not assessed when the difference is
+the same in every repeat imaged both, so the test has no variance to test with, never read as
+not significant (#90). Panel C: Cohen's d on the observations below the diagonal, the row's
+condition minus the column's (signed, blue lower, red higher), and above it the randomization
+test on d (the condition labels shuffled over every observation of the two conditions, pooled
+over the repeats, 1999 shuffles seeded from `random_state`), Benjamini-Hochberg corrected over
+the pairs of the figure (q, green and bold at 0.05). It compares the observations themselves; it
+does not show that the difference is reproducible. When the repeats differ it passes more often
+than 5% without an effect. A pair imaged in different repeats is marked †, since the
 difference between batches is in it; when no condition shares a repeat with its control
 (an unpaired design, question 9's "nothing compared"), such pairs are left out of the
 matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
@@ -56,17 +53,15 @@ the MorphoBricks `technical_repeat` column; another column, such as a `well`
 group column, is used only when named, `plots(..., technical_col="well")`,
 and an analysis-group column the figure does not place raises: a well is a
 technical repeat, never a biological one), and each
-biological repeat's median (or `summary="mean"`) carries its 95% interval
-from resampling that repeat's whole technical repeats, each with its fields
-as acquired (Ren et al. 2010; whole fields alone when there is one technical
-repeat; with only 2 or 3 technical repeats no resampling gives a reliable
-interval, and the legend says so), never objects, so
-it reflects how the data were sampled: a well-to-well shift widens the
-interval instead of passing for field-to-field noise. More than 12 conditions
+biological repeat has its median (a thick line) and the range that holds the middle half of
+its observations, the quartiles (a thin line). They show how the observations spread, not how
+sure the median is, and the legend says so: no box and no 95% interval is drawn, since with 2 or
+3 wells no interval is reliable (owner, 25 December 2026). Under each condition's name is its n:
+the observations drawn, the fields imaged (left out when each holds one observation) and the
+biological repeats. The value axis names the unit where the feature output gives it ("Nuclei
+area (µm²)" for `Nuclei__area`); the title keeps the feature's own name. More than 12 conditions
 are split over several figures, more than 8 biological repeats are pooled
-into one cluster per condition and the legend says so (a pooled cluster
-resamples its repeats alone, each with all its fields, so the technical
-repeats' variance is not counted twice), more than 8
+into one cluster per condition and the legend says so, more than 8
 technical repeats are drawn as small dots with a note, and more than 24 features
 raise so that you choose; all four are arguments (`max_conditions`,
 `max_repeats`, `max_technical`, `max_features`), and `max_technical` above 8,
@@ -83,11 +78,11 @@ takes the ranking over whole technical repeats instead).
 
 ## Raw values, and the report's result beside them
 
-Panel B always uses the values the plot draws, and says so: "statistics on raw values", or "on
-normalised values". Panel C compares the log ratios of the repeat means when every value of
+Panel C always uses the values the plot draws, and says so: "statistics on raw values", or "on
+normalised values". Panel B compares the log ratios of the repeat means when every value of
 the feature is positive. Dividing a repeat by its control does not change those ratios, so its p is the same
 in both views, and the panel says so; otherwise it compares the differences of the values
-drawn. For the share of a rare state, the plot draws one point per field while panel B uses
+drawn. For the share of a rare state, the plot draws one point per field while panel C uses
 the cells. The report's findings do not depend on what is plotted: "Do the conditions differ?" reads each feature normalised to its control
 ([Normalised values](conditions.md#normalised-values)). So under a plot of **raw** values a
 small table gives the report's result for that feature beside them (owner, 2026-12-22):
@@ -95,9 +90,9 @@ small table gives the report's result for that feature beside them (owner, 2026-
 - one row per condition against its control: Cohen's d and the adjusted p of the exploratory
   screen, the change, and the adjusted p on the repeat means when at least 3 biological repeats
   hold both. With fewer, one sentence says so. Both adjusted p are over every feature and
-  condition of the sub-experiment, those of panels B and C over the pairs of the figure only;
+  condition of the sub-experiment, panel B's are the same, those of panel C over the pairs of the figure only;
 - every number is the one of `feature_discovery.csv`, read and not computed again. It differs
-  from panel B because the values are normalised, because the p is adjusted over other tests,
+  from panel C because the values are normalised, because the p is adjusted over other tests,
   and because the screen draws as many observations from each repeat when the
   repeats are unequal;
 - a pair without the control has no such result, so it has no row. With several controls, each
@@ -119,21 +114,22 @@ The feature figures and the PCA and UMAP are interactive, drawn by plotly.js,
 which the page carries (about 1.5 MB, MIT licence), so they work offline. A
 feature figure shows every observation in its condition's colour, the biological
 repeats side by side (each condition only as wide as the repeats it holds), and
-each repeat's median with its interval: the numbers of the static figure; the
+each repeat's median and quartiles: the numbers of the static figure; the
 technical repeats of a biological repeat differ by shape. With a control
 declared, "Raw" and "Normalised" switch the figure between the values as measured
 and the values divided by each repeat's control mean (it opens on the values the
 setup declares, and the caption and axis say which). Hover a point for its
-repeat, technical repeat and field, or a median for its interval; zoom by
+repeat, technical repeat and field, or a median for its quartiles; zoom by
 dragging; "Enlarge" fills the window. Beyond 4000 observations a figure
 draws a seeded sample of each cluster, and says so (the summaries and tests use
 every observation). Under it, as in Plot&Stats, the matrix of every pair of
-conditions in two panels: (B) Cohen's d below the diagonal (the row's condition
-minus the column's) and above it the randomization test on d, every observation of
-the two conditions shuffled as Plot&Stats does, Benjamini-Hochberg corrected over
-the pairs of that figure (a split figure tests its own conditions); (C) the paired t-test on the repeats' means, its uncorrected p below the
-diagonal and its Benjamini-Hochberg q above (with 3 repeats that imaged both; it
-holds its false-positive rate but has little power on three). A pair imaged in
+conditions in two panels: (B) the paired t-test on the repeats' means, its uncorrected p below
+the diagonal and above it the adjusted p of the report's table, against the control only (with 3
+repeats that imaged both; it holds its false-positive rate but has little power on three); (C)
+Cohen's d below the diagonal (the row's condition minus the column's) and above it the
+randomization test on d, every observation of the two conditions shuffled as Plot&Stats does,
+Benjamini-Hochberg corrected over the pairs of that figure (a split figure tests its own
+conditions). A pair imaged in
 different repeats is marked †, since the batch is in its difference
 (`plots_pairwise`), and left out when no condition shares a repeat with its control. With several controls the normalised values divide each condition by
 its own control, so there only two conditions normalised to the same control are compared:
@@ -159,7 +155,8 @@ Every figure carries the data it draws as CSV, beside its PNG and PDF (in
 `figures/` and inside the page), to draw it again outside: per
 feature figure `<feature>_data.csv` (every observation, raw and normalised, with
 its condition, `biological_repeat`, `technical_repeat` and field), `<feature>_repeats.csv`
-(each biological repeat's median and interval, under `biological_repeat`) and `<feature>_pairs.csv` (every pair of
+(each biological repeat's `median`, `quartile_low` and `quartile_high`, under
+`biological_repeat`) and `<feature>_pairs.csv` (every pair of
 conditions, none imaged in different repeats when nothing is paired, and no file when no
 pair is left); for the maps `embedding_<values>.csv` (the PCA and UMAP coordinates
 of every point, with its condition, repeat, field and `technical_repeat`, `observation` (its index in the

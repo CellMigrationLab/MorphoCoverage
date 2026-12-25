@@ -24,7 +24,8 @@ from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
-from .contrast_sampling import MORE_WELLS, PRACTICAL
+from ._fields_text import rounded_fields, wells_a_side
+from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
 
@@ -52,13 +53,19 @@ def _repeats_cell(value: float) -> str:
     return f"more than {MAX_REPEATS}" if np.isinf(value) else str(int(value))
 
 
-def _fields_cell(value: float, fields: str = "fields", wells: bool = False) -> str:
+def _fields_cell(
+    value: float, power_value: float, fields: str = "fields", wells: bool = False
+) -> str:
+    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5."""
     if pd.isna(value):
         return "–"
     if np.isinf(value) and wells:
-        # More fields will not resolve it (owner, 2026-10-05).
+        # The wells differ too much to tell (owner, 25 December 2026).
         return MORE_WELLS
-    return f"more than {PRACTICAL} times the {fields}" if np.isinf(value) else f"about {int(value)}"
+    if np.isinf(value):
+        return f"more than {PRACTICAL} times the {fields}"
+    most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value)
+    return f"about {rounded_fields(value)} ({most})"
 
 
 def _between_wells(contrast: Any, row: dict[str, Any]) -> bool:
@@ -144,16 +151,24 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
-                _fields_cell(row["fields_per_repeat"], fields, _between_wells(contrast, row)),
+                _fields_cell(
+                    row["fields_per_repeat"],
+                    row["power_fields_per_repeat"],
+                    fields,
+                    _between_wells(contrast, row),
+                ),
             ]
         )
+    # Two or more wells a side show too little of the variation between wells.
+    several = wells_a_side(getattr(contrast, "table", pd.DataFrame())) > 1
+    less = units_said(f", {LESS_OFTEN}", contrast) if several else ""
     columns = [
         "condition",
         "change across repeats",
         f"mean d per repeat ({words})",
         "repeats needed",
         f"with twice the {fields}",
-        f"{fields} a side per repeat",
+        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
     ]
     return table(rows, columns, indent=indent)
 
@@ -240,7 +255,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
                 f"The {fields} a side per repeat are the most any repeat needs, projected from "
                 "the part of its interval of d within wells (narrowing as 1/sqrt of the number); "
                 f"the part between wells stays, and when it alone is as wide as the difference, "
-                f"more {fields} will not resolve it: {MORE_WELLS}."
+                f"{WELLS_DIFFER}: {MORE_WELLS} would help."
             )
         )
         notes.append(

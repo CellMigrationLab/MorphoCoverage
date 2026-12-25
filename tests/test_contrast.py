@@ -367,7 +367,7 @@ def test_h15_numpy_integers_are_accepted_as_counts_and_seeds():
     object_rule_check(objects, fovs, feature="x", n_draws=np.int64(10), random_state=np.int64(0))
     objects["state"] = np.where(np.arange(len(objects)) % 7 == 0, "rare", "common")
     fov_clustering(objects, fovs, label_col="state", n_permutations=np.int64(9))
-    plots_of_data(objects, fovs, features=["x"], n_boot=np.int64(10), max_repeats=np.int8(2))
+    plots_of_data(objects, fovs, features=["x"], max_repeats=np.int8(2))
 
 
 def test_h19_an_untested_contrast_keeps_its_effect_sizes():

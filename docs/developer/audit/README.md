@@ -280,7 +280,7 @@ owner's decisions:
 - acquisition anomalies are read on the test scale with one robust scale per feature;
 - `Setup(experiment=...)` names the correction families;
 - the populations are exploratory;
-- "Nothing compared" is said, never "No consistent difference";
+- "Nothing compared" is said, never "Not shown across repeats";
 - the count-rule check needs 5 fields with objects.
 
 Merged in PR #380. Tests: `tests/test_audit10_g2.py`, `tests/test_audit10_merge.py` and

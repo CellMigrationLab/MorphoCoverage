@@ -24,11 +24,19 @@ over groups that each have their own rate.
 
 from __future__ import annotations
 
+from functools import cache
+
 import numpy as np
 from scipy import stats
 from scipy.special import gammaln
 
 from ._checks import is_integer, is_number
+
+
+@cache
+def normal_quantile(share: float) -> float:
+    """The standard normal quantile (kept: resamples ask the same few)."""
+    return float(stats.norm.ppf(share))
 
 
 def _check_counts(successes: int, trials: int, confidence: float) -> tuple[int, int]:
