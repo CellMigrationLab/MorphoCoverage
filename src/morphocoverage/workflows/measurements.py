@@ -62,7 +62,7 @@ from ..metadata import (
 )
 from ..normalize import normalize_to_control
 from ..plots import plots_of_data
-from ..plots_pairwise import add_pairwise, pairwise_contrasts
+from ..plots_pairwise import add_pairwise, pairwise_contrasts, with_reported
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import unpaired_contrast
 from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
@@ -74,7 +74,7 @@ from ._scan_fields import row_names
 from ._shared import readout_contrast
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
 from ._unshared_repeats import unshared_in_report
-from .figures import paired_only
+from .figures import paired_only, reported_q
 from .setup import Setup
 
 Tables = tuple[pd.DataFrame, pd.DataFrame, Setup]  # objects, fields and how to read them
@@ -500,6 +500,8 @@ def compare_measurements(
         table = _unpaired_rows(results) if unpaired else _discovery_rows(results, design)
     table = _with_every_row(table, measured, control)
     replicate = measured.words[0] if design == INDEPENDENT else "repeat"
+    # Text columns first: an empty one is read as numbers, which pandas 4 does not fill with text.
+    table = table.astype({"test": object, "replicate": object})
     table = table.assign(
         test=table["test"].fillna(CELL_LEVEL_TEST if design is None else TESTS[design]),
         replicate=table["replicate"].fillna(NO_REPEAT if design is None else replicate),
@@ -514,15 +516,19 @@ def measurement_figures(
     control: Any = None,
     features: Sequence[str] | None = None,
     pairwise: bool = True,
+    discovery: FeatureDiscovery | None = None,
     random_state: int = 0,
 ) -> dict[str, list[Figure]]:
     """Every row a point, the repeats side by side, the median and quartiles of each
     (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
     of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
-    ``pairwise``: with paired repeats the test on the repeat means, uncorrected (its adjusted p
-    is ``compare_measurements``'), then the exploratory test on the rows. An unpaired design has
-    none, since no repeat holds two conditions, nor have rows declared independent, whose legend
-    says who declared it."""
+    ``pairwise``: with paired repeats the test on the repeat means, then the exploratory test on
+    the rows. The adjusted p of the first is ``compare_measurements``': give its ``discovery``
+    (of the same ``measured``) to show it, else those squares are empty. An unpaired design has
+    no matrix, since no repeat holds two conditions, nor have rows declared independent, whose
+    legend says who declared it."""
+    if discovery is not None and not isinstance(discovery, FeatureDiscovery):
+        raise TypeError("discovery must be compare_measurements(...).discovery")
     chosen = list(column_names(features, "features") or measured.features)
     figures = plots_of_data(
         measured.objects,
@@ -558,6 +564,7 @@ def measurement_figures(
                 **measured.common,
             )
             table = paired_only(table, control, None)  # as under the report's figures
+            table = with_reported(table, reported_q(discovery, feature, feature))
             figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
             across = measured.design == PAIRED
             add_pairwise(figure, table, conditions, rows=(one, many), across=across)

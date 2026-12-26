@@ -271,7 +271,7 @@ def _notes(contrast: Any) -> list[str]:
     kinds = _intervals(contrast)
     exact = (
         "exact from the noncentral t distribution, each field holding one observation and "
-        "each side one well, so the observations are independent"
+        "each side one well; it takes the fields as sampled independently of each other"
     )
     if kinds == {"noncentral t"}:
         return [

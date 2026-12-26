@@ -26,7 +26,9 @@ observations of each draw. From the draws:
   the interval's half-width would fall to |d|, its part within wells shrinking
   as ``1 / fields`` in variance and its part between wells staying (a projection
   from these fields, not a promise), counted as acquired, fields without
-  observations included. When the part between wells alone is as wide as |d|
+  observations included. Sides of unequal size count as the equal sides that compare as
+  precisely (``_cell_chance.equal_sides``; owner, 26 December 2026: projected from the
+  smaller side, the number came out too low). When the part between wells alone is as wide as |d|
   (``between_wells``), the wells differ too much to tell: more wells in the same
   repeat would help (more biological repeats answer another question). Beyond
   ``PRACTICAL`` times the fields acquired (``beyond``), no number is given.
@@ -58,10 +60,11 @@ scatter.
 of null comparisons, 11-15% from 5 vs 4 to 10 vs 3 (audit 10B). Below ``MIN_FIELDS`` fields
 with observations on either side the row is ``assessable`` False and never ``resolved``;
 its interval and sampling errors are kept for the plan of the next experiment
-(``repeat_plan``), not for a verdict. **One observation per field and no wells**: the
-observations are then independent, and the interval of d is the exact one, from the
+(``repeat_plan``), not for a verdict. **One observation per field and no wells**: no
+field or well holds several observations, and the interval of d is the exact one, from the
 noncentral t distribution of ``d sqrt(n1 n2 / (n1 + n2))`` (``noncentral_d_interval``),
-instead of the bootstrap's; the bootstrap still gives the sampling errors.
+instead of the bootstrap's; it takes the fields as sampled independently of each other. The
+bootstrap still gives the sampling errors.
 
 This is a sampling answer about these wells and repeats: whether the
 difference between conditions generalizes is question 9, across biological
@@ -80,6 +83,7 @@ from .._binary_scale import exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices
+from ._cell_chance import equal_sides
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -331,7 +335,7 @@ def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> t
 
 def _one_per_field(units: list[list[np.ndarray]]) -> bool:
     """Whether a side is one unit (no wells) whose fields hold at most one observation each:
-    its observations are then independent."""
+    nothing groups its observations."""
     units = [u for u in units if u]
     return len(units) == 1 and all(len(field) <= 1 for field in units[0])
 
@@ -422,7 +426,7 @@ _NO_FIELDS = (_BEYOND, _MORE_WELLS)
 
 
 def _answer(
-    acquired: int, d: float, low: float, high: float, share: float, level: float
+    acquired: float, d: float, low: float, high: float, share: float, level: float
 ) -> tuple[str, float]:
     """The answer of one assessable comparison and, where more fields would resolve it, how
     many a side (``projected_fields``)."""
@@ -437,7 +441,7 @@ def _answer(
 
 
 def _scatter(
-    draws: _Draws, acquired: int, d: float, level: float, rng: np.random.Generator
+    draws: _Draws, acquired: float, d: float, level: float, rng: np.random.Generator
 ) -> pd.DataFrame:
     """The answer, the fields it takes and the fields for ``POWER`` over resamples of the
     draws themselves: how far another set of as many draws could have moved them."""
@@ -458,17 +462,17 @@ def _scatter(
     return pd.DataFrame(rows, columns=["answer", "fields", "power_fields"])
 
 
-def _range(fields: pd.Series, acquired: int, level: float) -> tuple[float, float]:
+def _range(fields: pd.Series, acquired: float, level: float) -> tuple[float, float]:
     """The central ``level`` share of the projected ``fields``, whole and beyond those
     acquired, which do not show the difference (``inf`` where no number would)."""
     tail = (1 - level) / 2
     ends = np.quantile(fields.to_numpy(float), [tail, 1 - tail], method="inverted_cdf")
-    low, high = np.maximum(np.ceil(ends), acquired + 1)
+    low, high = np.maximum(np.ceil(ends), np.floor(acquired) + 1)
     return float(low), float(high)
 
 
 def _projection(
-    acquired: int,
+    acquired: float,
     d: float,
     bounds: tuple[float, float],
     share: float,
@@ -524,7 +528,7 @@ def sampling_row(
     if len(draws.values) < n_boot / 2:
         return empty
     # In fields acquired, empty ones included: the draws hold them too (#289).
-    acquired = min(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
+    acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
     exact = _one_per_field(t_units) and _one_per_field(c_units)
     scatter = None
