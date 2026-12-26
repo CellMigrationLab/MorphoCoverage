@@ -62,12 +62,10 @@ The rules, question by question:
   settle with a practical number of fields, ⚠️ when some would be resolved
   with more (the headline says about how many a side); the precision of each
   group's mean follows without a marker of its own.
-  With a weak representation (question 1 ❌), ❌ whatever the rules say
-  (``weak_status``), as for questions 4 and 5: a "nothing new" or an
-  "enough" cannot exclude a phenotype like the control. When the representation was not
-  judged (planted objects that could not be tested, a control no stratum of which could be
-  judged, or one it cannot tell from the reference), their ✅ is ⚠️ and the headline opens
-  with it (``_report_assembly.AdequacyGate``).
+  When the check for new kinds misses the positive control, never ✅ and never ❌ for it
+  (``weak_status``), as for questions 4 and 5. When the check was not judged (planted objects
+  that could not be tested, a control not judged or not told from the reference), their ✅ is
+  ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
   clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
@@ -471,9 +469,11 @@ def group_word(result: Any) -> str:
 
 
 def weak_status(answer: Answer) -> Answer:
-    """Questions 2, 4 and 5 under a weak representation: ❌, the headline saying why first."""
+    """Questions 2, 4 and 5 when the check for new kinds misses the positive control: never ✅,
+    and never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
     status, headline = answer
-    return worst([status, Status.PROBLEM]), f"weak representation; {headline}"
+    raised = Status.CAUTION if status is Status.OK else status
+    return raised, f"{headline}; the check for new kinds misses the positive control"
 
 
 def profile_status(

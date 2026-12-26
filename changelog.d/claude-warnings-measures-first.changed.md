@@ -1,0 +1,4 @@
+- **Positive control: the features answer first.** "Can these features detect what I care about?" now opens with what the features say ("yes, the features see BI-2536: 16 of 36 features reproducible across repeats"). The check for new kinds of cells comes after, marked exploratory, and turns nothing red.
+- **Specks are named first.** When most of the very small objects have no nucleus, the report opens with "Look at the masks first", with how many. Only a feature output with an area and a feature measured in the nucleus can tell.
+- **A group of cells all in one image is "not a result"**: it is not counted among the groups to validate and never suggested.
+- **"Near-identical repeats" is judged against the scatter of the fields**, no longer against the other features, so a feature that hardly varies is not flagged for it. `feature_discovery.csv`: `fields_sd` replaces `family_sd`.

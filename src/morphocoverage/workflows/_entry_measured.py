@@ -25,7 +25,7 @@ from morphobricks_preprocessing import position_id
 
 from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
 from .._observation_units import unit_words
-from .._wording import count, listing
+from .._wording import count, listing, rate
 from ..applicability import DETAIL, PROVIDER, STATE, Measured
 from ..described import ExperimentBlock
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
@@ -34,6 +34,13 @@ ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
 PER_FOV, DROPPED_BY, LEFT_OUT = "observations_per_fov", "dropped_by", "left_out_fovs"
 _REASONS = 5
+# A cell this much smaller than the typical cell with a nucleus is a speck (its area below this
+# share of their median): of 12,294 public Cell Painting cells (JUMP) none is that small, the
+# smallest being at 16% (owner asked for the warning, 26 December 2026; the limit is a preset).
+SPECK_AREA = 0.1
+# Said when at least this share of the cells are specks, most of them without a nucleus.
+SPECK_SHARE = 0.01
+_NUCLEUS = "__nucleus__"  # in the name of a feature measured in each cell's own nucleus
 _FAILED = 10  # images named per condition and repeat
 # An object's own number at the end of its reason: `` (31)``.
 _OWN_NUMBER = re.compile(r" \([\d.,]+\)$")
@@ -184,6 +191,40 @@ def failed_note(images: Sequence[str], block: ExperimentBlock | None) -> tuple[s
         "why each one failed."
     )
     return (note,)
+
+
+def specks_note(
+    tables: Mapping[str, pd.DataFrame], object_set: str, identity: Sequence[str], unit: str | None
+) -> str | None:
+    """The warning that many small objects have no nucleus, so they are probably pieces left by
+    the segmentation; ``None`` without them, or when the tables do not tell which object has a
+    nucleus (no feature measured in it) or how large it is (``<object set>__area``)."""
+    area = next((t.set_index([*identity])[a] for t in tables.values()
+                 if (a := f"{object_set}__area") in t), None)  # fmt: skip
+    inside = [
+        t.set_index([*identity])[named]
+        for t in tables.values()
+        if (named := [c for c in t.columns if _NUCLEUS in c])
+    ]
+    if area is None or not inside:
+        return None
+    without = pd.concat([t.isna().all(axis=1) for t in inside], axis=1).all(axis=1)
+    without = without.reindex(area.index)
+    known = area.notna() & without.notna()
+    area, without = area[known].astype(float), without[known].astype(bool)
+    if without.all():  # no typical cell to compare with
+        return None
+    small = area < SPECK_AREA * area[~without].median()
+    specks = int((small & without).sum())
+    if small.mean() < SPECK_SHARE or 2 * specks <= int(small.sum()):
+        return None
+    _, plural = unit_words(unit)
+    return (
+        f"Look at the masks first: {specks:,} of {len(area):,} {plural} are far smaller than the "
+        f"others (area below {rate(SPECK_AREA)} of the typical one with a nucleus) and have no "
+        "nucleus. They are probably pieces left by the segmentation, and they can change every "
+        "answer below. Clean the masks, measure again, and make the report again."
+    )
 
 
 def observations_note(record: Mapping[str, Any]) -> str | None:

@@ -562,6 +562,7 @@ src/morphocoverage/
         _distribution.py   # private: "Beyond the mean" in "Do the conditions differ?" (with a fingerprint)
         _rare_share.py     # private: the labelled rare state's share, compared like a feature
         _label_control.py  # private: the rare label as a positive control of the features (question 1)
+        _positive_measures.py  # private: question 1 opens with whether the features themselves see the positive control
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan, the guided session and `features = "all"` (owner, 2026-12-25)
         _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
