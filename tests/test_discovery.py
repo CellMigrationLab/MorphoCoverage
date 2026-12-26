@@ -16,7 +16,7 @@ from _helpers_workflows import SCREEN, _sets
 
 from morphocoverage.embedding import embed
 from morphocoverage.plots_embedding import embedding_figures
-from morphocoverage.sampling_unit import feature_discovery
+from morphocoverage.sampling_unit import EFFECT_CAP, feature_discovery
 from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, report
 
@@ -393,7 +393,7 @@ def test_a_reproducible_feature_is_ranked_by_a_condition_in_which_it_is():
     row = result.ranking.iloc[0]
     assert row["confirmed"] and row["condition"] == "a"
     assert row[["d", "q_paired"]].tolist() == tests.loc["a", ["d", "q_paired"]].tolist()
-    assert row["score"] == row["d"]
+    assert row["score"] == min(tests.loc["b", "d"], EFFECT_CAP)  # its place is as before
 
 
 def test_a_treated_only_repeat_is_named_as_not_compared():

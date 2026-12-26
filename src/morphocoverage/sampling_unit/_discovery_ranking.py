@@ -7,7 +7,7 @@ cell-level screen, by |d|.
 
 A row names one comparison and all its numbers are that comparison's: of a feature reproducible
 in some condition, the strongest one that is, never a stronger difference of another condition
-that was not reproducible.
+that was not reproducible. ``score``, its place, stays its largest |d| as a candidate.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _direction(best: pd.Series) -> str:
 
 
 def _best(passing: pd.DataFrame, alone: pd.DataFrame, across_q: str) -> pd.Series | None:
-    """The comparison a feature is ranked by (the module): of the reproducible ones (``alone``)
+    """The comparison a feature's row names (the module): of the reproducible ones (``alone``)
     when there are any, else of the candidates (``passing``), the largest |d|; without the
     cell-level test, the smallest q, then p, across repeats. None without either."""
     shown = passing[passing["confirmed"]] if len(alone) else passing
@@ -75,7 +75,7 @@ def _best(passing: pd.DataFrame, alone: pd.DataFrame, across_q: str) -> pd.Serie
 
 def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     """One row per feature, best first: the features reproducible across repeats, by the score
-    of the reproducible contrast each comes from (the module), then, without the cell-level
+    of their largest passing contrast (the module), then, without the cell-level
     test, by the q and the p of the test across repeats (Welch's under a declared unpaired
     design); then the other candidates, by their score."""
     across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
@@ -108,9 +108,8 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
         alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
         best = _best(passing, alone, across_q)
         if best is not None:
-            if len(passing):  # a candidate, by the comparison it is ranked by
-                own = best if best["passes"] else passing.loc[passing["d"].abs().idxmax()]
-                row["score"] = min(abs(float(own["d"])), EFFECT_CAP)
+            if len(passing):
+                row["score"] = min(float(passing["d"].abs().max()), EFFECT_CAP)
             else:
                 row.update(q=float(best[across_q]), p=float(best["p_paired"]))
             row.update(
