@@ -290,16 +290,16 @@ def _condition_words(
     rows: Any,
     beyond: list[str],
     unit: str,
+    unshown: str,
     split: str = "",
     alone: str = "",
     first: str = "",
-    shifted: bool = False,
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
-    word for one observation; ``alone``: what its candidates of one repeat are worth,
+    word for one observation; ``unshown``: the words when no feature is reproducible,
+    ``_not_shown``; ``alone``: what its candidates of one repeat are worth,
     ``_one_repeat_words``; ``first``: the fields to look at before its reproducible features
-    are believed, ``copies_first``; ``shifted``: whether a whole feature table shifted for it,
-    ``_not_shown``)."""
+    are believed, ``copies_first``)."""
     # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
     few = rows["status"] == TOO_FEW
     keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
@@ -321,7 +321,7 @@ def _condition_words(
                 )
                 & (candidates["repeats"] >= TREND_REPEATS)
             ]
-            words = _not_shown(repeats, shifted)
+            words = unshown
             if len(consistent):
                 named = [f"{r.feature} {_direction(r)}" for r in consistent.itertuples()]
                 trend = listing(named, 4)
@@ -476,16 +476,12 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         split = split_words(distribution, condition)
         alone = _one_repeat_words(contrast, condition)
         first = copies_first(results, {str(condition), *rows["control_condition"].astype(str)})
-        words, listed = _condition_words(
-            rows, beyond, unit, split, alone, first, str(condition) in shifted
-        )
-        here = int(rows["repeats"].max())
-        quiet_words = _not_shown(here, str(condition) in shifted)
-        unshown = words.startswith(quiet_words)
-        if words in (quiet_words, _none_found(unit)) and not listed:
+        unshown = _not_shown(int(rows["repeats"].max()), str(condition) in shifted)
+        words, listed = _condition_words(rows, beyond, unit, unshown, split, alone, first)
+        if words in (unshown, _none_found(unit)) and not listed:
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
-        said = f"{words}. {_largest_change(rows)}" if unshown else words
+        said = f"{words}. {_largest_change(rows)}" if words.startswith(unshown) else words
         bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
     folded = {w for w, names in quiet.items() if len(names) >= QUIET_FOLDED}
     bullets = [b for w, b in bullets if w not in folded] + [
