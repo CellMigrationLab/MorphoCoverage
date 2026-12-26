@@ -17,20 +17,28 @@ from _helpers_feature_tables import KEY
 
 from morphocoverage._parallel import at_once
 from morphocoverage.embedding import Embedding, embed
-from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
+from morphocoverage.workflows import (
+    Setup,
+    _html_figures,
+    _html_map_spaces,
+    _html_maps,
+    html_report,
+    report,
+)
 from morphocoverage.workflows._feature_space import attached, space_names
 from morphocoverage.workflows._file_names import unique_name
 from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
+from morphocoverage.workflows._html_map_spaces import _maps, _with_umaps, started_umaps
 from morphocoverage.workflows._html_map_text import combined_words, share_lines
-from morphocoverage.workflows._html_maps import _maps, _set, _tables, _with_umaps, embeddings
+from morphocoverage.workflows._html_maps import _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code, _membership_code
 from morphocoverage.workflows._source import verify_rows, verify_source
 
 
 def _finished(setup, tables, fovs):
     maps, placed = _maps(setup, tables, fovs, (), [])
-    return _with_umaps(setup, maps, placed, {k: p.coordinates() for k, p in placed.items()})
+    return _with_umaps(setup, maps, started_umaps(placed, at_once, 1)())
 
 
 def test_an_embedding_only_combined_space_has_its_centred_map():
@@ -195,10 +203,10 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
         started.append((function.__name__, args))
         return at_once(function, *args)
 
-    monkeypatch.setattr(_html_maps, "UMAPS_BESIDE", 2)
-    markup, _ = embeddings(result, merged, fovs, tmp_path, start)()
+    monkeypatch.setattr(_html_map_spaces, "UMAPS_BESIDE", 2)
+    markup, _ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
     assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
-    assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 1]
+    assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 2]
     sets = _embedding_data(markup)["sets"]["raw"]
     for name, (columns, blocks) in space_names(setup).items():
         alone = embed(merged, fovs, features=columns, blocks=blocks, **setup.common)

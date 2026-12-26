@@ -92,7 +92,9 @@ def drawings(
             start = partial(start, _drawn, _settings())
         # fallback: the data check is said once, in its own section
         warnings.simplefilter("ignore", DataCheckWarning)
-        maps = embeddings(result, objects, fovs, folder, start) if mappable else None
+        # This process is one of the report's.
+        given = (result, objects, fovs, folder, start, max(1, workers.n_jobs - 1))
+        maps = embeddings(*given) if mappable else None
         legends = figure_legends(result, objects, fovs)
         legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
