@@ -261,6 +261,34 @@ def test_the_figure_of_one_day_speaks_of_no_repeat():
     assert len(figure.axes) == 2
 
 
+def test_the_paired_matrix_shows_the_adjusted_p_of_the_table():
+    table = pd.concat([_mice(), _mice(shift=0.5, seed=1).replace("drug", "dose")])
+    table = table.drop_duplicates(["Treatment", "Day", "weight"])
+    measured = _declared(table, "paired", ["weight", "score"])
+    found = compare_measurements(measured, "vehicle")
+    drawn = measurement_figures(measured, control="vehicle", discovery=found.discovery)
+    for feature, (figure,) in drawn.items():
+        pairs = figure.pairwise.set_index(["first", "second"])["q_paired"]
+        rows = found.tests[found.tests["feature"] == feature].set_index("condition")["q"]
+        for condition in ("drug", "dose"):
+            pair = next(p for p in pairs.index if set(p) == {condition, "vehicle"})
+            assert pairs[pair] == pytest.approx(rows[condition])
+        treated = next(p for p in pairs.index if "vehicle" not in p)
+        assert np.isnan(pairs[treated])
+    (alone,) = measurement_figures(measured, control="vehicle")["weight"]
+    assert alone.pairwise["q_paired"].isna().all()
+    with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
+        measurement_figures(measured, control="vehicle", discovery=found)
+
+
+@pytest.mark.filterwarnings("error::FutureWarning", "error::DeprecationWarning")
+@pytest.mark.parametrize("design", ["paired", "unpaired", None])
+def test_the_table_is_filled_without_a_warning_of_pandas(design):
+    given = {"repeat": None} if design is None else {}
+    tests = compare_measurements(_declared(_mice(), design, **given), "vehicle").tests
+    assert tests["test"].map(type).eq(str).all() and tests["replicate"].map(type).eq(str).all()
+
+
 def test_a_batch_effect_is_not_an_effect_across_repeats():
     # Rows of one repeat share its deviation: many rows, no reproducible difference.
     rng = np.random.default_rng(3)
