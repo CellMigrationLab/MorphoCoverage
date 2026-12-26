@@ -260,9 +260,7 @@ def embed(
     points = _points(data, positions, complete, kept_features, z, scores, carry, standardised)
     sampled = 0
     if umap:
-        place = umap if callable(umap) else UmapPoints.coordinates
-        given = (n_neighbors, min_dist, random_state)
-        sampled = _add_umap(points, z, max_points, given, place)
+        sampled = _add_umap(points, z, max_points, (n_neighbors, min_dist, random_state), umap)
     table = pd.DataFrame(
         {
             "feature": kept_features,
@@ -349,11 +347,12 @@ def _add_umap(
     z: np.ndarray,
     max_points: int,
     settings: tuple[int, float, int],
-    place: Callable[[UmapPoints], np.ndarray],
+    umap: bool | Callable[[UmapPoints], np.ndarray],
 ) -> int:
     """Fill the UMAP columns of a sample of ``points`` of the same share of every condition
-    with the coordinates ``place`` gives, under ``settings`` (the neighbours, the least
-    distance, the seed); the number of points sampled."""
+    with its UMAP, or what ``umap`` gives for it, under ``settings`` (the neighbours, the
+    least distance, the seed); the number of points sampled."""
+    place = umap if callable(umap) else UmapPoints.coordinates
     conditions = (
         points[CONDITION_COLUMN].to_numpy() if CONDITION_COLUMN in points else np.zeros(len(points))
     )

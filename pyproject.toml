@@ -372,6 +372,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_map_controls" = "orchestration"
 "morphocoverage.workflows._html_map_highlight" = "orchestration"
 "morphocoverage.workflows._html_map_sets" = "orchestration"
+"morphocoverage.workflows._html_map_spaces" = "orchestration"
 "morphocoverage.workflows._html_map_text" = "orchestration"
 "morphocoverage.workflows._html_maps" = "orchestration"
 "morphocoverage.workflows._html_next" = "orchestration"
