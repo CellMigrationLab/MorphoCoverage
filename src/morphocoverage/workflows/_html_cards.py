@@ -49,6 +49,7 @@ from ._distribution import split_words
 from ._enough_features import NOT_YET
 from ._populations import only_labelled, share_word
 from ._verdict_notes import TWO_FIELDS, copies_first, two_fields
+from ._whole_table import shifted_conditions
 
 # The chip of a check: its kind (the page's colours) and its word.
 _CHECK_WORDS = {
@@ -286,12 +287,19 @@ def _candidate(row: Any, unit: str) -> str:
 
 
 def _condition_words(
-    rows: Any, beyond: list[str], unit: str, split: str = "", alone: str = "", first: str = ""
+    rows: Any,
+    beyond: list[str],
+    unit: str,
+    split: str = "",
+    alone: str = "",
+    first: str = "",
+    shifted: bool = False,
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
     word for one observation; ``alone``: what its candidates of one repeat are worth,
     ``_one_repeat_words``; ``first``: the fields to look at before its reproducible features
-    are believed, ``copies_first``)."""
+    are believed, ``copies_first``; ``shifted``: whether a whole feature table shifted for it,
+    ``_not_shown``)."""
     # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
     few = rows["status"] == TOO_FEW
     keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
@@ -313,7 +321,7 @@ def _condition_words(
                 )
                 & (candidates["repeats"] >= TREND_REPEATS)
             ]
-            words = _not_shown(repeats)
+            words = _not_shown(repeats, shifted)
             if len(consistent):
                 named = [f"{r.feature} {_direction(r)}" for r in consistent.itertuples()]
                 trend = listing(named, 4)
@@ -338,8 +346,11 @@ def _condition_words(
     return words, listed
 
 
-def _not_shown(repeats: int) -> str:
-    return f"not shown yet with {count(repeats, 'repeat')}"
+def _not_shown(repeats: int, shifted: bool = False) -> str:
+    """A condition no feature is shown for; its whole feature table may have ``shifted``, as
+    "At a glance" says (``shown_for``)."""
+    said = "no single feature yet" if shifted else "not shown yet"
+    return f"{said} with {count(repeats, 'repeat')}"
 
 
 def _none_found(unit: str) -> str:
@@ -437,6 +448,7 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         return ""
     results = getattr(result, "results", {}) or {}
     distribution, contrast = results.get("distribution"), results.get("contrast")
+    shifted = shifted_conditions(results.get("whole_table"))
     differing = distribution.differing() if distribution is not None else None
     controls = list(dict.fromkeys(tests["control_condition"].astype(str)))
     unit = observation_words(getattr(discovery, "settings", {}))[0]
@@ -464,10 +476,13 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         split = split_words(distribution, condition)
         alone = _one_repeat_words(contrast, condition)
         first = copies_first(results, {str(condition), *rows["control_condition"].astype(str)})
-        words, listed = _condition_words(rows, beyond, unit, split, alone, first)
+        words, listed = _condition_words(
+            rows, beyond, unit, split, alone, first, str(condition) in shifted
+        )
         here = int(rows["repeats"].max())
-        unshown = words.startswith(_not_shown(here))
-        if words in (_not_shown(here), _none_found(unit)) and not listed:
+        quiet_words = _not_shown(here, str(condition) in shifted)
+        unshown = words.startswith(quiet_words)
+        if words in (quiet_words, _none_found(unit)) and not listed:
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
         said = f"{words}. {_largest_change(rows)}" if unshown else words

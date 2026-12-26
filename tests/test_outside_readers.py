@@ -231,6 +231,20 @@ def test_the_copies_are_named_beside_the_condition_called_different():
     assert page.count(FIRST) == 1
 
 
+def test_the_line_beside_a_condition_whose_whole_table_shifted_says_the_same():
+    tests = _tests({"a": False, "b": False}).tests.assign(
+        d=1.0, status="ok", lower=0, higher=2, q_paired=0.2, q_cells=0.01, change=1.5,
+        d_repeat_mean=1.0, paired_values="",
+    )  # fmt: skip
+    shifted = pd.DataFrame({"condition": ["b"]})
+    whole = SimpleNamespace(significant=lambda: shifted)
+    discovery = SimpleNamespace(tests=tests, settings={})
+    result = SimpleNamespace(discovery=discovery, results={"whole_table": whole})
+    page = significant_summary(result, lambda text: text)
+    assert "<strong>a</strong>: not shown yet with 3 repeats. Largest change: area" in page
+    assert "<strong>b</strong>: no single feature yet with 3 repeats. Largest change: area" in page
+
+
 def test_two_fields_are_named_at_a_glance(monkeypatch):
     monkeypatch.setattr("morphocoverage.workflows._verdict_notes.one_repeat", lambda contrast: True)
     results = {"contrast": _tables_on(), "discovery": _tests({"a": False, "b": False})}
@@ -274,7 +288,7 @@ def test_a_condition_whose_whole_table_shifted_is_not_said_not_shown():
     whole = SimpleNamespace(tests=tests, significant=lambda: tests)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("morphocoverage.workflows._whole_table.whole_table_lines", lambda r: ["  -"])
-        after = with_whole_table(document, whole, True, discovery)
+        after = with_whole_table(document, {"whole_table": whole, "discovery": discovery}, True)
     assert (
         "1 (area), for a; c not shown yet; no single feature yet for b; x"
         in (after.headlines["conditions"])

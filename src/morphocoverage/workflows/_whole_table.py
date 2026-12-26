@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import html
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -237,20 +237,23 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
     return Status.CAUTION, "no whole-table shift reproducible across repeats"
 
 
+def shifted_conditions(result: WholeTable | None) -> set[str]:
+    """The conditions a whole feature table shifted for across repeats: with no single feature
+    shown, they are never said "not shown yet" (owner, 26 December 2026)."""
+    return set() if result is None else {str(c) for c in result.significant()["condition"]}
+
+
 def with_whole_table(
-    document: MicroscopistReport,
-    result: WholeTable | None,
-    explainable: bool,
-    discovery: Any = None,
+    document: MicroscopistReport, results: Mapping[str, Any], explainable: bool
 ) -> MicroscopistReport:
-    """The report with the whole-table tests in "Do the conditions differ?" (see the module);
-    ``explainable`` says whether per-feature tests answer it beside them (``discovery``: a
-    condition no single feature is shown for is not said "not shown yet" when its table shifted)."""
+    """The report with the whole-table tests of ``results`` in "Do the conditions differ?" (see
+    the module); ``explainable`` says whether per-feature tests answer it beside them."""
+    result, discovery = results.get("whole_table"), results.get("discovery")
     if result is None or not len(result.tests):
         return document
     from ._document import with_text
 
-    shifted = {str(c) for c in result.significant()["condition"]}
+    shifted = shifted_conditions(result)
     if discovery is not None and shifted and (said := shown_for(discovery.tests)):
         answer = document.headlines.get("conditions", "")
         answer = answer.replace(said, shown_for(discovery.tests, shifted), 1)
