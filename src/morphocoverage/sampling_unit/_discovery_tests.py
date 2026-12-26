@@ -30,6 +30,7 @@ from ..statistics import (
     paired_t,
     repeat_effect,
     repeat_values,
+    sd_upper_bound_factor,
 )
 from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides, values_per_repeat
@@ -44,10 +45,11 @@ POOLED_CONTROL = "its control would include repeats the condition was not imaged
 # TOO_FEW (contrast_cells): below the fewest values the test runs with, not the same as no
 # spread (ChatGPT review bs; owner, 2026-12-22, #788).
 NO_SPREAD = "no spread within the condition and the control"
-# A verdict on exactly MIN_REPEATS repeats whose log ratios vary across the repeats less than
-# this share of the median over its family's tests rests on near-identical repeats (audit 10,
-# owner, 2026-10-06: a fifth; a glioma verdict had 0.0018 against a median of 0.18).
-NEAR_IDENTICAL = 0.2
+# A verdict on exactly MIN_REPEATS repeats rests on near-identical repeats when they agree more
+# closely than the scatter of their own fields allows: by chance this happens at most this often
+# (owner, 26 December 2026; before, a fifth of the median over the family, which measurements
+# that hardly vary, such as solidity, fell under too).
+NEAR_IDENTICAL = 0.01
 
 
 def _pooled(
@@ -85,6 +87,7 @@ def _pooled(
                 "condition": condition,
                 "by_t": {},
                 "by_c": {},
+                "error": {},
                 "control_condition": control_label(described, controls),
                 "reference": reference,
                 "log": log,
@@ -92,6 +95,7 @@ def _pooled(
         )
         side["by_t"][repeat] = t_values
         side["by_c"][repeat] = c_values
+        side["error"][repeat] = (field_error(t_units), field_error(c_units))
         if repeat is None:  # the whole table: the values of each repeat, for the limits
             side["held"] = tuple(
                 values_per_repeat(all_groups, feature, chosen) for chosen in (treated, controls)
@@ -99,6 +103,27 @@ def _pooled(
     for side in pooled.values():
         side["every"] = every[side["reference"]]
     return pooled
+
+
+def field_error(units: list[list[np.ndarray]]) -> float:
+    """The standard error of the mean of all observations of one side in one repeat, from how
+    much its whole fields differ within each well (between the wells where each holds one
+    field); NaN with fewer than two fields to compare."""
+    wells = [[f for f in unit if len(f)] for unit in units]
+    wells = [w for w in wells if w]
+    if wells and all(len(w) < 2 for w in wells):
+        wells = [[f for w in wells for f in w]]
+    total, variance, compared = 0, 0.0, False
+    for well in wells:
+        sizes = np.array([len(f) for f in well], dtype=float)
+        sums = np.array([f.sum() for f in well], dtype=float)
+        total += int(sizes.sum())
+        k = len(well)
+        if k > 1:
+            compared = True
+            apart = sums - sizes * sums.sum() / sizes.sum()
+            variance += k / (k - 1) * float((apart**2).sum())
+    return float(np.sqrt(variance) / total) if compared else np.nan
 
 
 def _paired(
@@ -118,6 +143,18 @@ def _paired(
     return paired_t(compared), values, lower, higher, paired_t(means - controls), change
 
 
+def _fields_sd(side: Mapping[str, Any], values: str) -> float:
+    """The SD across repeats that the scatter of the fields alone gives the repeats' contrasts
+    (log ratios when ``values`` is ``normalised``, else differences), with no other difference
+    between repeats; NaN when a repeat's fields cannot tell it."""
+    variances = []
+    for repeat, (treated, control) in side["error"].items():
+        means = np.mean(side["by_t"][repeat]), np.mean(side["by_c"][repeat])
+        scale = means if values == "normalised" else (1.0, 1.0)
+        variances.append((treated / scale[0]) ** 2 + (control / scale[1]) ** 2)
+    return float(np.sqrt(np.mean(variances))) if variances else np.nan
+
+
 def _effect(by_t: dict, by_c: dict, log: bool | None) -> dict[str, Any]:
     """Each repeat's contrast on the paired test's scale and the t-based 95% interval of the
     effect (``statistics.repeat_effect``; plan v2, owner, 2026-10-06)."""
@@ -133,20 +170,15 @@ def _effect(by_t: dict, by_c: dict, log: bool | None) -> dict[str, Any]:
     }
 
 
-def near_identical(tests: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-    """Per test, whether it rests on ``MIN_REPEATS`` near-identical repeats: its repeat SD of
-    the log ratios below ``NEAR_IDENTICAL`` times the median over its family's tests on log
-    ratios (the sub-experiment's features and conditions); and that median. Tests read on
-    differences carry their feature's units, so they are not compared."""
-    flags = pd.Series(False, index=tests.index)
-    medians = pd.Series(np.nan, index=tests.index, dtype=float)
-    logs = tests[(tests["paired_values"] == "normalised") & tests["repeat_sd"].notna()]
-    for _, block in logs.groupby("experiment", sort=False):
-        median = float(block["repeat_sd"].median())
-        medians[block.index] = median
-        mine = (block["repeats"] == MIN_REPEATS) & (block["repeat_sd"] < NEAR_IDENTICAL * median)
-        flags[block.index[mine.to_numpy()]] = True
-    return flags, medians
+def near_identical(tests: pd.DataFrame) -> pd.Series:
+    """Per test, whether it rests on ``MIN_REPEATS`` near-identical repeats: they agree more
+    closely (``repeat_sd``) than the scatter of their own fields allows (``fields_sd``), which
+    happens by chance in at most ``NEAR_IDENTICAL`` of tests (chi-square of the variance). A
+    test whose fields cannot tell is not flagged."""
+    # The upper limit exceeded in ``NEAR_IDENTICAL`` of samples, one side of a two-sided interval.
+    limit = sd_upper_bound_factor(MIN_REPEATS - 1, confidence=1 - 2 * NEAR_IDENTICAL)
+    agree = tests["repeat_sd"] * limit < tests["fields_sd"]
+    return (tests["repeats"] == MIN_REPEATS) & agree
 
 
 def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None:
@@ -185,20 +217,20 @@ def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
 
 def resting_words(rows: pd.DataFrame) -> list[str]:
     """The caution (⚠️) of the verdicts that rest on near-identical repeats, with their SD
-    and the family's median; empty without."""
+    and the one the scatter of their fields alone gives; empty without."""
     if not len(rows):
         return []
     named = [
-        f"{r.feature} for {r.condition} (SD {r.repeat_sd:.2g}, median {r.family_sd:.2g})"
+        f"{r.feature} for {r.condition} (SD {r.repeat_sd:.2g}, fields alone {r.fields_sd:.2g})"
         for r in rows.itertuples()
     ]
     shown = listing(named, 4)
     return [
         (
-            f"Rests on {MIN_REPEATS} near-identical repeats: {shown}. The SD of the log ratios "
-            "across the repeats is under a fifth of its median over the sub-experiment's "
-            "features and conditions, so the small p comes from repeats that agree almost "
-            f"exactly, which {MIN_REPEATS} repeats cannot show to be typical."
+            f"Rests on {MIN_REPEATS} near-identical repeats: {shown}. The repeats agree more "
+            "closely than the scatter of their own fields allows (by chance this happens 1 time "
+            f"in {round(1 / NEAR_IDENTICAL)}), so the small p may be luck: confirm with another "
+            "repeat."
         )
     ]
 
@@ -269,6 +301,7 @@ def _row(
         "status": "ok",
         **_per_repeat(by_t, by_c),
         **_effect(by_t, by_c, side["log"]),
+        "fields_sd": _fields_sd(side, paired_values),
     }
     values = np.concatenate([*by_t.values(), *side["every"].values()])
     if np.ptp(values) == 0:

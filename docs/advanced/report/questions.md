@@ -290,7 +290,9 @@ in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.0
 never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)",
 "Less common" or, with both directions, "Share differs"; a
 group of which one condition holds 90% or more of the cells is "mostly a1, 99% of its
-cells: its shift, not a subpopulation"; a group's defining features are its cells' d
+cells: its shift, not a subpopulation"; a group whose cells all lie in one image is "not a
+result", is not counted among the groups to validate and is never the one suggested (owner, 26
+December 2026); a group's defining features are its cells' d
 against the cells of the control they are compared with (a group mostly of a control,
 against every other cell), and with several controls and no `normalize` the groups are
 found on the values normalised to each own control, as the experiments have their own
@@ -366,11 +368,19 @@ data, in plain language, are in [Objects or fields?](objects_or_fields.md).
 `representation_control` judges declared positive-control FOVs (and positive cells planted into reference FOVs) against random reference FOVs holding observations, paired within `pair_cols`: detection and false-alarm rates, "positive only" without a reference, "not assessed" without a control. It also measures both rates leaving one field out within the analysis groups of the inspection (`lofo_group_cols`), which the report's chance clause ("false alarms alone would give about 8, up to 25, of the 336 fields judged, so these are compatible with chance"; audit 10, owner, 2026-10-06) and its detection-adjusted bound read, pooled over the strata of `pair_cols` and said so ("pooled over all plates", owner, 2026-10-05).
 A positive control recognized no more often than the reference's false alarms is "cannot
 tell the positive control from the reference with this definition of new", not judged (➖),
-and questions 2, 4 and 5 say so instead of a weak representation: a definition that tells
-nothing apart says nothing about the features (owner, 2026-10-06, audit 10; before, ❌ weak
-representation at 20% against 20%). A weak representation is ❌ on questions 2, 4 and 5
-however many features are declared, and a control that could not be judged, or planted
-objects that could not be tested, makes a ✅ there a ⚠️.
+and questions 2, 4 and 5 say so: a definition that tells
+nothing apart says nothing about the features (owner, 2026-10-06, audit 10).
+
+**The features answer first** (owner, 26 December 2026). The check looks only for cells unlike
+any cell of the reference, so a drug that shifts every cell a little can be plain in the
+features and missed by it. The answer therefore opens with the features compared for the
+positive control: ✅ "yes, the features see BI-2536: 16 of 36 features reproducible across
+repeats"; ⚠️ when they show it only within single repeats, or not at all. The check comes
+after, as "the separate check for new kinds (exploratory)". It turns nothing ❌: when it misses
+the positive control ("the check for new kinds of cells misses the positive control"), when it
+could not be judged, or when planted objects could not be tested, a ✅ on questions 2, 4 and 5
+becomes ⚠️. When the features were not compared for the positive control (its fields are not
+one condition, or no control was declared), the check alone answers.
 
 With a label and no positive control, question 1 is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly

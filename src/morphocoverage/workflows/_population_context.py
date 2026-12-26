@@ -4,6 +4,8 @@
 - **Mostly one condition** (``composition``): a group of which one condition holds
   ``MOSTLY`` or more of the cells is that condition's shift, not a subpopulation (a condition
   94% in a group and its control 0% is the condition, seen as a group).
+- **In one image** (``group_words``): a group whose cells all lie in one field is that image,
+  not a result, whichever condition it is of (owner, 26 December 2026).
 - **Against the compared control** (``against_controls``): a group's defining features are
   its cells' Cohen's d against the cells of the control its cells are compared with (each
   condition's own control; a control's parent, else itself), not against every cell pooled,
@@ -25,6 +27,7 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
@@ -71,6 +74,15 @@ def composition(marked: pd.DataFrame, name: str) -> tuple[Any, float] | None:
         return None
     shares = inside.value_counts(normalize=True)
     return (shares.index[0], float(shares.iloc[0])) if shares.iloc[0] >= MOSTLY else None
+
+
+def group_words(context: Mapping[str, Any], units: str) -> str:
+    """What a group is when it is no subpopulation: ``all in one image: not a result`` (owner,
+    26 December 2026), else mostly one condition (``mostly_words``), else empty."""
+    if context.get("one_image"):
+        return "all in one image: not a result"
+    mostly = context.get("mostly")
+    return mostly_words(mostly, units) if mostly else ""
 
 
 def mostly_words(mostly: tuple[Any, float], units: str) -> str:

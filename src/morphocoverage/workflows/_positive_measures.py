@@ -1,0 +1,117 @@
+"""What the measured features say of the positive control (private; ``_document``; owner, 26
+December 2026).
+
+Question 1 asks whether the features can see a known change. The features answer first: those
+reproducible across repeats for the positive control's condition, else those whose difference
+shows within a repeat. The check for new kinds of cells (``representation_control``) comes
+after: it looks only for cells unlike any of the reference, so a drug that shifts every cell a
+little can be plain in the features and missed by it.
+
+- ✅ when a feature is reproducible across repeats for the positive control;
+- ⚠️ when a feature shows it only within single repeats, or none does;
+- unchanged when the features were not compared for it (its fields are not one condition, or
+  no comparison with the control was made).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
+
+import pandas as pd
+
+from .._style import Status, wrap
+from .._wording import count, listing
+from ..metadata import CONDITION_COLUMN
+from ..retrospective.report_resolved import assessable
+
+if TYPE_CHECKING:
+    from ..retrospective import MicroscopistReport
+    from .setup import Setup
+
+_NAMED = 3
+
+
+def _seen_across(results: Mapping[str, Any], condition: Any) -> tuple[list[str], int]:
+    """The features reproducible across repeats for ``condition``, best first, and how many
+    features were tested for it across repeats."""
+    discovery = results.get("discovery")
+    if discovery is None:
+        return [], 0
+    tests = discovery.tests
+    mine = tests[(tests["condition"] == condition) & tests["p_paired"].notna()]
+    found = mine[mine["confirmed"].fillna(False).astype(bool)]
+    best = found.assign(_effect=-found["d"].abs()).sort_values(["_effect"])
+    return best["feature"].astype(str).tolist(), len(mine)
+
+
+def _seen_within(results: Mapping[str, Any], condition: Any) -> tuple[list[str], int]:
+    """The features whose difference from the control shows in at least one repeat for
+    ``condition``, and how many could be assessed in one."""
+    enough, contrast = results.get("enough_features"), results.get("contrast")
+    contrasts = dict(enough.contrasts) if enough is not None else {}
+    if not contrasts and contrast is not None:
+        contrasts = {str(contrast.settings.get("feature")): contrast}
+    shown, judged = [], 0
+    for feature, each in contrasts.items():
+        rows: pd.DataFrame = each.table
+        rows = rows[(rows["condition"] == condition) & assessable(rows)]
+        judged += bool(len(rows))
+        if rows["resolved"].any():
+            shown.append(str(feature))
+    return shown, judged
+
+
+def measures_answer(results: Mapping[str, Any], setup: Setup) -> tuple[Status, str] | None:
+    """``BI-2536 is seen: 16 of 36 features reproducible across repeats (...)``, with its
+    status; ``None`` when no feature was compared for the positive control."""
+    selector = dict(setup.positive.selector) if setup.positive is not None else {}
+    condition = selector.get(CONDITION_COLUMN)
+    if len(selector) != 1 or condition is None or isinstance(condition, list | tuple | set):
+        return None
+    found, tested = _seen_across(results, condition)
+    if found:
+        of = f"{len(found)} of {count(tested, 'feature')}"
+        return Status.OK, (
+            f"yes, the features see {condition}: {of} reproducible across repeats "
+            f"({listing(found, _NAMED)})"
+        )
+    shown, judged = _seen_within(results, condition)
+    if shown:
+        of = f"{len(shown)} of {count(judged, 'feature')}"
+        return Status.CAUTION, (
+            f"the features see {condition} within single repeats: {of} ({listing(shown, _NAMED)}); "
+            "not shown to be reproducible across repeats"
+        )
+    if not tested and not judged:
+        return None
+    return Status.CAUTION, f"no feature shows {condition} here"
+
+
+def with_measures(
+    document: MicroscopistReport, results: Mapping[str, Any], setup: Setup
+) -> MicroscopistReport:
+    """Question 1 with the features' answer first, then the check for new kinds, which no
+    longer sets the status when the features answer (see the module)."""
+    answer = measures_answer(results, setup)
+    if answer is None or "controls" not in document.statuses:
+        return document
+    status, said = answer
+    check = document.headlines.get("controls", "")
+    headline = f"{said}; the separate check for new kinds (exploratory): {check}"
+    line = wrap(f"{said[:1].upper()}{said[1:]}.", 2, hang=4)
+    sections, short = dict(document.sections), dict(document.short)
+    sections["controls"] = f"{line}\n\n{sections.get('controls', '')}".rstrip()
+    if "controls" in short:
+        short["controls"] = f"{line}\n{short['controls']}"
+    return replace(
+        document,
+        sections=sections,
+        short=short,
+        statuses={**document.statuses, "controls": status},
+        headlines={**document.headlines, "controls": headline},
+    )
+
+
+__all__ = ["measures_answer", "with_measures"]

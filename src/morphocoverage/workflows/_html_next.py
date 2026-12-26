@@ -36,10 +36,10 @@ from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
 from ..schema import observation_words
 from ._enough_targets import HELD_BACK
-from ._population_context import RARE_SHARE, by_evidence, mostly_words
+from ._population_context import RARE_SHARE, by_evidence, group_words
 from ._population_rule_words import relative_rules, rule_words
 from ._population_spaces import described, found_words
-from ._populations import labelled_populations, tested_populations
+from ._populations import labelled_populations, one_image_groups, tested_populations
 from ._rule_values import group_labels, labels_code
 
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
@@ -166,10 +166,11 @@ def pilot_conditions(discovery: Any) -> set[IdentityKey]:
 
 
 def _chosen_population(populations: Any) -> Any | None:
-    """The group to follow: the most consistently enriched, else the largest (never the
-    main population); its row of the populations table."""
+    """The group to follow: the most consistently enriched, else the largest (never the main
+    population, nor a group all in one image: not a result); its row of the table."""
     table = populations.populations.table
-    tested = tested_populations(populations.populations)
+    single = one_image_groups(populations)
+    tested = [n for n in tested_populations(populations.populations) if n not in single]
     if not tested:
         return None
     name = tested[0]
@@ -210,11 +211,12 @@ def _group_fields(
 
 
 def not_rare(populations: Any, name: str, share: float, units: str) -> str:
-    """Why a group is not suggested as the rare phenotype, or empty: mostly one condition (its
-    shift), or more than ``RARE_SHARE`` of the cells (owner, 2026-10-06, audit 10, A13)."""
-    mostly = (getattr(populations, "context", {}) or {}).get(name, {}).get("mostly")
-    if mostly:
-        return f"It is {mostly_words(mostly, units)}, so it is not a rare phenotype to declare."
+    """Why a group is not suggested as the rare phenotype, or empty: all in one image,
+    mostly one condition (its shift), or more than ``RARE_SHARE`` of the cells (owner,
+    2026-10-06, audit 10, A13)."""
+    what = group_words((getattr(populations, "context", {}) or {}).get(name, {}), units)
+    if what:
+        return f"It is {what}, so it is not a rare phenotype to declare."
     if share > RARE_SHARE:
         return (
             f"It holds {percent_fine(share)} of the {units}, more than "

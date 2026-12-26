@@ -1,14 +1,15 @@
 """The status of question 1, "Can these features detect what I care about?" (private,
 re-exported by ``report_status``, whose module text gives the rule).
 
-❌ weak representation when the declared positive control (the planted objects when
-declared) was recognized in fewer than ``minimum_detection`` of checks; ➖ "cannot tell the
-positive control from the reference with this definition of new", not judged, when it was
-recognized no more often than the reference's false alarms (owner, 2026-10-06, audit 10:
-a definition of new that never calls a field of 4 cells new read as a weak representation
-of features that show the phenotype); ⚠️ when a stratum could not be judged, planted
-objects were declared but could not be tested (whole fields only, #270), the false-alarm
-rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
+⚠️ "the check for new kinds of cells misses the positive control" when the declared positive
+control (the planted objects when declared) was recognized in fewer than
+``minimum_detection`` of checks; ➖ "cannot tell the positive control from the reference with
+this definition of new", not judged, when it was recognized no more often than the
+reference's false alarms (owner, 2026-10-06, audit 10). The check turns nothing ❌, and what
+the measured features say of the positive control comes before it
+(``workflows._positive_measures``; owner, 26 December 2026); ⚠️ when a stratum could not be
+judged, planted objects were declared but could not be tested (whole fields only, #270), the
+false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
 otherwise. Split from ``report_status`` to keep it under 600 lines.
 """
 
@@ -22,7 +23,7 @@ from .._style import Status, worst
 from .._wording import percent
 from ..sampling_unit._group_text import selector_values
 from ..schema import observation_words
-from .controls_text import pooled_over
+from .controls_text import MISSED, pooled_over
 from .report_sampling import skipped_strata
 
 # Above this false-alarm rate of the declared reference, the control answer asks the reader
@@ -99,10 +100,9 @@ def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Stat
         cannot = "cannot tell the positive control from the reference with this definition of new"
         return Status.NOT_ASSESSED, f"{cannot}: {what} recognized in {rates}; not judged"
     if detection < float(minimum_detection):
-        return (
-            Status.PROBLEM,
-            f"weak representation: {what} recognized in {percent(detection)} of checks{over}",
-        )
+        missed = MISSED.format(words)
+        said = f"{missed[:1].lower()}{missed[1:]}: {what} recognized in {percent(detection)}"
+        return Status.CAUTION, f"{said} of checks{over}"
     status, headline = _recognized(controls, what, detection, false_alarm, pooled)
     if unplanted:  # whole fields recognized says nothing about a few objects in one (#270)
         said = f"the {planted} planted {words} could not be tested"

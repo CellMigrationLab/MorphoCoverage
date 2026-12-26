@@ -380,7 +380,7 @@ def test_g10_small_shares_are_not_written_as_zero_percent():
 def test_g15_the_closing_notes_do_not_point_below():
     controls = _pooled(positive=(2, 20), reference=(0, 20))
     built = microscopist_report(controls=controls)
-    note = next(n for n in built.notes if n.startswith("Weak representation"))
+    note = next(n for n in built.notes if "misses the positive control" in n.split(":")[0])
     assert "below" not in note.split(")", 1)[1]
     assert "adequacy answers (questions 2, 4 and 5)" in note
     assert "only 10% of checks (below 90%)" in note
@@ -469,7 +469,7 @@ def test_p6_4_the_unseen_bound_is_adjusted_by_the_planted_rate_when_declared():
     # The weak-representation warning is gated on the planted rate when declared.
     controls = _controls(planted, positive=(29, 30), planted=(6, 30), positive_lofo=(29, 30))
     report = microscopist_report(controls=controls)
-    note = next(n for n in report.notes if n.startswith("Weak representation"))
+    note = next(n for n in report.notes if "misses the positive control" in n.split(":")[0])
     assert "ordinary fields with 5 planted positive-control objects" in note
     # Without a definition of new, no "nothing new" answer to qualify (audit 10, C24).
     no_control = microscopist_report()
@@ -542,7 +542,8 @@ def test_a_weakly_detected_control_prefixes_every_adequacy_answer():
     detection = float(controls.pooled.set_index("candidate")["rate"]["positive"])
     assert detection < 0.9
     report = microscopist_report(controls=controls, sufficiency=sufficiency)
-    warning = "Weak representation: fields of the declared positive control were recognized"
+    missed = "The check for new kinds of cells misses the positive control"
+    warning = f"{missed}: fields of the declared positive control were recognized"
     assert report.sections["enough"].lstrip().startswith(warning)
     assert any(note.startswith(warning) for note in report.notes)
     relaxed = microscopist_report(controls=controls, sufficiency=sufficiency, minimum_detection=0.1)
@@ -602,13 +603,13 @@ def test_a_strong_plate_and_a_weak_one_are_said_to_be_pooled_wherever_the_rate_i
     statement = _new_state_rows(inspection, controls)[0]["statement"]
     assert "the declared reference's false-alarm rate, pooled over all plates, each" in statement
     status, headline = controls_status(controls)
-    assert status is Status.PROBLEM
+    assert status is Status.CAUTION  # the check turns nothing red (26 December 2026)
     assert headline == (
-        "weak representation: positive-control fields recognized in 75% of checks, pooled over "
-        "all plates"
+        "the check for new kinds of cells misses the positive control: positive-control fields "
+        "recognized in 75% of checks, pooled over all plates"
     )
     report = microscopist_report(controls=controls)
-    note = next(n for n in report.notes if n.startswith("Weak representation"))
+    note = next(n for n in report.notes if "misses the positive control" in n.split(":")[0])
     assert "recognized in only 75% of checks, pooled over all plates (below 90%)" in note
     strong = _two_plates(positive=((10, 10), (9, 10)), reference=((0, 10), (1, 10)))
     headline = (
@@ -739,15 +740,16 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     assert report.limits() == limits
 
 
-def test_the_closing_marks_a_weak_representation_as_a_problem():
+def test_the_closing_marks_a_missed_positive_control_as_a_caution():
     report = microscopist_report()
     weak = type(report)(
         report.sections,
         report.profile,
-        ("Weak representation: fields were recognized in only 50% of checks.",),
+        ("The check for new kinds of cells misses the positive control: 50% of checks.",),
         report.inputs,
     )
-    assert f"{PROBLEM} Weak representation" in weak.limits(detail="short")
+    limits = weak.limits(detail="short")
+    assert "⚠️ The check for new kinds of cells misses" in limits and PROBLEM not in limits
 
 
 def test_the_workflow_document_prints_the_short_declaration_and_the_full_one_on_demand():

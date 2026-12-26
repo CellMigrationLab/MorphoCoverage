@@ -157,8 +157,7 @@ def test_the_page_shows_a_summary_then_one_feature_at_a_time(result, tmp_path):
     words = html.unescape(re.sub(r"<span class=\"tip\".*?</span>|<[^>]+>", "", panel))
     assert "Enough fields to compare with the control? Yes" in words
     assert "Enough to pin down each group's own mean of area?" in words
-    judged = "could not be judged: too few fields for this rule in 6 groups"
-    assert f"The mean-precision rule, per field, 5%, {judged}." in words
+    assert "5%, could not be judged: too few fields for this rule in 6 groups." in words
     assert "per cell, 5%, was met in 6 of 6 groups, but it takes the fields as alike" in words
 
 
@@ -460,16 +459,18 @@ def _weak_positive(**control):
 
 
 def test_a_weak_representation_is_kept_with_several_features():
-    """#510: the answer over the features replaced the readout's, with it the ❌ and the
-    warning of a weak positive control, and read ✅ "enough for both"."""
+    """#510: the answer over the features replaced the readout's, with it the warning of the
+    positive control, and read ✅ "enough for both". The check for new kinds turns nothing red
+    (owner, 26 December 2026)."""
     document = _weak_positive()
-    assert document.statuses["controls"] is Status.PROBLEM
-    assert document.statuses["enough"] is Status.PROBLEM
-    assert document.headlines["enough"].startswith("weak representation; to compare with")
+    assert document.statuses["enough"] is Status.CAUTION
+    assert document.headlines["enough"].startswith("to compare with")
+    assert "the check for new kinds misses the positive control" in document.headlines["enough"]
     assert "of 2 features: enough for both" in document.headlines["enough"]
     for text in (document.short["enough"], document.sections["enough"]):
-        assert text.count("Weak representation: fields of the declared positive control") == 1
-        assert text.index("Weak representation") < text.index("Each feature alike")
+        flat = " ".join(text.split())
+        assert flat.count("misses the positive control: fields of the declared positive") == 1
+        assert text.index("misses the positive control") < text.index("Each feature alike")
 
 
 def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
