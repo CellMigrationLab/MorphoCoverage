@@ -74,7 +74,8 @@ def test_g2_about_five_percent_of_random_fields_are_unusual_even_with_few_fields
 
 def test_the_field_variability_short_is_one_answer_and_one_table(foundation_checks):
     text = foundation_checks["variability"].summary()
-    assert text.startswith("How variable are the fields (x)? A mean from whole fields has")
+    said = "How variable are the fields (x)? The error of a mean from whole fields is"
+    assert text.startswith(said)
     assert "design effect" in text and "KD · repeat r1" in text
     assert all(width(line) <= 100 for line in text.splitlines())
 

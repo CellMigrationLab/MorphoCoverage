@@ -65,10 +65,11 @@ def shared_family(contrast: Any, discovery: Any, readout: str) -> Any:
     share = discovery.settings.get("share")
     share = share if share in set(tests["feature"]) else None
     settings = {**contrast.settings, "family_features": features, "family_share": share}
+    shared = replace(contrast, repeats=repeats, cells=cells, settings=settings)
     plan = getattr(contrast, "plan", None)
-    if plan is not None and len(plan) and features > 1:
-        plan = with_all_features(plan, features)
-    return replace(contrast, repeats=repeats, cells=cells, plan=plan, settings=settings)
+    if plan is None or not len(plan) or features == 1:
+        return shared
+    return replace(shared, plan=with_all_features(plan, features))
 
 
 def _shared_repeats(repeats: pd.DataFrame, mine: pd.DataFrame) -> pd.DataFrame:
