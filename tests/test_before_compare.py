@@ -276,7 +276,7 @@ TABLE_SETTINGS = {
 def test_an_output_without_the_file_says_the_findings_are_not_known(tmp_path) -> None:
     result = entry.run_folder(feature_output(tmp_path), settings=SETTINGS)
     assert NOT_KNOWN in _page(result)
-    assert "no report_findings.json came with the measurements" in _page(result)
+    assert "no report_findings.json was read with the measurements" in _page(result)
     assert NOT_KNOWN in " ".join((result.output / "report_short.txt").read_text().split())
 
 

@@ -57,7 +57,7 @@ class Findings:
 
 
 NOT_KNOWN = "what preprocessing found is not known"
-NOT_PASSED_ON = Findings((), (), unknown="no report_findings.json came with the measurements")
+NOT_PASSED_ON = Findings((), (), unknown="no report_findings.json was read with the measurements")
 
 
 def not_known_note(findings: Findings | None) -> str:

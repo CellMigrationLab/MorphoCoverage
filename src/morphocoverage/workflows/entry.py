@@ -98,7 +98,7 @@ from ..settings import (
     default_settings,
     stopping_rules,
 )
-from ._before_compare import Findings
+from ._before_compare import NOT_PASSED_ON, Findings
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -192,7 +192,7 @@ class Prepared:
     run_folder: Mapping[str, object]
     source: Mapping[str, object]
     notes: tuple[str, ...] = ()
-    findings: Findings | None = None
+    findings: Findings = NOT_PASSED_ON
 
 
 def _given(settings: str | os.PathLike | Mapping | None) -> tuple[object, dict | None]:

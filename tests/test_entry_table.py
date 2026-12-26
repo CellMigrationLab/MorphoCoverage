@@ -45,6 +45,7 @@ from morphocoverage import settings as mcs
 from morphocoverage.data_check import DataCheck
 from morphocoverage.retrospective.overview import UNKNOWN_EMPTY
 from morphocoverage.workflows import entry
+from morphocoverage.workflows._before_compare import NOT_PASSED_ON, with_findings
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
 from morphocoverage.workflows._entry_settings import declaration, given_values
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
@@ -120,6 +121,7 @@ def test_a_fiberfeatures_table_run_equals_report_in_python(ran) -> None:
     scan = scan_design(objects, fovs, observation_unit="cell")
     setup = scan.setup("nematic_order", features=tuple(FEATURES), control=COMMON["control"])
     result = report(scan.objects, scan.fovs, setup, integrity=True)
+    result = with_findings(result, NOT_PASSED_ON)  # what the entry adds: no findings came
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
         expected = f"{DROPPED_NOTE}\n\n{result.summary(detail=detail)}\n"
         assert (output / name).read_text(encoding="utf-8") == expected
