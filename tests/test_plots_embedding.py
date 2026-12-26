@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from itertools import pairwise
 
+import numpy as np
+import pytest
+
+from morphocoverage._palette import COLOURS
 from morphocoverage.plots_embedding import _spread_labels
 
 
@@ -18,7 +23,6 @@ def test_labels_of_arrows_ending_together_are_moved_apart():
 
 
 def _embedding(loadings: dict[str, tuple[float, float]]):
-    import numpy as np
     import pandas as pd
 
     from morphocoverage.embedding import Embedding
@@ -87,3 +91,51 @@ def test_labels_of_arrows_ending_together_keep_their_own_arrow():
     (x2, y2), _ = labels["dup2"]
     assert x1 == x2 == tip[0] * 1.06 and y1 != y2
     assert tip[1] * 1.06 in (y1, y2)  # one stays at the tip, the other moves above it
+
+
+def _by_group(names, index=None):
+    """The map's legend and points per colour, with one of ``names`` for each observation."""
+    import pandas as pd
+
+    from morphocoverage.plots_embedding import embedding_figures
+
+    embedding = _embedding({"area": (1.0, 0.0)})
+    embedding = replace(embedding, points=embedding.points.assign(observation=range(100, 160)))
+    groups = pd.Series(names, index=range(100, 160) if index is None else index, dtype=object)
+    [ax] = embedding_figures(embedding, groups=groups)["pca"].axes
+    legend = [t.get_text() for t in ax.get_legend().get_texts()]
+    return embedding.points, legend, [c.get_offsets().data for c in ax.collections]
+
+
+def test_the_maps_are_coloured_by_group_and_no_condition_is_named():
+    names = ["G1"] * 5 + ["P1"] * 50 + [None] * 5
+    points, legend, drawn = _by_group(names)
+    assert legend == ["in no group (5)", "P1 (50)", "G1 (5)"]  # grey under, then the largest
+    places = points[["pc1", "pc2"]].to_numpy()
+    for (first, last), offsets in zip([(55, 60), (5, 55), (0, 5)], drawn, strict=True):
+        np.testing.assert_allclose(offsets, places[first:last])
+    assert _by_group(["P1"] * 60)[1] == ["P1 (60)"]
+
+
+def test_groups_are_matched_by_observation_not_by_position():
+    names = ["G1"] * 5 + ["P1"] * 55
+    _, _, drawn = _by_group(names)
+    _, _, shuffled = _by_group(names[::-1], index=range(159, 99, -1))
+    for one, other in zip(drawn, shuffled, strict=True):
+        np.testing.assert_allclose(one, other)
+
+
+@pytest.mark.parametrize(
+    ("index", "words"), [([100] * 60, "do not repeat"), (range(60), "lacks 60 observations")]
+)
+def test_groups_of_another_table_are_refused(index, words):
+    with pytest.raises(ValueError, match=words):
+        _by_group(["P1"] * 60, index=index)
+
+
+def test_groups_past_the_palette_share_the_grey_entry():
+    names = [f"G{i:02d}" for i in range(15) for _ in range(4)]
+    legend = _by_group(names)[1]
+    extra = 15 - len(COLOURS)
+    assert legend[0] == f"in no group or in {extra} smaller groups ({4 * extra})"
+    assert len(legend) == len(COLOURS) + 1

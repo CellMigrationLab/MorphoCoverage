@@ -19,8 +19,8 @@ mice = measurement_tables(
     design="paired",
     unit="mouse",
 )
-figures = measurement_figures(mice, control="vehicle")
 result = compare_measurements(mice, "vehicle")
+figures = measurement_figures(mice, control="vehicle", discovery=result.discovery)
 result.tests                # the result to report
 result.discovery.summary()  # the report's sentences, with the exploratory test on the rows
 ```
@@ -58,7 +58,8 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 - `q` is adjusted as in the report, over every feature and condition compared with the same
   control in the same repeats (Benjamini-Hochberg); for `independent`, over the whole table. The
   cell-level matrix under a figure adjusts over that figure's pairs only, so its values differ;
-  the paired matrix gives p without adjustment: the adjusted one is in `result.tests`.
+  the paired matrix shows the `q` of `result.tests` when `measurement_figures` is given
+  `result.discovery`, else p alone.
 - `result.discovery.tests` also holds the exploratory test on the rows (`p_cells`, `q_cells`). It
   finds candidates; it does not show that an effect repeats: the mice of one repeat share that
   repeat's conditions. `independent` has no such test.
@@ -67,6 +68,10 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 
 `mice.common` holds the column arguments for the package's other functions, for example
 `embed(mice.objects, mice.fovs, features=mice.features, **mice.common)`.
+
+`plots_embedding.embedding_figures(embedding, groups=populations.labels)` colours the PCA and the
+UMAP by group, with `populations` from
+`sampling_unit.find_populations(mice.objects, mice.fovs, features=mice.features, **mice.common)`.
 
 For the whole report of such a table, see
 [Tables without a field of view](../../common/data_format.md#tables-without-a-field-of-view).
