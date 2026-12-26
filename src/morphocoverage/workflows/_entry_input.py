@@ -126,7 +126,8 @@ def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, 
     except FileNotFoundError:  # fallback: said as not known
         why = "is no longer there"
     except (OSError, ValueError) as error:  # fallback: said as not known, never as nothing found
-        why = f"cannot be read ({error})"
+        reason = getattr(error, "strerror", None) or str(error)  # its name, never the whole path
+        why = f"cannot be read ({reason.replace(str(folder / FINDINGS_FILE), FINDINGS_FILE)})"
     if why:
         said = f"the {FINDINGS_FILE} beside the table {why}"
         return Findings((), (), unknown=said), {}

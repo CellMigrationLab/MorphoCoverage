@@ -20,7 +20,7 @@ from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
 
 from morphocoverage._style import Status
 from morphocoverage.described import DescriptionRefused
-from morphocoverage.workflows import Setup, entry, html_report, report
+from morphocoverage.workflows import Setup, _entry_input, entry, html_report, report
 from morphocoverage.workflows._before_compare import (
     NOT_KNOWN,
     NOT_PASSED_ON,
@@ -329,6 +329,27 @@ def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
     found, digests = table_findings(FeatureTable(table), loaded)
     assert said in (found.unknown or "") and "its record lists" not in (found.unknown or "")
     assert digests == {} and not found.listed
+
+
+@pytest.mark.parametrize("harm", ["a folder", "not allowed"])
+def test_a_findings_file_not_opened_is_named_without_its_whole_path(
+    tmp_path, monkeypatch, harm
+) -> None:
+    """The page is shared: it never shows where the files are on this computer."""
+    table = _table_beside(tmp_path)
+    file, loaded = table.parent / FINDINGS_FILE, load_table(table, TABLE_SETTINGS)
+    if harm == "a folder":
+        file.unlink()
+        file.mkdir()
+    else:
+
+        def refused(path):
+            raise PermissionError(13, "Permission denied", str(path))
+
+        monkeypatch.setattr(_entry_input, "snapshot", refused)
+    found, digests = table_findings(FeatureTable(table), loaded)
+    assert "beside the table cannot be read (" in found.unknown and digests == {}
+    assert str(tmp_path) not in found.unknown and FINDINGS_FILE in found.unknown
 
 
 def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:
