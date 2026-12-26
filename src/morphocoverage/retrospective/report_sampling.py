@@ -287,7 +287,7 @@ def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> 
             if rows:
                 return [f"Fields: {row['statement']}." for row in rows]
             return _pooled_fields(profile)  # no group could be estimated alone (#509)
-        effects = ok["design_effect"].astype(float)
+        effects = ok["design_effect"].astype(float) ** 0.5  # of the error, not the variance
         shares = pd.to_numeric(ok["unusual_fov_share"], errors="coerce").dropna()
         differ = (
             f"; {percent(shares.median())} of fields differ more than random {observations} "
@@ -298,7 +298,7 @@ def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> 
         ends = low_to_high(f"{effects.min():.1f}", f"{effects.max():.1f}")
         spread = f"{ends} over {count(len(ok), 'group')}"
         text = (
-            f"Fields: a mean from whole fields varies {effects.median():.1f} times as much as one "
+            f"Fields: the error of a mean from whole fields is {effects.median():.1f} times that "
             f"from as many random {observations} (median; {spread}){differ}."
         )
         return [text]

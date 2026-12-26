@@ -57,6 +57,7 @@ from ..sufficiency_short import met_where
 from ._contrasts import controls_sentence
 from ._fingerprint_space import plain
 from ._html_render import in_units
+from ._precision_now import now_line
 
 ORDER = (
     "overview",
@@ -363,7 +364,7 @@ def _resolution(contrast: Any, single_repeat: bool = False, project: bool = True
     return lines
 
 
-def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
+def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> list[str]:
     tallies = rule_tallies(sufficiency) if sufficiency else []
     data = [t for t in tallies if t["data_rule"]]
     if not data:
@@ -384,7 +385,7 @@ def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
                 " A different goal from the comparison: it matters when the value of a mean is "
                 f"reported, not for comparing conditions; more {fields} per {word} is the lever."
             )
-        lines.append(line)
+        lines.append(f"{line} {now_line(now, readout, word, fields)}".rstrip())
     if novel:
         t = novel[0]
         lines.append(
@@ -402,7 +403,9 @@ def enough_reading(result: Any) -> list[str]:
     contrast = results.get("contrast")
     lines = _resolution(contrast) if has_resolution(contrast) else []
     fields = field_words(contrast)[1] if contrast is not None else "fields"
-    return lines + _precision(results.get("sufficiency"), result.setup.readout, fields)
+    return lines + _precision(
+        results.get("sufficiency"), result.setup.readout, fields, results.get("precision_now")
+    )
 
 
 @lru_cache(maxsize=8)

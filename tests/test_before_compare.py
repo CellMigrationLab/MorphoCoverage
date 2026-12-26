@@ -24,6 +24,7 @@ from morphocoverage.workflows import Setup, _entry_input, entry, html_report, re
 from morphocoverage.workflows._before_compare import (
     NOT_KNOWN,
     NOT_PASSED_ON,
+    OUTLINES,
     Findings,
     findings_card,
     findings_text,
@@ -133,17 +134,17 @@ def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
     assert "Differs, but check first" in chip(Status.CAUTION, "conditions", said)
 
 
-@pytest.mark.parametrize(
-    "found",
-    [
-        None,
-        Findings((LIGHT,), (NOT_CHECKED,)),
-        Findings((("Outlines missing in other", frozenset({"other"})),), ()),
-    ],
-)
-def test_other_findings_change_no_answer(found) -> None:
+def test_other_findings_change_the_answer_on_the_data_only() -> None:
+    """Something to solve first leaves no green "The data" (owner, 26 December 2026)."""
     given = _report()
-    assert with_findings(given, found).document is given.document
+    assert with_findings(given, None).document is given.document
+    other = (("Outlines missing in other", frozenset({"other"})),)
+    for found in (Findings((LIGHT,), (NOT_CHECKED,)), Findings(other, ())):
+        document = with_findings(given, found).document
+        assert document.statuses["overview"] is Status.CAUTION
+        assert document.headlines["overview"].endswith("preprocessing: 1 thing to solve first")
+        assert document.statuses["conditions"] is Status.OK
+        assert document.headlines["conditions"] == given.document.headlines["conditions"]
 
 
 def test_an_answer_that_is_not_green_is_left() -> None:
@@ -157,7 +158,7 @@ def test_the_box_lists_every_finding_and_what_was_not_checked() -> None:
     (card,), (text,) = findings_card(found), findings_text(found)
     for said in (html.unescape(card), " ".join(text.split())):
         assert "Preprocessing found 2 things to solve before" in said
-        assert MISSING[0] in said and LIGHT[0] in said and NOT_CHECKED in said
+        assert MISSING[0] in said and LIGHT[0] in said and OUTLINES in said
         assert "What to do for each is on preprocessing's page: run_1/report.html" in said
     assert "Solve first" in card
 
@@ -229,7 +230,7 @@ def test_a_feature_outputs_findings_reach_the_reports_and_the_identity(tmp_path)
     assert page.index('id="before-compare"') < page.index('id="glance"')
     for name in ("report_short.txt", "report_full.txt"):
         said = " ".join((result.output / name).read_text(encoding="utf-8").split())
-        assert MISSING[0] in said and NOT_CHECKED in said
+        assert MISSING[0] in said and OUTLINES in said
         assert "Preprocessing found 1 thing to solve before" in said
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
@@ -287,7 +288,7 @@ def test_the_findings_beside_a_measured_table_reach_its_report(tmp_path) -> None
     result = entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out")
     page = _page(result)
     assert page.index('id="before-compare"') < page.index('id="glance"')
-    assert MISSING[0] in page and NOT_CHECKED in page and NOT_KNOWN not in page
+    assert MISSING[0] in page and OUTLINES in page and NOT_KNOWN not in page
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
 

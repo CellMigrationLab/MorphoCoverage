@@ -60,6 +60,7 @@ from ._missing_features import missing_notes
 from ._normalised import not_assessed_note
 from ._pairing import Paired, screen_inputs, screen_reason, screen_recorded
 from ._populations import populations_in_report
+from ._precision_now import precision_now
 from ._rare_share import unlabelled_note
 from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
@@ -210,9 +211,9 @@ def comparisons(
     paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
-    fingerprint's precision and the populations, added to ``results`` (in place); returns
-    the controls apart in intensity. The populations, often the longest step, are found
-    beside the others, in a worker process when the report has several."""
+    fingerprint's precision, the populations and how precise each mean is now, added to
+    ``results`` (in place); returns the controls apart in intensity. The populations, often the
+    longest step, are found beside the others, in a worker process when the report has several."""
     # Question 10: populations on every condition pooled, then their enrichment.
     # The tables centred per repeat with normalize, as the features are divided.
     analysed = analysed_tables(prepared, fovs, setup)
@@ -223,6 +224,9 @@ def comparisons(
         results["populations"] = populations()
     # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    each = results.get("enough_features")
+    judged = [setup.readout] if each is None else list(each.contrasts)
+    results["precision_now"] = precision_now(objects, fovs, setup, judged)
     return gaps
 
 

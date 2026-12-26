@@ -52,6 +52,7 @@ from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
 from ._positive_measures import with_measures
+from ._precision_now import with_precision_now
 from ._sampling_unit import UNIT_KEY, no_field
 from ._whole_table import with_whole_table
 
@@ -69,6 +70,7 @@ _EXTRA_RESULTS = (
     "fingerprint_precision",
     "label_control",
     "populations",
+    "precision_now",
     "separation",
     "unpaired",
     "unshared",
@@ -173,6 +175,8 @@ def assemble(
     word = group_word(results.get("sufficiency"))
     gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
     document = with_features(document, features, contrast, word, default_precision(setup), gate)
+    words = field_words(contrast)[1] if contrast is not None else "fields"
+    document = with_precision_now(document, results.get("precision_now"), setup, word, words)
     # The rare and fingerprint targets, answered from the fields acquired.
     field = field_words(contrast)[0] if contrast is not None else "field"
     document = with_targets(document, results, setup, word, field)

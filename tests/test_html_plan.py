@@ -336,6 +336,7 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
             "condition": ["a", "b", "c"],
             "repeats_needed": [4.0, np.nan, 5.0],
             "repeats_needed_twice_fields": [3.0, np.nan, np.inf],
+            "repeats_needed_all": [6.0, np.nan, 9.0],
             "planned_on": ["log ratio", "difference", "log ratio"],
             "change": [0.2, np.nan, -0.1],
             "status": ["ok", DEGENERATE, "ok"],
@@ -357,9 +358,11 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
         "control. Reproducible across repeats already: area. Not assessable: these data give "
         "no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
-        "<th>condition</th><th>change seen</th><th>repeats needed</th>"
-        "<th>with twice the fields per repeat</th></tr></thead><tbody><tr><td>area</td>"
+        "<th>condition</th><th>change seen</th><th>repeats needed, this feature "
+        "alone</th><th>all features together</th><th>alone, with twice "
+        "the fields per repeat</th></tr></thead><tbody><tr><td>area</td>"
         f"<td>b</td><td>–</td><td>not assessable: {html.escape(DEGENERATE)}</td><td>–</td>"
-        "</tr><tr><td>area</td>"
-        "<td>c</td><td>×-0.10</td><td>5</td><td>more than 30</td></tr></tbody></table></div>"
+        "<td>–</td></tr><tr><td>area</td>"
+        "<td>c</td><td>×-0.10</td><td>5</td><td>9</td><td>more than 30</td></tr></tbody>"
+        "</table></div>"
     )

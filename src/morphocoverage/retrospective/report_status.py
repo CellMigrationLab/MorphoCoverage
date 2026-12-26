@@ -91,8 +91,7 @@ The rules, question by question:
 - **5. What did the extra fields buy?** (``bought_status``): over the replayed acquisitions
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
   held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
-  headline gives the median field from which it was, and the
-  field by which 90% of runs had it.
+  headline gives the median field from which it was, and the field by which 90% of runs had it.
 - **6. Which fields should I look at?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
   not be judged in some group; ➖ when no reason could be judged anywhere; ✅ when none is listed
@@ -270,9 +269,10 @@ def _variability_parts(variability: Any) -> tuple[bool, list[str]]:
     ok, single = (groups[groups["status"] == s] for s in ("ok", ONE_PER_FIELD))
     parts = []
     if len(ok):
-        effect = statistics.median(ok["design_effect"].astype(float))
+        effect = statistics.median(ok["design_effect"].astype(float) ** 0.5)
         parts.append(
-            f"a mean from whole fields varies {effect:.1f}x as much as from random {words} (median)"
+            f"the error of a mean from whole fields is {effect:.1f}x that from as many random "
+            f"{words} (median)"
         )
     elif len(single):  # one observation per field: the fields are the observations
         parts.append(f"each field holds one of the {words}, so fields and {words} coincide")
