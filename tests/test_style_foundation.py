@@ -459,13 +459,16 @@ def test_a_weak_representation_marks_the_control_and_the_adequacy_answers():
 
     controls, sufficiency = _weak_control_report()
     report = microscopist_report(controls=controls, sufficiency=sufficiency)
-    assert report.statuses["controls"] is Status.PROBLEM
-    assert report.statuses["enough"] is Status.PROBLEM
-    assert report.headlines["enough"].startswith("weak representation; ")
+    # The check for new kinds turns nothing red (owner, 26 December 2026).
+    assert report.statuses["controls"] is Status.CAUTION
+    assert report.statuses["enough"] is Status.CAUTION
+    missed = "the check for new kinds misses the positive control"
+    assert report.headlines["enough"].endswith(f"; {missed}")
     short = report.summary()
     glance = short.split("\n\n")[1]
-    assert f"{PROBLEM} 2. Did I sample enough? — weak representation;" in glance
-    assert f"{PROBLEM} Weak representation: fields of the declared positive control" in short
+    assert "⚠️ 2. Did I sample enough? — " in glance and missed in " ".join(glance.split())
+    assert "misses the positive control: fields of the declared" in " ".join(short.split())
+    assert Status.PROBLEM not in report.statuses.values()
     relaxed = microscopist_report(controls=controls, sufficiency=sufficiency, minimum_detection=0.1)
     assert relaxed.statuses["enough"] is not Status.PROBLEM
     assert relaxed.statuses["controls"] is not Status.PROBLEM

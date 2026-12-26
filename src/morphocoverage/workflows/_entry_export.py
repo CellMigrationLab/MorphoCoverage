@@ -78,6 +78,7 @@ from ._entry_measured import (
     malformed_keys,
     observations_note,
     removed_features,
+    specks_note,
     values_note,
     without_field,
 )
@@ -577,8 +578,11 @@ def _measured(
 ) -> ExportTables:
     """``found`` with the measured values alone, and what the report says of the others."""
     notes = [observations_note(record)]
+    plain = {name: table for name, (table, _, _) in found.tables.items()}
+    identity = [str(c) for c in record["identity_columns"]]
+    unit = record.get("observation_unit")
+    specks = specks_note(plain, str(record["object_set"]), identity, unit)
     if rows is not None:
-        plain = {name: table for name, (table, _, _) in found.tables.items()}
         try:
             measured = measured_only(
                 found.objects,
@@ -592,4 +596,4 @@ def _measured(
         notes.insert(0, values_note(measured))
         tables = {name: (table, *found.tables[name][1:]) for name, table in measured.tables.items()}
         found = replace(found, objects=measured.objects, tables=tables, dropped=measured.dropped)
-    return replace(found, notes=tuple(note for note in notes if note))
+    return replace(found, notes=tuple(note for note in (specks, *notes) if note))

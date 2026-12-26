@@ -29,9 +29,8 @@ from .._style import NOT_ASSESSED, PROBLEM, Status, check_detail, headline, wrap
 ASSESSED = (
     "Every question could be answered; the assumptions each answer rests on are listed with it."
 )
-# Notes that change how every answer is read: a weak representation, fields that the
-# integrity checks name.
-_PROBLEMS = ("Weak representation", "Data integrity")
+# Notes that change how every answer is read: fields that the integrity checks name.
+_PROBLEMS = ("Data integrity",)
 
 
 def conditions_sections(contrast: Any, ranking: Any, discovery: Any) -> tuple[list[str], str]:

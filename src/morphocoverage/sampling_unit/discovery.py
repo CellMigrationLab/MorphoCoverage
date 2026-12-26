@@ -132,7 +132,7 @@ TEST_COLUMNS = [
     "ci_high",
     "median_change",
     "repeat_sd",
-    "family_sd",
+    "fields_sd",
     "near_identical",
     "q_screen",
     # Each test's role label (decision 69): ``EVIDENCE_LEVELS``.

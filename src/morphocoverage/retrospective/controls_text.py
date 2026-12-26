@@ -43,6 +43,8 @@ _KINDS = (
 NOT_PLANTED = "Small-state representation not assessed: the planted check could not run"
 # A control declared, but no stratum of it judged: the same, whatever it would have shown.
 NOT_JUDGED = "Small-state representation not assessed: the declared control could not be judged"
+# The positive control's fields recognized as new too rarely.
+MISSED = "The check for new kinds of {} misses the positive control"
 _UNJUDGED = "some fields could not be judged (missing feature values or too few fields)"
 
 
@@ -221,16 +223,19 @@ def representation_gate(result: ControlResult, minimum_detection: float) -> tupl
 
 
 def _weak(result: ControlResult, rate: float, planted: Any, minimum_detection: float) -> str:
-    """``Weak representation: ...``: the fields that gate, recognized below the minimum."""
+    """``The check for new kinds of cells misses the positive control: ...``: the fields that
+    gate, recognized below the minimum. It says nothing of the features themselves (owner, 26
+    December 2026; before, "Weak representation", in red)."""
     seen = (
         f"ordinary fields with {planted} planted positive-control objects"
         if planted
         else "fields of the declared positive control"
     )
     pooled = f", {pooled_over(result)}" if pooled_over(result) else ""
+    missed = MISSED.format(observation_words(result.settings)[1])
     return (
-        f"Weak representation: {seen} were recognized in only {percent(rate)} of "
-        f"checks{pooled} (below {percent(minimum_detection)})"
+        f"{missed}: {seen} were recognized in only {percent(rate)} of checks{pooled} "
+        f"(below {percent(minimum_detection)})"
     )
 
 
