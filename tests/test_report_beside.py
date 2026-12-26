@@ -93,7 +93,14 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     found = figure.report_result
     tests = result.discovery.tests.query("feature == 'Round'")
     assert found.rows == [
-        [r.condition, f"{r.d:+.2f}", p_value(r.q_cells), change(r.change), p_value(r.q_paired)]
+        [
+            r.condition,
+            f"{r.d:+.2f}",
+            p_value(r.q_cells),
+            change(r.change),
+            change(r.median_change),  # beside the mean (owner, 26 December 2026)
+            p_value(r.q_paired),
+        ]
         for r in tests.itertuples()
     ]
     assert "against siCTRL: on normalised values" in found.title
@@ -164,7 +171,8 @@ def test_one_or_two_repeats_say_why_there_is_no_test_across_repeats(held):
     case = _case({"ctrl": REPEATS[:held], "siA": REPEATS[:held]}, {"siA": 0.4})
     [figure] = _figure(*case)
     found = figure.report_result
-    assert found.columns == ["condition", "d", "adjusted p, nucleus level", "change"]
+    level = "adjusted p, nucleus level"
+    assert found.columns == ["condition", "d", level, "change", "change of the median"]
     assert "fewer than 3 biological repeats hold a condition and the control" in found.notes[-1]
     assert "it describes the nuclei imaged" in found.notes[0]
 
@@ -303,6 +311,10 @@ def test_the_last_column_stays_clear_of_the_edge_of_a_narrow_figure():
     [figure] = _figure(*_case(layout, {other: 0.4}, control={"condition": control}))
     right = max(t.get_window_extent().x1 for t in figure.texts)
     assert right <= figure.bbox.x1 - 0.1 * figure.dpi
+    # The names of the columns take several lines there, and still cover nothing.
+    [head] = [t for t in figure.texts if t.get_text() == "change of the\nmedian"]
+    box = head.get_window_extent()
+    assert not [t for t in figure.texts if t is not head and box.overlaps(t.get_window_extent())]
 
 
 def test_a_table_with_one_value_per_repeat_never_says_that_raw_values_were_needed():
