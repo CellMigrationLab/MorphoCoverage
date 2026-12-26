@@ -52,7 +52,7 @@ def test_the_function_index_is_current(rows):
     assert not added and not removed, (
         f"docs/common/function_index.jsonl is out of date ({len(added)} new or changed, "
         f"{len(removed)} gone or changed; first: {first.get('module')}:{first.get('name')}): "
-        f"{REGENERATE}"
+        f"{REGENERATE}\n" + "\n".join([*added, "GONE", *removed])
     )
 
 
