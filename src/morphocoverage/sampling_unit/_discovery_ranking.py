@@ -61,6 +61,18 @@ def _direction(best: pd.Series) -> str:
     return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
 
 
+def _best(passing: pd.DataFrame, alone: pd.DataFrame, across_q: str) -> pd.Series | None:
+    """The comparison a feature is ranked by (the module): of the reproducible ones (``alone``)
+    when there are any, else of the candidates (``passing``), the largest |d|; without the
+    cell-level test, the smallest q, then p, across repeats. None without either."""
+    shown = passing[passing["confirmed"]] if len(alone) else passing
+    if len(shown):
+        return shown.loc[shown["d"].abs().idxmax()]
+    if len(alone):
+        return alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
+    return None
+
+
 def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     """One row per feature, best first: the features reproducible across repeats, by the score
     of the reproducible contrast each comes from (the module), then, without the cell-level
@@ -94,17 +106,13 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
             "p": np.nan,
         }
         alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
-        best = None
-        shown = passing[passing["confirmed"]] if len(alone) else passing
-        if len(passing):
-            strongest = (shown if len(shown) else passing)["d"].abs()
-            row["score"] = min(float(strongest.max()), EFFECT_CAP)
-        if len(shown):
-            best = shown.loc[strongest.idxmax()]
-        elif len(alone):
-            best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
-            row.update(q=float(best[across_q]), p=float(best["p_paired"]))
+        best = _best(passing, alone, across_q)
         if best is not None:
+            if len(passing):  # a candidate, by the comparison it is ranked by
+                own = best if best["passes"] else passing.loc[passing["d"].abs().idxmax()]
+                row["score"] = min(abs(float(own["d"])), EFFECT_CAP)
+            else:
+                row.update(q=float(best[across_q]), p=float(best["p_paired"]))
             row.update(
                 d=float(best["d"]),
                 condition=best["condition"],
