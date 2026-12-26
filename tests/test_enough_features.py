@@ -157,7 +157,6 @@ def test_the_page_shows_a_summary_then_one_feature_at_a_time(result, tmp_path):
     words = html.unescape(re.sub(r"<span class=\"tip\".*?</span>|<[^>]+>", "", panel))
     assert "Enough fields to compare with the control? Yes" in words
     assert "Enough to pin down each group's own mean of area?" in words
-    # 5 fields a group: too few for the rule per field (owner, 26 December 2026), which answers.
     judged = "could not be judged: too few fields for this rule in 6 groups"
     assert f"The mean-precision rule, per field, 5%, {judged}." in words
     assert "per cell, 5%, was met in 6 of 6 groups, but it takes the fields as alike" in words
@@ -225,7 +224,6 @@ def test_the_precision_of_every_feature_is_the_reports_own_without_a_replay(monk
             **setup.common,
         )
         tallies = [t for t in rule_tallies(replayed) if t["undefined"] < t["groups"]]
-        # The rule per field answers, the one per cell beside it.
         whole[feature] = [{k: v for k, v in t.items() if k != "lost"} for t in tallies[::-1]]
         met.add(tallies[0]["met"])
     monkeypatch.setattr("morphocoverage.sufficiency_tables.run_benchmark", None)
@@ -250,7 +248,6 @@ def test_a_repeat_the_folders_did_not_have_is_not_named():
 
 def test_the_rule_is_named_once_above_the_table(result):
     short = " ".join(result.document.short["enough"].split())
-    # Several cells a field: a column for the rule per field, then one for the rule per cell.
     assert "groups whose mean meets the rule per field, 5% groups whose mean meets" in short
     assert "own mean (" not in short
 
