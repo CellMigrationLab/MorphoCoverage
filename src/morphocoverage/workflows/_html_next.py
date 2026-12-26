@@ -39,6 +39,7 @@ from ._enough_targets import HELD_BACK
 from ._population_context import RARE_SHARE, by_evidence, mostly_words
 from ._population_spaces import described, found_words
 from ._populations import labelled_populations, rule_words, tested_populations
+from ._rule_values import group_labels, labels_code
 
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
@@ -62,15 +63,6 @@ def fov_counts(fovs: pd.DataFrame, group_cols: Sequence[str] | None = None) -> l
         picks = np.linspace(0, len(counts) - 1, 4).round().astype(int)
         counts = [counts[i] for i in picks]
     return counts
-
-
-def rule_labels(table: pd.DataFrame, terms: Sequence[Sequence[Any]]) -> pd.Series:
-    """Which rows of ``table`` a rule's terms pick (a missing value is not picked)."""
-    picked = pd.Series(True, index=table.index)
-    for feature, op, threshold in terms:
-        column = pd.to_numeric(table[feature], errors="coerce").astype(float)
-        picked &= column > threshold if op == ">" else column <= threshold
-    return picked
 
 
 def _block(steps: Sequence[tuple[str, str]]) -> str:
@@ -261,7 +253,15 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
     study = _study(rule_words(row, units), units)
     phenotype = f"{name}: {what}" if described(row) else name
     by_position = bool(result.settings.get("rows_by_position"))
-    code = _declare_code(row, name, share, phenotype, objects, by_position)
+    if row["rule"]:
+        labels = None
+        if objects is not None:  # the share of cells the rule labels, else the cluster's
+            labels = group_labels(result, objects, fovs, row["rule_terms"])
+            share = float(labels.mean())
+        labelled = labels_code(result, name, row["rule_terms"], labels)
+    else:
+        labelled = _membership_code(name, by_position)
+    code = _declare_code(labelled, name, share, phenotype)
     return _block([(validate, ""), (study, code.rstrip("\n"))])
 
 
@@ -296,28 +296,19 @@ def _study(rule: str, units: str) -> str:
     )
 
 
-def _declare_code(
-    row: pd.Series,
-    name: str,
-    share: float,
-    phenotype: str,
-    objects: pd.DataFrame | None,
-    by_position: bool = False,
-) -> str:
-    """The code that labels the group's cells and declares it as the rare phenotype. The
-    clustering's labels are found by row label: the position, when those of the user's table
-    repeat (``by_position``; #480)."""
-    # The share of cells the rule labels, which the code declares (the cluster's share
-    # without a rule).
-    if row["rule"] and objects is not None:
-        share = float(rule_labels(objects, row["rule_terms"]).mean())
-    labelled = (
-        f"objects[{name!r}] = {row['rule_code']}\n"
-        if row["rule"]
-        else ("objects = objects.reset_index(drop=True)\n" if by_position else "")
+def _membership_code(name: str, by_position: bool) -> str:
+    """The code that labels the group's cells with the clustering's labels, found by row
+    label: the position, when those of the user's table repeat (``by_position``; #480)."""
+    return (
+        ("objects = objects.reset_index(drop=True)\n" if by_position else "")
         + 'found = result.results["populations"].populations\n'
         f"objects[{name!r}] = found.membership({name!r}).reindex(objects.index).eq(1)\n"
     )
+
+
+def _declare_code(labelled: str, name: str, share: float, phenotype: str) -> str:
+    """The code that labels the group's cells (``labelled``) and declares it as the rare
+    phenotype."""
     return (
         _GUARD + "from dataclasses import replace\n"
         "from morphocoverage import RareTarget\n"

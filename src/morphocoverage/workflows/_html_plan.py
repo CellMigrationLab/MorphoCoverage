@@ -30,7 +30,6 @@ from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..data_check import validate_input_tables
 from ..retrospective.report_status import group_word
-from ..sampling_unit._population_rule import terms_code
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
 from ._enough_targets import held_back_note
@@ -45,7 +44,6 @@ from ._html_next import (
     _repeats_line,
     fov_counts,
     pilot_conditions,
-    rule_labels,
 )
 from ._html_plan_repeats import (
     NOT_ASSESSABLE,
@@ -57,6 +55,7 @@ from ._html_plan_repeats import (
 from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
 from ._populations import rule_words
+from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
@@ -342,7 +341,7 @@ def _group_goals(
     if row is None or objects is None:
         return [], []
     name, terms = str(row.name), list(row["rule_terms"])
-    labelled = rule_labels(objects, terms)
+    labelled = group_labels(result, objects, fovs, terms)
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []
@@ -355,7 +354,7 @@ def _group_goals(
         f"{percent_fine(incidence)} of its fields hold it."
     )
     seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
-    labels = f"objects[{name!r}] = {terms_code(terms, 'objects')}\n"
+    labels = labels_code(result, name, terms, labelled)
     plan_code = (
         _GUARD + "from dataclasses import replace\n"
         "from morphocoverage import RareTarget\n"
@@ -392,7 +391,7 @@ def _live_rare(
     setup, incidence = result.setup, rarest.incidence
     risk = round(1 - DETECTION, 4)
     label = (
-        f"#   field_objects[{name!r}] = {terms_code(terms, 'field_objects')}\n"
+        live_labels_code(result, name, terms)
         if terms
         else f"#   field_objects[{name!r}]: each {setup.unit_word}'s label, True or False\n"
     )
@@ -417,7 +416,7 @@ def _live_rare(
     )
     labelling = (
         f"The acquisition labels each field's {setup.unit_words} with {name}'s rule as it "
-        "writes them."
+        f"writes them.{live_labels_words(result)}"
         if terms
         else f"The acquisition writes each {setup.unit_word}'s {name} label with its field."
     )
