@@ -1,4 +1,5 @@
-"""Figures of an ``embedding.Embedding``: the PCA biplot and the UMAP, coloured by condition.
+"""Figures of an ``embedding.Embedding``: the PCA biplot and the UMAP, coloured by condition,
+or by group (``groups``).
 
 - **PCA**: every observation a point on the first two axes (each labelled with its share of
   the variance), coloured by condition (the control in the first colour, not grey, and drawn
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
 ARROWS = 5
+GROUP_COLUMN = "group"
 
 
 def _colours(points: pd.DataFrame, control: Any, highlight: Sequence[Any]) -> dict[Any, str]:
@@ -46,11 +48,47 @@ def _colours(points: pd.DataFrame, control: Any, highlight: Sequence[Any]) -> di
     return condition_palette(conditions, control, highlight)
 
 
-def _scatter(ax: Axes, points: pd.DataFrame, x: str, y: str, colours: dict[Any, str]) -> None:
-    """The points by condition: the grey ones first, as one entry of the legend."""
+def _grouped(points: pd.DataFrame, groups: pd.Series) -> pd.DataFrame:
+    """``points`` with the group of each observation (missing: in none), read by its index."""
+    observations = points["observation"]
+    if not isinstance(groups, pd.Series):
+        raise TypeError("groups must be a pandas Series, such as find_populations(...).labels")
+    if not (observations.is_unique and groups.index.is_unique):
+        raise ValueError("groups needs an observation table whose row labels do not repeat")
+    if len(absent := observations[~observations.isin(groups.index)]):
+        raise ValueError(f"groups lacks {count(len(absent), 'observation')} of the embedding")
+    return points.assign(**{GROUP_COLUMN: groups.reindex(observations).to_numpy(dtype=object)})
+
+
+def _group_colours(points: pd.DataFrame) -> tuple[dict[Any, str], str]:
+    """A colour per group, the largest first, and the legend's words for the grey ones: the
+    observations in no group, and the groups past the palette's colours."""
+    sizes = points[GROUP_COLUMN].value_counts()
+    names = sorted(sizes.index, key=lambda name: (-sizes[name], str(name)))
+    colours = dict(zip(names, COLOURS, strict=False))
+    more = len(names) - len(colours)
+    return colours, f"in no group or in {count(more, 'smaller group')}" if more else "in no group"
+
+
+def _scatter(
+    ax: Axes,
+    points: pd.DataFrame,
+    x: str,
+    y: str,
+    colours: dict[Any, str],
+    by: str = CONDITION_COLUMN,
+    rest: str | None = None,
+) -> None:
+    """The points by condition, or by the column ``by``: the grey ones first, as one entry of
+    the legend. With ``rest``, its words, the grey ones are those without a colour."""
     greyed = [c for c, colour in colours.items() if colour == GREY]
-    if greyed:
-        mine = points[points[CONDITION_COLUMN].isin(greyed)].dropna(subset=[x, y])
+    grey = points.iloc[:0]
+    if rest is not None:
+        grey = points[~points[by].isin(list(colours))]
+    elif greyed:
+        grey = points[points[by].isin(greyed)]
+    if len(grey):
+        mine = grey.dropna(subset=[x, y])
         ax.scatter(
             mine[x],
             mine[y],
@@ -58,12 +96,12 @@ def _scatter(ax: Axes, points: pd.DataFrame, x: str, y: str, colours: dict[Any, 
             alpha=0.45,
             color=GREY,
             linewidths=0,
-            label=f"the other {len(greyed)} conditions ({len(mine)})",
+            label=f"{rest or f'the other {len(greyed)} conditions'} ({len(mine)})",
             rasterized=True,
         )
     coloured = {c: colour for c, colour in colours.items() if colour != GREY}
     for condition, colour in coloured.items():
-        mine = points if condition is None else points[points[CONDITION_COLUMN] == condition]
+        mine = points if condition is None else points[points[by] == condition]
         mine = mine.dropna(subset=[x, y])
         ax.scatter(
             mine[x],
@@ -82,7 +120,7 @@ def _scatter(ax: Axes, points: pd.DataFrame, x: str, y: str, colours: dict[Any, 
             markerscale=1.6,
             loc="upper center",
             bbox_to_anchor=(0.5, -0.12),
-            ncol=min(len(coloured) + bool(greyed), 4),
+            ncol=min(len(coloured) + bool(len(grey)), 4),
         )
 
 
@@ -173,21 +211,28 @@ def embedding_figures(
     *,
     control: Mapping[str, Any] | None = None,
     highlight: Sequence[Any] = (),
+    groups: pd.Series | None = None,
 ) -> dict[str, Figure]:
     """``{"pca": Figure, "umap": Figure}`` (UMAP only when it was computed; see the module).
     ``control`` (``{"condition": ...}``) is drawn first, in the first colour; past 12
-    conditions, the ``highlight`` conditions are the others in colour."""
+    conditions, the ``highlight`` conditions are the others in colour. ``groups`` (the ``labels``
+    of ``find_populations`` or ``population_shares`` on the same observations) colours the points
+    by group in place of the condition, the largest first, those in no group grey."""
     if not isinstance(embedding, Embedding):
         raise TypeError("embedding must be an embedding.Embedding")
-    points = embedding.points
-    control_value = dict(control or {}).get(CONDITION_COLUMN)
-    colours = _colours(points, control_value, highlight)
+    points, by, rest = embedding.points, CONDITION_COLUMN, None
+    if groups is None:
+        control_value = dict(control or {}).get(CONDITION_COLUMN)
+        colours = _colours(points, control_value, highlight)
+    else:
+        points, by = _grouped(points, groups), GROUP_COLUMN
+        colours, rest = _group_colours(points)
     unit = observation_words(embedding.settings)[0]
     n_features = len(embedding.settings["features"])
     figures: dict[str, Figure] = {}
     figure = Figure(figsize=(7.5, 6.8), layout="constrained")
     ax = figure.add_subplot()
-    _scatter(ax, points, "pc1", "pc2", colours)
+    _scatter(ax, points, "pc1", "pc2", colours, by, rest)
     style_axes(ax, grid="both")
     _arrows(ax, embedding)
     first, second = embedding.explained
@@ -203,7 +248,7 @@ def embedding_figures(
     if points["umap1"].notna().any():
         figure = Figure(figsize=(7.5, 6.8), layout="constrained")
         ax = figure.add_subplot()
-        _scatter(ax, points, "umap1", "umap2", colours)
+        _scatter(ax, points, "umap1", "umap2", colours, by, rest)
         style_axes(ax, grid="")
         ax.set_xticks([])
         ax.set_yticks([])

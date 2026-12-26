@@ -1,0 +1,1 @@
+- `embedding_figures(..., groups=...)` colours the PCA and the UMAP by group (the `labels` of `find_populations` or `population_shares`) in place of the condition.

@@ -13,9 +13,12 @@ fields (a blot, any table of single values); nothing else changes.
   words, and where to read what to do. An empty list is never shown as "nothing is wrong".
 - **The answers.** A finding *concerns* the comparison when it names a condition that is compared,
   controls included. Then "Do the conditions differ?" is never a green tick (⚠️ "Differs, but
-  check first", the finding said first), and "The data" never "Clean". A finding about the whole
+  check first", the finding said first). A finding about the whole
   run (``conditions`` None) or about the light or the repeats (``RUN_WIDE``, whichever conditions
-  it names) is common and is only listed.
+  it names) is common and is only listed. "The data" is never "Clean" with anything to solve
+  first (owner, 26 December 2026: it was green beside "Solve first" for a finding about the
+  whole run).
+- **A single condition.** The box then speaks of the numbers, not of a comparison.
 
 No test, number or other marker changes.
 """
@@ -37,6 +40,12 @@ if TYPE_CHECKING:
     from ._results import Report
 
 TITLE = "Before you compare"
+# With a single condition there is nothing to compare (owner, 26 December 2026).
+TITLE_ALONE = "Before you read the results"
+OUTLINES = (
+    "Only these signs of wrong outlines were looked for: open some images with their outlines to "
+    "see whether they fit."
+)
 RUN_WIDE = frozenset({"uneven_light", "repeat_intensity_shift"})
 
 
@@ -45,12 +54,14 @@ class Findings:
     """preprocessing's findings: each one's title with the conditions it concerns (none: it is
     only listed), the texts on what was not ``unchecked``, and the ``page`` that says more
     (None when the feature output does not name its preprocessing run); ``unknown``: why they
-    are not known, when no file could be read."""
+    are not known, when no file could be read; ``compared``: whether the report holds several
+    conditions."""
 
     listed: tuple[tuple[str, frozenset[str]], ...]
     unchecked: tuple[str, ...]
     page: str | None = None
     unknown: str | None = None
+    compared: bool = True
 
     def about(self, conditions: Sequence[object]) -> list[str]:
         """The titles of the findings that name one of ``conditions``."""
@@ -88,17 +99,33 @@ def _lines(findings: Findings) -> tuple[str, list[str], list[str]]:
         opening = (
             f"Preprocessing found {count(n, 'thing')} to solve before the conditions are "
             f"compared. {each} can look like a difference between conditions, or hide one:"
+            if findings.compared
+            else f"Preprocessing found {count(n, 'thing')} to solve first. {each} can change the "
+            "numbers below:"
         )
     else:
         opening = (
             "Preprocessing found nothing to solve first in what it checked. This does not say "
             "that nothing is wrong:"
         )
-    closing = list(findings.unchecked)
+    closing = _unchecked(findings)
     if n and findings.page is not None:
         what = "What to do" if n == 1 else "What to do for each"
         closing.append(f"{what} is on preprocessing's page: {findings.page}")
     return opening, [title for title, _ in findings.listed], closing
+
+
+def _unchecked(findings: Findings) -> list[str]:
+    """What preprocessing did not look at. A finding about the outlines rests on signs in the
+    numbers (cells without an outline, an outline that misses the signal): the sentence that the
+    outlines were not looked at would deny it, so it says what is left to do instead."""
+    if not any("outline" in title.lower() for title, _ in findings.listed):
+        return list(findings.unchecked)
+    return [OUTLINES if "outline" in line.lower() else line for line in findings.unchecked]
+
+
+def _title(findings: Findings) -> str:
+    return TITLE if findings.compared else TITLE_ALONE
 
 
 def _nothing(findings: Findings | None) -> bool:
@@ -111,7 +138,7 @@ def findings_text(findings: Findings | None) -> list[str]:
         return []
     opening, titles, closing = _lines(findings)
     marker = f"{Status.CAUTION.marker} " if titles else ""
-    rows = [f"{marker}{TITLE}", wrap(opening, "  ")]
+    rows = [f"{marker}{_title(findings)}", wrap(opening, "  ")]
     rows += [wrap(f"- {title}", "  ", hang=4) for title in titles]
     return ["\n".join([*rows, *(wrap(line, "  ") for line in closing)])]
 
@@ -125,7 +152,10 @@ def findings_card(findings: Findings | None) -> list[str]:
     rows = "".join(f"<li>{html.escape(title)}</li>" for title in titles)
     body = f"<p>{html.escape(opening)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
     body += "".join(f"<p>{html.escape(line)}</p>" for line in closing)
-    return [f'<section class="card" id="before-compare"><h2>{mark}{TITLE}</h2>{body}</section>']
+    return [
+        '<section class="card" id="before-compare">'
+        + f"<h2>{mark}{_title(findings)}</h2>{body}</section>"
+    ]
 
 
 def _compared(results: Mapping[str, Any]) -> list[object]:
@@ -147,18 +177,20 @@ def with_findings(result: Report, findings: Findings | None) -> Report:
         return result
     if findings.unknown is not None and no_field((result.settings or {}).get(UNIT_KEY)):
         return result
+    conditions = _compared(result.results)
+    findings = replace(findings, compared=len(conditions) > 1)
     result = replace(result, results={**result.results, "findings": findings})
     if findings.unknown is not None:
         headlines = dict(result.document.headlines)
         headlines["overview"] = "; ".join(p for p in (headlines.get("overview"), NOT_KNOWN) if p)
         return replace(result, document=replace(result.document, headlines=headlines))
-    about = findings.about(_compared(result.results))
-    if not about:
+    if not findings.listed:
         return result
+    about = findings.about(conditions)
     document = result.document
     statuses, headlines = dict(document.statuses), dict(document.headlines)
     others = len(findings.listed) - 1
-    if statuses.get("conditions") is Status.OK:
+    if about and statuses.get("conditions") is Status.OK:
         more = f", and {others} more {'thing' if others == 1 else 'things'} to solve first"
         said = f"{about[0]}{more if others else ''} {CHECK_FIRST}: the difference may come from "
         said += "them" if others else "it"
@@ -166,7 +198,7 @@ def with_findings(result: Report, findings: Findings | None) -> Report:
         headlines["conditions"] = f"{said}. {headlines.get('conditions', '')}"
     if statuses.get("overview") is Status.OK:
         things = count(len(findings.listed), "thing")
-        said = f"preprocessing: {things} to solve first {CHECK_FIRST}"
+        said = f"preprocessing: {things} to solve first{f' {CHECK_FIRST}' if about else ''}"
         statuses["overview"] = Status.CAUTION
         headlines["overview"] = "; ".join(p for p in (headlines.get("overview"), said) if p)
     return replace(result, document=replace(document, statuses=statuses, headlines=headlines))

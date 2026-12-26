@@ -327,7 +327,10 @@ def test_the_balanced_test_carries_its_own_chance():
     uneven = _side({"1": (120, 0.5), "2": (40, 0.5), "3": (40, 0.5)}, {"1": 40, "2": 40, "3": 40})
     row = _cells(KD=uneven).loc["KD"]
     # As provided the dominant repeat weighs most; balanced keeps 40 of each.
-    assert row["per_well"] == pytest.approx((effective_per_well([120, 40, 40]) + 40) / 2)
+    # 88 effective cells against 40 count as 2 * 88 * 40 / 128 = 55 a side, not as their average
+    # of 64 (owner, 26 December 2026).
+    assert effective_per_well([120, 40, 40]) == pytest.approx(88)
+    assert row["per_well"] == pytest.approx(55)
     assert row["chance_balanced_low"] < row["chance_low"]
     assert row["chance_balanced_high"] < row["chance_high"]
 

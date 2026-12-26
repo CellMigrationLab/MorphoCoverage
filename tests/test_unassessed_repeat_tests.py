@@ -235,5 +235,5 @@ def test_equal_repeat_changes_are_not_assessed_in_the_report_and_on_its_page(tmp
     # The glossary explains "not significant across repeats"; no verdict on the page reads it.
     assert "<strong>Not significant across repeats</strong>" not in page
     assert "<strong>Not assessed across repeats</strong>: A (higher)" in page
-    assert f"<td>{NOT_ASSESSED}: {NO_SPREAD}</td>" in page
+    assert f'<td class="words">{NOT_ASSESSED}: {NO_SPREAD}</td>' in page
     assert "fewer than 3)" not in page

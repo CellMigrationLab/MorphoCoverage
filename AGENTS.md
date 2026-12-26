@@ -555,6 +555,7 @@ src/morphocoverage/
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)
+        _verdict_notes.py  # private: what the reader must know beside the answer on the conditions: fields that may be copies, a difference between two fields
         _unshared_repeats.py  # private: the conditions sharing no repeat with their control, in a paired design, compared on the observations as an exploratory screen of its own (owner, 2026-12-23)
         benchmarks.py      # benchmark, Family, default_families: the rule families at matched risk
         _document.py       # private: the assembled report of the workflows, its parts and settings
@@ -567,6 +568,7 @@ src/morphocoverage/
         _positive_measures.py  # private: question 1 opens with whether the features themselves see the positive control
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan, the guided session and `features = "all"` (owner, 2026-12-25)
+        _precision_now.py    # private: how precise each mean is now, and about how many fields its rule needs in all
         _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
         _cells_per_field.py  # private: the line on the outlined cells per field of a condition far from its control's, in the answer to "Do the conditions differ?"; a description, no test (owner, 2026-12-25)
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)

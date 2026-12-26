@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 import pandas as pd
@@ -19,6 +19,7 @@ from .._wording import (
     folder_unit,
     listing,
     unpaired_code,
+    well_words,
 )
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
@@ -167,8 +168,11 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
         parts.append(f"{within}{differ} of {len(tested)} tested differ (Bonferroni p ≤ 0.05)")
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:
+        unit = contrast.settings.get("unit")
+        if not (len(tested) or within):  # named, or "no test" reads as said of the screen
+            within = f"comparing whole {well_words(unit)[1] if unit else 'fields'}: "
         status, part = _untested_part(tested, untested, within, limited)
-        if folder_unit(contrast.settings.get("unit")):  # unpaired: the folder is the unit
+        if folder_unit(unit):  # unpaired: the folder is the unit
             part = part.replace("technical repeats", FOLDER_WORDS[1])
         parts.append(part)
     passing = tested[tested["p_value"] <= P_ALPHA]
@@ -205,10 +209,12 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
 _CONDITIONS_NAMED = 3
 
 
-def _shown_for(tests: pd.DataFrame) -> str:
+def shown_for(tests: pd.DataFrame, shifted: Collection[str] = ()) -> str:
     """``, for a; b not shown yet``: the conditions the reproducible features hold for, and
     those no feature is shown for; ``at least one`` when they hold for different features.
-    Empty with one condition, or none reproducible."""
+    Empty with one condition, or none reproducible. ``shifted``: the conditions whose whole
+    feature table did shift, of which only "no single feature yet" is true (owner, 26 December
+    2026)."""
     if tests["condition"].nunique() < 2:
         return ""
     held = tests.assign(_shown=tests["confirmed"].fillna(False).astype(bool))
@@ -222,12 +228,16 @@ def _shown_for(tests: pd.DataFrame) -> str:
     alike = len({found for found in features.values() if found}) == 1
     said = f", {'' if alike else 'at least one '}for {listing(shown, _CONDITIONS_NAMED)}"
     ran = held.loc[held["p_paired"].notna(), "condition"].unique()
+    unshown = [str(c) for c in ran if not features[c]]
     for rest, words in (
-        ([str(c) for c in ran if not features[c]], "not shown yet"),
+        ([c for c in unshown if c not in shifted], "not shown yet"),
         ([str(c) for c in features if c not in set(ran)], "not tested across repeats"),
     ):
         said += f"; {listing(rest, _CONDITIONS_NAMED)} {words}" if rest else ""
-    return said
+    whole = [c for c in unshown if c in shifted]
+    return said + (
+        f"; no single feature yet for {listing(whole, _CONDITIONS_NAMED)}" if whole else ""
+    )
 
 
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:
@@ -238,7 +248,7 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
     significant = discovery.confirmed()
     across = discovery.tests["p_paired"].notna().any()
     held = int(discovery.tests["repeats"].max()) if "repeats" in discovery.tests else 1
-    named = f" ({listing(significant, 4)}){_shown_for(discovery.tests)}" if significant else ""
+    named = f" ({listing(significant, 4)}){shown_for(discovery.tests)}" if significant else ""
     share = discovery.settings.get("share")
     # A labelled state's share is compared like a feature, and named apart from them.
     what = (
@@ -366,4 +376,4 @@ def screened_alone(contrast: Any) -> bool:
     return code is not None and not declared_unpaired(code)
 
 
-__all__ = ["NOTHING_COMPARED", "conditions_status", "screened_alone"]
+__all__ = ["NOTHING_COMPARED", "conditions_status", "screened_alone", "shown_for"]
