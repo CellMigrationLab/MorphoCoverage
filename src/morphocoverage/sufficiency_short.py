@@ -123,6 +123,16 @@ def met_count(tally: Mapping[str, Any], word: str | None = None) -> str:
     return "; ".join(parts)
 
 
+def met_where(tally: Mapping[str, Any], word: str) -> str:
+    """The end of a sentence on a rule: ``was met in 3 of 6 wells``, or, where no group has the
+    fields it needs, ``could not be judged: too few fields for this rule in 6 wells``."""
+    waiting, undefined = int(tally.get("waiting", 0)), int(tally["undefined"])
+    if not waiting or tally["groups"] > waiting + undefined:
+        return f"was met in {met_count(tally, word)}"
+    also = f"; undefined in {count(undefined, word)}" if undefined else ""
+    return f"could not be judged: too few fields for this rule in {count(waiting, word)}{also}"
+
+
 def _met_cell(report: Any, tally: dict[str, Any]) -> str:
     """Where the rule was met: the answer itself with one group, else the count of groups."""
     if tally["groups"] == 1:

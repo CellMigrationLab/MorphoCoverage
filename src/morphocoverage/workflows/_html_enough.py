@@ -56,7 +56,7 @@ from ..sampling_unit.contrast_sampling import (
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency_short import field_bound_assumption, met_count, uniformity_assumption
+from ..sufficiency_short import field_bound_assumption, met_where, uniformity_assumption
 from ._enough_features import (
     ALONE,
     ENOUGH,
@@ -296,15 +296,15 @@ def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str, now: s
         return ""
     first, *others = tallies
     line = (
-        f"Enough to pin down each {word}'s own mean of {feature}? The {first['label']} was met "
-        f"in {met_count(first, word)}"
+        f"Enough to pin down each {word}'s own mean of {feature}? The {first['label']}, "
+        f"{met_where(first, word)}"
     )
     # A standard error, never a bound on the mean (#550); the card's "?" says what it asks for.
     precise = ": enough (by the estimated standard error of the mean, not a bound on it)."
     line += precise if first["met"] == first["groups"] else "."
     for tally in others:
         line += (
-            f" The {tally['label']}, was met in {met_count(tally, word)}, but it takes the fields "
+            f" The {tally['label']}, {met_where(tally, word)}, but it takes the fields "
             "as alike: go by the rule per field."
         )
     return f"{line} {now}".rstrip()

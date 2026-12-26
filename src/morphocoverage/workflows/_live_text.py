@@ -52,6 +52,7 @@ from .._style import (
     NOT_ASSESSED,
     OK,
     SEPARATOR,
+    WAITING,
     check_detail,
     group_label,
     rule_label,
@@ -83,7 +84,6 @@ from ._watched_rules import no_answer
 if TYPE_CHECKING:
     from .live import LiveUpdate
 
-WAITING = "⏳"
 _PROJECTED = {"averaging_cv": "", "pilot_projected_averaging_cv": "projected "}
 INDEPENDENT_OBSERVATIONS = "observations as independent: assumes a spatially uniform sample"
 

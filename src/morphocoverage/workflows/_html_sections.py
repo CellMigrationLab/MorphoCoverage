@@ -53,7 +53,7 @@ from ..sampling_unit.contrast_sampling import MORE_WELLS, REPEATS_ANSWER, WELLS_
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
-from ..sufficiency_short import met_count
+from ..sufficiency_short import met_where
 from ._contrasts import controls_sentence
 from ._fingerprint_space import plain
 from ._html_render import in_units
@@ -377,8 +377,8 @@ def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> 
         first = defined[0]
         met, groups = first["met"], first["groups"]
         line = (
-            f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']} "
-            f"was met in {met_count(first, word)}."
+            f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']}, "
+            f"{met_where(first, word)}."
         )
         if met < groups:
             line += (
@@ -389,8 +389,8 @@ def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> 
     if novel:
         t = novel[0]
         lines.append(
-            f"Enough to have seen every phenotype? '{t['label']}' was met in "
-            f"{met_count(t, word)} (the numbers below)."
+            f"Enough to have seen every phenotype? '{t['label']}' "
+            f"{met_where(t, word)} (the numbers below)."
         )
     return lines
 
