@@ -1,4 +1,4 @@
-- **Unequal sides.** The fields (or cells) needed to show a difference, and how often the cell-level test gives p ≤ 0.05 without an effect, now count sides of unequal size as `2·n1·n2/(n1 + n2)`. Before, the number needed came out too low and the chance too high. `statistics.equal_sides`.
+- **Unequal sides.** The fields (or cells) needed to show a difference, and how often the cell-level test gives p ≤ 0.05 without an effect, now count sides of unequal size as `2·n1·n2/(n1 + n2)`. Before, the number needed came out too low and the chance too high.
 - **"Did I sample enough?" says how precise the mean is now and about how many fields are needed in all.**
 - **The error, not the variance.** "The error of a mean from whole fields is 1.4 times that from as many random cells" replaces "varies 2.0 times as much", which was the variance.
 - **The change of the median stands beside the change of the mean** in the tables of the conditions (`feature_discovery.csv` and `tests_across_repeats.csv`: `median_change`).
