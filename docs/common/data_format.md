@@ -192,6 +192,9 @@ written with the old name must be written again). An argument that names
   `position_id`, or pass `fov_col` if each file really is one position. A
   `position_id` whose values differ only by such a token (slices saved one per
   file, named after the file) gives the same warning, and each is still counted.
+  If each is its own place in the sample (tumours `T1` and `T2`, tissue
+  sections), nothing needs to be done; if not, keep one plane of each stage
+  position and measure again.
 - **Planes within a field are not new observations.** When the rows of one
   field carry several values of `z`, `c` or `t` (or `z0`), an object measured
   in five planes would count as five objects, so the table is refused, unless

@@ -43,6 +43,14 @@ _PLANE_TOKEN = re.compile(
 )
 
 
+# The advice where the names are the position_id. Not "the same position_id": measured slice by
+# slice, one label is in several slices, so the merged field has it twice (label_twice_in_field).
+PLANE_NAMES_ADVICE = (
+    "If each file is its own place in the sample (tumours T1 and T2, tissue sections), "
+    "nothing needs to be done. If not, keep one plane of each stage position and measure again."
+)
+
+
 class PlanesAsFieldsWarning(UserWarning):
     """Planes, channels or frames of one position may be counted as separate fields."""
 
@@ -130,7 +138,7 @@ def _check_plane_file_names(table: pd.DataFrame, key: list[str]) -> None:
     # message is shown once.
     first, second = sorted(collapsed.unique()[per_stem > 1].iloc[0])[:2]
     supply = (
-        "Give every plane, channel or frame of one stage position the same 'position_id'."
+        PLANE_NAMES_ADVICE
         if key[-1] == "position_id"
         else "Supply 'position_id' (the same for every plane of one stage position), or pass "
         "fov_col='image_file' explicitly if each file really is one position."

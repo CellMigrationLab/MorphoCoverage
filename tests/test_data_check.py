@@ -841,6 +841,25 @@ def test_p5_2_plane_synonyms_and_plane_tokens_in_file_names():
     for found in (check, named):
         assert [p.code for p in found.warnings].count("planes_as_fields") == 1
     assert any("position_id names that differ" in t for t in _warning_titles(named))
+    # The advice works: the same position_id would put one label in a field several times.
+    [found] = [p for p in named.warnings if p.code == "planes_as_fields"]
+    for text in (found.title, found.fix):  # the report prints the title alone
+        assert "nothing needs to be done" in text and "keep one plane of each" in text
+        assert "the same 'position_id'" not in text
+    merged = slices.assign(
+        position_id=slices["position_id"].str.replace(r"_z\d+$", "", regex=True),
+        area=slices["area"] + np.arange(len(slices)),  # each slice's own measurement
+    )
+    merged = check_tables(merged, feature_cols=["area"], fov_col="position_id")
+    assert "label_twice_in_field" in {p.code for p in merged.warnings}
+    kept = slices.drop_duplicates("label_id")  # one plane of the position
+    after = check_tables(
+        kept,
+        listed[listed.position_id.isin(kept.position_id)],
+        feature_cols=["area"],
+        fov_col="position_id",
+    )
+    assert "planes_as_fields" not in {p.code for p in (*after.warnings, *after.errors)}
     with pytest.warns(UserWarning, match="position_id names .* counted as separate fields"):
         validate_input_tables(slices, fovs=listed, feature_cols=["area"])
     # Well C02 in a file name is not a channel token.

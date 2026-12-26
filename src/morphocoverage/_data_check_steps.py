@@ -36,7 +36,7 @@ from ._input_traps import (
     _check_well_names,
     _check_whites,
 )
-from ._plane_rules import PlanesAsFieldsWarning, _check_plane_file_names
+from ._plane_rules import PLANE_NAMES_ADVICE, PlanesAsFieldsWarning, _check_plane_file_names
 from ._style import SINGLE_LEVEL
 from ._wording import count
 from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
@@ -288,8 +288,7 @@ def _report_validator_warnings(c: Collector, caught: list[warnings.WarningMessag
         c.warning(
             message[0].upper() + message[1:],
             "the within-field coordinates (z, c, t) and the field identifier.",
-            "Keep one plane of each stage position, or save its planes as one file, and measure "
-            "again."
+            PLANE_NAMES_ADVICE
             if "position_id names" in message
             else "Give every plane, channel or frame of one stage position the same "
             "'position_id'; if each row really is one stage position, pass fov_col "
