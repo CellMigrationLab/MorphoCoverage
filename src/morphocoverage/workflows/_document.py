@@ -69,6 +69,7 @@ _EXTRA_RESULTS = (
     "fingerprint_precision",
     "label_control",
     "populations",
+    "precision_now",
     "separation",
     "unpaired",
     "unshared",

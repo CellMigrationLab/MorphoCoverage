@@ -49,12 +49,19 @@ def test_the_contrast_projects_from_both_sides():
     """One value per field, 20 against 60: before, the projection started from 20."""
     rng = np.random.default_rng(5)
     rows = [
-        {"condition": c, "biological_repeat": "r", "image_file": f"{c}{i}", "label_id": 1, "x": v}
+        {
+            "condition": c,
+            "biological_repeat": "r",
+            "repeat_group": "r",
+            "image_file": f"{c}{i}",
+            "label_id": 1,
+            "x": v,
+        }
         for c, n, shift in (("ctrl", 60, 0.0), ("kd", 20, 0.35))
         for i, v in enumerate(10 + shift + stats_like(rng, n))
     ]
     objects = pd.DataFrame(rows)
-    fovs = objects[["condition", "biological_repeat", "image_file"]]
+    fovs = objects[["condition", "biological_repeat", "repeat_group", "image_file"]]
     table = condition_contrast(
         objects, fovs, feature="x", control={"condition": "ctrl"}, observation_unit="cell"
     ).table
