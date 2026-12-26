@@ -75,6 +75,7 @@ from ._unpaired_answer import (
 )
 from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
 from ._unshared_repeats import unshared_in_report, with_unshared
+from ._verdict_notes import with_verdict_notes
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -310,6 +311,7 @@ def report_document(
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
     document = with_unshared(document, results.get("unshared"))
+    document = with_verdict_notes(document, results)
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
     document = with_lost_cells(document, results)

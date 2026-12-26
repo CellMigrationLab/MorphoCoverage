@@ -555,6 +555,7 @@ src/morphocoverage/
         _report_steps.py   # private: steps of report and optimise: the overview, the positive control, the questions between conditions, the document, the replay's analyses
         _unpaired_answer.py  # private: the declared unpaired design in the report (Spec ADR 0017): its test, question 9 opening with it, the evidence labels, its two CSVs and the page's table
         _unpaired_screen.py  # private: an unpaired design (no repeat holds a condition and its control) screened as unpaired tables are (owner, 2026-12-12)
+        _verdict_notes.py  # private: what the reader must know beside the answer on the conditions: fields that may be copies, a difference between two fields
         _unshared_repeats.py  # private: the conditions sharing no repeat with their control, in a paired design, compared on the observations as an exploratory screen of its own (owner, 2026-12-23)
         benchmarks.py      # benchmark, Family, default_families: the rule families at matched risk
         _document.py       # private: the assembled report of the workflows, its parts and settings

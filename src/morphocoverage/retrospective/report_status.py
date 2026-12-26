@@ -160,6 +160,7 @@ from .._wording import count, listing, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..sampling_unit.variability import ONE_PER_FIELD
 from ..schema import observation_words
+from ..sufficiency_short import met_where
 from ._text import rule_names
 from .calibration import PREMATURE_CAUTION
 from .inspection import SKIPPED_KEYS, SMALL_GROUP
@@ -221,9 +222,6 @@ def data_check_status(overview: Any) -> Answer:
     return Status.CAUTION, f"data checks: {count(len(warnings), 'warning')} ({titles})"
 
 
-# The checks that compare whole fields (or a field's single observation) for copies.
-
-
 def integrity_status(integrity: Any) -> Answer:
     """The data-integrity checks: not run, nothing found, or the fields they name."""
     if integrity is None:
@@ -242,8 +240,8 @@ def integrity_status(integrity: Any) -> Answer:
         return (
             Status.NOT_ASSESSED,
             (
-                "integrity: no copied rows; copied fields not checkable here (fields too small "
-                "or too few features to compare)"
+                "integrity: nothing found, but copies can only be partly checked here (fields too "
+                "small or too few features to compare)"
             ),
         )
     return Status.OK, "integrity: nothing found"
@@ -449,7 +447,9 @@ def _data_rules_status(
     nowhere = [t for t in data if t["met"] == 0]
     if len(nowhere) == len(data):
         where = f"the {word}" if groups == 1 else f"any of the {count(groups, word)}"
-        return Status.CAUTION, f"no rule met in {where}"  # not "any of all 6" (audit 10, C19)
+        # A rule no group could judge is said apart: it was not missed, it needs more fields.
+        few = [f"{t['label']}, {met_where(t, word)}" for t in data if t.get("waiting") == groups]
+        return Status.CAUTION, "; ".join([f"no rule met in {where}", *few])  # audit 10, C19
     cautions = any(t["warned"] or t["flagged"] or t["lost"] for t in data)
     status = Status.OK if len(everywhere) == len(data) and not cautions else Status.CAUTION
     if late:
