@@ -212,9 +212,9 @@ def test_a_feature_no_test_makes_a_candidate_gets_no_projection_in_its_tab_eithe
     said = html.unescape(re.sub(r"<[^>]+>", " ", needing))
     assert "the interval still includes 0: not projected (no candidate difference)." in said
     assert not re.search(r"no: about \d", said)
-    assert html.escape("no: not projected (no candidate difference)") in page
+    assert html.escape("not settled: not projected (no candidate difference)") in page
     full = " ".join(result.document.sections["enough"].split())
-    assert "no: not projected (no candidate difference)" in full
+    assert "not settled: not projected (no candidate difference)" in full
 
 
 def test_every_condition_reproducible_names_the_features_it_is_true_for(monkeypatch) -> None:

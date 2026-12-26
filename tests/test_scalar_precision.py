@@ -566,7 +566,8 @@ def test_c1_empty_fields_leave_the_fov_unit_cv_and_its_bound_unchanged():
 
     # Through the strategy: appending empty fields to an acquisition moves neither the CV nor
     # the pilot projection (owner, 2026-12-22, #417).
-    acquired = [[1.0, 2.0], [3.0, 3.5], [2.0, 2.5], [1.5, 2.5]]
+    # The upper bound asks for 6 fields with objects (owner, 26 December 2026).
+    acquired = [[1.0, 2.0], [3.0, 3.5], [2.0, 2.5], [1.5, 2.5], [2.5, 3.0], [1.0, 3.0]]
     objects, fovs = _area_tables(acquired)
     padded_objects, padded_fovs = _area_tables([*acquired, [], [], []])
     strategy = ScalarPrecisionStrategy("area", 0.05, "fov", "upper_95")
@@ -579,7 +580,7 @@ def test_c1_empty_fields_leave_the_fov_unit_cv_and_its_bound_unchanged():
     result = _run(padded_objects, padded_fovs, piloted)
     pilot_cv = result.diagnostics["pilot"]["cv_mean"]
     assert result.evidence.value("pilot_projected_averaging_cv") == pytest.approx(
-        pilot_cv * math.sqrt(3 / 4)
+        pilot_cv * math.sqrt(3 / 6)
     )
 
 
@@ -727,12 +728,13 @@ def test_c1_a_feature_constant_so_far_is_not_yet_enough_data_in_every_variant():
                 assert qa.reason == "no spread among the FOV means so far"
             assert a.result.decision == "continue"
     # Once the fields differ, every variant has a CV again; the FOV unit's upper-95 bootstrap
-    # waits until under 5% of its resamples draw only the two saturated fields (#97).
+    # waits for 6 fields (owner, 26 December 2026; before, for under 5% of resamples of only the
+    # two saturated fields, #97).
     fov_upper = "scalar_precision_fov_upper95"
     assert all(
         r.result.evidence.value("averaging_cv") > 0
         for r in full
-        if r.step == 5 or (r.step == 3 and r.result.strategy != fov_upper)
+        if r.step == 6 or (r.step == 3 and r.result.strategy != fov_upper)
     )
     # The observation unit names the rows in the reason.
     [cells] = _area_run(
@@ -915,7 +917,7 @@ def test_p3_1_the_per_field_bound_is_a_whole_field_bootstrap():
 def test_p4_3_one_dominant_field_is_not_enough_data_for_the_per_field_rule():
     rng = np.random.default_rng(0)
     crowded, sparse = list(rng.normal(100, 20, 1000)), list(rng.normal(88, 20, 5))
-    even = [list(rng.normal(70, 14, 20)) for _ in range(4)]
+    even = [list(rng.normal(70, 14, 20)) for _ in range(5)]
     objects, fovs = _ordered_acquisition([crowded, sparse, *even])
     rules = [ScalarPrecisionStrategy("x", 0.05, "fov", sd) for sd in ("point", "upper_95")]
     full, incremental = _x_replay(objects, fovs, rules), _x_replay(objects, fovs, rules, True)

@@ -46,6 +46,7 @@ OK = "✅"
 CAUTION = "⚠️"
 PROBLEM = "❌"
 NOT_ASSESSED = "➖"
+WAITING = "⏳"  # a live session that still waits for fields
 
 DETAILS = ("short", "full")
 WIDTH = 100
@@ -349,9 +350,8 @@ def wrap(text: str, indent: int | str = 0, *, hang: int | str | None = None) -> 
         # opening the text is moved into the indent, so its two columns are counted too (no
         # line one column too wide, audit 10).
         start = first
-        marker = next(
-            (m for m in (OK, CAUTION, PROBLEM, NOT_ASSESSED) if line.startswith(f"{m} ")), ""
-        )
+        marks = (OK, CAUTION, PROBLEM, NOT_ASSESSED, WAITING)
+        marker = next((m for m in marks if line.startswith(f"{m} ")), "")
         if marker:
             start, line = f"{first}{marker} ", line[len(marker) + 1 :]
         filled = textwrap.fill(

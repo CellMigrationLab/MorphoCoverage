@@ -82,7 +82,8 @@ such a report finds is exploratory: a candidate for your next experiment. Do not
 measurements from it.
 
 Plan at least 5 fields a side, for the condition and for its control, in each biological repeat. With fewer,
-"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run.
+"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
+each well's own mean is needs 6 fields per well.
 
 ## Your first analysis
 

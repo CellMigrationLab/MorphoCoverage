@@ -25,7 +25,8 @@ class LiveUpdate:
     and ``watched`` those only shown. ``_repeats`` holds the biological repeats of the field's
     condition so far and the answer for its whole repeat (``None``: no ``live_session``).
     ``rule_changes`` holds, for each change of the rules that decide in this live folder, the
-    number of fields already seen.
+    number of fields already seen. ``min_fovs`` is the number of fields before a rule may say
+    "enough" (``None``: no ``live_session``).
     """
 
     fov_metadata: dict[str, Any]
@@ -38,6 +39,7 @@ class LiveUpdate:
     watched: list[StrategyResult] = field(default_factory=list)
     _repeats: RepeatState | None = None
     rule_changes: tuple[int, ...] = ()
+    min_fovs: int | None = None
 
     def summary(self, detail: str = "short") -> str:
         """The field's block of the live view: ``"short"`` (the default) or ``"full"``.
@@ -79,6 +81,7 @@ def live_update(
         [] if checked is None else checked.watched_results,
         None if checked is None or not results else checked.repeat_state,
         rule_changes,
+        None if checked is None else checked.min_fovs,
     )
 
 

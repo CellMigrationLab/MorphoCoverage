@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
 from .._too_few import TOO_FEW
@@ -36,28 +37,23 @@ from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
 from ..retrospective.report_resolved import (
     NOT_PROJECTED,
+    SMALL,
     _needing,
     _table,
     _unassessed,
     between_wells,
-    beyond_fields,
     has_resolution,
     not_settled,
+    small_and_beyond,
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
 from ..sampling_unit._fields_text import fields_sentence
-from ..sampling_unit.contrast_sampling import (
-    MORE_WELLS,
-    PRACTICAL,
-    REPEATS_ANSWER,
-    WELLS_DIFFER,
-    units_said,
-)
+from ..sampling_unit.contrast_sampling import MORE_WELLS, REPEATS_ANSWER, WELLS_DIFFER, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
-from ..sufficiency_short import met_count, rule_tallies
+from ..sufficiency_short import met_where
 from ._contrasts import controls_sentence
 from ._fingerprint_space import plain
 from ._html_render import in_units
@@ -319,9 +315,10 @@ def _resolution(contrast: Any, single_repeat: bool = False, project: bool = True
         return []
     _, fields = field_words(contrast)
     resolved = int(rows["resolved"].sum())
-    small, open_ = beyond_fields(rows)
+    small, beyond = small_and_beyond(rows)
     needing = _needing(rows)
-    verdict = "Yes" if resolved == len(rows) else ("Partly" if resolved else "Not yet")
+    answered = resolved + small
+    verdict = "Yes" if answered == len(rows) else ("Partly" if answered else "Not yet")
     whole = contrast.settings.get("repeat_col") is None
     where = "within the biological repeat" if single_repeat else "within each biological repeat"
     where = "over the whole table" if whole else where
@@ -332,23 +329,23 @@ def _resolution(contrast: Any, single_repeat: bool = False, project: bool = True
             f"{count(len(rows), 'comparison')}."
         )
     ]
+    if small:
+        lines.append(
+            f"In {count(small, 'comparison')} {SMALL}: the interval leaves no room for more, "
+            "which is an answer too."
+        )
     if len(needing):
         here = "" if whole else " in that repeat"
         said = fields_sentence(needing, fields, here) if project else NOT_PROJECTED
         lines.append(
             units_said(
-                f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}.",
+                f"{count(len(needing), 'comparison')} not settled, the interval still includes 0: "
+                f"{said}.",
                 contrast,
             )
         )
-    if small:
-        lines.append(
-            f"In {count(small, 'comparison')} the difference is so small that even {PRACTICAL} "
-            f"times the {fields} would not show it{'' if whole else ' within one repeat'}; "
-            "that is not evidence of no effect."
-        )
-    if open_:
-        lines.append(f"{count(open_, 'comparison')} not settled: {not_settled(fields)}.")
+    if beyond:
+        lines.append(f"{count(beyond, 'comparison')} not settled: {not_settled(fields)}.")
     wells = int(between_wells(rows).sum())
     if wells:
         lines.append(
@@ -372,16 +369,15 @@ def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
     if not data:
         return []
     word = group_word(sufficiency)
-    # A rule undefined everywhere (one per object, on tracks) says nothing about precision.
-    defined = [t for t in data if t["undefined"] < t["groups"]]
+    defined = answering_first(tallies, several_per_field(sufficiency))
     lines = []
     novel = [t for t in tallies if t["label"].startswith("nothing new")]
     if defined:
         first = defined[0]
         met, groups = first["met"], first["groups"]
         line = (
-            f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']} "
-            f"was met in {met_count(first, word)}."
+            f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']}, "
+            f"{met_where(first, word)}."
         )
         if met < groups:
             line += (
@@ -392,8 +388,8 @@ def _precision(sufficiency: Any, readout: str, fields: str) -> list[str]:
     if novel:
         t = novel[0]
         lines.append(
-            f"Enough to have seen every phenotype? '{t['label']}' was met in "
-            f"{met_count(t, word)} (the numbers below)."
+            f"Enough to have seen every phenotype? '{t['label']}' "
+            f"{met_where(t, word)} (the numbers below)."
         )
     return lines
 

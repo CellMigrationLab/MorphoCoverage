@@ -27,6 +27,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._stopping_settings import MIN_FOVS
 from .._unpaired_declared import PAIRED
 from ..described import ControlSource, confirmed_targets
 from ..metadata import (
@@ -209,6 +210,9 @@ class Setup:
     - ``planned_repeats``: how many biological repeats of each condition you plan, for the live
       session: until all were seen it says "enough in this well, repeat 1 of 3", not "stop". The
       report does not read it. ``None`` (the default): not stated.
+    - ``min_fovs``: the fields of a group (usually one well) before a rule of the live session may
+      say "enough" (default 5, at least 1; owner, 26 December 2026). A ``FixedFOVStrategy`` keeps
+      its own number. A replay (``optimise``, ``benchmark``) shows each rule without it.
     - ``random_state``: the seed of every random procedure the workflows run (subset draws,
       hold-outs, replay orders, the report's random orders, the default benchmark families'
       resampling, bootstraps and randomization tests), so a run is reproducible; a non-negative
@@ -267,6 +271,7 @@ class Setup:
     rules: tuple[SamplingStrategy, ...] | None = None
     watched_rules: tuple[SamplingStrategy, ...] = ()
     planned_repeats: int | None = None
+    min_fovs: int = MIN_FOVS
     random_state: int = 0
     n_jobs: int = 0
     minimum_detection: float = 0.9

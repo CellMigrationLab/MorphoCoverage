@@ -50,7 +50,8 @@ default to the mean-precision rule (upper-95 SD, first tolerance), per object an
 field; pass `rules=(...)` to assess others. `watched_rules=(...)` are rules that a live
 session only shows and records, and `planned_repeats=3` is the number of biological repeats you plan
 ([The live session](../advanced/live/live_session.md#say-how-many-biological-repeats-you-plan)); the report reads
-neither.
+neither. `min_fovs` (default 5) is the number of fields before a live rule may say "enough"
+([the minimum](../advanced/live/live_session.md#the-minimum-number-of-fields-before-enough)).
 A stop needs every declared target unless
 `sampling_objective` names the objective it must cover (its rare component is `rare`), and
 `calibration` (`CalibrationSettings`, with a definition of new) checks the report's next-field

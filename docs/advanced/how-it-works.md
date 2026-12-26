@@ -100,8 +100,8 @@ At a glance
   Each feature alike, 31 features, ordered as in “Do the conditions differ?” (reproducible across
     repeats first); the rule of the last column: the mean-precision rule, per nucleus, 5%:
     feature                                             difference from the control shown  to show the rest                             wells whose mean meets the rule
-    Nuclei_Intensity_MedianIntensity_YAPTAZ             partly: shown in 4 of 6            about 44 fields a side; 1 too small to show  12 of 12 wells
-    Nuclei_Intensity_MeanIntensity_YAPTAZ               partly: shown in 4 of 6            about 63 fields a side; 1 too small to show  12 of 12 wells
+    Nuclei_Intensity_MedianIntensity_YAPTAZ             partly: shown in 4 of 6            about 44 fields a side; 1 not settled        12 of 12 wells
+    Nuclei_Intensity_MeanIntensity_YAPTAZ               partly: shown in 4 of 6            about 63 fields a side; 1 not settled        12 of 12 wells
     …
 ```
 

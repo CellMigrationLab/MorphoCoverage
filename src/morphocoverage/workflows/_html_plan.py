@@ -26,11 +26,13 @@ from typing import Any
 import pandas as pd
 
 from .._identity import IdentityKey, identity_key
+from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
+from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
 from ._html_next import (
     _GUARD,
@@ -326,6 +328,14 @@ def _group_goals(
     return optimise, live
 
 
+def _not_before(setup: Any) -> str:
+    """The fields every live rule waits for (owner, 26 December 2026)."""
+    return (
+        f'No live rule says "enough" before {min_fovs_words(setup.min_fovs)} of a well, except a '
+        "number of fields you chose as a rule."
+    )
+
+
 def _live_rare(
     result: Any,
     fovs: pd.DataFrame,
@@ -377,7 +387,8 @@ def _live_rare(
         f"Each well stops once {name} has been seen in {count(OCCURRENCES, 'field')}, or once "
         f"enough fields without it show it in fewer than {percent_fine(incidence)} of fields, "
         f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
-        f"the posterior risk of stopping too early is {rate(risk)}. {labelling}"
+        f"the posterior risk of stopping too early is {rate(risk)}. "
+        f"{_not_before(setup)} {labelling}"
     )
     return option, _panel(sentence, code)
 
@@ -473,13 +484,15 @@ def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]
         f"its stopping rules estimate the standard error of the mean of {feature} at no more "
         f"than {rate(tolerances[0])} of it (a 95% interval reaches about twice as far either side)"
     )
+    judged = f" The rule per field can judge its limit from {BOUND_FIELDS} fields on."
     if setup.rules is not None:  # the user's own rules, which may read no precision (#550)
+        judged = ""
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
         option = f"…the declared stopping rules are met (readout {feature})"
         stops = f"the stopping rules declared are met: {named}"
     sentence = (
-        f"Each well stops once {stops}. Optimise, above, says how reliable each rule was on "
-        "these data."
+        f"Each well stops once {stops}. {_not_before(setup)}{judged} "
+        "Optimise, above, says how reliable each rule was on these data."
     )
     return option, _panel(sentence, code)
 
