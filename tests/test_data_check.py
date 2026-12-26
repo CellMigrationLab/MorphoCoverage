@@ -843,9 +843,10 @@ def test_p5_2_plane_synonyms_and_plane_tokens_in_file_names():
     assert any("position_id names that differ" in t for t in _warning_titles(named))
     # The advice works: the same position_id would put one label in a field several times.
     [found] = [p for p in named.warnings if p.code == "planes_as_fields"]
-    for text in (found.title, found.fix):  # the report prints the title alone
-        assert "nothing needs to be done" in text and "keep one plane of each" in text
-        assert "the same 'position_id'" not in text
+    advice = "nothing needs to be done. If not, keep one plane or channel of each stage position"
+    assert advice in found.title  # the report prints the title alone
+    assert advice not in found.fix  # said once
+    assert "the same 'position_id'" not in found.title + found.fix
     merged = slices.assign(
         position_id=slices["position_id"].str.replace(r"_z\d+$", "", regex=True),
         area=slices["area"] + np.arange(len(slices)),  # each slice's own measurement

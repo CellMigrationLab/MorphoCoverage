@@ -47,7 +47,8 @@ _PLANE_TOKEN = re.compile(
 # slice, one label is in several slices, so the merged field has it twice (label_twice_in_field).
 PLANE_NAMES_ADVICE = (
     "If each file is its own place in the sample (tumours T1 and T2, tissue sections), "
-    "nothing needs to be done. If not, keep one plane of each stage position and measure again."
+    "nothing needs to be done. If not, keep one plane or channel of each stage position and "
+    "measure again."
 )
 
 
