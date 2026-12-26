@@ -41,6 +41,8 @@ MEDIAN_NOTE = (
     "very low values move the mean. The tests compare the means."
 )
 
+# The verdict's cells: never broken within a word (``_html_style``).
+WHOLE_WORDS = ' class="words"'
 # Above this many rows a table shows its first ones and a button for the rest.
 FIRST_ROWS = 20
 
@@ -49,7 +51,13 @@ def _table(columns: Sequence[str], rows: Sequence[Sequence[str]], name: str) -> 
     """A sortable table, its first ``FIRST_ROWS`` rows and a button above that."""
     head = "".join(f"<th>{html.escape(c)}</th>" for c in columns)
     body = "".join(
-        "<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in row) + "</tr>" for row in rows
+        "<tr>"
+        + "".join(
+            f"<td{WHOLE_WORDS if column == 'verdict' else ''}>{html.escape(str(v))}</td>"
+            for column, v in zip(columns, row, strict=True)
+        )
+        + "</tr>"
+        for row in rows
     )
     table = (
         f'<div class="table-wrap"><table class="sortable"><thead><tr>{head}</tr></thead>'
@@ -265,15 +273,16 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     rows = []
     for r in frame.itertuples():
         row = [r.feature] if many else []
-        row += [r.condition, _direction(r.lower, r.higher, r.repeats), change(r.change, r.values)]
+        row += [r.condition, r.verdict, _direction(r.lower, r.higher, r.repeats)]
+        row += [change(r.change, r.values)]
         row += [change(r.median_change, r.values)] if medians else []
         row += _limited(r) if three else []
-        row += [d_per_repeat(r), p_value(r.p), p_value(r.adjusted_p), r.verdict]
+        row += [d_per_repeat(r), p_value(r.p), p_value(r.adjusted_p)]
         rows.append(row)
-    columns = (["feature"] if many else []) + ["condition", "in the repeats", "change"]
+    columns = (["feature"] if many else []) + ["condition", "verdict", "in the repeats", "change"]
     columns += ["change of the median"] if medians else []
     columns += ["change in each repeat", "95% t interval"] if three else []
-    columns += ["d per repeat: mean (range)", "p", "adjusted p", "verdict"]
+    columns += ["d per repeat: mean (range)", "p", "adjusted p"]
     files = [(write_csv(frame, folder, "tests_across_repeats.csv"), "Data (CSV)")]
     raw_rows = [
         ([r.feature] if many else []) + [r.condition, p_value(r.p_raw), p_value(r.adjusted_p_raw)]

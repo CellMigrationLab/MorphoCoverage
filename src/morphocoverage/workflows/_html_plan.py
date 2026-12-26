@@ -457,7 +457,11 @@ def _declared_goals(
     return optimise, live
 
 
-def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]:
+def _live_mean(
+    result: Any, feature: str, fovs: pd.DataFrame, replayed: bool = True
+) -> tuple[str, str]:
+    """Stop each well once the mean of ``feature`` is known; ``replayed``: whether these wells
+    hold enough fields for optimise to check the rules."""
     setup = result.setup
     readout = "" if feature == setup.readout else f", readout={feature!r}"
     tolerances, declared = _mean_tolerances(setup)
@@ -492,7 +496,12 @@ def _live_mean(result: Any, feature: str, fovs: pd.DataFrame) -> tuple[str, str]
         stops = f"the stopping rules declared are met: {named}"
     sentence = (
         f"Each well stops once {stops}. {_not_before(setup)}{judged} "
-        "Optimise, above, says how reliable each rule was on these data."
+        + (
+            "Optimise, above, says how reliable each rule was on these data."
+            if replayed
+            else "How reliable these rules are is not known yet: these wells hold too few fields "
+            "for optimise to check them."
+        )
     )
     return option, _panel(sentence, code)
 
@@ -546,7 +555,8 @@ def plan_card(
         *([difference] if difference is not None else []),
         *(means[f] for f in means if f not in first),
     ]
-    live = [*group_live, *declared_live, *(_live_mean(result, f, fovs) for f in _features(result))]
+    alone = [_live_mean(result, f, fovs, bool(counts)) for f in _features(result)]
+    live = [*group_live, *declared_live, *alone]
     body = (
         "<p>Pick what the next experiment should get right, or what the microscope should "
         "watch for: the code below continues the session that made this report "

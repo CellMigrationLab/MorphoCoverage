@@ -19,6 +19,7 @@ from .._wording import (
     folder_unit,
     listing,
     unpaired_code,
+    well_words,
 )
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
@@ -167,8 +168,11 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
         parts.append(f"{within}{differ} of {len(tested)} tested differ (Bonferroni p ≤ 0.05)")
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:
+        unit = contrast.settings.get("unit")
+        if not (len(tested) or within):  # named, or "no test" reads as said of the screen
+            within = f"comparing whole {well_words(unit)[1] if unit else 'fields'}: "
         status, part = _untested_part(tested, untested, within, limited)
-        if folder_unit(contrast.settings.get("unit")):  # unpaired: the folder is the unit
+        if folder_unit(unit):  # unpaired: the folder is the unit
             part = part.replace("technical repeats", FOLDER_WORDS[1])
         parts.append(part)
     passing = tested[tested["p_value"] <= P_ALPHA]
