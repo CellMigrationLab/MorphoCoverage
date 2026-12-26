@@ -34,6 +34,7 @@ from .._control import ACROSS, MASTER_RAW, VS
 from .._style import Status, wrap
 from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..retrospective.report_status_conditions import shown_for
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import TREND_REPEATS
 from ..sampling_unit.whole_table import (
@@ -237,14 +238,23 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
 
 
 def with_whole_table(
-    document: MicroscopistReport, result: WholeTable | None, explainable: bool
+    document: MicroscopistReport,
+    result: WholeTable | None,
+    explainable: bool,
+    discovery: Any = None,
 ) -> MicroscopistReport:
     """The report with the whole-table tests in "Do the conditions differ?" (see the module);
-    ``explainable`` says whether per-feature tests answer it beside them."""
+    ``explainable`` says whether per-feature tests answer it beside them (``discovery``: a
+    condition no single feature is shown for is not said "not shown yet" when its table shifted)."""
     if result is None or not len(result.tests):
         return document
     from ._document import with_text
 
+    shifted = {str(c) for c in result.significant()["condition"]}
+    if discovery is not None and shifted and (said := shown_for(discovery.tests)):
+        answer = document.headlines.get("conditions", "")
+        answer = answer.replace(said, shown_for(discovery.tests, shifted), 1)
+        document = replace(document, headlines={**document.headlines, "conditions": answer})
     lines = whole_table_lines(result)
     text = "\n".join(line.removeprefix("  ") for line in lines)
     status, answer = whole_headline(result)

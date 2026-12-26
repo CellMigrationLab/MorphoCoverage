@@ -265,7 +265,12 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
         said = (result.settings or {}).get(key)
         note += f'<p class="note">{html.escape(said)}</p>' if said else ""
     note += not_known_note(result.results.get("findings"))
-    return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
+    return _card(
+        "overview",
+        TITLES["overview"],
+        chip(status, "overview", "", _WORDS.get("overview")),
+        rows + note + more,
+    )
 
 
 def _fields_card(

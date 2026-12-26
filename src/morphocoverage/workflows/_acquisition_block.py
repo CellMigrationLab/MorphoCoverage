@@ -63,7 +63,8 @@ def with_acquisition(
     document: MicroscopistReport, anomalies: AcquisitionAnomalies | None, gaps: list[dict]
 ) -> MicroscopistReport:
     """The report with the acquisition block at the end of "What is in the dataset", short and
-    full; ⚠️ when it finds a field or a gap (unchanged when neither ran)."""
+    full; ⚠️ when it finds a field or a gap (unchanged when neither ran). A field it names is
+    one to check, so "Fields to check" is ⚠️ too (owner, 26 December 2026)."""
     caution = gap_caution(gaps)
     if anomalies is None and caution is None:
         return document
@@ -86,6 +87,8 @@ def with_acquisition(
         if anomalies is not None and anomalies.found:
             named.append(f"{count(anomalies.found, 'field')} far from their condition and repeat")
             # The page lists them under "Fields to check", so its answer counts them too.
+            before = statuses.get("inspect", Status.OK)
+            statuses["inspect"] = worst([before, Status.CAUTION])
             own = f"acquisition names {count(anomalies.found, 'field')}"
             headlines["inspect"] = "; ".join(p for p in (headlines.get("inspect"), own) if p)
         if caution is not None:

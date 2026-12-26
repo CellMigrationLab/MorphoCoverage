@@ -43,10 +43,12 @@ from ..sampling_unit.reading_text import (
     unpaired_conditions,
 )
 from ..schema import observation_words
+from ..statistics import ALPHA
 from ..strategies.novelty_null import uninformative_line
 from ._distribution import split_words
 from ._enough_features import NOT_YET
 from ._populations import only_labelled, share_word
+from ._verdict_notes import TWO_FIELDS, copies_first, two_fields
 
 # The chip of a check: its kind (the page's colours) and its word.
 _CHECK_WORDS = {
@@ -284,11 +286,12 @@ def _candidate(row: Any, unit: str) -> str:
 
 
 def _condition_words(
-    rows: Any, beyond: list[str], unit: str, split: str = "", alone: str = ""
+    rows: Any, beyond: list[str], unit: str, split: str = "", alone: str = "", first: str = ""
 ) -> tuple[str, str]:
     """A condition's words and its named features (markup), for its bullet (``unit``: the
     word for one observation; ``alone``: what its candidates of one repeat are worth,
-    ``_one_repeat_words``)."""
+    ``_one_repeat_words``; ``first``: the fields to look at before its reproducible features
+    are believed, ``copies_first``)."""
     # Largest |d| first; without a d (too few values for the screen), the smallest q (#788).
     few = rows["status"] == TOO_FEW
     keyed = rows.assign(_size=rows["d"].abs(), _q=rows["q_paired"].where(few))
@@ -299,7 +302,7 @@ def _condition_words(
     candidates = rows[rows["passes"].fillna(False).astype(bool)]
     if repeats >= MIN_REPEATS:
         if len(confirmed):
-            words = count(len(confirmed), "feature")
+            words = count(len(confirmed), "feature") + (f"; {first}" if first else "")
             listed = _named(confirmed, lambda row: _significant(row, unit))
         else:
             # The trend line from TREND_REPEATS repeats only (owner, 2026-10-06, audit 8).
@@ -383,12 +386,11 @@ def _one_repeat_words(contrast: Any, condition: Any) -> str:
     for _, row in cells[cells["condition"] == condition].iterrows():
         if chance := chance_words(*_cell_version(row)[3:5]):
             said.append(
-                f"one repeat: without any effect this test finds a difference in {chance} of "
-                "experiments"
+                "one repeat: if repeats vary as they often do, this test finds a difference "
+                f"without any effect in {chance} of experiments (p ≤ {ALPHA:g})"
             )
-    table = contrast.table[contrast.table["condition"] == condition]
-    if len(table) and (table[["fields", "control_fields"]] == 1).all(axis=None):
-        said.append("this may be a difference between two fields")
+    if two_fields(contrast, condition):
+        said.append(TWO_FIELDS)
     return "; ".join(said)
 
 
@@ -461,7 +463,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
             beyond = [str(f) for f in mine["feature"]]
         split = split_words(distribution, condition)
         alone = _one_repeat_words(contrast, condition)
-        words, listed = _condition_words(rows, beyond, unit, split, alone)
+        first = copies_first(results, {str(condition), *rows["control_condition"].astype(str)})
+        words, listed = _condition_words(rows, beyond, unit, split, alone, first)
         here = int(rows["repeats"].max())
         unshown = words.startswith(_not_shown(here))
         if words in (_not_shown(here), _none_found(unit)) and not listed:
@@ -528,13 +531,30 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
     )
 
 
+def _data_partly_checked(result: Any) -> bool:
+    """Whether "The data" is ✅ while a check was not possible or preprocessing's findings are
+    not known."""
+    document, findings = result.document, (result.results or {}).get("findings")
+    if (getattr(document, "statuses", None) or {}).get("overview") is not Status.OK:
+        return False
+    if findings is not None and findings.unknown is not None:
+        return True
+    lines = _marker_lines(document.short.get("overview") or document.overview or "")
+    not_run = "not run" in (document.headlines.get("overview") or "")
+    return not_run or any(status is Status.NOT_ASSESSED for status, _ in lines)
+
+
 def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
     mislead: "Not yet" when no feature has enough fields to compare with the control, "The
     declared label" when the only group found is the rare label's, "No conclusion" when the
-    conditions were screened with no repeat paired, the direction of the groups' shares."""
+    conditions were screened with no repeat paired, the direction of the groups' shares, and
+    "Nothing found", not "Clean", when a check of the data could not be made or what
+    preprocessing found is not known (owner, 26 December 2026)."""
     words = {}
     results = getattr(result, "results", {}) or {}
+    if _data_partly_checked(result):
+        words["overview"] = "Nothing found"
     if screened_alone(results.get("contrast")):
         words["conditions"] = "No conclusion"
     table = getattr(results.get("enough_features"), "table", None)

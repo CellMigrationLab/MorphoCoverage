@@ -185,7 +185,9 @@ def assemble(
     # Beyond the mean, with a fingerprint declared (question 9).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
-    document = with_whole_table(document, results.get("whole_table"), bool(setup.columns))
+    document = with_whole_table(
+        document, results.get("whole_table"), bool(setup.columns), results.get("discovery")
+    )
     return with_exploratory(document, dict(results), setup)  # plan v2 (owner, 2026-10-06)
 
 
