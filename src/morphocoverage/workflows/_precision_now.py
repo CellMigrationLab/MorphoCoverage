@@ -21,8 +21,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from .._style import wrap
-from .._wording import count, low_to_high, percent_fine
+from .._style import low_to_high, wrap
+from .._wording import count, percent_fine
 from ..sampling_unit._fields_text import rounded_fields
 from ..statistics import sd_upper_bound_factor
 from ..strategies._averaging_cv import BOUND_FIELDS
