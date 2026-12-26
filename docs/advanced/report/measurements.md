@@ -69,6 +69,10 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 `mice.common` holds the column arguments for the package's other functions, for example
 `embed(mice.objects, mice.fovs, features=mice.features, **mice.common)`.
 
+`plots_embedding.embedding_figures(embedding, groups=populations.labels)` colours the PCA and the
+UMAP by group, with `populations` from
+`sampling_unit.find_populations(mice.objects, mice.fovs, features=mice.features, **mice.common)`.
+
 For the whole report of such a table, see
 [Tables without a field of view](../../common/data_format.md#tables-without-a-field-of-view).
 Whether enough was sampled, the stopping rules and the live session need the
