@@ -18,7 +18,7 @@ dependencies = [
     # alpha v0.12.0a2, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
-    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@4f77b363494c26add644d3535b9dac0345eb7a49",
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@e56876f3947cccdef3f9e2e32a1768292ab27968",
     # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
     "numpy>=2.0",
     "pandas>=2.0",

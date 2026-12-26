@@ -27,8 +27,12 @@ def _sets(*items: str) -> list[str]:
 def test_check_reports_on_stdout_and_writes_nothing(tmp_path, capsys) -> None:
     source = feature_output(tmp_path)
     assert main(["check", str(source), *_sets(*SET)]) == 0
-    found = json.loads(capsys.readouterr().out)
+    shown = capsys.readouterr()
+    found = json.loads(shown.out)
     assert found["reused"] is False and len(found["identity"]) == 64
+    # Spec ADR 0007 A16: the settings left at a default are listed, never the ones chosen.
+    assert "2 settings were left out" in shown.err
+    assert '[entry] design = "paired", n_jobs = 0' in shown.err and "aim" not in shown.err
     assert sorted(p.name for p in tmp_path.iterdir()) == [source.name]
 
 

@@ -29,15 +29,14 @@ from pathlib import Path
 
 from morphobricks_preprocessing import check_output_place, staging_folder
 
-from .. import _brick_settings as brick
 from .._acquisition_scope import with_scope
 from .._wording import percent
 from ._entry_input import open_input
-from ._entry_record import default_output
+from ._entry_record import default_output, write_used
 from ._entry_report import SCAN_FILE
 from ._report_steps import REBUILT_LIMIT
 from ._results import Plan
-from .entry import SETTINGS_USED, Prepared, prepare, resolve_settings
+from .entry import Prepared, prepare, resolve_settings
 from .guided import save_answers
 from .retrospective import optimise
 
@@ -154,7 +153,7 @@ def _write(folder: Path, prepared: Prepared, plan: Plan, choices: Mapping) -> No
         folder / FIELDS_JUDGED, index=False, lineterminator="\n"
     )
     (folder / PLAN_CHOICES).write_text(json.dumps(choices, indent=2) + "\n", encoding="utf-8")
-    brick.save_settings(prepared.values.as_settings(), folder / SETTINGS_USED)
+    write_used(folder, prepared.values.record())
 
 
 __all__ = ["FIELDS_JUDGED", "PLAN_CHOICES", "PLAN_FOLDER", "PlanResult", "plan_folder"]
