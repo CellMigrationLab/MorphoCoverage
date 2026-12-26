@@ -519,6 +519,7 @@ src/morphocoverage/
         _html_next.py      # private: "What to do next" after the answers that call for a look at the images, with its code
         _html_fields.py    # private: the fields to check (quality control) and the new states apart, two cards
         _html_plan.py      # private: "Plan the next experiment": what to optimise or watch for live, with the code filled in
+        _html_plan_rarest.py  # private: the condition where a phenotype is rarest, and its share of fields there: what both plans count on
         _html_plan_repeats.py  # private: its difference from the control: the repeats each condition would need, as rows and a table
         _html_data.py      # private: each figure's and table's data as CSV, and the download links
         _html_drawings.py  # private: the page's figures and maps drawn side by side, in worker processes when the report has them

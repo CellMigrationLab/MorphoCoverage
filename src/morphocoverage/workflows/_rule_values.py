@@ -87,7 +87,8 @@ def live_labels_words(result: Any) -> str:
     units = result.setup.unit_words
     return (
         f" The rule reads each value divided by the mean of the control's {units} in the same "
-        "repeat, so image the control first."
+        f"repeat, so image the control first: a {result.setup.unit_word} with no such value has "
+        "no label, and the rule then gives its well no answer."
     )
 
 
@@ -99,5 +100,7 @@ def live_labels_code(result: Any, name: str, terms: Sequence[Sequence[Any]]) -> 
     return (
         "#   # control_objects: the cells of its control in the same repeat, imaged first\n"
         f"#   values = field_objects[{features!r}] / control_objects[{features!r}].mean()\n"
-        f"#   field_objects[{name!r}] = {terms_code(terms, 'values')}\n"
+        '#   # no such value (no control yet): unknown, never "not in the group"\n'
+        f"#   labels = {terms_code(terms, 'values')}\n"
+        f"#   field_objects[{name!r}] = labels.where(values.notna().all(axis=1))\n"
     )
