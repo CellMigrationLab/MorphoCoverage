@@ -494,14 +494,11 @@ def _live_mean(
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
         option = f"…the declared stopping rules are met (readout {feature})"
         stops = f"the stopping rules declared are met: {named}"
-    sentence = (
-        f"Each well stops once {stops}. {_not_before(setup)}{judged} "
-        + (
-            "Optimise, above, says how reliable each rule was on these data."
-            if replayed
-            else "How reliable these rules are is not known yet: these wells hold too few fields "
-            "for optimise to check them."
-        )
+    sentence = f"Each well stops once {stops}. {_not_before(setup)}{judged} " + (
+        "Optimise, above, says how reliable each rule was on these data."
+        if replayed
+        else "How reliable these rules are is not known yet: these wells hold too few fields "
+        "for optimise to check them."
     )
     return option, _panel(sentence, code)
 
