@@ -26,6 +26,7 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._control import versus
+from .._rule_tallies import answering_first, several_per_field
 from .._style import SINGLE_LEVEL, Status, low_to_high, table, wrap
 from .._wording import count, percent, technical_words, well_words
 from ..metadata import REPEAT_COLUMN
@@ -43,7 +44,7 @@ from ..sampling_unit.contrast_sampling import (
 )
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
-from ..sufficiency_short import answering_first, met_count, several_per_field
+from ..sufficiency_short import met_count
 
 # Contrasts listed in full in the short form; beyond, only those not resolved.
 SHORT_ROWS = 8

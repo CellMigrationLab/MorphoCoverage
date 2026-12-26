@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._statistics_roles import DIFFERS, Q_UNPAIRED
 from .._style import Status, rule_label
 from .._too_few import TOO_FEW
@@ -48,16 +49,11 @@ from ..retrospective.report_resolved import (
 )
 from ..retrospective.report_status import group_word
 from ..sampling_unit._fields_text import fields_sentence
-from ..sampling_unit.contrast_sampling import (
-    MORE_WELLS,
-    REPEATS_ANSWER,
-    WELLS_DIFFER,
-    units_said,
-)
+from ..sampling_unit.contrast_sampling import MORE_WELLS, REPEATS_ANSWER, WELLS_DIFFER, units_said
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
-from ..sufficiency_short import answering_first, met_count, rule_tallies, several_per_field
+from ..sufficiency_short import met_count
 from ._contrasts import controls_sentence
 from ._fingerprint_space import plain
 from ._html_render import in_units

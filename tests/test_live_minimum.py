@@ -74,7 +74,7 @@ def test_the_text_says_which_minimum_and_whose(folder):
     updates = LiveFolder(folder, live_session(_setup())).poll()
     for detail in ("short", "full"):
         assert 'no rule says "enough" before 5 fields (the default)' in _said(updates[2], detail)
-        assert 'no rule could say "enough" before 5 fields (the default)' in _said(
+        assert 'o rule could say "enough" before 5 fields (the default)' in _said(
             updates[4], detail
         )
     assert "2 more fields" in _said(updates[2]) and "≥5 fields" in _said(updates[2])

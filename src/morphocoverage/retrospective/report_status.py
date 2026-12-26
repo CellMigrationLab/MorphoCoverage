@@ -156,13 +156,13 @@ import pandas as pd
 
 from .._caveats import has_caution
 from .._integrity_text import rows_only
+from .._rule_tallies import rule_tallies
 from .._style import Status, among, worst
 from .._unpaired import influence_note
 from .._wording import count, listing, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..sampling_unit.variability import ONE_PER_FIELD
 from ..schema import observation_words
-from ..sufficiency_short import rule_tallies
 from ._text import rule_names
 from .calibration import PREMATURE_CAUTION
 from .inspection import SKIPPED_KEYS, SMALL_GROUP

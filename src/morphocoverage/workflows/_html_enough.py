@@ -26,8 +26,9 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import caveat_lines
+from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._style import NOT_ASSESSED, table
-from .._wording import count, joined_clauses, listing, plural
+from .._wording import count, joined_clauses, listing
 from ..metadata import REPEAT_COLUMN
 from ..retrospective.report_resolved import (
     NOT_PROJECTED,
@@ -55,14 +56,7 @@ from ..sampling_unit.contrast_sampling import (
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency_short import (
-    answering_first,
-    field_bound_assumption,
-    met_count,
-    rule_tallies,
-    several_per_field,
-    uniformity_assumption,
-)
+from ..sufficiency_short import field_bound_assumption, met_count, uniformity_assumption
 from ._enough_features import (
     ALONE,
     ENOUGH,
@@ -72,14 +66,8 @@ from ._enough_features import (
     FeatureEnough,
     not_after_correction,
 )
-from ._enough_targets import (
-    NO_TARGET,
-    assessable_reason,
-    fingerprint_lines,
-    no_target_judged,
-    rare_lines,
-)
 from ._feature_space import table_of
+from ._html_enough_targets import _targets
 from ._html_render import text_html
 from ._html_sections import _resolution
 from ._html_tabs import tabs_html
@@ -342,108 +330,6 @@ def _panel(
     lines = [*_resolution(contrast, repeats == 1, project), own]
     rows, _ = resolved_parts(contrast, indent=0, where=False, project=project)
     return f'<div class="reading">{_paragraphs(lines)}</div>' + text_html("\n".join(rows))
-
-
-def _targets(result: Any, word: str, field: str) -> tuple[list[str], list[tuple[str, str, str]]]:
-    """The declared rare phenotype and fingerprint: a line each for the top, a tab each."""
-    setup, results = result.setup, result.results
-    clustering = results.get("rare_clustering") if setup.rare is not None else None
-    precision = results.get("fingerprint_precision")
-    lines, tabs = [], []
-    if clustering is not None and len(clustering.table):
-        line, tab = _rare_target(clustering, setup, word, field)
-        lines.append(line)
-        tabs.append(tab)
-    if precision is not None:
-        criteria = list(dict.fromkeys(precision["criterion"]))
-        lines += [
-            _criterion_line(precision, criterion, len(criteria), word) for criterion in criteria
-        ]
-        if no_target_judged(precision, setup):
-            lines.append(NO_TARGET)
-        tabs += _fingerprint_tab(precision, setup, word, field)
-    return lines, tabs
-
-
-def _rare_target(
-    clustering: Any, setup: Any, word: str, field: str
-) -> tuple[str, tuple[str, str, str]]:
-    """The rare phenotype's line for the top (in how many groups it was seen) and its tab."""
-    rows = clustering.table
-    k = setup.rare.min_fov_occurrences
-    seen = rows["fovs_with_state"] >= k
-    name = setup.rare_label or setup.rare.phenotype
-    where = (
-        f"in every {word}"
-        if seen.all()
-        else f"in {int(seen.sum())} of {count(len(rows), word)}"
-        + _seen_by_condition(seen, rows, word)
-    )
-    line = f"The rare phenotype, {name}, was seen in at least {count(k, field)} {where}."
-    text = "\n".join(rare_lines(clustering, setup, word, field))
-    return line, ("rare phenotype", "✅" if seen.all() else "⚠️", text_html(text))
-
-
-def _seen_by_condition(seen: pd.Series, rows: pd.DataFrame, word: str) -> str:
-    """Where the rare phenotype was seen, condition by condition (``: every a well, ...``),
-    or nothing when no condition saw it."""
-    parts = []
-    for condition, block in seen.groupby(rows["condition"], sort=False):
-        if block.all():
-            parts.append(("every", str(condition)))
-        elif block.any():
-            parts.append((f"{int(block.sum())} of {len(block)}", str(condition)))
-    full = [c for kind, c in parts if kind == "every"]
-    said = [f"every {listing(full, len(full))} {word}"] if full else []
-    said += [f"{kind} {c} {plural(word)}" for kind, c in parts if kind != "every"]
-    return f": {joined_clauses(said)}" if said else ""
-
-
-def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word: str) -> str:
-    """The fingerprint line of one criterion (of ``criteria``): not assessable, not judged,
-    or within its tolerance in how many groups."""
-    judged = precision[precision["met"].notna()]
-    own = judged[judged["criterion"] == criterion]
-    rows = precision[precision["criterion"] == criterion]
-    table_name = rows["table"].iloc[0] if "table" in rows else None
-    # With other feature tables, each table its own verdict (owner, 2026-10-06).
-    named = (
-        f" of {table_name}"
-        if isinstance(table_name, str)
-        else ("" if criteria == 1 else f", {criterion},")
-    )
-    reason = assessable_reason(rows)
-    what = rows["noun"].iloc[0] if "noun" in rows else "fingerprint"
-    if reason is not None:  # a wide table and small groups (owner, 2026-10-06)
-        return f"The {what}{named} is not assessable: {reason}."
-    if not len(own):
-        return f"The {what}{named} is not judged in any {word}."
-    met = int(own["met"].sum())
-    every = (precision["criterion"] == criterion).sum() == len(own)
-    within = (
-        f"in every {word}"
-        if met == len(own) and every
-        else f"in {met} of {count(len(own), word)}" + ("" if every else " judged")
-    )
-    return f"The {what}{named} is within its tolerance {within}."
-
-
-def _fingerprint_tab(
-    precision: pd.DataFrame, setup: Any, word: str, field: str
-) -> list[tuple[str, str, str]]:
-    """The fingerprint's tab, none when there is nothing to show."""
-    text = "\n".join(
-        fingerprint_lines(precision, word, plural(field), held_back=False, unit=setup.unit_word)
-    )
-    if not text:
-        return []
-    judged = precision[precision["met"].notna()]
-    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333); no group
-    # judged: not assessed.
-    every = len(judged) == len(precision) and judged["met"].astype(bool).all()
-    mark = "✅" if every else "⚠️"
-    mark = mark if len(judged) else NOT_ASSESSED
-    return [("fingerprint", mark, text_html(text))]
 
 
 def _assumptions(contrast: Any, sufficiency: Any, labels: set[str]) -> str:

@@ -40,6 +40,7 @@ import pandas as pd
 from .._caveats import pool_assumptions
 from .._parallel import UNITS_PER_WORKER, map_units
 from .._progress import stage, steps
+from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._style import Status, indented, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, unpaired_code
@@ -69,12 +70,7 @@ from ..sampling_unit.contrast_sampling import (
 from ..sampling_unit.repeat_plan_text import field_words
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ..sufficiency import rules_on_acquired
-from ..sufficiency_short import (
-    answering_first,
-    met_count,
-    rule_tallies,
-    several_per_field,
-)
+from ..sufficiency_short import met_count
 from ._setup_parts import report_jobs
 
 # Features compared in one job, their tables checked once: few enough to say how far it is.

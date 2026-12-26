@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from .._wording import plural
+from .._wording import percent_fine, plural
 from ..statistics import RELATIVE_TOLERANCE
 from ._averaging_cv import (
     BOUND_FIELDS,
@@ -87,7 +87,7 @@ def _fov_estimate(
         estimate["cv_mean_upper_95"] = None  # no bound yet: the point variant goes on
     filled = estimate["fovs_with_objects"]
     if sd_estimate == "upper_95" and not pilot and filled < BOUND_FIELDS:
-        now = f"{100 * estimate['cv_mean']:.2g}%"
+        now = percent_fine(estimate["cv_mean"])
         return "insufficient_data", (
             f"too few fields for this rule: {filled} with {plural(unit)}, and it needs "
             f"{BOUND_FIELDS}; the standard error is now {now} of the mean"
