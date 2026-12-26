@@ -589,7 +589,7 @@ def test_the_declared_labels_group_is_tested_once_as_the_label(labelled):
     assert "q " not in headline and status is Status.OK
 
     class Result:
-        pass
+        document = None
 
     result = Result()
     result.results = {"populations": found}
