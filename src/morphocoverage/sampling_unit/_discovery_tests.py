@@ -13,7 +13,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import chi2
 
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
@@ -31,6 +30,7 @@ from ..statistics import (
     paired_t,
     repeat_effect,
     repeat_values,
+    sd_upper_bound_factor,
 )
 from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides, values_per_repeat
@@ -175,9 +175,9 @@ def near_identical(tests: pd.DataFrame) -> pd.Series:
     closely (``repeat_sd``) than the scatter of their own fields allows (``fields_sd``), which
     happens by chance in at most ``NEAR_IDENTICAL`` of tests (chi-square of the variance). A
     test whose fields cannot tell is not flagged."""
-    freedom = MIN_REPEATS - 1
-    lowest = np.sqrt(chi2.ppf(NEAR_IDENTICAL, freedom) / freedom)
-    agree = tests["repeat_sd"] < lowest * tests["fields_sd"]
+    # The upper limit exceeded in ``NEAR_IDENTICAL`` of samples, one side of a two-sided interval.
+    limit = sd_upper_bound_factor(MIN_REPEATS - 1, confidence=1 - 2 * NEAR_IDENTICAL)
+    agree = tests["repeat_sd"] * limit < tests["fields_sd"]
     return (tests["repeats"] == MIN_REPEATS) & agree
 
 
