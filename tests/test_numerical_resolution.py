@@ -203,6 +203,7 @@ def test_discovery_says_unresolved_not_no_spread(monkeypatch):
         "every": {"r1": control},
         "control_condition": "ctrl",
         "log": False,
+        "error": {},
     }
     row, retest = _discovery_tests._row("x", "drug", side, 99, np.random.default_rng(0), 0.05)
     assert row["status"] == UNRESOLVED != _discovery_tests.NO_SPREAD
@@ -223,6 +224,7 @@ def test_the_discovery_gate_keeps_an_unresolved_test_in_the_family():
             "paired_values": ["normalised", "normalised"],
             "repeats": [1, 1],
             "repeat_sd": [np.nan, np.nan],
+            "fields_sd": [np.nan, np.nan],
             "permutations": [np.nan, 999],
             "status": [UNRESOLVED, "ok"],
         }
@@ -483,6 +485,7 @@ def test_the_discovery_gate_reruns_with_the_full_family():
             "paired_values": ["normalised"] * (k + 1),
             "repeats": [1] * (k + 1),
             "repeat_sd": [np.nan] * (k + 1),
+            "fields_sd": [np.nan] * (k + 1),
             "permutations": [99.0] + [np.nan] * k,
             "status": ["ok"] + [UNRESOLVED] * k,
         }
@@ -848,6 +851,7 @@ def test_the_discovery_gate_marks_a_test_the_rerun_leaves_unresolved(monkeypatch
             "paired_values": ["normalised"] * k,
             "repeats": [1] * k,
             "repeat_sd": [np.nan] * k,
+            "fields_sd": [np.nan] * k,
             "permutations": [99.0] * k,
             "status": ["ok"] * k,
         }
