@@ -513,8 +513,7 @@ def small_sample_widening(units: float, confidence: float = 0.95, df: float | No
     half-widths (``_interval``) and its standard errors (the FOV bootstrap's
     stopping SE) are multiplied by this factor at the two-sided ``confidence``
     level (1.70 for 5 units, 1.20 for 10, 1.08 for 20 at 95%). Needs 2 units.
-    ``df``: the degrees of freedom of a comparison of two sides, both of which measure the
-    spread; ``units`` is then the size of the equal sides that compare as precisely.
+    ``df``: that of a comparison of two sides, ``units`` its equal sides (``equal_sides``).
     """
     if (df is None and not is_integer(units)) or units < 2:
         raise ValueError("the widening needs an integer number of units, at least 2")
