@@ -10,8 +10,11 @@ without observations included (a draw of one adds a field and no cell, #289),
 both sides independently, ``n_boot`` times, and takes Cohen's d on the
 observations of each draw. From the draws:
 
-- **the interval**: the central ``level`` share of the draws' d (a
-  percentile interval);
+- **the interval**: the central ``level`` share of the draws' d (a percentile interval), each
+  end moved away from d for the number of fields (``widened``): the percentiles alone are too
+  narrow with few fields, and called a difference "shown" in 10-12% of comparisons without
+  one with 5 fields a side, 7-8% with 10 (ChatGPT km, 26 December 2026). The factor is
+  ``statistics.small_sample_widening``, the fields of both sides giving the degrees of freedom;
 - **resolved**: the interval excludes 0, so the fields acquired give the
   difference's sign, whatever field-to-field variation they carry;
 - **the sampling error of the repeat's value**: the draws' standard deviation of the
@@ -82,7 +85,7 @@ from scipy import optimize, stats
 from .._binary_scale import exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
-from ..statistics import POWER, d_of_sides, resample_indices
+from ..statistics import POWER, d_of_sides, resample_indices, small_sample_widening
 from ._cell_chance import equal_sides
 
 # The share of the bootstrap draws the interval covers.
@@ -139,6 +142,7 @@ SAMPLING_COLUMNS = [
     "d_high",
     "assessable",
     "interval",
+    "widened",
     "resolved",
     "fields_to_resolve",
     "fields_low",
@@ -159,6 +163,7 @@ NOT_SAMPLED: dict[str, Any] = {
     "d_high": np.nan,
     "assessable": False,
     "interval": "",
+    "widened": np.nan,
     "resolved": False,
     "fields_to_resolve": np.nan,
     "fields_low": np.nan,
@@ -373,10 +378,11 @@ def _sample(
     return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
 
 
-def _bounds(d: np.ndarray, level: float) -> np.ndarray:
-    """The central ``level`` share of draws of d, over the last axis: its low and high ends."""
+def _bounds(d: np.ndarray, level: float, seen: float, widened: float) -> np.ndarray:
+    """The central ``level`` share of draws of d, over the last axis: its low and high ends,
+    each ``widened`` times as far from the d ``seen``."""
     tail = (1 - level) / 2
-    return np.quantile(d, [tail, 1 - tail], axis=-1)
+    return seen + (np.quantile(d, [tail, 1 - tail], axis=-1) - seen) * widened
 
 
 def _between_share(total: Any, wells: np.ndarray, fields: np.ndarray) -> Any:
@@ -441,7 +447,12 @@ def _answer(
 
 
 def _scatter(
-    draws: _Draws, acquired: float, d: float, level: float, rng: np.random.Generator
+    draws: _Draws,
+    acquired: float,
+    d: float,
+    level: float,
+    rng: np.random.Generator,
+    widened: float,
 ) -> pd.DataFrame:
     """The answer, the fields it takes and the fields for ``POWER`` over resamples of the
     draws themselves: how far another set of as many draws could have moved them."""
@@ -450,7 +461,7 @@ def _scatter(
         return d_draws[resample_indices(len(d_draws), N_BOOT, rng)]
 
     sampled = again(draws.values[:, 0])
-    lows, highs = _bounds(sampled, level)
+    lows, highs = _bounds(sampled, level, d, widened)
     shares = np.zeros(N_BOOT)
     if len(draws.wells) and len(draws.fields):
         shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields))
@@ -518,9 +529,8 @@ def sampling_row(
     ``min_fields`` fields a side, not ``assessable``. ``n_close``: the draws of a comparison
     close to a limit; at most ``n_boot``, the scatter is not looked at."""
     empty = dict(NOT_SAMPLED)
-    n_fields = min(
-        sum(1 for u in t_units for f in u if len(f)), sum(1 for u in c_units for f in u if len(f))
-    )
+    filled = [sum(1 for u in units for f in u if len(f)) for units in (t_units, c_units)]
+    n_fields = min(filled)
     if not np.isfinite(d) or n_fields < 2:
         return empty
     treated, control = _Side(t_units), _Side(c_units)
@@ -531,19 +541,21 @@ def sampling_row(
     acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
     exact = _one_per_field(t_units) and _one_per_field(c_units)
+    widened = small_sample_widening(equal_sides(*filled), level, sum(filled) - 2)
     scatter = None
     if assessable and not exact and n_close > n_boot:
-        scatter = _scatter(draws, acquired, d, level, rng)
+        scatter = _scatter(draws, acquired, d, level, rng, widened)
         if scatter["answer"].value_counts(normalize=True).iloc[0] < level:
             more = _sample(treated, control, rng, n_close - n_boot)
             draws = _Draws(*map(np.concatenate, zip(draws, more, strict=True)))
-            scatter, n_boot = _scatter(draws, acquired, d, level, rng), n_close
+            scatter, n_boot = _scatter(draws, acquired, d, level, rng, widened), n_close
     values = draws.values
-    bounds, interval = _bounds(values[:, 0], level), "bootstrap"
+    bounds, interval = _bounds(values[:, 0], level, d, widened), "bootstrap"
     if exact:
         # Independent observations: the exact interval (see the module).
         counts = [sum(len(f) for u in units for f in u) for units in (t_units, c_units)]
         bounds, interval = noncentral_d_interval(d, *counts, level), "noncentral t"
+        widened = 1.0
     low, high = map(float, bounds)
     row = {
         **empty,
@@ -551,6 +563,7 @@ def sampling_row(
         "d_high": high,
         "assessable": assessable,
         "interval": interval,
+        "widened": widened,
         "resolved": bool(assessable and (low > 0 or high < 0)),
         "draws": n_boot,
         "difference_se": float(np.std(values[:, 1] - values[:, 2], ddof=1)),

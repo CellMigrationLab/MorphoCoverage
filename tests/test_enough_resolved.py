@@ -108,6 +108,11 @@ def _half(row):
     return (row["d_high"] - row["d_low"]) / 2
 
 
+def _spread(row):
+    """The half-width before it was widened for few fields."""
+    return _half(row) / row["widened"]
+
+
 @pytest.mark.parametrize(
     ("well_sd", "field_sd", "between"), [(0.0, 0.5, (0, 0.3)), (0.5, 0.0, (0.6, 1.0))]
 )
@@ -127,8 +132,8 @@ def test_the_projection_shrinks_the_part_within_wells_only(well_sd, field_sd, be
         row = sampling_row(t, c, _d(t, c), np.random.default_rng(1))
         share = row["between_share"]
         shares.append(share)
-        predicted.append(_half(row) * np.sqrt(share + (1 - share) / 4))
-        old.append(_half(row) / 2)
+        predicted.append(_spread(row) * np.sqrt(share + (1 - share) / 4))
+        old.append(_spread(row) / 2)
         # The same wells (their shifts), 4 times the fields.
         more_t = [
             [rng.normal(0.3 + s + rng.normal(0, field_sd), 1, 10) for _ in range(24)]
@@ -138,7 +143,7 @@ def test_the_projection_shrinks_the_part_within_wells_only(well_sd, field_sd, be
             [rng.normal(s + rng.normal(0, field_sd), 1, 10) for _ in range(24)] for s in c_shift
         ]
         actual.append(
-            _half(sampling_row(more_t, more_c, _d(more_t, more_c), np.random.default_rng(1)))
+            _spread(sampling_row(more_t, more_c, _d(more_t, more_c), np.random.default_rng(1)))
         )
     assert between[0] <= np.mean(shares) <= between[1]
     assert np.mean(predicted) == pytest.approx(np.mean(actual), rel=0.2)

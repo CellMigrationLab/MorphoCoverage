@@ -505,7 +505,7 @@ def field_weighted_mean_se(field_means: np.ndarray) -> tuple[float, float, int]:
     return float(means.mean()), float(means.std(ddof=1)) / math.sqrt(k), k
 
 
-def small_sample_widening(units: int, confidence: float = 0.95) -> float:
+def small_sample_widening(units: float, confidence: float = 0.95, df: int | None = None) -> float:
     """``sqrt(k / (k - 1)) * t_{k-1} / z``: the widening of a bootstrap over ``k`` units.
 
     A bootstrap over ``k`` resampled units understates the variance by
@@ -513,14 +513,16 @@ def small_sample_widening(units: int, confidence: float = 0.95) -> float:
     half-widths (``_interval``) and its standard errors (the FOV bootstrap's
     stopping SE) are multiplied by this factor at the two-sided ``confidence``
     level (1.70 for 5 units, 1.20 for 10, 1.08 for 20 at 95%). Needs 2 units.
+    ``df``: the degrees of freedom of a comparison of two sides, both of which measure the
+    spread; ``units`` is then the size of the equal sides that compare as precisely.
     """
-    if not is_integer(units) or units < 2:
+    if (df is None and not is_integer(units)) or units < 2:
         raise ValueError("the widening needs an integer number of units, at least 2")
     if not 0 < confidence < 1:
         raise ValueError("confidence must be between 0 and 1")
     level = (1 + confidence) / 2
     return float(
-        math.sqrt(units / (units - 1)) * stats.t.ppf(level, units - 1) / stats.norm.ppf(level)
+        math.sqrt(units / (units - 1)) * stats.t.ppf(level, df or units - 1) / stats.norm.ppf(level)
     )
 
 

@@ -34,7 +34,8 @@ fields resampled as acquired, ``contrast_sampling``):
   (``contrast_sampling``), which shrinks as ``1 / sqrt(fields)``; where a value or its error
   is not finite the plan rests on the per-repeat Cohen's d (``"d"``). A table missing
   any of ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``, ``d_low``,
-  ``d_high`` or ``between_share`` is refused, never planned on d or on less in their place.
+  ``d_high``, ``widened`` or ``between_share`` is refused, never planned on d or on less in
+  their place.
   The report corrects with Benjamini-Hochberg within each sub-experiment
   (``_experiments``), or each experiment the user declared (``Setup(experiment=...)``); the
   plan holds at ``alpha / m`` (``alpha_planned``), ``m`` the conditions of that same family,
@@ -73,7 +74,7 @@ _Z = float(stats.norm.ppf(0.975))
 # The columns the plan reads: the paired test's values and their sampling errors, and the
 # interval of d with the part of it between wells (``contrast_sampling``).
 _TEST_COLUMNS = ("mean", "control_mean", "log_ratio_se", "difference_se")
-_PLAN_INPUTS = (*_TEST_COLUMNS, "d_low", "d_high", "between_share")
+_PLAN_INPUTS = (*_TEST_COLUMNS, "d_low", "d_high", "widened", "between_share")
 PLAN_COLUMNS = [
     "condition",
     "control_condition",
@@ -170,6 +171,13 @@ def _fields_per_repeat(block: pd.DataFrame, power: float = 0.5) -> float:
     return max(needed) if needed else np.nan
 
 
+def _d_errors(block: pd.DataFrame) -> np.ndarray:
+    """The sampling error of each repeat's d, from its interval before it was ``widened`` for
+    few fields (``contrast_sampling``)."""
+    width = (block["d_high"] - block["d_low"]) / block["widened"]
+    return (width / (2 * _Z)).to_numpy(float)
+
+
 def _test_values(
     block: pd.DataFrame, log: bool | None = None
 ) -> tuple[str, np.ndarray, np.ndarray]:
@@ -177,7 +185,7 @@ def _test_values(
     ratios on the feature's log scale (``log``), else the differences
     (``statistics.repeat_values``, as the test chooses); Cohen's d when a value or its
     sampling error is not finite."""
-    d_errors = ((block["d_high"] - block["d_low"]) / (2 * _Z)).to_numpy(float)
+    d_errors = _d_errors(block)
     values, compared, _ = repeat_values(block["mean"], block["control_mean"], log)
     column = "log_ratio_se" if values == "normalised" else "difference_se"
     errors = block[column].to_numpy(float)
@@ -208,7 +216,7 @@ def repeat_plan(
     feature's scale (``statistics.log_scale``; ``None``: read from each condition's means);
     ``families`` the declared experiments (condition -> experiment), as the test takes them.
     A table without ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``,
-    ``d_low``, ``d_high`` or ``between_share`` raises ``ValueError``.
+    ``d_low``, ``d_high``, ``widened`` or ``between_share`` raises ``ValueError``.
     """
     missing = [c for c in _PLAN_INPUTS if c not in table]
     if missing:
@@ -289,7 +297,7 @@ def _plan(
     """The plan filled into ``row`` from the repeats with an interval of d (``block``): the
     sampling error within repeats, the values planned on, and with two or more repeats the
     variation between them and the repeats needed at the fields acquired and at twice."""
-    d_within = float(np.mean(((block["d_high"] - block["d_low"]) / (2 * _Z)) ** 2))
+    d_within = float(np.mean(_d_errors(block) ** 2))
     planned_on, values, errors = _test_values(block, log)
     within = float(np.mean(errors**2))
     # Twice the fields halve only the part of each repeat's sampling error within wells

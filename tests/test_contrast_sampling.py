@@ -92,6 +92,24 @@ def test_the_moderated_paired_t_borrows_the_familys_variance() -> None:
     assert 0.03 <= np.mean(rejected) <= 0.07
 
 
+def test_several_cells_a_field_show_no_more_differences_than_the_interval_says() -> None:
+    """5 fields a side of 3 cells, no difference: the percentiles alone said "shown" in 12% (km
+    1.6-b); widened for the number of fields, in about 5%."""
+    rng = np.random.default_rng(7)
+    shown, alone = 0, 0
+    for _ in range(600):
+        t, c = (
+            [[rng.normal(field, 0.84, 3) for field in rng.normal(0, 0.55, 5)]] for _ in range(2)
+        )
+        d = cohen_d(np.concatenate(t[0]), np.concatenate(c[0]))
+        row = sampling_row(t, c, d, rng, n_close=0)
+        ends = d + (np.array([row["d_low"], row["d_high"]]) - d) / row["widened"]
+        shown += row["resolved"]
+        alone += ends[0] > 0 or ends[1] < 0
+    assert alone / 600 > 0.09
+    assert shown / 600 < 0.075
+
+
 def _one_by_one(t_units, c_units, rng, n_boot, by_unit, by_field) -> np.ndarray:
     """The reference: every resample drawn and read on its own (before 25 December 2026)."""
 
