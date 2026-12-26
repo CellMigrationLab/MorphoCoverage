@@ -1,0 +1,1 @@
+- On Windows, `print(check.summary())` (or any other summary) no longer stops when the output goes to a file or another program. There the status marks are written as `[OK]`, `[!]`, `[X]` and `[-]`. In a window or a notebook nothing changes.

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import io
+import os
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from _helpers_retrospective import _acquisition, _inspect
 from _helpers_sampling_unit import _flat_text
 
-from morphocoverage._style import CAUTION, rule_label, without_provenance
+from morphocoverage._style import CAUTION, printable_output, rule_label, without_provenance
 
 
 def test_provenance_is_kept_in_the_full_report_only() -> None:
@@ -76,3 +81,39 @@ def test_the_fields_to_reopen_are_one_table_and_the_full_form_keeps_every_reason
     assert "f07 (stage_x 200.0, stage_y 100.0)" in full
     with pytest.raises(ValueError, match="short"):
         result.summary(detail="long")
+
+
+_PRINT_A_CHECK = """
+import pandas as pd
+from morphocoverage import check_tables
+
+table = pd.DataFrame({"position_id": ["a"], "area": [1.0]})
+print(check_tables(table, feature_cols=["area"]).summary(detail="full"))
+print("\u2264 \u2265 \u65e5")
+"""
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-8"])
+def test_a_summary_prints_into_a_file_in_the_windows_code_page(tmp_path, encoding) -> None:
+    # Windows writes redirected output in cp1252, which has no status marker.
+    written = tmp_path / "out.txt"
+    with written.open("wb") as stream:
+        environment = {**os.environ, "PYTHONIOENCODING": encoding, "PYTHONUTF8": "0"}
+        subprocess.run(
+            [sys.executable, "-c", _PRINT_A_CHECK], stdout=stream, env=environment, check=True
+        )
+    text = written.read_text(encoding=encoding)
+    assert "MorphoCoverage data check" in text
+    if encoding == "utf-8":
+        assert any(marker in text for marker in ("✅", "⚠️", "❌"))
+        assert "≤ ≥ 日" in text
+    else:
+        assert any(marker in text for marker in ("[OK]", "[!]", "[X]"))
+        assert "<= >= ?" in text
+
+
+def test_an_output_with_a_chosen_error_handling_is_left_alone(monkeypatch) -> None:
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="replace")
+    monkeypatch.setattr(sys, "stdout", stream)
+    printable_output()
+    assert stream.errors == "replace"
