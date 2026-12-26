@@ -200,9 +200,10 @@ def _variability_rows(variability: FOVVariability | None, observations: str) -> 
             "where": where,
             "value": float(effect.median()),
             "statement": (
-                f"a mean from whole fields varies {effect.median():.1f} times as much as "
-                f"one from as many random {observations} (design effect of the variance "
-                f"{level}, range {low_to_high(f'{effect.min():.1f}', f'{effect.max():.1f}')})"
+                f"the error of a mean from whole fields is {effect.median() ** 0.5:.1f} times "
+                f"that from as many random {observations} (its variance "
+                f"{effect.median():.1f} times, the design effect, {level}, range "
+                f"{low_to_high(f'{effect.min():.1f}', f'{effect.max():.1f}')})"
                 f"{unusual}"
             ),
             "source": "fov_variability",
@@ -331,9 +332,9 @@ def _effort_rows(
                     "where": stratum,
                     "value": effect,
                     "statement": (
-                        f"a mean from whole fields varies {effect:.1f} times as much as one "
-                        f"from the same number of random {observations} (design effect of the "
-                        f"variance {level})"
+                        f"the error of a mean from whole fields is {effect**0.5:.1f} times that "
+                        f"from as many random {observations} (its variance {effect:.1f} times, "
+                        f"the design effect, {level})"
                     ),
                     "source": "effort_projection",
                 }
