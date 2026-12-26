@@ -15,7 +15,7 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import assumption, caveat_lines, pool_assumptions
-from .._style import PROBLEM, Status, indented, wrap
+from .._style import Status, indented, wrap
 from .._wording import listing
 from .controls import ControlResult
 from .controls_text import NOT_JUDGED, representation_gate
@@ -61,12 +61,12 @@ class AdequacyGate:
     @property
     def line(self) -> str:
         """The marked line that opens an answer's short text."""
-        marker = PROBLEM if self.weak else Status.NOT_ASSESSED.marker
+        marker = Status.CAUTION.marker if self.weak else Status.NOT_ASSESSED.marker
         return wrap(f"{marker} {self.text}", 2, hang=5)
 
     def answer(self, answer: tuple[Status, str]) -> tuple[Status, str]:
-        """An adequacy answer under the gate: its headline says why first, and a ✅ becomes
-        ❌ when the representation is weak, ⚠️ when it was not judged."""
+        """An adequacy answer under the gate: its headline says why, and a ✅ becomes
+        ⚠️ (never ❌; owner, 26 December 2026)."""
         if self.weak:
             return weak_status(answer)
         status, headline = answer

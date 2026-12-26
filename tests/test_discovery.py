@@ -238,12 +238,12 @@ def test_a_verdict_on_three_near_identical_repeats_is_said_and_cautioned() -> No
     tests = discovery.tests.set_index("feature")
     assert tests.loc["steady", "near_identical"]
     assert not tests.drop(index="steady")["near_identical"].any()
-    assert tests.loc["steady", "repeat_sd"] < 0.2 * tests.loc["steady", "family_sd"]
+    assert tests.loc["steady", "repeat_sd"] < 0.1 * tests.loc["steady", "fields_sd"]
     resting = discovery.resting()
     assert list(resting["feature"]) == ["steady"]
     text = " ".join(discovery.summary().split())
     assert "Rests on 3 near-identical repeats: steady for kd" in text
-    assert "under a fifth of its median" in text
+    assert "more closely than the scatter of their own fields allows" in text
 
 
 def test_a_screen_against_one_control_gives_the_screen_wide_q_beside_each_verdict() -> None:

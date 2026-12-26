@@ -116,8 +116,8 @@ def test_the_markers_say_what_was_found():
     for before in ("", "small-state representation not assessed; "):
         unmet = chip(Status.CAUTION, "enough", f"{before}no rule met in any of the 2 wells")
         assert "Not yet" in unmet and "Check the data" not in unmet
-    weak = "weak representation; no rule met in any of the 2 wells"
-    assert "Check the data first" in chip(Status.PROBLEM, "enough", weak)
+    dirty = "2 fields are copies; no rule met in any of the 2 wells"
+    assert "Check the data first" in chip(Status.PROBLEM, "enough", dirty)
     assert "No conclusion (n = 1)" in chip(
         Status.NOT_ASSESSED, "conditions", "x, 1 condition in one biological repeat (n = 1, so"
     )

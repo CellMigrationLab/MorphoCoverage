@@ -37,8 +37,8 @@ def _gated(
     workers: int,
 ) -> pd.DataFrame:
     """``tests`` (one row per feature and condition) with each condition's sub-experiment,
-    the gate's p refined and every q, ``passes``, ``confirmed``, ``near_identical`` and
-    ``family_sd``; ``held``: the repeats each condition is compared in."""
+    the gate's p refined and every q, ``passes``, ``confirmed``, and ``near_identical``;
+    ``held``: the repeats each condition is compared in."""
     tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
     # An unresolved test stays in its family as one that rejects nothing, without a q: one
     # family mask for the shuffles the others are rerun with and for the correction.
@@ -82,7 +82,7 @@ def _gated(
     tests[EVIDENCE_COLUMN] = evidence_level(
         tests["passes"], tests["confirmed"], not_run, tests["repeats"] >= MIN_REPEATS
     )
-    tests["near_identical"], tests["family_sd"] = near_identical(tests)
+    tests["near_identical"] = near_identical(tests)
     tests[EVIDENCE_NOTE_COLUMN] = evidence_note(tests, MIN_REPEATS, not_run)
     tests["q_screen"] = screen_wide(
         tests["p_paired"], tests["control_condition"], tests["experiment"]
