@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from ..statistics import ALPHA, cluster_size
+from ..statistics import ALPHA, cluster_size, small_sample_widening
 
 # The variation between repeats assumed when one repeat cannot estimate it (observation SDs).
 TYPICAL_BETWEEN = (0.25, 0.5)
@@ -29,6 +29,15 @@ def equal_sides(first: float, second: float) -> float:
     with ``1 / n1 + 1 / n2`` (27 against 18 compare as 21.6 a side; 0 without a side)."""
     total = first + second
     return 2 * first * second / total if total else 0.0
+
+
+def few_fields_widening(first: int, second: int, level: float) -> float:
+    """How many times as far from d the ends of the bootstrap's interval belong with ``first``
+    and ``second`` fields a side: the widening every bootstrap over few fields gets, with
+    Welch's degrees of freedom (``2 (n - 1)`` with equal sides, near the smaller side's when it
+    is much smaller)."""
+    df = (1 / first + 1 / second) ** 2 / sum(1 / (n**2 * (n - 1)) for n in (first, second))
+    return small_sample_widening(equal_sides(first, second), level, df)
 
 
 def effective_per_well(sizes: list[int]) -> float:
