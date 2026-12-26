@@ -164,6 +164,8 @@ def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(t
     assert {"repeat_contrasts", "ci_low", "ci_high"} <= set(frame.columns)
     markup, _ = _across(result, tmp_path)
     assert "<th>change in each repeat</th><th>95% t interval</th>" in markup
+    # The verdict beside the condition, in whole words: last, it was cut off on the page.
+    assert "<th>condition</th><th>verdict</th>" in markup and '<td class="words">' in markup
     assert html.escape(LIMITED_REPLICATION) in markup
     saved = pd.read_csv(tmp_path / "tests_across_repeats.csv")
     assert {"repeat_contrasts", "ci_low", "ci_high"} <= set(saved.columns)

@@ -64,9 +64,10 @@ number "for 1 experiment of 2" showed the difference in 31 to 44% of simulated e
 in 50%. Close to
 "more than 4 times" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
 those draws gives another answer in more than 5% of the resamples (shown, small, more fields, more than 4 times
-the fields, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
-observations are independent, and the interval of d is the exact one, from the
-noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
+the fields, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells, no
+field or well holds several observations, and the interval of d is the exact one, from the
+noncentral t distribution, instead of the bootstrap's; it takes the fields as sampled independently
+of each other, which the table cannot show; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
 2026-10-06). Its interval is still kept for the plan of the next experiment. A feature that
