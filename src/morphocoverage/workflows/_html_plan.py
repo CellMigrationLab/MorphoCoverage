@@ -21,20 +21,17 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
-from typing import Any, NamedTuple
+from typing import Any
 
 import pandas as pd
 
-from .._identity import IdentityKey, identity_key, typed_frame, typed_labels
+from .._identity import IdentityKey, identity_key
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
-from ..data_check import validate_input_tables
 from ..retrospective.report_status import group_word
-from ..sampling_unit._population_rule import terms_code
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
 from ._enough_targets import held_back_note
-from ._feature_space import table_columns
 from ._html_next import (
     _GUARD,
     RESERVOIR,
@@ -45,18 +42,20 @@ from ._html_next import (
     _repeats_line,
     fov_counts,
     pilot_conditions,
-    rule_labels,
 )
+from ._html_plan_rarest import _incidence, _Rarest
 from ._html_plan_repeats import (
     NOT_ASSESSABLE,
     _plan_rows,
     _plan_table,
     _repeat_conditions,
     few_note,
+    not_everywhere,
 )
 from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
-from ._populations import rule_words
+from ._population_rule_words import relative_rules, rule_words
+from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
@@ -132,59 +131,6 @@ def _confirmed(result: Any) -> pd.DataFrame | None:
 def _significant(result: Any) -> set[str]:
     confirmed = _confirmed(result)
     return set() if confirmed is None else set(confirmed["feature"])
-
-
-class _Rarest(NamedTuple):
-    """Where a phenotype is planned: the share of fields holding it in the condition where it
-    is rarest among those that show it, and the conditions no field of which shows it."""
-
-    incidence: float
-    condition: str
-    absent: tuple[str, ...]
-
-    def words(self) -> tuple[str, str]:
-        """What follows "rarest" and the condition's name when other conditions never show it:
-        nothing is planned for those (#343); both empty when every condition shows it."""
-        if not self.absent:
-            return "", ""
-        unseen = listing(list(self.absent), 4)
-        return " among those that show it", f" (not seen in {unseen}, so not planned for there)"
-
-
-def _incidence(
-    result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, labelled: pd.Series
-) -> _Rarest | None:
-    """The share of fields holding at least one labelled observation in the condition where
-    it is rarest among those that show it (the hardest well to find it in), that condition and
-    the conditions that never show it; ``None`` when no field holds it. Every acquired field
-    counts, a field without observations as one without it; a missing label is unknown (owner,
-    2026-10-05), so a field whose observations all lack one was not looked at and is left out,
-    as ``fov_clustering`` does."""
-    # Validated by one column; an embedding-only report has no explainable one.
-    columns = list(result.setup.columns) or table_columns(result.setup)
-    data = validate_input_tables(
-        objects, fovs=fovs, feature_cols=columns[:1], **result.setup.common
-    )
-    key = [c for c in data.fov_key if c in data.objects]
-    if "condition" not in key:
-        return None
-    flags = labelled.reindex(data.objects.index)
-    known = flags.notna().to_numpy()
-    positive = known & (flags.where(flags.notna(), False).astype(bool)).to_numpy()
-    observed = typed_frame(data.objects, key)  # field 1 is not field "1" (#420)
-    held = pd.MultiIndex.from_frame(observed.loc[positive])
-    unknown = pd.MultiIndex.from_frame(observed).difference(
-        pd.MultiIndex.from_frame(observed.loc[known])
-    )
-    index = pd.MultiIndex.from_frame(typed_frame(data.fovs, key))
-    fields = pd.DataFrame({"condition": typed_labels(data.fovs["condition"])})
-    fields = fields.assign(_held=index.isin(held))[~index.isin(unknown)]
-    by = fields.groupby("condition", sort=False)["_held"].mean()
-    absent = tuple(str(c) for c in by.index[by == 0])
-    by = by[by > 0]
-    if by.empty:
-        return None
-    return _Rarest(float(by.min()), str(by.idxmin()), absent)
 
 
 def _meta_comment(fovs: pd.DataFrame) -> str:
@@ -271,12 +217,10 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
-        done_words = (
-            "Every condition with 3 or more repeats is reproducible across repeats."
-            if few
-            else "Every condition is reproducible across repeats."
-        )
-        return option, _panel(f"{done_words}{known}".strip(), extra=pilot)
+        of = " with 3 or more repeats" if few else ""
+        named = f" for {listing(already, 6)}" if already else ""  # never for every feature
+        done_words = f"Every condition{of} is reproducible across repeats{named}."
+        return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
     sentence = (
         "Optimise plans each well's own measurements, not a comparison: a difference from "
         "the control is planned in biological repeats. For each condition not yet "
@@ -342,7 +286,7 @@ def _group_goals(
     if row is None or objects is None:
         return [], []
     name, terms = str(row.name), list(row["rule_terms"])
-    labelled = rule_labels(objects, terms)
+    labelled = group_labels(result, objects, fovs, terms)
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []
@@ -355,7 +299,10 @@ def _group_goals(
         f"{percent_fine(incidence)} of its fields hold it."
     )
     seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
-    labels = f"objects[{name!r}] = {terms_code(terms, 'objects')}\n"
+    live = [_live_rare(result, fovs, name, found, None, phenotype, terms)]
+    if nothing := found.everywhere(name):
+        return [(seen, _panel(nothing))], live
+    labels = labels_code(result, name, terms, labelled)
     plan_code = (
         _GUARD + "from dataclasses import replace\n"
         "from morphocoverage import RareTarget\n"
@@ -367,14 +314,15 @@ def _group_goals(
         f"reservoir_fraction={RESERVOIR})\n"
         "print(plan.summary())"
     )
+    relative = relative_rules(result.results["populations"], result.setup)
+    rule = rule_words(row, result.setup.unit_words, relative)
     plan_sentence = (
         f"Once {name} is validated on the images, label its {result.setup.unit_words} with "
-        f"its rule, {rule_words(row, result.setup.unit_words)}, and declare it: optimise says "
+        f"its rule, {rule}, and declare it: optimise says "
         f"how many fields find it in at least {count(OCCURRENCES, 'field')} of every well, in "
         f"“How many fields next time?”. {rarest}"
     )
     optimise = [(seen, _panel(plan_sentence, plan_code if counts else ""))]
-    live = [_live_rare(result, fovs, name, found, None, phenotype, terms)]
     return optimise, live
 
 
@@ -389,10 +337,13 @@ def _live_rare(
 ) -> tuple[str, str]:
     """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields, or once enough
     fields without it show it rarer than in ``rarest``'s condition."""
+    option = f"…{name} has been seen in {count(OCCURRENCES, 'field')}"
+    if nothing := rarest.everywhere(name):
+        return option, _panel(nothing)
     setup, incidence = result.setup, rarest.incidence
     risk = round(1 - DETECTION, 4)
     label = (
-        f"#   field_objects[{name!r}] = {terms_code(terms, 'field_objects')}\n"
+        live_labels_code(result, name, terms)
         if terms
         else f"#   field_objects[{name!r}]: each {setup.unit_word}'s label, True or False\n"
     )
@@ -417,7 +368,7 @@ def _live_rare(
     )
     labelling = (
         f"The acquisition labels each field's {setup.unit_words} with {name}'s rule as it "
-        "writes them."
+        f"writes them.{live_labels_words(result)}"
         if terms
         else f"The acquisition writes each {setup.unit_word}'s {name} label with its field."
     )
@@ -428,7 +379,7 @@ def _live_rare(
         f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
         f"the posterior risk of stopping too early is {rate(risk)}. {labelling}"
     )
-    return f"…{name} has been seen in {count(OCCURRENCES, 'field')}", _panel(sentence, code)
+    return option, _panel(sentence, code)
 
 
 def _declared_goals(

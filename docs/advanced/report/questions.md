@@ -287,7 +287,8 @@ by `statistics.cohen_d`, as in the condition matrices; #656).
 
 Read against the conditions (owner, 2026-10-06, audit 10): a condition more or less common
 in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.024)", ⚠️,
-never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)"; a
+never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)",
+"Less common" or, with both directions, "Share differs"; a
 group of which one condition holds 90% or more of the cells is "mostly a1, 99% of its
 cells: its shift, not a subpopulation"; a group's defining features are its cells' d
 against the cells of the control they are compared with (a group mostly of a control,

@@ -449,7 +449,9 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
     terms = GLOSSARY
     if not in_fields:
         said = comparing_observations_meaning(), comparing_observations_meaning(in_fields=False)
-        terms = tuple(replace(t, meaning=t.meaning.replace(*said)) for t in terms)
+        # Without a field there is no well either: the test asks about the rows' own things.
+        asked = "whether these wells differ", "whether these cells differ"
+        terms = tuple(replace(t, meaning=t.meaning.replace(*said).replace(*asked)) for t in terms)
     if not unpaired:
         return terms
     return tuple(said for term in terms if (said := _under_unpaired(term)) is not None)

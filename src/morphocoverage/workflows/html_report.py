@@ -57,7 +57,7 @@ from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ..sufficiency_short import rule_tallies
-from ._before_compare import findings_card
+from ._before_compare import findings_card, not_known_note
 from ._exploratory import exploratory_html
 from ._feature_space import attached
 from ._html_cards import check_rows, chip_words, help_icon, readout_summary, significant_summary
@@ -240,11 +240,11 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
         if missing
         else ""
     )
+    settings = result.settings or {}
+    design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY))
     lines = "".join(
         f"<li>{_TERMS.annotate(html.escape(line))}</li>"
-        for line in what_checked(
-            result.setup, _undefined_rules(result), unpaired_code(result.settings)
-        )
+        for line in what_checked(result.setup, _undefined_rules(result), *design)
     )
     declaration = doc.short.get("declaration") or "\n".join(f"- {d}" for d in doc.declaration)
     more = (
@@ -264,6 +264,7 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     for key in (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats"):
         said = (result.settings or {}).get(key)
         note += f'<p class="note">{html.escape(said)}</p>' if said else ""
+    note += not_known_note(result.results.get("findings"))
     return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
 
 

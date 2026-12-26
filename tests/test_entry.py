@@ -925,8 +925,10 @@ class _FixedClock(datetime.datetime):
 def test_a_feature_outputs_page_is_html_report_without_notes(tmp_path, monkeypatch) -> None:
     """The entry gives the page its notes (Spec ADR 0007 T5, T7) from the text reports' source;
     a feature output has none, so its page is ``html_report``'s on the same report, byte for
-    byte, with no "About the input" card (the time stamps fixed, as the route test fixes them)."""
+    byte, with no "About the input" card (the time stamps fixed, as the route test fixes them).
+    What the entry adds: preprocessing's findings did not come (``_before_compare``)."""
     from morphocoverage.workflows import _html_page, guided
+    from morphocoverage.workflows._before_compare import NOT_PASSED_ON, with_findings
     from morphocoverage.workflows.html_report import html_report
     from morphocoverage.workflows.retrospective import report
 
@@ -939,6 +941,7 @@ def test_a_feature_outputs_page_is_html_report_without_notes(tmp_path, monkeypat
     assert prepared.notes == ()
     scan = prepared.scan
     result = report(scan.objects, scan.fovs, prepared.setup, integrity=True)
+    result = with_findings(result, NOT_PASSED_ON)
     attach = [output / SCAN_FILE, output / ANSWERS_FILE]
     page = html_report(result, scan.objects, scan.fovs, tmp_path / "python", attach=attach)
     written = (output / "report.html").read_bytes()

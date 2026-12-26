@@ -311,6 +311,13 @@ def _pooled_fields(profile: pd.DataFrame) -> list[str]:
     return [f"Fields ({row.where}): {row.statement}." for row in rows.itertuples()]
 
 
+def _against_controls(unusual: Any) -> str:
+    """``, against 4% of the controls' own``: the background every share reads against (audit
+    A5); empty when the controls are not scored."""
+    background = background_share(unusual)
+    return "" if background is None else f", against {percent(background)} of the controls' own"
+
+
 def _unusual_share(unusual: Any, words: str) -> str:
     """`` (farther from the siCTRL reference than all but 1% of its cells; 0-9% of each
     scored group)``, empty when no group was scored."""
@@ -330,7 +337,7 @@ def _unusual_share(unusual: Any, words: str) -> str:
     exploratory = "exploratory, " if settings.get("exploratory") else ""
     return (
         f" ({exploratory}{reference} than all but {percent(settings['quantile'])} of its "
-        f"{words}; {shares} of {scored_label(unusual)})"
+        f"{words}; {shares} of {scored_label(unusual)}{_against_controls(unusual)})"
     )
 
 
@@ -493,9 +500,7 @@ def unusual_alone(unusual: Any, clustering: Sequence[Any] = ()) -> str:
         return ""
     shares = span(scored_shares(unusual), "percent")
     words = unusual.settings.get("words") or observation_words(unusual.settings)[1]
-    # The controls' own share is the background every share reads against (audit A5).
-    background = background_share(unusual)
-    against = "" if background is None else f", against {percent(background)} of the controls' own"
+    against = _against_controls(unusual)
     return f"unusual {words} {shares} of {scored_label(unusual)}{against} (exploratory)"
 
 

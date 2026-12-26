@@ -93,6 +93,15 @@ def _ever_met(stops: pd.DataFrame, row: Mapping[str, Any], keys: Sequence[str]) 
     return bool((own["orders"] > own["never_stopped"]).any())
 
 
+NOT_JUDGED = "not judged"  # in place of "no" for a rule that waits for more fields
+
+
+def awaits_fields(row: Mapping[str, Any]) -> bool:
+    """Whether a rule could not judge this group yet (a row of the ``final`` table)."""
+    waits, reason = row["verdict"] == "continue", row.get("insufficient_reason")
+    return bool(waits and isinstance(reason, str) and reason)
+
+
 def rule_tallies(report: Any) -> list[dict[str, Any]]:
     """Per rule (first-seen order): its label and in how many groups it was met, undefined,
     met and then lost, carried a caution of its own or was flagged by the order check.
@@ -112,8 +121,7 @@ def rule_tallies(report: Any) -> list[dict[str, Any]]:
         met = rows["sampled_enough"].isin(_MET)
         warned = flagged = lost = waiting = 0
         for _, row in own.iterrows():
-            reason = row.get("insufficient_reason")
-            waiting += bool(row["verdict"] == "continue" and isinstance(reason, str) and reason)
+            waiting += awaits_fields(row)
             stopped = row["verdict"] == "stop"
             warned += bool(stopped and _data_warnings(row))
             flagged += bool(stopped and _flagged(row))
@@ -189,6 +197,14 @@ def met_count(tally: Mapping[str, Any], word: str | None = None) -> str:
     return "; ".join(parts)
 
 
+def _met_cell(report: Any, tally: dict[str, Any]) -> str:
+    """Where the rule was met: the answer itself with one group, else the count of groups."""
+    if tally["groups"] == 1:
+        one = report.enough[report.enough["config_id"].eq(tally["config_id"])]
+        return NOT_JUDGED if tally["waiting"] else str(one["sampled_enough"].iloc[0])
+    return "not defined here" if tally["undefined"] == tally["groups"] else met_count(tally)
+
+
 def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> list[str]:
     """The rules across groups: met in, first met after (recorded; random orders)."""
     groups = max(t["groups"] for t in tallies)
@@ -204,14 +220,7 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
         header.append("fields needed in random orders: median (10 to 90%)")
     rows = []
     for tally in tallies:
-        if tally["groups"] == 1:
-            one = report.enough[report.enough["config_id"].eq(tally["config_id"])]
-            met = str(one["sampled_enough"].iloc[0])
-        elif tally["undefined"] == tally["groups"]:
-            met = "not defined here"
-        else:
-            met = met_count(tally)
-        cells = [tally["label"], met]
+        cells = [tally["label"], _met_cell(report, tally)]
         cells += [_stops_cell(report.stops, tally["config_id"], k, tally["groups"]) for k in kinds]
         rows.append(cells)
     where = "the group" if groups == 1 else f"{groups} groups"

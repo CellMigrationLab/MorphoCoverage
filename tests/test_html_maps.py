@@ -23,7 +23,7 @@ from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import combined_words, share_lines
 from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
-from morphocoverage.workflows._html_next import _declare_code
+from morphocoverage.workflows._html_next import _declare_code, _membership_code
 from morphocoverage.workflows._source import verify_rows, verify_source
 
 
@@ -122,8 +122,8 @@ def test_the_pages_code_labels_the_groups_own_cells_with_repeated_row_labels(lab
     given, result, _ = labelled_twice["repeated"]
     found = result.results["populations"].populations
     name = found.names[-1]
-    row = pd.Series({"rule": ""})  # found by its clustering alone: labelled from the result
-    code = _declare_code(row, name, 0.25, name, given, by_position=True)
+    # Found by its clustering alone: labelled from the result.
+    code = _declare_code(_membership_code(name, by_position=True), name, 0.25, name)
     scope = {"result": result, "objects": given}
     labelling = code[code.index("objects = ") : code.index("setup = ")]
     exec(labelling, scope)  # noqa: S102 - the page's own code, as a reader runs it

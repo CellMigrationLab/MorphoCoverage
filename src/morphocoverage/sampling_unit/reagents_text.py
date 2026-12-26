@@ -39,13 +39,16 @@ def reagents_parts(contrast: Any, indent: int = 2) -> tuple[list[str], list[str]
     if targets.empty:
         return [], []
     column = contrast.settings.get("target_col") or "target"
+    feature = contrast.settings.get("feature")
+    on = f", on {feature}" if feature else ""
     rows = [
         [str(row["target"]), ", ".join(map(str, row["reagents"])), _agree(row)]
         for row in targets.to_dict("records")
     ]
     lines = [
         wrap(
-            f"Independent reagents for one target ({column}), against the control in each repeat:",
+            f"Independent reagents for one target ({column}){on}, "
+            "against the control in each repeat:",
             indent,
             hang=indent + 2,
         ),

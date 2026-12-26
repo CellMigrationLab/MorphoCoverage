@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .._progress import stage
 from .._wording import count
-from ._before_compare import Findings, findings_text, with_findings
+from ._before_compare import NOT_PASSED_ON, Findings, findings_text, with_findings
 from ._results import Report
 from ._setup_parts import many_features_said
 from .html_report import html_report, zip_results
@@ -34,7 +34,7 @@ def write_report(
     setup: Setup,
     *,
     notes: Sequence[str] = (),
-    findings: Findings | None = None,
+    findings: Findings = NOT_PASSED_ON,
     fovs_from_observations: bool = False,
     archive: bool = False,
 ) -> Report:

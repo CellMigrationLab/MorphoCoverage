@@ -227,8 +227,8 @@ def _answer_word(status: Status, key: str, answer: str) -> str | None:
 
 def _population_caution(answer: str) -> str:
     """The word for a population answer with a caution."""
-    if "(exploratory;" in answer:
-        return "More common (exploratory)"  # never "Enriched" (owner, 2026-10-06, audit 10)
+    if "(exploratory;" in answer:  # never "Enriched" (owner, 2026-10-06, audit 10)
+        return "Share differs (exploratory)"  # its direction: the tests' (``share_word``)
     if "not a subpopulation" in answer:
         return "A condition's shift"
     return _trend(answer)

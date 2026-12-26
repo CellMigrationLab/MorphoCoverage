@@ -46,7 +46,7 @@ from ._population_context import (
     few_words,
     mostly_words,
 )
-from ._population_rule_words import rule_cell, rule_words
+from ._population_rule_words import RELATIVE, relative_rules, rule_cell, rule_words
 from ._population_spaces import (
     described,
     found_words,
@@ -242,6 +242,20 @@ def _verdict(result: PopulationsResult) -> tuple[list[str], list[str]]:
     return significant, trend
 
 
+def share_word(result: PopulationsResult | None) -> str | None:
+    """``More common``, ``Less common`` or, with both, ``Share differs``: the direction of every
+    exploratory difference in a group's share, also of those the headline does not name; a group
+    mostly of one condition is its shift, not counted. ``None`` without any."""
+    if result is None or result.enrichment is None or not len(result.enrichment):
+        return None
+    tests = result.enrichment[result.enrichment["q_paired"] <= ALPHA]
+    shifts = [name for name, said in result.context.items() if said.get("mostly")]
+    more = set(tests.loc[~tests["feature"].isin(shifts), "d"] > 0)
+    if not more:
+        return None
+    return "Share differs" if len(more) == 2 else "More common" if True in more else "Less common"
+
+
 def trends(tests: pd.DataFrame) -> pd.Series:
     """The tests on one side of the control in every repeat, from ``TREND_REPEATS`` repeats:
     with fewer, every repeat goes one way without an effect too often (owner, 2026-10-06,
@@ -381,13 +395,14 @@ def populations_text(
     if unfound is not None:
         return unfound
     lines = [wrap(f"{method}: {_found_words(pops)} ({_shares_line(pops, units)}).", 2, hang=4)]
-    lines.append(_groups_table(result, units))
+    relative = relative_rules(result, setup)
+    lines.append(_groups_table(result, units, relative))
     if result.against:
         lines.append(wrap(AGAINST_WORDS.format(units=units, unit=setup.unit_word), 4, hang=6))
     if undescribed_line(pops):
         lines.append(wrap(undescribed_line(pops), 4, hang=6))
     significant, trend = _verdict(result)
-    lines += _group_lines(result, units)
+    lines += _group_lines(result, units, relative)
     lines += unpaired_lines(result)
     labelled = only_labelled(result)
     if setup.rare_label is not None:
@@ -402,10 +417,10 @@ def populations_text(
     return status, headline, "\n".join(lines)
 
 
-def _groups_table(result: PopulationsResult, units: str) -> str:
+def _groups_table(result: PopulationsResult, units: str, relative: bool = False) -> str:
     """The table of the groups: each one's kind, size, definition, neighbours inside, rule,
     fields, repeats and its most different condition (where each was found with other
-    feature tables)."""
+    feature tables); ``relative``: ``relative_rules``."""
     pops = result.populations
     control = result.control
     if isinstance(control, tuple):  # several controls: each condition against its own
@@ -420,7 +435,7 @@ def _groups_table(result: PopulationsResult, units: str) -> str:
         units,
         "defined by",
         "neighbours inside",
-        "rule (held-out fields: found, right)",
+        f"rule ({f'{RELATIVE}; ' if relative else ''}held-out fields: found, right)",
         "fields",
         "in largest field",
         "repeats",
@@ -455,7 +470,7 @@ def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str
     ]
 
 
-def _group_lines(result: PopulationsResult, units: str) -> list[str]:
+def _group_lines(result: PopulationsResult, units: str, relative: bool = False) -> list[str]:
     """Every group with its rule, its conditions when there is a finding, a line each."""
     pops = result.populations
     lines = []
@@ -465,7 +480,7 @@ def _group_lines(result: PopulationsResult, units: str) -> list[str]:
         context = result.context.get(name, {})
         if context.get("few"):
             parts.append(few_words(context["few"], units))
-        rule = rule_words(row, units) if row["rule"] else ""
+        rule = rule_words(row, units, relative) if row["rule"] else ""
         if parts or rule:  # every group with its rule, its conditions when there is a finding
             what = (
                 " and ".join(defined_by(row["defining"][:2]).split(", "))

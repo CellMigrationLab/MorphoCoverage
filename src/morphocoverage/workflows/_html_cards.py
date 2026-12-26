@@ -46,7 +46,7 @@ from ..schema import observation_words
 from ..strategies.novelty_null import uninformative_line
 from ._distribution import split_words
 from ._enough_features import NOT_YET
-from ._populations import only_labelled
+from ._populations import only_labelled, share_word
 
 # The chip of a check: its kind (the page's colours) and its word.
 _CHECK_WORDS = {
@@ -532,7 +532,7 @@ def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
     mislead: "Not yet" when no feature has enough fields to compare with the control, "The
     declared label" when the only group found is the rare label's, "No conclusion" when the
-    conditions were screened with no repeat paired."""
+    conditions were screened with no repeat paired, the direction of the groups' shares."""
     words = {}
     results = getattr(result, "results", {}) or {}
     if screened_alone(results.get("contrast")):
@@ -543,4 +543,8 @@ def chip_words(result: Any) -> dict[str, str]:
     # The only group is the declared label's, compared as its share: nothing enriched here.
     if only_labelled(results.get("populations")):
         words["populations"] = "The declared label"
+    elif (side := share_word(results.get("populations"))) is not None:
+        headline = result.document.headlines.get("populations") or ""
+        if "(exploratory;" in headline:  # else a declared label's group, or a shift, is told
+            words["populations"] = f"{side} (exploratory)"
     return words

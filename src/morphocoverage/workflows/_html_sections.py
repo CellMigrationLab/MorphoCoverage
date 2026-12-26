@@ -35,6 +35,7 @@ from .._wording import count, listing, p_value, rate, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
 from ..retrospective.report_resolved import (
+    NOT_PROJECTED,
     _needing,
     _table,
     _unassessed,
@@ -209,12 +210,12 @@ def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:
 
 
 def what_checked(
-    setup: Any, undefined: Sequence[str] = (), unpaired: str | None = None
+    setup: Any, undefined: Sequence[str] = (), unpaired: str | None = None, in_fields: bool = True
 ) -> list[str]:
     """What the run checked, one short line each (the declaration in words); a stopping rule
     in ``undefined`` (its labels) did not apply to these observations and is said apart;
     ``unpaired``: the code of the pairing refused, when the conditions were screened over the
-    whole table (owner decision 68)."""
+    whole table (owner decision 68); without ``in_fields`` no stopping rule was assessed."""
     unit = setup.unit_words
     lines = [
         f"Readout: {setup.readout}; its mean over all {unit} is the summary compared."
@@ -228,7 +229,7 @@ def what_checked(
     several = controls_sentence(setup)
     lines += _control_lines(setup, several, unpaired)
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
-    if setup.mean_target:
+    if setup.mean_target and in_fields:
         lines.append(
             f"Precision asked: the mean of {setup.readout} within {tolerances} of its value "
             "(judged on held-back fields by optimise; the stopping rules stop when its standard "
@@ -238,8 +239,7 @@ def what_checked(
         named = "; ".join(plain(c) for c in setup.fingerprint)
         lines.append(f"Fingerprint: {named}.")
     lines += _values_line(setup, several)
-    rules = _rules(setup, undefined)
-    if rules:
+    if in_fields and (rules := _rules(setup, undefined)):
         lines.append(f"Stopping rules checked: {rules}.")
     if undefined:
         lines.append(
@@ -311,9 +311,9 @@ def not_declared(setup: Any) -> list[str]:
     return missing
 
 
-def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
-    """Whether the fields acquired show each comparison, and what more would show the others;
-    what a comparison is and that it is per repeat are said once, in the card's "?"."""
+def _resolution(contrast: Any, single_repeat: bool = False, project: bool = True) -> list[str]:
+    """Whether the fields acquired show each comparison, and what more would (``project``: else
+    ``NOT_PROJECTED``); what a comparison is, per repeat, is said once, in the card's "?"."""
     rows = _table(contrast)
     if rows.empty:
         return []
@@ -333,7 +333,8 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         )
     ]
     if len(needing):
-        said = fields_sentence(needing, fields, "" if whole else " in that repeat")
+        here = "" if whole else " in that repeat"
+        said = fields_sentence(needing, fields, here) if project else NOT_PROJECTED
         lines.append(
             units_said(
                 f"In {count(len(needing), 'comparison')} the interval still includes 0: {said}.",
@@ -344,8 +345,7 @@ def _resolution(contrast: Any, single_repeat: bool = False) -> list[str]:
         lines.append(
             f"In {count(small, 'comparison')} the difference is so small that even {PRACTICAL} "
             f"times the {fields} would not show it{'' if whole else ' within one repeat'}; "
-            "that is not evidence of "
-            "no effect."
+            "that is not evidence of no effect."
         )
     if open_:
         lines.append(f"{count(open_, 'comparison')} not settled: {not_settled(fields)}.")

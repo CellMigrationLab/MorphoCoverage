@@ -4,8 +4,10 @@
 preprocessing writes the list "solve these first" of its report page as ``report_findings.json``
 (its contract §9.5), and MorphoFeature passes the file on unchanged in the feature output. It is
 read in one place (``_entry_export.read_findings``) with preprocessing's own ``parse_findings``:
-no second format, and nothing is judged again. A feature output without the file, and a feature
-table, give the report as before.
+no second format, and nothing is judged again. A feature table that lies in the output of the
+program that measured it brings the file of that output (``_entry_input.table_findings``). Without
+the file, "The data" says that what preprocessing found is not known, unless the table has no
+fields (a blot, any table of single values); nothing else changes.
 
 - **The box** lists every finding by its title, what preprocessing did not check in its own
   words, and where to read what to do. An empty list is never shown as "nothing is wrong".
@@ -29,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 from .._style import Status, wrap
 from .._wording import count
 from ._html_render import CHECK_FIRST, chip
+from ._sampling_unit import UNIT_KEY, no_field
 
 if TYPE_CHECKING:
     from ._results import Report
@@ -41,16 +44,30 @@ RUN_WIDE = frozenset({"uneven_light", "repeat_intensity_shift"})
 class Findings:
     """preprocessing's findings: each one's title with the conditions it concerns (none: it is
     only listed), the texts on what was not ``unchecked``, and the ``page`` that says more
-    (None when the feature output does not name its preprocessing run)."""
+    (None when the feature output does not name its preprocessing run); ``unknown``: why they
+    are not known, when no file could be read."""
 
     listed: tuple[tuple[str, frozenset[str]], ...]
     unchecked: tuple[str, ...]
     page: str | None = None
+    unknown: str | None = None
 
     def about(self, conditions: Sequence[object]) -> list[str]:
         """The titles of the findings that name one of ``conditions``."""
         names = {str(c) for c in conditions}
         return [title for title, concerned in self.listed if concerned & names]
+
+
+NOT_KNOWN = "what preprocessing found is not known"
+NOT_PASSED_ON = Findings((), (), unknown="no report_findings.json was read with the measurements")
+
+
+def not_known_note(findings: Findings | None) -> str:
+    """The line of "The data" when preprocessing's findings are not known, else empty."""
+    if findings is None or findings.unknown is None:
+        return ""
+    said = f"{NOT_KNOWN[:1].upper()}{NOT_KNOWN[1:]}: {findings.unknown}, so its warnings"
+    return f'<p class="note">{html.escape(said)} cannot be shown here.</p>'
 
 
 def findings_of(found: Any, run_folder: str | None) -> Findings:
@@ -124,10 +141,17 @@ def _compared(results: Mapping[str, Any]) -> list[object]:
 def with_findings(result: Report, findings: Findings | None) -> Report:
     """``result`` holding ``findings`` for the page (``results["findings"]``), with no green
     answer on the data or on the conditions when one concerns a condition compared (see the
-    module); unchanged without findings."""
+    module); findings not known are said in the answer on the data, whose marker stays, but not of
+    a table without fields (a blot): no image was measured. Unchanged without findings."""
     if findings is None:
         return result
+    if findings.unknown is not None and no_field((result.settings or {}).get(UNIT_KEY)):
+        return result
     result = replace(result, results={**result.results, "findings": findings})
+    if findings.unknown is not None:
+        headlines = dict(result.document.headlines)
+        headlines["overview"] = "; ".join(p for p in (headlines.get("overview"), NOT_KNOWN) if p)
+        return replace(result, document=replace(result.document, headlines=headlines))
     about = findings.about(_compared(result.results))
     if not about:
         return result
@@ -148,4 +172,13 @@ def with_findings(result: Report, findings: Findings | None) -> Report:
     return replace(result, document=replace(document, statuses=statuses, headlines=headlines))
 
 
-__all__ = ["Findings", "findings_card", "findings_of", "findings_text", "with_findings"]
+__all__ = [
+    "NOT_KNOWN",
+    "NOT_PASSED_ON",
+    "Findings",
+    "findings_card",
+    "findings_of",
+    "findings_text",
+    "not_known_note",
+    "with_findings",
+]
