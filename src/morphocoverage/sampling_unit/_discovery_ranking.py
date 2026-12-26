@@ -4,6 +4,10 @@ The features reproducible across repeats come first (owner, 23 December 2026), s
 off the page: by |d|, then those without a d, where too few values left the screen not run, by
 the q of the test across biological repeats, then its p (#788). Then the other candidates of the
 cell-level screen, by |d|.
+
+A row names one comparison and all its numbers are that comparison's: of a feature reproducible
+in some condition, the strongest one that is, never a stronger difference of another condition
+that was not reproducible. ``score``, its place, stays its largest |d| as a candidate.
 """
 
 from __future__ import annotations
@@ -57,11 +61,23 @@ def _direction(best: pd.Series) -> str:
     return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
 
 
+def _best(passing: pd.DataFrame, alone: pd.DataFrame, across_q: str) -> pd.Series | None:
+    """The comparison a feature's row names (the module): of the reproducible ones (``alone``)
+    when there are any, else of the candidates (``passing``), the largest |d|; without the
+    cell-level test, the smallest q, then p, across repeats. None without either."""
+    shown = passing[passing["confirmed"]] if len(alone) else passing
+    if len(shown):
+        return shown.loc[shown["d"].abs().idxmax()]
+    if len(alone):
+        return alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
+    return None
+
+
 def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     """One row per feature, best first: the features reproducible across repeats, by the score
-    of the passing contrast each comes from, then, without the cell-level test, by the q and
-    the p of the test across repeats (Welch's under a declared unpaired design); then the other
-    candidates, by their score."""
+    of their largest passing contrast (the module), then, without the cell-level
+    test, by the q and the p of the test across repeats (Welch's under a declared unpaired
+    design); then the other candidates, by their score."""
     across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
     rows = []
     for order, feature in enumerate(features):
@@ -90,14 +106,12 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
             "p": np.nan,
         }
         alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
-        best = None
-        if len(passing):
-            best = passing.loc[passing["d"].abs().idxmax()]
-            row["score"] = min(abs(float(best["d"])), EFFECT_CAP)
-        elif len(alone):
-            best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
-            row.update(q=float(best[across_q]), p=float(best["p_paired"]))
+        best = _best(passing, alone, across_q)
         if best is not None:
+            if len(passing):
+                row["score"] = min(float(passing["d"].abs().max()), EFFECT_CAP)
+            else:
+                row.update(q=float(best[across_q]), p=float(best["p_paired"]))
             row.update(
                 d=float(best["d"]),
                 condition=best["condition"],
