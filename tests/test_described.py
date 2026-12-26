@@ -335,6 +335,10 @@ def test_an_unknown_description_version_is_refused(version) -> None:
 def test_an_unexported_set_is_refused() -> None:
     record = {"schema_version": 3, "object_set": "Cells", "exported": False}
     _refused(NOT_EXPORTED, parse_coverage, record)
+    # The export's own reason (a time series: several planes per field) is said, not only the code.
+    record["reason"] = "several planes per FOV; save one time point of each image"
+    with pytest.raises(DescriptionRefused, match="to analyse: several planes per FOV; save one"):
+        parse_coverage(record)
 
 
 # --- Refusal 2: a described FOV table without the block --------------------------------------
