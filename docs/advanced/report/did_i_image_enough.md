@@ -65,7 +65,8 @@ in 50%. Close to
 "more than 4 times" or to "the wells differ too much" the range has no upper end ("75 or more"). Each end of the interval is moved away from d for the number of fields, by
 1.32 times with 5 fields a side, 1.13 with 10 and 1.04 with 30: with fields of several cells, the draws
 alone called a difference shown in 10 to 12% of simulated comparisons without one at 5 fields a side,
-now in 4 to 7%. The answer comes from 400 draws; when resampling
+now in 4 to 7%. A draw in which every cell of both sides has the same value (no spot anywhere)
+counts as no difference. The answer comes from 400 draws; when resampling
 those draws gives another answer in more than 5% of the resamples (shown, small, more fields, more than 4 times
 the fields, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells, no
 field or well holds several observations, and the interval of d is the exact one, from the

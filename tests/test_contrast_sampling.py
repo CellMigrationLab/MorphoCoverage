@@ -110,6 +110,19 @@ def test_several_cells_a_field_show_no_more_differences_than_the_interval_says()
     assert shown / 600 < 0.075
 
 
+def test_a_signal_in_one_field_only_is_not_shown() -> None:
+    """Spots per cell, 0 everywhere but in one treated field: the draws without that field had
+    no d and were left out, so every draw left showed the difference (km 1.6-a)."""
+    c = [[np.zeros(3) for _ in range(6)]]
+    t = [[*c[0][:5], np.ones(3)]]
+    d = cohen_d(np.concatenate(t[0]), np.concatenate(c[0]))
+    row = sampling_row(t, c, d, np.random.default_rng(42))
+    assert row["assessable"] and not row["resolved"] and not row["small"]
+    assert row["d_low"] < 0 < d < row["d_high"]
+    # The error of the difference holds the draws without the field too: sqrt(1/6 * 5/6 / 6).
+    assert row["difference_se"] == pytest.approx(0.152, rel=0.1)
+
+
 def _one_by_one(t_units, c_units, rng, n_boot, by_unit, by_field) -> np.ndarray:
     """The reference: every resample drawn and read on its own (before 25 December 2026)."""
 
@@ -126,7 +139,10 @@ def _one_by_one(t_units, c_units, rng, n_boot, by_unit, by_field) -> np.ndarray:
     for _ in range(n_boot):
         t, c = side(t_units), side(c_units)
         few = len(t) < 2 or len(c) < 2
-        rows.append((np.nan,) * 3 if few else (cohen_d(t, c), t.mean(), c.mean()))
+        d = np.nan if few else cohen_d(t, c)
+        if np.ptp(np.concatenate([t, c])) == 0:  # one same value everywhere: no difference
+            d = 0.0
+        rows.append((np.nan,) * 3 if few else (d, t.mean(), c.mean()))
     return np.array(rows, dtype=float)
 
 

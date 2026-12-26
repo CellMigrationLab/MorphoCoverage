@@ -82,7 +82,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
-from .._binary_scale import exponent_of, largest, mean_and_var
+from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices, small_sample_widening
@@ -291,7 +291,9 @@ def _draws(
 ) -> np.ndarray:
     """``n_boot`` resamples of both sides: d (``statistics.cohen_d``) and each side's mean (NaN
     when a side drew fewer than two observations, which can happen once empty fields are
-    drawn)."""
+    drawn). A draw with one same value everywhere, on both sides, shows no difference: its d is 0,
+    not missing. Left out, a count that is 0 in all but one field of one side was "shown", since
+    only the draws holding that field were left (ChatGPT km, 26 December 2026)."""
     sampled = []
     for first, second in _resamples(treated, control, rng, n_boot, by_unit, by_field):
         n1, mean1, top1 = treated.read(first)
@@ -307,6 +309,8 @@ def _draws(
                 np.concatenate([treated.values(t), control.values(c)]), k
             ),
         )
+        if np.isnan(d) and abs(mean1 - mean2) <= RELATIVE_TOLERANCE * max(top1, top2):
+            d = 0.0
         sampled.append((d, mean1, mean2))
     return np.array(sampled, dtype=float)
 
