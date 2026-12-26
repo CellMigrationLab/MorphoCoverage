@@ -242,6 +242,20 @@ def _verdict(result: PopulationsResult) -> tuple[list[str], list[str]]:
     return significant, trend
 
 
+def share_word(result: PopulationsResult | None) -> str | None:
+    """``More common``, ``Less common`` or, with both, ``Share differs``: the direction of every
+    exploratory difference in a group's share, also of those the headline does not name; a group
+    mostly of one condition is its shift, not counted. ``None`` without any."""
+    if result is None or result.enrichment is None or not len(result.enrichment):
+        return None
+    tests = result.enrichment[result.enrichment["q_paired"] <= ALPHA]
+    shifts = [name for name, said in result.context.items() if said.get("mostly")]
+    more = set(tests.loc[~tests["feature"].isin(shifts), "d"] > 0)
+    if not more:
+        return None
+    return "Share differs" if len(more) == 2 else "More common" if True in more else "Less common"
+
+
 def trends(tests: pd.DataFrame) -> pd.Series:
     """The tests on one side of the control in every repeat, from ``TREND_REPEATS`` repeats:
     with fewer, every repeat goes one way without an effect too often (owner, 2026-10-06,

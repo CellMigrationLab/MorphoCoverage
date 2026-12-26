@@ -31,8 +31,10 @@ from morphocoverage.workflows._before_compare import (
 )
 from morphocoverage.workflows._cells_per_field import lost_cells
 from morphocoverage.workflows._entry_export import FINDINGS_FILE
+from morphocoverage.workflows._entry_input import FeatureTable, table_findings
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._results import Report
+from morphocoverage.workflows.table_input import load_table
 
 MISSING = ("Many cells may have no outline in drug", frozenset({"drug"}))
 LIGHT = ("The light is uneven in DAPI", frozenset())
@@ -297,6 +299,36 @@ def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refus
     page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
     assert NOT_KNOWN in page and "is not the one its record lists" in page
     assert MISSING[0] not in page
+
+
+@pytest.mark.parametrize(
+    ("harm", "said"),
+    [
+        ("another version", "beside the table cannot be read (it is of version '0'"),
+        ("damaged", "beside the table cannot be read (it is not UTF-8 JSON)"),
+        ("cut off", "beside the table cannot be read (it is not UTF-8 JSON)"),
+        ("deleted", "beside the table is no longer there"),
+    ],
+)
+def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
+    tmp_path, harm, said
+) -> None:
+    table = _table_beside(tmp_path)
+    file, record = table.parent / FINDINGS_FILE, table.parent / ENTRY_FILENAME
+    content = file.read_bytes()
+    file.unlink()
+    if harm == "cut off":
+        file.write_bytes(content[: len(content) // 2])
+    elif harm != "deleted":  # as recorded, and not readable here
+        content = b'{"findings_version": "0"}' if harm == "another version" else b"\xff\x00"
+        file.write_bytes(content)
+        listed = json.loads(record.read_text(encoding="utf-8"))
+        listed["outputs"][FINDINGS_FILE] = hashlib.sha256(content).hexdigest()
+        record.write_text(json.dumps(listed), encoding="utf-8")
+    loaded = load_table(table, TABLE_SETTINGS)
+    found, digests = table_findings(FeatureTable(table), loaded)
+    assert said in (found.unknown or "") and "its record lists" not in (found.unknown or "")
+    assert digests == {} and not found.listed
 
 
 def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:

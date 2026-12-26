@@ -122,11 +122,14 @@ def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, 
     try:
         with snapshot(folder / FINDINGS_FILE) as (digest, handle):
             _, found = parse_findings(handle.read())
-    except (OSError, ValueError):  # fallback: said as not known, never as nothing found
-        digest = None
-    if digest != record.findings_sha256:
-        why = f"the {FINDINGS_FILE} beside the table is not the one its record lists"
-        return Findings((), (), unknown=why), {}
+        why = "" if digest == record.findings_sha256 else "is not the one its record lists"
+    except FileNotFoundError:
+        why = "is no longer there"
+    except (OSError, ValueError) as error:  # fallback: said as not known, never as nothing found
+        why = f"cannot be read ({error})"
+    if why:
+        said = f"the {FINDINGS_FILE} beside the table {why}"
+        return Findings((), (), unknown=said), {}
     return findings_of(found, record.run_folder), {FINDINGS_FILE: digest}
 
 

@@ -228,18 +228,10 @@ def _answer_word(status: Status, key: str, answer: str) -> str | None:
 def _population_caution(answer: str) -> str:
     """The word for a population answer with a caution."""
     if "(exploratory;" in answer:  # never "Enriched" (owner, 2026-10-06, audit 10)
-        return f"{_share_word(answer)} (exploratory)"
+        return "Share differs (exploratory)"  # its direction: the tests' (``share_word``)
     if "not a subpopulation" in answer:
         return "A condition's shift"
     return _trend(answer)
-
-
-def _share_word(answer: str) -> str:
-    """The direction the answer gives: a group less common in a condition is never called more
-    common, and with both directions neither is said."""
-    if "less common in" not in answer:
-        return "More common"
-    return "Share differs" if "more common in" in answer else "Less common"
 
 
 def _trend(answer: str) -> str:

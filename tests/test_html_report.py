@@ -589,7 +589,7 @@ def test_the_chip_words_the_answers_decide():
     nothing = chip(Status.CAUTION, "conditions", "nothing compared: one condition")
     assert nothing.endswith("> Nothing compared</span>")
     assert chip(Status.CAUTION, "populations", "a (exploratory; q 0.01)").endswith(
-        "> More common (exploratory)</span>"
+        "> Share differs (exploratory)</span>"
     )
     assert chip(Status.CAUTION, "populations", "mostly a1: not a subpopulation").endswith(
         "> A condition's shift</span>"

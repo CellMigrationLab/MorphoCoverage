@@ -6,7 +6,8 @@ preprocessing writes the list "solve these first" of its report page as ``report
 read in one place (``_entry_export.read_findings``) with preprocessing's own ``parse_findings``:
 no second format, and nothing is judged again. A feature table that lies in the output of the
 program that measured it brings the file of that output (``_entry_input.table_findings``). Without
-the file, "The data" says that what preprocessing found is not known; nothing else changes.
+the file, "The data" says that what preprocessing found is not known, unless the table has no
+fields (a blot, any table of single values); nothing else changes.
 
 - **The box** lists every finding by its title, what preprocessing did not check in its own
   words, and where to read what to do. An empty list is never shown as "nothing is wrong".
@@ -30,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 from .._style import Status, wrap
 from .._wording import count
 from ._html_render import CHECK_FIRST, chip
+from ._sampling_unit import UNIT_KEY, no_field
 
 if TYPE_CHECKING:
     from ._results import Report
@@ -139,9 +141,11 @@ def _compared(results: Mapping[str, Any]) -> list[object]:
 def with_findings(result: Report, findings: Findings | None) -> Report:
     """``result`` holding ``findings`` for the page (``results["findings"]``), with no green
     answer on the data or on the conditions when one concerns a condition compared (see the
-    module); findings not known are said in the answer on the data, whose marker stays; unchanged
-    without findings."""
+    module); findings not known are said in the answer on the data, whose marker stays, but not of
+    a table without fields (a blot): no image was measured. Unchanged without findings."""
     if findings is None:
+        return result
+    if findings.unknown is not None and no_field((result.settings or {}).get(UNIT_KEY)):
         return result
     result = replace(result, results={**result.results, "findings": findings})
     if findings.unknown is not None:
