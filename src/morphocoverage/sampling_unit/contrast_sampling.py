@@ -288,9 +288,8 @@ def _draws(
     by_field: bool = True,
 ) -> np.ndarray:
     """``n_boot`` resamples of both sides: d (``statistics.cohen_d``) and each side's mean (NaN
-    when a side drew fewer than two observations, which can happen once empty fields are
-    drawn). A draw with one same value everywhere, on both sides, shows no difference:
-    its d is 0 (left out, a count above 0 in one field only was "shown"; ChatGPT km)."""
+    when a side drew fewer than two observations, as empty fields allow). A draw with one same
+    value everywhere, on both sides, shows no difference: its d is 0, not left out (km 1.6-a)."""
     sampled = []
     for first, second in _resamples(treated, control, rng, n_boot, by_unit, by_field):
         n1, mean1, top1 = treated.read(first)
