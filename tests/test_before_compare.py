@@ -22,6 +22,8 @@ from morphocoverage._style import Status
 from morphocoverage.described import DescriptionRefused
 from morphocoverage.workflows import Setup, entry, html_report, report
 from morphocoverage.workflows._before_compare import (
+    NOT_KNOWN,
+    NOT_PASSED_ON,
     Findings,
     findings_card,
     findings_text,
@@ -165,6 +167,15 @@ def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
     assert findings_card(Findings((), ())) == [] and findings_text(None) == []
 
 
+def test_findings_that_did_not_come_are_said_as_not_known() -> None:
+    given = _report()
+    document = with_findings(given, NOT_PASSED_ON).document
+    assert document.headlines["overview"] == f"data checks: no warning; {NOT_KNOWN}"
+    assert document.statuses == given.document.statuses  # no answer changes
+    assert document.headlines["conditions"] == given.document.headlines["conditions"]
+    assert findings_card(NOT_PASSED_ON) == [] and findings_text(NOT_PASSED_ON) == []
+
+
 def test_the_page_says_each_sentence_once(tmp_path) -> None:
     rows = [
         {"condition": name, "biological_repeat": "r1", "position_id": f"{name}{f}", "x": 1.0 * i}
@@ -226,3 +237,70 @@ def test_a_findings_file_that_is_not_the_one_recorded_is_refused(tmp_path) -> No
     source = _with_file(tmp_path, None, digest="0" * 64)
     with pytest.raises((EntryError, DescriptionRefused), match=FINDINGS_FILE):
         entry.run_folder(source, settings=SETTINGS)
+
+
+def _page(result) -> str:
+    page = (result.output / "report.html").read_text(encoding="utf-8")
+    return html.unescape(page[: page.index('id="files-data"')])
+
+
+def _table_beside(root, digest: str | None = None):
+    """A feature table in the output of the program that measured it, with its findings."""
+    source = _with_file(root, None, digest=digest)
+    rows = [
+        {"condition": c, "biological_repeat": r, "image_file": f"{c}{r}{f}", "size": 1.0 * i + f}
+        for c in ("ctrl", "drug")
+        for r in ("r1", "r2", "r3")
+        for f in range(3)
+        for i in range(5)
+    ]
+    table = source / "features.csv"
+    pd.DataFrame(rows).to_csv(table, index=False)
+    record = json.loads((source / ENTRY_FILENAME).read_text(encoding="utf-8"))
+    record["outputs"]["features.csv"] = hashlib.sha256(table.read_bytes()).hexdigest()
+    (source / ENTRY_FILENAME).write_text(json.dumps(record), encoding="utf-8")
+    return table
+
+
+TABLE_SETTINGS = {
+    "entry": {
+        "aim": "population",
+        "features": ["size"],
+        "readout": "size",
+        "observation_unit": "cell",
+        "control": {"condition": "ctrl"},
+    }
+}
+
+
+def test_an_output_without_the_file_says_the_findings_are_not_known(tmp_path) -> None:
+    result = entry.run_folder(feature_output(tmp_path), settings=SETTINGS)
+    assert NOT_KNOWN in _page(result)
+    assert "no report_findings.json came with the measurements" in _page(result)
+    assert NOT_KNOWN in " ".join((result.output / "report_short.txt").read_text().split())
+
+
+def test_the_findings_beside_a_measured_table_reach_its_report(tmp_path) -> None:
+    table = _table_beside(tmp_path)
+    result = entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out")
+    page = _page(result)
+    assert page.index('id="before-compare"') < page.index('id="glance"')
+    assert MISSING[0] in page and NOT_CHECKED in page and NOT_KNOWN not in page
+    record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
+    assert FINDINGS_FILE in record["run_folder"]["tables"]
+
+
+def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refused(
+    tmp_path,
+) -> None:
+    table = _table_beside(tmp_path, digest="0" * 64)
+    page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
+    assert NOT_KNOWN in page and "is not the one its record lists" in page
+    assert MISSING[0] not in page
+
+
+def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:
+    table = _table_beside(tmp_path)
+    table.write_text(table.read_text() + "drug,r3,drugr39,1.0\n")
+    page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
+    assert NOT_KNOWN in page and MISSING[0] not in page

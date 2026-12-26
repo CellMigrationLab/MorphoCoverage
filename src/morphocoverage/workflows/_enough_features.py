@@ -38,6 +38,7 @@ from .._style import Status, indented, table, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, unpaired_code
 from ..retrospective.report_resolved import (
+    NOT_PROJECTED,
     _needing,
     _table,
     _unassessed,
@@ -90,6 +91,13 @@ class FeatureEnough:
     # an unpaired design), so the answer says the comparison is the exploratory screen; ``None``
     # too when that screen was not run, for too few values.
     screened: str | None = None
+
+    def projected(self) -> dict[str, bool]:
+        """Whether the fields each feature would need are given: for a feature that differs, a
+        candidate or significant, alone (audit 10, owner, 2026-10-06, C25)."""
+        if "flagged" not in self.table:
+            return {}
+        return dict(zip(self.table["feature"], self.table["flagged"].astype(bool), strict=True))
 
 
 def _order(features: list[str], discovery: Any) -> list[str]:
@@ -265,7 +273,7 @@ def _needed(row: dict[str, Any], fields: str) -> str:
     if row["needing"] and row.get("flagged", True):
         parts.append(fields_short(row, fields))
     elif row["needing"]:  # counted, not projected: the counts add up (audit A4)
-        parts.append(f"{row['needing']} not projected (no candidate difference)")
+        parts.append(f"{row['needing']} {NOT_PROJECTED}")
     if row["too_small"]:
         parts.append(f"{row['too_small']} too small to show")
     if row["unsettled"]:
@@ -499,7 +507,11 @@ def with_features(
     if has_resolution(contrast):
         full = full.replace(indented(resolved_full(contrast)), "").lstrip("\n")
     # The notes once, after every feature's table, not once per feature (audit 10, A22).
-    blocks = [indented(resolved_full(c, notes=False)) for c in features.contrasts.values()]
+    project = features.projected()
+    blocks = [
+        indented(resolved_full(c, notes=False, project=project.get(f, True)))
+        for f, c in features.contrasts.items()
+    ]
     notes = "\n".join(resolved_notes(next(iter(features.contrasts.values()))))
     every = "\n\n".join([*blocks, notes])
     sections["enough"] = pool_assumptions(

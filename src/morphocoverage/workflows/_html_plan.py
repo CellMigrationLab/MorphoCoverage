@@ -53,10 +53,11 @@ from ._html_plan_repeats import (
     _plan_table,
     _repeat_conditions,
     few_note,
+    not_everywhere,
 )
 from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
-from ._populations import rule_words
+from ._population_rule_words import relative_rules, rule_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
@@ -271,12 +272,10 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
-        done_words = (
-            "Every condition with 3 or more repeats is reproducible across repeats."
-            if few
-            else "Every condition is reproducible across repeats."
-        )
-        return option, _panel(f"{done_words}{known}".strip(), extra=pilot)
+        of = " with 3 or more repeats" if few else ""
+        named = f" for {listing(already, 6)}" if already else ""  # never for every feature
+        done_words = f"Every condition{of} is reproducible across repeats{named}."
+        return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
     sentence = (
         "Optimise plans each well's own measurements, not a comparison: a difference from "
         "the control is planned in biological repeats. For each condition not yet "
@@ -367,9 +366,11 @@ def _group_goals(
         f"reservoir_fraction={RESERVOIR})\n"
         "print(plan.summary())"
     )
+    relative = relative_rules(result.results["populations"], result.setup)
+    rule = rule_words(row, result.setup.unit_words, relative)
     plan_sentence = (
         f"Once {name} is validated on the images, label its {result.setup.unit_words} with "
-        f"its rule, {rule_words(row, result.setup.unit_words)}, and declare it: optimise says "
+        f"its rule, {rule}, and declare it: optimise says "
         f"how many fields find it in at least {count(OCCURRENCES, 'field')} of every well, in "
         f"“How many fields next time?”. {rarest}"
     )

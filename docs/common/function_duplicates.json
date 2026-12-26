@@ -399,6 +399,10 @@
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
    ],
+   "NOT_JUDGED": [
+    "retrospective.controls_text = 'Small-state representation not assessed: the declared control could not be judg",
+    "sufficiency_short = 'not judged'"
+   ],
    "NOT_RUN": [
     "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
     "workflows._html_tests = 'not run: too few values'"
@@ -483,6 +487,10 @@
    "RECORD": [
     "data.lab.cct8_cdm_morphology.convert = '20704995'",
     "data.lab.cct8_filopodia_screen.convert = '20704995'"
+   ],
+   "RELATIVE": [
+    "workflows._population_rule_words = \"times the control's mean\"",
+    "workflows.measurements = 'relative to control'"
    ],
    "REPEATS": [
     "data.scenarios.make_scenarios = tuple((f'2026_0{1 + i // 4}_{5 + 7 * (i % 4):02d}' for i in range(8)))",

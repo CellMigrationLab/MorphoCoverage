@@ -37,8 +37,9 @@ from ..sampling_unit.populations import traits
 from ..schema import observation_words
 from ._enough_targets import HELD_BACK
 from ._population_context import RARE_SHARE, by_evidence, mostly_words
+from ._population_rule_words import relative_rules, rule_words
 from ._population_spaces import described, found_words
-from ._populations import labelled_populations, rule_words, tested_populations
+from ._populations import labelled_populations, tested_populations
 
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
@@ -258,7 +259,7 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
     why_not = not_rare(populations, name, share, units)
     if why_not:  # a whole condition, or not rare: never suggested as the rare phenotype
         return _block([(f"{validate} {why_not}", "")])
-    study = _study(rule_words(row, units), units)
+    study = _study(rule_words(row, units, relative_rules(populations, result.setup)), units)
     phenotype = f"{name}: {what}" if described(row) else name
     by_position = bool(result.settings.get("rows_by_position"))
     code = _declare_code(row, name, share, phenotype, objects, by_position)

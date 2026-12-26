@@ -12,6 +12,16 @@ import pandas as pd
 
 from .._wording import percent
 
+# Beside a rule whose values were divided by their control's mean: its thresholds are no values
+# of the table.
+RELATIVE = "times the control's mean"
+
+
+def relative_rules(result: Any, setup: Any) -> bool:
+    """Whether the groups' rules read values divided by their control's mean: declared
+    (``normalize``), or because the experiments differ (``PopulationsResult.normalised``)."""
+    return bool(result.normalised or setup.normalize is not None)
+
 
 def rule_cell(row: Any) -> str:
     """``AR > 3.18 and MinFeret ≤ 17.7 (91%, 97%)`` for the table, ``(91%, 97%, cells held
@@ -27,15 +37,17 @@ def rule_cell(row: Any) -> str:
     return f"{row.rule} ({percent(row.rule_recall)}, {percent(row.rule_precision)}{cells}{tables})"
 
 
-def rule_words(row: Any, units: str) -> str:
+def rule_words(row: Any, units: str, relative: bool = False) -> str:
     """``picked by AR > 3.18 and MinFeret ≤ 17.7, fitted on all the cells; the procedure,
     refitted with whole fields held out, finds 91% of the group's cells in them, 97% of those
     it picks being in it``, or empty without a rule (``units``: the observations' plural
-    word). The numbers describe the procedure, not the thresholds shown (owner, 2026-10-05)."""
+    word; ``relative``: ``relative_rules``). The numbers describe the procedure, not the
+    thresholds shown (owner, 2026-10-05)."""
     if not row["rule"]:
         return ""
     tables = row.get("rule_tables") or ""
-    rule = f"{row['rule']}, {tables}" if tables else row["rule"]
+    rule = f"{row['rule']} ({RELATIVE})" if relative else row["rule"]
+    rule = f"{rule}, {tables}" if tables else rule
     if pd.isna(row["rule_recall"]):
         return f"picked by {rule}"
     held = (

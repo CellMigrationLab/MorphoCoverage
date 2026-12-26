@@ -29,6 +29,7 @@ from .._style import NOT_ASSESSED, table
 from .._wording import count, joined_clauses, listing, plural
 from ..metadata import REPEAT_COLUMN
 from ..retrospective.report_resolved import (
+    NOT_PROJECTED,
     SHORT_ROWS,
     _needing,
     _table,
@@ -215,7 +216,7 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
         where = "" if repeats == 1 or _whole(contrast) else f" in {their} repeat"
         parts.append(f"{len(needing)} {verb} {fields_short(fields_needed(needing), fields, where)}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
-        parts.append(f"{len(needing)} not projected (no candidate difference)")
+        parts.append(f"{len(needing)} {NOT_PROJECTED}")
     small, open_ = beyond_fields(rows)
     if small:
         parts.append(f"{small} too small even with {PRACTICAL} times the {fields}")
@@ -284,10 +285,13 @@ def _paragraphs(lines: list[str]) -> str:
     return "".join(f"<p>{html.escape(line)}</p>" for line in lines if line)
 
 
-def _panel(contrast: Any, feature: str, tally: Any, word: str, repeats: int) -> str:
-    """One feature's tab: its comparisons, its own mean, its table within each repeat."""
-    lines = [*_resolution(contrast, repeats == 1), own_mean_line(feature, tally, word)]
-    rows, _ = resolved_parts(contrast, indent=0, where=False)
+def _panel(
+    contrast: Any, feature: str, tally: Any, word: str, repeats: int, project: bool = True
+) -> str:
+    """One feature's tab: its comparisons, its own mean, its table within each repeat;
+    ``project``: whether the fields it would need are given (``NOT_PROJECTED``)."""
+    lines = [*_resolution(contrast, repeats == 1, project), own_mean_line(feature, tally, word)]
+    rows, _ = resolved_parts(contrast, indent=0, where=False, project=project)
     return f'<div class="reading">{_paragraphs(lines)}</div>' + text_html("\n".join(rows))
 
 
@@ -429,6 +433,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
     order = {name: i for i, name in enumerate(dict.fromkeys(owner.values()))}
     rows = features.table.to_dict("records")
     rows = sorted(rows, key=lambda r: order.get(owner.get(r["feature"]), 0))
+    project = features.projected()
     items = [
         (
             r["feature"],
@@ -440,6 +445,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
                     features.precision.get(r["feature"]),
                     word,
                     repeats,
+                    project.get(r["feature"], True),
                 )
             ),
         )

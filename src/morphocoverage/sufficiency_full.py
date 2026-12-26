@@ -43,12 +43,14 @@ from ._wording import count, listing, number, percent, rows_of
 from .bounds import EXTRA_TRIALS_LIMIT
 from .sufficiency_null import is_uninformative, known_count
 from .sufficiency_short import (
+    NOT_JUDGED,
     _group,
     _novelty_lines,
     _present,
     _rule_cautions,
     _rules_table,
     _warning_list,
+    awaits_fields,
     rule_tallies,
 )
 from .sufficiency_text import not_reached
@@ -96,9 +98,12 @@ def _group_table(report: Any, group: Mapping[str, Any], indent: int) -> list[str
         header.append(f"{count(orders, 'random order')}: median (MC SE; 10 to 90%)")
     header.append("beyond")
     unit = getattr(report, "observation_unit", None)
+    final = rows_of(report.final, group) if len(group) and len(report.final) else report.final
+    waiting = {row["config_id"] for _, row in final.iterrows() if awaits_fields(row)}
     rows = []
     for _, row in enough.iterrows():
-        cells = [rule_label(row, unit), row["sampled_enough"]]
+        said = NOT_JUDGED if row["config_id"] in waiting else row["sampled_enough"]
+        cells = [rule_label(row, unit), said]
         cells += [_stop_cell(stops, row, kind) for kind in kinds]
         beyond = row.get("fovs_beyond_enough")
         cells.append(number(beyond) if _present(beyond) else None)

@@ -93,6 +93,16 @@ def _ever_met(stops: pd.DataFrame, row: Mapping[str, Any], keys: Sequence[str]) 
     return bool((own["orders"] > own["never_stopped"]).any())
 
 
+# In place of "no" for a rule that waits for more fields: it was not judged, so not unmet.
+NOT_JUDGED = "not judged"
+
+
+def awaits_fields(row: Mapping[str, Any]) -> bool:
+    """Whether a rule could not judge this group yet (a row of the ``final`` table)."""
+    reason = row.get("insufficient_reason")
+    return bool(row["verdict"] == "continue" and isinstance(reason, str) and reason)
+
+
 def rule_tallies(report: Any) -> list[dict[str, Any]]:
     """Per rule (first-seen order): its label and in how many groups it was met, undefined,
     met and then lost, carried a caution of its own or was flagged by the order check.
@@ -112,8 +122,7 @@ def rule_tallies(report: Any) -> list[dict[str, Any]]:
         met = rows["sampled_enough"].isin(_MET)
         warned = flagged = lost = waiting = 0
         for _, row in own.iterrows():
-            reason = row.get("insufficient_reason")
-            waiting += bool(row["verdict"] == "continue" and isinstance(reason, str) and reason)
+            waiting += awaits_fields(row)
             stopped = row["verdict"] == "stop"
             warned += bool(stopped and _data_warnings(row))
             flagged += bool(stopped and _flagged(row))
@@ -206,7 +215,7 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
     for tally in tallies:
         if tally["groups"] == 1:
             one = report.enough[report.enough["config_id"].eq(tally["config_id"])]
-            met = str(one["sampled_enough"].iloc[0])
+            met = NOT_JUDGED if tally["waiting"] else str(one["sampled_enough"].iloc[0])
         elif tally["undefined"] == tally["groups"]:
             met = "not defined here"
         else:

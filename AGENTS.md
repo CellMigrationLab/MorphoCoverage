@@ -535,7 +535,7 @@ src/morphocoverage/
         plan_entry.py      # plan_folder: optimise on a feature output or a feature table in one call, with run_folder's settings; the fields to judge and the share held back asked for by name; one new folder of texts and tables
         _table_read.py     # private: the one reader of a CSV or TSV on every entry route (decision 33): header and row widths checked, identity columns as text (only an empty cell missing), other columns with pandas' missing tokens
         table_input.py     # check_table, load_table: a feature table from any brick (CSV, TSV, Parquet; [entry] settings: format, fovs, columns, group_cols, select), checked by check_tables (Spec ADR 0007 T2-T9, T11)
-        _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts and report notes
+        _entry_input.py    # private: the entry's input (a feature output or a feature table, INPUT_MISSING), a table's record parts, its findings of preprocessing and report notes
         _entry_measured.py # private: what a feature output says was not measured (applicability rows, observations left out per field), read and said first in the report (#603)
         cli.py             # the `morphocoverage` console script: run, check, settings (ADR 0007 J2, R2)
         _entry_settings.py # private: the entry's declaration (defaults.toml + entry_settings.json), its settings and sources, the file to fill
@@ -563,7 +563,7 @@ src/morphocoverage/
         _label_control.py  # private: the rare label as a positive control of the features (question 1)
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan, the guided session and `features = "all"` (owner, 2026-12-25)
-        _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25)
+        _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
         _cells_per_field.py  # private: the line on the outlined cells per field of a condition far from its control's, in the answer to "Do the conditions differ?"; a description, no test (owner, 2026-12-25)
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)
         _population_spaces.py # private: question 10's groups found in each feature space and merged by Jaccard index

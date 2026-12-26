@@ -14,6 +14,10 @@ A feature table's part of the run record (T9): its identity is the SHA-256 of ea
 producer manifest, so no digest is verified against one; its path and files are information
 (``source``). The report says what the table could not give (T5, T7): fields without
 observations, when the FOV table was rebuilt, and the feature columns with no value.
+
+A table that lies in the output of a program that measured images, as that output's own record
+lists it, brings what preprocessing found (``table_findings``): the same file, reader and box as
+a feature output's (``_before_compare``).
 """
 
 from __future__ import annotations
@@ -24,9 +28,18 @@ from types import MappingProxyType
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
 from ..settings import ENTRY
-from ._entry_export import COVERAGE_DIR, FeatureOutput, exported_sets, open_feature_output
+from ._before_compare import NOT_PASSED_ON, Findings, findings_of
+from ._entry_export import (
+    COVERAGE_DIR,
+    FINDINGS_FILE,
+    FeatureOutput,
+    _producer_record,
+    exported_sets,
+    open_feature_output,
+)
 from ._sampling_unit import rows_are_units
-from .table_input import TABLE_ABSENT, LoadedTable
+from ._snapshot import snapshot
+from .table_input import OBSERVATIONS, TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
 # The settings of a feature table, refused with a feature output (T1).
@@ -73,12 +86,14 @@ def open_input(path: Path) -> FeatureOutput | FeatureTable:
     )
 
 
-def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict]:
-    """The record's ``run_folder`` and ``source`` parts of a feature table (see the module)."""
+def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict, Findings]:
+    """The record's ``run_folder`` and ``source`` parts of a feature table (see the module), and
+    its ``table_findings``, whose file is among those read."""
+    findings, digest = table_findings(table, loaded)
     run_folder = {
         "path": str(table.path),
         "input_kind": FEATURE_TABLE,
-        "tables": dict(sorted(loaded.digests.items())),
+        "tables": dict(sorted((loaded.digests | digest).items())),
         "fovs_from_observations": loaded.fovs_from_observations,
         "dropped_feature_columns": list(loaded.dropped),
         "plane_histograms": {},
@@ -89,7 +104,30 @@ def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict]:
         "files": dict(sorted(loaded.files.items())),
         "provenance": "the user's: a feature table has no producer manifest to verify against",
     }
-    return run_folder, source
+    return run_folder, source, findings
+
+
+def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, dict[str, str]]:
+    """What preprocessing found in the images of ``table``, and the digest of the file read, by
+    its name. The file counts when the record beside the table lists both, with these digests;
+    else the findings are not known, with why, and nothing is refused (a table needs no
+    producer)."""
+    folder = table.path.parent
+    record = _producer_record(folder)
+    own = record.outputs.get(table.path.name) == loaded.digests[OBSERVATIONS]
+    if record.findings_sha256 is None or not own:
+        return NOT_PASSED_ON, {}
+    from morphobricks_preprocessing import parse_findings
+
+    try:
+        with snapshot(folder / FINDINGS_FILE) as (digest, handle):
+            _, found = parse_findings(handle.read())
+    except (OSError, ValueError):  # fallback: said as not known, never as nothing found
+        digest = None
+    if digest != record.findings_sha256:
+        why = f"the {FINDINGS_FILE} beside the table is not the one its record lists"
+        return Findings((), (), unknown=why), {}
+    return findings_of(found, record.run_folder), {FINDINGS_FILE: digest}
 
 
 def table_notes(loaded: LoadedTable) -> tuple[str, ...]:

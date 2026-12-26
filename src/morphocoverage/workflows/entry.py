@@ -423,8 +423,8 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     given_fovs = None if loaded.fovs_from_observations else loaded.fovs
     scan = scan_declared(loaded.objects, given_fovs, told)
     setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
-    run_folder, source = table_parts(table, loaded)
-    return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded))
+    run_folder, source, findings = table_parts(table, loaded)
+    return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded), findings)
 
 
 def _record(

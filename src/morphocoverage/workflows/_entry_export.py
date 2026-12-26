@@ -70,7 +70,7 @@ from .._wording import count
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
 from ..feature_tables import EXPLAINABLE_TAG
-from ._before_compare import Findings, findings_of
+from ._before_compare import NOT_PASSED_ON, Findings, findings_of
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -103,17 +103,22 @@ class ProducerRecord:
     ``sha256`` None), invalid (``problem`` the reason: it cannot be read, is not JSON, or has
     no ``identity``; ``sha256`` the digest of its bytes when they could be read) or valid
     (``identity`` and ``sha256``). ``run_folder`` is the preprocessing run it names, and
-    ``findings_sha256`` the digest it lists for that run's findings, passed on in the output
-    (``_before_compare``); None when it has none. ``failed`` are the images that could not be
-    measured, as it lists them (``execution.failed_images``, ADR 0007 A6: paths in the
-    experiment folder)."""
+    ``outputs`` the digest it lists for each file of the output, by its path in it, that run's
+    findings among them when they are passed on (``findings_sha256``). ``failed`` are the images
+    that could not be measured, as it lists them (``execution.failed_images``, ADR 0007 A6:
+    paths in the experiment folder)."""
 
     identity: str | None = None
     problem: str | None = None
     sha256: str | None = None
     run_folder: str | None = None
-    findings_sha256: str | None = None
+    outputs: Mapping[str, str] = field(default_factory=dict)
     failed: tuple[str, ...] = ()
+
+    @property
+    def findings_sha256(self) -> str | None:
+        """The digest listed for preprocessing's findings (``_before_compare``), if any."""
+        return self.outputs.get(FINDINGS_FILE)
 
     @property
     def observed(self) -> str:
@@ -281,11 +286,11 @@ def _producer_record(path: Path) -> ProducerRecord:
         return ProducerRecord(problem="it has no identity (text)", sha256=digest)
     source, outputs = (record.get(key) for key in ("run_folder", "outputs"))
     folder = source.get("path") if isinstance(source, dict) else None
-    findings = outputs.get(FINDINGS_FILE) if isinstance(outputs, dict) else None
+    listed = outputs if isinstance(outputs, dict) else {}
     execution = record.get("execution")
     failed = execution.get("failed_images") if isinstance(execution, dict) else None
     images = tuple(map(str, failed)) if isinstance(failed, list) else ()
-    return ProducerRecord(identity, None, digest, folder, findings, images)
+    return ProducerRecord(identity, None, digest, folder, listed, images)
 
 
 def exported_sets(path: Path) -> tuple[str, ...]:
@@ -432,12 +437,13 @@ def verified_read(
         raise _refused(EXPORT_MALFORMED, f"{path}: the {what} cannot be read ({error})") from error
 
 
-def read_findings(output: FeatureOutput) -> tuple[Findings | None, dict[str, str]]:
+def read_findings(output: FeatureOutput) -> tuple[Findings, dict[str, str]]:
     """preprocessing's findings the output passes on, and the digest of the file read, by its
-    name (nothing when its record lists none). A file that is not the one recorded, or not as
-    preprocessing writes it, is refused as every file of the output is (``verified_read``)."""
+    name (``NOT_PASSED_ON`` when its record lists none). A file that is not the one recorded, or
+    not as preprocessing writes it, is refused as every file of the output is
+    (``verified_read``)."""
     if FINDINGS_FILE not in output.digests:
-        return None, {}
+        return NOT_PASSED_ON, {}
     from morphobricks_preprocessing import parse_findings  # from the next preprocessing on
 
     path, what = output.path / FINDINGS_FILE, "findings of preprocessing"

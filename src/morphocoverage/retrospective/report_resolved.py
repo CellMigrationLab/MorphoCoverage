@@ -169,8 +169,16 @@ def _name(row: dict[str, Any]) -> str:
     return f"{name}, repeat {repeat}"
 
 
-def _answer(row: dict[str, Any], fields: str = "fields", imaged: str = "fields") -> str:
-    """The answer of one comparison; ``imaged``: the units it holds for (``held_in``)."""
+# In place of the fields a difference would need, for a feature no test makes a candidate (audit
+# 10, owner, 2026-10-06, C25): the summary, the table and each feature's tab say the same.
+NOT_PROJECTED = "not projected (no candidate difference)"
+
+
+def _answer(
+    row: dict[str, Any], fields: str = "fields", imaged: str = "fields", project: bool = True
+) -> str:
+    """The answer of one comparison; ``imaged``: the units it holds for (``held_in``);
+    ``project=False``: the fields it would need are ``NOT_PROJECTED``."""
     if pd.isna(row["d_low"]) or not row.get("assessable", True):
         return f"not assessable: {_reason([min(row['fields'], row['control_fields'])], fields)}"
     if row["resolved"]:
@@ -184,6 +192,8 @@ def _answer(row: dict[str, Any], fields: str = "fields", imaged: str = "fields")
     flag = row.get("between_wells", False)
     if pd.notna(flag) and bool(flag):
         return f"no, {WELLS_DIFFER}: {MORE_WELLS_HERE} would help{seen}"
+    if not project:
+        return f"no: {NOT_PROJECTED}"
     return f"no: {fields_short(fields_needed(pd.DataFrame([row])), fields)}"
 
 
@@ -216,13 +226,13 @@ def other_wells(contrast: Any) -> str:
     )
 
 
-def _rows(rows: pd.DataFrame, fields: str, imaged: str) -> list[list[str]]:
+def _rows(rows: pd.DataFrame, fields: str, imaged: str, project: bool = True) -> list[list[str]]:
     return [
         [
             _name(row),
             f"{int(row['fields'])} vs {int(row['control_fields'])}",
             _interval(row),
-            _answer(row, fields, imaged),
+            _answer(row, fields, imaged, project),
         ]
         for row in rows.to_dict("records")
     ]
@@ -315,17 +325,22 @@ def _asked(contrast: Any) -> str:
 
 
 def resolved_parts(
-    contrast: Any, indent: int = 2, *, every: bool = False, where: bool = True
+    contrast: Any,
+    indent: int = 2,
+    *,
+    every: bool = False,
+    where: bool = True,
+    project: bool = True,
 ) -> tuple[list[str], list[str]]:
     """The short form: a sentence, a table, and the notes (see the module); ``every`` lists
     every comparison, and ``where=False`` leaves out that the full report has them all (the
-    HTML page says so once, in its help)."""
+    HTML page says so once, in its help); ``project`` as for ``_answer``."""
     rows = _table(contrast)
     lines = [wrap(f"{_asked(contrast)}:", indent, hang=indent + 2)]
     shown = rows if every or len(rows) <= SHORT_ROWS else rows[~rows["resolved"]]
     if len(shown):
         body = table(
-            _rows(shown, field_words(contrast)[1], held_in(contrast)),
+            _rows(shown, field_words(contrast)[1], held_in(contrast), project),
             _columns(contrast),
             indent=indent + 2,
         )
@@ -343,13 +358,14 @@ def resolved_parts(
     return lines, _notes(contrast)
 
 
-def resolved_full(contrast: Any, notes: bool = True) -> str:
-    """Every contrast with its interval and answer, then the notes (``notes``)."""
+def resolved_full(contrast: Any, notes: bool = True, project: bool = True) -> str:
+    """Every contrast with its interval and answer (``project`` as for ``_answer``), then the
+    notes (``notes``)."""
     rows = _table(contrast)
     head = (
         f"{_asked(contrast)}, {percent(LEVEL)} interval of d from the fields resampled as acquired:"
     )
-    said_of = _rows(rows, field_words(contrast)[1], held_in(contrast))
+    said_of = _rows(rows, field_words(contrast)[1], held_in(contrast), project)
     body = table(said_of, _columns(contrast), indent=2)
     body = units_said(body, contrast)
     # ``notes=False``: a report of several features says them once (audit 10, A22).
@@ -376,6 +392,7 @@ def precision_words(tallies: list[dict[str, Any]], word: str) -> str | None:
 
 
 __all__ = [
+    "NOT_PROJECTED",
     "SHORT_ROWS",
     "between_wells",
     "beyond_fields",

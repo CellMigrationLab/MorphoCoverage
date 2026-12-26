@@ -201,6 +201,35 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
     )
 
 
+# The conditions named at a glance, on each side.
+_CONDITIONS_NAMED = 3
+
+
+def _shown_for(tests: pd.DataFrame) -> str:
+    """``, for a; b not shown yet``: the conditions the reproducible features hold for, and
+    those no feature is shown for; ``at least one`` when they hold for different features.
+    Empty with one condition, or none reproducible."""
+    if tests["condition"].nunique() < 2:
+        return ""
+    held = tests.assign(_shown=tests["confirmed"].fillna(False).astype(bool))
+    features = {
+        condition: frozenset(rows.loc[rows["_shown"], "feature"])
+        for condition, rows in held.groupby("condition", sort=False)
+    }
+    shown = [str(c) for c, found in features.items() if found]
+    if not shown:
+        return ""
+    alike = len({found for found in features.values() if found}) == 1
+    said = f", {'' if alike else 'at least one '}for {listing(shown, _CONDITIONS_NAMED)}"
+    ran = held.loc[held["p_paired"].notna(), "condition"].unique()
+    for rest, words in (
+        ([str(c) for c in ran if not features[c]], "not shown yet"),
+        ([str(c) for c in features if c not in set(ran)], "not tested across repeats"),
+    ):
+        said += f"; {listing(rest, _CONDITIONS_NAMED)} {words}" if rest else ""
+    return said
+
+
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:
     """The features reproducible across repeats and the screen's candidates, in words, with
     whether any feature was tested across repeats and the features significant."""
@@ -209,7 +238,7 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
     significant = discovery.confirmed()
     across = discovery.tests["p_paired"].notna().any()
     held = int(discovery.tests["repeats"].max()) if "repeats" in discovery.tests else 1
-    named = f" ({listing(significant, 4)})" if significant else ""
+    named = f" ({listing(significant, 4)}){_shown_for(discovery.tests)}" if significant else ""
     share = discovery.settings.get("share")
     # A labelled state's share is compared like a feature, and named apart from them.
     what = (
