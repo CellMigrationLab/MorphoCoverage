@@ -386,6 +386,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_tabs" = "orchestration"
 "morphocoverage.workflows._html_tests" = "orchestration"
 "morphocoverage.workflows._label_control" = "orchestration"
+"morphocoverage.workflows._live_minimum" = "orchestration"
 "morphocoverage.workflows._live_order" = "orchestration"
 "morphocoverage.workflows._live_record" = "orchestration"
 "morphocoverage.workflows._live_tables" = "orchestration"

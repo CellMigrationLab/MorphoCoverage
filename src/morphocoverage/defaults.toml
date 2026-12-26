@@ -150,3 +150,8 @@ help = "Rules only shown and recorded by a live session, written as rules are; t
 [stopping.planned_repeats]
 unit = "1"
 help = "The biological repeats you plan for each condition: a live session says stop only once all are in."
+
+[stopping.min_fovs]
+default = 5
+unit = "1"
+help = "The fields of a well before a rule of a live session may say enough (at least 1)."

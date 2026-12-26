@@ -93,6 +93,8 @@ def _ever_met(stops: pd.DataFrame, row: Mapping[str, Any], keys: Sequence[str]) 
     return bool((own["orders"] > own["never_stopped"]).any())
 
 
+# How the mean-precision rules are named (``_rule_names``), and the one per field.
+_PRECISION, _PER_FIELD = "mean-precision rule, per ", "mean-precision rule, per field"
 NOT_JUDGED = "not judged"  # in place of "no" for a rule that waits for more fields
 
 
@@ -141,6 +143,28 @@ def rule_tallies(report: Any) -> list[dict[str, Any]]:
             }
         )
     return tallies
+
+
+def several_per_field(report: Any) -> bool:
+    """Whether the fields of ``report`` hold more than one observation each."""
+    final = report.final
+    if not len(final):
+        return False
+    one = final[final["config_id"].eq(final["config_id"].iloc[0])]
+    return bool(one["n_observations"].sum() > one["n_fovs"].sum())
+
+
+def answering_first(tallies: list[dict[str, Any]], several: bool) -> list[dict[str, Any]]:
+    """The rules on the data that say how precise a mean is, of ``tallies`` (``rule_tallies``),
+    the one that answers first: with ``several`` observations per field the mean-precision rule
+    per field, then the one per observation, which takes fields that differ as alike (owner, 26
+    December 2026); else the first rule alone. A rule undefined in every group says nothing."""
+    defined = [t for t in tallies if t["data_rule"] and t["undefined"] < t["groups"]]
+    fields = [t for t in defined if t["label"].startswith(_PER_FIELD)]
+    if not several or not fields:
+        return defined[:1]
+    others = [t for t in defined if t["label"].startswith(_PRECISION) and t not in fields]
+    return [*fields[:1], *others[:1]]
 
 
 def _flagged(row: Mapping[str, Any]) -> bool:
@@ -474,9 +498,12 @@ def _rule_cautions(
         for reasons, what in ((waiting, "cannot be judged yet"), (undefined, "is undefined")):
             reasons = [r for r in reasons if r]
             if reasons:
+                alike: dict[str, list[str]] = {}
+                for reason in sorted(set(reasons)):
+                    alike.setdefault(number_pattern(reason), []).append(reason)
                 cautions.append(
                     f"{label} {what} in {among(len(reasons), groups)}: "
-                    f"{listing(sorted(set(reasons)))}"
+                    f"{listing([merge_numbers(texts) for texts in alike.values()])}"
                 )
         if tally["lost"]:
             cautions.append(
@@ -591,9 +618,11 @@ def short_summary(report: Any, target: float | None = None) -> str:
 
 
 __all__ = [
+    "answering_first",
     "field_bound_assumption",
     "met_count",
     "rule_tallies",
+    "several_per_field",
     "short_parts",
     "short_summary",
     "uniformity_assumption",

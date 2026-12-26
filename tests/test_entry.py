@@ -535,6 +535,7 @@ CONFIGURED = {
         "rules": [{"rule": "FixedFOVStrategy", "target_fovs": 4}],
         "watched": [{"rule": "FixedObjectStrategy", "target_objects": 30}],
         "planned_repeats": 3,
+        "min_fovs": 3,
     },
 }
 
@@ -557,7 +558,7 @@ def test_the_other_sections_are_recorded_given_and_in_the_identity(configured) -
         for key, value in CONFIGURED[section].items():
             recorded = settings[f"{section}.{key}"]
             # Only a live session reads the watched rules and the planned repeats.
-            affects = section != "stopping" or key == "rules"
+            affects = section != "stopping" or key in ("rules", "min_fovs")
             assert recorded["source"] == "given" and recorded["affects_values"] is affects
             found = recorded["value"]
             assert (list(found) if isinstance(value, list) else found) == value
@@ -580,6 +581,7 @@ def test_the_other_sections_are_the_setups_fields_the_library_takes(computed) ->
     assert setup.objective() == ObjectiveConfig("balanced", rare=setup.rare)
     assert setup.rules == (FixedFOVStrategy(4),)
     assert setup.watched_rules == (FixedObjectStrategy(30),) and setup.planned_repeats == 3
+    assert setup.min_fovs == 3
 
 
 def test_the_other_sections_change_the_report(computed, configured) -> None:

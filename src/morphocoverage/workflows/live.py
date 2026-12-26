@@ -128,6 +128,9 @@ def live_session(
     ``setup.planned_repeats`` is the number of biological repeats you plan: until all of them
     were seen and each of their wells says enough, a well is "enough", never "stop".
 
+    ``setup.min_fovs`` (default 5) is the number of fields of a group before any rule may say
+    "enough"; a ``FixedFOVStrategy`` keeps its own number.
+
     Refused here (``ValueError``): a rule that counts cells among those that decide, the default
     pair apart (it can be watched), and a deciding rule on a feature the session does not read.
     A column it needs (an area, a label, an order) is looked for in the first field.
@@ -139,6 +142,7 @@ def live_session(
         strategies=tuple(setup.stopping_rules() if rules is None else rules),
         watched=setup.watched_rules,
         planned_repeats=setup.planned_repeats,
+        min_fovs=setup.min_fovs,
         declared=declared,
         feature_cols=columns or setup.columns,
         objective=setup.objective() if objective is None else objective,

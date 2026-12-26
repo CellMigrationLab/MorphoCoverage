@@ -384,7 +384,7 @@ def _resolved_status(
     """2. with a control: whether the fields resolve the difference, with the rules' precision
     and the stops that came too early."""
     status, text = resolved_headline(contrast)
-    precision = precision_words(tallies, group_word(sufficiency)) if tallies else None
+    precision = precision_words(sufficiency, tallies, group_word(sufficiency)) if tallies else None
     premature = _premature(calibration)
     if premature is not None and premature > PREMATURE_CAUTION:
         status = Status.CAUTION

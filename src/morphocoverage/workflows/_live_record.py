@@ -56,6 +56,7 @@ COLUMNS = (
     "answer",
     "repeat_number",
     "planned_repeats",
+    "min_fovs",
     "repeat_answer",
     "must_cover",
     "role",
@@ -77,20 +78,29 @@ _NOT_DECIDED = "not decided"  # a declared target that no rule decides
 @dataclass
 class _RuleSet:
     """The rules one session ran on this folder: ``(role, config_id)`` with ``chosen_after``;
-    ``after`` is the number of fields seen before it began, ``planned`` the repeats planned."""
+    ``after`` is the number of fields seen before it began, ``planned`` the repeats planned and
+    ``least`` the fields before a rule may say enough."""
 
     cover: str
     after: int = 0
     planned: str = ""
+    least: str = ""
     chosen_after: dict[tuple[str, str], int] = field(default_factory=dict)
 
-    def deciding(self) -> tuple[str, set[str]]:
-        """What a stop rested on: the targets, and the rules that decide."""
-        return self.cover, {config for role, config in self.chosen_after if role == DECIDES}
+    def deciding(self) -> tuple[str, str, set[str]]:
+        """What a stop rested on: the targets, the fields needed before any stop, and the
+        rules that decide."""
+        return (
+            self.cover,
+            self.least,
+            {config for role, config in self.chosen_after if role == DECIDES},
+        )
 
     def same(self, other: _RuleSet) -> bool:
-        """Whether both ran the same rules in the same roles, for as many planned repeats."""
-        mine, others = (self.cover, self.planned), (other.cover, other.planned)
+        """Whether both ran the same rules in the same roles, for as many planned repeats and
+        from as many fields on."""
+        mine = (self.cover, self.planned, self.least)
+        others = (other.cover, other.planned, other.least)
         return mine == others and set(self.chosen_after) == set(other.chosen_after)
 
 
@@ -146,7 +156,7 @@ class LiveRecord:
         seen = 0 if last is None else max(recorded, fields_listed(self.folder))
         cover = ";".join(sorted(c.value for c in session.objective.required_components))
         planned = session.repeats.planned
-        now = _RuleSet(cover, seen, "" if planned is None else str(planned))
+        now = _RuleSet(cover, seen, "" if planned is None else str(planned), str(session.min_fovs))
         roles = [(DECIDES, rule) for rule in session.strategies]
         roles += [(WATCHED, rule) for rule in session.watched.rules]
         for role, rule in roles:
@@ -205,6 +215,7 @@ class LiveRecord:
                         "answer": answer,
                         "repeat_number": state.number or "",
                         "planned_repeats": last.planned,
+                        "min_fovs": last.least,
                         "repeat_answer": _ANSWERS.get(whole, _NOT_DECIDED) if state.results else "",
                         "must_cover": last.cover,
                         "role": role,
@@ -280,7 +291,7 @@ def _rule_sets(lines: Sequence[Mapping[str, str]]) -> list[_RuleSet]:
     sets: dict[int, _RuleSet] = {}
     for line in lines:
         after = int(line["rule_set_after"])
-        begun = _RuleSet(line["must_cover"], after, line["planned_repeats"])
+        begun = _RuleSet(line["must_cover"], after, line["planned_repeats"], line["min_fovs"])
         rules = sets.setdefault(int(line["rule_set"]), begun)
         rules.chosen_after[(line["role"], line["config_id"])] = int(line["chosen_after"])
     return list(sets.values())

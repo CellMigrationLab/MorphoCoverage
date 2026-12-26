@@ -58,6 +58,10 @@ def _object_cv_from_moments(n: int, mean: float, sd: float) -> dict[str, float]:
 
 # The whole-field bootstrap of the FOV unit's upper-95 bound: resamples (owner, 2026-10-05).
 BOUND_RESAMPLES = 400
+# Below this many FOVs with objects the bound almost never passes, whatever the data (with 4 FOVs
+# and a true averaging error of 1% it met a limit of 5% in 9% of simulated wells): too few fields
+# for the rule (owner, 26 December 2026).
+BOUND_FIELDS = 6
 
 
 def fov_averaging_cv(sums: np.ndarray, counts: np.ndarray, random_state: int = 0) -> dict[str, Any]:

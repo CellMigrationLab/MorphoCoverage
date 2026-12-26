@@ -7,12 +7,12 @@ repeat, the fields acquired pin down the difference from the control
 The precision of each group's own mean (the stopping rules) follows as a
 secondary line.
 
-- ``resolved_headline``: the "At a glance" words and status: ✅ when every
-  difference is resolved; ⚠️ when any is not (owner, 2026-10-01): some would be
-  resolved with more fields (the advice says how many a side), are too small to
-  show or not settled with a practical number of fields (``unsettled``), would not be resolved
-  by more fields because the wells differ too much to tell (more wells of the repeat would;
-  owner, 25 December 2026), or have too few fields for an interval.
+- ``resolved_headline``: the "At a glance" words and status: ✅ when every comparison has its
+  answer from the interval: the difference is shown, or any difference is small (``small``;
+  owner, 26 December 2026); ⚠️ when any is not settled (owner, 2026-10-01): more fields would
+  resolve it (the advice says how many a side) or more than a practical number would
+  (``beyond``), the wells differ too much to tell (more wells of the repeat would; owner, 25
+  December 2026), or there are too few fields for an interval.
 - ``resolved_parts``: the short section: one sentence, the contrasts not
   resolved in a table (all contrasts when there are few), and the notes.
 - ``resolved_full``: every contrast with its interval.
@@ -38,13 +38,12 @@ from ..sampling_unit.contrast_sampling import (
     PRACTICAL,
     REPEATS_ANSWER,
     SMALL_D,
-    VERY_SMALL_D,
     WELLS_DIFFER,
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
-from ..sufficiency_short import met_count
+from ..sufficiency_short import answering_first, met_count, several_per_field
 
 # Contrasts listed in full in the short form; beyond, only those not resolved.
 SHORT_ROWS = 8
@@ -76,21 +75,21 @@ def between_wells(rows: pd.DataFrame) -> pd.Series:
     return rows["between_wells"].fillna(False).astype(bool)
 
 
-def unsettled(rows: pd.DataFrame) -> pd.Series:
-    """Of the comparisons beyond ``PRACTICAL`` times the fields (``too_small``), those whose
-    difference is not small (|d| from ``SMALL_D`` on): the values vary too much to settle it,
-    so it is never called too small (owner, 25 December 2026)."""
-    return rows["too_small"].astype(bool) & (rows["d_objects"].abs() >= SMALL_D)
+# What an interval inside ``-SMALL_D`` to ``SMALL_D`` says: an answer, as "shown" is one (owner,
+# 26 December 2026).
+SMALL = f"any difference is small (below {SMALL_D:g} SD)"
 
 
-def beyond_fields(rows: pd.DataFrame) -> tuple[int, int]:
-    """How many comparisons are too small to show, and how many not settled (``unsettled``)."""
-    open_ = int(unsettled(rows).sum()) if len(rows) else 0
-    return (int(rows["too_small"].sum()) if len(rows) else 0) - open_, open_
+def small_and_beyond(rows: pd.DataFrame) -> tuple[int, int]:
+    """How many comparisons leave room for a small difference only, and how many are not
+    settled and need more than ``PRACTICAL`` times the fields."""
+    if not len(rows):
+        return 0, 0
+    return int(rows["small"].sum()), int(rows["beyond"].sum())
 
 
 def not_settled(fields: str) -> str:
-    """What the comparisons ``unsettled`` would need."""
+    """What the comparisons ``beyond`` would need."""
     return f"more than {PRACTICAL} times the {fields} would be needed"
 
 
@@ -105,7 +104,7 @@ def assessable(rows: pd.DataFrame) -> pd.Series:
 
 def _needing(rows: pd.DataFrame) -> pd.DataFrame:
     """The comparisons with an interval that more fields would resolve."""
-    open_ = ~rows["resolved"] & ~rows["too_small"] & ~between_wells(rows)
+    open_ = ~rows["resolved"] & ~rows["small"] & ~rows["beyond"] & ~between_wells(rows)
     return rows[open_ & assessable(rows)]
 
 
@@ -136,7 +135,7 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
     rows = _table(contrast)
     resolved = int(rows["resolved"].sum())
     needing = _needing(rows)
-    small, open_ = beyond_fields(rows)
+    small, beyond = small_and_beyond(rows)
     wells = int(between_wells(rows).sum())
     _, fields_word = field_words(contrast)
     # Compared over the whole table (no repeat column, or repeats that could not be paired).
@@ -145,19 +144,20 @@ def resolved_headline(contrast: Any) -> tuple[Status, str]:
     text = f"to compare with the control, {within}: shown in {resolved} of " + count(
         len(rows), "comparison"
     )
-    if len(needing):
-        text += f"; for {len(needing)}, {fields_sentence(needing, fields_word)}"
     if small:
-        text += f"; {small} too small to show with more {fields_word}"
-    if open_:
-        text += f"; {open_} not settled: {not_settled(fields_word)}"
+        text += f"; in {small}, {SMALL}"
+    if len(needing):
+        text += f"; {len(needing)} not settled: {fields_sentence(needing, fields_word)}"
+    if beyond:
+        text += f"; {beyond} not settled: {not_settled(fields_word)}"
     if wells:
         text += f"; in {wells} {WELLS_DIFFER}: {MORE_WELLS} would help"
     if _unassessed(rows):
         text += f"; {_unassessed(rows)} not assessable ({unassessed_reason(rows, fields_word)})"
-    # The marker says what was found: every comparison shown is enough, any other partly or
+    # The marker says what was found: every comparison answered is enough, any other partly or
     # not yet (owner, 2026-10-01).
-    return (Status.OK if resolved == len(rows) else Status.CAUTION), units_said(text, contrast)
+    status = Status.OK if resolved + small == len(rows) else Status.CAUTION
+    return status, units_said(text, contrast)
 
 
 def _name(row: dict[str, Any]) -> str:
@@ -183,18 +183,16 @@ def _answer(
         return f"not assessable: {_reason([min(row['fields'], row['control_fields'])], fields)}"
     if row["resolved"]:
         return f"yes, in these {imaged}"
-    size = abs(row["d_objects"])
-    seen = "; the difference seen is very small" if size < VERY_SMALL_D else ""
-    if row["too_small"]:
-        if size >= SMALL_D:
-            return f"not settled: {not_settled(fields)}"
-        return f"no: too small to show with more {fields}{seen}"
+    if row["small"]:
+        return f"yes: in these {imaged} {SMALL}"
+    if row["beyond"]:
+        return f"not settled: {not_settled(fields)}"
     flag = row.get("between_wells", False)
     if pd.notna(flag) and bool(flag):
-        return f"no, {WELLS_DIFFER}: {MORE_WELLS_HERE} would help{seen}"
+        return f"not settled, {WELLS_DIFFER}: {MORE_WELLS_HERE} would help"
     if not project:
-        return f"no: {NOT_PROJECTED}"
-    return f"no: {fields_short(fields_needed(pd.DataFrame([row])), fields)}"
+        return f"not settled: {NOT_PROJECTED}"
+    return f"not settled: {fields_short(fields_needed(pd.DataFrame([row])), fields)}"
 
 
 def _interval(row: dict[str, Any]) -> str:
@@ -264,8 +262,10 @@ def _notes(contrast: Any) -> list[str]:
     # Below MIN_FIELDS a side, "shown" is not assessable (audit 10, owner, 2026-10-06).
     few = f"With fewer than {MIN_FIELDS} {fields} a side, not assessable."
     beyond = (
-        f"Beyond {PRACTICAL} times the {fields} acquired a difference is called too small to "
-        f"show, or not settled from |d| {SMALL_D:g} on."
+        f"When the interval lies between −{SMALL_D:g} and +{SMALL_D:g}, any difference is small: "
+        "that is an answer too. Any other interval that holds 0 is not settled: every "
+        f"difference inside it is possible. Beyond {PRACTICAL} times the {fields} acquired no "
+        "number is given."
     )
     kinds = _intervals(contrast)
     exact = (
@@ -378,13 +378,13 @@ def resolved_notes(contrast: Any) -> list[str]:
     return caveat_lines(_notes(contrast), indent=2, detail="full")
 
 
-def precision_words(tallies: list[dict[str, Any]], word: str) -> str | None:
-    """The precision of each mean, as a secondary line: the first data rule's tally, the
-    rule named (the workflows add "default" when it is theirs, ``_enough_features``)."""
-    data = [t for t in tallies if t["data_rule"] and t["undefined"] < t["groups"]]
-    if not data:
+def precision_words(sufficiency: Any, tallies: list[dict[str, Any]], word: str) -> str | None:
+    """The precision of each mean, as a secondary line: the tally of the rule that answers
+    (``answering_first``), the rule named (the workflows add "default" when it is theirs,
+    ``_enough_features``)."""
+    if not (rules := answering_first(tallies, several_per_field(sufficiency))):
         return None
-    first = data[0]
+    first = rules[0]
     return (
         f"each {word}'s own mean by the {first['label']}: met in {met_count(first)}, a "
         "different goal from the comparison"
@@ -394,8 +394,8 @@ def precision_words(tallies: list[dict[str, Any]], word: str) -> str | None:
 __all__ = [
     "NOT_PROJECTED",
     "SHORT_ROWS",
+    "SMALL",
     "between_wells",
-    "beyond_fields",
     "has_resolution",
     "not_settled",
     "other_wells",
@@ -404,5 +404,6 @@ __all__ = [
     "resolved_headline",
     "resolved_notes",
     "resolved_parts",
+    "small_and_beyond",
     "unassessed_reason",
 ]

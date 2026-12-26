@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .._caveats import assumption, caveat_lines
+from .._stopping_settings import min_fovs_words
 from .._style import (
     CAUTION,
     DASH,
@@ -74,6 +75,7 @@ from ..results import (
     stop_caution_parts,
 )
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._live_minimum import chosen_fields, waits_for
 from ._live_repeats import enough, pooled_words, verdict_words
 from ._manifest import OBJECTS_FILE
 from ._watched_rules import no_answer
@@ -220,6 +222,9 @@ def _evidence(result: StrategyResult, unit: str) -> tuple[str, str, list[str], l
                 value, threshold = _distinct(r.value, r.limit)
                 now.append(f"{value} of the mean" if limited else f"{words} {value}")
                 stop_at.append(f"{better}{threshold}")
+    if least := waits_for(result):  # its limit is met, in too few fields
+        stop_at.append(f"≥{count(least, 'field')}")
+        needs.append(count(least - (result.n_fovs or 0), "more field"))
     return ", ".join(now) or DASH, ", ".join(stop_at) or DASH, needs, unavailable
 
 
@@ -277,6 +282,22 @@ def _suffices(update: LiveUpdate, required: Collection[Component]) -> str:
     ):
         return said
     return f"{said}; whether the result repeats needs more biological repeats"
+
+
+def _minimum(result: StrategyResult, least: int | None) -> str:
+    """What the minimum number of fields does to this rule, in words (owner, 26 December
+    2026): it is held back, or it is the user's own smaller number of fields; else ``""``."""
+    if least is None:
+        return ""
+    if waits_for(result):
+        return f'no rule says "enough" before {min_fovs_words(least)}'
+    chosen = chosen_fields(result)
+    if chosen is None or chosen >= least:
+        return ""
+    return (
+        f"your own number of fields, {chosen}, applies here, not the minimum of "
+        f"{min_fovs_words(least)}"
+    )
 
 
 def _whole_repeat(update: LiveUpdate) -> list[str]:
@@ -430,12 +451,15 @@ def _beside_a_stop(update: LiveUpdate) -> list[str]:
     if update.rule_changes:
         seen = listing([count(n, "field") for n in update.rule_changes])
         notes.append(
-            f"the stopping rules were changed after {seen} had been seen: a rule chosen with "
-            "the data in view can stop too early"
+            "the stopping rules, or their minimum number of fields, were changed after "
+            f"{seen} had been seen: a rule chosen with the data in view can stop too early"
         )
     state = update._repeats
     if pooled := pooled_words(state):
         notes.append(pooled)
+    least = update.min_fovs
+    if least is not None and not any(_minimum(r, least) for r in update.results):
+        notes.append(assumption(f'no rule could say "enough" before {min_fovs_words(least)}'))
     seen, word = "the fields name no biological repeat", "the stop"
     if state is not None and state.seen:
         condition = dict(update.results[0].group).get(CONDITION_COLUMN)
@@ -456,7 +480,7 @@ def _watched(update: LiveUpdate) -> list[str]:
     if not update.watched:
         return []
     unit = update.observation_unit
-    rows, notes = _rule_rows(update.watched, unit)
+    rows, notes = _rule_rows(update.watched, unit, update.min_fovs)
     said = [r for r in update.watched if r.rule_decision is Decision.STOP]
     lines = ["  Only shown, these never decide:"]
     lines.append(table(rows, ["rule", "says", "now", "stop at"], indent=4))
@@ -464,10 +488,12 @@ def _watched(update: LiveUpdate) -> list[str]:
     return lines + caveat_lines(_independent(said, unit), indent=4)
 
 
-def _rule_rows(results: Sequence[StrategyResult], unit: str) -> tuple[list[list[str]], list[str]]:
-    """One table row per rule, what its share of the mean is, and why a quantity is not yet
-    computable."""
-    rows, notes, shares = [], [], []
+def _rule_rows(
+    results: Sequence[StrategyResult], unit: str, least: int | None
+) -> tuple[list[list[str]], list[str]]:
+    """One table row per rule, what its share of the mean is, why a quantity is not yet
+    computable, and what the minimum number of fields does."""
+    rows, notes, shares, minimum = [], [], [], []
     for result in results:
         label = _label(result, unit)
         if why := no_answer(result):
@@ -477,9 +503,10 @@ def _rule_rows(results: Sequence[StrategyResult], unit: str) -> tuple[list[list[
         now, stop_at, _, unavailable = _evidence(result, unit)
         rows.append([label, _says(result.rule_decision), now, stop_at])
         notes += [f"{label}: {reason}" for reason in unavailable]
+        minimum.append(_minimum(result, least))
         limits = [_limited(result, r) for r in readings(result) if r.value is not None]
         shares += [f'"of the mean": the {words}' for words in limits if words]
-    return rows, [*dict.fromkeys(shares), *notes]
+    return rows, [*dict.fromkeys(shares), *notes, *dict.fromkeys(filter(None, minimum))]
 
 
 def _targets(update: LiveUpdate) -> list[str]:
@@ -509,7 +536,7 @@ def _short(update: LiveUpdate) -> str:
         so_far = count(results[0].n_observations, unit, plural(unit))
         counts += f"; {so_far} in {count(results[0].n_fovs, 'field')} so far"
     lines.append(wrap(counts, 2))
-    rows, notes = _rule_rows(results, unit)
+    rows, notes = _rule_rows(results, unit, update.min_fovs)
     if rows:
         lines.append(table(rows, ["rule", "says", "now", "stop at"], indent=4))
     lines += [wrap(f"{note}.", 4) for note in notes]
@@ -528,6 +555,8 @@ def _full(update: LiveUpdate) -> str:
         own = f"{mark(result.rule_decision)} {_label(result, unit, 'full')}:"
         lines.append(wrap(own, 2, hang=5))
         lines.append(wrap(result.explain(update.order_check), 5))
+        if said := _minimum(result, update.min_fovs):
+            lines.append(wrap(f"{said}.", 5))
     if update.results:
         lines.append("  Targets and the overall decision:")
         words = verdict_words(update._repeats)
@@ -541,6 +570,8 @@ def _full(update: LiveUpdate) -> str:
             own = f"{mark(result.rule_decision)} {_label(result, unit, 'full')}:"
             lines.append(wrap(own, 4, hang=7))
             lines.append(wrap(result.explain(update.order_check), 7))
+            if said := _minimum(result, update.min_fovs):
+                lines.append(wrap(f"{said}.", 7))
     lines += _pending(update)
     return "\n".join(lines)
 

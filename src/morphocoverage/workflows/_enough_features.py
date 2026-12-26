@@ -5,11 +5,17 @@ the report's answer, so with several features question 2 asks each of them the s
 questions and says, for each, when it is enough as well as when it is not:
 
 - **enough to compare with the control?** per repeat and condition, whether the 95% interval
-  of d excludes 0 with the fields acquired (``contrast_sampling``), from a contrast per
+  of d gives an answer with the fields acquired: it excludes 0, or it leaves room for a small
+  difference only (``contrast_sampling``; owner, 26 December 2026), from a contrast per
   feature without its cell-level test (``condition_contrast(cell_test=False)``, the slow
   part, read in question 9);
 - **enough to pin down each well's own mean?** the readout's mean-precision rules, read on
-  each feature with the fields acquired (``rules_on_acquired``).
+  each feature with the fields acquired (``rules_on_acquired``): when a field holds several
+  observations, the rule per field answers and the one per observation is shown beside it
+  (owner, 26 December 2026).
+
+A feature shown here that is no candidate once every feature is corrected for is ``ALONE``, not
+enough: "just shown when looked at alone" (owner, 26 December 2026).
 
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
 of the feature discovery: reproducible across repeats first), the contrast of each feature
@@ -39,16 +45,17 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, unpaired_code
 from ..retrospective.report_resolved import (
     NOT_PROJECTED,
+    SMALL,
     _needing,
     _table,
     _unassessed,
     between_wells,
-    beyond_fields,
     has_resolution,
     not_settled,
     other_wells,
     resolved_full,
     resolved_notes,
+    small_and_beyond,
     unassessed_reason,
 )
 from ..sampling_unit._fields_text import fields_needed, fields_short
@@ -60,8 +67,14 @@ from ..sampling_unit.contrast_sampling import (
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
+from ..strategies._averaging_cv import BOUND_FIELDS
 from ..sufficiency import rules_on_acquired
-from ..sufficiency_short import rule_tallies
+from ..sufficiency_short import (
+    answering_first,
+    met_count,
+    rule_tallies,
+    several_per_field,
+)
 from ._setup_parts import report_jobs
 
 # Features compared in one job, their tables checked once: few enough to say how far it is.
@@ -73,6 +86,9 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
+# Every comparison answered, and the feature no candidate over all features (owner, 26 December
+# 2026).
+ALONE = "just shown when looked at alone"
 # Every comparison of a feature with fewer than MIN_FIELDS fields a side (audit 10, owner,
 # 2026-10-06).
 NOT_ASSESSABLE = "not assessable"
@@ -86,7 +102,8 @@ class FeatureEnough:
 
     table: pd.DataFrame
     contrasts: dict[str, Any]
-    precision: dict[str, dict[str, Any]]
+    # Each feature's mean-precision tallies: the rule that answers first (``_precision``).
+    precision: dict[str, list[dict[str, Any]]]
     # The code under which the conditions were screened over the whole table (decision 68, or
     # an unpaired design), so the answer says the comparison is the exploratory screen; ``None``
     # too when that screen was not run, for too few values.
@@ -111,11 +128,12 @@ def _order(features: list[str], discovery: Any) -> list[str]:
 
 def _precision(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: list[str]
-) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
-    """The mean-precision tally of ``features``: the readout's own mean-precision rules, read
-    on each feature in turn. "Met with the fields acquired" does not depend on the order, so
-    no order is replayed: where a rule was first met is said for the readout only. Then, for each
-    feature whose rules are undefined in every group, why."""
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, str]]:
+    """The mean-precision tallies of ``features``: the readout's own mean-precision rules, read
+    on each feature in turn, the rule that answers first (``answering_first``). "Met with the
+    fields acquired" does not depend on the order, so no order is replayed: where a rule was first
+    met is said for the readout only. Then, for each feature whose rules are undefined in every
+    group, why."""
     template = [r for r in setup.stopping_rules() if getattr(r, "feature", None) == setup.readout]
     rules, owner = [], {}
     for feature in features:
@@ -133,20 +151,21 @@ def _precision(
         objective=setup.objective(),
         **setup.common,
     )
-    tallies: dict[str, dict[str, Any]] = {}
+    tallies: dict[str, list[dict[str, Any]]] = {}
     for tally in rule_tallies(acquired):
         feature = owner[tally["config_id"]]
         defined = tally["data_rule"] and tally["undefined"] < tally["groups"]
-        if defined and feature not in tallies:
+        if defined:
             del tally["lost"]  # met and then lost: known from a replay only
-            tallies[feature] = tally
+            tallies.setdefault(feature, []).append(tally)
     reasons = {
         owner[config]: rows["undefined_reason"].dropna().astype(str)
         for config, rows in acquired.final.groupby("config_id", sort=False)
         if owner[config] not in tallies
     }
     undefined = {f: _why_undefined(reasons[f]) for f in features if f in reasons}
-    return {f: tallies[f] for f in features if f in tallies}, undefined
+    several = several_per_field(acquired)
+    return {f: answering_first(tallies[f], several) for f in features if f in tallies}, undefined
 
 
 def _why_undefined(reasons: pd.Series) -> str:
@@ -157,50 +176,61 @@ def _why_undefined(reasons: pd.Series) -> str:
 
 
 def _row(
-    feature: str, contrast: Any, tally: dict[str, Any] | None, undefined: str | None = None
+    feature: str,
+    contrast: Any,
+    tallies: list[dict[str, Any]] | None,
+    undefined: str | None = None,
+    flagged: bool = True,
 ) -> dict[str, Any]:
     """One feature's row: its comparisons, those shown, its verdict, the fields to resolve the
-    rest, and its mean-precision ``tally`` or why its rule is ``undefined`` in every group."""
+    rest, and its mean-precision ``tallies`` or why its rule is ``undefined`` in every group;
+    ``flagged``: a candidate or significant over all features."""
     rows = _table(contrast)
-    shown, small, open_, wells = _resolved_counts(rows)
+    shown, small, beyond, wells = _resolved_counts(rows)
+    tally = tallies[0] if tallies else None
     needing = _needing(rows) if len(rows) else rows
     unassessed = _unassessed(rows) if len(rows) else 0
     return {
         "feature": feature,
         "comparisons": len(rows),
         "shown": shown,
-        "verdict": _verdict(len(rows), shown, unassessed),
+        "flagged": flagged,
+        "verdict": _verdict(len(rows), shown, small, unassessed, flagged),
         "needing": len(needing),
         **fields_needed(needing),
-        "too_small": small,
-        "unsettled": open_,
+        "small": small,
+        "beyond": beyond,
         "between_wells": wells,
         "unassessed": unassessed,
         "reason": unassessed_reason(rows, field_words(contrast)[1]),
         "precision_rule": tally["label"] if tally else None,
         "precision_met": tally["met"] if tally else np.nan,
         "precision_groups": tally["groups"] if tally else np.nan,
+        "precision_waiting": tally["waiting"] if tally else np.nan,
         "precision_undefined": undefined,
     }
 
 
 def _resolved_counts(rows: pd.DataFrame) -> tuple[int, int, int, int]:
-    """The comparisons shown, too small to show, not settled and apart between wells (0 without
-    any)."""
+    """The comparisons shown, with a small difference at most, beyond a practical number of
+    fields and apart between wells (0 without any)."""
     if not len(rows):
         return 0, 0, 0, 0
     return (
         int(rows["resolved"].sum()),
-        *beyond_fields(rows),
+        *small_and_beyond(rows),
         int(between_wells(rows).sum()),
     )
 
 
-def _verdict(comparisons: int, shown: int, unassessed: int) -> str:
-    """A feature's verdict from its comparisons, those shown and those not assessable."""
+def _verdict(comparisons: int, shown: int, small: int, unassessed: int, flagged: bool) -> str:
+    """A feature's verdict from its comparisons: those shown, those with a ``small`` difference
+    at most and those not assessable; ``flagged``: a candidate over all features."""
     if unassessed == comparisons:  # none at all included: nothing was compared
         return NOT_ASSESSABLE
-    return ENOUGH if comparisons and shown == comparisons else PARTLY if shown else NOT_YET
+    if shown + small < comparisons:
+        return PARTLY if shown + small else NOT_YET
+    return ALONE if shown and not flagged else ENOUGH
 
 
 def _contrasts(
@@ -254,11 +284,12 @@ def enough_by_feature(
 
     contrasts = {f: shared_family(c, discovery, f) for f, c in contrasts.items()}
     precision, undefined = _precision(objects, fovs, setup, list(contrasts))
-    rows = [_row(f, c, precision.get(f), undefined.get(f)) for f, c in contrasts.items()]
     # The fields to show a difference are projected only for a feature that differs, a
     # candidate or significant: never for a null one (audit 10, owner, 2026-10-06, C25).
     flagged = set(discovery.top(len(features))) if discovery is not None else set(contrasts)
-    rows = [{**r, "flagged": r["feature"] in flagged} for r in rows]
+    rows = [
+        _row(f, c, precision.get(f), undefined.get(f), f in flagged) for f, c in contrasts.items()
+    ]
     return FeatureEnough(pd.DataFrame(rows), contrasts, precision)
 
 
@@ -267,17 +298,15 @@ def _fields(features: FeatureEnough) -> str:
 
 
 def _needed(row: dict[str, Any], fields: str) -> str:
-    """``about 42 to 56 cells a side for 1 experiment of 2, 85 to 120 for 4 of 5`` (and those
-    too small), ``–`` when nothing is needed."""
+    """``about 42 to 56 cells a side for 1 experiment of 2, 85 to 120 for 4 of 5``, ``–`` when
+    nothing is needed."""
     parts = []
     if row["needing"] and row.get("flagged", True):
         parts.append(fields_short(row, fields))
     elif row["needing"]:  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{row['needing']} {NOT_PROJECTED}")
-    if row["too_small"]:
-        parts.append(f"{row['too_small']} too small to show")
-    if row["unsettled"]:
-        parts.append(f"{row['unsettled']} not settled (more than {PRACTICAL} times the {fields})")
+    if row["beyond"]:
+        parts.append(f"{row['beyond']} not settled (more than {PRACTICAL} times the {fields})")
     if row.get("between_wells", 0):
         wells = int(row["between_wells"])  # "1 needs more wells ..." (audit 10, A19)
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
@@ -286,33 +315,50 @@ def _needed(row: dict[str, Any], fields: str) -> str:
     return "; ".join(parts) or "–"
 
 
-def precision_rule(rows: pd.DataFrame) -> str | None:
-    """The mean-precision rule's name: that of the first feature it could be worked out for."""
-    named = rows["precision_rule"].dropna()
-    return str(named.iloc[0]) if len(named) else None
+def _shown_cell(row: dict[str, Any], features: int) -> str:
+    """``partly: shown in 4 of 6, a small difference at most in 1``: a feature's answer."""
+    if row["verdict"] == NOT_ASSESSABLE:
+        return f"{NOT_ASSESSABLE}: {row['reason']}"
+    said = f"{row['verdict']}: shown in {row['shown']} of {row['comparisons']}"
+    if row["small"]:
+        said += f", a small difference at most in {row['small']}"
+    if row["shown"] and not row["flagged"]:
+        said += f"; {not_after_correction(features)}"
+    return said
 
 
-def _precision_cell(row: dict[str, Any], word: str) -> str:
-    if pd.isna(row["precision_met"]):
-        return "–" if pd.isna(row.get("precision_undefined")) else "could not be worked out"
-    return f"{int(row['precision_met'])} of {count(int(row['precision_groups']), word)}"
+def not_after_correction(features: int) -> str:
+    """Why a feature shown alone is no more than that (owner, 26 December 2026)."""
+    return f"not after correction for {count(features, 'feature')}"
+
+
+def _precision_cells(
+    row: dict[str, Any], tallies: list[dict[str, Any]], word: str, rules: int
+) -> list[str]:
+    """One cell per mean-precision rule: in how many groups it was met."""
+    if not tallies:
+        missing = "–" if pd.isna(row.get("precision_undefined")) else "could not be worked out"
+        return [missing] * rules
+    return [met_count(tally, word) for tally in tallies]
+
+
+def precision_labels(features: FeatureEnough) -> list[str]:
+    """The names of the mean-precision rules shown, the one that answers first."""
+    named = next(iter(features.precision.values()), [])
+    return [str(tally["label"]) for tally in named]
 
 
 def features_table(features: FeatureEnough, word: str = "well", indent: int = 2) -> str:
     """One row per feature: the comparisons shown within single repeats, what more would
     show the others, and the wells whose own mean meets the precision asked."""
     fields = _fields(features)
-    rule = precision_rule(features.table)
+    rules = precision_labels(features)
     rows = [
         [
             r["feature"],
-            (
-                f"{NOT_ASSESSABLE}: {r['reason']}"
-                if r["verdict"] == NOT_ASSESSABLE
-                else f"{r['verdict']}: shown in {r['shown']} of {r['comparisons']}"
-            ),
+            _shown_cell(r, len(features.table)),
             _needed(r, fields),
-            *([_precision_cell(r, word)] if rule else []),
+            *_precision_cells(r, features.precision.get(r["feature"], []), word, len(rules)),
         ]
         for r in features.table.to_dict("records")
     ]
@@ -323,9 +369,9 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
         "feature",
         "difference from the control shown",
         "to show the rest",
-        f"{word}s whose mean meets the rule",
+        *(f"{word}s whose mean meets the {_short_rule(rule, len(rules))}" for rule in rules),
     ]
-    body = table(rows, columns if rule else columns[:3], indent=indent)
+    body = table(rows, columns, indent=indent)
     return units_said(body, next(iter(features.contrasts.values()), None))
 
 
@@ -349,26 +395,36 @@ def _for(names: list[str], total: int) -> str:
     return f"for {len(names)} ({listing(names, 3)})"
 
 
-def _too_small(small: pd.DataFrame, features: int, fields: str) -> str:
-    """The comparisons too small to show even with ``PRACTICAL`` times the fields."""
-    # Beyond PRACTICAL times the fields: these need the most, said before any projection.
-    many = count(int(small["too_small"].sum()), "comparison")
-    beyond = f"even with {PRACTICAL} times the {fields}"
+def _short_rule(label: str, rules: int) -> str:
+    """The rule in a column's header: its unit alone (``rule per field, 5%``) when two are
+    shown, else ``rule``."""
+    return "rule" if rules == 1 else label.replace("mean-precision rule, per", "rule per")
+
+
+def _small_part(small: pd.DataFrame, features: int) -> str:
+    """The comparisons that leave room for a small difference only."""
+    many = count(int(small["small"].sum()), "comparison")
     # The comparisons are counted over the features named, not per feature.
     names = list(small["feature"].astype(str))
-    return (
-        f"; {many} too small to show {beyond}, over all {features} features"
+    where = (
+        f"over all {features} features"
         if len(small) == features and features > 2
-        else f"; {many} of {names[0]} too small to show {beyond}"
+        else f"of {names[0]}"
         if len(names) == 1
-        else f"; {many} over {listing(names, 3)} too small to show {beyond}"
+        else f"over {listing(names, 3)}"
     )
+    return f"; in {many} {where} {SMALL}"
 
 
 def _precision_part(precise: pd.DataFrame, word: str, default: bool) -> str:
     """For how many features each well's own mean meets the precision rule in every well."""
     every = int((precise["precision_met"] == precise["precision_groups"]).sum())
     named = f"{'the default' if default else 'the'} {precise['precision_rule'].iloc[0]}"
+    if (precise["precision_waiting"] == precise["precision_groups"]).all():
+        return (
+            f"; every {word} holds too few fields for {named} (it needs {BOUND_FIELDS}), so no "
+            f"{word}'s own mean is judged"
+        )
     if len(precise) == 1:
         met, groups = (int(precise[c].iloc[0]) for c in ("precision_met", "precision_groups"))
         return (
@@ -415,10 +471,11 @@ def features_status(
     rows = features.table
     fields = _fields(features)
     parts = []
-    for verdict in (ENOUGH, PARTLY, NOT_YET, NOT_ASSESSABLE):
+    for verdict in (ENOUGH, ALONE, PARTLY, NOT_YET, NOT_ASSESSABLE):
         names = list(rows.loc[rows["verdict"] == verdict, "feature"].astype(str))
         if names:
-            parts.append(f"{verdict} {_for(names, len(rows))}")
+            why = f", {not_after_correction(len(rows))}," if verdict == ALONE else ""
+            parts.append(f"{verdict}{why} {_for(names, len(rows))}")
     # Compared over the whole table (no repeat column, or repeats that could not be paired).
     whole = any(c.settings.get("repeat_col") is None for c in features.contrasts.values())
     within = "over the whole table" if whole else "within single repeats"
@@ -426,14 +483,14 @@ def features_status(
         within += " (the exploratory screen)"
     head = f"to compare with the control, {within}, of " + count(len(rows), "feature")
     text = f"{head}: {'; '.join(parts)}"
-    small = rows[rows["too_small"] > 0]
+    small = rows[rows["small"] > 0]
     flagged = rows.get("flagged", True)
     open_ = rows[(rows["needing"] > 0) & flagged]
     if len(small):
-        text += _too_small(small, len(rows), fields)
-    unsettled = int(rows["unsettled"].sum())
-    if unsettled:
-        text += f"; {count(unsettled, 'comparison')} not settled: {not_settled(fields)}"
+        text += _small_part(small, len(rows))
+    beyond = int(rows["beyond"].sum())
+    if beyond:
+        text += f"; {count(beyond, 'comparison')} not settled: {not_settled(fields)}"
     wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
     if wells:
         # More fields will not resolve these (owner, 2026-10-05; words of 25 December 2026).
@@ -442,7 +499,7 @@ def features_status(
         worst = _neediest(open_).iloc[0]
         needing = _needing(_table(features.contrasts[worst["feature"]]))
         hardest = _neediest(needing)
-        which = "of the rest, " if len(small) or unsettled else ""
+        which = "of the rest, " if len(small) or beyond else ""
         text += (
             f"; {which}{worst['feature']} needs the most if its difference is real "
             f"({fields_short(fields_needed(hardest), fields)})"
@@ -482,8 +539,8 @@ def with_features(
         return _default_named(document, default)
     answer = features_status(features, word, default)
     status, headline = answer if gate is None else gate.answer(answer)
-    rule = precision_rule(features.table)
-    own = f"; the rule of the last column: the {rule}" if rule else ""
+    rules = precision_labels(features)
+    own = f"; the rule of the last column: the {rules[0]}" if len(rules) == 1 else ""
     intro = wrap(
         "Each feature alike, " + count(len(features.table), "feature") + ", ordered as in "
         f"“Do the conditions differ?” ({_first(contrast)} first){own}:",

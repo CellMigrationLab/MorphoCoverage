@@ -63,7 +63,7 @@ def test_the_light_contrast_leaves_out_the_cell_level_test_only():
     full = condition_contrast(objects, fovs, **common)
     light = condition_contrast(objects, fovs, cell_test=False, **common)
     assert light.cells.empty and not full.cells.empty
-    columns = ["d_low", "d_high", "resolved", "too_small"]
+    columns = ["d_low", "d_high", "resolved", "small", "beyond"]
     pd.testing.assert_frame_equal(light.table[columns], full.table[columns])
 
 
@@ -371,35 +371,38 @@ def test_with_one_feature_the_card_has_the_same_layout_and_one_table(tmp_path):
     assert "What to do next" not in words
 
 
-def test_comparisons_too_small_are_counted_over_the_features_they_sum(result):
+def test_small_differences_are_counted_over_the_features_they_sum(result):
     """Stress test C: "solidity, area, perimeter and 1 more: too small to show in 10
     comparisons" summed over 4 features while each has 6: the headline says over how many."""
     features = result.results["enough_features"]
-    table = features.table.assign(too_small=[2, 3] + [0] * (len(features.table) - 2))
+    table = features.table.assign(small=[2, 3] + [0] * (len(features.table) - 2))
     _, text = features_status(FeatureEnough(table, features.contrasts, {}), "group")
     names = list(table["feature"][:2])
-    assert f"5 comparisons over {names[0]} and {names[1]} too small to show" in text
-    one = features.table.assign(too_small=[2] + [0] * (len(features.table) - 1))
+    assert f"in 5 comparisons over {names[0]} and {names[1]} any difference is small" in text
+    one = features.table.assign(small=[2] + [0] * (len(features.table) - 1))
     _, text = features_status(FeatureEnough(one, features.contrasts, {}), "group")
-    assert f"2 comparisons of {names[0]} too small to show even" in text
+    assert f"in 2 comparisons of {names[0]} any difference is small" in text
 
 
 def test_one_comparison_needs_more_wells_a19():
-    row = {"needing": 0, "too_small": 2, "unsettled": 0, "between_wells": 1}
-    assert _needed(row, "fields") == "2 too small to show; 1 needs more wells in the same repeat"
+    row = {"needing": 0, "small": 2, "beyond": 0, "between_wells": 1}
+    assert _needed(row, "fields") == "1 needs more wells in the same repeat"
     assert "2 need more wells" in _needed({**row, "between_wells": 2}, "fields")
 
 
 def _row(**changes):
-    row = {"needing": 0, "too_small": 0, "unsettled": 0, "between_wells": 0, "unassessed": 0}
+    row = {"needing": 0, "small": 0, "beyond": 0, "between_wells": 0, "unassessed": 0}
     return {**row, "reason": "fewer than 5 images a side", **changes}
 
 
 def test_comparisons_not_projected_are_counted_so_the_row_adds_up():
-    """A4: 0 shown + 1 too small + 1 not assessable of 3 left one comparison unaccounted for."""
-    said = _needed(_row(needing=1, flagged=False, too_small=1, unassessed=1), "images")
+    """A4: 0 shown + 1 not settled + 1 not assessable of 3 left one comparison unaccounted for."""
+    said = _needed(_row(needing=1, flagged=False, beyond=1, unassessed=1), "images")
     assert "1 not projected (no candidate difference)" in said
-    assert "1 too small to show" in said and "1 not assessable (fewer than 5 images a side)" in said
+    assert (
+        "1 not settled (more than 4 times the images)" in said
+        and "1 not assessable (fewer than 5 images a side)" in said
+    )
 
 
 def test_a_feature_without_one_comparison_stays_in_the_answer():
@@ -572,7 +575,7 @@ def test_each_tables_fingerprint_has_its_own_verdict_and_line():
     assert "1 cell with a missing value of its columns left out." in text
 
 
-def test_comparisons_too_small_are_counted_over_the_features_named(designs):
+def test_small_differences_are_counted_over_the_features_named(designs):
     from morphocoverage.workflows._enough_features import FeatureEnough, features_status
 
     contrast, _ = designs["E4"]
@@ -580,15 +583,15 @@ def test_comparisons_too_small_are_counted_over_the_features_named(designs):
         {
             "feature": ["area", "intensity", "perimeter"],
             "verdict": ["partly"] * 3,
-            "too_small": [2, 3, 0],
-            "unsettled": [0, 0, 1],
+            "small": [2, 3, 0],
+            "beyond": [0, 0, 1],
             "needing": [0, 0, 0],
             "precision_met": [np.nan] * 3,
         }
     )
     _, headline = features_status(FeatureEnough(table, {"area": contrast}, {}))
-    assert "5 comparisons over area and intensity too small to show even with" in headline
+    assert "in 5 comparisons over area and intensity any difference is small" in headline
     assert "1 comparison not settled: more than 4 times the" in headline
-    one = table.assign(too_small=[2, 0, 0])
+    one = table.assign(small=[2, 0, 0])
     _, headline = features_status(FeatureEnough(one, {"area": contrast}, {}))
-    assert "2 comparisons of area too small to show" in headline
+    assert "in 2 comparisons of area any difference is small" in headline
