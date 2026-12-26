@@ -302,9 +302,10 @@ def _notes(contrast: Any) -> list[str]:
         f"Shown: the {percent(LEVEL)} interval of d, from resampling the "
         f"{technical_words(unit)[1]} "
         f"and their fields as acquired, empty fields included, widened for few fields, "
-        f"excludes 0.{also} {few} The {fields} a side it would take are projected from the "
-        f"part of the interval within {wells} (narrowing as 1/sqrt({fields})); the part between {wells} does not shrink "
-        f"with more {fields}, and when it alone is as wide as the difference, {WELLS_DIFFER}: "
+        f"excludes 0.{also} {few} The {fields} a side it would take are projected from the part "
+        f"of the interval within {wells} (narrowing as 1/sqrt({fields})); the part between "
+        f"{wells} does not shrink with more {fields}, and when it alone is as wide as the "
+        f"difference, {WELLS_DIFFER}: "
         f"{MORE_WELLS} would help. {REPEATS_ANSWER} {RANGE_NOTE} {beyond}"
     )
     return [units_said(said, contrast)]

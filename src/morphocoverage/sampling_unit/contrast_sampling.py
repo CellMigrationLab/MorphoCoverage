@@ -14,7 +14,7 @@ observations of each draw. From the draws:
   end moved away from d for the number of fields (``widened``): the percentiles alone are too
   narrow with few fields, and called a difference "shown" in 10-12% of comparisons without
   one with 5 fields a side, 7-8% with 10 (ChatGPT km, 26 December 2026). The factor is
-  ``statistics.small_sample_widening``, the fields of both sides giving the degrees of freedom;
+  ``statistics.small_sample_widening``, with the degrees of freedom of both sides' fields;
 - **resolved**: the interval excludes 0, so the fields acquired give the
   difference's sign, whatever field-to-field variation they carry;
 - **the sampling error of the repeat's value**: the draws' standard deviation of the
@@ -382,6 +382,15 @@ def _sample(
     return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
 
 
+def _widened(first: int, second: int, level: float) -> float:
+    """How many times as far from d the ends of the bootstrap's interval belong with ``first``
+    and ``second`` fields a side: the widening every bootstrap over few fields gets, with
+    Welch's degrees of freedom (``2 (n - 1)`` with equal sides, near the smaller side's when it
+    is much smaller)."""
+    df = (1 / first + 1 / second) ** 2 / sum(1 / (n**2 * (n - 1)) for n in (first, second))
+    return small_sample_widening(equal_sides(first, second), level, df)
+
+
 def _bounds(d: np.ndarray, level: float, seen: float, widened: float) -> np.ndarray:
     """The central ``level`` share of draws of d, over the last axis: its low and high ends,
     each ``widened`` times as far from the d ``seen``."""
@@ -545,7 +554,7 @@ def sampling_row(
     acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
     exact = _one_per_field(t_units) and _one_per_field(c_units)
-    widened = small_sample_widening(equal_sides(*filled), level, sum(filled) - 2)
+    widened = _widened(*filled, level)
     scatter = None
     if assessable and not exact and n_close > n_boot:
         scatter = _scatter(draws, acquired, d, level, rng, widened)

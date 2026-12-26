@@ -505,7 +505,7 @@ def field_weighted_mean_se(field_means: np.ndarray) -> tuple[float, float, int]:
     return float(means.mean()), float(means.std(ddof=1)) / math.sqrt(k), k
 
 
-def small_sample_widening(units: float, confidence: float = 0.95, df: int | None = None) -> float:
+def small_sample_widening(units: float, confidence: float = 0.95, df: float | None = None) -> float:
     """``sqrt(k / (k - 1)) * t_{k-1} / z``: the widening of a bootstrap over ``k`` units.
 
     A bootstrap over ``k`` resampled units understates the variance by
