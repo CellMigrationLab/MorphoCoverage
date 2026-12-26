@@ -1,9 +1,10 @@
 """The figures and maps of the report page, drawn side by side (private; ``html_report``).
 
-The maps' section is one piece of work and each figure's PNG and PDF another; both take worker
-processes when the report has them (``Setup.n_jobs``, else those chosen for the report,
-``_setup_parts.own_workers``), while this process draws the figures. The page is the same with
-one process: a worker draws with this process's matplotlib settings, fonts and fixed date.
+The maps before their UMAPs, the UMAPs, the maps' section (``_html_maps.embeddings``) and each
+figure's PNG and PDF are pieces of work; they take worker processes when the report has them
+(``Setup.n_jobs``, else those chosen for the report, ``_setup_parts.own_workers``), while this
+process draws the figures. The page is the same with one process: a worker draws with this
+process's matplotlib settings, fonts and fixed date.
 """
 
 from __future__ import annotations
@@ -91,7 +92,7 @@ def drawings(
             start = partial(start, _drawn, _settings())
         # fallback: the data check is said once, in its own section
         warnings.simplefilter("ignore", DataCheckWarning)
-        maps = start(embeddings, result, objects, fovs, folder) if mappable else None
+        maps = embeddings(result, objects, fovs, folder, start) if mappable else None
         legends = figure_legends(result, objects, fovs)
         legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)

@@ -15,16 +15,22 @@ import pytest
 from _helpers_embedding import _cells
 from _helpers_feature_tables import KEY
 
-from morphocoverage.embedding import Embedding
+from morphocoverage._parallel import at_once
+from morphocoverage.embedding import Embedding, embed
 from morphocoverage.workflows import Setup, _html_figures, _html_maps, html_report, report
-from morphocoverage.workflows._feature_space import attached
+from morphocoverage.workflows._feature_space import attached, space_names
 from morphocoverage.workflows._file_names import unique_name
 from morphocoverage.workflows._html_data import embedding_data, write_csv
 from morphocoverage.workflows._html_figures import feature_figures
 from morphocoverage.workflows._html_map_text import combined_words, share_lines
-from morphocoverage.workflows._html_maps import _maps, _set, _tables, embeddings
+from morphocoverage.workflows._html_maps import _maps, _set, _tables, _with_umaps, embeddings
 from morphocoverage.workflows._html_next import _declare_code, _membership_code
 from morphocoverage.workflows._source import verify_rows, verify_source
+
+
+def _finished(setup, tables, fovs):
+    maps, placed = _maps(setup, tables, fovs, (), [])
+    return _with_umaps(setup, maps, placed, {k: p.coordinates() for k, p in placed.items()})
 
 
 def test_an_embedding_only_combined_space_has_its_centred_map():
@@ -36,7 +42,7 @@ def test_an_embedding_only_combined_space_has_its_centred_map():
     tables, _ = _tables(setup, merged, fovs)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        maps = _maps(setup, tables, fovs, (), [])
+        maps = _finished(setup, tables, fovs)
     assert set(maps["centred"]) == {"Combined", "D1", "D2"}
 
 
@@ -105,7 +111,7 @@ def test_repeated_row_labels_neither_multiply_nor_mix_the_points():
     for index in (range(600), [*range(200)] * 3):
         merged, setup, _ = attached(objects.set_axis(index), fovs, declared, {"DINO": table})
         tables, _ = _tables(setup, merged, fovs)
-        drawn.append(_maps(setup, tables, fovs, (), [])["raw"])
+        drawn.append(_finished(setup, tables, fovs)["raw"])
     own, repeated = drawn
     assert {"DINO", "Combined"} <= set(own) == set(repeated)
     assert {len(found.points) for view in drawn for found in view.values()} == {600}
@@ -177,9 +183,32 @@ def signed_report():
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
+def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatch):
+    """Never more than ``UMAPS_BESIDE`` pieces, each map with its own coordinates."""
+    objects, fovs, table = _grouped_cells()
+    declared = Setup(readout="area", features=("area", "speed", "aspect"), observation_unit="cell")
+    result = report(objects, fovs, declared, feature_tables={"DINO": table})
+    merged, setup, _ = attached(objects, fovs, declared, {"DINO": table})
+    started = []
+
+    def start(function, *args):
+        started.append((function.__name__, args))
+        return at_once(function, *args)
+
+    monkeypatch.setattr(_html_maps, "UMAPS_BESIDE", 2)
+    markup, _ = embeddings(result, merged, fovs, tmp_path, start)()
+    assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
+    assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 1]
+    sets = _embedding_data(markup)["sets"]["raw"]
+    for name, (columns, blocks) in space_names(setup).items():
+        alone = embed(merged, fovs, features=columns, blocks=blocks, **setup.common)
+        assert sorted(sets[name]["UMAP"]["x"]) == sorted(round(v, 4) for v in alone.points["umap1"])
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
 def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)
+    markup, _ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
     assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in markup
@@ -198,7 +227,7 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 
     monkeypatch.setattr(_html_maps, "normalize_to_control", broken)
     with pytest.raises(ValueError, match="an unrelated error"):
-        embeddings(result, objects, fovs, tmp_path)
+        embeddings(result, objects, fovs, tmp_path)()
     drawn = _html_figures.plots
     monkeypatch.setattr(
         _html_figures,
@@ -212,7 +241,7 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)
+    markup, _ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
@@ -386,7 +415,7 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     """A feature with one value per repeat varies on the raw values only."""
     objects, fovs, _, setup = _few_vary({})
     objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
-    markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)
+    markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
     assert _embedding_data(markup)["values"] == ["raw"]
     assert "they are not shown: fewer than 3 features vary once normalised." in markup
 
@@ -430,7 +459,7 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         result = report(objects, fovs, setup)
         blocks, _ = feature_figures(result, objects, fovs, tmp_path)
         drawn = (tmp_path / "pca_raw.png").read_bytes()
-        _, static = embeddings(result, objects, fovs, tmp_path)
+        _, static = embeddings(result, objects, fovs, tmp_path)()
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
     pca = next(block for block in static if "PCA, raw" in block)
@@ -469,7 +498,7 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
             warnings.simplefilter("ignore")
             read = setup if not sets else replace(setup, features=every[:3], unnamed_features=())
             result = report(given, fovs, read)
-            markup, _ = embeddings(result, given, fovs, folder)
+            markup, _ = embeddings(result, given, fovs, folder)()
         assert list(result.setup.left_out_features or {}) == (["texture"] if not sets else [])
         sets.append(set(_embedding_data(markup)["sets"]))
         csv.append((folder / "separation.csv").read_text())
@@ -495,7 +524,7 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             result = report(given, fovs, setup)
-            markup, _ = embeddings(result, given, fovs, folder)
+            markup, _ = embeddings(result, given, fovs, folder)()
         assert result.results["populations"].populations.names
         drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
         menu = markup.split('class="colour-by">')[1].split("</select>")[0]

@@ -8,22 +8,33 @@ feature space, as data for the page's script, with the static figures beside.
   combined map first (``_feature_space.space_names``), a selector between them; an other
   table is never divided by a control, so its map is the same in both values. Under each
   map, how far the conditions separate in it (``separation``), and a comparison of the
-  tables under the maps.
+  tables under the maps. The UMAPs, the long step, run beside each other when the report has
+  worker processes, at most ``UMAPS_BESIDE`` at once.
 """
 
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import numpy as np
 import pandas as pd
 
 from .._palette import GREY, condition_palette
+from .._parallel import at_once
 from .._wording import listing, unpaired_code
-from ..embedding import MIN_FEATURES, Embedding, TooFewFeatures, embed
+from ..embedding import (
+    MIN_FEATURES,
+    Embedding,
+    TooFewFeatures,
+    UmapPoints,
+    before_umap,
+    with_umap,
+)
 from ..feature_tables import COMBINED
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..normalize import control_mean_problem, normalize_to_control
@@ -64,6 +75,8 @@ from .retrospective import Report
 
 # The most features a map can be coloured by and a selection described with.
 MAP_FEATURES = 60
+# The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB).
+UMAPS_BESIDE = 4
 
 
 def _tables(
@@ -104,12 +117,11 @@ def _maps(
     fovs: pd.DataFrame,
     top: Any,
     carry: list[str],
-) -> dict[str, dict[str, Embedding]]:
-    """By values, each feature space's map (``space_names``; one with at least
-    ``MIN_FEATURES`` features that vary, in the raw values and in those shown; values with
-    no map of their own are left out, so ``{}`` when no space has one). An other table is
-    never divided by a control: its map is computed once; the explainable features'
-    standardised values ride on every map, for colouring it."""
+) -> tuple[dict[str, dict[str, Embedding]], dict[tuple[str, str], UmapPoints]]:
+    """By values, each feature space's map before its UMAP (``space_names``; one with at least
+    ``MIN_FEATURES`` features that vary, in the raw values and in those shown), and the points
+    each UMAP places, by values and space (``_with_umaps`` puts them in). An other table is
+    never divided by a control: its map is computed once."""
     setup = read_together(setup)  # without the features often missing (owner, 2026-12-22)
     spaces = space_names(setup)
     several = len(spaces) > 1
@@ -118,6 +130,7 @@ def _maps(
     # the populations' combined space (audit 8, seed 15).
     centred = own | ({COMBINED.capitalize()} if not setup.columns else set())
     maps: dict[str, dict[str, Embedding]] = {}
+    placed: dict[tuple[str, str], UmapPoints] = {}
     for values, table in tables.items():
         maps[values] = {}
         for name, (columns, blocks) in spaces.items():
@@ -129,7 +142,7 @@ def _maps(
                 maps[values][name] = maps["raw"][name]
                 continue
             with suppress(TooFewFeatures):  # fallback: no map; the page says which and why
-                maps[values][name] = embed(
+                maps[values][name], points = before_umap(
                     table,
                     fovs,
                     features=columns,
@@ -140,6 +153,30 @@ def _maps(
                     standardised=list(setup.columns) if several else None,
                     **setup.common,
                 )
+                if points is not None:
+                    placed[values, name] = points
+    return maps, placed
+
+
+def _coordinates(points: list[UmapPoints]) -> list[np.ndarray]:
+    """The UMAPs of ``points``, one after the other: one process's share of them."""
+    return [each.coordinates() for each in points]
+
+
+def _with_umaps(
+    setup: Any,
+    maps: dict[str, dict[str, Embedding]],
+    placed: dict[tuple[str, str], UmapPoints],
+    found: dict[tuple[str, str], np.ndarray],
+) -> dict[str, dict[str, Embedding]]:
+    """``_maps`` with its UMAPs (``found``), an other table's normalised map being its raw
+    one; values with no map of their own are left out, so ``{}`` when no space has one. The
+    explainable features' standardised values ride on every map, for colouring it."""
+    own = set(setup.feature_tables or {})
+    for (values, name), points in placed.items():
+        maps[values][name] = with_umap(maps[values][name], points, found[values, name])
+    for name in own & set(maps.get("normalised", ())):
+        maps["normalised"][name] = maps["raw"][name]
     # A normalised view of the other tables alone is the raw one.
     maps = {v: m for v, m in maps.items() if (set(m) - own if v == "normalised" else m)}
     _carry_explained(maps, own)
@@ -215,11 +252,49 @@ def _with_groups(
     return objects if found is None else objects.assign(**{column: found}), found, column
 
 
+class _Ready(NamedTuple):
+    """The maps before their UMAPs, and what the page's section is made from."""
+
+    paired: Any
+    found: pd.Series | None
+    column: str
+    label: str | None
+    top: Any
+    tables: dict[str, pd.DataFrame]
+    unnormalisable: str | None
+    maps: dict[str, dict[str, Embedding]]
+    placed: dict[tuple[str, str], UmapPoints]
+
+
 def embeddings(
-    result: Report, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
-) -> tuple[str, list[str]]:
+    result: Report,
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    folder: Path,
+    start: Callable[..., Any] = at_once,
+) -> Callable[[], tuple[str, list[str]]]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures; none
-    (``("", [])``) when no feature space has ``MIN_FEATURES`` features that vary."""
+    (``("", [])``) when no feature space has ``MIN_FEATURES`` features that vary. ``start``
+    (``_parallel.work_beside``) runs each step; the UMAPs are under way when this returns,
+    and calling what it returns waits for them and draws the section."""
+    ready = start(_ready, result, objects, fovs)()
+    keys = list(ready.placed)
+    shares = [keys[i::UMAPS_BESIDE] for i in range(min(UMAPS_BESIDE, len(keys)))]
+    under_way = [start(_coordinates, [ready.placed[key] for key in share]) for share in shares]
+
+    def drawn() -> tuple[str, list[str]]:
+        found = {
+            key: coordinates
+            for share, wait in zip(shares, under_way, strict=True)
+            for key, coordinates in zip(share, wait(), strict=True)
+        }
+        return start(_section, result, ready, found, folder)()
+
+    return drawn
+
+
+def _ready(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame) -> _Ready:
+    """What the maps show, up to their UMAPs."""
     # The tables and the Setup the report ran (``paired_inputs``, as ``report`` reads them):
     # the conditions by their IDs and the repeats by their repeat groups, so the maps, their
     # legend, their data and the separation under them name and pair what the answers do,
@@ -230,12 +305,23 @@ def embeddings(
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     top = result.discovery.top() if result.discovery is not None else ()
     objects, found, column = _with_groups(result, objects, fovs)
-    populations = list(result.results["populations"].populations.names) if found is not None else []
     label = setup.rare_label if setup.rare_label in objects else None
     carry = [c for c in (column, label) if c]
-    control = setup.figure_control
     tables, unnormalisable = _tables(read_together(setup), objects, fovs)  # only what maps read
-    maps = _maps(setup, tables, fovs, top, carry)
+    maps, placed = _maps(setup, tables, fovs, top, carry)
+    paired = paired._replace(objects=objects)  # with their groups
+    return _Ready(paired, found, column, label, top, tables, unnormalisable, maps, placed)
+
+
+def _section(
+    result: Report, ready: _Ready, umaps: dict[tuple[str, str], np.ndarray], folder: Path
+) -> tuple[str, list[str]]:
+    """The maps' section, its files written (``embeddings``)."""
+    paired, found, column, label, top, tables, unnormalisable, maps, placed = ready
+    objects, fovs, setup = paired.objects, paired.fovs, paired.setup
+    populations = list(result.results["populations"].populations.names) if found is not None else []
+    control = setup.figure_control
+    maps = _with_umaps(read_together(setup), maps, placed, umaps)
     if not maps:
         return "", []
     if "normalised" in tables and "normalised" not in maps:
