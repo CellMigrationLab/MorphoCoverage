@@ -89,8 +89,8 @@ At a glance
     data first · ➖ no conclusion possible here. The word beside each marker says which.
   ⚠️ The data — data checks: no warning; integrity: nothing found; acquisition: 3 fields far from
      their condition and repeat
-  ✅ Foundation. Why count fields? — a mean from whole fields varies 2.1x as much as from random
-     nuclei (median); the mean-precision count rule still held with whole fields in all 12 wells
+  ✅ Foundation. Why count fields? — the error of a mean from whole fields is 1.4x that from as
+     many random nuclei (median); the mean-precision count rule still held with whole fields in all 12 wells
   ⚠️ 1. Can the features see the phenotype? — YAP fields recognized in 100% of checks; false alarms
      7%, both pooled over all biological repeats; not judged in biological repeat 2B (the positive
      control was not imaged here) (exploratory)
@@ -100,8 +100,8 @@ At a glance
   Each feature alike, 31 features, ordered as in “Do the conditions differ?” (reproducible across
     repeats first); the rule of the last column: the mean-precision rule, per nucleus, 5%:
     feature                                             difference from the control shown  to show the rest                             wells whose mean meets the rule
-    Nuclei_Intensity_MedianIntensity_YAPTAZ             partly: shown in 4 of 6            about 44 fields a side; 1 too small to show  12 of 12 wells
-    Nuclei_Intensity_MeanIntensity_YAPTAZ               partly: shown in 4 of 6            about 63 fields a side; 1 too small to show  12 of 12 wells
+    Nuclei_Intensity_MedianIntensity_YAPTAZ             partly: shown in 4 of 6            about 44 fields a side; 1 not settled        12 of 12 wells
+    Nuclei_Intensity_MeanIntensity_YAPTAZ               partly: shown in 4 of 6            about 63 fields a side; 1 not settled        12 of 12 wells
     …
 ```
 

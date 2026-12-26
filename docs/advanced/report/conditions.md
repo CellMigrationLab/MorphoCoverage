@@ -405,7 +405,9 @@ repeat is, and a condition with neither test is said to have no cell-level test,
 - **The cell-level test is not a 5% test once repeats differ.** When the
   treated-vs-control difference varies between repeats by *s* observation SDs,
   it gives p ≤ 0.05 without an effect in about
-  `2·P(Z > 1.96/√(1 + n·s²/2))` of experiments, with *n* observations per well.
+  `2·P(Z > 1.96/√(1 + n·s²/2))` of experiments, with *n* observations per well; when the condition and its control
+  hold different numbers, *n* is `2·n1·n2/(n1 + n2)` (owner, 26 December 2026; their
+  average, before, gave 82% where simulations give 77%, with 844 and 3,913 cells).
   The simulation matches this formula within a few points; the report shows it
   for every condition in the column "p ≤ 0.05 without an effect". At 30 cells a
   well this is 16% for *s* = 0.25 and 37% for *s* = 0.5. With 100 cells a well
@@ -950,6 +952,17 @@ such repeats (`feature_discovery.csv`: `repeat_sd`, `family_sd`, `near_identical
 itself is unchanged; a moderated paired t borrowing the family's variance (limma-style
 empirical Bayes) is one of the methods module P1 of the [validation protocol](../../common/validation.md) compares.
 The readout alone, with no other feature, has no family of features and is not checked.
+
+**The median beside the mean** (owner, 26 December 2026). The tables of the changes also give
+the change of the median, in the same terms (`median_change`: each repeat's median against its
+control's, over the repeats as the change is). The tests compare the means. When the two differ
+much, a few very high or very low values move the mean: a mean 1.14 times higher with a median
+0.96 times lower is a few very bright cells, not a brighter population.
+
+**The repeats needed, for one feature and for all** (owner, 26 December 2026). The plan gives
+the repeats when this feature alone is tested next time, and when every feature of the report is
+tested together, which is how the verdicts here are corrected. So "3 alone, 5 together" with 3
+repeats done and no verdict is no contradiction.
 
 With a `target` column, the report also says whether the independent reagents of one
 target (two siRNAs of one gene) are on the same side of the control in every repeat

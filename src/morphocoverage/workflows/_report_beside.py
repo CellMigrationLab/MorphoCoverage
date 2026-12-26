@@ -117,12 +117,13 @@ def report_result(
     across = _across(tests, settings)
     columns = ["condition"]
     columns += ["d", f"adjusted p, {observation_words(settings)[0]} level"] if len(ran) else []
-    columns += ["change", *([across[0]] if across[1] else [])]
+    columns += ["change", "change of the median", *([across[0]] if across[1] else [])]
     rows = [
         [
             str(row["condition"]),
             *(_exploratory(row) if len(ran) else []),
             change(row["change"], row["paired_values"]),
+            change(row["median_change"], row["paired_values"]),
             *across[1][i : i + 1],
         ]
         for i, row in enumerate(tests.to_dict("records"))

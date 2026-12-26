@@ -57,7 +57,11 @@ much for that are counted apart: they need more wells in this repeat). With 2 or
 side the answer, and the header of the plan's table, add "less often if the wells differ": in simulations with 2 wells, 4 of 5 was 3 of
 4 without a true difference between wells and 3 of 5 with a small one. They are rounded ranges,
 not one number: the interval comes from random draws, and other draws move the projection.
-Another pilot experiment could give another number, which the range does not hold. Close to
+Another pilot experiment could give another number, which the range does not hold. When the two
+sides hold different numbers, they count as the equal sides that compare as precisely,
+`2·n1·n2/(n1 + n2)` (owner, 26 December 2026): projected from the smaller side, as before, the
+number "for 1 experiment of 2" showed the difference in 31 to 44% of simulated experiments, now
+in 50%. Close to
 "more than 4 times" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
 those draws gives another answer in more than 5% of the resamples (shown, small, more fields, more than 4 times
 the fields, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
@@ -81,6 +85,16 @@ once, at its end. With one feature the card is the same, the comparison table gi
 once, in full. The stopping rules, the repeats a new experiment would need and the
 plan `optimise` would make are not in this card: they are in the text report
 (`report_full.txt`) and, on the page, in its last section, "Plan the next experiment".
+
+## How precise now, and how many in all
+
+Under the mean-precision rule the answer gives two numbers (owner, 26 December 2026): the
+standard error of each well's mean now, as a share of the mean, and about how many fields the
+rule needs in all. For example: "The standard error of the mean is now 4.8% of the mean, with 7
+images. If further images vary as these do, the rule needs about 16 images in all: a guide." The
+rule asks that the upper limit of the standard error be at most 5%, so the number counts both the
+error, which falls with the square root of the fields, and the margin of its upper limit, which
+narrows too. The text report gives it for the readout, the page for each feature.
 
 ## A rare phenotype and a fingerprint
 

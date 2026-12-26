@@ -83,6 +83,7 @@ from ._feature_space import table_of
 from ._html_render import text_html
 from ._html_sections import _resolution
 from ._html_tabs import tabs_html
+from ._precision_now import now_line
 
 _MARKS = {
     ENOUGH: "✅",
@@ -299,9 +300,10 @@ def shown_note(table: pd.DataFrame, contrast: Any) -> str:
     return f'<p class="note">{html.escape(said)}</p>'
 
 
-def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str) -> str:
+def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str, now: str = "") -> str:
     """Whether each well's own mean of ``feature`` meets the mean-precision rule: the first of
-    ``tallies`` answers (``answering_first``), another is said beside it."""
+    ``tallies`` answers (``answering_first``), another is said beside it; ``now``: how precise
+    it is and the fields it needs (``_precision_now.now_line``)."""
     if not tallies:
         return ""
     first, *others = tallies
@@ -317,7 +319,7 @@ def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str) -> str
             f" The {tally['label']}, was met in {met_count(tally, word)}, but it takes the fields "
             "as alike: go by the rule per field."
         )
-    return line
+    return f"{line} {now}".rstrip()
 
 
 def _paragraphs(lines: list[str]) -> str:
@@ -325,11 +327,19 @@ def _paragraphs(lines: list[str]) -> str:
 
 
 def _panel(
-    contrast: Any, feature: str, tallies: Any, word: str, repeats: int, project: bool = True
+    contrast: Any,
+    feature: str,
+    tallies: Any,
+    word: str,
+    repeats: int,
+    project: bool = True,
+    now: Any = None,
 ) -> str:
     """One feature's tab: its comparisons, its own mean, its table within each repeat;
     ``project``: whether the fields it would need are given (``NOT_PROJECTED``)."""
-    lines = [*_resolution(contrast, repeats == 1, project), own_mean_line(feature, tallies, word)]
+    said = now_line(now, feature, word, field_words(contrast)[1])
+    own = own_mean_line(feature, tallies, word, said)
+    lines = [*_resolution(contrast, repeats == 1, project), own]
     rows, _ = resolved_parts(contrast, indent=0, where=False, project=project)
     return f'<div class="reading">{_paragraphs(lines)}</div>' + text_html("\n".join(rows))
 
@@ -487,6 +497,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
                     word,
                     repeats,
                     project.get(r["feature"], True),
+                    result.results.get("precision_now"),
                 )
             ),
         )
@@ -558,6 +569,7 @@ def _single_body(result: Any, annotate: Any) -> str:
     word = group_word(sufficiency)
     top = [few_repeats(repeats), _single_answer(contrast, fields, repeats)]
     tallies = _precision_tallies(sufficiency)
+    now = now_line(result.results.get("precision_now"), result.setup.readout, word, fields)
     rows, _ = resolved_parts(contrast, indent=0, every=True)
     labels = {tally["label"] for tally in tallies}
     shown = bool(_rows(contrast)["resolved"].any())
@@ -566,7 +578,7 @@ def _single_body(result: Any, annotate: Any) -> str:
         + text_html("\n".join(rows))
         + (f'<p class="note">{html.escape(other_wells(contrast))}</p>' if shown else "")
         + f'<div class="reading">'
-        f"{_paragraphs([own_mean_line(result.setup.readout, tallies, word)])}</div>"
+        f"{_paragraphs([own_mean_line(result.setup.readout, tallies, word, now)])}</div>"
         + _assumptions(contrast, sufficiency, labels)
     )
 

@@ -19,7 +19,8 @@ fields resampled as acquired, ``contrast_sampling``):
   report no longer prints it as a verdict (owner, 2026-10-02: from 3 repeats it
   contradicted the readings, and docs/advanced/optimise/optimise.md, P10, needs 5 or more units);
   the column stays for the advice of "Did I sample enough?" (``_html_sections``);
-- **the repeats needed**: the fewest biological repeats (from ``MIN_REPEATS``, the paired
+- **the repeats needed**, for this feature tested alone (``with_all_features``: for every
+  feature tested together): the fewest biological repeats (from ``MIN_REPEATS``, the paired
   test's minimum, to ``MAX_REPEATS``)
   for which a paired t-test on the repeat values reaches ``power`` at the
   correction the report uses, with the fields acquired and with twice as many (which
@@ -61,7 +62,7 @@ from scipy import stats
 
 from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
-from ..statistics import ALPHA, POWER, repeat_values
+from ..statistics import ALPHA, POWER, equal_sides, repeat_values
 from ._experiments import declared, experiments
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import PRACTICAL, projected_fields
@@ -86,6 +87,9 @@ PLAN_COLUMNS = [
     "limited_by",
     "repeats_needed",
     "repeats_needed_twice_fields",
+    "repeats_needed_all",
+    "planned_effect",
+    "planned_sd",
     "alpha_planned",
     "experiment",
     "status",
@@ -155,7 +159,7 @@ def _fields_per_repeat(block: pd.DataFrame, power: float = 0.5) -> float:
     a difference as large as the one seen."""
     needed = []
     for row in block.to_dict("records"):
-        fields = float(min(row["fields"], row["control_fields"]))
+        fields = equal_sides(float(row["fields"]), float(row["control_fields"]))
         share = row["between_share"]
         ask = (fields, abs(row["d_objects"]), row["d_low"], row["d_high"], share)
         projected, between = projected_fields(*ask)
@@ -261,6 +265,9 @@ def _plan_row(
         "limited_by": "",
         "repeats_needed": np.nan,
         "repeats_needed_twice_fields": np.nan,
+        "repeats_needed_all": np.nan,
+        "planned_effect": np.nan,
+        "planned_sd": np.nan,
         "alpha_planned": alpha_planned,
         "experiment": experiment,
         "status": "ok",
@@ -306,6 +313,19 @@ def _plan(
         _needed(row, column, mean, between + error, power)
 
 
+def with_all_features(plan: pd.DataFrame, features: int) -> pd.DataFrame:
+    """``plan`` with ``repeats_needed_all``: the repeats needed when ``features`` features are
+    tested together, as the report's verdict corrects (``alpha_planned / features``), beside
+    ``repeats_needed``, for this feature alone (owner, 26 December 2026)."""
+    needed = [
+        repeats_needed(row.planned_effect, row.planned_sd, row.alpha_planned / features)
+        if np.isfinite([row.planned_effect, row.planned_sd]).all()
+        else np.nan
+        for row in plan.itertuples()
+    ]
+    return plan.assign(repeats_needed_all=needed)
+
+
 def _needed(row: dict[str, Any], column: str, mean: float, variance: float, power: float) -> None:
     """The repeats needed into ``row[column]``, for repeat effects of ``mean`` and
     ``variance``; a missing value or a degenerate variance said in ``status``."""
@@ -314,6 +334,8 @@ def _needed(row: dict[str, Any], column: str, mean: float, variance: float, powe
         row["status"] = MISSING_VALUE  # said, never read as zero power
         return
     row[column] = repeats_needed(mean, sd, row["alpha_planned"], power)
+    if column == "repeats_needed":
+        row["planned_effect"], row["planned_sd"] = mean, sd
     if np.isnan(row[column]) and row["status"] == "ok":
         row["status"] = DEGENERATE
 
@@ -328,4 +350,5 @@ __all__ = [
     "paired_power",
     "repeat_plan",
     "repeats_needed",
+    "with_all_features",
 ]

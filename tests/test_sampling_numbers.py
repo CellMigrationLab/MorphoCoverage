@@ -1,0 +1,212 @@
+"""Numbers and texts the owner decided on 26 December 2026: unequal sides, how precise a mean is
+now, the median beside the mean, the repeats for all features, and answers that agree."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from morphocoverage._style import Status
+from morphocoverage.retrospective import microscopist_report
+from morphocoverage.sampling_unit import condition_contrast
+from morphocoverage.sampling_unit._cell_chance import _chance_columns, chance_without_effect
+from morphocoverage.sampling_unit.contrast_sampling import noncentral_d_interval, projected_fields
+from morphocoverage.sampling_unit.discovery import feature_discovery
+from morphocoverage.sampling_unit.repeat_plan import repeats_needed, with_all_features
+from morphocoverage.statistics import equal_sides
+from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows._before_compare import (
+    OUTLINES,
+    Findings,
+    findings_card,
+    findings_text,
+    with_findings,
+)
+from morphocoverage.workflows._html_plan_repeats import _plan_table
+from morphocoverage.workflows._precision_now import fields_in_all, now_line
+from morphocoverage.workflows._results import Report
+
+
+def test_unequal_sides_count_as_the_equal_ones_that_compare_as_precisely():
+    assert equal_sides(27, 18) == pytest.approx(21.6)
+    assert equal_sides(30, 30) == 30 and equal_sides(0, 5) == 0
+    d, n1, n2 = 0.41, 20, 40
+    low, high = noncentral_d_interval(d, n1, n2)
+    needed = projected_fields(equal_sides(n1, n2), d, low, high)[0]
+    # At that many a side the interval is about as wide as d: shown in 1 of 2.
+    ends = noncentral_d_interval(d, round(needed), round(needed))
+    assert (ends[1] - ends[0]) / 2 == pytest.approx(d, rel=0.03)
+
+
+def test_the_contrast_projects_from_both_sides():
+    """One value per field, 20 against 60: before, the projection started from 20."""
+    rng = np.random.default_rng(5)
+    rows = [
+        {"condition": c, "biological_repeat": "r", "image_file": f"{c}{i}", "label_id": 1, "x": v}
+        for c, n, shift in (("ctrl", 60, 0.0), ("kd", 20, 0.35))
+        for i, v in enumerate(10 + shift + stats_like(rng, n))
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects[["condition", "biological_repeat", "image_file"]]
+    table = condition_contrast(
+        objects, fovs, feature="x", control={"condition": "ctrl"}, observation_unit="cell"
+    ).table
+    row = table.iloc[0]
+    asked = projected_fields(30, row["d_objects"], row["d_low"], row["d_high"])[0]
+    assert row["fields_to_resolve"] == np.ceil(asked)
+
+
+def stats_like(rng: np.random.Generator, n: int) -> np.ndarray:
+    """``n`` values of mean 0 and SD 1 exactly, so the d is the shift."""
+    values = rng.normal(size=n)
+    return (values - values.mean()) / values.std(ddof=1)
+
+
+def test_the_chance_without_an_effect_with_unequal_sides_is_the_simulated_one():
+    row = _chance_columns({"r": 844}, {"r": 3913}, 0.25, np.nan, 0, 0)
+    rng = np.random.default_rng(0)
+    apart = rng.normal(0, 0.25, 40000) + rng.normal(0, np.sqrt(1 / 844 + 1 / 3913), 40000)
+    seen = float((np.abs(apart) > 1.96 * np.sqrt(1 / 844 + 1 / 3913)).mean())
+    assert row["chance_low"] == pytest.approx(seen, abs=0.01)
+    assert chance_without_effect((844 + 3913) / 2, 0.25) > seen + 0.04  # the average, before
+
+
+def test_the_fields_needed_in_all_follow_the_rules_own_limit():
+    # Two public tissue sets, 7 images each: 4.8% and 8.7% of the mean now, a rule at 5%.
+    assert fields_in_all(0.048, 7, 0.05) == 16
+    assert fields_in_all(0.087, 7, 0.05) == 37
+    assert fields_in_all(0.001, 7, 0.05) == 6  # never fewer than the rule judges
+    assert fields_in_all(3.0, 7, 0.05) == np.inf
+
+
+def _now(**columns):
+    return pd.DataFrame({"feature": "area", "target": 0.05, **columns})
+
+
+def test_how_precise_the_mean_is_now_is_said_with_the_fields_in_all():
+    one = now_line(_now(fields=[7], error=[0.048], needs=[16.0]), "area", "well", "images")
+    assert one == (
+        "The standard error of the mean is now 4.8% of the mean, with 7 images. If further images "
+        "vary as these do, the rule needs about 16 images in all: a guide."
+    )
+    wells = _now(fields=[7, 9], error=[0.012, 0.087], needs=[np.nan, 37.0])
+    said = now_line(wells, "area", "well", "fields")
+    assert "each well’s mean is now 1.2% to 8.7% of the mean, with 7 to 9 fields per well" in said
+    assert "about 40 fields per well in all in the 1 well not there yet" in said
+    met = now_line(_now(fields=[7], error=[0.01], needs=[np.nan]), "area", "well", "fields")
+    assert met.endswith("with 7 fields.")
+    assert now_line(None, "area", "well", "fields") == ""
+
+
+@pytest.fixture(scope="module")
+def tissue():
+    """One condition, 7 images of one value each."""
+    values = 10 + 1.3 * stats_like(np.random.default_rng(2), 7)
+    objects = pd.DataFrame({"image_file": [f"i{k}" for k in range(7)], "label_id": 1, "x": values})
+    objects = objects.assign(condition="tissue", biological_repeat="r")
+    fovs = objects[["condition", "biological_repeat", "image_file"]]
+    return report(objects, fovs, Setup(readout="x", observation_unit="image"))
+
+
+def test_the_report_says_how_many_images_are_needed_in_all(tissue):
+    for text in (tissue.document.short["enough"], tissue.document.sections["enough"]):
+        flat = " ".join(text.split())
+        assert "the standard error of the mean is now 4.9% of the mean" in flat
+        assert "in all: a guide" in flat
+
+
+def test_the_whole_fields_are_compared_by_their_error_not_their_variance():
+    rng = np.random.default_rng(3)
+    field = np.repeat(rng.normal(0, 1, 12), 10)
+    objects = pd.DataFrame({"image_file": np.repeat([f"f{i}" for i in range(12)], 10)})
+    objects = objects.assign(label_id=range(120), condition="a", biological_repeat="r")
+    objects["x"] = 20 + field + rng.normal(0, 1, 120)
+    fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
+    result = report(objects, fovs, Setup(readout="x", observation_unit="cell"))
+    effect = result.results["variability"].groups["design_effect"].iloc[0]
+    said = " ".join(result.document.headlines["unit"].split())
+    assert f"the error of a mean from whole fields is {effect**0.5:.1f}x that from" in said
+
+
+def test_the_median_stands_beside_the_mean():
+    """A few very bright cells double the mean of the drug; the typical cell is unchanged."""
+    rng = np.random.default_rng(4)
+    rows = []
+    for repeat in ("r1", "r2", "r3"):
+        for condition in ("ctrl", "drug"):
+            values = np.exp(rng.normal(0, 0.1, 200)) * 10
+            values[: 10 if condition == "drug" else 0] *= 25
+            for i, value in enumerate(values):
+                name = f"{repeat}{condition}{i % 5}"
+                rows.append((condition, repeat, repeat, name, i, value, rng.normal(5, 1)))
+    names = ["condition", "biological_repeat", "repeat_group", "image_file", "label_id", "x", "y"]
+    objects = pd.DataFrame(rows, columns=names)
+    fovs = objects[names[:4]].drop_duplicates()
+    found = feature_discovery(
+        objects,
+        fovs,
+        features=["x", "y"],
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        n_permutations=99,
+    )
+    row = found.tests.set_index("feature").loc["x"]
+    assert row["change"] > 2 and row["median_change"] == pytest.approx(1, abs=0.05)
+    assert "of the median" in found.summary()
+
+
+def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
+    plan = pd.DataFrame(
+        {"planned_effect": [1.0, np.nan], "planned_sd": [0.35, np.nan], "alpha_planned": 0.025}
+    )
+    both = with_all_features(plan.assign(repeats_needed=[4.0, np.nan]), 5)
+    alone = repeats_needed(1.0, 0.35, 0.025)
+    assert both["repeats_needed_all"].iloc[0] == repeats_needed(1.0, 0.35, 0.005) > alone
+    assert np.isnan(both["repeats_needed_all"].iloc[1])
+    page = _plan_table([("AR", "kd", "×0.41", "3", "5", "3", "cells")])
+    assert "this feature alone" in page and "all features together" in page
+    assert "together" not in _plan_table([("AR", "kd", "×0.41", "3", "–", "3", "cells")])
+
+
+# --- answers that agree ----------------------------------------------------------------------
+
+LIGHT = ("The light is uneven in DAPI", frozenset())
+NOT_SEEN = "Not looked at: whether the outlines fit the images."
+
+
+def _report(conditions, status=Status.OK):
+    layout = pd.DataFrame({"condition": conditions})
+    seen = SimpleNamespace(layout=layout, settings={"condition_col": "condition"})
+    document = microscopist_report()
+    statuses = {**document.statuses, "overview": status, "conditions": Status.OK}
+    document = replace(document, statuses=statuses)
+    return Report({"overview": seen}, document, Setup(readout="x"), {}, {})
+
+
+def test_the_data_are_never_green_with_something_to_solve_first():
+    result = with_findings(_report(["a", "b"]), Findings((LIGHT,), ()))
+    assert result.document.statuses["overview"] is Status.CAUTION
+    assert "1 thing to solve first" in result.document.headlines["overview"]
+    assert result.document.statuses["conditions"] is Status.OK  # it names no condition
+
+
+def test_a_single_condition_is_not_said_to_be_compared():
+    result = with_findings(_report(["tissue"]), Findings((LIGHT,), ()))
+    own = result.results["findings"]
+    for text in ("\n".join(findings_text(own)), findings_card(own)[0]):
+        assert "Before you read the results" in text
+        assert "compare" not in text.replace("before-compare", "") and "conditions" not in text
+    several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
+    assert "Before you compare" in findings_card(several)[0]
+
+
+def test_a_warning_on_the_outlines_is_not_denied_under_it():
+    warned = Findings((("Many cells may have no outline in a", frozenset({"a"})),), (NOT_SEEN,))
+    text = " ".join(findings_text(warned)[0].split())
+    assert OUTLINES in text and "Not looked at" not in text
+    light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)))[0].split())
+    assert NOT_SEEN in light

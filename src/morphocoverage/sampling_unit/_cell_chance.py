@@ -4,7 +4,10 @@ When the difference varies between repeats by ``s`` observation SDs, the varianc
 mean difference is ``k = 1 + n s^2 / 2`` times what the test assumes (``n`` observations per
 well, the effective ``n`` when the repeats hold different numbers), so without an effect it
 gives p <= alpha in about ``2 * P(Z > z_alpha/2 / sqrt(k))`` of experiments (the module
-``contrast_cells`` gives the derivation and the simulations behind it).
+``contrast_cells`` gives the derivation and the simulations behind it). When the condition and
+its control hold different numbers, ``n`` is that of the equal sides that compare as precisely
+(``statistics.equal_sides``; owner, 26 December 2026: their average, taken before, gave too high
+a chance).
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from ..statistics import ALPHA, cluster_size
+from ..statistics import ALPHA, cluster_size, equal_sides
 
 # The variation between repeats assumed when one repeat cannot estimate it (observation SDs).
 TYPICAL_BETWEEN = (0.25, 0.5)
@@ -54,18 +57,13 @@ def _chance_columns(
     """The chance of p <= 0.05 without an effect, as provided and balanced (NaN without a
     balanced p), with the observations per well and the variation between repeats behind
     it: one condition's columns of ``cell_table``."""
-    per_well = float(
-        np.mean(
-            [
-                effective_per_well(list(sizes.values())),
-                effective_per_well(list(control_sizes.values())),
-            ]
-        )
+    per_well = equal_sides(
+        effective_per_well(list(sizes.values())), effective_per_well(list(control_sizes.values()))
     )
     low, high = _chances(per_well, between_sd)
     low_bal = high_bal = np.nan
     if np.isfinite(balanced_p):
-        low_bal, high_bal = _chances(float(np.mean([per_t, per_c])), between_sd)
+        low_bal, high_bal = _chances(equal_sides(per_t, per_c), between_sd)
     return {
         "per_well": per_well,
         "between_sd": between_sd,

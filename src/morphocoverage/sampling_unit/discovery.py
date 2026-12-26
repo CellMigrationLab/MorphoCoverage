@@ -130,6 +130,7 @@ TEST_COLUMNS = [
     "repeat_contrasts",
     "ci_low",
     "ci_high",
+    "median_change",
     "repeat_sd",
     "family_sd",
     "near_identical",
@@ -373,6 +374,7 @@ class FeatureDiscovery:
                 f"{row['d']:+.2f}" if pd.notna(row["d"]) else "–",
                 f"{row['condition']}",
                 change(row["change"], row["paired_values"]),
+                change(row["median_change"], row["paired_values"]),
                 *(limited_cells(row) if three else []),
                 q_text(row["q_cells"]),
                 q_text(row.get(Q_UNPAIRED, row["q_paired"])),
@@ -386,12 +388,13 @@ class FeatureDiscovery:
             "d",
             "condition",
             "change",
+            "of the median",
             *(["change in each repeat", "95% t interval"] if three else []),
             f"q {self._unit()} level",
             "q repeat means",
             "direction" if whole else "repeats",
         ]
-        align = "rlrlr" + ("ll" if three else "") + "rrl"
+        align = "rlrlrr" + ("ll" if three else "") + "rrl"
         lines = [table(rows, columns, indent=indent, align=align)]
         if len(ranked) > max_rows:
             lines.append(" " * indent + f"and {len(ranked) - max_rows} more ranked features")

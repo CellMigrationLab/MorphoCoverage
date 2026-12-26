@@ -272,9 +272,11 @@ def _variability_parts(variability: Any) -> tuple[bool, list[str]]:
     ok, single = (groups[groups["status"] == s] for s in ("ok", ONE_PER_FIELD))
     parts = []
     if len(ok):
-        effect = statistics.median(ok["design_effect"].astype(float))
+        # The error, which a reader sees in an error bar, not the variance (owner, 26 Dec 2026).
+        effect = statistics.median(ok["design_effect"].astype(float) ** 0.5)
         parts.append(
-            f"a mean from whole fields varies {effect:.1f}x as much as from random {words} (median)"
+            f"the error of a mean from whole fields is {effect:.1f}x that from as many random "
+            f"{words} (median)"
         )
     elif len(single):  # one observation per field: the fields are the observations
         parts.append(f"each field holds one of the {words}, so fields and {words} coincide")

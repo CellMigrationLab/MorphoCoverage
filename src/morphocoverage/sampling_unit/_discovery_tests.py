@@ -125,7 +125,10 @@ def _effect(by_t: dict, by_c: dict, log: bool | None) -> dict[str, Any]:
     controls = np.array([np.mean(by_c[r]) for r in by_t])
     values, compared, _ = repeat_values(means, controls, log)
     effect = repeat_effect(values, compared)
+    # The same change of the medians: a few very bright cells move a mean, not a median.
+    medians = (np.array([np.median(side[r]) for r in by_t]) for side in (by_t, by_c))
     return {
+        "median_change": repeat_values(*medians, values == "normalised")[2],
         "repeat_sd": float(np.std(compared, ddof=1)) if len(compared) > 1 else np.nan,
         "repeat_contrasts": contrasts_text(list(by_t), effect["contrasts"]),
         "ci_low": effect["ci_low"],
