@@ -1,7 +1,8 @@
 """ "Did I sample enough?" on the HTML page (private; ``html_report``).
 
 The owner's layout (2026-10-02, "one sentence + table"): the answer in one sentence (with
-fewer than 3 biological repeats, first that no difference can be called reproducible), the
+fewer than 3 biological repeats, first that no difference can be called reproducible; a feature
+shown that is no candidate over all features is named as such), the
 declared rare phenotype and fingerprint in a line each, then a compact table, one row per
 feature: the comparisons shown within single repeats and what would show the rest. Then one
 feature at a time, as tabs in the order of "Do the conditions differ?" (reproducible across
@@ -25,21 +26,23 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import caveat_lines
+from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._style import NOT_ASSESSED, table
-from .._wording import count, joined_clauses, listing, plural
+from .._wording import count, joined_clauses, listing
 from ..metadata import REPEAT_COLUMN
 from ..retrospective.report_resolved import (
     NOT_PROJECTED,
     SHORT_ROWS,
+    SMALL,
     _needing,
     _table,
     _unassessed,
     between_wells,
-    beyond_fields,
     has_resolution,
     not_settled,
     other_wells,
     resolved_parts,
+    small_and_beyond,
     unassessed_reason,
 )
 from ..retrospective.report_status import group_word
@@ -53,26 +56,29 @@ from ..sampling_unit.contrast_sampling import (
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency_short import (
-    field_bound_assumption,
-    met_count,
-    rule_tallies,
-    uniformity_assumption,
-)
-from ._enough_features import ENOUGH, NOT_ASSESSABLE, NOT_YET, PARTLY, FeatureEnough
-from ._enough_targets import (
-    NO_TARGET,
-    assessable_reason,
-    fingerprint_lines,
-    no_target_judged,
-    rare_lines,
+from ..sufficiency_short import field_bound_assumption, met_where, uniformity_assumption
+from ._enough_features import (
+    ALONE,
+    ENOUGH,
+    NOT_ASSESSABLE,
+    NOT_YET,
+    PARTLY,
+    FeatureEnough,
+    not_after_correction,
 )
 from ._feature_space import table_of
+from ._html_enough_targets import _targets
 from ._html_render import text_html
 from ._html_sections import _resolution
 from ._html_tabs import tabs_html
 
-_MARKS = {ENOUGH: "✅", PARTLY: "⚠️", NOT_YET: "⚠️", NOT_ASSESSABLE: NOT_ASSESSED}
+_MARKS = {
+    ENOUGH: "✅",
+    ALONE: "⚠️",
+    PARTLY: "⚠️",
+    NOT_YET: "⚠️",
+    NOT_ASSESSABLE: NOT_ASSESSED,
+}
 # The summary table's rows shown before "Show all" (the style hides the others).
 _FIRST_ROWS = 20
 # Named in full up to this many; beyond, the first few and how many more.
@@ -122,19 +128,17 @@ def _named(names: list[str], others: bool) -> str:
 
 
 def _rest(rows: pd.DataFrame, fields: str) -> str:
-    """What the comparisons not shown are: ``most of the others are too small ...``."""
-    unshown = int((rows["comparisons"] - rows["shown"]).sum())
-    small, need = int(rows["too_small"].sum()), int(rows["needing"].sum())
+    """What the comparisons without an answer are: ``most of the others are not settled ...``."""
+    unshown = int((rows["comparisons"] - rows["shown"] - rows["small"]).sum())
+    need = int(rows["needing"].sum())
     wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
-    open_ = int(rows["unsettled"].sum())
-    beyond = f"too small to show even with {PRACTICAL} times the {fields}"
+    beyond = int(rows["beyond"].sum())
     if not unshown:
         return ""
     unassessed = int(rows["unassessed"].sum()) if "unassessed" in rows else 0
     said_of = (
-        (small, f"are {beyond}"),
-        (open_, f"are not settled: {not_settled(fields)}"),
-        (need, f"would show with more {fields}"),
+        (beyond, f"are not settled: {not_settled(fields)}"),
+        (need, f"are not settled, and more {fields} could show them"),
         (wells, f"need {MORE_WELLS}, not more {fields}"),
         (unassessed, f"are not assessable, with {_reason(rows)}"),
     )
@@ -199,14 +203,28 @@ def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str
             body = f" in {high} of {of} comparisons for every feature"
         else:
             body = f" in {low} to {high} of {of} comparisons for each feature"
+    if small := int(rows["small"].sum()):
+        body += f"; in {count(small, 'comparison')} {SMALL}, which is an answer too"
+    if not every:
         body += _rest(rows, fields)
     said = units_said(f"{head}{body}.", next(iter(features.contrasts.values()), None))
-    return [line for line in (few_repeats(repeats), said) if line]
+    return [line for line in (few_repeats(repeats), said, alone_line(rows)) if line]
+
+
+def alone_line(rows: pd.DataFrame) -> str:
+    """The features shown that are no candidate over all features (owner, 26 December 2026)."""
+    names = [str(f) for f in rows.loc[(rows["shown"] > 0) & ~rows["flagged"], "feature"]]
+    if not names:
+        return ""
+    return (
+        f"{_named(names, False)}: just shown when looked at alone, "
+        f"{not_after_correction(len(rows))}."
+    )
 
 
 def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -> str:
     """``1 needs about 31 cells a side in its repeat for 1 experiment of 2, 65 for 4 of 5; 1
-    too small even with 4 times the cells``, how many comparisons each count covers (with one
+    not settled (more than 4 times the cells)``, how many comparisons each count covers (with one
     biological repeat, no repeat to name); ``–`` when every one is shown."""
     rows = _rows(contrast)
     needing = _needing(rows)
@@ -217,11 +235,9 @@ def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -
         parts.append(f"{len(needing)} {verb} {fields_short(fields_needed(needing), fields, where)}")
     elif len(needing):  # counted, not projected: the counts add up (audit A4)
         parts.append(f"{len(needing)} {NOT_PROJECTED}")
-    small, open_ = beyond_fields(rows)
-    if small:
-        parts.append(f"{small} too small even with {PRACTICAL} times the {fields}")
-    if open_:
-        parts.append(f"{open_} not settled (more than {PRACTICAL} times the {fields})")
+    _, beyond = small_and_beyond(rows)
+    if beyond:
+        parts.append(f"{beyond} not settled (more than {PRACTICAL} times the {fields})")
     wells = int(between_wells(rows).sum())
     if wells:
         parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
@@ -237,16 +253,20 @@ def compact_table(features: FeatureEnough, fields: str, repeats: int = 0) -> str
     shown = (
         f"shown, of {count(int(rows['comparisons'].iloc[0]), 'comparison')}" if same else "shown"
     )
+    some = bool(rows["small"].any())
     cells = [
         [
             r["feature"],
-            str(r["shown"]) if same else f"{r['shown']} of {r['comparisons']}",
+            (str(r["shown"]) if same else f"{r['shown']} of {r['comparisons']}")
+            + (" (looked at alone)" if r["shown"] and not r["flagged"] else ""),
+            *([str(r["small"])] if some else []),
             # No projection for a feature no test flags (audit 10, C25).
             _needs(features.contrasts[r["feature"]], fields, repeats, r.get("flagged", True)),
         ]
         for r in rows.to_dict("records")
     ]
-    return table(cells, ["feature", shown, "to show the rest"], indent=0)
+    small = [SMALL.removeprefix("any ")] if some else []
+    return table(cells, ["feature", shown, *small, "to show the rest"], indent=0)
 
 
 # Shown and candidate answer two questions (owner, 24 December 2026).
@@ -267,18 +287,25 @@ def shown_note(table: pd.DataFrame, contrast: Any) -> str:
     return f'<p class="note">{html.escape(said)}</p>'
 
 
-def own_mean_line(feature: str, tally: dict[str, Any] | None, word: str) -> str:
-    """Whether each well's own mean of ``feature`` meets the mean-precision rule."""
-    if not tally:
+def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str) -> str:
+    """Whether each well's own mean of ``feature`` meets the mean-precision rule: the first of
+    ``tallies`` answers (``answering_first``), another is said beside it."""
+    if not tallies:
         return ""
-    met, groups = tally["met"], tally["groups"]
+    first, *others = tallies
     line = (
-        f"Enough to pin down each {word}'s own mean of {feature}? The {tally['label']} was met "
-        f"in {met_count(tally, word)}"
+        f"Enough to pin down each {word}'s own mean of {feature}? The {first['label']}, "
+        f"{met_where(first, word)}"
     )
     # A standard error, never a bound on the mean (#550); the card's "?" says what it asks for.
     precise = ": enough (by the estimated standard error of the mean, not a bound on it)."
-    return line + (precise if met == groups else ".")
+    line += precise if first["met"] == first["groups"] else "."
+    for tally in others:
+        line += (
+            f" The {tally['label']}, {met_where(tally, word)}, but it takes the fields "
+            "as alike: go by the rule per field."
+        )
+    return line
 
 
 def _paragraphs(lines: list[str]) -> str:
@@ -286,115 +313,13 @@ def _paragraphs(lines: list[str]) -> str:
 
 
 def _panel(
-    contrast: Any, feature: str, tally: Any, word: str, repeats: int, project: bool = True
+    contrast: Any, feature: str, tallies: Any, word: str, repeats: int, project: bool = True
 ) -> str:
     """One feature's tab: its comparisons, its own mean, its table within each repeat;
     ``project``: whether the fields it would need are given (``NOT_PROJECTED``)."""
-    lines = [*_resolution(contrast, repeats == 1, project), own_mean_line(feature, tally, word)]
+    lines = [*_resolution(contrast, repeats == 1, project), own_mean_line(feature, tallies, word)]
     rows, _ = resolved_parts(contrast, indent=0, where=False, project=project)
     return f'<div class="reading">{_paragraphs(lines)}</div>' + text_html("\n".join(rows))
-
-
-def _targets(result: Any, word: str, field: str) -> tuple[list[str], list[tuple[str, str, str]]]:
-    """The declared rare phenotype and fingerprint: a line each for the top, a tab each."""
-    setup, results = result.setup, result.results
-    clustering = results.get("rare_clustering") if setup.rare is not None else None
-    precision = results.get("fingerprint_precision")
-    lines, tabs = [], []
-    if clustering is not None and len(clustering.table):
-        line, tab = _rare_target(clustering, setup, word, field)
-        lines.append(line)
-        tabs.append(tab)
-    if precision is not None:
-        criteria = list(dict.fromkeys(precision["criterion"]))
-        lines += [
-            _criterion_line(precision, criterion, len(criteria), word) for criterion in criteria
-        ]
-        if no_target_judged(precision, setup):
-            lines.append(NO_TARGET)
-        tabs += _fingerprint_tab(precision, setup, word, field)
-    return lines, tabs
-
-
-def _rare_target(
-    clustering: Any, setup: Any, word: str, field: str
-) -> tuple[str, tuple[str, str, str]]:
-    """The rare phenotype's line for the top (in how many groups it was seen) and its tab."""
-    rows = clustering.table
-    k = setup.rare.min_fov_occurrences
-    seen = rows["fovs_with_state"] >= k
-    name = setup.rare_label or setup.rare.phenotype
-    where = (
-        f"in every {word}"
-        if seen.all()
-        else f"in {int(seen.sum())} of {count(len(rows), word)}"
-        + _seen_by_condition(seen, rows, word)
-    )
-    line = f"The rare phenotype, {name}, was seen in at least {count(k, field)} {where}."
-    text = "\n".join(rare_lines(clustering, setup, word, field))
-    return line, ("rare phenotype", "✅" if seen.all() else "⚠️", text_html(text))
-
-
-def _seen_by_condition(seen: pd.Series, rows: pd.DataFrame, word: str) -> str:
-    """Where the rare phenotype was seen, condition by condition (``: every a well, ...``),
-    or nothing when no condition saw it."""
-    parts = []
-    for condition, block in seen.groupby(rows["condition"], sort=False):
-        if block.all():
-            parts.append(("every", str(condition)))
-        elif block.any():
-            parts.append((f"{int(block.sum())} of {len(block)}", str(condition)))
-    full = [c for kind, c in parts if kind == "every"]
-    said = [f"every {listing(full, len(full))} {word}"] if full else []
-    said += [f"{kind} {c} {plural(word)}" for kind, c in parts if kind != "every"]
-    return f": {joined_clauses(said)}" if said else ""
-
-
-def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word: str) -> str:
-    """The fingerprint line of one criterion (of ``criteria``): not assessable, not judged,
-    or within its tolerance in how many groups."""
-    judged = precision[precision["met"].notna()]
-    own = judged[judged["criterion"] == criterion]
-    rows = precision[precision["criterion"] == criterion]
-    table_name = rows["table"].iloc[0] if "table" in rows else None
-    # With other feature tables, each table its own verdict (owner, 2026-10-06).
-    named = (
-        f" of {table_name}"
-        if isinstance(table_name, str)
-        else ("" if criteria == 1 else f", {criterion},")
-    )
-    reason = assessable_reason(rows)
-    what = rows["noun"].iloc[0] if "noun" in rows else "fingerprint"
-    if reason is not None:  # a wide table and small groups (owner, 2026-10-06)
-        return f"The {what}{named} is not assessable: {reason}."
-    if not len(own):
-        return f"The {what}{named} is not judged in any {word}."
-    met = int(own["met"].sum())
-    every = (precision["criterion"] == criterion).sum() == len(own)
-    within = (
-        f"in every {word}"
-        if met == len(own) and every
-        else f"in {met} of {count(len(own), word)}" + ("" if every else " judged")
-    )
-    return f"The {what}{named} is within its tolerance {within}."
-
-
-def _fingerprint_tab(
-    precision: pd.DataFrame, setup: Any, word: str, field: str
-) -> list[tuple[str, str, str]]:
-    """The fingerprint's tab, none when there is nothing to show."""
-    text = "\n".join(
-        fingerprint_lines(precision, word, plural(field), held_back=False, unit=setup.unit_word)
-    )
-    if not text:
-        return []
-    judged = precision[precision["met"].notna()]
-    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333); no group
-    # judged: not assessed.
-    every = len(judged) == len(precision) and judged["met"].astype(bool).all()
-    mark = "✅" if every else "⚠️"
-    mark = mark if len(judged) else NOT_ASSESSED
-    return [("fingerprint", mark, text_html(text))]
 
 
 def _assumptions(contrast: Any, sufficiency: Any, labels: set[str]) -> str:
@@ -415,10 +340,12 @@ def _assumptions(contrast: Any, sufficiency: Any, labels: set[str]) -> str:
     return text_html("\n".join(caveat_lines(notes, indent=0)))
 
 
-def _precision_tally(sufficiency: Any) -> dict[str, Any] | None:
-    """The readout's first mean-precision rule defined for these observations."""
-    tallies = rule_tallies(sufficiency) if sufficiency is not None else []
-    return next((t for t in tallies if t["data_rule"] and t["undefined"] < t["groups"]), None)
+def _precision_tallies(sufficiency: Any) -> list[dict[str, Any]]:
+    """The readout's mean-precision rules defined for these observations
+    (``answering_first``)."""
+    if sufficiency is None:
+        return []
+    return answering_first(rule_tallies(sufficiency), several_per_field(sufficiency))
 
 
 def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
@@ -442,7 +369,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
                 _panel(
                     features.contrasts[r["feature"]],
                     r["feature"],
-                    features.precision.get(r["feature"]),
+                    features.precision.get(r["feature"], []),
                     word,
                     repeats,
                     project.get(r["feature"], True),
@@ -462,7 +389,7 @@ def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
         )
     tabs = [*items, *((n, m, annotate(t)) for n, m, t in target_tabs)]
     pointer = f"Each tab gives the comparisons and how precise each {word}'s own mean is."
-    labels = set(features.table["precision_rule"].dropna())
+    labels = {tally["label"] for own in features.precision.values() for tally in own}
     return (
         f'<div class="reading">{annotate(top)}</div>{shown}{shown_note(features.table, contrast)}'
         "<h3>One feature at a time</h3>"
@@ -484,23 +411,22 @@ def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
     n, resolved = len(rows), int(rows["resolved"].sum())
     where = _where(repeats, _whole(contrast))
     head = f"{where}, the {fields} imaged show the difference from the control"
+    small, beyond = small_and_beyond(rows)
+    if small == n:
+        what = "every comparison" if n > 1 else "the comparison with the control"
+        return f"{where}, the {fields} imaged are enough: in {what} {SMALL}."
     if resolved == n:
         return f"{head} in every comparison, all {n}." if n > 1 else f"{head}."
     parts = [f"{head} in {resolved} of {count(n, 'comparison')}"]
+    if small:
+        parts.append(f"in {small}, {SMALL}, which is an answer too")
     needing = _needing(rows)
     if len(needing):
         their = "its" if len(needing) == 1 else "their"
         where = "" if _whole(contrast) else f" in {their} repeat"
-        parts.append(f"for {len(needing)}, {fields_sentence(needing, fields, where)}")
-    small, open_ = beyond_fields(rows)
-    if small:
-        verb = "is" if small == 1 else "are"
-        parts.append(
-            f"{small} {verb} too small to show even with {PRACTICAL} times the {fields}, which "
-            "is not evidence of no effect"
-        )
-    if open_:
-        parts.append(f"{open_} not settled: {not_settled(fields)}")
+        parts.append(f"{len(needing)} not settled: {fields_sentence(needing, fields, where)}")
+    if beyond:
+        parts.append(f"{beyond} not settled: {not_settled(fields)}")
     wells = int(between_wells(rows).sum())
     if wells:
         parts.append(f"in {wells} {WELLS_DIFFER}: {MORE_WELLS} would help")
@@ -517,16 +443,16 @@ def _single_body(result: Any, annotate: Any) -> str:
     repeats = repeats_seen(contrast)
     word = group_word(sufficiency)
     top = [few_repeats(repeats), _single_answer(contrast, fields, repeats)]
-    tally = _precision_tally(sufficiency)
+    tallies = _precision_tallies(sufficiency)
     rows, _ = resolved_parts(contrast, indent=0, every=True)
-    labels = {tally["label"]} if tally else set()
+    labels = {tally["label"] for tally in tallies}
     shown = bool(_rows(contrast)["resolved"].any())
     return annotate(
         f'<div class="reading">{_paragraphs(top)}</div>'
         + text_html("\n".join(rows))
         + (f'<p class="note">{html.escape(other_wells(contrast))}</p>' if shown else "")
         + f'<div class="reading">'
-        f"{_paragraphs([own_mean_line(result.setup.readout, tally, word)])}</div>"
+        f"{_paragraphs([own_mean_line(result.setup.readout, tallies, word)])}</div>"
         + _assumptions(contrast, sufficiency, labels)
     )
 

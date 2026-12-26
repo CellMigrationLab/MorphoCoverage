@@ -47,6 +47,7 @@ from typing import Any
 import pandas as pd
 
 from .._brick_settings import write_atomic, write_via_temp
+from .._rule_tallies import rule_tallies
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
@@ -56,7 +57,6 @@ from ..retrospective.report import LIMITS_TITLE
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
-from ..sufficiency_short import rule_tallies
 from ._before_compare import findings_card, not_known_note
 from ._exploratory import exploratory_html
 from ._feature_space import attached

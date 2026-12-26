@@ -21,7 +21,6 @@ from morphocoverage.retrospective.report_resolved import _answer, other_wells
 from morphocoverage.sampling_unit._reading_cells import FIELDS_NOT_COUNTED, chance_words
 from morphocoverage.sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._enough_features import _needed
 from morphocoverage.workflows._html_render import adjusted_p
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -294,37 +293,28 @@ def test_the_page_names_the_screen_once():
     ("changes", "answer"),
     [
         ({"resolved": True}, "yes, in these wells"),
-        ({"too_small": True}, "no: too small to show with more fields"),
+        ({"small": True}, "yes: in these wells any difference is small (below 0.2 SD)"),
+        ({"beyond": True}, "not settled: more than 4 times the fields would be needed"),
         (
-            {"too_small": True, "d_objects": 0.05},
-            "no: too small to show with more fields; the difference seen is very small",
-        ),
-        (
-            {"too_small": True, "d_objects": -0.3},
+            {"beyond": True, "d_objects": 0.05},
             "not settled: more than 4 times the fields would be needed",
         ),
         (
             {"between_wells": True, "d_objects": 0.6},
-            "no, the wells differ too much to tell: more wells in this repeat would help",
+            "not settled, the wells differ too much to tell: more wells in this repeat would help",
         ),
         (
             dict.fromkeys(("fields_low", "fields_high"), 12.0)
             | dict.fromkeys(("power_fields_low", "power_fields_high"), 25.0),
-            "no: about 12 fields a side for 1 experiment of 2, 25 for 4 of 5",
+            "not settled: about 12 fields a side for 1 experiment of 2, 25 for 4 of 5",
         ),
     ],
 )
 def test_each_comparison_is_answered_in_the_owners_words(changes, answer):
-    """Owner, 25 December 2026 (points 3 and 9)."""
-    row = {"d_low": -0.5, "d_objects": 0.15, "resolved": False, "too_small": False, **changes}
+    """Owner, 25 December 2026 (points 3 and 9) and 26 December 2026 (from the interval)."""
+    row = {"d_low": -0.5, "d_objects": 0.15}
+    row |= dict.fromkeys(("resolved", "small", "beyond"), False) | changes
     assert _answer(row, "fields", "wells") == answer
-
-
-def test_the_table_counts_what_is_not_settled_apart_from_what_is_too_small():
-    row = {"needing": 0, "too_small": 1, "unsettled": 1}
-    assert _needed(row, "fields") == (
-        "1 too small to show; 1 not settled (more than 4 times the fields)"
-    )
 
 
 def test_what_shown_does_not_say_is_said_for_the_wells_imaged():

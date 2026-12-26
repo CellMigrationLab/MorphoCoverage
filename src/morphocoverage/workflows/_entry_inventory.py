@@ -126,6 +126,10 @@ SETUP_FIELDS = MappingProxyType(
             "stopping.planned_repeats",
             why="stopping.planned_repeats: read by a live session, unused by a report",
         ),
+        "min_fovs": _setting(
+            "stopping.min_fovs",
+            why="stopping.min_fovs, else 5: used by a live session, stated in the page's plan",
+        ),
         "random_state": _fixed(0, "Setup's default seed of every random procedure"),
         "n_jobs": _setting("entry.n_jobs", why="entry.n_jobs, an execution setting"),
         "minimum_detection": _fixed(0.9, "Setup's provisional preset, printed in the declaration"),

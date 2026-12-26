@@ -88,9 +88,10 @@ def test_a_rule_that_decides_cannot_also_be_watched():
 
 def test_every_answer_is_written_once(tmp_path):
     _write(tmp_path, 1, 3)
-    _live(tmp_path, FixedFOVStrategy(3), watched=(FixedObjectStrategy(30),)).poll()
+    watched = (FixedObjectStrategy(30),)
+    _live(tmp_path, FixedFOVStrategy(3), watched=watched, min_fovs=1).poll()
     first = (tmp_path / "decisions.csv").read_bytes()
-    _live(tmp_path, FixedFOVStrategy(3), watched=(FixedObjectStrategy(30),)).poll()
+    _live(tmp_path, FixedFOVStrategy(3), watched=watched, min_fovs=1).poll()
     assert (tmp_path / "decisions.csv").read_bytes() == first
     lines = _lines(tmp_path)
     decides = lines[lines["role"] == "decides"]
@@ -195,7 +196,7 @@ def test_a_stop_says_how_many_repeats_were_seen(tmp_path):
 @pytest.mark.parametrize("rule", [FixedObjectStrategy(50), FixedObservationStrategy(50)])
 def test_a_number_of_cells_says_its_count_and_its_assumption(tmp_path, rule):
     _write(tmp_path, 1, 3)
-    updates = _live(tmp_path, FixedFOVStrategy(9), watched=(rule,)).poll()
+    updates = _live(tmp_path, FixedFOVStrategy(9), watched=(rule,), min_fovs=1).poll()
     assert "unknown" not in updates[0].summary() and "≥50" in updates[0].summary()
     assert "independent" not in updates[0].summary()
     for detail in ("short", "full"):

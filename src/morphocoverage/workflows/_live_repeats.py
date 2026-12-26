@@ -29,6 +29,7 @@ from ..objectives import ObjectiveConfig
 from ..online import _GroupSession
 from ..results import Decision, StrategyResult, _target_decisions
 from ..strategies.base import SamplingStrategy
+from ._live_minimum import held
 from ._watched_rules import WatchedRules
 
 
@@ -69,8 +70,10 @@ class Repeats:
         rules: Sequence[SamplingStrategy],
         objective: ObjectiveConfig,
         planned: int | None,
+        least: int,
     ) -> None:
         self.planned = planned
+        self._least = least  # the fields before a rule may say enough
         self._rules = WatchedRules(rules, objective)
         self._seen: dict[Any, list[Any]] = {}  # each condition's repeats, in order
         self._answers: dict[Any, dict[tuple, tuple[dict[str, Any], bool]]] = {}
@@ -127,7 +130,7 @@ class Repeats:
         beside = replace(
             results[0], group=whole, n_fovs=len(together.parts), n_observations=observations
         )
-        return tuple(self._rules.judge(together, beside))
+        return tuple(held(self._rules.judge(together, beside), self._least))
 
 
 def enough(results: Sequence[StrategyResult]) -> bool:

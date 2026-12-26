@@ -37,6 +37,7 @@ from typing import Any
 
 from .._input_traps import caller_stacklevel
 from .._packaged_rules import PACKAGED, loaded, saved, settings_of
+from .._stopping_settings import min_fovs_words
 from .._style import rule_label, wrap
 from .._version import DEVELOPMENT_COPY, version_text
 from .._wording import listing, percent, rate
@@ -47,7 +48,7 @@ from ..strategies.base import SamplingStrategy
 from .setup import Setup
 
 FORMAT = "morphocoverage_sampling_plan"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 STATUSES = {
     "candidate": "not checked on any data",
     "replayed": "replayed on this experiment, on fields held back",
@@ -68,6 +69,7 @@ LIVE_FIELDS = (
     "acquisition_order_col",
     "stage_cols",
     "planned_repeats",
+    "min_fovs",
 )
 _KEYS = {
     FORMAT,
@@ -128,6 +130,7 @@ class SamplingPlan:
                 if self.setup.planned_repeats is not None
                 else []
             ),
+            f'No rule says "enough" before {min_fovs_words(self.setup.min_fovs)}.',
             f"Fields are named by {self.setup.fov_col}; {self._groups()}.",
             f"Status: {STATUSES[self.status]}{':' if self.evidence else '.'}",
             *self.evidence,
