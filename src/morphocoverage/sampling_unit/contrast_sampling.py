@@ -11,10 +11,8 @@ both sides independently, ``n_boot`` times, and takes Cohen's d on the
 observations of each draw. From the draws:
 
 - **the interval**: the central ``level`` share of the draws' d (a percentile interval), each
-  end moved away from d for the number of fields (``widened``): the percentiles alone are too
-  narrow with few fields, and called a difference "shown" in 10-12% of comparisons without
-  one with 5 fields a side, 7-8% with 10 (ChatGPT km, 26 December 2026). The factor is
-  ``statistics.small_sample_widening``, with the degrees of freedom of both sides' fields;
+  end ``widened`` for few fields (``_cell_chance.few_fields_widening``): alone, the percentiles
+  called 10-12% of null comparisons with 5 fields a side "shown", 7-8% with 10 (ChatGPT km);
 - **resolved**: the interval excludes 0, so the fields acquired give the
   difference's sign, whatever field-to-field variation they carry;
 - **the sampling error of the repeat's value**: the draws' standard deviation of the
@@ -85,8 +83,8 @@ from scipy import optimize, stats
 from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
-from ..statistics import POWER, d_of_sides, resample_indices, small_sample_widening
-from ._cell_chance import equal_sides
+from ..statistics import POWER, d_of_sides, resample_indices
+from ._cell_chance import equal_sides, few_fields_widening
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -291,9 +289,8 @@ def _draws(
 ) -> np.ndarray:
     """``n_boot`` resamples of both sides: d (``statistics.cohen_d``) and each side's mean (NaN
     when a side drew fewer than two observations, which can happen once empty fields are
-    drawn). A draw with one same value everywhere, on both sides, shows no difference: its d is 0,
-    not missing. Left out, a count that is 0 in all but one field of one side was "shown", since
-    only the draws holding that field were left (ChatGPT km, 26 December 2026)."""
+    drawn). A draw with one same value everywhere, on both sides, shows no difference:
+    its d is 0 (left out, a count above 0 in one field only was "shown"; ChatGPT km)."""
     sampled = []
     for first, second in _resamples(treated, control, rng, n_boot, by_unit, by_field):
         n1, mean1, top1 = treated.read(first)
@@ -380,15 +377,6 @@ def _sample(
     wells = _draws(treated, control, rng, n_boot, by_field=False)[:, 0]
     fields = _draws(treated, control, rng, n_boot, by_unit=False)[:, 0]
     return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
-
-
-def _widened(first: int, second: int, level: float) -> float:
-    """How many times as far from d the ends of the bootstrap's interval belong with ``first``
-    and ``second`` fields a side: the widening every bootstrap over few fields gets, with
-    Welch's degrees of freedom (``2 (n - 1)`` with equal sides, near the smaller side's when it
-    is much smaller)."""
-    df = (1 / first + 1 / second) ** 2 / sum(1 / (n**2 * (n - 1)) for n in (first, second))
-    return small_sample_widening(equal_sides(first, second), level, df)
 
 
 def _bounds(d: np.ndarray, level: float, seen: float, widened: float) -> np.ndarray:
@@ -554,7 +542,7 @@ def sampling_row(
     acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
     exact = _one_per_field(t_units) and _one_per_field(c_units)
-    widened = _widened(*filled, level)
+    widened = few_fields_widening(*filled, level)
     scatter = None
     if assessable and not exact and n_close > n_boot:
         scatter = _scatter(draws, acquired, d, level, rng, widened)
