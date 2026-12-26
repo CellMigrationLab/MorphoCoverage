@@ -225,6 +225,20 @@ def _limited(row: Any) -> list[str]:
     return [contrasts_words(row.repeat_contrasts, row.values), interval]
 
 
+def _caption(result: Any, medians: bool, three: bool) -> str:
+    """What the table across repeats compares, and how to read its columns."""
+    return (
+        "<p>Each condition against the control of the same biological repeats, on the "
+        "repeat means divided by that control's mean. Change: the condition's mean over the "
+        "control's, a fold change (the geometric mean over the repeats; the difference of the "
+        "means for a feature with a value that is not positive, the same scale for every "
+        f"condition{html.escape(_declared(result))}), so a significant change can be read for "
+        "its size. Significant: adjusted p ≤ 0.05.</p>"
+        + (f"<p>{html.escape(MEDIAN_NOTE)}</p>" if medians else "")
+        + (f"<p>{html.escape(LIMITED_REPLICATION)}</p>" if three else "")
+    )
+
+
 def _across(result: Any, folder: Path) -> tuple[str, int]:
     """The paired t-test across repeats: the table, its raw values folded, and its row count."""
     frame = across_frame(result)
@@ -276,16 +290,5 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
         if raw_rows
         else ""
     )
-    caption = (
-        "<p>Each condition against the control of the same biological repeats, on the "
-        "repeat means divided by that control's mean. Change: the condition's mean over the "
-        "control's, a fold change (the geometric mean over the repeats; the difference of the "
-        "means for a feature with a value that is not positive, the same scale for every "
-        f"condition{html.escape(_declared(result))}), so a significant change can be read for "
-        "its size. Significant: adjusted p ≤ 0.05.</p>"
-        + (f"<p>{html.escape(MEDIAN_NOTE)}</p>" if medians else "")
-        + (f"<p>{html.escape(LIMITED_REPLICATION)}</p>" if three else "")
-    )
-    return caption + _table(
-        columns, rows, "rows"
-    ) + f'<p class="tools">{data_buttons(files)}</p>' + raw, len(rows)
+    shown = _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>' + raw
+    return _caption(result, medians, three) + shown, len(rows)

@@ -82,7 +82,6 @@ from ._fingerprint_space import fingerprint_space
 from ._label_control import label_control
 from ._one_per_field import field_setup, listed_once, one_per_field, one_per_field_reasons
 from ._pairing import paired_inputs, pairing_said, unused_control, with_folder_labels
-from ._precision_now import precision_now
 from ._report_steps import (
     check_criteria,
     comparisons,
@@ -236,9 +235,6 @@ def report(
     enough = _sufficiency(objects, fovs, setup, space)
     if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
         results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
-        each = results.get("enough_features")
-        judged = [setup.readout] if each is None else list(each.contrasts)
-        results["precision_now"] = precision_now(objects, fovs, setup, judged)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
