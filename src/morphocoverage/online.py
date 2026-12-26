@@ -261,9 +261,11 @@ class OnlineSession:
         each FOV's distinct z/c/t rows of observations (two copies when one
         value fills several rows, which is all the rule reads of the row count)
         and each FOV row's z/c/t values, and applies the same rule to every FOV
-        so far. Returns ``None`` when the rule does not apply.
+        so far. Of a ``position_id``, named or not, only the names are read (they may differ by a
+        plane token alone). Returns ``None`` when the rule does not apply.
         """
-        if self._requested_fov_col is not None or new.fov_col not in ("image_file", "fov_id"):
+        chosen = self._requested_fov_col is None and new.fov_col in ("image_file", "fov_id")
+        if not chosen and new.fov_col != "position_id":
             return None
         key = list(new.fov_key)
         axes = _within_fov_axes(new.objects, self.feature_cols)

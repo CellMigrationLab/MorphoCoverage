@@ -16,8 +16,8 @@ from morphocoverage.sampling_unit._population_rule import (
     terms_code,
 )
 from morphocoverage.sampling_unit.populations import _purity
-from morphocoverage.workflows._html_next import rule_labels
 from morphocoverage.workflows._populations import rule_words
+from morphocoverage.workflows._rule_values import rule_labels
 
 
 def _tables(values: np.ndarray, seed: int = 0):

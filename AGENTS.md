@@ -572,6 +572,7 @@ src/morphocoverage/
         _population_text_parts.py  # private: parts of question 10's text: how the groups were searched, the answer without a group, the conditions not compared, the assumptions
         _population_context.py  # private: question 10's groups against the conditions: mostly one condition, against the compared control, normalised values with several controls, rules on few values, ranking
         _population_rule_words.py  # private: a group's feature rule in words (fitted on all cells; its procedure checked on held-out fields)
+        _rule_values.py     # private: a group's rule applied to the values it was fitted on (divided by their control's mean when they were): the share it labels, the code shown
         _result_influence.py  # private: the fields whose removal moves the result (the repeat means the paired test compares)
         figures.py         # plots: the readout and the best-ranked features, from a Setup
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
