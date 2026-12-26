@@ -546,6 +546,21 @@ def test_a_repeat_where_the_group_is_absent_on_both_sides_counts_as_no_change():
     assert row["repeats"] == 4 and row["higher"] == 3 and row["lower"] == 0
 
 
+def test_a_repeat_where_every_cell_is_in_the_group_on_both_sides_counts_as_no_change():
+    """It was left out of the test and not of the shares: q 0.037 from 3 of 4 repeats (km 4.4-a)."""
+    counts = {}
+    for repeat, (drug, ctrl) in enumerate(((10, 10), (8, 4), (7, 4), (9, 4))):
+        counts |= {("drug", f"r{repeat}"): (drug, 10), ("ctrl", f"r{repeat}"): (ctrl, 10)}
+    [row] = enrichment_tests(_shares(counts), ["P2"], "ctrl").to_dict("records")
+    assert (row["repeats"], row["higher"], row["lower"]) == (4, 3, 0)
+    # As the cells outside the group read, which are in neither side of that repeat.
+    outside = {key: (cells - inside, cells) for key, (inside, cells) in counts.items()}
+    [mirror] = enrichment_tests(_shares(outside), ["P2"], "ctrl").to_dict("records")
+    assert row["p_paired"] == pytest.approx(mirror["p_paired"]) == pytest.approx(0.0794, abs=1e-4)
+    full = {key: (10, 10) for key in counts}
+    assert enrichment_tests(_shares(full), ["P2"], "ctrl").empty  # nothing to compare
+
+
 @pytest.fixture(scope="module")
 def labelled():
     from _helpers_rare_fingerprint import _screen, _setup
