@@ -35,6 +35,7 @@ import pandas as pd
 from ..sampling_unit._null_counts import UNRESOLVED
 from ..sampling_unit.contrast_across import across_features
 from ..sampling_unit.repeat_plan import with_all_features
+from ..statistics import POWER
 
 # The cell-level columns of condition_contrast, by (normalised, balanced).
 _CELL_VERSIONS = {
@@ -69,7 +70,7 @@ def shared_family(contrast: Any, discovery: Any, readout: str) -> Any:
     plan = getattr(contrast, "plan", None)
     if plan is None or not len(plan) or features == 1:
         return shared
-    return replace(shared, plan=with_all_features(plan, features))
+    return replace(shared, plan=with_all_features(plan, features, POWER))
 
 
 def _shared_repeats(repeats: pd.DataFrame, mine: pd.DataFrame) -> pd.DataFrame:

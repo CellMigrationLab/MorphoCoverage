@@ -4,6 +4,10 @@ The features reproducible across repeats come first (owner, 23 December 2026), s
 off the page: by |d|, then those without a d, where too few values left the screen not run, by
 the q of the test across biological repeats, then its p (#788). Then the other candidates of the
 cell-level screen, by |d|.
+
+A row names one comparison and all its numbers are that comparison's: of a feature reproducible
+in some condition, the strongest one that is, never a stronger difference of another condition
+that was not reproducible.
 """
 
 from __future__ import annotations
@@ -59,9 +63,9 @@ def _direction(best: pd.Series) -> str:
 
 def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     """One row per feature, best first: the features reproducible across repeats, by the score
-    of the passing contrast each comes from, then, without the cell-level test, by the q and
-    the p of the test across repeats (Welch's under a declared unpaired design); then the other
-    candidates, by their score."""
+    of the reproducible contrast each comes from (the module), then, without the cell-level
+    test, by the q and the p of the test across repeats (Welch's under a declared unpaired
+    design); then the other candidates, by their score."""
     across_q = Q_UNPAIRED if Q_UNPAIRED in tests else "q_paired"
     rows = []
     for order, feature in enumerate(features):
@@ -91,9 +95,12 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
         }
         alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
         best = None
+        shown = passing[passing["confirmed"]] if len(alone) else passing
         if len(passing):
-            best = passing.loc[passing["d"].abs().idxmax()]
-            row["score"] = min(abs(float(best["d"])), EFFECT_CAP)
+            strongest = (shown if len(shown) else passing)["d"].abs()
+            row["score"] = min(float(strongest.max()), EFFECT_CAP)
+        if len(shown):
+            best = shown.loc[strongest.idxmax()]
         elif len(alone):
             best = alone.sort_values([across_q, "p_paired"], kind="stable").iloc[0]
             row.update(q=float(best[across_q]), p=float(best["p_paired"]))

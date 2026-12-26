@@ -369,6 +369,33 @@ def _partly_shared(left_out):
     return _discovery(objects, fovs, features=("area",))
 
 
+def test_a_reproducible_feature_is_ranked_by_a_condition_in_which_it_is():
+    """``area`` moves a little in ``a``, the same way in every repeat, and much more in ``b``,
+    not the same way: its row named ``b`` and its q, marked as reproducible (km 3.5-a)."""
+    rng = np.random.default_rng(4)
+    shifts = {"ctrl": (0, 0, 0), "a": (0.9, 1.0, 1.1), "b": (6.0, 0.5, 1.0)}
+    rows = [
+        {"condition": c, "biological_repeat": f"r{r}", "position_id": f"{c}{r}{f}", "area": v}
+        for c, by_repeat in shifts.items()
+        for r, shift in enumerate(by_repeat)
+        for f in range(4)
+        for v in rng.normal(20 + shift, 1, 15)
+    ]
+    objects = pd.DataFrame(rows).assign(label_id=range(len(rows)))
+    objects["repeat_group"] = objects["biological_repeat"]
+    fovs = objects[
+        ["condition", "biological_repeat", "repeat_group", "position_id"]
+    ].drop_duplicates()
+    result = _discovery(objects, fovs, features=("area",))
+    tests = result.tests.set_index("condition")
+    assert tests["passes"].all() and tests["confirmed"].to_dict() == {"a": True, "b": False}
+    assert tests.loc["b", "d"] > tests.loc["a", "d"]
+    row = result.ranking.iloc[0]
+    assert row["confirmed"] and row["condition"] == "a"
+    assert row[["d", "q_paired"]].tolist() == tests.loc["a", ["d", "q_paired"]].tolist()
+    assert row["score"] == row["d"]
+
+
 def test_a_treated_only_repeat_is_named_as_not_compared():
     """'drug' holds r0, r1 and r2 but the control only r0 and r1: r2 was never tested, and the
     discovery says so, as condition_contrast does ('2 of its 3 biological repeats ...')."""
