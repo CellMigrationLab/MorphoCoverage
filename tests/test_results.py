@@ -89,7 +89,8 @@ def test_p2_3_view_names_the_criterion_and_the_standard_error():
     assert (
         "the upper limit of the standard error is at most 5% of the mean, not a ±5% bound" in view
     )
-    before = next(u for u in updates if not _overall_stop(u))
+    # At 5 fields the rule per object may say enough; the one per field needs 6.
+    before = updates[4]
     assert "not yet met: scalar_precision_fov_upper95 averaging_cv <= 0.05" in decision_view(
         before.results
     )
@@ -101,7 +102,7 @@ def test_p2_3_view_names_the_criterion_and_the_standard_error():
 def test_the_short_block_marks_continue_and_stop_and_names_what_is_missing():
     updates = _updates(_nucleus_setup(), *_well())
     first, eighth = updates[0].summary(), updates[7].summary()
-    assert first.startswith("⏳ field 1 · MOCK · repeat 1A — continue: 1 of 3 rules say enough")
+    assert first.startswith("⏳ field 1 · MOCK · repeat 1A — continue: none of 3 rules say enough")
     assert "fixed 8 fields (7 more fields)" in _flat(first)
     assert "mean-precision rule, per field, 5%" in first
     said = (

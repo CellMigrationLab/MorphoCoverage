@@ -72,7 +72,8 @@ with fields spread out and 51% with fields side by side.
 
 - **A live session runs two rules by default, per cell and per field, and says stop when both agree.**
   In these samples that was the moment the rule per field was met. Read alone, the rule per cell stops
-  far too early: it counts cells as independent.
+  far too early: it counts cells as independent. In a live session no rule says "enough" before 5 fields,
+  a number you can change ([Live session](live_session.md#the-minimum-number-of-fields-before-enough)).
 - **"Enough" there is one standard error of at most 5% of the mean** (its upper bound), not a 95%
   certainty. So the session stops earlier than the 95% interval and is wrong more often, also with
   independent fields: 6%.

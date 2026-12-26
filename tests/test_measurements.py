@@ -277,6 +277,8 @@ def test_the_paired_matrix_shows_the_adjusted_p_of_the_table():
         assert np.isnan(pairs[treated])
     (alone,) = measurement_figures(measured, control="vehicle")["weight"]
     assert alone.pairwise["q_paired"].isna().all()
+    with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
+        measurement_figures(measured, control="vehicle", discovery=found)
 
 
 @pytest.mark.filterwarnings("error::FutureWarning", "error::DeprecationWarning")

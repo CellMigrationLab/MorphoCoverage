@@ -32,6 +32,7 @@ from morphocoverage import (
     sufficiency_text,
 )
 from morphocoverage._caveats import is_assumption
+from morphocoverage._rule_tallies import rule_tallies
 from morphocoverage._style import CAUTION
 from morphocoverage._wording import fields as fields_text
 from morphocoverage.benchmark import AcquisitionOrder
@@ -44,7 +45,7 @@ from morphocoverage.strategies.base import SamplingStrategy
 from morphocoverage.strategies.baselines import FixedAreaStrategy, ImagedAreaEstimator
 from morphocoverage.strategies.rare_planning import fovs_to_detect
 from morphocoverage.sufficiency import sufficiency_report
-from morphocoverage.sufficiency_short import met_count, rule_tallies
+from morphocoverage.sufficiency_short import met_count
 from morphocoverage.sufficiency_tables import _quantile, is_effort_rule
 from morphocoverage.sufficiency_text import novelty_definition
 

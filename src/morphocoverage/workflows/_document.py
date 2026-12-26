@@ -51,6 +51,7 @@ from ._fingerprint_space import unassessed_criteria
 from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
+from ._positive_measures import with_measures
 from ._sampling_unit import UNIT_KEY, no_field
 from ._whole_table import with_whole_table
 
@@ -164,6 +165,7 @@ def assemble(
         document = with_text(document, "controls", paired, status=Status.CAUTION, short_text=brief)
     if results.get("effect") is not None:
         document = with_text(document, "next_time", effect_text(results["effect"]))
+    document = with_measures(document, results, setup)
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
     # Question 2 over every feature alike (the report is neutral).

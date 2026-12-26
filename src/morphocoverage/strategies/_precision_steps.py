@@ -14,9 +14,15 @@ from typing import Any
 
 import numpy as np
 
-from .._wording import plural
+from .._wording import percent_fine, plural
 from ..statistics import RELATIVE_TOLERANCE
-from ._averaging_cv import _field_size_check, _no_spread, _shape_warning, fov_averaging_cv
+from ._averaging_cv import (
+    BOUND_FIELDS,
+    _field_size_check,
+    _no_spread,
+    _shape_warning,
+    fov_averaging_cv,
+)
 
 # The paper's advice: a pilot SD estimate above 50% CV calls for more data.
 _MAX_TRUSTED_CV = 0.5
@@ -59,10 +65,12 @@ def _fov_estimate(
     object_cvs: dict[str, float] | None,
     unit: str,
     sd_estimate: str,
+    pilot: bool = False,
 ) -> dict[str, Any] | tuple[str, str]:
     """The FOV unit's estimate (with the design effect when the objects vary), or
     ``("insufficient_data", reason)``: no spread between the FOV means, fewer than 2
-    effective FOVs, no bootstrap bound for the upper-95 variant."""
+    effective FOVs, no bootstrap bound for the upper-95 variant or fewer than ``BOUND_FIELDS``
+    FOVs with objects for it (a ``pilot`` has the number of FOVs the user chose)."""
     estimate = fov_averaging_cv(sums, counts)
     if _no_spread(estimate["cv_mean"] * estimate["mean"], estimate["mean"]):
         # Every FOV has the same mean: the ratio-estimator SE is 0 whatever the
@@ -77,6 +85,13 @@ def _fov_estimate(
         )
     if math.isnan(estimate["cv_mean_upper_95"]):
         estimate["cv_mean_upper_95"] = None  # no bound yet: the point variant goes on
+    filled = estimate["fovs_with_objects"]
+    if sd_estimate == "upper_95" and not pilot and filled < BOUND_FIELDS:
+        now = percent_fine(estimate["cv_mean"])
+        return "insufficient_data", (
+            f"too few fields for this rule: {filled} with {plural(unit)}, and it needs "
+            f"{BOUND_FIELDS}; the standard error is now {now} of the mean"
+        )
     if sd_estimate == "upper_95" and estimate["cv_mean_upper_95"] is None:
         return "insufficient_data", (
             "too few FOVs for the whole-field bootstrap bound: over 5% of its resamples "

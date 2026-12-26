@@ -284,7 +284,8 @@ def _contrast(fields):
                 "d_low": 0.1,
                 "d_objects": 0.5,
                 "resolved": False,
-                "too_small": [False] * len(fields),
+                "small": [False] * len(fields),
+                "beyond": [False] * len(fields),
             }
         )
 

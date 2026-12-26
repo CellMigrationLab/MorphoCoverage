@@ -48,6 +48,33 @@ still more than 5% off when the session said stop: in 21% of samples with fields
 17% with fields spread out and 51% with fields side by side
 ([Stopping rules](stopping_rules.md)).
 
+### The minimum number of fields before "enough"
+
+No rule of a live session says "enough" before 5 fields of a group, whatever it reads (one well, unless
+you pool wells). You can change this number:
+
+```toml
+[stopping]
+min_fovs = 8
+```
+
+In Python: `Setup(min_fovs=8)`; with the guided session: `guide(..., min_fovs=8)`. It is a whole number, at
+least 1. With more than the fields you image, no rule ever says "enough".
+
+A rule that counts cells can meet its limit in the first field, although the next fields
+differ. The table then shows `not yet`, with `≥5 fields` beside the limit, and the text says
+which minimum was used and whether it is the default or yours. This holds for the rules that
+decide, for the watched ones and for the answer of a whole repeat.
+
+- **A number of fields you choose as a rule is kept.** `FixedFOVStrategy(3)` stops after 3, and the text
+  says that your own number applies, not the minimum.
+- **5 and 6 are two different numbers.** 5 is the minimum of every rule. The default rule per field also
+  needs 6 fields with cells, because it cannot judge its limit on fewer.
+- **It is recorded** in `sampling_plan.json` and `decisions.csv`. Changing it after live has started is
+  marked beside every later stop, as a changed rule is.
+- **A replay (`optimise`, `benchmark`) does not apply it.** It shows what each rule says alone.
+- `morphocoverage run` changes no result with it. The page's plan for the next experiment states it.
+
 ### Say how many biological repeats you plan
 
 The rules look at one well at a time. They cannot know that other repeats are still to come, so tell them:

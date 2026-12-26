@@ -527,6 +527,8 @@ def measurement_figures(
     (of the same ``measured``) to show it, else those squares are empty. An unpaired design has
     no matrix, since no repeat holds two conditions, nor have rows declared independent, whose
     legend says who declared it."""
+    if discovery is not None and not isinstance(discovery, FeatureDiscovery):
+        raise TypeError("discovery must be compare_measurements(...).discovery")
     chosen = list(column_names(features, "features") or measured.features)
     figures = plots_of_data(
         measured.objects,

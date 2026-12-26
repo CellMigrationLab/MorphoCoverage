@@ -331,6 +331,7 @@ src/morphocoverage/
     _next_fov.py           # private: its question 2 per group: the chance of something new, the observations counted as new, the answers
     sufficiency_text.py    # the sentences of the sufficiency report (its answer columns)
     sufficiency_null.py    # question 2's guard: no chance of a new state where the definition of new is not informative at the group's size (audit A2); `fields_judged` refuses a row without `acquisition_scope` or with an unknown empty count on acquired fields (`FieldsJudgedRefused`, `fields_judged_scope_missing`, `fields_judged_empty_count_unknown`, `fields_judged_scope_invalid`, `fields_judged_count_invalid`)
+    _rule_tallies.py       # private: in how many groups each rule was met, and which rule answers first
     sufficiency_short.py   # its short summary: the rules in one table across groups, each caveat once
     sufficiency_full.py    # its full summary: every number, group by group, each caveat once
     sufficiency_tables.py  # its criteria tables: each rule on the full acquisition and its stops
@@ -515,6 +516,7 @@ src/morphocoverage/
         _html_tabs.py      # private: tabs (a list to search above 12), the tests behind the reading by kind
         _normalised.py     # private: the values normalised to the control mean; a feature without a control mean is said not assessed, never stops the report
         _html_enough.py    # private: "Did I sample enough?" on the page: the summary, then one feature at a time
+        _html_enough_targets.py  # private: the rare phenotype and the fingerprint in it, a line and a tab each
         _html_cards.py     # private: the short cards: "?" help, the data's check rows, fields to check, significant features per condition
         _html_next.py      # private: "What to do next" after the answers that call for a look at the images, with its code
         _html_fields.py    # private: the fields to check (quality control) and the new states apart, two cards
@@ -562,6 +564,7 @@ src/morphocoverage/
         _distribution.py   # private: "Beyond the mean" in "Do the conditions differ?" (with a fingerprint)
         _rare_share.py     # private: the labelled rare state's share, compared like a feature
         _label_control.py  # private: the rare label as a positive control of the features (question 1)
+        _positive_measures.py  # private: question 1 opens with whether the features themselves see the positive control
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan, the guided session and `features = "all"` (owner, 2026-12-25)
         _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
@@ -579,6 +582,7 @@ src/morphocoverage/
         live.py            # live_session; LiveFolder (files) and LiveTables (in memory)
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
         _live_record.py    # private: what a live folder keeps of its answers: decisions.csv, sampling_plan.json, and the rules changed on the way
+        _live_minimum.py   # private: the fields a live rule waits for before it may say "enough" (Setup.min_fovs)
         _live_order.py     # private: the live session that runs the order check of each group's fields so far, and refuses at the start a deciding rule that counts cells or lacks a feature or a column
         _watched_rules.py  # private: the watched rules of a live session, judged apart: one that fails says "no answer" and never blocks those that decide
         _live_repeats.py   # private: the planned biological repeats of a live session: "enough in this well, repeat 1 of 3" until all are in, the answer for a whole repeat, the warning on pooled repeats

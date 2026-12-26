@@ -445,12 +445,10 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
         objects.loc[objects["label_id"] == 1, "speed"] = np.nan
         none = report(objects, fovs, setup)
     short = " ".join(two.document.short["enough"].split())
-    assert "the rule of the last column: the mean-precision rule, per cell" in short
+    assert "groups whose mean meets the rule per field, 5%" in short
     assert "could not be worked out" in short and "nan" not in short.split()
     headline = two.document.headlines["enough"]
-    row = two.results["enough_features"].table.set_index("feature").loc["speed"]
-    met, groups = int(row["precision_met"]), int(row["precision_groups"])
-    assert f"; for speed, {met} of {groups} groups meet the default mean-precision" in headline
+    assert "; every group holds too few fields for the default mean-precision rule" in headline
     assert "1 features" not in headline
     why = "own mean is could not be worked out for {}: some values were not measured"
     assert why.format("area") in headline

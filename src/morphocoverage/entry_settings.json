@@ -225,5 +225,10 @@
     "type": "integer",
     "required": "never",
     "affects_values": false
+  },
+  "stopping.min_fovs": {
+    "type": "integer",
+    "required": "never",
+    "affects_values": true
   }
 }

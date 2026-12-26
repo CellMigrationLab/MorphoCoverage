@@ -8,6 +8,7 @@
 sd_estimate = "upper_95"}]
 
     planned_repeats = 3
+    min_fovs = 5
 
 (each list on one line). ``rule`` is the class name of a packaged rule (``morphocoverage.
 strategies``) and the other names are that class's own settings. A rule read on one feature
@@ -17,6 +18,10 @@ writes it). Without ``rules`` the default rules decide.
 
 ``planned_repeats`` is the number of biological repeats you plan for each condition: a live
 session says "stop" only once it has seen them all (owner, 25 December 2026).
+
+``min_fovs`` is the smallest number of fields of a group with which a rule of a live session may
+say "enough" (owner, 26 December 2026; default ``MIN_FOVS``). A number of fields you chose
+yourself (``FixedFOVStrategy``) is kept as given.
 
 **A rule that counts cells may not decide** (owner, 24 December 2026): the microscope samples
 fields, so in ``rules`` it is refused and in ``watched`` it is shown
@@ -39,7 +44,7 @@ from ._brick_settings import SettingsError
 from ._checks import is_integer
 from ._packaged_rules import RULES, loaded
 from ._style import rule_label
-from ._wording import listing
+from ._wording import count, listing
 from .results import _counts_observations
 from .strategies import ScalarPrecisionStrategy
 from .strategies.base import SamplingStrategy
@@ -47,6 +52,8 @@ from .strategies.base import SamplingStrategy
 STOPPING = "stopping"
 DECIDE, WATCHED = "rules", "watched"
 PLANNED = "planned_repeats"
+LEAST = "min_fovs"
+MIN_FOVS = 5  # the default of ``min_fovs``
 RULE = "rule"
 NO_TRANSFORM = "none"  # a rule on several features that takes them as they are: TOML has no null
 
@@ -68,6 +75,31 @@ def planned_repeats(section: Mapping[str, Any]) -> int | None:
     except ValueError as error:
         raise SettingsError(f"[{STOPPING}] {error}") from error
     return planned
+
+
+def check_min_fovs(least: object) -> None:
+    """Refuse (``ValueError``) a ``min_fovs`` that is not a whole number from 1 on."""
+    if not (is_integer(least) and least >= 1):
+        raise ValueError(
+            f"{LEAST} must be the smallest number of fields before a rule may say enough, a "
+            f"whole number from 1 on, not {least!r}"
+        )
+
+
+def min_fovs(section: Mapping[str, Any]) -> int:
+    """The ``min_fovs`` of the values of ``[stopping]`` (default ``MIN_FOVS``)."""
+    least = section.get(LEAST, MIN_FOVS)
+    try:
+        check_min_fovs(least)
+    except ValueError as error:
+        raise SettingsError(f"[{STOPPING}] {error}") from error
+    return least
+
+
+def min_fovs_words(least: int) -> str:
+    """``5 fields (the default)``, or ``3 fields (your setting; the default is 5)``."""
+    whose = "the default" if least == MIN_FOVS else f"your setting; the default is {MIN_FOVS}"
+    return f"{count(least, 'field')} ({whose})"
 
 
 def _paired_with_fields(rule: SamplingStrategy, rules: Sequence[SamplingStrategy]) -> bool:
@@ -169,10 +201,14 @@ def _refuse_repeated(
 
 
 __all__ = [
+    "MIN_FOVS",
     "RULE",
     "STOPPING",
+    "check_min_fovs",
     "check_planned_repeats",
     "counting_problem",
+    "min_fovs",
+    "min_fovs_words",
     "planned_repeats",
     "stopping_rules",
 ]
