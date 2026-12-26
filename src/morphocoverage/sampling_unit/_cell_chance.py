@@ -6,7 +6,7 @@ well, the effective ``n`` when the repeats hold different numbers), so without a
 gives p <= alpha in about ``2 * P(Z > z_alpha/2 / sqrt(k))`` of experiments (the module
 ``contrast_cells`` gives the derivation and the simulations behind it). When the condition and
 its control hold different numbers, ``n`` is that of the equal sides that compare as precisely
-(``statistics.equal_sides``; owner, 26 December 2026: their average, taken before, gave too high
+(``equal_sides``; owner, 26 December 2026: their average, taken before, gave too high
 a chance).
 """
 
@@ -17,10 +17,18 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from ..statistics import ALPHA, cluster_size, equal_sides
+from ..statistics import ALPHA, cluster_size
 
 # The variation between repeats assumed when one repeat cannot estimate it (observation SDs).
 TYPICAL_BETWEEN = (0.25, 0.5)
+
+
+def equal_sides(first: float, second: float) -> float:
+    """The size of two equal sides that compare as precisely as sides of ``first`` and
+    ``second``: ``2 n1 n2 / (n1 + n2)``, since the variance of a difference of two means goes
+    with ``1 / n1 + 1 / n2`` (27 against 18 compare as 21.6 a side; 0 without a side)."""
+    total = first + second
+    return 2 * first * second / total if total else 0.0
 
 
 def effective_per_well(sizes: list[int]) -> float:

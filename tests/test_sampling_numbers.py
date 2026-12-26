@@ -13,11 +13,14 @@ import pytest
 from morphocoverage._style import Status
 from morphocoverage.retrospective import microscopist_report
 from morphocoverage.sampling_unit import condition_contrast
-from morphocoverage.sampling_unit._cell_chance import _chance_columns, chance_without_effect
+from morphocoverage.sampling_unit._cell_chance import (
+    _chance_columns,
+    chance_without_effect,
+    equal_sides,
+)
 from morphocoverage.sampling_unit.contrast_sampling import noncentral_d_interval, projected_fields
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed, with_all_features
-from morphocoverage.statistics import equal_sides
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._before_compare import (
     OUTLINES,

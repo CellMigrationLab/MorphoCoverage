@@ -27,7 +27,7 @@ observations of each draw. From the draws:
   as ``1 / fields`` in variance and its part between wells staying (a projection
   from these fields, not a promise), counted as acquired, fields without
   observations included. Sides of unequal size count as the equal sides that compare as
-  precisely (``statistics.equal_sides``; owner, 26 December 2026: projected from the
+  precisely (``_cell_chance.equal_sides``; owner, 26 December 2026: projected from the
   smaller side, the number came out too low). When the part between wells alone is as wide as |d|
   (``between_wells``), the wells differ too much to tell: more wells in the same
   repeat would help (more biological repeats answer another question). Beyond
@@ -81,7 +81,8 @@ from scipy import optimize, stats
 from .._binary_scale import exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
-from ..statistics import POWER, d_of_sides, equal_sides, resample_indices
+from ..statistics import POWER, d_of_sides, resample_indices
+from ._cell_chance import equal_sides
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95

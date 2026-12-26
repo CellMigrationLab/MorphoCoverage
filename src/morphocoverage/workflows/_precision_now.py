@@ -111,11 +111,12 @@ def now_line(now: Any, feature: str, word: str, fields: str) -> str:
     mine = now[now["feature"] == feature] if now is not None else pd.DataFrame()
     if not len(mine):
         return ""
-    errors, one = mine["error"], len(mine) == 1
+    one = len(mine) == 1
+    errors = [percent_fine(e) for e in (mine["error"].min(), mine["error"].max())]
     imaged = sorted({int(n) for n in mine["fields"]})
     said = (
         f"The standard error of {'the' if one else f'each {word}'}{'' if one else chr(8217) + 's'}"
-        f" mean is now {low_to_high(percent_fine(errors.min()), percent_fine(errors.max()))} of the mean, "
+        f" mean is now {low_to_high(*errors)} of the mean, "
         f"with {low_to_high(str(imaged[0]), str(imaged[-1]))} {fields}"
         f"{'' if one else f' per {word}'}."
     )

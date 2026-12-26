@@ -62,7 +62,8 @@ from scipy import stats
 
 from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
-from ..statistics import ALPHA, POWER, equal_sides, repeat_values
+from ..statistics import ALPHA, POWER, repeat_values
+from ._cell_chance import equal_sides
 from ._experiments import declared, experiments
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import PRACTICAL, projected_fields

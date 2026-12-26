@@ -357,14 +357,6 @@ def nested_variance_components(values: np.ndarray, codes: Sequence[np.ndarray]) 
         ) from error
 
 
-def equal_sides(first: float, second: float) -> float:
-    """The size of two equal sides that compare as precisely as sides of ``first`` and
-    ``second``: ``2 n1 n2 / (n1 + n2)``, since the variance of a difference of two means goes
-    with ``1 / n1 + 1 / n2`` (27 against 18 compare as 21.6 a side; 0 without a side)."""
-    total = first + second
-    return 2 * first * second / total if total else 0.0
-
-
 def cluster_size(counts: np.ndarray) -> float:
     """``sum n_j^2 / N`` over the clusters holding observations: the size that sets the design
     effect of unequal clusters (the mean size when all are equal)."""
