@@ -33,12 +33,10 @@ The steps; every refusal comes before anything is computed or written:
    ``[objective]``, ``[rare]`` and ``[calibration]``, when given, are the ``Setup``'s
    ``sampling_objective``, ``rare`` (in place of the guided preset of ``entry.rare_label``) and
    ``calibration`` (owner decision of 2 December 2026, B7 Q4); ``[stopping]`` gives its
-   ``rules``, ``watched_rules``, ``planned_repeats`` and ``min_fovs`` (owner, 24 to 26 December
-   2026). Every
-   other ``Setup`` field is made from the settings, a fact of the export or fixed at ``Setup``'s
-   default, never a hidden setting (``_entry_inventory``, row E5). A feature table is read by
-   ``load_table`` instead (``coverage_table_unreadable``, ``coverage_tables_refused``), its
-   control only ``entry.control`` (T10).
+   ``rules``, ``watched_rules``, ``planned_repeats`` and ``min_fovs`` (owner, December 2026).
+   Every other ``Setup`` field is made from the settings, a fact of the export or fixed at
+   ``Setup``'s default, never hidden (``_entry_inventory``, E5). A feature table is read by
+   ``load_table`` (``coverage_table_unreadable``, ``coverage_tables_refused``; T10).
 4. The output (by default ``<parent>/<feature output name>__morphocoverage``, a table's
    ``<table stem>__morphocoverage``; ``ENTRY_OUTPUT_PLACE``), then reuse or refusal by identity
    (RE10, ``_entry_record``): an equal one is reused, nothing computed; another never replaced.
@@ -281,10 +279,8 @@ def _invalid(error: Exception, subject: str = "settings") -> Exception:
 
 
 def configured(values: EntrySettings) -> dict[str, Any]:
-    """The ``Setup`` fields ``[objective]``, ``[rare]``, ``[calibration]`` and ``[stopping]`` give,
-    those given only: ``sampling_objective``, ``rare`` (a whole ``RareTarget``), ``calibration``,
-    ``rules``, ``watched_rules``, ``planned_repeats`` and ``min_fovs``; a value they refuse is an
-    ``ENTRY_SETTING_INVALID`` item naming the section."""
+    """The ``Setup`` fields that the sections beside ``[entry]`` give, those given only (see the
+    module); a value they refuse is an ``ENTRY_SETTING_INVALID`` item naming the section."""
     sections = values.as_settings()
     found: dict[str, Any] = {}
     if OBJECTIVE in sections:

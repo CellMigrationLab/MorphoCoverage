@@ -17,6 +17,7 @@ from _helpers_embedding import SEVERAL, _several
 from _helpers_feature_tables import COLUMNS, _cells, _fingerprint_data, _fingerprint_setup, _table
 from _helpers_html import _tables
 
+from morphocoverage._rule_tallies import rule_tallies
 from morphocoverage._style import Status
 from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.feature_tables import attach_feature_tables
@@ -24,7 +25,6 @@ from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.sampling_unit.contrast import condition_contrast, contrasts_by_feature
 from morphocoverage.sufficiency import sufficiency_report
-from morphocoverage.sufficiency_short import rule_tallies
 from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
 from morphocoverage.workflows._enough_features import (
     ENOUGH,
@@ -157,7 +157,9 @@ def test_the_page_shows_a_summary_then_one_feature_at_a_time(result, tmp_path):
     words = html.unescape(re.sub(r"<span class=\"tip\".*?</span>|<[^>]+>", "", panel))
     assert "Enough fields to compare with the control? Yes" in words
     assert "Enough to pin down each group's own mean of area?" in words
-    assert "was met in 6 of 6 groups: enough (by the estimated standard error" in words
+    # 5 fields a group: too few for the rule per field (owner, 26 December 2026), which answers.
+    assert "The mean-precision rule, per field, 5% was met in 0 of 6 groups" in words
+    assert "per cell, 5%, was met in 6 of 6 groups, but it takes the fields as alike" in words
 
 
 def test_up_to_twelve_tabs_then_a_list_to_search():
@@ -222,7 +224,8 @@ def test_the_precision_of_every_feature_is_the_reports_own_without_a_replay(monk
             **setup.common,
         )
         tallies = [t for t in rule_tallies(replayed) if t["undefined"] < t["groups"]]
-        whole[feature] = {k: v for k, v in tallies[0].items() if k != "lost"}
+        # The rule per field answers, the one per cell beside it.
+        whole[feature] = [{k: v for k, v in t.items() if k != "lost"} for t in tallies[::-1]]
     monkeypatch.setattr("morphocoverage.sufficiency_tables.run_benchmark", None)
     alone, undefined = _enough_features._precision(objects, fovs, setup, features)
     assert not undefined
@@ -245,7 +248,7 @@ def test_a_repeat_the_folders_did_not_have_is_not_named():
 
 def test_the_rule_is_named_once_above_the_table(result):
     short = " ".join(result.document.short["enough"].split())
-    own = "first); the rule of the last column: the mean-precision rule, per cell"
+    own = "first); the rule of the last column: the mean-precision rule, per field"
     assert own in short
     assert "own mean (" not in short
 
@@ -299,7 +302,7 @@ def test_the_top_is_one_sentence_then_a_compact_table(card):
     assert cells[6:] == [
         "aspect",
         "0",
-        "1 not projected (no candidate difference); 2 too small even with 4 times the fields",
+        "1 not projected (no candidate difference); 2 not settled (more than 4 times the fields)",
     ]
 
 
