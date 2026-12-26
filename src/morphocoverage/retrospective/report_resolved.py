@@ -44,7 +44,7 @@ from ..sampling_unit.contrast_sampling import (
 )
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
-from ..sufficiency_short import met_count
+from ..sufficiency_short import met_where
 
 # Contrasts listed in full in the short form; beyond, only those not resolved.
 SHORT_ROWS = 8
@@ -386,8 +386,9 @@ def precision_words(sufficiency: Any, tallies: list[dict[str, Any]], word: str) 
     if not (rules := answering_first(tallies, several_per_field(sufficiency))):
         return None
     first = rules[0]
+    met = met_where(first, word).removeprefix("was ")
     return (
-        f"each {word}'s own mean by the {first['label']}: met in {met_count(first)}, a "
+        f"each {word}'s own mean by the {first['label']}: {met}, a "
         "different goal from the comparison"
     )
 
