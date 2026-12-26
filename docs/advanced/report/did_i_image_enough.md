@@ -17,7 +17,7 @@ declared, a line each says in how many wells it was seen in enough fields, or is
 within its tolerance. A compact table follows, one row per feature: the comparisons
 shown and what would show the rest (how many comparisons would need about how many
 fields a side, or cells, tracks, patches when the comparison counts those, how
-many are too small to show even with 4 times as many, or from |d| 0.2 on not settled, and in
+many are not settled and need more than 4 times as many, and in
 how many the wells differ too much to tell: more wells in the same repeat would help). The fields a side are projected from
 the part of the interval of d within wells only (owner, 2026-10-05): the interval
 comes from resampling the wells and then their fields as acquired, fields without
@@ -25,10 +25,30 @@ cells included, and a nested bootstrap splits its variance into a part between w
 which more fields of the same wells do not reduce, and a part within wells, which
 shrinks as 1/fields. When the part between wells alone is as wide as the difference,
 the answer is that the wells differ too much to tell: more wells in this repeat would help.
-More biological repeats answer another question: is it reproducible? Below |d| 0.1 the answer
-adds that the difference seen is very small. "Shown" reads "yes, in these wells", and under the
+More biological repeats answer another question: is it reproducible? "Shown" reads "yes, in these wells", and under the
 table once that other wells of the same conditions may differ, which 1 or 2 wells a side cannot
 judge (owner, 25 December 2026).
+
+**The answer comes from the interval** (owner, 26 December 2026), not from the difference seen:
+
+| The 95% interval of d | The page says |
+|---|---|
+| excludes 0 | shown: enough |
+| lies between −0.2 and +0.2 | enough: any difference is small (below 0.2 SD) |
+| anything else | not settled: every difference inside the interval is possible |
+
+A small difference seen with a wide interval is not a small difference: from −0.85 to +1.06, a large
+effect is still possible. "SD" is the spread of the cells of the condition and its control.
+
+**Looked at alone.** A feature can be shown here and still be no candidate once all features are
+corrected for. It is then not called enough: "just shown when looked at alone, not after correction for
+5 features".
+
+**Each well's own mean.** When a field holds several cells, the rule per field answers and the rule per
+cell stands beside it, since cells of one field are more alike than cells of different fields. The rule
+per field needs 6 fields with cells: with fewer it says "too few fields", never "not met", and the full
+report gives the standard error so far.
+
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. Two numbers of fields are given (owner, 25 December
 2026), both if the difference is as large as seen here: about how many a side would show it
@@ -38,9 +58,9 @@ side the answer, and the header of the plan's table, add "less often if the well
 4 without a true difference between wells and 3 of 5 with a small one. They are rounded ranges,
 not one number: the interval comes from random draws, and other draws move the projection.
 Another pilot experiment could give another number, which the range does not hold. Close to
-"too small" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
-those draws gives another answer in more than 5% of the resamples (shown or not, more fields,
-too small, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
+"more than 4 times" or to "the wells differ too much" the range has no upper end ("75 or more"). The answer comes from 400 draws; when resampling
+those draws gives another answer in more than 5% of the resamples (shown, small, more fields, more than 4 times
+the fields, more wells), it is close to a limit and 4,000 draws are taken. With one observation per field and no wells the
 observations are independent, and the interval of d is the exact one, from the
 noncentral t distribution, instead of the bootstrap's; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile

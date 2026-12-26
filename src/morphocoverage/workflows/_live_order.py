@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._input_traps import caller_stacklevel
-from .._stopping_settings import counting_problem
+from .._stopping_settings import MIN_FOVS, counting_problem
 from .._style import rule_label
 from .._wording import listing
 from ..metadata import REPEAT_COLUMN
@@ -28,6 +28,7 @@ from ..order_check import OrderCheck, _order_ranks, _positions, check_acquisitio
 from ..results import StrategyResult
 from ..strategies.base import SamplingStrategy
 from ._feature_space import table_columns
+from ._live_minimum import held
 from ._live_repeats import Repeats, RepeatState, pooled_words
 from ._watched_rules import WatchedRules
 
@@ -39,7 +40,8 @@ if TYPE_CHECKING:
 class _CheckedSession(OnlineSession):
     """An ``OnlineSession`` that can check the acquisition order of a group's fields so far,
     and runs ``watched`` rules beside those that decide. ``planned_repeats`` is the number of
-    biological repeats the user plans (``_live_repeats``); ``declared`` is what the session was
+    biological repeats the user plans (``_live_repeats``), ``min_fovs`` the fields of a group
+    before a rule may say "enough" (``_live_minimum``); ``declared`` is what the session was
     made from, for the record of a live folder."""
 
     def __init__(
@@ -51,6 +53,7 @@ class _CheckedSession(OnlineSession):
         strategies: Sequence[SamplingStrategy],
         watched: Sequence[SamplingStrategy] = (),
         planned_repeats: int | None = None,
+        min_fovs: int = MIN_FOVS,
         declared: Setup | SamplingPlan | None = None,
         **session: Any,
     ) -> None:
@@ -72,7 +75,8 @@ class _CheckedSession(OnlineSession):
         _refuse_unread_features(self.strategies, self.feature_cols)
         self.watched = WatchedRules(watched, self.objective)
         self.watched_results: list[StrategyResult] = []
-        self.repeats = Repeats(self.strategies, self.objective, planned_repeats)
+        self.repeats = Repeats(self.strategies, self.objective, planned_repeats, min_fovs)
+        self.min_fovs = min_fovs
         self.repeat_state: RepeatState | None = None
         self._pooling_said = False
         self.declared = declared
@@ -83,7 +87,8 @@ class _CheckedSession(OnlineSession):
     def add_fov(
         self, observations: pd.DataFrame, fov_metadata: Mapping[str, Any] | pd.DataFrame
     ) -> list[StrategyResult]:
-        """``OnlineSession.add_fov``: the results of the rules that decide. Once they have the
+        """``OnlineSession.add_fov``: the results of the rules that decide, none of them "enough"
+        before ``min_fovs`` fields (``_live_minimum``). Once they have the
         field, the watched rules read it (``watched_results``): nothing that reads an answer can
         take one for a decision, and none can refuse the field. ``repeat_state`` then holds the
         biological repeats of its condition; a second one in one group is warned of, once."""
@@ -97,9 +102,9 @@ class _CheckedSession(OnlineSession):
                     f"planned_repeats counts biological repeats, and the first field has no "
                     f"{REPEAT_COLUMN} column: add it to every field, or leave planned_repeats out"
                 )
-        results = super().add_fov(observations, fov_metadata)
+        results = held(super().add_fov(observations, fov_metadata), self.min_fovs)
         group = self._groups[tuple(results[0].group.values())]
-        self.watched_results = self.watched.judge(group, results[0])
+        self.watched_results = held(self.watched.judge(group, results[0]), self.min_fovs)
         state = self.repeats.add(group, results, metadata.iloc[0].to_dict())
         self.repeat_state = state
         if state.pooled and state.seen > 1 and not self._pooling_said:

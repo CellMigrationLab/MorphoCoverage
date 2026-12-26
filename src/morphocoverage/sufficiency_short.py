@@ -35,6 +35,14 @@ from typing import Any
 import pandas as pd
 
 from ._caveats import assumption, caveat_lines, is_assumption
+from ._rule_tallies import (
+    _ever_met,
+    _group,
+    _warning_list,
+    answering_first,
+    rule_tallies,
+    several_per_field,
+)
 from ._style import (
     among,
     group_columns,
@@ -42,22 +50,15 @@ from ._style import (
     low_to_high,
     merge_numbers,
     number_pattern,
-    rule_label,
     span,
     table,
     wrap,
 )
-from ._wording import count, listing, number, percent, plural, rows_of
+from ._wording import count, listing, number, percent, plural
 from .order_check import order_caveat
 from .schema import observation_words
 from .sufficiency_null import split_uninformative, uninformative_sentence
 from .sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
-
-_MET = ("yes", "target reached")
-
-
-def _group(row: Mapping[str, Any], keys: Sequence[str]) -> dict[str, Any]:
-    return {key: row[key] for key in keys}
 
 
 def _present(value: Any) -> bool:
@@ -74,82 +75,7 @@ def _span(values: Sequence[float], format_one: Any = number) -> str:
     return span(values, "percent" if format_one is percent else "number")
 
 
-def _warning_list(row: Mapping[str, Any]) -> list[str]:
-    """A rule's cautions one by one (the ``warning_list`` of a ``final`` row)."""
-    return list(row["warning_list"])
-
-
-def _data_warnings(row: Mapping[str, Any]) -> list[str]:
-    """A rule's cautions about these data: its warnings but the standing assumptions it
-    states beside every value (``_style.Assumption``), which never raise a status."""
-    return [text for text in _warning_list(row) if not is_assumption(text)]
-
-
-def _ever_met(stops: pd.DataFrame, row: Mapping[str, Any], keys: Sequence[str]) -> bool:
-    """Whether any replayed order of this group met this rule's criterion."""
-    if stops.empty:
-        return False
-    own = rows_of(stops, {**_group(row, keys), "config_id": row["config_id"]})
-    return bool((own["orders"] > own["never_stopped"]).any())
-
-
 NOT_JUDGED = "not judged"  # in place of "no" for a rule that waits for more fields
-
-
-def awaits_fields(row: Mapping[str, Any]) -> bool:
-    """Whether a rule could not judge this group yet (a row of the ``final`` table)."""
-    waits, reason = row["verdict"] == "continue", row.get("insufficient_reason")
-    return bool(waits and isinstance(reason, str) and reason)
-
-
-def rule_tallies(report: Any) -> list[dict[str, Any]]:
-    """Per rule (first-seen order): its label and in how many groups it was met, undefined,
-    met and then lost, carried a caution of its own or was flagged by the order check.
-
-    ``data_rule`` is false for a fixed amount of effort (fields, objects, area),
-    whose "met" says its target was reached, not that the data were enough.
-    """
-    enough, final, keys = report.enough, report.final, list(report.group_cols)
-    if enough.empty:
-        return []
-    unit = getattr(report, "observation_unit", None)
-    tallies = []
-    for config, rows in enough.groupby("config_id", sort=False):
-        own = final[final["config_id"].eq(config)] if len(final) else final
-        effort = bool(own["effort_rule"].any()) if "effort_rule" in own else False
-        first = rows.iloc[0]
-        met = rows["sampled_enough"].isin(_MET)
-        warned = flagged = lost = waiting = 0
-        for _, row in own.iterrows():
-            waiting += awaits_fields(row)
-            stopped = row["verdict"] == "stop"
-            warned += bool(stopped and _data_warnings(row))
-            flagged += bool(stopped and _flagged(row))
-            lost += bool(row["verdict"] == "continue" and _ever_met(report.stops, row, keys))
-        tallies.append(
-            {
-                "config_id": config,
-                "label": rule_label(first, unit),
-                "data_rule": not effort,
-                "groups": len(rows),
-                "met": int(met.sum()),
-                "undefined": int(rows["sampled_enough"].eq("undefined").sum()),
-                "waiting": waiting,
-                "lost": lost,
-                "warned": warned,
-                "flagged": flagged,
-            }
-        )
-    return tallies
-
-
-def _flagged(row: Mapping[str, Any]) -> bool:
-    """Whether the order check flagged the group's fields for this rule's stop."""
-    flagged = row.get("order_flagged")
-    if isinstance(flagged, bool):
-        return flagged
-    caution = row.get("order_caution")
-    return isinstance(caution, str) and caution.startswith("caution:")
 
 
 def _stops_cell(stops: pd.DataFrame, config: str, kind: str, groups: int) -> str | None:
@@ -195,6 +121,16 @@ def met_count(tally: Mapping[str, Any], word: str | None = None) -> str:
     if undefined:
         parts.append(f"{undefined} undefined")
     return "; ".join(parts)
+
+
+def met_where(tally: Mapping[str, Any], word: str) -> str:
+    """The end of a sentence on a rule: ``was met in 3 of 6 wells``, or, where no group has the
+    fields it needs, ``could not be judged: too few fields for this rule in 6 wells``."""
+    waiting, undefined = int(tally.get("waiting", 0)), int(tally["undefined"])
+    if not waiting or tally["groups"] > waiting + undefined:
+        return f"was met in {met_count(tally, word)}"
+    also = f"; undefined in {count(undefined, word)}" if undefined else ""
+    return f"could not be judged: too few fields for this rule in {count(waiting, word)}{also}"
 
 
 def _met_cell(report: Any, tally: dict[str, Any]) -> str:
@@ -474,9 +410,12 @@ def _rule_cautions(
         for reasons, what in ((waiting, "cannot be judged yet"), (undefined, "is undefined")):
             reasons = [r for r in reasons if r]
             if reasons:
+                alike: dict[str, list[str]] = {}
+                for reason in sorted(set(reasons)):
+                    alike.setdefault(number_pattern(reason), []).append(reason)
                 cautions.append(
                     f"{label} {what} in {among(len(reasons), groups)}: "
-                    f"{listing(sorted(set(reasons)))}"
+                    f"{listing([merge_numbers(texts) for texts in alike.values()])}"
                 )
         if tally["lost"]:
             cautions.append(
@@ -591,9 +530,11 @@ def short_summary(report: Any, target: float | None = None) -> str:
 
 
 __all__ = [
+    "answering_first",
     "field_bound_assumption",
     "met_count",
     "rule_tallies",
+    "several_per_field",
     "short_parts",
     "short_summary",
     "uniformity_assumption",

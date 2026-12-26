@@ -146,7 +146,8 @@ class ConditionContrast:
       fields; ``resolved``; ``fields_to_resolve`` per side when not, from the
       interval's part within wells, with its range (``fields_low`` to ``fields_high``)
       and that for 80% power (``power_fields_low`` to ``power_fields_high``);
-      ``too_small`` when that is beyond a practical number of fields; ``between_wells``
+      ``beyond`` when that is beyond a practical number of fields; ``small`` when the
+      interval leaves room for a small difference only; ``between_wells``
       when the part between wells alone is as wide as the difference, ``between_share`` that
       part's share).
     - ``effects``: one row per repeat, condition, sampling and object count:

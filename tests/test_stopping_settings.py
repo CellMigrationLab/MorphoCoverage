@@ -7,9 +7,11 @@ import inspect
 import pytest
 
 from morphocoverage import strategies
+from morphocoverage._stopping_settings import MIN_FOVS, min_fovs_words
 from morphocoverage.results import _counts_observations
 from morphocoverage.settings import (
     SettingsError,
+    _min_fovs,
     _planned_repeats,
     load_settings,
     stopping_rules,
@@ -133,3 +135,18 @@ def test_the_planned_repeats_are_read_and_checked():
     assert _planned_repeats(load_settings({})) is None
     with pytest.raises(SettingsError, match=r"\[stopping\] planned_repeats must be"):
         load_settings({"stopping": {"planned_repeats": 0}})
+
+
+@pytest.mark.parametrize("wrong", [0, -1, 2.5, True, "5"])
+def test_the_minimum_fields_are_a_whole_number_from_1_on(wrong):
+    with pytest.raises(SettingsError, match=r"\[stopping\] min_fovs must be"):
+        load_settings({"stopping": {"min_fovs": wrong}})
+    with pytest.raises(ValueError, match="a whole number from 1 on"):
+        Setup(readout="area", min_fovs=wrong)
+
+
+def test_the_minimum_fields_are_5_unless_set():
+    assert Setup(readout="area").min_fovs == _min_fovs(load_settings({})) == MIN_FOVS == 5
+    assert _min_fovs(load_settings({"stopping": {"min_fovs": 3}})) == 3
+    assert min_fovs_words(5) == "5 fields (the default)"
+    assert min_fovs_words(1) == "1 field (your setting; the default is 5)"

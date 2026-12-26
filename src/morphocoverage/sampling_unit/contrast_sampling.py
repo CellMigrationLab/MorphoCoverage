@@ -29,8 +29,12 @@ observations of each draw. From the draws:
   observations included. When the part between wells alone is as wide as |d|
   (``between_wells``), the wells differ too much to tell: more wells in the same
   repeat would help (more biological repeats answer another question). Beyond
-  ``PRACTICAL`` times the fields acquired, the difference is called too small to show with
-  more fields of these wells, or from ``SMALL_D`` on not settled: described, not flagged.
+  ``PRACTICAL`` times the fields acquired (``beyond``), no number is given.
+
+**The answer comes from the interval** (owner, 26 December 2026). It excludes 0: the
+difference is shown. It lies inside ``-SMALL_D`` to ``SMALL_D`` (``small``): enough too, since
+any difference in these wells is small. Anything else is not settled, however small the d
+seen: a wide interval around 0 leaves room for a large difference.
 
 **Two numbers of fields** (owner, 25 December 2026). At the fields to resolve it, an
 experiment with a true difference as large as the one seen shows it in 1 case of 2 only: d
@@ -41,12 +45,13 @@ out lower (normal approximation; about twice as many with one well a side).
 **More draws close to a limit** (owner, 25 December 2026). The interval comes from random
 draws, so the answer and the fields projected have a scatter of their own. ``_scatter``
 measures it by resampling the draws themselves: when more than ``1 - level`` of the resamples
-give another answer (shown, more fields, too small, more wells), the comparison is close to a
-limit, and the draws are continued to ``N_CLOSE``. The fields are given as the range the
-resamples with the same answer span (``fields_low`` to ``fields_high``, and
+give another answer (shown, small, more fields, beyond reach, more wells), the comparison is
+close to a limit, and the draws are continued to ``N_CLOSE``. The fields are given as the range
+the resamples with the same answer span (``fields_low`` to ``fields_high``, and
 ``power_fields_low`` to ``power_fields_high`` for 4 of 5), never below one more than
 acquired, and without an upper end when more than half of ``1 - level`` of the resamples say
-too small or more wells; ``draws`` says how many draws were taken. An exact interval has no scatter.
+beyond reach or more wells; ``draws`` says how many draws were taken. An exact interval has no
+scatter.
 
 **Fewer than ``MIN_FIELDS`` fields a side: not assessable** (audit 10, owner,
 2026-10-06). A percentile bootstrap of 3 fields a side called a difference "shown" in 22%
@@ -82,13 +87,12 @@ LEVEL = 0.95
 # December 2026).
 N_BOOT = 400
 N_CLOSE = 4000
-# Fields to resolve a difference beyond this many times the fields acquired: too small to
-# settle with more fields of these wells.
+# Beyond this many times the fields acquired, the fields to resolve a difference are not given.
 PRACTICAL = 4
-# Below this |d| the difference seen is said to be very small; from ``SMALL_D`` (small by Cohen's
-# convention) a difference beyond ``PRACTICAL`` times the fields is not settled, never "too
-# small" (owner, 25 December 2026).
-VERY_SMALL_D, SMALL_D = 0.1, 0.2
+# A difference below this |d| is small (Cohen's convention): an interval that lies inside
+# ``-SMALL_D`` to ``SMALL_D`` answers the question, any wider one that holds 0 does not (owner,
+# 26 December 2026).
+SMALL_D = 0.2
 # Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
 # of the same repeat, since repeats answer another question (``REPEATS_ANSWER``).
 WELLS_DIFFER = "the wells differ too much to tell"
@@ -138,7 +142,8 @@ SAMPLING_COLUMNS = [
     "power_fields_low",
     "power_fields_high",
     "draws",
-    "too_small",
+    "small",
+    "beyond",
     "between_wells",
     "between_share",
     "difference_se",
@@ -157,7 +162,8 @@ NOT_SAMPLED: dict[str, Any] = {
     "power_fields_low": np.nan,
     "power_fields_high": np.nan,
     "draws": 0,
-    "too_small": False,
+    "small": False,
+    "beyond": False,
     "between_wells": False,
     "between_share": np.nan,
     "difference_se": np.nan,
@@ -409,9 +415,10 @@ def projected_fields(
 
 
 # The answers of an assessable comparison.
-_SHOWN, _MORE_FIELDS, _TOO_SMALL, _MORE_WELLS = "shown", "more fields", "too small", "more wells"
+_SHOWN, _SMALL, _MORE_FIELDS = "shown", "small", "more fields"
+_BEYOND, _MORE_WELLS = "beyond reach", "more wells"
 # The answers with no number of fields within reach.
-_NO_FIELDS = (_TOO_SMALL, _MORE_WELLS)
+_NO_FIELDS = (_BEYOND, _MORE_WELLS)
 
 
 def _answer(
@@ -421,10 +428,12 @@ def _answer(
     many a side (``projected_fields``)."""
     if low > 0 or high < 0:
         return _SHOWN, np.nan
+    if -SMALL_D < low and high < SMALL_D:
+        return _SMALL, np.nan
     needed, between = projected_fields(acquired, d, low, high, share, level=level)
     if between:
         return _MORE_WELLS, np.nan
-    return (_TOO_SMALL if needed > PRACTICAL * acquired else _MORE_FIELDS), needed
+    return (_BEYOND if needed > PRACTICAL * acquired else _MORE_FIELDS), needed
 
 
 def _scatter(
@@ -469,13 +478,15 @@ def _projection(
     """The columns of a comparison not shown: why, and the fields that would show it, with
     their ``scatter`` (``None``: an exact interval, or none asked)."""
     answer, needed = _answer(acquired, d, *bounds, share, level)
+    if answer == _SMALL:
+        return {"small": True}
     if answer == _MORE_WELLS:
         return {"between_wells": True}
     row = {
         "fields_to_resolve": float(np.ceil(needed)) if np.isfinite(needed) else np.inf,
-        "too_small": answer == _TOO_SMALL,
+        "beyond": answer == _BEYOND,
     }
-    if answer == _TOO_SMALL:
+    if answer == _BEYOND:
         return row
     most, _ = projected_fields(acquired, d, *bounds, share, POWER, level)
     same = pd.DataFrame({"fields": [needed], "power_fields": [most]})
@@ -564,6 +575,7 @@ __all__ = [
     "N_CLOSE",
     "PRACTICAL",
     "SAMPLING_COLUMNS",
+    "SMALL_D",
     "noncentral_d_interval",
     "projected_fields",
     "sampling_row",

@@ -39,7 +39,8 @@ raster over a spatial gradient, or a readout that drifts during the acquisition,
 early (audit 4, P4-2); the live and report lines print the order check
 (``morphocoverage.order_check``), or without order and stage columns this assumption, beside
 every stop. Its upper bound is a bootstrap of whole fields (``fov_averaging_cv``; owner,
-2026-10-05), ``insufficient_data`` until it is defined, and below 2 effective FOVs (Kish,
+2026-10-05), ``insufficient_data`` until it is defined and, without a pilot, below 6 FOVs with
+objects (``BOUND_FIELDS``; owner, 26 December 2026), and below 2 effective FOVs (Kish,
 ``(sum N_j) ** 2 / sum N_j ** 2`` over the FOVs' object counts) the quantity is
 ``insufficient_data`` in both SD estimates.
 
@@ -308,7 +309,8 @@ class ScalarPrecisionEstimator(Estimator):
             if _no_spread(estimate["cv_objects"] * estimate["mean"], estimate["mean"]):
                 return "insufficient_data", f"no spread among the {plural(unit)} so far"
         else:
-            fov_estimate = _fov_estimate(sums, counts, object_cvs, unit, self.sd_estimate)
+            pilot = self.pilot_fovs is not None
+            fov_estimate = _fov_estimate(sums, counts, object_cvs, unit, self.sd_estimate, pilot)
             if isinstance(fov_estimate, tuple):
                 return fov_estimate
             estimate = fov_estimate

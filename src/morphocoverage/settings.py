@@ -25,7 +25,8 @@ The sections (ADR 0011, migration row 7; ADR 0013 as amended on 16 December 2026
   ``sufficiency_report(..., calibration=...)``;
 - ``stopping``: the stopping rules (``stopping_rules``): ``rules`` decide, ``watched`` are only
   shown by the live session, ``planned_repeats`` counts the biological repeats you
-  plan. Off by default: the default rules then decide.
+  plan, ``min_fovs`` the fields before a live rule may say "enough" (default 5). Without
+  ``rules`` the default rules decide.
 
 Every key of ``objective``, ``rare`` and ``calibration`` is off by default (no ``default`` in
 ``defaults.toml``): ``objective_config`` gives ``ObjectiveConfig``'s own default objective
@@ -86,6 +87,7 @@ def _checked(settings: dict[str, Any]) -> dict[str, Any]:
     # Only whether the rules can be built: the readout may be named later.
     stopping_rules(settings, (settings.get(ENTRY) or {}).get("readout") or "readout")
     _planned_repeats(settings)
+    _min_fovs(settings)
     return settings
 
 
@@ -166,6 +168,12 @@ def _planned_repeats(settings: Mapping) -> int | None:
     """``[stopping] planned_repeats``: the biological repeats you plan for each condition
     (``Setup.planned_repeats``; ``None``: not stated)."""
     return _stopping.planned_repeats(settings.get(STOPPING) or {})
+
+
+def _min_fovs(settings: Mapping) -> int:
+    """``[stopping] min_fovs``: the fields of a group before a live rule may say "enough"
+    (``Setup.min_fovs``; default 5)."""
+    return _stopping.min_fovs(settings.get(STOPPING) or {})
 
 
 def stopping_rules(

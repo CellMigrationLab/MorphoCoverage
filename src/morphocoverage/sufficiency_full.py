@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 
 from ._caveats import assumption, caveat_lines
+from ._rule_tallies import _group, _warning_list, awaits_fields, rule_tallies
 from ._style import (
     group_columns,
     group_label,
@@ -42,17 +43,7 @@ from ._style import (
 from ._wording import count, listing, number, percent, rows_of
 from .bounds import EXTRA_TRIALS_LIMIT
 from .sufficiency_null import is_uninformative, known_count
-from .sufficiency_short import (
-    NOT_JUDGED,
-    _group,
-    _novelty_lines,
-    _present,
-    _rule_cautions,
-    _rules_table,
-    _warning_list,
-    awaits_fields,
-    rule_tallies,
-)
+from .sufficiency_short import NOT_JUDGED, _novelty_lines, _present, _rule_cautions, _rules_table
 from .sufficiency_text import not_reached
 
 

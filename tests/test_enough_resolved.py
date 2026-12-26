@@ -48,15 +48,15 @@ def _fields(rng, n_fields, mean, per_field=5):
     return [[rng.normal(mean, 1.0, per_field) for _ in range(n_fields)]]
 
 
-def test_a_large_difference_is_resolved_and_none_is_too_small():
+def test_a_large_difference_is_resolved_and_a_wide_interval_on_0_is_not_settled():
     rng = np.random.default_rng(0)
     t, c = _fields(rng, 20, 2.0), _fields(rng, 20, 0.0)
     d = float(np.mean(np.concatenate(t[0])) - np.mean(np.concatenate(c[0])))
     big = sampling_row(t, c, d, np.random.default_rng(1))
     assert big["resolved"] and big["d_low"] > 0 and np.isnan(big["fields_to_resolve"])
-    # No difference: the interval spans 0, and the projected fields are far beyond practical.
+    # Almost none seen, in a wide interval: not settled, and no practical number of fields.
     same = sampling_row(t, _fields(rng, 20, 2.0), 0.01, np.random.default_rng(1))
-    assert not same["resolved"] and same["too_small"]
+    assert not same["resolved"] and same["beyond"] and not same["small"]
     assert same["fields_to_resolve"] > PRACTICAL * 20
 
 
@@ -65,7 +65,7 @@ def test_a_moderate_difference_gets_the_fields_that_would_resolve_it():
     t, c = _fields(rng, 10, 0.8, per_field=1), _fields(rng, 10, 0.0, per_field=1)
     d = cohen_d(np.concatenate(t[0]), np.concatenate(c[0]))  # 0.65 in this draw
     row = sampling_row(t, c, d, np.random.default_rng(2))
-    assert not row["resolved"] and not row["too_small"]
+    assert not row["resolved"] and not row["beyond"]
     assert 10 < row["fields_to_resolve"] <= PRACTICAL * 10
 
 
@@ -154,7 +154,7 @@ def test_a_difference_the_wells_alone_blur_needs_more_wells_not_fields():
     t = [[rng.normal(m, 1.0, 10) for _ in range(8)] for m in (-0.8, 0.2, 1.2)]
     c = [[rng.normal(m, 1.0, 10) for _ in range(8)] for m in (-1.0, 0.0, 1.0)]
     row = sampling_row(t, c, _d(t, c), np.random.default_rng(1))
-    assert not row["resolved"] and row["between_wells"] and not row["too_small"]
+    assert not row["resolved"] and row["between_wells"] and not row["beyond"]
     assert np.isnan(row["fields_to_resolve"]) and row["between_share"] > 0.5
     needed, between = projected_fields(24, _d(t, c), row["d_low"], row["d_high"], 0.0)
     assert not between and np.isfinite(needed)  # the old projection gave a count
@@ -241,7 +241,7 @@ def test_the_fields_needed_in_words():
 
 
 def test_a_flagged_feature_still_gets_its_projection():
-    row = dict.fromkeys(("too_small", "unsettled", "between_wells", "unassessed"), 0)
+    row = dict.fromkeys(("small", "beyond", "between_wells", "unassessed"), 0)
     row |= {
         "needing": 2,
         "flagged": True,
@@ -293,15 +293,15 @@ def test_the_neediest_of_open_ranges_has_the_largest_number_known():
     assert _neediest(rows.iloc[[2]]).index.tolist() == [2]
 
 
-def test_close_to_too_small_the_range_has_no_upper_end():
-    """22 fields acquired: resamples that say too small, or more wells, open the range."""
+def test_close_to_out_of_reach_the_range_has_no_upper_end():
+    """22 fields acquired: resamples that say beyond reach, or more wells, open the range."""
     scatter = pd.DataFrame(
         {"answer": "more fields", "fields": 80.0, "power_fields": 160.0},
         index=range(100),
     )
     for others, high in ((2, 80), (3, np.inf)):
         some = scatter.copy()
-        some.loc[: others - 1, "answer"] = "too small"
+        some.loc[: others - 1, "answer"] = "beyond reach"
         row = _projection(22, 0.3, (-0.25, 0.85), 0.0, LEVEL, some)
         assert (row["fields_low"], row["fields_high"]) == (80, high)
         assert np.isinf(row["power_fields_high"]) == np.isinf(high)
@@ -409,7 +409,10 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
     assert "in 2 the wells differ too much to tell: more wells in the same repeat" in headline
     assert "would show" not in headline
     full = " ".join(resolved_full(contrast).split())
-    assert "no, the wells differ too much to tell: more wells in this repeat would help" in full
+    assert (
+        "not settled, the wells differ too much to tell: more wells in this repeat would help"
+        in full
+    )
     assert "More biological repeats answer another question: is it reproducible?" in full
     page = " ".join(_resolution(contrast))
     assert "the wells differ too much to tell" in page

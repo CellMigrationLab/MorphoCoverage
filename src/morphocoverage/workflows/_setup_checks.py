@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .._frozen import owned
-from .._stopping_settings import check_planned_repeats
+from .._stopping_settings import MIN_FOVS, check_min_fovs, check_planned_repeats
 from .._unpaired_declared import PAIRED, check_design
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
 from ..normalize import METHODS as NORMALIZATIONS
@@ -78,6 +78,7 @@ def check_declared_types(setup: Setup) -> None:
     if any(not isinstance(rule, SamplingStrategy) for rule in setup.watched_rules):
         raise TypeError("watched_rules must be a sequence of stopping rules (SamplingStrategy)")
     check_planned_repeats(setup.planned_repeats)
+    check_min_fovs(setup.min_fovs)
     if not isinstance(setup.fields_independent, (bool, np.bool_)):
         raise TypeError("fields_independent must be True or False")
     object.__setattr__(setup, "fields_independent", bool(setup.fields_independent))
@@ -170,5 +171,10 @@ def live_only(setup: Setup) -> list[str]:
         notes.append(
             "[stopping] planned_repeats is not used here: only a live session reads it, and the "
             "report does not change"
+        )
+    if setup.min_fovs != MIN_FOVS:
+        notes.append(
+            "[stopping] min_fovs changes no result here: only a live session applies it, and the "
+            "page's plan for the next experiment states it"
         )
     return notes
