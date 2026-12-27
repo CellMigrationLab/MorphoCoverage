@@ -14,8 +14,9 @@ from morphocoverage.sampling_unit._discovery_tests import field_error, near_iden
 from morphocoverage.workflows import PositiveControl, Setup, default_novelty
 from morphocoverage.workflows._entry_measured import specks_note
 from morphocoverage.workflows._html_next import _chosen_population, not_rare
-from morphocoverage.workflows._population_context import group_words
-from morphocoverage.workflows._populations import PopulationsResult, _found_words, _group_parts
+from morphocoverage.workflows._population_context import context_of, group_words, one_repeat
+from morphocoverage.workflows._population_text_parts import candidates_words
+from morphocoverage.workflows._populations import PopulationsResult, _group_parts
 from morphocoverage.workflows._positive_measures import measures_answer
 
 KEY = ["position_id", "label_id"]
@@ -119,12 +120,53 @@ def test_a_group_in_one_image_is_not_a_result():
     assert _group_parts(result, "G1", "cells") == ["all in one image: not a result"]
     assert "its shift, not a subpopulation" in group_words(result.context["G2"], "cells")
     said = "3 groups of cells: 1 to validate on the images, 2 each all in one image (not a result)"
-    assert _found_words(result) == said
+    assert candidates_words(result) == said
     assert _chosen_population(result).name == "G2"  # never "first validate" one image
     assert "all in one image" in not_rare(result, "G1", 0.01, "cells")
     alone = _groups([1])
-    assert _found_words(alone) == "1 group of cells, all in one image: not a result"
+    assert candidates_words(alone) == "1 group of cells, all in one image: not a result"
     assert _chosen_population(alone) is None
+
+
+def test_a_group_of_one_repeat_is_not_one_to_validate():
+    result = _groups([1, 6, 6])
+    result.context["G2"]["one_repeat"] = 3
+    said = "seen in 1 of 3 repeats only: probably that day's images, not a result"
+    assert _group_parts(result, "G2", "cells") == [said]
+    assert candidates_words(result) == (
+        "3 groups of cells: 1 to validate on the images, 1 all in one image, "
+        "1 seen in one repeat only (not a result)"
+    )
+    assert _chosen_population(result).name == "G3"
+    alone = _groups([6, 6])
+    for said in alone.context.values():
+        said["one_repeat"] = 3
+    assert candidates_words(alone) == (
+        "2 groups of cells, each seen in one repeat only: not a result"
+    )
+    assert _chosen_population(alone) is None
+
+
+def test_the_repeats_a_group_could_have_been_seen_in_are_those_of_its_conditions():
+    marked = pd.DataFrame(
+        {
+            "condition": ["ctrl", "ctrl", "ctrl", "drug", "pilot"],
+            "biological_repeat": ["R1", "R2", "R3", "R1", "R1"],
+            "G1": [1, 0, 0, 1, 0],  # one repeat of the control's three
+            "G2": [1, 1, 0, 0, 0],  # two repeats
+            "G3": [0, 0, 0, 0, 1],  # its condition was imaged once: nothing to say
+            "G4": [0, 0, 0, 0, 0],
+        }
+    )
+    assert [one_repeat(marked, g) for g in ("G1", "G2", "G3", "G4")] == [3, 0, 0, 0]
+    assert one_repeat(marked.drop(columns="biological_repeat"), "G1") == 0
+
+
+def test_a_group_of_the_control_is_its_usual_cells():
+    said = group_words({"mostly": ("ctrl", 1.0), "of_control": True}, "cells")
+    assert said == "mostly ctrl, 100% of its cells: the control's usual cells, not a subpopulation"
+    said = group_words({"mostly": ("drug", 1.0), "of_control": False}, "cells")
+    assert said == "mostly drug, 100% of its cells: its shift, not a subpopulation"
 
 
 def test_the_error_of_a_mean_comes_from_its_fields():
@@ -156,3 +198,23 @@ def test_equal_repeats_are_flagged_by_chance_one_time_in_a_hundred():
     sd = np.std(rng.normal(0, 1, (20000, 3)), axis=1, ddof=1)
     tests = pd.DataFrame({"repeats": 3, "repeat_sd": sd, "fields_sd": 1.0})
     assert near_identical(tests).mean() == pytest.approx(0.01, abs=0.003)
+
+
+@pytest.mark.parametrize(
+    ("single", "own", "controls"),
+    [
+        ("ctrl", None, {"ctrl"}),
+        (None, {"drug": "ctrl", "ctrl": "ctrl", "gene": "mock"}, {"ctrl", "mock"}),
+        (None, None, set()),
+    ],
+)
+def test_a_group_is_the_controls_only_when_a_condition_is_compared_with_it(single, own, controls):
+    setup = SimpleNamespace(
+        own_references=own, single_control=None if single is None else {"condition": single}
+    )
+    names = ["ctrl", "mock", "drug", "gene", "other"]
+    marked = pd.DataFrame({"condition": names})
+    for name in names:
+        marked["G1"] = (marked["condition"] == name).astype(int)
+        said = context_of({"population": "G1", "fields": 3}, marked, True, setup)
+        assert said["of_control"] == (name in controls) and said["mostly"] == (name, 1.0)

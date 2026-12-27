@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._style import Status, table, wrap
-from .._wording import count, listing, p_value, percent, percent_fine
+from .._wording import listing, p_value, percent, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.populations import Populations, defined_by, traits
@@ -41,10 +41,10 @@ from ._population_context import (
     against_controls,
     by_evidence,
     compared_values,
-    composition,
-    few_valued,
+    context_of,
     few_words,
     group_words,
+    no_result,
 )
 from ._population_rule_words import RELATIVE, relative_rules, rule_cell, rule_words
 from ._population_spaces import (
@@ -56,6 +56,7 @@ from ._population_spaces import (
 )
 from ._population_tests import enrichment_tests, one_sided
 from ._population_text_parts import (
+    candidates_words,
     control_unused,
     no_group_answer,
     population_assumptions,
@@ -78,10 +79,9 @@ COMPARED_IN = "“Do the conditions differ?”"
 class PopulationsResult:
     """The populations, the enrichment tests (``None`` without a control or a second
     condition), the label's overlap and, by group, what it is against the conditions
-    (``context``: ``one_image``, ``mostly`` one condition, ``few`` its rule's features with few
-    values; ``_population_context``), with ``against`` when the groups are described against their
-    compared controls and ``normalised`` when found on normalised values as the experiments
-    differ (owner, 2026-10-06, audit 10)."""
+    (``context``, ``_population_context.context_of``), with ``against`` when the groups are
+    described against their compared controls and ``normalised`` when found on normalised values
+    as the experiments differ (owner, 2026-10-06, audit 10)."""
 
     populations: Populations
     enrichment: pd.DataFrame | None  # one row per population and condition (enrichment_tests)
@@ -92,14 +92,6 @@ class PopulationsResult:
     normalised: bool = False
     # Why the values could not be normalised to each own control, when they could not.
     not_normalised: str | None = None
-
-
-def _context(row: dict[str, Any], marked: pd.DataFrame, several: bool) -> dict[str, Any]:
-    """A group read against the conditions: all in one image, mostly one condition (only with
-    several: one condition is every group's own, never its shift; decision 82) and a rule on
-    few values."""
-    mostly = composition(marked, row["population"]) if several else None
-    return {"one_image": row["fields"] == 1, "mostly": mostly, "few": few_valued(row, marked)}
 
 
 def marked_observations(
@@ -169,7 +161,7 @@ def populations_in_report(
     # be normalised with the others (``read``, #783).
     against = against_controls(populations.table, marked, read)
     context = {
-        row["population"]: _context(row, marked, several)
+        row["population"]: context_of(row, marked, several, setup)
         for row in populations.table.to_dict("records")
         if row["kind"] == "group"
     }
@@ -246,7 +238,7 @@ def _verdict(result: PopulationsResult) -> tuple[list[str], list[str]]:
 def share_word(result: PopulationsResult | None) -> str | None:
     """``More common``, ``Less common`` or, with both, ``Share differs``: the direction of every
     exploratory difference in a group's share, also of those the headline does not name; a group
-    all in one image or mostly of one condition is not counted. ``None`` without any."""
+    that is no result or mostly one condition is not counted. ``None`` without any."""
     if result is None or result.enrichment is None or not len(result.enrichment):
         return None
     tests = result.enrichment[result.enrichment["q_paired"] <= ALPHA]
@@ -271,7 +263,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     tested" below 3 (owner, 2026-10-06, audit 10)."""
     what = group_words(result.context.get(name, {}), units)
     parts = [what] if what else []
-    if result.context.get(name, {}).get("one_image"):
+    if no_result(result.context.get(name, {})):
         return parts
     tests = _tests(result, name)
     if not len(tests):
@@ -371,26 +363,6 @@ def only_labelled(result: PopulationsResult | None) -> list[str]:
 _KIND_WORDS = {"main": "main (the rest)", "group": "group"}
 
 
-def one_image_groups(result: PopulationsResult) -> list[str]:
-    """The groups whose cells all lie in one image: not a result (owner, 26 December 2026)."""
-    return [name for name, said in result.context.items() if said.get("one_image")]
-
-
-def _found_words(result: PopulationsResult) -> str:
-    """``3 groups of cells to validate on the images``, those all in one image apart: ``5
-    groups of cells: 3 to validate on the images, 2 all in one image (not a result)``."""
-    pops = result.populations
-    groups, single = len(pops.of_kind("group")), len(one_image_groups(result))
-    found = f"{count(groups, 'group')} of {observation_words(pops.settings)[1]}"
-    if not single:
-        return f"{found} to validate on the images"
-    if single == groups:
-        return f"{found}, {'' if groups == 1 else 'each '}all in one image: not a result"
-    left = groups - single
-    each = "all in one image" if single == 1 else "each all in one image"
-    return f"{found}: {left} to validate on the images, {single} {each} (not a result)"
-
-
 def _shares_line(pops: Populations, units: str) -> str:
     """``P1 91%, P2 3.4%, G1 20%; 6% in none``: each one's share and the unassigned."""
     shares = ", ".join(f"{r.population} {percent_fine(r.share)}" for r in pops.table.itertuples())
@@ -410,7 +382,8 @@ def populations_text(
     unfound = no_group_answer(method, pops, setup)
     if unfound is not None:
         return unfound
-    lines = [wrap(f"{method}: {_found_words(result)} ({_shares_line(pops, units)}).", 2, hang=4)]
+    found = f"{candidates_words(result)} ({_shares_line(pops, units)})"
+    lines = [wrap(f"{method}: {found}.", 2, hang=4)]
     relative = relative_rules(result, setup)
     lines.append(_groups_table(result, units, relative))
     if result.against:
@@ -528,7 +501,7 @@ def _headline(
     """Question 10's status and headline: the label's own group, the groups more common in a
     condition (exploratory), a trend, or none; not assessed without a test across repeats."""
     units = setup.unit_words
-    found = _found_words(result)
+    found = candidates_words(result)
     if labelled and setup.rare_label is not None:
         # The label's group is compared once, as the label's share: no q of its own here.
         headline = (

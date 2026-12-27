@@ -736,7 +736,7 @@
  },
  {
   "a": "retrospective.report_resolved:_name",
-  "b": "sampling_unit.contrast_text:_name",
+  "b": "sampling_unit._draws_text:_name",
   "source": "jscpd-semantic",
   "verdict": "overlap-kept",
   "reason": "differ: one reads the repeat from the row (NaN/None tolerated), the other only when repeat_col is set"

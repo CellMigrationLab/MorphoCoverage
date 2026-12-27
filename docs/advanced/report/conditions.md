@@ -663,6 +663,8 @@ or more, since from fewer means a d can be very large by chance. The
 whole-field draws of the JCS effect size take whole technical repeats with
 replacement when both sides have them; otherwise they resample these fields
 only, and their "same sign in X% of draws" is not a confidence in the effect.
+A draw without replacement of 90% or more of a side's cells is nearly the same cells each
+time, so it is "not shown: too few cells to redraw" (the values stay in the contrast table).
 Every test compares means, and the section says that a difference confined
 to a subpopulation is not tested. It describes what these fields support;
 generalizing needs independent repeats.
@@ -907,7 +909,8 @@ the mean d.
 The plan is made at the design the user ran (a dataset is one experiment, pooled as
 provided; a pilot of 1 or 2 repeats included): per condition, the fields a side each repeat
 needs to resolve the difference (projected from its interval: fewer than acquired where it
-is resolved), led by the repeats a paired test needs for 80% power at 0.05/m, m the
+is resolved, but never advised below the 5 the report can judge; no number where the
+condition's direction differs between repeats, which more fields will not change), led by the repeats a paired test needs for 80% power at 0.05/m, m the
 conditions of the sub-experiment, or of the declared experiment with
 `Setup(experiment=...)` (what Benjamini-Hochberg asks at most), with the fields per
 repeat as now and twice as many (`sampling_unit.repeat_plan`). The count starts at 3, the

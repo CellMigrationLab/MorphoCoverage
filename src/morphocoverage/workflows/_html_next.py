@@ -39,7 +39,8 @@ from ._enough_targets import HELD_BACK
 from ._population_context import RARE_SHARE, by_evidence, group_words
 from ._population_rule_words import relative_rules, rule_words
 from ._population_spaces import described, found_words
-from ._populations import labelled_populations, one_image_groups, tested_populations
+from ._population_text_parts import no_result_groups
+from ._populations import labelled_populations, tested_populations
 from ._rule_values import group_labels, labels_code
 
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
@@ -167,9 +168,9 @@ def pilot_conditions(discovery: Any) -> set[IdentityKey]:
 
 def _chosen_population(populations: Any) -> Any | None:
     """The group to follow: the most consistently enriched, else the largest (never the main
-    population, nor a group all in one image: not a result); its row of the table."""
+    population, nor a group in one image or one repeat: not a result); its row of the table."""
     table = populations.populations.table
-    single = one_image_groups(populations)
+    single = no_result_groups(populations)
     tested = [n for n in tested_populations(populations.populations) if n not in single]
     if not tested:
         return None
@@ -211,7 +212,7 @@ def _group_fields(
 
 
 def not_rare(populations: Any, name: str, share: float, units: str) -> str:
-    """Why a group is not suggested as the rare phenotype, or empty: all in one image,
+    """Why a group is not suggested as the rare phenotype, or empty: all in one image or repeat,
     mostly one condition (its shift), or more than ``RARE_SHARE`` of the cells (owner,
     2026-10-06, audit 10, A13)."""
     what = group_words((getattr(populations, "context", {}) or {}).get(name, {}), units)

@@ -1,6 +1,6 @@
 """Parts of question 10's text (private; ``_populations``, whose ``PopulationsResult`` they
-read): how the groups were searched (the method), the answer when none could be or none was
-found, the conditions not compared and the assumptions.
+read): how the groups were searched (the method), how many are to validate, the
+answer when none could be or none was found, the conditions not compared and the assumptions.
 """
 
 from __future__ import annotations
@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, Any
 from .._style import Status, wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
-from ._population_context import EXPERIMENTS_DIFFER
+from ..schema import observation_words
+from ._population_context import EXPERIMENTS_DIFFER, no_result
 from ._population_spaces import no_own_control_words, spaces_method
 
 if TYPE_CHECKING:
@@ -42,6 +43,36 @@ def population_method(result: Any, setup: Setup) -> str:
     method += f" ({left})" if left else ""
     method += f", {EXPERIMENTS_DIFFER}" if result.normalised else ""
     return method
+
+
+def one_image_groups(result: Any) -> list[str]:
+    """The groups whose cells all lie in one image: not a result (owner, 26 December 2026)."""
+    return [name for name, said in result.context.items() if said.get("one_image")]
+
+
+def no_result_groups(result: Any) -> list[str]:
+    """The groups not to validate: all in one image, or seen in one repeat only."""
+    return [name for name, said in result.context.items() if no_result(said)]
+
+
+def candidates_words(result: Any) -> str:
+    """``3 groups of cells to validate on the images``, those all in one image, or in one
+    repeat only, apart: ``6 groups of cells: 3 to validate on the images, 2 each all in one image,
+    1 seen in one repeat only (not a result)``."""
+    pops = result.populations
+    groups, single = len(pops.of_kind("group")), len(one_image_groups(result))
+    day = len(no_result_groups(result)) - single
+    found = f"{count(groups, 'group')} of {observation_words(pops.settings)[1]}"
+    if not single + day:
+        return f"{found} to validate on the images"
+    apart = [(single, "all in one image"), (day, "seen in one repeat only")]
+    if groups in (single, day):
+        where = next(where for many, where in apart if many)
+        return f"{found}, {'' if groups == 1 else 'each '}{where}: not a result"
+    said = [f"{many} {'' if many == 1 else 'each '}{where}" for many, where in apart if many]
+    if left := groups - single - day:
+        said.insert(0, f"{left} to validate on the images")
+    return f"{found}: {', '.join(said)} (not a result)"
 
 
 def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, str] | None:

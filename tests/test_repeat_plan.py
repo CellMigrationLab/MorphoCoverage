@@ -526,8 +526,9 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "repeats needed  with twice the fields  fields a side per repeat, "
             "for 1 experiment of 2 (4 of 5)\n    "
             "A vs c     –                      +0.50                      –        "
-            "       –                      about 4 (9)\n    B vs c     –               "
-            "       +0.40                      –               –                   "
+            "       –                      5, the fewest this report can judge (9)\n    "
+            "B vs c     –     "
+            "                 +0.40                      –               –                   "
             "   more than 4 times the fields"
         ),
         (
@@ -581,3 +582,45 @@ def test_the_plans_table_says_less_often_with_several_wells_a_side():
         said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0).split())
     assert "for 1 experiment of 2 (4 of 5)" in said[1]
     assert "for 1 experiment of 2 (4 of 5, less often if the wells differ)" in said[2]
+
+
+def _planned(needed, d=(0.5, 0.4), wells=1):
+    """The fields cell of a plan needing ``needed`` (1 of 2, 4 of 5), its repeats' d being ``d``."""
+    from morphocoverage.sampling_unit.repeat_plan_text import _plan_cell
+
+    row = {
+        "condition": "A",
+        "control_condition": "c",
+        "fields_per_repeat": needed[0],
+        "power_fields_per_repeat": needed[1],
+    }
+    table = pd.DataFrame(
+        {
+            "condition": "A",
+            "control_condition": "c",
+            "d_objects": d,
+            "technical": wells,
+            "control_technical": wells,
+        }
+    )
+    return _plan_cell(SimpleNamespace(table=table, settings={"unit": None}), row, "fields")
+
+
+@pytest.mark.parametrize(
+    ("needed", "kwargs", "said"),
+    [
+        ((2, 2), {}, "5 (the fewest this report can judge)"),
+        ((2, 4), {"wells": 2}, "5 (the fewest this report can judge), spread over the wells"),
+        ((3, 9), {}, "5, the fewest this report can judge (9)"),
+        ((7, 12), {}, "about 7 (12)"),
+        (
+            (7, 12),
+            {"d": (0.5, -0.4)},
+            "direction differs between repeats: more fields will not help",
+        ),
+        ((7, 12), {"d": (0.5, np.nan)}, "about 7 (12)"),
+        ((np.nan, np.nan), {"d": (0.5, -0.4)}, "–"),
+    ],
+)
+def test_the_fields_advised_are_ones_the_report_can_judge(needed, kwargs, said):
+    assert _planned(needed, **kwargs) == said

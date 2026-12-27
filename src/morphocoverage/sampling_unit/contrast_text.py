@@ -28,13 +28,12 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 from .._caveats import assumption, caveat_lines
-from .._control import control_name, versus
+from .._control import control_name
 from .._single_values import SINGLE_VALUES
 from .._statistics_roles import WITHIN_REPEAT_HEAD, WITHIN_REPEAT_ROLE
-from .._style import SINGLE_LEVEL, among, check_detail, low_to_high, span, table, wrap
+from .._style import among, check_detail, table, wrap
 from .._unpaired_declared import ONE_TEST
 from .._wording import (
     between_words,
@@ -43,26 +42,23 @@ from .._wording import (
     folder_status,
     folder_unit,
     listing,
-    number,
-    percent,
     technical_drawn,
     technical_named,
     technical_words,
 )
-from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
+from ._draws_text import _name, draw_rows, draws_short
 from ._groups import lacks_control
 from ._null_counts import family_rows
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
-from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
+from .object_rules import WHOLE_FOVS
 from .reading_text import readings_parts
 from .reagents_text import reagents_parts
 from .repeat_plan_text import plan_parts
 from .repeats_text import (
-    _range,
     _repeat_head,
     _repeat_rows,
     _repeats,
@@ -91,16 +87,6 @@ def _short_statistic(value: float) -> str:
     if np.isinf(value):
         return "inf" if value > 0 else "-inf"
     return "–" if np.isnan(value) else f"{value:+.2f}"
-
-
-def _name(row: dict[str, Any], repeat_col: str | None) -> str:
-    """``LATS1 vs MOCK, repeat 1A``: the contrast, and its repeat when repeats are kept
-    apart."""
-    name = versus(row["condition"], row["control_condition"])
-    # CellPatcher's "single" names a folder level the data did not have: no repeat to name.
-    if not repeat_col or str(row[REPEAT_COLUMN]) == SINGLE_LEVEL:
-        return name
-    return f"{name}, repeat {row[REPEAT_COLUMN]}"
 
 
 def _head(contrast: Any, short: bool) -> str:
@@ -301,41 +287,6 @@ def _cautions(contrast: Any) -> list[str]:
     return cautions
 
 
-def _draws_short(contrast: Any, indent: int) -> list[str]:
-    """The JCS effect size over the contrasts, and its same-sign shares per draw size."""
-    words = observation_words(contrast.settings)[1]
-    full = contrast.table["effect_full"].astype(float)
-    full = full[np.isfinite(full)]
-    if full.empty:
-        return []
-    n = len(contrast.table)
-    head = (
-        # Named for its paper, so said what it is (audit 10, A22).
-        f"JCS effect size (Marcotti et al. 2026: treated mean minus control mean, over the "
-        "control SD) from every "
-        f"{observation_words(contrast.settings)[0]}: {_range(full)}"
-        + (f" over the {n} contrasts" if n > 1 else "")
-    )
-    effects = contrast.effects
-    if effects.empty:
-        return [wrap(f"{head}.", indent, hang=indent + 2)]
-    head += f"; in draws of a fixed number of {words}, the share of draws with that sign" + (
-        " (lowest to highest contrast):" if n > 1 else ":"
-    )
-    rows = []
-    for size, block in effects.groupby("n_objects", sort=True):
-        by = {s: b for s, b in block.groupby("sampling")}
-        cells = [str(int(size))]
-        for sampling in (RANDOM_OBJECTS, WHOLE_FOVS):
-            shares = by[sampling]["same_sign"].dropna() if sampling in by else pd.Series([])
-            cells.append(span(shares, "percent") if len(shares) else "–")
-        taken = by[WHOLE_FOVS]["fields_treated"].dropna() if WHOLE_FOVS in by else []
-        cells.append(f"{span(taken)} fields" if len(taken) else "–")
-        rows.append(cells)
-    columns = [words, f"random {words}", "whole fields", "whole fields took"]
-    return [wrap(head, indent, hang=indent + 2), table(rows, columns, indent=indent + 2)]
-
-
 def _no_within_test(contrast: Any) -> str:
     """Why no contrast within a repeat has a test, from their statuses (audit 10: never "each
     condition has one well" when only the control has one, or when wells are not recorded)."""
@@ -406,7 +357,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     tests = _tests_short(contrast)
     lines += [wrap(tests, indent, hang=indent + 2)] if tests else []
     # Across repeats the reading and the tables answer; the JCS draws stay in the full report.
-    lines += [] if across else _draws_short(contrast, indent)
+    lines += [] if across else draws_short(contrast, indent)
     planned, plan_notes = plan_parts(contrast, indent)
     lines += planned + across_parts(contrast, indent)
     side_notes = (reagents_parts(contrast, indent)[1] if across else []) + cell_notes
@@ -473,53 +424,6 @@ def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
     )
 
 
-def _draw_cells(
-    row: dict[str, Any], size: Any, block: pd.DataFrame, repeat_col: Any, resampled: bool
-) -> list[str]:
-    """One contrast's table row at one draw size: each sampling's median (IQR) and
-    same-sign share, the fields taken and, when any draw resampled, the unit resampled."""
-    by = block.set_index("sampling")
-    cells = [_name(row, repeat_col), str(int(size))]
-    for sampling in (RANDOM_OBJECTS, WHOLE_FOVS):
-        if sampling not in by.index:
-            cells.append("–")
-            continue
-        r = by.loc[sampling]
-        quartiles = low_to_high(format(r["q25"], ".2f"), format(r["q75"], ".2f"))
-        cell = f"{r['median']:.2f} ({quartiles})"
-        if not pd.isna(r["same_sign"]):
-            cell += f", {percent(r['same_sign'])}"
-        cells.append(cell)
-    whole = by.loc[WHOLE_FOVS] if WHOLE_FOVS in by.index else None
-    taken = None if whole is None else whole["fields_treated"]
-    cells.append("–" if taken is None or pd.isna(taken) else f"about {number(taken)}")
-    if resampled:
-        unit = None if whole is None else whole["resampled"]
-        named = technical_words(unit)[1] if folder_unit(unit) else unit
-        cells.append(named if isinstance(unit, str) else "fields only")
-    return cells
-
-
-def _draw_rows(contrast: Any) -> tuple[list[list[str]], list[str]]:
-    """Per contrast and draw size: the median (IQR) and same-sign share of each sampling."""
-    words = observation_words(contrast.settings)[1]
-    repeat_col = contrast.settings["repeat_col"]
-    effects = contrast.effects
-    resampled = effects["resampled"].notna().any() if "resampled" in effects else False
-    rows = []
-    for row in contrast.table.to_dict("records"):
-        same = (
-            effects[REPEAT_COLUMN].isna()
-            if pd.isna(row[REPEAT_COLUMN])
-            else effects[REPEAT_COLUMN] == row[REPEAT_COLUMN]
-        )
-        own = effects[same & (effects["condition"] == row["condition"])]
-        for size, block in own.groupby("n_objects", sort=True):
-            rows.append(_draw_cells(row, size, block, repeat_col, resampled))
-    columns = ["contrast", words, f"random {words}", "whole fields", "fields"]
-    return rows, [*columns, *(["resampled"] if resampled else [])]
-
-
 def _full(contrast: Any) -> str:
     """Every number of the contrast, its tests and its draws (see the module)."""
     lines = [wrap(_head(contrast, short=False), 0, hang=2)]
@@ -558,7 +462,7 @@ def _full(contrast: Any) -> str:
                 hang=2,
             )
         )
-        draws, names = _draw_rows(contrast)
+        draws, names = draw_rows(contrast)
         lines.append(table(draws, names))
     planned, plan_notes = plan_parts(contrast, 0, full=True)
     lines += planned + across_parts(contrast, 0)

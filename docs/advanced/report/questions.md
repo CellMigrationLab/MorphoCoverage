@@ -290,9 +290,11 @@ in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.0
 never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)",
 "Less common" or, with both directions, "Share differs"; a
 group of which one condition holds 90% or more of the cells is "mostly a1, 99% of its
-cells: its shift, not a subpopulation"; a group whose cells all lie in one image is "not a
+cells: its shift, not a subpopulation", and of the control "the control's usual cells"; a group
+whose cells all lie in one image is "not a
 result", is not counted among the groups to validate and is never the one suggested (owner, 26
-December 2026); a group's defining features are its cells' d
+December 2026), and so is a group seen in one biological repeat only, of the several its
+conditions were imaged in ("seen in 1 of 3 repeats only: probably that day's images"); a group's defining features are its cells' d
 against the cells of the control they are compared with (a group mostly of a control,
 against every other cell), and with several controls and no `normalize` the groups are
 found on the values normalised to each own control, as the experiments have their own

@@ -21,11 +21,18 @@ from .._caveats import assumption
 from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import table, wrap
-from .._wording import change, count, listing, percent
+from .._wording import change, count, folder_unit, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
 from ._fields_text import rounded_fields, wells_a_side
-from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
+from .contrast_sampling import (
+    LESS_OFTEN,
+    MIN_FIELDS,
+    MORE_WELLS,
+    PRACTICAL,
+    WELLS_DIFFER,
+    units_said,
+)
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
 
@@ -54,9 +61,14 @@ def _repeats_cell(value: float) -> str:
 
 
 def _fields_cell(
-    value: float, power_value: float, fields: str = "fields", wells: bool = False
+    value: float,
+    power_value: float,
+    fields: str = "fields",
+    wells: bool = False,
+    several: bool = False,
 ) -> str:
-    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5."""
+    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5; never
+    fewer than this report can judge (``MIN_FIELDS``), over the wells when there are ``several``."""
     if pd.isna(value):
         return "–"
     if np.isinf(value) and wells:
@@ -64,20 +76,46 @@ def _fields_cell(
         return MORE_WELLS
     if np.isinf(value):
         return f"more than {PRACTICAL} times the {fields}"
+    if max(value, power_value) <= MIN_FIELDS:
+        spread = ", spread over the wells" if several else ""
+        return f"{MIN_FIELDS} (the fewest this report can judge){spread}"
     most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value)
+    if value < MIN_FIELDS:
+        return f"{MIN_FIELDS}, the fewest this report can judge ({most})"
     return f"about {rounded_fields(value)} ({most})"
 
 
-def _between_wells(contrast: Any, row: dict[str, Any]) -> bool:
-    """Whether some repeat of the plan's condition is one more fields will not resolve, the
-    wells differing more than the difference (``contrast_sampling``)."""
+def _own(contrast: Any, row: dict[str, Any]) -> pd.DataFrame:
+    """The comparisons of the plan's condition, one per repeat."""
     table = getattr(contrast, "table", pd.DataFrame())
-    if "between_wells" not in table:
-        return False
+    if not {"condition", "control_condition"} <= set(table):
+        return pd.DataFrame()
     mine = (table["condition"] == row["condition"]) & (
         table["control_condition"] == row["control_condition"]
     )
-    return bool(table.loc[mine, "between_wells"].fillna(False).astype(bool).any())
+    return table[mine]
+
+
+def _between_wells(own: pd.DataFrame) -> bool:
+    """Whether some repeat of ``own`` is one more fields will not resolve, the wells differing
+    more than the difference (``contrast_sampling``)."""
+    if "between_wells" not in own:
+        return False
+    return bool(own["between_wells"].fillna(False).astype(bool).any())
+
+
+def _plan_cell(contrast: Any, row: dict[str, Any], fields: str) -> str:
+    """``_fields_cell`` of a condition, only where its repeats go one way: more fields measure
+    each repeat better, and would show both directions."""
+    own = _own(contrast, row)
+    value = row["fields_per_repeat"]
+    signs = set(np.sign(own["d_objects"].dropna())) if "d_objects" in own else set()
+    if pd.notna(value) and {-1.0, 1.0} <= signs:
+        return f"direction differs between repeats: more {fields} will not help"
+    several = (
+        len(own) > 0 and wells_a_side(own) > 1 and not folder_unit(contrast.settings.get("unit"))
+    )
+    return _fields_cell(value, row["power_fields_per_repeat"], fields, _between_wells(own), several)
 
 
 def change_cell(row: Any) -> str:
@@ -170,12 +208,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 _repeats_cell(row["repeats_needed"]),
                 *([_repeats_cell(row["repeats_needed_all"])] if together else []),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
-                _fields_cell(
-                    row["fields_per_repeat"],
-                    row["power_fields_per_repeat"],
-                    fields,
-                    _between_wells(contrast, row),
-                ),
+                _plan_cell(contrast, row, fields),
             ]
         )
     # Two or more wells a side show too little of the variation between wells.

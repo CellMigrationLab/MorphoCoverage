@@ -49,6 +49,7 @@ from morphocoverage.sampling_unit import (
     object_rule_check,
 )
 from morphocoverage.sampling_unit._contrast_rows import _unit_sample
+from morphocoverage.sampling_unit._draws_text import draw_rows, draws_short
 from morphocoverage.sampling_unit._groups import contrasts_of
 from morphocoverage.sampling_unit._units import (
     ENUMERATION_BUDGET,
@@ -748,10 +749,14 @@ def _contrast_edges():
 
 
 def _draw_rows_missing_sampling():
-    from morphocoverage.sampling_unit.contrast_text import _draw_rows
-
     table = pd.DataFrame(
-        {"biological_repeat": ["r1"], "condition": ["A"], "control_condition": ["c"]}
+        {
+            "biological_repeat": ["r1"],
+            "condition": ["A"],
+            "control_condition": ["c"],
+            "observations": [400],
+            "control_observations": [300],
+        }
     )
     effects = pd.DataFrame(
         [
@@ -784,7 +789,7 @@ def _draw_rows_missing_sampling():
     contrast = SimpleNamespace(
         table=table, effects=effects, settings={"repeat_col": "biological_repeat"}
     )
-    return _draw_rows(contrast)
+    return draw_rows(contrast)
 
 
 EXPECTED_CONTRAST_EDGES = (
@@ -934,3 +939,29 @@ def test_whole_fields_taken_count_those_of_a_well_without_a_cell():
     assert taken(filled) == 6
     # Two filled wells are needed, so on average two empty ones come before the second.
     assert taken(filled + empty) == pytest.approx(6 + 2 * 4, abs=1)
+
+
+def test_a_draw_of_nearly_every_cell_is_not_shown():
+    # 50 of 51 cells drawn without replacement are the same cells again: 100% whatever the data.
+    row = {"biological_repeat": "R1", "condition": "A", "control_condition": "c"}
+    table = pd.DataFrame([{**row, "observations": 51, "control_observations": 90}])
+    table["effect_full"] = -0.2
+    draws = {"median": -0.2, "q25": -0.3, "q75": -0.1, "same_sign": 1.0, "fields_treated": 1.0}
+    effects = pd.DataFrame(
+        [
+            {**row, **draws, "n_objects": n, "sampling": sampling, "resampled": resampled}
+            for n, resampled in ((20, None), (50, None))
+            for sampling in ("random objects", "whole FOVs")
+        ]
+    )
+    settings = {"repeat_col": "biological_repeat"}
+    contrast = SimpleNamespace(table=table, effects=effects, settings=settings)
+    few = "not shown: too few cells to redraw"
+    shown, hidden = draw_rows(contrast)[0]
+    assert shown[2:4] == ["-0.20 (-0.30 to -0.10), 100%"] * 2 and hidden[2:4] == [few, few]
+    assert draws_short(contrast, 0)[1].count(few) == 2
+    # Wells drawn with replacement do vary: their draws stay.
+    contrast.effects = effects.assign(
+        resampled=["technical_repeat" if s == "whole FOVs" else None for s in effects["sampling"]]
+    )
+    assert draw_rows(contrast)[0][1][2:4] == [few, "-0.20 (-0.30 to -0.10), 100%"]
