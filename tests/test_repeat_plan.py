@@ -66,6 +66,7 @@ def _table(d, width, repeats):
             "control_mean": 1.0,
             "log_ratio_se": np.nan,
             "difference_se": np.nan,
+            "widened": 1.0,
             "between_share": 0.0,
         }
     )
@@ -82,7 +83,7 @@ def test_a_table_without_the_paired_tests_values_is_refused_not_planned_on_d(col
     assert repeat_plan(table).iloc[0]["planned_on"] == "d"
 
 
-@pytest.mark.parametrize("column", ["d_low", "d_high", "between_share"])
+@pytest.mark.parametrize("column", ["d_low", "d_high", "widened", "between_share"])
 def test_a_table_without_the_interval_of_d_or_its_part_between_wells_is_refused(column):
     """Compatibility sweep, owner decision on #636: without ``d_low`` the plan was silently
     empty, and without ``between_share`` twice the fields halved the whole sampling error;
@@ -314,6 +315,7 @@ def _repeat_plan_edges():
             "control_mean": 1.0,
             "log_ratio_se": se,
             "difference_se": se,
+            "widened": 1.0,
             "between_share": 0.2,
         }
 
