@@ -1,6 +1,8 @@
 {
- "_brick_settings:_set_item": 2,
- "_brick_settings:_umask": 1,
+ "_brick_settings:_set_item": 1,
+ "_brick_settings:_split_item": 1,
+ "_brick_settings:_umask": 2,
  "_brick_settings:output_mode": 1,
- "_brick_settings:parse_set": 1
+ "_brick_settings:parse_set": 1,
+ "_brick_settings:write_via_temp": 1
 }
