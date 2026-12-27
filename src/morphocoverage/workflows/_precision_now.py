@@ -9,7 +9,12 @@
   do. The rule asks that the *upper limit* of the standard error be small, so the projection
   takes both the error, which falls with the square root of the fields, and the margin of the
   upper limit, which narrows with more fields (the chi-square one; the rule's own limit, a
-  bootstrap of whole fields, is close to it). A guide, not a promise.
+  bootstrap of whole fields, is close to it). A field without a value adds nothing to the
+  precision (owner, 22 December 2026, #417): the projection counts the fields holding one, then
+  the fields to image at the share of fields that hold one here. A guide, not a promise.
+- **From ``MIN_FIELDS`` fields holding a value on** (owner, 27 December 2026): from 2 the number
+  is half the real need or less in about 40% of simulated wells, from 5 in 9 to 20%. Below, the
+  error now is given alone, with the reason, and the wells without a number are counted.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import pandas as pd
 from .._style import low_to_high, wrap
 from .._wording import count, percent_fine
 from ..sampling_unit._fields_text import rounded_fields
+from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..statistics import sd_upper_bound_factor
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ..strategies.scalar_precision import ScalarPrecisionStrategy
@@ -37,13 +43,15 @@ if TYPE_CHECKING:
 _MOST = 1000
 
 
-def fields_in_all(error: float, fields: int, target: float) -> float:
-    """The fewest fields at which the upper limit of the standard error reaches ``target``, from
-    the ``error`` with ``fields`` now; ``inf`` beyond ``_MOST``."""
-    spread = error * np.sqrt(fields)
-    for n in range(BOUND_FIELDS, _MOST + 1):
+def fields_in_all(error: float, fields: int, target: float, filled: int | None = None) -> float:
+    """The fewest fields to image at which the upper limit of the standard error reaches
+    ``target``, from the ``error`` with ``fields`` now, ``filled`` of them holding a value (all
+    without it) and as large a share of the further ones; ``inf`` beyond ``_MOST``."""
+    filled = fields if filled is None else filled
+    spread = error * np.sqrt(filled)
+    for n in range(BOUND_FIELDS, _MOST * filled // fields + 1):
         if spread * sd_upper_bound_factor(n - 1) / np.sqrt(n) <= target:
-            return float(n)
+            return float(-(-n * fields // filled))  # whole fields, rounded up
     return np.inf
 
 
@@ -60,9 +68,11 @@ def _field_rule(setup: Setup) -> ScalarPrecisionStrategy | None:
 def precision_now(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: Sequence[str]
 ) -> pd.DataFrame | None:
-    """Per feature and well: the ``fields`` imaged, the standard ``error`` of the mean now, the
-    rule's ``target`` and the fields it ``needs`` in all, NaN where it is met; None without the
-    rule per field."""
+    """Per feature and well: the ``fields`` imaged and how many are ``filled`` (hold a value), the
+    standard ``error`` of the mean now, the rule's ``target``, the fields it ``needs`` in all and
+    the ``unit`` measured. ``needs`` is NaN where the rule is met and below ``MIN_FIELDS`` filled
+    fields, ``error`` and ``filled`` where no error can be estimated; None without the rule per
+    field."""
     rule = _field_rule(setup)
     if rule is None:
         return None
@@ -89,50 +99,77 @@ def precision_now(
         final[point].iterrows(), final[~point].iterrows(), strict=True
     ):
         error, fields = float(mine["q.averaging_cv"] or np.nan), int(mine["n_fovs"])
-        if not np.isfinite(error):
-            continue
-        met = limit["verdict"] == "stop"
-        needs = np.nan if met else fields_in_all(error, fields, rule.target_cv)
+        filled = int(mine["fovs_with_objects"]) if np.isfinite(error) else np.nan
+        needs = np.nan
+        if limit["verdict"] != "stop" and filled >= MIN_FIELDS:
+            needs = max(fields_in_all(error, fields, rule.target_cv, filled), fields + 1.0)
         rows.append(
             {
                 "feature": feature_of[mine["config_id"]],
                 "fields": fields,
+                "filled": filled,
                 "error": error,
                 "target": rule.target_cv,
-                "needs": needs if met else max(needs, fields + 1.0),
+                "needs": needs,
+                "unit": setup.unit_words,
             }
         )
-    return pd.DataFrame(rows, columns=["feature", "fields", "error", "target", "needs"])
+    return pd.DataFrame(rows)
+
+
+def _without_number(mine: pd.DataFrame, word: str, fields: str) -> str:
+    """How many wells of ``mine`` have no number of fields needed in all, and why; empty when
+    every well has one or meets the rule."""
+    unestimated = int(mine["error"].isna().sum())
+    missing = unestimated + int((mine["filled"] < MIN_FIELDS).sum())
+    if not missing:
+        return ""
+    unit = mine["unit"].iloc[0]
+    holding = "" if unit in (fields, "fields", "images") else f" with {unit}"
+    why = f"from fewer than {MIN_FIELDS} {fields}{holding} it is often far too low"
+    if unestimated == missing:
+        why = "no standard error can be estimated"
+    elif unestimated:
+        why += f"; {unestimated} of them without a standard error either"
+    where = "The" if len(mine) == 1 else f"For {count(missing, word)} the"
+    return f" {where} number of {fields} the rule needs in all is not given: {why}."
 
 
 def now_line(now: Any, feature: str, word: str, fields: str) -> str:
     """``The standard error of the mean is now 4.8% of the mean, with 7 images. If further
-    images vary as these do, the rule needs about 16 images in all.``; empty without numbers."""
-    mine = now[now["feature"] == feature] if now is not None else pd.DataFrame()
+    images vary as these do, the rule needs about 16 images in all.``, and the wells
+    without such a number (``_without_number``); empty when no well has a standard error."""
+    every = now[now["feature"] == feature] if now is not None else pd.DataFrame()
+    mine = every.dropna(subset=["error"]) if len(every) else every
     if not len(mine):
         return ""
-    one = len(mine) == 1
+    one = len(every) == 1
     errors = [percent_fine(e) for e in (mine["error"].min(), mine["error"].max())]
     imaged = sorted({int(n) for n in mine["fields"]})
     said = (
         f"The standard error of {'the' if one else f'each {word}'}{'' if one else chr(8217) + 's'}"
         f" mean is now {low_to_high(*errors)} of the mean, "
         f"with {low_to_high(str(imaged[0]), str(imaged[-1]))} {fields}"
-        f"{'' if one else f' per {word}'}."
+        f"{'' if one else f' per {word}'}"
+        f"{'' if len(mine) == len(every) else f', in {len(mine)} of {count(len(every), word)}'}."
     )
+    missing = _without_number(every, word, fields)
     open_ = mine["needs"].dropna()
     known = open_[np.isfinite(open_)]
     if not len(open_):
-        return said
+        return said + missing
     if not len(known):
-        return f"{said} The rule would need more than {_MOST} {fields}."
+        return f"{said} The rule would need more than {_MOST} {fields}.{missing}"
     ends = [rounded_fields(n) for n in (known.min(), known.max())]
     more = " or more" if len(known) < len(open_) else ""
     where = "" if one else f" per {word}"
-    still = "" if len(open_) == len(mine) else f" in the {count(len(open_), word)} not there yet"
+    still = "" if len(open_) == len(every) else f" in the {count(len(open_), word)} not there yet"
+    if missing and still:  # those without a number are not there yet either
+        still = f" in {count(len(open_), word)}"
     return (
         f"{said} If further {fields} vary as these do, the rule needs about "
-        f"{low_to_high(str(ends[0]), str(ends[1]))}{more} {fields}{where} in all{still}: a guide."
+        f"{low_to_high(str(ends[0]), str(ends[1]))}{more} {fields}{where} in all{still}: "
+        f"a guide.{missing}"
     )
 
 

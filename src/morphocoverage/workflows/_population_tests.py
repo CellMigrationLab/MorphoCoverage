@@ -24,9 +24,10 @@ def _log_odds_ratio(t: Any, c: Any) -> float:
     pseudo-cell is added to each side, split by the population's pooled share of that repeat,
     so a share of 0 has log odds and uneven numbers of cells do not tip the ratio (a fixed
     half cell would make 1 of 5000 read lower than 0 of 300); 0, no change, when the
-    population is absent from both sides (owner, 2026-10-02: the repeat still counts)."""
+    population is absent from both sides (owner, 2026-10-02: the repeat still counts) or holds
+    every cell of both."""
     pooled = (t["sum"] + c["sum"]) / (t["count"] + c["count"])
-    if not pooled > 0:
+    if not 0 < pooled < 1:
         return 0.0
 
     def odds(k: float, n: float) -> float:
@@ -121,10 +122,11 @@ def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | 
         ratios.append(_log_odds_ratio(t, c))
         totals["t"] = [totals["t"][0] + t["sum"], totals["t"][1] + t["count"]]
         totals["c"] = [totals["c"][0] + c["sum"], totals["c"][1] + c["count"]]
-    # Absent from the condition and from its own control in every repeat: nothing
-    # to compare. Absent from both in some repeats: no change there (0), kept in n.
+    # No cell of the condition nor of its own control in it, or every cell, in every repeat:
+    # nothing to compare. So in some repeats: no change there (0), kept in n.
     ratios = np.array([r for r in ratios if np.isfinite(r)])
-    if not len(ratios) or not totals["t"][0] + totals["c"][0]:
+    inside, cells = totals["t"][0] + totals["c"][0], totals["t"][1] + totals["c"][1]
+    if not len(ratios) or not 0 < inside < cells:
         return None
     tested = len(ratios) >= MIN_REPEATS
     return {
