@@ -258,7 +258,7 @@ GLOSSARY: tuple[Term, ...] = (
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
-        "Do the conditions differ?, the tests behind the reading",
+        "Do the conditions differ?, the tests in its Details",
         (SUPERPLOTS,),
     ),
     Term(

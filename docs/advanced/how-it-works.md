@@ -89,7 +89,7 @@ In short
     data first · ➖ no conclusion possible here. The word beside each marker says which.
   ⚠️ The data — data checks: no warning; integrity: nothing found; acquisition: 3 fields far from
      their condition and repeat
-  ✅ Foundation. Why count fields? — the error of a mean from whole fields is 1.4x that from as
+  ✅ Why count fields, and not only nuclei? — the error of a mean from whole fields is 1.4x that from as
      many random nuclei (median); the mean-precision count rule still held with whole fields in all 12 wells
   ⚠️ Would I see a known effect? — YAP fields recognized in 100% of checks; false alarms
      7%, both pooled over all biological repeats; not judged in biological repeat 2B (the positive

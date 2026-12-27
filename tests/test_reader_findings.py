@@ -15,6 +15,7 @@ from morphocoverage.retrospective.report_sampling import _unusual_share
 from morphocoverage.retrospective.report_status_conditions import _discovery_headline
 from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
 from morphocoverage.sampling_unit.reagents_text import reagents_parts
+from morphocoverage.workflows import Setup
 from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._population_rule_words import rule_words
@@ -47,6 +48,14 @@ def test_the_label_of_the_groups_follows_the_direction_of_their_tests(said, labe
     )
     words = chip_words(page)
     assert label in chip(status, "populations", headline, words.get("populations"))
+
+
+SETUP = Setup(
+    readout="area",
+    features=("area", "speed", "aspect"),
+    control={"condition": "ctrl"},
+    observation_unit="cell",
+)
 
 
 def _enriched(said: dict[str, dict[str, int]]) -> PopulationsResult:

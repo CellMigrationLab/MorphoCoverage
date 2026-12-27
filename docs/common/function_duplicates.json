@@ -25,10 +25,6 @@
   [
    "outcomes:RandomObjectRelativeError.__post_init__",
    "outcomes:RelativeMeanError.__post_init__"
-  ],
-  [
-   "workflows._answers_text:capital",
-   "workflows._html_needs:_first"
   ]
  ],
  "structural": [

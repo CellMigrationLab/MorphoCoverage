@@ -11,9 +11,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._answers_text import YES
+from morphocoverage.workflows._answers_text import YES, advice_line
 from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_needs import MORE_REPRODUCIBLE, next_table
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.open_entry import open_folder
 
@@ -121,3 +123,32 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
     )
     assert opened.setup.readout == "area" and len(opened.objects) == len(objects)
     assert len(opened.fovs) == 36
+
+
+def test_nothing_to_add_gives_its_reason_unless_all_is_reproducible():
+    row = {"feature": "area", "repeats": 5, "more_repeats": float("nan"), "follow_first": False}
+    direction, none = {"advice": rules.NO_DIRECTION}, {"advice": rules.NOTHING}
+    assert advice_line(pd.DataFrame([row | none])) == "Nothing to add."
+    mixed = advice_line(pd.DataFrame([row | none, row | direction]))
+    assert mixed == "Nothing for 1: the direction changes between the repeats."
+    alone = advice_line(pd.DataFrame([row | direction]))
+    assert alone == "Nothing: the direction changes between the repeats."
+
+
+def test_the_menu_has_the_sign_of_each_card(three):
+    _, page = three
+    menu = page[page.index('<nav class="toc"') : page.index("</nav>")]
+    signs = dict(re.findall(r'href="#([\w-]+)"><span class="icon"[^>]*>([^<]*)<', menu))
+    for key, sign in signs.items():
+        start = page.index(f'id="{key}"')
+        chip = re.search(r'<span class="chip[^>]*><span aria-hidden="true">([^<]*)<', page[start:])
+        inside = chip and chip.start() < page[start:].index("</h2>")
+        assert sign.strip() == (chip.group(1) if inside else ""), key
+
+
+def test_a_next_experiment_without_any_number_has_no_table():
+    nan = float("nan")
+    needs = {"about": MORE_REPRODUCIBLE, "feature": "", "of": 2, "now": 1, "have_repeats": 5}
+    needs |= {"reason": "not known", "repeats": nan, "fields_per_well": nan}
+    needs |= {"fields_per_condition": nan, "have_fields": nan, "results": 0}
+    assert next_table(pd.DataFrame([needs]), {"sampled": "single values"}, str) == ""

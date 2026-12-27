@@ -6,9 +6,8 @@ questions, R1 to R8 with the Foundation, then walks through the HTML page sectio
 section, in the order a reader meets them. How to run the report is in [Running a
 report](running_a_report.md); what the codes and the status words mean is in [the
 documentation's start page](../README.md#reading-the-question-tables). The text report
-numbers its answers: the Foundation, 1 (R1), 2 (R2 and R3), 3 (R4), 6 (R5), 9 (R7), 10 (R8)
-and the closing "What can this report not tell?" (R6); its 4, 5, 7 and 8 are planning
-questions of [optimise](../optimise/optimise.md).
+names each answer by its question; its planning questions are answered by
+[optimise](../optimise/optimise.md).
 
 ## The questions
 
@@ -103,8 +102,8 @@ are in [Objects or fields?](objects_or_fields.md).
 ## The page, section by section
 
 The closing section, "What can this report not tell?", lists the same limits in the short
-and the full forms, one line each pointing to its section ("not assessed, see “Would I see a known effect?”", "no conclusion
-possible here, see “Do the conditions differ?”", "Answered in part: see “What limits my sampling?”"), the reason stated only in the section; the page, which
+and the full forms, one line each ("not assessed (the reason is in that section)", "Answered in part: the reason
+is in that section"), the reason stated only in the section; the page, which
 leaves out the sections it cannot answer, keeps the reasons in its closing card (owner,
 2026-10-06). The rules' provenance, such as "[fixed_fov (target_fovs=8)]" or a config id, is
 printed in the full text report only, never in the short report or on the page (owner,
