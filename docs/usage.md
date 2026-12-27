@@ -91,6 +91,10 @@ each well's own mean is needs 6 fields per well.
 
 ## Your first analysis
 
+**No table yet?** Two small tables with their settings, with made-up values, are in the folder
+[`data/morphobricks`](../data/morphobricks/README.md) of the repository: download `made_up_patches.csv`,
+`made_up_fovs.csv` and `made_up_settings.toml` into one folder, and put their names in the example below.
+
 This example checks the tables, then writes the report. Run it in the folder that holds `features.csv`,
 `fovs.csv` and `settings.toml`:
 

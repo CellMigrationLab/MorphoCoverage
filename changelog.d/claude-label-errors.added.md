@@ -1,1 +1,0 @@
-- The documentation says what wrongly labelled cells do to "was the rare phenotype seen in enough fields?", with a simulation (`data/simulations/label_errors.py`, #195). No rule changes.

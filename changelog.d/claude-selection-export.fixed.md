@@ -1,1 +1,0 @@
-- The number of fields a selection on a map comes from counts fields, not their names: field 1 of two wells counted as one. Hiding a condition in the legend now updates the selection (#398).
