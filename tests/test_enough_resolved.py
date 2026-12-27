@@ -33,9 +33,9 @@ from morphocoverage.sampling_unit.contrast_sampling import (
     units_said,
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
-from morphocoverage.sampling_unit.repeat_plan_text import plan_parts
+from morphocoverage.sampling_unit.repeat_plan_text import _fields_cell, plan_parts
 from morphocoverage.statistics import POWER, cohen_d
-from morphocoverage.workflows._enough_features import _needed, _neediest
+from morphocoverage.workflows._enough_features import _need, _needed
 from morphocoverage.workflows._html_sections import _resolution
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -290,12 +290,42 @@ def test_a_range_never_starts_below_the_fields_imaged_and_can_have_no_end():
     assert "about 25 to 75 or more fields a side" in both and "about 45 to 150 or more in" in both
 
 
-def test_the_neediest_of_open_ranges_has_the_largest_number_known():
-    rows = _needing((30, np.inf, 60, np.inf), (40, np.inf, 80, np.inf), (40, 65, 90, 350))
-    assert _neediest(rows).index.tolist() == [1]
-    each = pd.DataFrame([fields_needed(rows.iloc[[i]]) for i in range(3)])
-    assert _neediest(each).index.tolist() == [1]
-    assert _neediest(rows.iloc[[2]]).index.tolist() == [2]
+def test_the_neediest_has_the_largest_number_the_table_prints():
+    """A feature of "45 or more" was named beside a row of 65 to 70."""
+
+    def neediest(*ranges):
+        needs = [_need(fields_needed(_needing(r))) for r in ranges]
+        return needs.index(max(needs))
+
+    closed, open_ = (65, 70, 130, 140), (45, np.inf, 90, np.inf)
+    assert neediest(open_, closed) == 1 and neediest(closed, open_) == 0
+    # The same number printed (rounded): the open range, then the fields for 4 of 5.
+    assert neediest((40, 44, 80, 90), (30, 45, 60, np.inf), (41, np.inf, 80, np.inf)) == 2
+    assert neediest((40, 44, 80, 90), (30, 45, 60, 100), (30, 41, 60, 90)) == 1
+
+
+def test_no_number_beyond_4_times_the_fields_acquired_for_4_of_5_either():
+    """18 fields a side: "100 to 600 for 4 of 5" stood beside "beyond 4 times no number"."""
+    imaged = {"fields": 18, "control_fields": 18}
+    over = _needing((45, 70, 100, 600)).assign(**imaged)
+    assert fields_short(fields_needed(over), "fields") == (
+        "about 45 to 70 fields a side for 1 experiment of 2; 4 of 5 needs more than 4 times the "
+        "fields"
+    )
+    ends = _needing((30, 45, 60, 8500)).assign(**imaged)
+    assert fields_short(fields_needed(ends), "fields").endswith("of 2, 60 or more for 4 of 5")
+    within = _needing((20, 30, 40, 60)).assign(**imaged)
+    both = fields_sentence(pd.concat([within, over], ignore_index=True), "fields")
+    assert "about 40 to 60 in 4 of 5, if" in both
+    assert both.endswith("; for 1 of them, 4 of 5 needs more than 4 times the fields")
+    wells = _needing((8, 12, np.inf, np.inf)).assign(**imaged)
+    apart = fields_short(fields_needed(pd.concat([wells, over], ignore_index=True)), "fields")
+    assert apart.endswith(
+        "for 1 of them, 4 of 5 needs more wells in this repeat; for 1 of them, 4 of 5 needs more "
+        "than 4 times the fields"
+    )
+    assert _fields_cell(30, 70, reach=72) == "about 30 (70)"
+    assert _fields_cell(30, 90, reach=72) == "about 30 (more than 4 times the fields)"
 
 
 def test_close_to_out_of_reach_the_range_has_no_upper_end():

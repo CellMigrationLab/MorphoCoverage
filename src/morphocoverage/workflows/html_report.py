@@ -270,8 +270,10 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
 def _fields_card(
     result: Report, status: Status | None, short: str, full: str, unnamed: bool | None
 ) -> str:
-    """The fields to check, and why, and the new states apart (``_html_fields``)."""
-    chip_html, title = chip(status, "inspect", short), TITLES["inspect"]
+    """The fields to check, and why, and the new states apart (``_html_fields``); its chip reads
+    the headline, as "At a glance" does."""
+    answer = result.document.headlines.get("inspect", short)
+    chip_html, title = chip(status, "inspect", answer), TITLES["inspect"]
     texts = (chip_html, _html(short), _html(full))
     return fields_cards(result, *texts, _card, _TERMS.annotate, title, unnamed)
 

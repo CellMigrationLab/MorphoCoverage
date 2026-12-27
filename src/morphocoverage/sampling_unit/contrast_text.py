@@ -200,12 +200,14 @@ def across_tested(contrast: Any) -> bool:
 
 # The per-repeat reason that the test across repeats answers: one well or dish a side.
 ONE_UNIT = "only one technical repeat"
+TOO_FEW_UNITS = "too few technical repeats"
+_TOO_FEW_WELLS = "too few wells a side for the test to reach p ≤ 0.05"
 
 
 def design_limited(status: str) -> bool:
     """Whether a contrast is untested because of the design (one or few technical repeats or
     fields a side), not because something is missing."""
-    why = (ONE_UNIT, "fewer than 2 fields", "too few technical repeats", ONE_TEST)
+    why = (ONE_UNIT, "fewer than 2 fields", TOO_FEW_UNITS, ONE_TEST)
     return status.startswith(why)
 
 
@@ -339,28 +341,30 @@ def _draws_short(contrast: Any, indent: int) -> list[str]:
 def _no_within_test(contrast: Any) -> str:
     """Why no contrast within a repeat has a test, from their statuses (audit 10: never "each
     condition has one well" when only the control has one, or when wells are not recorded)."""
-    table_ = contrast.table
-    reasons = []
-    one = table_[table_["status"].astype(str).str.startswith(ONE_UNIT)]
-    if len(one):
-        lone_control = (one["control_technical"] == 1).all()
-        lone_treated = (one["technical"] == 1).all()
+    table_, reasons = contrast.table, []
+    told = table_["status"].astype(str)
+    single, few = (told.str.startswith(why) for why in (ONE_UNIT, TOO_FEW_UNITS))
+    one = table_[single]
+    if len(one) and few.any():  # one well on some sides only: the counts, never "each has one"
+        compared = table_[few | single]
         reasons.append(
-            "each condition and its control have one well in each repeat"
-            if lone_control and lone_treated
-            else "the control has one well in each repeat"
-            if lone_control
-            else "each condition has one well in each repeat"
-            if lone_treated
-            else "one side has one well in each repeat"
+            f"conditions have {span(compared['technical'])} wells in each repeat and the control "
+            f"{span(compared['control_technical'])}, {_TOO_FEW_WELLS}"
         )
-        reasons[-1] += ", no within-repeat technical replication"
+    elif len(one):
+        lone = tuple(bool((one[c] == 1).all()) for c in ("technical", "control_technical"))
+        who = {
+            (True, True): "each condition and its control have",
+            (True, False): "each condition has",
+            (False, True): "the control has",
+        }.get(lone, "one side has")
+        reasons.append(f"{who} one well in each repeat, no within-repeat technical replication")
     others = table_.loc[~table_.index.isin(one.index), "status"].astype(str)
     for status in dict.fromkeys(others):
         if status == NOT_INDEPENDENT:
             reasons.append("no well recorded, so treated as one well per condition and repeat")
-        elif status.startswith("too few technical repeats"):
-            reasons.append("too few wells a side for the test to reach p ≤ 0.05")
+        elif status.startswith(TOO_FEW_UNITS):
+            reasons += [] if len(one) else [_TOO_FEW_WELLS]
         elif not lacks_control(status):
             reasons.append(status)
     if any(map(lacks_control, others)):

@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .._style import low_to_high, wrap
-from .._wording import count, percent_fine
+from .._wording import count, percent_fine, rate
 from ..sampling_unit._fields_text import rounded_fields
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..statistics import sd_upper_bound_factor
@@ -153,13 +153,24 @@ def now_line(now: Any, feature: str, word: str, fields: str) -> str:
         f"{'' if one else f' per {word}'}"
         f"{'' if len(mine) == len(every) else f', in {len(mine)} of {count(len(every), word)}'}."
     )
+    if ((mine["error"] <= mine["target"]) & mine["needs"].notna()).any():
+        said += (
+            " The rule asks more: that the upper limit of this error, not the error itself, be at "
+            f"most {rate(mine['target'].iloc[0])}."
+        )
+    return said + _still_needed(mine, every, word, fields)
+
+
+def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: str) -> str:
+    """The fields the rule still needs, and the wells without a number, as ``now_line`` ends."""
+    one = len(every) == 1
     missing = _without_number(every, word, fields)
     open_ = mine["needs"].dropna()
     known = open_[np.isfinite(open_)]
     if not len(open_):
-        return said + missing
+        return missing
     if not len(known):
-        return f"{said} The rule would need more than {_MOST} {fields}.{missing}"
+        return f" The rule would need more than {_MOST} {fields}.{missing}"
     ends = [rounded_fields(n) for n in (known.min(), known.max())]
     more = " or more" if len(known) < len(open_) else ""
     where = "" if one else f" per {word}"
@@ -167,7 +178,7 @@ def now_line(now: Any, feature: str, word: str, fields: str) -> str:
     if missing and still:  # those without a number are not there yet either
         still = f" in {count(len(open_), word)}"
     return (
-        f"{said} If further {fields} vary as these do, the rule needs about "
+        f" If further {fields} vary as these do, the rule needs about "
         f"{low_to_high(str(ends[0]), str(ends[1]))}{more} {fields}{where} in all{still}: "
         f"a guide.{missing}"
     )

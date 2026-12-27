@@ -283,7 +283,7 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
     outer = [c for c in variability.group_cols if c != technical]
     found, left = between_technical_repeats(variability.fovs, technical, outer)
     note = assumption(
-        "Each 'enough' is per technical repeat; the condition mean also varies between "
+        "Each well's own 'enough' is for that well alone; the condition mean also varies between "
         "technical repeats, which more fields of one technical repeat cannot reduce "
         "(question 3; optimise, question 7: more fields or more technical repeats?)."
     )
@@ -303,8 +303,8 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
             f"{low_to_high(number(ratios[0]), number(ratios[-1]))}) as much as their fields alone "
             f"predict, and the mean over them has a relative standard error of about "
             f"{percent(error)} (median; {low_to_high(percent(errors[0]), percent(errors[-1]))}) "
-            "from that spread. Every 'enough' "
-            "of question 2 is per technical repeat and says nothing about this variation, "
+            "from that spread. Each well's own 'enough' "
+            "of question 2 says nothing about this variation, "
             f"which only more technical repeats reduce (optimise, question 7){uncertain}."
             f"{_left_out(left)}"
         )

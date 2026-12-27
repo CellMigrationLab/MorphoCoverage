@@ -450,6 +450,7 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
     headline = two.document.headlines["enough"]
     assert "; every group holds too few fields for the default mean-precision rule" in headline
     assert "1 features" not in headline
+    assert "for none of the" not in headline and headline.count("so no group's own mean") == 1
     why = "own mean is could not be worked out for {}: some values were not measured"
     assert why.format("area") in headline
     assert why.format("area and speed") in none.document.headlines["enough"]

@@ -1,1 +1,0 @@
-- The guide has a section on western blots and other single values, with a table and its settings to copy.

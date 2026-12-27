@@ -32,6 +32,7 @@ _KEPT = (
     r"no\s+field\s+recorded",
     r"counts\s+as\s+one\s+field",
     r"names\s+the\s+field",
+    r"a\s+field,\s+a\s+well\s+or\s+an\s+animal",  # the units a column can name
     r"·\s+\w+",  # a column in the key of a unit
     r"A\s+well,\s+dish\s+or\s+coverslip",
     r"\bwell\s+[A-P]?\d+\b",  # a label
