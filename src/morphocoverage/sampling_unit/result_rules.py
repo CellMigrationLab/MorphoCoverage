@@ -39,7 +39,6 @@ repeats, and which results to follow first (``follow_of``).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from itertools import combinations
 from typing import Any
 
@@ -70,7 +69,6 @@ NOT_JUDGED = "not judged"
 
 ENOUGH, WELLS_UNKNOWN = "enough", "enough fields, wells unknown"
 SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
-IMAGED = (ENOUGH, WELLS_UNKNOWN, SIZE_UNCERTAIN, NOT_ENOUGH, NOT_JUDGED)
 
 REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
 SEEN, NOT_SEEN = "seen", "not seen"
@@ -278,17 +276,10 @@ def repeats_guide(repeats: int, needed: float) -> str:
     return "3 to 6" if needed <= 6 else "7 to 12" if needed <= 12 else "more than 12"
 
 
-def fewest_fields(moves: Sequence[float], limits: Sequence[float], fields: Any) -> float:
-    """The fewest fields in each well with which every result stays within its limit."""
-    needed = [fields_for(*row) for row in zip(fields, moves, limits, strict=True)]
-    return max(needed) if needed else np.nan
-
-
 __all__ = [
     "ADVICE",
     "FINE_SD",
     "FOLLOW_SD",
-    "IMAGED",
     "LARGE_SD",
     "MIN_FIELDS",
     "NEAR",
@@ -300,7 +291,6 @@ __all__ = [
     "STABLE_SHARE",
     "advice_of",
     "expected_movement",
-    "fewest_fields",
     "fields_for",
     "follow_of",
     "imaged_answer",

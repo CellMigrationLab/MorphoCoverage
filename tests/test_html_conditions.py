@@ -226,5 +226,5 @@ def test_the_heatmap_names_its_axes(card):
     assert "condition, against siCTRL" in heatmap and "feature, best-ranked first" in heatmap
     # Its legend names the test behind each mark, and each pairwise panel what its halves hold.
     text = _text(section)
-    assert "Candidate: the randomization test" in text and "also the paired t-test on" in text
+    assert "Reproducible: also the paired t-test on" in text
     assert section.count('class="panel-key"') >= 2 and "◣ Lower left: how large?" in text

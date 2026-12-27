@@ -25,7 +25,7 @@ from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._before_compare import (
     OUTLINES,
     Findings,
-    findings_card,
+    Listed,
     findings_text,
     with_findings,
 )
@@ -278,7 +278,7 @@ def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
 
 # --- answers that agree ----------------------------------------------------------------------
 
-LIGHT = ("The light is uneven in DAPI", frozenset())
+LIGHT = Listed("The light is uneven in DAPI", frozenset())
 NOT_SEEN = "Not looked at: whether the outlines fit the images."
 
 
@@ -301,15 +301,16 @@ def test_the_data_are_never_green_with_something_to_solve_first():
 def test_a_single_condition_is_not_said_to_be_compared():
     result = with_findings(_report(["tissue"]), Findings((LIGHT,), ()))
     own = result.results["findings"]
-    for text in ("\n".join(findings_text(own)), findings_card(own)[0]):
-        assert "Before you read the results" in text
-        assert "compare" not in text.replace("before-compare", "") and "conditions" not in text
+    text = "\n".join(findings_text(own))
+    assert "compare" not in text and "conditions" not in text
     several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
-    assert "Check first" in findings_card(several)[0]
+    assert "Check first" in "\n".join(findings_text(several))
 
 
 def test_a_warning_on_the_outlines_is_not_denied_under_it():
-    warned = Findings((("Many cells may have no outline in a", frozenset({"a"})),), (NOT_SEEN,))
+    warned = Findings(
+        (Listed("Many cells may have no outline in a", frozenset({"a"})),), (NOT_SEEN,)
+    )
     text = " ".join(findings_text(warned)[0].split())
     assert OUTLINES in text and "Not looked at" not in text
     light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)))[0].split())

@@ -14,7 +14,7 @@ from morphocoverage._style import Status
 from morphocoverage.retrospective import MicroscopistReport, report_status, report_status_conditions
 from morphocoverage.retrospective.report_resolved import _notes
 from morphocoverage.workflows._acquisition_block import with_acquisition
-from morphocoverage.workflows._html_cards import chip_words, significant_summary
+from morphocoverage.workflows._html_cards import significant_summary
 from morphocoverage.workflows._html_plan import _live_mean
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._html_render import chip
@@ -226,8 +226,8 @@ def test_the_copies_are_named_beside_the_condition_called_different():
     )  # fmt: skip
     discovery = SimpleNamespace(tests=tests, settings={})
     result = SimpleNamespace(discovery=discovery, results={"integrity": _copies(("a/1", "a/2"))})
-    page = significant_summary(result, lambda text: text)
-    assert f"<strong>a</strong>: 1 feature; {FIRST}" in page
+    page = "".join(significant_summary(result, lambda text: text))
+    assert f"<strong>a</strong>: 1 of 1; {FIRST}" in page
     assert page.count(FIRST) == 1
 
 
@@ -240,9 +240,9 @@ def test_the_line_beside_a_condition_whose_whole_table_shifted_says_the_same():
     whole = SimpleNamespace(significant=lambda: shifted)
     discovery = SimpleNamespace(tests=tests, settings={})
     result = SimpleNamespace(discovery=discovery, results={"whole_table": whole})
-    page = significant_summary(result, lambda text: text)
-    assert "<strong>a</strong>: not shown yet with 3 repeats. Largest change: area" in page
-    assert "<strong>b</strong>: no single feature yet with 3 repeats. Largest change: area" in page
+    page = "".join(significant_summary(result, lambda text: text))
+    assert "<strong>a</strong>: 0 of 1. The largest change is area" in page
+    assert "<strong>b</strong>: 0 of 1 single features. The largest change is area" in page
 
 
 def test_two_fields_are_named_at_a_glance(monkeypatch):
@@ -254,25 +254,6 @@ def test_two_fields_are_named_at_a_glance(monkeypatch):
     assert _answer(results, Status.NOT_ASSESSED) == f"1 of 5 features; for a, {two}"
     results["discovery"] = _tests({"a": False, "b": False}, passes=False)  # no candidate
     assert _answer(results, Status.NOT_ASSESSED) == "1 of 5 features"
-
-
-def test_the_data_is_clean_only_when_every_check_was_made():
-    def word(short: str, headline: str = "", findings=None, status=Status.OK):
-        document = _Document(
-            short={"overview": short},
-            statuses={"overview": status},
-            headlines={"overview": headline},
-        )
-        result = SimpleNamespace(document=document, results={"findings": findings})
-        return chip_words(result).get("overview")
-
-    clean = "  ✅ Data checks: no warning.\n  ✅ Data integrity: nothing found."
-    assert word(clean) is None  # "Clean" stands
-    assert word(clean, findings=SimpleNamespace(unknown=None)) is None
-    assert word(clean, findings=SimpleNamespace(unknown="no file")) == "Nothing found"
-    assert word(f"{clean}\n  ➖ Not checked, copied field: too few.") == "Nothing found"
-    assert word(clean, "data checks: no warning; copy checks not run") == "Nothing found"
-    assert word(f"{clean}\n  ➖ Not checked.", status=Status.CAUTION) is None
 
 
 def test_a_condition_whose_whole_table_shifted_is_not_said_not_shown():

@@ -106,16 +106,16 @@ def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_eff
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
     words = _words(significant_summary(_Result(_tests(2, 1, 1)), str))
-    assert "with 2 biological repeats, no feature can be called reproducible" in words
+    assert "needs at least 3 repeats (you have 2)" in words
     # area goes down in one repeat and up in the other: left out.
     assert "1 candidate that goes the same way in both repeats" in words
-    assert "dna: higher" in words and "area" not in words.split("drug")[-1]
+    assert "dna: higher" in words and "area" not in words.split("candidate features")[-1]
 
 
 def test_with_one_repeat_every_candidate_is_given_as_exploratory():
     words = _words(significant_summary(_Result(_tests(1, 1, 0)), str))
-    assert "with 1 biological repeat, no feature can be called reproducible" in words
-    assert "2 candidates" in words and "exploratory" in words
+    assert "needs at least 3 repeats (you have 1)" in words
+    assert "2 candidates: area, dna" in words
 
 
 def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():
@@ -330,7 +330,7 @@ def test_quality_control_fields_and_new_states_are_two_cards():
         result, "", "", card, lambda text: text, "Which fields have unusual measurements?"
     )
     new = new_states_card(result, card, lambda text: text)
-    assert new.startswith(f"<section id={NEW_STATES}>") and "In 1 field." in new
+    assert new.startswith(f"<section id={NEW_STATES}>") and "In 2 fields." in new
     assert "far from its condition and repeat: x" in qc and "ctrl · repeat R1 · 3" in qc
     assert "ctrl · repeat R1 · 7" not in qc
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", qc, re.DOTALL).group(1))

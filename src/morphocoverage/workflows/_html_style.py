@@ -248,9 +248,6 @@ dl.glossary { margin: 6px 0 14px; }
   background: var(--surface); color: var(--text); border: 1px solid var(--border);
   border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); font-size: 13px;
   font-weight: 400; line-height: 1.45; }
-ul.check-rows { list-style: none; padding: 0; margin: 4px 0 8px; }
-ul.check-rows li { margin: 6px 0; display: flex; gap: 8px; align-items: baseline;
-  flex-wrap: wrap; }
 .summary { background: var(--surface-2); border-radius: 8px; padding: 8px 14px;
   margin: 4px 0 10px; }
 ul.significant { margin: 6px 0 4px; padding-left: 1.2em; }
@@ -288,7 +285,6 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .card .table-wrap th { white-space: normal; vertical-align: bottom; min-width: 4.5em; }
 .card .table-wrap td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
 .vignette .vs svg { flex: none; }
-.sgn { display: inline-block; vertical-align: -2px; margin-right: 6px; }
 .reps { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 8px 0; }
 .rep { margin: 0; background: none; border: 0; padding: 0; flex: 1 1 250px; max-width: 320px; }
 .card .table-wrap table.even { width: 100%; }
