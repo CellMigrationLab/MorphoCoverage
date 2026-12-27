@@ -282,14 +282,19 @@ def first_card(
         )
     if checks.fine:
         view += f"<p>Also checked: {html.escape(listing(checks.fine, 6))}. No problem found.</p>"
+    details = _not_checked(findings, checks, known)
+    missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
+    body = frame(_said_first(findings, len(rows), known), view, assumes if known else "", details)
+    return Status.CAUTION if rows else missing, body, len(rows)
+
+
+def _not_checked(findings: Findings | None, checks: Checks, known: bool) -> str:
+    """The Details of the card: what was not checked, and why."""
     unchecked = [*(_unchecked(findings) if known else ()), *checks.unchecked]
     if findings is not None and not known:
         unchecked.append(f"The results of preprocessing are not known: {findings.unknown}.")
     details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
-    details = f"<h3>What was not checked</h3>{details}" if details else ""
-    missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
-    body = frame(_said_first(findings, len(rows), known), view, assumes if known else "", details)
-    return Status.CAUTION if rows else missing, body, len(rows)
+    return f"<h3>What was not checked</h3>{details}" if details else ""
 
 
 _TABLES = "Look at the table. Correct it and run the report again if this is an error."

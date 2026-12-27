@@ -121,6 +121,7 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
 
 
 def _owner(table: str | None) -> str:
+    """A feature's table, under its name."""
     return f'<br><span class="note">{_t(table)}</span>' if table else ""
 
 

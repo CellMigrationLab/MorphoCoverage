@@ -2,33 +2,29 @@
 under each plot: the effect size and the test, in one matrix.
 
 - ``pairwise_contrasts``: for every pair of conditions, Cohen's d on the observations
-  (``statistics.cohen_d``, the row's condition minus the column's: signed, so lower and
-  higher read apart) and the randomization test on it, as Plot&Stats runs it: the condition
-  labels shuffled over the observations of the two conditions (``contrast_cells.
-  cell_randomization``, ``N_PERMUTATIONS`` shuffles), taken from the repeats that imaged
-  both, so each condition meets the control of its own repeats (as the reading does). Two
-  conditions imaged in different repeats (two sub-experiments) get their d, marked †, and
-  no test: the batch between their repeats would be in it. The p-values are
-  Benjamini-Hochberg corrected over the pairs of the figure (``q``); the report's tables
-  correct over every feature and condition, and the figure's note says so. The paired
-  t-test on the repeats' means stands before it (``p_paired``, for pairs imaged in
-  ``MIN_REPEATS`` shared repeats, uncorrected); its adjusted p, ``q_paired``, is the report's
-  table's, for the comparisons with the control alone (``with_reported``; owner, 25 December
-  2026), never a second one over the figure's pairs. Pairs without the control are not declared
-  comparisons: they describe, as the notebook's do. With several controls, the normalised
-  values divide each condition by its own control, so only two conditions normalised to the
-  same control are compared there; the other pairs are marked ≠, "different references: not
-  compared" (owner, 2026-10-05).
+  (``statistics.cohen_d``, the row's condition minus the column's: signed, so lower and higher
+  read apart) and the randomization test on it, as Plot&Stats runs it: the condition labels
+  shuffled over the observations of the two conditions (``contrast_cells. cell_randomization``,
+  ``N_PERMUTATIONS`` shuffles), taken from the repeats that imaged both, so each condition meets
+  the control of its own repeats (as the reading does). Two conditions imaged in different repeats
+  (two sub-experiments) get their d, marked †, and no test: the batch between their repeats would
+  be in it. The p-values are Benjamini-Hochberg corrected over the pairs of the figure (``q``);
+  the report's tables correct over every feature and condition, and the figure's note says so. The
+  paired t-test on the repeats' means stands before it (``p_paired``, for pairs imaged in
+  ``MIN_REPEATS`` shared repeats, uncorrected); its adjusted p, ``q_paired``, is the report's, for
+  the comparisons with the control alone (``with_reported``; owner, 25 December 2026). Pairs
+  without the control are not declared comparisons: they describe, as the notebook's do. With
+  several controls, only two conditions normalised to the same control are compared in the
+  normalised values; the other pairs are marked ≠ (owner, 2026-10-05).
 - ``add_pairwise``: the matrix drawn under a ``plots.plots_of_data`` figure, the figure made
   taller for it: the lower-left triangle holds d (blue lower, red higher, full colour at
   ``D_CAP``), the upper-right triangle the q-value (green and bold at or below ``ALPHA``,
   darker the smaller; grey above it), and † where the two conditions were imaged in
   different repeats.
 
-The randomization test compares the observations themselves: it finds
-differences between these cells, and when the difference varies between repeats it passes
-more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives that chance
-for the readout); the paired test holds its rate but needs the repeats.
+The randomization test finds differences between these cells; when the difference varies between
+repeats it passes more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives
+that chance for the readout). The paired test holds its rate but needs the repeats.
 """
 
 from __future__ import annotations
@@ -65,7 +61,7 @@ if TYPE_CHECKING:
 D_CAP = 2.0
 N_PERMUTATIONS = 1999
 # The longest condition name a matrix writes in full: longer ones are cut with an ellipsis
-# (the pairs' CSV holds them whole), so the slanted labels stay clear of the legend.
+# (the pairs' CSV holds them whole).
 LABEL_CHARACTERS = 24
 # The question each panel answers and the test that answers it (owner, 27 December 2026), in the
 # order drawn: panel B every observation, panel C the repeats (``panel_letters``).
@@ -89,13 +85,11 @@ PANEL_KEYS = {
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
-# What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = exploratory_sentences()
 PAIRED_READING = (
     f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "
-    "repeats differ, but "
-    "it is conservative, more so with few repeats (with 3, only large, consistent effects "
-    "reach 0.05)."
+    "repeats differ, but it is conservative, more so with few repeats (with 3, only large, "
+    "consistent effects reach 0.05)."
 )
 PAIR_NOTE = (
     f"{PAIR_READING} Every pair of conditions; the row and the column of the control answer "
@@ -514,14 +508,13 @@ def add_pairwise(
     across: bool = True,
     imaged: bool = True,
 ) -> None:
-    """The panels under the figure's plot (``panel_letters``: B, d and the
-    randomization test, then C, the paired t-test on the repeats' means), side by side when the
-    figure is wide
-    enough, else one under the other; the legend says what each shows (``several``: with several
-    controls, ``PAIR_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when
-    each row is its own sampling unit (``_plain_words``): the legend then names no image.
-    Without ``across`` (no biological repeat is declared), the randomization test stands alone;
-    ``imaged`` is false for a table without images. Nothing with fewer than two conditions."""
+    """The panels under the figure's plot (``panel_letters``: B, d and the randomization test, then
+    C, the paired t-test on the repeats' means), side by side when the figure is wide enough, else
+    one under the other; the legend says what each shows (``several``: with several controls,
+    ``PAIR_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when each row is its
+    own sampling unit (``_plain_words``): the legend then names no image. Without ``across`` (no
+    biological repeat is declared), the randomization test stands alone; ``imaged`` is false for a
+    table without images. Nothing with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:

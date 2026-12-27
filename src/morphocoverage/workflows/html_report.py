@@ -21,8 +21,7 @@ that opens in any browser, offline, and can be emailed or archived as it is. It 
 Every figure is also saved in ``folder/figures`` as PNG and PDF (vector, for papers), with
 the data it draws as CSV (``_html_data``); a click enlarges it. The page follows the
 viewer's light or dark setting, with a switch; it prints with every section open. Nothing on
-it is computed anew except the figures: the numbers are the report's
-(``results["answers"]``, ``_result_answers``).
+it is computed anew except the figures: the numbers are ``results["answers"]``.
 """
 
 from __future__ import annotations

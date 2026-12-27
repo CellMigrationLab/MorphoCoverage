@@ -453,7 +453,7 @@
     "sampling_unit._discovery_tests = 'no spread within the condition and the control'",
     "sampling_unit.class_contrast = 'the values do not vary inside the fields, or each field holds one cell of each ",
     "sampling_unit.contrast_repeats = 'the repeat effects are identical, so the paired test has no variance to test wi",
-    "workflows._answers = 'the values do not vary'"
+    "workflows._answers = 'too few values, or values that are all the same'"
    ],
    "N_BOOT": [
     "data.simulations.decisions.p4_sequential = 200",

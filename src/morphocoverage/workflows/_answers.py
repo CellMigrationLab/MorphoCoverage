@@ -44,7 +44,7 @@ SINGLE_VALUES = "one value for each row: there are no fields to compare"
 FEW_FIELDS = f"fewer than {rules.MIN_FIELDS} fields for the condition or its control"
 ONE_FIELD = "one field in each well: how much fields differ is not known"
 ONE_REPEAT = "a whole table cannot be judged from 1 repeat"
-NO_SPREAD = "the values do not vary"
+NO_SPREAD = "too few values, or values that are all the same"
 
 
 class _Pair(NamedTuple):

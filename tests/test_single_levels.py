@@ -517,7 +517,7 @@ def test_one_repeat_describes_the_cells_and_reads_no_cell_level_p_as_a_finding()
     ):
         assert old not in text
     for framing in ("pseudo-replicat", "sampled cells", "cell sampling"):
-        question = text.split("Do the conditions differ, and how")[1].split("Assumptions")[0]
+        question = text.split("Do the conditions differ?")[-1].split("Assumptions")[0]
         assert framing not in question
 
 

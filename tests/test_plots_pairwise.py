@@ -106,8 +106,8 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     assert len(figure.pairwise) == 3
     # Each cell reads its row's condition against its column's: the axes say so, and the
     # panels' titles stay within their width.
-    assert paired.get_xlabel() == "against" and paired.get_ylabel() == "condition"
-    assert panel.get_xlabel() == "against"
+    assert panel.get_xlabel() == "against" and panel.get_ylabel() == "condition"
+    assert paired.get_xlabel() == "against"
     assert "◣ lower left: Cohen's d" in panel.get_title(loc="left")
     title_b = " ".join(paired.get_title(loc="left").split())
     assert "◥ upper right: adjusted p of the report's table, against the control only" in title_b

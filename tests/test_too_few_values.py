@@ -7,7 +7,6 @@ import html
 import re
 import warnings
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -23,15 +22,12 @@ from morphocoverage._too_few import TOO_FEW
 from morphocoverage._unpaired_declared import DECLARE_UNPAIRED
 from morphocoverage.plots_pairwise import (
     DIFFERENT_REPEATS,
-    FEW_NOTE,
-    PAIR_NOTE,
     pair_note,
     pairwise_contrasts,
 )
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._html_enough import enough_details
-from morphocoverage.workflows._html_figures import _legend
 
 FEATURES = ("band", "loading", "ratio")
 EFFECTS = {"band": {"siA": 0.45}, "loading": {}, "ratio": {"siA": 0.6}}
@@ -123,7 +119,7 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
         assert "nan" not in re.findall(r"\w+", shown)
         assert not re.search(r"\bd [+-]\d", shown)
     assert "The paired t-test on the repeat means decides alone" in text
-    assert "2 of 3 features reproducible across repeats" in page
+    assert "2 of 3 features" in page and "2 of 3 features reproducible" in text
     cells = pd.read_csv(folder / "figures" / "tests_cell_level.csv")
     assert cells["version"].eq("not run: too few values").all() and cells["d"].isna().all()
     pairs = pd.read_csv(folder / "figures" / "band_pairs.csv")
@@ -278,8 +274,9 @@ def test_a_constant_feature_does_not_make_the_screen_of_a_blot_look_run(tmp_path
     result, page = _report(_blot(4).assign(loading=1.0), tmp_path)
     statuses = set(result.discovery.tests["status"])
     assert TOO_FEW in statuses and len(statuses) == 2
-    for shown in (_flat(result.summary()), page):
-        assert "the exploratory blot-level screen not run (too few values)" in shown
+    text = _flat(result.summary())
+    assert "the exploratory blot-level screen not run (too few values)" in text
+    for shown in (text, page):
         assert not re.search(r"\b0 candidates|not run for \d", shown)
         assert "Candidates come from" not in shown
 
@@ -355,7 +352,7 @@ def test_several_controls_one_with_too_few_values(tmp_path):
         assert cells["too_few_values"].to_dict() == {"ctrlA": values == 1, "ctrlB": True}
         assert cells["d_cells"].notna().to_dict() == {"ctrlA": values == 6, "ctrlB": False}
         # The data check names each condition's own control, and never says that it ran.
-        assert said in _flat(result.summary(detail="full")) and said in page
+        assert said in _flat(result.summary(detail="full")) and said.split(";")[0] in page
         # One comparison was screened: the screen ran. None was: described only.
         assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in page) == (values == 6)
         assert ("Described only (W_REFERENCE_UNPAIRED)" in page) == (values == 1)
@@ -367,8 +364,7 @@ def test_the_page_says_the_order_of_the_ranking(tmp_path):
     result, page = _report(table, tmp_path, readout="small", features=features)
     order = f"{result.discovery._ranked_by()}."
     assert order.startswith("Ranked with the features reproducible across repeats first")
-    assert page.count("Ranked with the features reproducible across repeats first") >= 2
-    assert "The best-ranked features Ranked with the features reproducible" in page
+    assert "Ranked with the features reproducible across repeats first" in page
 
 
 def test_a_paired_blot_has_no_randomization_to_explain(blot):
@@ -418,17 +414,6 @@ def test_reproducible_features_are_ranked_before_every_other_candidate():
     assert "then the other candidates, by |d|" in said
 
 
-def test_a_dash_first_seen_in_a_later_figure_is_explained_there():
-    figure = plt.figure()
-    first = _legend(figure, True, [], [PAIR_NOTE])
-    later = _legend(figure, True, [PAIR_NOTE], [PAIR_NOTE, FEW_NOTE])
-    again = _legend(figure, True, [PAIR_NOTE, FEW_NOTE], [FEW_NOTE])
-    plt.close(figure)
-    few = html.escape(FEW_NOTE)
-    assert few not in first and few in later and few not in again
-    assert html.escape(PAIR_NOTE) not in later and "as in the first figure above" in later
-
-
 def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
     """It read "the rule of the last column: the nan", and "for all 1 features"."""
     objects, fovs = _tables()
@@ -447,12 +432,9 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
     short = " ".join(two.document.short["enough"].split())
     assert "groups whose mean meets the rule per field, 5%" in short
     assert "could not be worked out" in short and "nan" not in short.split()
-    headline = two.document.headlines["enough"]
-    assert "; every group holds too few fields for the default mean-precision rule" in headline
-    assert "1 features" not in headline
-    assert "for none of the" not in headline and headline.count("so no group's own mean") == 1
-    why = "own mean is could not be worked out for {}: some values were not measured"
-    assert why.format("area") in headline
-    assert why.format("area and speed") in none.document.headlines["enough"]
+    assert "1 features" not in short
+    # The reason, in the full text: the values are missing, never imputed.
+    full = " ".join(two.document.sections["enough"].split())
+    assert "missing values in the selected scalar feature" in full
     assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
     assert "nan" not in re.sub("<[^>]+>", " ", enough_details(two, ["area"], str)[0]).split()

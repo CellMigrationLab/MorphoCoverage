@@ -6,9 +6,8 @@
   and the exploratory lines (``_exploratory``);
 - ``with_reasons`` adds, by question, why an analysis was not assessed
   (``pooling_reason``, ``protocol_reason``, ``no_hierarchy_reasons``);
-- ``report_settings`` and ``plan_settings`` state the computational settings
-  and presets of a run in one sentence, which ``with_settings`` keeps among
-  the closing notes of a merged report.
+- ``report_settings`` and ``plan_settings`` state the settings and presets of a run in one
+  sentence, which ``with_settings`` keeps among the closing notes of a merged report.
 
 Shared-private: every name in ``__all__`` is used by ``workflows.retrospective``
 (``pooling_reason`` also by ``workflows._shared``), not part of the public API.

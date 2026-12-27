@@ -212,8 +212,8 @@ def report(
     per_field = not one_per_field(objects, fovs, setup)
     reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
-    results: dict[str, Any] = {}
-    results["overview"] = overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    seen = overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    results: dict[str, Any] = {"overview": seen}
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).
@@ -248,8 +248,8 @@ def report(
     said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
     now_read, unused = sampled.now(objects, fovs), unused_control(paired)
-    document = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
-    said = with_answers(document, results, setup)
+    said = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
+    said = with_answers(said, results, setup)
     return Report(results, said, declared, reasons, settings, source, rows)
 
 

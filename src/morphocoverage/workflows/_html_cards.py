@@ -406,10 +406,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
     # Each condition's own number of repeats: one count when they share it, else the range.
     held = sorted({int(n) for n in tests.groupby("condition", sort=False)["repeats"].max()})
     repeats = held[-1]
-    if repeats >= MIN_REPEATS:
-        against = controls[0] if len(controls) == 1 else f"the control ({listing(controls, 8)})"
-        head = f"Features with a reproducible difference from {against}:"
-    else:
+    head = _reproducible_head(controls)
+    if repeats < MIN_REPEATS:
         head = _candidates_head(discovery, listing(controls, 8), held, unit)
     bullets, quiet, named = [], {}, []
     for condition, rows in tests.groupby("condition", sort=False):
@@ -441,6 +439,12 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
     kind = "reproducible" if repeats >= MIN_REPEATS else "candidate"
     more = f"<h3>The {kind} features</h3><ul>{items}</ul>" if named else ""
     return summary, annotate(more)
+
+
+def _reproducible_head(controls: list[str]) -> str:
+    """The first line of the summary with enough repeats."""
+    against = controls[0] if len(controls) == 1 else f"the control ({listing(controls, 8)})"
+    return f"Features with a reproducible difference from {against}:"
 
 
 def _not_compared(
