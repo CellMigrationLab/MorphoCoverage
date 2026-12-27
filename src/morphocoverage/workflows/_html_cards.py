@@ -41,7 +41,6 @@ from ..schema import observation_words
 from ..statistics import ALPHA
 from ._before_compare import Checks
 from ._distribution import split_words
-from ._enough_features import NOT_YET
 from ._populations import only_labelled, share_word
 from ._sampling_unit import UNIT_KEY, no_field
 from ._verdict_notes import TWO_FIELDS, copies_first, two_fields
@@ -464,16 +463,13 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
 
 def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
-    mislead: "Not yet" when no feature has enough fields to compare with the control, "The
-    declared label" when the only group found is the rare label's, "No conclusion" when the
-    conditions were screened with no repeat paired, and the direction of the groups' shares."""
+    mislead: "The declared label" when the only group found is the rare label's, "No conclusion"
+    when the conditions were screened with no repeat paired, and the direction of the groups'
+    shares."""
     words = {}
     results = getattr(result, "results", {}) or {}
     if screened_alone(results.get("contrast")):
         words["conditions"] = "No conclusion"
-    table = getattr(results.get("enough_features"), "table", None)
-    if table is not None and len(table) and (table["verdict"] == NOT_YET).all():
-        words["enough"] = "Not yet"
     # The only group is the declared label's, compared as its share: nothing enriched here.
     if only_labelled(results.get("populations")):
         words["populations"] = "The declared label"

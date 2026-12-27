@@ -9,7 +9,6 @@
   page (its reason stays in "What can this report not tell?").
 - ``what_checked``: what the run checked, in short lines, instead of the declaration's
   sentences; ``not_declared``: what it could not check.
-- ``enough_reading``: "Did I image enough?" answered in plain sentences, with what to do.
 - ``unnumbered``: the text report's question numbers replaced by these titles.
 """
 
@@ -26,22 +25,7 @@ from .._style import Status, rule_label
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, rate
 from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
-from ..retrospective.report_resolved import (
-    NOT_PROJECTED,
-    SMALL,
-    _needing,
-    _table,
-    _unassessed,
-    between_wells,
-    has_resolution,
-    not_settled,
-    small_and_beyond,
-    unassessed_reason,
-)
 from ..retrospective.report_status import group_word
-from ..sampling_unit._fields_text import fields_sentence
-from ..sampling_unit.contrast_sampling import MORE_WELLS, REPEATS_ANSWER, WELLS_DIFFER, units_said
-from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
 from ..sufficiency_short import met_where
@@ -324,62 +308,6 @@ def not_declared(setup: Any) -> list[str]:
     return missing
 
 
-def _resolution(contrast: Any, single_repeat: bool = False, project: bool = True) -> list[str]:
-    """Whether the fields acquired show each comparison, and what more would (``project``: else
-    ``NOT_PROJECTED``); what a comparison is, per repeat, is said once, in the card's "?"."""
-    rows = _table(contrast)
-    if rows.empty:
-        return []
-    _, fields = field_words(contrast)
-    resolved = int(rows["resolved"].sum())
-    small, beyond = small_and_beyond(rows)
-    needing = _needing(rows)
-    answered = resolved + small
-    verdict = "Yes" if answered == len(rows) else ("Partly" if answered else "Not yet")
-    whole = contrast.settings.get("repeat_col") is None
-    where = "within the biological repeat" if single_repeat else "within each biological repeat"
-    where = "over the whole table" if whole else where
-    lines = [
-        (
-            f"Enough {fields} to compare with the control? {verdict}: {where}, the "
-            f"{fields} imaged show the difference from the control in {resolved} of "
-            f"{count(len(rows), 'comparison')}."
-        )
-    ]
-    if small:
-        lines.append(
-            f"In {count(small, 'comparison')} {SMALL}: the interval leaves no room for more, "
-            "which is an answer too."
-        )
-    if len(needing):
-        here = "" if whole else " in that repeat"
-        said = fields_sentence(needing, fields, here) if project else NOT_PROJECTED
-        lines.append(
-            units_said(
-                f"{count(len(needing), 'comparison')} not settled, the interval still includes 0: "
-                f"{said}.",
-                contrast,
-            )
-        )
-    if beyond:
-        lines.append(f"{count(beyond, 'comparison')} not settled: {not_settled(fields)}.")
-    wells = int(between_wells(rows).sum())
-    if wells:
-        lines.append(
-            units_said(
-                f"In {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help. "
-                f"{REPEATS_ANSWER}",
-                contrast,
-            )
-        )
-    if _unassessed(rows):
-        lines.append(
-            f"In {count(_unassessed(rows), 'comparison')} there are "
-            f"{unassessed_reason(rows, fields)}: not assessable."
-        )
-    return lines
-
-
 def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> list[str]:
     tallies = rule_tallies(sufficiency) if sufficiency else []
     data = [t for t in tallies if t["data_rule"]]
@@ -409,19 +337,6 @@ def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> 
             f"{met_where(t, word)} (the numbers below)."
         )
     return lines
-
-
-def enough_reading(result: Any) -> list[str]:
-    """ "Did I image enough?" in plain sentences, one question each: enough to compare with
-    the control, to pin down each well's mean, to have seen every phenotype; each with its
-    lever."""
-    results = getattr(result, "results", {}) or {}
-    contrast = results.get("contrast")
-    lines = _resolution(contrast) if has_resolution(contrast) else []
-    fields = field_words(contrast)[1] if contrast is not None else "fields"
-    return lines + _precision(
-        results.get("sufficiency"), result.setup.readout, fields, results.get("precision_now")
-    )
 
 
 @lru_cache(maxsize=8)

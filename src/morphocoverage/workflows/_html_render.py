@@ -99,8 +99,7 @@ class Terms:
                     in_table = max(0, in_table - 1)
                 out.append(piece)
             # A table scrolls sideways, which would clip a tooltip, and a figure has no room for
-            # one; their words are explained
-            # around it. Code and a list's options are never linked.
+            # one: their words are explained around them. Code and options are never linked.
             elif in_link or in_table or not piece.strip():
                 out.append(piece)
             else:
@@ -197,15 +196,15 @@ def chip(status: Status | None, key: str = "", answer: str = "", word: str | Non
     return f'<span class="chip {kind}">{icon} {word}</span>'
 
 
-# No comparison shown, or no stopping rule met: "Did I image enough?" is "Not yet".
-_NOT_YET = re.compile("shown in 0 of|no rule met in")
+# No stopping rule met, without a control: "Did I image enough?" is "Not yet".
+_NO_RULE_MET = "no rule met in"
 
 
 def _found_word(status: Status, key: str, answer: str, default: str) -> str:
     """The chip's word for what the answer to question ``key`` found: the question's word for
     the status, or the answer's own (``_answer_word``)."""
     word = RESULT_WORDS.get((key, status), default)
-    if key == "enough" and status is Status.CAUTION and _NOT_YET.search(answer):
+    if key == "enough" and status is Status.CAUTION and _NO_RULE_MET in answer:
         word = "Not yet"
     few = re.search(r"\bn = ([12])\b", answer) if key in ("conditions", "populations") else None
     if few:
@@ -359,20 +358,6 @@ def _continues(lines: list[str], index: int, first: int, hang: int | None) -> bo
         and not _COLUMNS.search(stripped)
         and not _starts_own(lines, index, hang)
     )
-
-
-def first_sentence(text: str) -> str:
-    """The first line of ``text`` with its wrapped continuation lines joined again."""
-    lines = [line for line in text.splitlines() if line.strip()]
-    if not lines:
-        return ""
-    first = len(lines[0]) - len(lines[0].lstrip())
-    parts = [lines[0].strip()]
-    for line in lines[1:]:
-        if len(line) - len(line.lstrip()) <= first:
-            break
-        parts.append(line.strip())
-    return " ".join(parts)
 
 
 def frame(
