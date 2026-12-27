@@ -129,6 +129,8 @@ def _final_row(
             "effort_rule": effort_rule,
             "n_fovs": result.n_fovs,
             "n_observations": result.n_observations,
+            # Of them, those holding a value, where the rule counts them (``fov_averaging_cv``).
+            "fovs_with_objects": diagnostics.get("fovs_with_objects"),
             # The rule's own verdict, by its own threshold, whatever the objective asks.
             "verdict": None if result.rule_decision is None else result.rule_decision.value,
             "undefined_reason": diagnostics.get("undefined_reason"),

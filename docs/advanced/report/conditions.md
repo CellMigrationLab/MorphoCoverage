@@ -254,6 +254,8 @@ figure's pairs table). The same rule leaves out the d of a pair in panel C and t
 - **Ranking.** The features reproducible across repeats come first (owner, 23 December 2026), so
   none falls off the page: by |d|, then those without a d, by the q of the test across repeats,
   then its p. The other candidates follow, by |d|. The report says so.
+  A feature's place follows its largest |d|; its row names its strongest comparison, among the
+  reproducible ones when there are any.
 - **Unpaired designs.** The comparison is over the whole table, and the values are counted per
   biological repeat (or repeat folder) of each side. One animal per row is one value per repeat,
   so the exploratory test is not run: under `design = "unpaired"` Welch's t-test decides alone,

@@ -95,7 +95,9 @@ rule needs in all. For example: "The standard error of the mean is now 4.8% of t
 images. If further images vary as these do, the rule needs about 16 images in all: a guide." The
 rule asks that the upper limit of the standard error be at most 5%, so the number counts both the
 error, which falls with the square root of the fields, and the margin of its upper limit, which
-narrows too. The text report gives it for the readout, the page for each feature.
+narrows too. A field without cells adds nothing to the precision: the number counts the fields
+with cells it takes, then the fields to image if as large a share of them hold cells as here. The
+text report gives it for the readout, the page for each feature.
 
 ## A rare phenotype and a fingerprint
 

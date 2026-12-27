@@ -314,12 +314,13 @@ def _plan(
         _needed(row, column, mean, between + error, power)
 
 
-def with_all_features(plan: pd.DataFrame, features: int) -> pd.DataFrame:
+def with_all_features(plan: pd.DataFrame, features: int, power: float) -> pd.DataFrame:
     """``plan`` with ``repeats_needed_all``: the repeats needed when ``features`` features are
     tested together, as the report's verdict corrects (``alpha_planned / features``), beside
-    ``repeats_needed``, for this feature alone (owner, 26 December 2026)."""
+    ``repeats_needed``, for this feature alone (owner, 26 December 2026). ``power``: the one
+    ``plan`` was made with (``repeat_plan``), so that both numbers aim at the same."""
     needed = [
-        repeats_needed(row.planned_effect, row.planned_sd, row.alpha_planned / features)
+        repeats_needed(row.planned_effect, row.planned_sd, row.alpha_planned / features, power)
         if np.isfinite([row.planned_effect, row.planned_sd]).all()
         else np.nan
         for row in plan.itertuples()
