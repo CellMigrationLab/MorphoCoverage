@@ -25,6 +25,10 @@
   [
    "outcomes:RandomObjectRelativeError.__post_init__",
    "outcomes:RelativeMeanError.__post_init__"
+  ],
+  [
+   "workflows._answers_text:capital",
+   "workflows._html_needs:_first"
   ]
  ],
  "structural": [
@@ -96,10 +100,6 @@
   [
    "transforms:RobustStandardize.apply_matrix",
    "transforms:Standardize.apply_matrix"
-  ],
-  [
-   "workflows.html_report:_unnumbered",
-   "workflows.html_report:_words"
   ]
  ],
  "constants": {
@@ -124,6 +124,11 @@
    "ARCHIVE_URL": [
     "data.lab.cct8_cdm_morphology.convert = f'https://zenodo.org/api/records/{RECORD}/files/Fig5%20and%20FigS5.zip/content'",
     "data.lab.cct8_filopodia_screen.convert = f'https://zenodo.org/api/records/{RECORD}/files/Fig2%20and%20FigS2.zip/content'"
+   ],
+   "ASSUMES": [
+    "sampling_unit.unpaired_text = assumption(\"Welch's t-test reads one mean per biological repeat: the biological ",
+    "workflows._html_card = {}",
+    "workflows._html_sections = {'overview': 'The names of conditions, repeats and wells in your files are right"
    ],
    "BASE": [
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
@@ -225,6 +230,10 @@
     "data.simulations.group_repeatability = [f'f{i}' for i in range(5)]",
     "data.synthetic.make_synthetic = ('area', 'intensity', 'eccentricity')"
    ],
+   "FEWER": [
+    "workflows._cells_per_field = 'Missing outlines can cause this: check them first.'",
+    "workflows._html_needs = 'Fewer fields can lower the number of reproducible differences. This is not calc"
+   ],
    "FEW_NOTE": [
     "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
     "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
@@ -251,6 +260,10 @@
     "data.simulations.unpaired_welch = 0.2",
     "data.simulations.unusual_calibration = 0.3",
     "data.simulations.whole_table = 0.5"
+   ],
+   "FIRST_ROWS": [
+    "workflows._html_across = 20",
+    "workflows._html_answers = 20"
    ],
    "FOVS_SEEN": [
     "data.crick_idr.frequency_control = (5, 10, 20)",
@@ -279,6 +292,10 @@
     "data.simulations.decisions.real_parameters = Path(__file__).resolve().parent",
     "data.simulations.settings_search.fetch = Path(__file__).resolve().parent",
     "data.synthetic.make_synthetic = Path(__file__).resolve().parent"
+   ],
+   "INTROS": [
+    "workflows._html_card = {}",
+    "workflows._html_sections = {'overview': 'What the tables hold: observations, fields, conditions, repeats an"
    ],
    "K": [
     "data.simulations.unusual_calibration = 5",
@@ -395,7 +412,7 @@
    "NEIGHBOURS": [
     "data.simulations.group_repeatability = 15",
     "sampling_unit.populations = 10",
-    "workflows._html_map_text = f\"Under each map: of each observation's {K} nearest neighbours among the other o",
+    "workflows._html_map_text = f\"How it is counted: of each observation's {K} nearest neighbours among the othe",
     "workflows._label_control = 64"
    ],
    "NOTHING": [
@@ -432,6 +449,7 @@
     "_control = 'no control is declared: comparisons are available only for explicitly requested",
     "retrospective.effect_preservation = 'not evaluable: no control fields in this repeat'",
     "sampling_unit._groups = 'no control group in'",
+    "workflows._html_next = '<strong>Not tested: no positive control was given.</strong> Add a condition kno",
     "workflows._populations = 'no control to compare their shares'"
    ],
    "NO_SPREAD": [
@@ -663,7 +681,11 @@
     "_integrity_text = 'Data integrity'",
     "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'",
-    "workflows._before_compare = 'Before you compare'"
+    "workflows._before_compare = 'Check first'"
+   ],
+   "TITLES": [
+    "workflows._html_card = {}",
+    "workflows._html_sections = {'overview': 'What did I image?', 'glance': 'In short', 'before-compare': 'Check"
    ],
    "TOLERANCE": [
     "_integrity_match = 1e-05",
@@ -680,7 +702,8 @@
     "data.simulations.decisions.p3_embedding = {'cells': {'cells': 20.0}, 'image': {'cells': 1.0, 'fixed_cells': True, 'fields'",
     "data.simulations.settings_search.real = 4",
     "data.simulations.settings_search.summarise = ('cell', 'cell, field ignored', 'field', 'field, median', 'field, mean and sprea",
-    "data.simulations.whole_table = {'image per field': (6, 1), 'cells per field': (5, 20)}"
+    "data.simulations.whole_table = {'image per field': (6, 1), 'cells per field': (5, 20)}",
+    "workflows._html_card = {'words': 'cells', 'one': 'cell', 'in_fields': True}"
    ],
    "UNRESOLVED": [
     "sampling_unit._null_counts = \"numerically unresolved: the spread is at the zero-spread threshold of the value",
@@ -699,6 +722,10 @@
     "data.simulations.decisions.p4_sequential = (1, 2, 3, 6)",
     "data.synthetic.make_synthetic = {'control': ('B02', 'B03', 'B04', 'B05', 'B06'), 'drug': ('D02', 'D03', 'D04', '"
    ],
+   "WHOLE_TABLE": [
+    "sampling_unit.reading_text = 'no repeats paired'",
+    "workflows._answers_text = 'whole table'"
+   ],
    "_CHUNK": [
     "sampling_unit._units = 4096",
     "sampling_unit._within_fields = 2000000"
@@ -712,10 +739,6 @@
    "_CONFIDENCE": [
     "retrospective._control_rates = 0.95",
     "retrospective.protocol = 0.95"
-   ],
-   "_FIRST_ROWS": [
-    "_generator_match = 1000",
-    "workflows._html_enough = 20"
    ],
    "_KEPT": [
     "_style = '\\xa0·\\xa0'",
@@ -733,6 +756,10 @@
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",
     "workflows._populations = {'main': 'main (the rest)', 'group': 'group'}"
    ],
+   "_MEASURED": [
+    "strategies.jcb_planning = 'measured_objects'",
+    "workflows._html_sections = (('Check first: are the images and outlines good?', 'Check first: are the data g"
+   ],
    "_METADATA": [
     "feature_tables = {*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADAT",
     "workflows._no_measurement = {*MORPHOBRICKS_SHARED_COLUMNS, *WITHIN_FOV_METADATA_COLUMNS, TARGET_COLUMN, REPE"
@@ -745,7 +772,7 @@
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit._few_observations = 4",
     "sampling_unit.acquisition = 4",
-    "workflows._html_enough = 7",
+    "workflows._answers_text = 12",
     "workflows._missing_features = 12",
     "workflows._positive_measures = 3",
     "workflows._report_beside = 4"
@@ -776,14 +803,21 @@
     "applicability = 4",
     "feature_tables = 3"
    ],
+   "_SYMBOLS": [
+    "workflows._html_answers = {rules.HIGHER: ('▲', 'su', 'Higher than {control}.'), rules.LOWER: ('▼', 'sd', '",
+    "workflows._html_figures = (('thick line', '━'), ('thin line', '│'), ('the thick', '━'), ('bar', '▮'))"
+   ],
+   "_TABLES": [
+    "data.simulations.settings_search.real = None",
+    "workflows._before_compare = 'Look at the table. Correct it and run the report again if this is an error.'"
+   ],
    "_UNITS": [
     "strategies.incidence_coverage = {'incidence_coverage': 'fraction of incidence in observed states', 'chao2_comple",
     "strategies.scalar_precision = ('object', 'fov')",
     "strategies.stabilization = ('object', 'fov')",
     "strategies.support_novelty = {QUANTITY: 'fraction of observations', MEAN_FOV_QUANTITY: 'mean fraction of obse",
     "workflows._guided_ask = ('cell', 'nucleus', 'track', 'patch', 'object')",
-    "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')",
-    "workflows.html_report = {'words': 'cells', 'one': 'cell'}"
+    "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')"
    ],
    "_UNJUDGED": [
     "retrospective.controls_text = 'some fields could not be judged (missing feature values or too few fields)'",
@@ -795,8 +829,7 @@
    ],
    "_WORDS": [
     "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
-    "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE",
-    "workflows.html_report = {}"
+    "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE"
    ]
   },
   "literals": {

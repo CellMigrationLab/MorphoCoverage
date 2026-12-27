@@ -495,6 +495,8 @@ src/morphocoverage/
         _pairing.py          # private: the workflows' tables paired by repeat group; without, the report runs what needs no pairing and says why, the planning workflows refuse (#617)
         _described.py        # private: `described_setup` (controls default to the description's references, a user override stated), the scan's described design, the confirmed targets for the contrast (MC-2)
         sampling_plan.py   # SamplingPlan, sampling_plan: the frozen plan of a live session, saved as JSON and run by live_session (#83)
+        _answers_text.py   # private: the result answers in words, shared by the page and the text report
+        open_entry.py      # open_folder: the tables and the Setup of a folder of features, as the entry route opens them
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis
         _scan_rules.py     # private: the scan's findings, the columns that would say more, the questions
         _scan_parts.py     # private: parts of the scan: the controls as declared, the feature tables by tag, planes, targets, observations per condition and repeat
@@ -504,7 +506,7 @@ src/morphocoverage/
         html_report.py     # html_report, zip_results: the report as one HTML page carrying every file; the folder zipped
         _html_page.py      # private: the page's frame: the sections shown, the sidebar and At a glance, the texts carried, the page around the cards and its scripts
         _html_render.py    # private: the report's text as HTML, glossary term links, status chips
-        _html_sections.py  # private: the page's order, titles, plain answers, heatmap, no numbers
+        _html_sections.py  # private: the page's order, titles, plain answers, what is not checked
         _file_names.py     # private: names that would overwrite each other in a folder given a counter (plots, the page's figures and CSVs)
         _html_figures.py   # private: the feature figures as PNG/PDF, palette
         _html_maps.py      # private: the PCA/UMAP data and markup, a map per feature table and the combined one, with the neighbours line under each
@@ -512,10 +514,16 @@ src/morphocoverage/
         _html_map_sets.py  # private: one map's data: its points in drawing order, caption, axis titles, arrows and what rides on each point
         _html_map_highlight.py  # private: the maps' Highlight control: repeats, technical repeats, conditions or populations kept in view, the other points dimmed, its script
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu
+        _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
         _html_plotly.py    # private: plotly.js (assets/) and the feature figures' data for it
         _html_plotly_script.py  # private: the script drawing the Plotly figures
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)
+        _html_card.py      # private: one card: title, sign, grey answer, help; the parts every card shares
+        _html_answers.py   # private: the results on the page (ResultAnswers): one line per result, its repeats, curves and legend
+        _html_needs.py     # private: "Is the difference seen, and what should I add?": the advice per condition and feature
+        _html_curves.py    # private: the curve of the smallest difference seen against the fields
+        _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)
         _html_tabs.py      # private: tabs (a list to search above 12), the tests behind the reading by kind
         _normalised.py     # private: the values normalised to the control mean; a feature without a control mean is said not assessed, never stops the report

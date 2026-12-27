@@ -16,6 +16,7 @@ import pandas as pd
 from .._wording import count, listing
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._answers_text import capital
 
 # The goals of ``ResultAnswers.needs``.
 NOW, SMALLER, MEANS = "differences seen now", "smaller differences", "mean of each well"
@@ -24,10 +25,6 @@ MORE_REPRODUCIBLE, RARE = "reproducible differences", "rare cells"
 
 def _t(text: Any) -> str:
     return html.escape(str(text))
-
-
-def _first(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 # The rows of "If you care about ...": the goal and what it means.
@@ -115,7 +112,7 @@ def precise_line(needs: pd.DataFrame, words: Callable[[str], str]) -> str:
         return ""
     said = f"<strong>{_t(row.feature)}: a precise mean in {row.now} of {row.of} wells.</strong>"
     if row.reason:
-        return words(f"{said} {_t(_first(row.reason))}.")
+        return words(f"{said} {_t(capital(row.reason))}.")
     if row.fields_per_well > row.have_fields:
         said += (
             f" The well that needs most needs about {row.fields_per_well:.0f} fields (you have "
@@ -150,7 +147,7 @@ def next_line(needs: pd.DataFrame, caution: bool = True) -> str:
                 f"at least {MIN_REPEATS} repeats are needed to call a difference reproducible."
             )
             break
-    return _first(" ".join(_first(s) for s in said))
+    return capital(" ".join(capital(s) for s in said))
 
 
 __all__ = ["FEWER", "next_line", "next_table", "precise_line"]

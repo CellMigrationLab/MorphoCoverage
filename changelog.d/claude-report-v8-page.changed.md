@@ -1,0 +1,3 @@
+- The report page answers in short sentences, the same way for every kind of data: the question, the answer, a figure or a table with its legend, and what the answer assumes; tests and full tables are in Details. Each result says whether you imaged enough fields, whether the repeats agree and what to add. A page of embeddings compares whole feature tables and shows no single feature. A section without content is left out.
+- The report's questions have no numbers any more, on the page and in the text reports; a text that pointed to a number now gives the question's title.
+- `feature_discovery.csv` and `contrasts.csv` are saved in the report's `figures` folder; before, only the page carried them.

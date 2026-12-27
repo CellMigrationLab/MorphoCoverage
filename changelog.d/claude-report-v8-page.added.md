@@ -1,0 +1,1 @@
+- `workflows.open_entry.open_folder` opens the tables and the setup of a report's folder in Python; the page's code examples start with it.
