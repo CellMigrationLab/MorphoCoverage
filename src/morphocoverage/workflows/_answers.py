@@ -297,19 +297,18 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
     """How many differences are reproducible with more repeats: those of now and those whose
     plan asks for no more (4 in 5 chance, ``repeat_plan``)."""
     about = REPRODUCIBLE
-    tested = table[table["kind"] == FEATURE]
-    have = int(tested["repeats"].max()) if len(tested) else 0
+    have = int(table["repeats"].max())
     if not have:
-        return [_need(about, of=len(tested), reason=UNSHARED)]
-    now = int((tested["result"] == rules.REPRODUCIBLE).sum())
+        return [_need(about, of=len(table), reason=UNSHARED)]
+    now = int((table["result"] == rules.REPRODUCIBLE).sum())
     if have < MIN_REPEATS:
         why = f"with {have} of at least {MIN_REPEATS} repeats this cannot be calculated"
-        return [_need(about, repeats=MIN_REPEATS, have_repeats=have, of=len(tested), reason=why)]
-    wanted = tested[tested["advice"].str.contains(rules.MORE_REPEATS, regex=False)]
+        return [_need(about, repeats=MIN_REPEATS, have_repeats=have, of=len(table), reason=why)]
+    wanted = table[table["advice"].str.contains(rules.MORE_REPEATS, regex=False)]
     needed = wanted["repeats_needed"].dropna()
     if len(wanted) and not len(needed):
         why = "how much the repeats differ beyond their fields is not known"
-        counts = {"now": now, "results": now, "of": len(tested)}
+        counts = {"now": now, "results": now, "of": len(table)}
         return [_need(about, have_repeats=have, reason=why, **counts)]
     rows = []
     for repeats in sorted({min(have * times, MOST_PLANNED) for times in TIMES}):
@@ -317,10 +316,10 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
             counts = {
                 "now": now,
                 "results": now + int((needed <= repeats).sum()),
-                "of": len(tested),
+                "of": len(table),
             }
             rows.append(_need(about, repeats=repeats, have_repeats=have, **counts))
-    return rows or [_need(about, have_repeats=have, now=now, results=now, of=len(tested))]
+    return rows or [_need(about, have_repeats=have, now=now, results=now, of=len(table))]
 
 
 def _needs(
@@ -357,7 +356,7 @@ def answers_in_report(
     results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
 ) -> ResultAnswers:
     """The answers of a report from its filled ``results`` and the tables it read."""
-    result = Report(dict(results), None, setup)
+    result = Report(dict(results), None, setup, version="")  # the version is slow to look up
     in_fields = not rows_are_units(objects, fovs)
     contrasts = _contrasts_of(results, objects, fovs, setup)
     rows, repeats = [], []
