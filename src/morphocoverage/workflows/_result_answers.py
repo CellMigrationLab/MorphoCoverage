@@ -1,0 +1,94 @@
+"""The answers for each feature and condition, in one table (private; ``retrospective``, the page
+and the text report; owner decisions 53 to 56, 27 December 2026).
+
+One feature and one condition against its own control have one row in ``ResultAnswers.table``:
+how large the difference is, how far it would move with other fields of the same wells ("Did I
+image enough?"), what the repeats show together, and what to add. The rules are in
+``sampling_unit.result_rules`` and the movement in ``sampling_unit.result_stability``; a page or
+a text reads the words here and never decides again.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+
+from .._frozen import owned
+
+# The new CSV of the page, ``ResultAnswers.table`` as it is.
+ANSWERS_CSV = "results_and_advice.csv"
+
+
+@owned("table", "repeats", "needs", "settings")
+@dataclass(frozen=True)
+class ResultAnswers:
+    """What the report says of each result (``report.results["answers"]``). SD: the pooled SD of
+    the observations of the condition and of its control in one repeat (Cohen's d).
+
+    ``table``, one row per feature (or whole feature table) and condition:
+
+    - ``feature`` (str), ``kind`` (str: ``"feature"``, ``"whole table"``), ``condition``,
+      ``control``;
+    - ``repeats`` (int): the repeats that hold both; ``repeats_judged`` (int): those with at
+      least 5 fields on both sides, which ``moves_by`` and ``difference`` read;
+    - ``difference`` (float, SD): the mean over the repeats, with its sign; for a whole table the
+      size of the shift along its own direction;
+    - ``moves_by`` (float, SD): how far it moves with other fields of the same wells (half the
+      width of the 95% range), with the repeats of now; ``moves_by_expected``: the same with 3
+      repeats like these (equal to ``moves_by`` from 3 repeats on);
+    - ``stable_limit`` (float, SD): 0.2, or 20% of the difference when that is more;
+      ``stable_now``, ``stable`` (bool): ``moves_by``, ``moves_by_expected`` within it;
+      ``close_to_limit`` (bool): less than 10% away from it;
+    - ``imaged`` (str): the answer to "Did I image enough?", from ``moves_by_expected``: one of
+      ``"enough"``, ``"enough fields, wells unknown"``, ``"exact size uncertain"`` (not stable,
+      but reproducible), ``"not enough"``, ``"not judged"``; ``imaged_reason`` (str): why it is
+      not judged, else empty;
+    - ``fields_per_well`` (float): imaged now, the mean (in all, when no well is named);
+      ``fields_needed`` (float): in each well, for a stable result; ``inf`` when more than 4
+      times the fields of now;
+    - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
+    - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"``, ``"seen"`` (in
+      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not judged"``, ``"cannot be
+      tested"`` (the control is in other repeats only);
+    - ``seen``, ``higher``, ``lower`` (int): the repeats that show it, and in which direction;
+      ``same_direction`` (bool): the repeat means all go the same way, seen or not;
+    - ``large_ruled_out`` (bool): every repeat's 95% range stays within -0.8 to +0.8 SD;
+    - ``advice`` (str): one or more of ``ADVICE`` joined with ``"; "``, the first one first;
+    - ``repeats_needed`` (float): in all, every feature tested together (the plan of the
+      repeats); NaN when it cannot be calculated, ``inf`` beyond 30; ``more_repeats`` (float):
+      to add; both only from 3 repeats on; ``repeats_guide`` (str): after 2 repeats
+      ``"3 to 6"``, ``"7 to 12"`` or ``"more than 12"``, after 1 ``"at least 3"``, else empty;
+    - ``follow_first`` (bool): with 1 or 2 repeats, a result to follow first.
+
+    ``repeats``, one row per feature, condition and repeat: ``feature``, ``kind``, ``condition``,
+    ``control``, ``repeat``, ``difference``, ``low``, ``high`` (SD, the 95% range, not rounded),
+    ``shows`` (``"higher"``, ``"lower"``, ``"almost no difference"``, ``"not sure"``, ``"not
+    judged"``), ``wells_differ`` (bool: more fields would not settle it), ``fields``,
+    ``control_fields``, ``wells``, ``control_wells`` (int), ``moves_by`` (this repeat alone).
+
+    ``needs``, the rows of "If you care about ...": ``about`` (str: ``"differences seen now"``,
+    ``"smaller differences"``, ``"mean of each well"``, ``"reproducible differences"``, ``"rare
+    cells"``), ``feature`` (str, empty for all), ``fields_per_well``, ``fields_per_condition``,
+    ``repeats`` (float, what is needed; NaN when the row is not about it), ``have_fields``,
+    ``have_repeats``, ``results`` and ``of`` (int: the results it holds for), ``reason`` (str:
+    why there is no number, else empty). A row that cannot be calculated has a reason.
+
+    ``settings``: ``has_control`` (bool; without one ``table`` is empty and the precision of each
+    well's mean, ``report.results["precision_now"]``, is the answer), ``sampled`` (``"fields"``,
+    ``"observations"``: no field is recorded, or ``"single values"``), and the limits used.
+    """
+
+    table: pd.DataFrame
+    repeats: pd.DataFrame
+    needs: pd.DataFrame
+    settings: dict[str, Any] = field(default_factory=dict)
+
+    def curve(self, fields: Any) -> pd.DataFrame:
+        """``moves_by`` and ``moves_by_expected`` of each row of ``table`` with each number of
+        ``fields`` in each well: the variance falls with 1 / fields."""
+        raise NotImplementedError
+
+
+__all__ = ["ANSWERS_CSV", "ResultAnswers"]
