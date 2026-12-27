@@ -180,8 +180,8 @@ def _mean_by(values: np.ndarray, keys: np.ndarray) -> tuple[np.ndarray, np.ndarr
 @dataclass(frozen=True)
 class WholeTable:
     """The whole-table tests: ``tests`` one row per table and comparison (``COLUMNS``), the
-    ``settings`` (tables and columns, permutations, the comparisons tested) and, when asked
-    for, ``shifts``: each repeat's shift read as a feature (``_shift_rows``)."""
+    ``settings`` (tables and columns, permutations, the comparisons tested) and
+    ``shifts``: each repeat's shift read as a feature (``_shift_rows``)."""
 
     tests: pd.DataFrame
     settings: dict[str, Any] = field(default_factory=dict)
@@ -395,12 +395,12 @@ def whole_table_tests(
     group_cols: Sequence[str] | None = None,
     observation_unit: str | None = None,
     families: Mapping[Any, Any] | None = None,
-    shifts: bool = False,
 ) -> WholeTable:
     """The whole-table tests of every table (``tables``: each name and its columns) for each
     ``(condition, control)`` of ``pairs`` (see the module); ``families``, each condition's
     declared experiment (``Setup.experiment``), sets the correction families.
-    ``shifts`` adds ``WholeTable.shifts``. ``permutations`` is a count of at least 1 and
+    With one permutation, the repeat-level test is all that is asked for (a trial's score) and
+    ``WholeTable.shifts`` stays empty. ``permutations`` is a count of at least 1 and
     ``random_state`` a seed: no draws would print a p of 1 that no shuffle computed (#491)."""
     permutations = as_count(permutations, "permutations")
     random_state = check_seed(random_state)
@@ -432,9 +432,8 @@ def whole_table_tests(
                 "unit": unit.to_numpy(),
             }
         )
-        found = _table_rows(
-            name, matrix[complete], meta, pairs, permutations, random_state, shuffled, shifts
-        )
+        asked = (pairs, permutations, random_state, shuffled, permutations > 1)
+        found = _table_rows(name, matrix[complete], meta, *asked)
         rows += [{**row, "left_out": left[name]} for row in found]
     tests = pd.DataFrame(rows).reindex(columns=list(COLUMNS))
     if len(tests):
@@ -456,8 +455,7 @@ def whole_table_tests(
         "few_control": FEW_CONTROL,
         "declared_experiments": bool(families),
     }
-    moved = pd.DataFrame([each for row in rows for each in row.get("shifts", ())])
-    return WholeTable(tests, settings, moved)
+    return WholeTable(tests, settings, pd.DataFrame([s for r in rows for s in r.get("shifts", ())]))
 
 
 __all__ = [

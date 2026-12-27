@@ -222,7 +222,10 @@ def test_only_pieces_of_images_are_not_called_individuals(reported, tmp_path, un
     pieces = f"{units[1:]} are pieces of the images, not individuals"
     result, page = reported
     for text in (_flat(result.summary(detail="full")), _flat(page)):
-        assert "ach of the cells is counted once, as its own measurement, but the cells of one field" in text
+        assert (
+            "ach of the cells is counted once, as its own measurement, but the cells of one field"
+            in text
+        )
         assert pieces not in text
     for others in ("cells", "nuclei", "spheroids", "mice", "textiles"):
         assert f"Each of the {others} {individual}" in roles.comparing_observations_meaning(others)

@@ -23,9 +23,7 @@ observations of each draw. From the draws:
   (the wells resampled with their fields as acquired, less the fields resampled within
   the wells as acquired); 0 with one well a side, whose interval holds no variation
   between wells;
-- **how far it moves with other fields** (``fields_se``, owner, 27 December 2026): the
-  standard error of the difference, in SD of both sides together, from the fields alone, the
-  wells as acquired (``_fields_se``); ``result_rules`` reads it (was enough imaged?);
+- **how far it moves with other fields** of the same wells (``fields_se``; ``_fields_se``);
 - **fields to resolve it**: when not resolved, the fields per side at which
   the interval's half-width would fall to |d|, its part within wells shrinking
   as ``1 / fields`` in variance and its part between wells staying (a projection
@@ -81,14 +79,14 @@ from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
+from scipy import optimize, stats
 
 from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices
 from ._cell_chance import equal_sides, few_fields_widening
-from ._fields_se import fields_per_well, fields_se
-from ._noncentral_d import noncentral_d_interval
+from ._fields_se import fields_per_well, fields_se, one_in_each
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -319,11 +317,31 @@ def _draws(
     return np.array(sampled, dtype=float)
 
 
-def _one_per_field(units: list[list[np.ndarray]]) -> bool:
-    """Whether a side is one unit (no wells) whose fields hold at most one observation each:
-    nothing groups its observations."""
-    units = [u for u in units if u]
-    return len(units) == 1 and all(len(field) <= 1 for field in units[0])
+def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> tuple[float, float]:
+    """The exact ``level`` interval of Cohen's d of two independent normal samples of ``n1``
+    and ``n2`` values (Hedges and Olkin 1985; Steiger and Fouladi 1997): ``t = d sqrt(n1 n2 /
+    (n1 + n2))`` follows the noncentral t with ``n1 + n2 - 2`` degrees of freedom, and the
+    interval inverts it for its noncentrality, scaled back to d. NaN without a d or below
+    two values a side."""
+    if not np.isfinite(d) or n1 < 2 or n2 < 2:
+        return np.nan, np.nan
+    scale = np.sqrt(n1 * n2 / (n1 + n2))
+    t, df, tail = d * scale, n1 + n2 - 2, (1 - level) / 2
+
+    def gap(ncp: float, target: float) -> float:
+        # The cdf as the upper tail of the mirrored t: scipy's noncentral t cdf returns NaN
+        # far in its tail (scipy 1.17), its sf stays exact there (as in repeat_plan).
+        value = float(stats.nct.sf(-t, df, -ncp))
+        return (value if np.isfinite(value) else float(stats.nct.cdf(t, df, ncp))) - target
+
+    def bound(target: float) -> float:
+        # The cdf at t falls as the noncentrality grows: widen a bracket around t to the root.
+        width = 2.0
+        while gap(t - width, target) * gap(t + width, target) > 0 and width < 1e3:
+            width *= 2
+        return float(optimize.brentq(gap, t - width, t + width, args=(target,)))
+
+    return float(bound(1 - tail) / scale), float(bound(tail) / scale)
 
 
 def _variance(d: np.ndarray) -> np.ndarray:
@@ -336,8 +354,7 @@ def _variance(d: np.ndarray) -> np.ndarray:
 class _Draws(NamedTuple):
     """The draws of one contrast: d and the means of every finite draw of the interval
     (``values``) and, with two wells or more on a side, the d of the wells resampled with their
-    fields as acquired (``wells``) and, as ``values``, of the fields resampled within the wells
-    (``fields``)."""
+    fields as acquired (``wells``) and, as ``values``, the fields drawn in them (``fields``)."""
 
     values: np.ndarray
     wells: np.ndarray
@@ -522,7 +539,7 @@ def sampling_row(
     # In fields acquired, empty ones included: the draws hold them too (#289).
     acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
-    exact = _one_per_field(t_units) and _one_per_field(c_units)
+    exact = one_in_each(t_units) and one_in_each(c_units)
     widened = few_fields_widening(*filled, level)
     scatter = None
     if assessable and not exact and n_close > n_boot:
@@ -533,8 +550,7 @@ def sampling_row(
             scatter, n_boot = _scatter(draws, acquired, d, level, rng, widened), n_close
     values = draws.values
     bounds, interval = _bounds(values[:, 0], level, d, widened), "bootstrap"
-    if exact:
-        # Independent observations: the exact interval (see the module).
+    if exact:  # independent observations: the exact interval (see the module)
         counts = [sum(len(f) for u in units for f in u) for units in (t_units, c_units)]
         bounds, interval = noncentral_d_interval(d, *counts, level), "noncentral t"
         widened = 1.0
@@ -549,7 +565,7 @@ def sampling_row(
         "resolved": bool(assessable and (low > 0 or high < 0)),
         "draws": n_boot,
         "difference_se": float(np.std(values[:, 1] - values[:, 2], ddof=1)),
-        "fields_se": fields_se(draws.fields if len(draws.fields) else values, treated, control),
+        "fields_se": fields_se(draws, treated, control),
         "fields_per_well": fields_per_well(treated, control),
     }
     # The log ratio from the draws whose means are both positive (a draw of only the lowest

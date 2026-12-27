@@ -53,13 +53,12 @@ from .._wording import count, unpaired_code
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
+from ._answers_text import ENOUGH_WORDS, enough_status
 from ._before_compare import first_card
 from ._exploratory import exploratory_html
 from ._feature_space import attached
 from ._html_answers import (
-    ENOUGH_WORDS,
     enough_parts,
-    enough_status,
     fold_changes,
     glance_table,
     plan_parts,
