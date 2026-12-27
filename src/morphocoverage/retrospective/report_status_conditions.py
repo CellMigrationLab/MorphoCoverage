@@ -1,4 +1,4 @@
-"""Question 9's status in "At a glance" (``conditions_status``; the rule is in
+"""Question 9's status in "In short" (``conditions_status``; the rule is in
 ``report_status``'s module docstring, which lists every question's rule)."""
 
 from __future__ import annotations
@@ -342,7 +342,7 @@ def _ranking_answer(
 
 
 def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Answer:
-    """9. Do the conditions differ, and how confidently? (see the module)."""
+    """9. Do the conditions differ? (see the module)."""
     if contrast is None and ranking is None and discovery is None:
         return Status.NOT_ASSESSED, "not assessed"
     status, parts, limited, trend = Status.OK, [], False, False

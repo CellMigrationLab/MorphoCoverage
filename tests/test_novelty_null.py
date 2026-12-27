@@ -127,6 +127,6 @@ def test_a_positive_control_no_better_than_false_alarms_is_not_judged(a02):
 def test_question_6_new_states_are_exploratory(a02):
     """Audit 10B (B3): question 6's new states are labelled exploratory once."""
     full = a02.summary(detail="full")
-    section = full[full.index("6. Which fields should I look at?") :]
+    section = full[full.index("6. Which fields have unusual measurements?") :]
     section = section[: section.index("9. Do the conditions differ")]
     assert _flat(section).count("Novelty is exploratory") == 1

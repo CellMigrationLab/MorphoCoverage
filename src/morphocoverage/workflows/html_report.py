@@ -3,7 +3,7 @@
 ``html_report(result, objects, fovs, folder)`` writes ``folder/report.html``: a single file
 that opens in any browser, offline, and can be emailed or archived as it is. It holds:
 
-- a sidebar with every section's status, and **At a glance** (each answer's marker, as a
+- a sidebar with every section's status, and **In short** (each answer's marker, as a
   chip with its word, and its one-line answer, linking to the section), after **About the
   input** when the caller gives ``notes``: what the input could not give, the very lines the
   text reports start with (the entry's on a feature table: a rebuilt FOV table, the feature
@@ -14,7 +14,7 @@ that opens in any browser, offline, and can be emailed or archived as it is. It 
   PCA and UMAP**, ``_html_figures``), the populations, whether the conditions differ,
   whether enough was imaged (one sentence and a table across the features, then a tab per
   feature and declared target, ``_html_enough``), and the rest; a section this design
-  cannot answer is left out (its reason stays in "What this dataset cannot tell me"). Each
+  cannot answer is left out (its reason stays in "What can this report not tell?"). Each
   gives what it is for under a "?", its answer first and the rest under "Show more" (the
   words of ``Report.summary``, its aligned tables as sortable tables), and, where an
   analysis follows, **what to do next** with its code (``_html_next``);
@@ -308,7 +308,7 @@ def html_report(
         nav = navigation(
             shown,
             TITLES,
-            {**doc.statuses, "overview": None, "before-compare": status, **_enough(result)},
+            {**doc.statuses, "overview": None, "before-compare": status},
             has_new_states(result) and "inspect" in shown,
         )
         sections = [_key_card(result, built, key) for key in shown]
@@ -416,12 +416,6 @@ def _answers(result: Report) -> Any:
     """The answers for each feature and condition (``ResultAnswers``); None without any."""
     answers = result.results.get("answers")
     return answers if answers is not None and len(answers.table) else None
-
-
-def _enough(result: Report) -> dict[str, Status]:
-    """The status of "Did I image enough?" in the menu, from the answers."""
-    answers = _answers(result)
-    return {} if answers is None else {"enough": enough_status(answers)}
 
 
 def _ranked(result: Report) -> list[str]:
@@ -538,7 +532,7 @@ def _next_card(result: Report, built: _Built) -> str:
     view = next_table(answers.needs, answers.settings, own_units)
     if UNITS["in_fields"]:
         view += f'<p class="status-line">⚠️ {FEWER}</p>'
-    answer = html.escape(own_units(next_line(answers.needs)))
+    answer = html.escape(own_units(next_line(answers.needs, caution=False)))
     return card("next", answered(answer, view, "next", plan))
 
 

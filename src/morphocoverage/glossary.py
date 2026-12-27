@@ -84,7 +84,7 @@ GLOSSARY: tuple[Term, ...] = (
         "only, or something to look at; ❌ check the data first; ➖ no conclusion possible "
         "here (not assessed, one biological repeat, or no candidate group of cells passed the "
         "check). The word beside the marker says which.",
-        "At a glance, every answer",
+        "In short, every answer",
     ),
     Term(
         "Reading the report",
@@ -127,7 +127,7 @@ GLOSSARY: tuple[Term, ...] = (
         'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
-        "Do the conditions differ?, Which fields should I look at?, the data check",
+        "Do the conditions differ?, Which fields have unusual measurements?, the data check",
     ),
     Term(
         "The design",
@@ -167,43 +167,43 @@ GLOSSARY: tuple[Term, ...] = (
         "Do the conditions differ?, the plots, the PCA and UMAP",
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Mean-precision rule",
         "Stops once the mean of the readout is precise enough: its standard error at most a "
         "share of the mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per "
         "cell' treats cells as independent; 'per field' uses field means.",
-        "Did I sample enough?",
+        "Did I image enough?",
         (ZWEIFACH,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Mean-precision count check",
         "Whether the number of cells the mean-precision rule asks for still gives that "
         "precision when the cells come as whole fields, as they are acquired.",
-        "Why count fields, and not only cells?",
+        "Did I image enough?",
         (ZWEIFACH,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "JCS spread and plateau rules",
         "Stop once the mean, median, SD and IQR of a feature stabilise as cells are added "
         "(within a tolerance you choose, in the feature's units).",
-        "Did I sample enough?",
+        "Did I image enough?",
         (MARCOTTI,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Held-back fields",
         "Fields set aside before a rule is replayed, so whether the rule stopped too early is "
         "judged on fields it never saw.",
-        "Plan the next experiment, the optimise workflow",
+        "How should I plan the next experiment?, the optimise workflow",
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Resolved",
         "The 95% interval of the difference from the control, from the fields resampled as "
         "they were acquired, excludes zero: the difference shows within that repeat.",
-        "Did I sample enough?",
+        "Did I image enough?",
     ),
     Term(
         "Do the conditions differ?",
@@ -338,7 +338,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The two directions along which the standardised features vary most, each labelled "
         "with its share of the variance; an arrow shows how much a best-ranked feature weighs "
         "on each direction. Describes, does not test.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
     ),
     Term(
         "Figures",
@@ -346,7 +346,7 @@ GLOSSARY: tuple[Term, ...] = (
         "A map that keeps each cell's nearest neighbours close, so it can show groups that PCA "
         "mixes. Its axes have no units and distances between groups are not to scale. "
         "Describes, does not test; on raw values a separation can be a batch between repeats.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
         (UMAP,),
     ),
     Term(
@@ -361,7 +361,7 @@ GLOSSARY: tuple[Term, ...] = (
         "condition, against chance: how far the conditions separate in that table; and within "
         "each condition, the share that have its repeat: how far the repeats do. Describes, "
         "does not test.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
     ),
     Term(
         "The data",
@@ -369,35 +369,35 @@ GLOSSARY: tuple[Term, ...] = (
         "Exact checks for accidents of image analysis: a field exported twice, rows pasted into "
         "another field, a change of units, a summary written twice. A finding is structure to "
         "inspect, not a judgement.",
-        "The data, the fields to check, the design scan",
+        "Check first, Which fields have unusual measurements?, the design scan",
     ),
     Term(
         "The data",
         "Unusual cells",
         "Cells far from those of their own control in the same repeat, on values relative to "
         "that control; exploratory, never an error or a new state.",
-        "What limits the sampling?",
+        "Did I image enough?",
     ),
     Term(
         "The data",
         "'Nothing new'",
         "Whether later fields still showed states earlier fields did not, by the definition "
         "of new declared in the setup; not the same as unusual cells.",
-        "Did I sample enough?",
+        "Did I image enough?",
     ),
     Term(
         "The data",
         "Positive control (representation)",
         "A condition known to differ, used to check that the features can see the phenotype "
         "at all before 'nothing new' is trusted.",
-        "Can these features detect what I care about?",
+        "Would I see a known effect?",
     ),
     Term(
         "The data",
         "Between-field share",
         "The part of a feature's variance that lies between fields rather than between cells "
         "of one field: when it is large, more fields help more than more cells per field.",
-        "Why count fields, and not only cells?, What limits the sampling?",
+        "Did I image enough?",
     ),
 )
 

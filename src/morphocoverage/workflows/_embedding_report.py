@@ -7,7 +7,7 @@ feature tables alone: the questions that need explainable features say so once e
 - "Do the conditions differ?": the whole-table test of each table (``_whole_table``), the
   only test, which the answer leads with; the per-feature discovery, the heatmap and the
   SuperPlots are not applicable;
-- "Did I sample enough?": the fingerprint of each table (on its first principal components,
+- "Did I image enough?": the fingerprint of each table (on its first principal components,
   ``_fingerprint_space``) and the labelled phenotype, as the user chose; per feature it is
   not applicable, and the mean-precision rules (no readout) are said once, in the
   declaration;
@@ -34,6 +34,7 @@ from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
 from ._answers import answers_in_report
+from ._answers_text import with_answers
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
@@ -214,6 +215,7 @@ def embedding_report(
     document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
+    document = with_answers(document, results["answers"])
     return Report(results, document, declared, reasons, settings)
 
 

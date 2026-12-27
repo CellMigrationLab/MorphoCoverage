@@ -66,7 +66,7 @@ or "rare", ...)` builds a Setup without a readout
 ([the setup](../../common/setup.md#embedding-only-reports-no-explainable-features)). The report
 then answers "Do the conditions differ?" with the
 [whole-table test](conditions.md#the-whole-table-test-other-feature-tables) of each table,
-"Did I sample enough?" with the fingerprint of each table and the labelled phenotype, and
+"Did I image enough?" with the fingerprint of each table and the labelled phenotype, and
 says once per section what needs explainable features ("not applicable: no explainable
 features", ➖); a question with several reasons gives them in one sentence, "not applicable"
 once and no second ➖, and the closing section repeats that reason, never a list of functions
@@ -152,12 +152,12 @@ Extra `Setup` fields go through
 from morphocoverage.workflows import report
 
 result = report(objects, fovs, setup)        # fovs lists every acquired field
-print(result.summary())                      # title, At a glance, overview, declaration, answers, limits
+print(result.summary())                      # title, In short, overview, declaration, answers, limits
 print(result.summary(detail="full"))         # every sentence and number
 result.results["sufficiency"]                # each analysis, for further use
 ```
 
-`summary()` is short by default: a title line, an **At a glance** block with
+`summary()` is short by default: a title line, an **In short** block with
 one line per answer (✅ answered and good for the goal, ⚠️ answered but look
 at this, ❌ a problem that changes how the answers are read, ➖ not assessed;
 the rules per question are in `retrospective/report_status.py`), then each
@@ -207,7 +207,7 @@ another name, in another order or in other units, a block of rows pasted into
 another field, observations shared by two fields or repeated within one, a
 field summary written twice. A finding is structure to inspect, not a
 judgment. The fields the checks name are also listed under "6. Which fields
-should I look at?" and in "What this dataset cannot tell me", since every
+should I look at?" and in "What can this report not tell?", since every
 other answer still counts them as independent fields; see
 [`integrity.md`](integrity.md).
 
@@ -231,7 +231,7 @@ features the whole dataset at once (the PCA and UMAP), whether there are distinc
 populations, whether the conditions differ, whether enough was imaged, and the
 rest. A section this design cannot answer ("not applicable", such as the
 field-versus-cell check when every field holds one cell) is left out; its reason
-stays in "What this dataset cannot tell me". What a section is for is under the
+stays in "What can this report not tell?". What a section is for is under the
 "?" beside its title (on hover or a tap); its answer comes first and the rest is
 folded under "Show more", in the words of `Report.summary`, its aligned tables as
 tables you can sort by clicking a header.

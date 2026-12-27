@@ -186,7 +186,7 @@ def test_one_condition_compares_nothing_and_the_rest_runs(reported) -> None:
     assert {"populations", "sufficiency", "variability", "overview"} <= set(result.results)
     assert "contrast" not in result.results
     assert "➖ 9. Do the conditions differ?" in result.summary()
-    assert "The whole dataset at once" in page
+    assert "Do the conditions look different overall?" in page
 
 
 def test_the_page_draws_a_table_without_a_condition_column(reported) -> None:

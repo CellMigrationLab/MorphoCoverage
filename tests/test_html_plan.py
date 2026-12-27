@@ -1,6 +1,6 @@
-"""The page's last section, "Plan the next experiment" (owner, 2026-10-02): the reader picks
-what the next experiment should get right, or what the microscope should watch for, and the
-code it gives runs on the session's ``result``, ``objects`` and ``fovs``."""
+"""The page's last section, "How should I plan the next experiment?" (owner, 2026-10-02): the
+reader picks what the next experiment should get right, or what the microscope should watch for, and
+the code it gives runs on the session's ``result``, ``objects`` and ``fovs``."""
 
 import html
 import re

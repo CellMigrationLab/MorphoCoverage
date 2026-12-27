@@ -6,7 +6,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Status markers.** What each answer found: ✅ yes or a clear answer (a condition differs across repeats, enough was imaged, the data are clean); ⚠️ partly, not yet, a trend only, or something to look at; ❌ check the data first; ➖ no conclusion possible here (not assessed, one biological repeat, or no candidate group of cells passed the check). The word beside the marker says which.
 
-*Where:* At a glance, every answer.
+*Where:* In short, every answer.
 
 **Assumptions.** What an answer rests on that these data cannot check (that the fields are a random sample of the well). Stated once, after the answer, in grey.
 
@@ -28,7 +28,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing. The setting design = "unpaired" declares such a design. The values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
 
-*Where:* Do the conditions differ?, Which fields should I look at?, the data check.
+*Where:* Do the conditions differ?, Which fields have unusual measurements?, the data check.
 
 **Unpaired design, declared.** The setting design = "unpaired" declares that each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature then differs between these biological repeats when the exploratory cell-level screen and Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left the screen not run.
 
@@ -46,11 +46,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, the plots, the PCA and UMAP.
 
-## Did I sample enough?
+## Did I image enough?
 
 **Mean-precision rule.** Stops once the mean of the readout is precise enough: its standard error at most a share of the mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per cell' treats cells as independent; 'per field' uses field means.
 
-*Where:* Did I sample enough?.
+*Where:* Did I image enough?.
 *See:* [Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.](https://doi.org/10.1083/jcb.202401074)
 
 **Mean-precision count check.** Whether the number of cells the mean-precision rule asks for still gives that precision when the cells come as whole fields, as they are acquired.
@@ -60,7 +60,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **JCS spread and plateau rules.** Stop once the mean, median, SD and IQR of a feature stabilise as cells are added (within a tolerance you choose, in the feature's units).
 
-*Where:* Did I sample enough?.
+*Where:* Did I image enough?.
 *See:* [Marcotti et al. J Cell Sci. 2026.](https://doi.org/10.1242/jcs.264367)
 
 **Held-back fields.** Fields set aside before a rule is replayed, so whether the rule stopped too early is judged on fields it never saw.
@@ -69,7 +69,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Resolved.** The 95% interval of the difference from the control, from the fields resampled as they were acquired, excludes zero: the difference shows within that repeat.
 
-*Where:* Did I sample enough?.
+*Where:* Did I image enough?.
 
 ## Do the conditions differ?
 
@@ -137,16 +137,16 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **PCA and loadings.** The two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.
 
-*Where:* The whole dataset at once.
+*Where:* Do the conditions look different overall?.
 
 **UMAP.** A map that keeps each cell's nearest neighbours close, so it can show groups that PCA mixes. Its axes have no units and distances between groups are not to scale. Describes, does not test; on raw values a separation can be a batch between repeats.
 
-*Where:* The whole dataset at once.
+*Where:* Do the conditions look different overall?.
 *See:* [McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.](https://arxiv.org/abs/1802.03426)
 
 **Other feature tables and the combined map.** Features not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; the combined map weighs every table as much as the explainable features, each divided by its first singular value. Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.
 
-*Where:* The whole dataset at once.
+*Where:* Do the conditions look different overall?.
 
 ## The data
 
@@ -160,11 +160,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **'Nothing new'.** Whether later fields still showed states earlier fields did not, by the definition of new declared in the setup; not the same as unusual cells.
 
-*Where:* Did I sample enough?.
+*Where:* Did I image enough?.
 
 **Positive control (representation).** A condition known to differ, used to check that the features can see the phenotype at all before 'nothing new' is trusted.
 
-*Where:* Can these features detect what I care about?.
+*Where:* Would I see a known effect?.
 
 **Between-field share.** The part of a feature's variance that lies between fields rather than between cells of one field: when it is large, more fields help more than more cells per field.
 

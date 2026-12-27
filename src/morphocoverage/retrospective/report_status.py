@@ -4,7 +4,7 @@ Each function below reads one question's results and returns ``(Status,
 headline)``: the marker of the answer (``_style``: ✅ answered and good for
 the user's goal, ⚠️ answered but look at this, ❌ a problem that changes how
 the answers are read or acted on, ➖ not assessed) and its answer in one
-line, for the report's "At a glance" block and its section header. Nothing is
+line, for the report's "In short" block and its section header. Nothing is
 recomputed: the statuses read the result tables.
 
 **Cautions and assumptions** (the project owner's decision, ``_caveats``): ⚠️
@@ -46,7 +46,7 @@ The rules, question by question:
   false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
   otherwise. The rates are pooled over the control's strata, and the headline says so (owner,
   2026-10-05).
-- **2. Did I sample enough?** (``enough_status``): over the rules that judge
+- **2. Did I image enough?** (``enough_status``): over the rules that judge
   the data (not the fixed amounts of effort), each by its own threshold: ⚠️
   "Not yet" when none was met in any group; ✅ when every one was met in every group,
   none carries a caution of its own where it was met (a non-normal readout,
@@ -92,7 +92,7 @@ The rules, question by question:
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
   held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
   headline gives the median field from which it was, and the field by which 90% of runs had it.
-- **6. Which fields should I look at?** (``inspect_status``): ⚠️ when fields are listed (the
+- **6. Which fields have unusual measurements?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
   not be judged in some group; ➖ when no reason could be judged anywhere; ✅ when none is listed
   and every reason turned on was judged.
@@ -197,7 +197,7 @@ _BOTH_RUN = "report(..., integrity=True) runs both)"
 
 
 # The question whose marker says what the answer found (owner, 2026-10-01): a caution in its
-# section is read there, it does not turn "Differs" into a caution. "Did I sample enough?"
+# section is read there, it does not turn "Differs" into a caution. "Did I image enough?"
 # keeps the cautions of its rules (an unchecked order, say): they are part of its answer.
 RESULT_QUESTIONS = ("conditions", "populations")
 
@@ -408,7 +408,7 @@ def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[s
 
 
 def enough_status(sufficiency: Any, calibration: Any = None, contrast: Any = None) -> Answer:
-    """2. Did I sample enough? (see the module)."""
+    """2. Did I image enough? (see the module)."""
     tallies = rule_tallies(sufficiency) if sufficiency is not None else []
     if has_resolution(contrast):
         return _resolved_status(sufficiency, calibration, contrast, tallies)
@@ -490,7 +490,7 @@ def profile_status(
 
 
 def inspect_status(inspection: Any) -> Answer:
-    """6. Which fields should I look at? (see the module)."""
+    """6. Which fields have unusual measurements? (see the module)."""
     if inspection is None:
         return Status.NOT_ASSESSED, "not assessed"
     settings = inspection.settings

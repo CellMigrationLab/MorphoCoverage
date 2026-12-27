@@ -171,7 +171,7 @@ def test_a_page_on_nuclei_says_nuclei_never_cells(pages):
         assert not _stray(words), _stray(words)
     for words in (
         "every nucleus a point",
-        "Are there populations or groups of nuclei?",
+        "Are there distinct groups of nuclei?",
         "Why count fields, and not only nuclei?",
         "Nucleus-level randomization test",
         "nucleus-level screen",
@@ -184,7 +184,10 @@ def test_undeclared_observations_are_called_cells(pages):
     assert not result.results["overview"].settings["observation_unit_declared"]
     text = result.summary()
     assert text.splitlines()[0].startswith("Microscopist's report — 180 cells in 30 fields")
-    assert "10. Groups of cells?" in text and "180 cells (assumed, not declared)" in text
+    assert (
+        "10. Are there distinct groups of cells?" in text
+        and "180 cells (assumed, not declared)" in text
+    )
     assert "every cell a point" in _visible(page)
 
 

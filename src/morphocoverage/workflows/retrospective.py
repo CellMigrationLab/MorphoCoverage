@@ -64,6 +64,7 @@ from ..sampling_unit import (
 from ..schema import resolve_observation_unit
 from ..sufficiency import sufficiency_report
 from ._answers import answers_in_report
+from ._answers_text import with_answers
 from ._document import (
     assemble,
     no_hierarchy_reasons,
@@ -250,6 +251,7 @@ def report(
     with_folder_labels(results, paired.pairing)
     now_read, unused = sampled.now(objects, fovs), unused_control(paired)
     document = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
+    document = with_answers(document, results["answers"])
     return Report(results, document, declared, reasons, settings, source, rows)
 
 

@@ -1,9 +1,9 @@
-"""The last section of the HTML page, "Plan the next experiment" (private; ``html_report``;
-owner, 2026-10-02): the reader picks what the next experiment should get right, or what the
-microscope should watch for, and gets the code, filled in with this dataset's values.
+"""The Details of "How should I plan the next experiment?" on the HTML page (private;
+``html_report``; owner, 2026-10-02): the reader picks what the next experiment should get right, or
+what the microscope should watch for, and gets the code, filled in with this dataset's values.
 
 - **Want to optimise your imaging?** The mean of a feature in every well, a group of cells
-  (from "Are there populations or groups of cells?") or the declared rare phenotype seen in
+  (from "Are there distinct groups of cells?") or the declared rare phenotype seen in
   enough fields of every well, the declared fingerprint: ``optimise`` on these data. A
   difference from the control is planned in repeats, not fields: the repeats a paired t-test
   on the repeat means needs (``repeat_plan``), with no code.
@@ -67,7 +67,7 @@ OCCURRENCES = 3
 LIVE_FOLDER = "live"
 
 
-# The headings the stopping rules sit under in the text report's "Did I sample enough?".
+# The headings the stopping rules sit under in the text report's "Did I image enough?".
 _RULES_HEADS = (
     "The stopping rules, as optimise and live run them (on the readout):",
     "The precision of each group's own mean:",
@@ -76,7 +76,7 @@ _RULES_HEADS = (
 
 def _rules_note(result: Any) -> str:
     """How the stopping rules did on these fields, on the readout: the table the text report
-    gives in "Did I sample enough?", its assumptions left there."""
+    gives in "Did I image enough?", its assumptions left there."""
     text = result.document.short.get("enough", "")
     head = next((h for h in _RULES_HEADS if h in text), None)
     if head is None:
@@ -249,7 +249,7 @@ def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
 
 
 def _group(result: Any) -> Any | None:
-    """The group of "Are there populations or groups of cells?" to plan for, with a rule
+    """The group of "Are there distinct groups of cells?" to plan for, with a rule
     and not the declared rare label's; ``None`` otherwise."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
     row = _chosen_population(populations) if populations is not None else None
@@ -556,8 +556,8 @@ def plan_card(
     live = [*group_live, *declared_live, *alone]
     body = (
         "<p>Pick what the next experiment should get right, or what the microscope should "
-        "watch for: the code below continues the session that made this report "
-        "(objects, fovs and result).</p>"
+        "watch for: the code below needs objects, fovs and result. "
+        '<a href="#open-data">First open the data in Python</a>.</p>'
         "<h3>Want to optimise your imaging?</h3>"
         + choose("plan-optimise", "What should the next experiment get right?", optimise)
         + "<h3>Want to focus on a specific phenotype on the microscope?</h3>"

@@ -103,18 +103,16 @@ def test_the_overview_opens_and_the_limits_close_the_report():
     assert text.startswith(f"{marker} {OVERVIEW_TITLE}\n")
     assert "feature column" in text and "condition" in text.split(DECLARATION_TITLE)[0]
     assert text.rstrip().split("\n\n")[-1].startswith(LIMITS_TITLE)
-    # The short form opens with its title and "At a glance", then the overview.
+    # The short form opens with its title and "In short", then the overview.
     short = report.summary()
-    assert short.startswith("Microscopist's report — ") and "\nAt a glance\n" in short
+    assert short.startswith("Microscopist's report — ") and "\nIn short\n" in short
     assert f"\n\n{marker} {OVERVIEW_TITLE}\n" in short
     assert short.rstrip().split("\n\n")[-1].startswith(LIMITS_TITLE)
     limits = report.limits()
     # A line pointing to the section, which states the need (owner, 2026-10-06).
-    assert "1. Can these features detect what I care about?: not assessed, see question 1." in (
-        limits
-    )
+    assert "1. Would I see a known effect?: not assessed, see question 1." in (limits)
     reasons = report.limits(pointers=False)
-    assert "1. Can these features detect what I care about?: not assessed; needs:" in reasons
+    assert "1. Would I see a known effect?: not assessed; needs:" in reasons
     assert "Every answer holds for the stated features" in limits  # the notes close it
     assert "Read with care" not in text
     # An overview with many features lists the first twelve and counts the rest.
@@ -142,9 +140,9 @@ def test_the_declaration_is_printed_first_only_when_given():
     assert text.startswith(f"{DECLARATION_TITLE}\n  - Population summary")
     assert text.index(DECLARATION_TITLE) < text.index("Foundation: why count")
     assert report.summary(["enough"], detail="full").startswith(DECLARATION_TITLE)
-    # In the short form the declaration follows the title and "At a glance".
+    # In the short form the declaration follows the title and "In short".
     short = report.summary()
-    assert short.index("At a glance") < short.index(DECLARATION_TITLE)
+    assert short.index("In short") < short.index(DECLARATION_TITLE)
     assert short.index(DECLARATION_TITLE) < short.index("Foundation: why count fields, and")
     with pytest.raises(TypeError, match="declaration"):
         microscopist_report(declaration="one string, not a sequence")
@@ -727,8 +725,8 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     # The closing: what was not assessed, in a line each, and the notes as caveats.
     closing = short.split(LIMITS_TITLE)[1]
     # With a contrast, question 2 is answered from it (the difference resolved or not).
-    assert f"{NOT_ASSESSED} 1. Can the features see the phenotype? — not assessed" in closing
-    assert "2. Did I sample enough? — not assessed" not in closing
+    assert f"{NOT_ASSESSED} 1. Would I see a known effect? — not assessed" in closing
+    assert "2. Did I image enough? — not assessed" not in closing
     # A standing assumption of every answer: listed under "Assumptions:", not marked.
     assert "Assumptions: Every answer holds for the stated features" in _flat_text(closing)
     assert f"{CAUTION} Every answer holds" not in closing

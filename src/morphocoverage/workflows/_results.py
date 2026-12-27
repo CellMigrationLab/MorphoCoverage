@@ -24,11 +24,11 @@ from .sampling_plan import SamplingPlan, replayed_plan
 from .setup import Setup
 
 # The plan's title, in the text and on the page (owner, 2026-10-12).
-PLAN_TITLE = "Plan the next experiment"
+PLAN_TITLE = "How should I plan the next experiment?"
 CALIBRATION_TITLE = (
     "Would a simple rule have been sufficient, and how reliable is each stopping rule?"
 )
-# The rule check as the "At a glance" block names it.
+# The rule check as the "In short" block names it.
 CALIBRATION_SHORT = "Rules. How reliable was each stopping rule?"
 REPORT_QUESTIONS = (
     "unit",
@@ -40,7 +40,7 @@ REPORT_QUESTIONS = (
     "populations",
 )
 PLAN_QUESTIONS = ("next_time", "bought", "effort", "order")
-# The random orders in which the report replays each rule for "Did I sample enough?".
+# The random orders in which the report replays each rule for "Did I image enough?".
 REPORT_ORDERS = 5
 
 
@@ -125,7 +125,7 @@ class Plan:
         The rule check ("Would a simple rule have been sufficient, and how reliable
         is each stopping rule?", P5 and P6) is a section of its own, before "What
         this dataset cannot tell me", with its status (``calibration_status``) in
-        the "At a glance" block of the short form.
+        the "In short" block of the short form.
         """
         short = check_detail(detail) == "short"
         text = self.document.summary(PLAN_QUESTIONS, detail=detail)

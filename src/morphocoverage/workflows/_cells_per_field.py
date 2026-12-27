@@ -13,7 +13,7 @@ a cell count. Only for individual outlined objects (``OBJECT_LIKE_UNITS``), seve
 the number of patches, slices or tracks per field is no such sign, and a table with one cell or
 fewer per field on both sides gives no number per field.
 
-It is part of the answer (``_report_steps``), which the page gives in "At a glance".
+It is part of the answer (``_report_steps``), which the page gives in "In short".
 """
 
 from __future__ import annotations

@@ -95,7 +95,7 @@ def without_markers(text: str, said: str = "") -> str:
 # The checks of the tables in the page's words; an acquisition anomaly is a field, under "Which
 # fields have unusual measurements?".
 _CHECKED = {
-    "data checks": "reading of the tables and missing values",
+    "data checks": "the tables, missing values",
     "integrity": "copied data",
 }
 

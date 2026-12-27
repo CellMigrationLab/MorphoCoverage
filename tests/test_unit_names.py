@@ -116,7 +116,7 @@ def test_a_label_of_the_table_is_never_reworded():
     table = _plate().replace({"condition": {"drug": "bright field"}})
     found = _report(table)
     said = found.summary()
-    assert "bright field" in said and "Which fields should I look at?" in said
+    assert "bright field" in said and "Which fields have unusual measurements?" in said
     assert "Where this report says field, read well." in said
 
 

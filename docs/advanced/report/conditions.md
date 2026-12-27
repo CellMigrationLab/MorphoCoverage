@@ -69,7 +69,7 @@ row per test, shown in the report and saved as `contrasts.csv`:
 - `own_control`, **the main verdicts**: each condition against its own control, and each
   control against its parent, raw and normalised, paired per biological repeat, exactly as
   with one control (the paired test across repeats, the cell-level screen, the per-repeat d,
-  "Did I sample enough?", the feature discovery and the heatmap use these rows only),
+  "Did I image enough?", the feature discovery and the heatmap use these rows only),
   Benjamini-Hochberg within each sub-experiment as before. A row reads
   `THBS5_SiCol6a1 vs THBS5_SiNC`.
 - `across_normalised`: two links with the same treatment key under different controls (or
@@ -91,7 +91,7 @@ and the heatmap still read the main verdicts only. "Compared across experiments"
 readout's rows first, each with the biological repeats it used and, for an
 `across_normalised` row, which of the two ratios (differences, for a feature tested as
 differences) is the larger in how many repeats; then the
-other features' rows at q ≤ 0.05 and a count of them all, and "At a glance" adds
+other features' rows at q ≤ 0.05 and a count of them all, and "In short" adds
 "across experiments: 1 of 8 significant" when any is. Every row is saved, with its kind,
 label, feature, repeats, change, p and q, as `tests_across_experiments.csv`, with a CSV
 button under the block on the page. A row held in fewer than 3 repeats is named once as not
@@ -836,7 +836,7 @@ statistics below.
 The text reads, per table and comparison: "DINO (384 columns): - THBS5_SiCol6a1 vs
 THBS5_SiNC: shifted the same way in 4 of 5 repeats, p 0.03 (q 0.06) across repeats; the
 centres 0.41 within-group SDs apart." A shift
-reproducible across repeats is named in the answer's line, so "At a glance" mentions it,
+reproducible across repeats is named in the answer's line, so "In short" mentions it,
 and turns the marker to ✅. When none is, a comparison shifted the same way in every repeat
 is named as a trend from 6 repeats only (owner, 2026-10-06): with fewer, the projections are
 all positive without an effect too often (25% of null datasets with 3 repeats, 13-15% with
@@ -924,7 +924,7 @@ toss, so the exact chance that all `n` repeats go the same way is `2^(1-n)`: 25%
 repeats, 12.5% at 4, 6.25% at 5 and 3.1% at 6, half of that when the direction is stated in
 advance (plan v2, owner, 2026-10-06). 6 is the first number of repeats where this chance is
 below 5%. With fewer the fact is still shown, the direction in each repeat, never as
-evidence. From 6 repeats "At a glance" names such a trend beside the significant features
+evidence. From 6 repeats "In short" names such a trend beside the significant features
 ("trend: b higher in every repeat (area), not significant"; audit 10, owner, 2026-10-06). The reading's opening explains only what applies to the repeats held (audit 10,
 owner, 2026-10-06): the trend from 6 repeats, "with 3 repeats only large, consistent effects
 reach it" at 3, and with 1 or 2 repeats only that the paired test needs 3.

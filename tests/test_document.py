@@ -190,8 +190,8 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
     assert (
-        "⚠️ 6. Which fields should I look at? — not assessed; needs inspect_fovs; integrity "
-        "names 2 fields"
+        "⚠️ 6. Which fields have unusual measurements? — not assessed; needs inspect_fovs; "
+        "integrity names 2 fields"
     ) in document.summary()
 
 

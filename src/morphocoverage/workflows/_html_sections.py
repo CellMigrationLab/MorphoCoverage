@@ -412,7 +412,7 @@ def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> 
 
 
 def enough_reading(result: Any) -> list[str]:
-    """ "Did I sample enough?" in plain sentences, one question each: enough to compare with
+    """ "Did I image enough?" in plain sentences, one question each: enough to compare with
     the control, to pin down each well's mean, to have seen every phenotype; each with its
     lever."""
     results = getattr(result, "results", {}) or {}

@@ -1,4 +1,4 @@
-# Did I sample enough?
+# Did I image enough?
 
 Question 2 of the report asks whether the fields acquired were enough for what you
 declared: the difference from the control, the mean of each feature, a rare phenotype,
@@ -8,7 +8,7 @@ behind the stopping rules and the next field, `sufficiency_report`.
 
 ## On the page
 
-"Did I sample enough?" answers in one sentence (owner, 2026-10-02): within each
+"Did I image enough?" answers in one sentence (owner, 2026-10-02): within each
 biological repeat, for which features the fields imaged show the difference from
 the control in every comparison (a condition against the control in one repeat), in
 some or in none; with fewer than 3 biological repeats it first says that no
@@ -91,7 +91,7 @@ mean is for) is said once, in the card's "?", and the assumptions of these answe
 once, at its end. With one feature the card is the same, the comparison table given
 once, in full. The stopping rules, the repeats a new experiment would need and the
 plan `optimise` would make are not in this card: they are in the text report
-(`report_full.txt`) and, on the page, in its last section, "Plan the next experiment".
+(`report_full.txt`) and, on the page, in its last section, "How should I plan the next experiment?".
 
 ## How precise now, and how many in all
 

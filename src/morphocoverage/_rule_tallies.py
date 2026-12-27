@@ -1,5 +1,5 @@
 """In how many groups each rule was met (private): the counts that the short sufficiency report
-(``sufficiency_short``), the status of "Did I sample enough?" and the page read alike, and which
+(``sufficiency_short``), the status of "Did I image enough?" and the page read alike, and which
 rule answers first."""
 
 from __future__ import annotations

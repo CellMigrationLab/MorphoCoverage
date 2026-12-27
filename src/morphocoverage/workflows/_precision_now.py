@@ -1,5 +1,5 @@
 """How precise each well's mean is now, and about how many fields the precision rule needs in all
-(private; "Did I sample enough?"; owner, 26 December 2026).
+(private; "Did I image enough?"; owner, 26 December 2026).
 
 "No rule met" left out the two numbers a reader asks for: how far am I, and how many more.
 
@@ -187,7 +187,7 @@ def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: st
 def with_precision_now(
     document: MicroscopistReport, now: Any, setup: Setup, word: str, fields: str
 ) -> MicroscopistReport:
-    """The report with ``now_line`` of the readout at the end of "Did I sample enough?"."""
+    """The report with ``now_line`` of the readout at the end of "Did I image enough?"."""
     said = now_line(now, setup.readout, word, fields)
     if not said or "enough" not in document.sections:
         return document

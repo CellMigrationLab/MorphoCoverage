@@ -170,7 +170,7 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
 
 
 def test_the_owners_words_replace_a_replicate_which_it_is_not():
-    """Owner, 22 December 2026: each cell is a unique individual and comparing cells is
+    """Owner, 22 December 2026: each cell is counted once and comparing cells is
     legitimate, so no text of the package says that a cell is wrongly counted."""
     assert PAIR_READING == (
         "Exploratory: it describes the observations imaged and is good for finding candidates. "
@@ -216,13 +216,13 @@ def test_the_owners_words_of_23_december_on_comparing_cells(reported):
 @pytest.mark.filterwarnings("ignore::UserWarning")
 @pytest.mark.parametrize("unit", ["patch", "tile"])
 def test_only_pieces_of_images_are_not_called_individuals(reported, tmp_path, unit):
-    """Owner, 23 December 2026: patches and tiles are no unique individuals."""
+    """Owner, 23 December 2026: patches and tiles are no individuals."""
     units = {"patch": "patches", "tile": "tiles"}[unit]
-    individual = "is a unique individual"
+    individual = "is counted once, as its own measurement"
     pieces = f"{units[1:]} are pieces of the images, not individuals"
     result, page = reported
     for text in (_flat(result.summary(detail="full")), _flat(page)):
-        assert "ach of the cells is a unique individual, but the cells of one field" in text
+        assert "ach of the cells is counted once, as its own measurement, but the cells of one field" in text
         assert pieces not in text
     for others in ("cells", "nuclei", "spheroids", "mice", "textiles"):
         assert f"Each of the {others} {individual}" in roles.comparing_observations_meaning(others)

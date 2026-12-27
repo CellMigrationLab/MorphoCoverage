@@ -137,7 +137,7 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     assert "9. Do the conditions differ" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
-    assert text.startswith(opening) and "What this dataset cannot tell me" in text
+    assert text.startswith(opening) and "What can this report not tell?" in text
     assert result.results["overview"].counts["fields"] == len(fovs)
     # Normalised to the control: the contrast reads the normalised values (the control
     # mean of the readout is 1 in every repeat); the other analyses the raw values.
@@ -286,7 +286,7 @@ def test_beyond_the_mean_says_not_significant_and_no_trend_from_two_repeats() ->
 
 
 def _limits(text: str) -> str:
-    return " ".join(text[text.index("What this dataset cannot tell me") :].split())
+    return " ".join(text[text.index("What can this report not tell?") :].split())
 
 
 def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
@@ -394,7 +394,7 @@ def test_i5_every_preset_is_printed_and_minimum_detection_reaches_the_report(mon
     plan = optimise(objects, fovs, setup, **{**QUICK, "fov_counts": [2]}, protocol_threshold=0.8)
     merged = document(first, plan).summary()
     assert "(protocol_threshold, a provisional preset)" in merged
-    assert "'Did I sample enough?' replays each rule" in merged
+    assert "'Did I image enough?' replays each rule" in merged
     # benchmark: n_boot, min_fovs, the grids and the families' seed.
     captured = {}
     families = benchmarks_module.default_families
@@ -480,7 +480,7 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
     assert "9. Do the conditions differ? — not applicable: no control is declared" in short
-    assert "2. Did I sample enough? — not applicable: no target declared; declare the" in short
+    assert "2. Did I image enough? — not applicable: no target declared; declare the" in short
     assert "fingerprint) or a labelled phenotype (rare with rare_label)" in short
     assert "unusual images not assessed without a control" in short
     # One image per field: the unusual images run (plan v2), only their clustering within

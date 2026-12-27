@@ -1,4 +1,4 @@
-"""Did I sample enough? for every feature alike (private; ``retrospective``, ``_document``).
+"""Did I image enough? for every feature alike (private; ``retrospective``, ``_document``).
 
 The report is neutral (owner, 2026-10-01): the readout is what optimise and live target, not
 the report's answer, so with several features question 2 asks each of them the same two
@@ -25,7 +25,7 @@ the features, and in the full report every feature's resolution. The stopping ru
 readout stay below it, as optimise and live run them. The HTML page reads the same results
 its own way (``_html_enough``: one sentence and a table, then a tab per feature, the
 stopping rules left to the plan of the next experiment); ``features_status`` is the headline
-of both, and of "At a glance".
+of both, and of "In short".
 """
 
 from __future__ import annotations

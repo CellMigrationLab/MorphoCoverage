@@ -66,7 +66,7 @@ class _Pair(NamedTuple):
 def _contrasts_of(
     results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
 ) -> dict[str, Any]:
-    """Each feature's contrast: those of "Did I sample enough?", the readout's own when it is
+    """Each feature's contrast: those of "Did I image enough?", the readout's own when it is
     the only feature, else (no feature has an interval, so that section is empty) made here."""
     contrast, each = results.get("contrast"), results.get("enough_features")
     if contrast is None:

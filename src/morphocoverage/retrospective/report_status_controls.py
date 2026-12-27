@@ -1,4 +1,4 @@
-"""The status of question 1, "Can these features detect what I care about?" (private,
+"""The status of question 1, "Would I see a known effect?" (private,
 re-exported by ``report_status``, whose module text gives the rule).
 
 ⚠️ "the check for new kinds of cells misses the positive control" when the declared positive
@@ -77,7 +77,7 @@ def _recognized(
 
 
 def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Status, str]:
-    """1. Can these features detect what I care about? (see the module)."""
+    """1. Would I see a known effect? (see the module)."""
     unjudged = _not_judged(controls)
     if unjudged is not None:
         return unjudged

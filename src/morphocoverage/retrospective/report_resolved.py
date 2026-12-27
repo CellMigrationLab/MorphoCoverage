@@ -7,7 +7,7 @@ repeat, the fields acquired pin down the difference from the control
 The precision of each group's own mean (the stopping rules) follows as a
 secondary line.
 
-- ``resolved_headline``: the "At a glance" words and status: ✅ when every comparison has its
+- ``resolved_headline``: the "In short" words and status: ✅ when every comparison has its
   answer from the interval: the difference is shown, or any difference is small (``small``;
   owner, 26 December 2026); ⚠️ when any is not settled (owner, 2026-10-01): more fields would
   resolve it (the advice says how many a side) or more than a practical number would

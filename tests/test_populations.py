@@ -220,7 +220,7 @@ def test_the_points_carry_their_population_and_feature_values():
 def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(screen, tmp_path):
     objects, fovs, _, result = screen
     page = html_report(result, objects, fovs, tmp_path).read_text()
-    assert 'id="populations"' in page and "Are there populations or groups of cells?" in page
+    assert 'id="populations"' in page and "Are there distinct groups of cells?" in page
     data = json.loads(
         re.search(r'id="embedding-data">(.*?)</script>', page, re.DOTALL)
         .group(1)

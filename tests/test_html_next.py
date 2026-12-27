@@ -318,7 +318,9 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     def card(key, title, chip_html, body):
         return f"<section id={key}><h2>{title}</h2>{body}</section>"
 
-    markup = fields_cards(result, "", "", "", card, lambda text: text, "Fields to check")
+    markup = fields_cards(
+        result, "", "", "", card, lambda text: text, "Which fields have unusual measurements?"
+    )
     qc, new = markup.split(f"<section id={NEW_STATES}>")
     assert "far from its condition and repeat: x" in qc and "ctrl · repeat R1 · 3" in qc
     assert "ctrl · repeat R1 · 7" not in qc

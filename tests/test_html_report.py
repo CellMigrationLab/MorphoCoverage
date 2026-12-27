@@ -251,8 +251,8 @@ def test_the_page_has_no_question_numbers():
     assert unnumbered("whether it holds across repeats is question 9.") == (
         "whether it holds across repeats is “Do the conditions differ?”."
     )
-    assert unnumbered("➖ 1. Can the features see the phenotype? — not assessed") == (
-        "➖ Can these features detect what I care about? — not assessed"
+    assert unnumbered("➖ 1. Would I see a known effect? — not assessed") == (
+        "➖ Would I see a known effect? — not assessed"
     )
     # A planning question keeps its words, without its number.
     assert unnumbered("4. How many fields should I image next time?: not assessed") == (
@@ -301,7 +301,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert data.index("Show more") < data.index("What was checked")
     assert "Negative control: ctrl" in data and 'class="help"' in data
     assert '<p class="intro">' not in body
-    # Did I sample enough? answers in sentences, then one feature at a time, as tabs.
+    # Did I image enough? answers in sentences, then one feature at a time, as tabs.
     enough = body[body.index('id="enough"') :]
     assert enough.index('class="reading"') < enough.index("One feature at a time")
     assert enough.count('role="tab"') == 3 and 'id="enough-panel-2"' in enough
@@ -525,7 +525,7 @@ def test_b1_b2_an_embedding_only_page_is_built_with_normalize_or_a_rare_label(fi
         warnings.simplefilter("ignore")
         page = html_report(result, objects, fovs, tmp_path, feature_tables={"DINO": table})
     visible = _visible(page.read_text())
-    assert "The whole tables" in visible and "Plan the next experiment" in visible
+    assert "The whole tables" in visible and "How should I plan the next experiment?" in visible
     if "normalize" in fields:  # the populations counted the centred values: said on them
         assert (tmp_path / "figures" / "separation.csv").exists()
 

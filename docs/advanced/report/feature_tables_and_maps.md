@@ -87,7 +87,7 @@ Each table is checked against the observation table at loading
 every observation matched exactly once by the same identity, numeric columns, no column
 without a value, missing values counted, constant columns listed, a name found twice
 prefixed, a name of its own), and `result.setup.feature_tables` names their columns. They are never tested
-feature by feature: the discovery, the heatmap, the SuperPlots, "Did I sample enough?" and
+feature by feature: the discovery, the heatmap, the SuperPlots, "Did I image enough?" and
 the contrasts read the explainable features as before. Each table is **tested whole**
 instead, beside the per-feature tests (owner, 2026-10-06): for each condition against its
 own control, does its centre in the table move away from the control's, the same way in
@@ -256,7 +256,7 @@ it happens.
 |---|---|
 | The tests of one feature, its figures, the fields per feature | is left out for that feature only; the others keep it |
 | The maps, the groups of cells, the separation, unusual cells, the whole-table test | is left out, and counted; a feature missing in more than 1% of the cells is left out instead, unless you named it (above) |
-| The fingerprint in "Did I sample enough?" | is left out |
+| The fingerprint in "Did I image enough?" | is left out |
 | The fingerprint in `optimise` and `benchmark` | is kept, and every draw of fields that holds it is not judged, so few missing values can leave few draws; the share not judged is printed |
 | The definition of new: new states, "would one more field show something new?", the stopping rule on it | makes the answer undefined for its condition and repeat, with the reason |
 | The mean-precision rule and the JCS rules | makes the rule undefined, when the value missing is the rule's own feature |

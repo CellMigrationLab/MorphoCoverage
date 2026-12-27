@@ -1,4 +1,4 @@
-"""Are there populations or groups of cells? Groups of observations that cluster on all the
+"""Are there distinct groups of cells? Groups of observations that cluster on all the
 features.
 
 A rare phenotype is a group of cells that sit together when every declared feature is

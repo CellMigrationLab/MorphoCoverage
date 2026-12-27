@@ -14,10 +14,19 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._style import Status
 from .._wording import change, count, listing
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._answers_text import (
+    STABLE,
+    WHOLE_TABLE,
+    YES,
+    advice_line,
+    first,
+    imaged_line,
+    result_line,
+    why,
+)
 from ._html_curves import moves_figures
 from ._html_render import legend_box, legend_line
 from ._html_tabs import tabs_html
@@ -27,10 +36,6 @@ FIRST_ROWS = 20
 # With more conditions than this, they are the table's rows and the features its columns.
 CONDITIONS_ACROSS = 8
 _GREEN = "yes"
-# The answers of ``imaged`` that say yes.
-_YES = (rules.ENOUGH, rules.WELLS_UNKNOWN)
-# The words of ``ResultAnswers`` that ``result_rules`` does not name.
-WHOLE_TABLE = "whole table"
 _SYMBOLS = {
     rules.HIGHER: ("▲", "su", "Higher than {control}."),
     rules.LOWER: ("▼", "sd", "Lower than {control}."),
@@ -43,102 +48,16 @@ _WHOLE = {
     rules.HIGHER: "Shifted away from {control}, in the direction of the other repeats.",
     rules.LOWER: "Shifted away from {control}, against the direction of the other repeats.",
 }
-STABLE = (
-    f"with other fields, the result would move by {rules.STABLE_SD:g} SD or less, or by a fifth of "
-    "the difference or less"
-)
 
 
 def _t(text: Any) -> str:
     return html.escape(str(text))
 
 
-def _first(text: str) -> str:
-    return text[:1].upper() + text[1:]
-
-
-def _why(reason: Any) -> str:
-    """A reason in short: what comes before its explanation."""
-    return str(reason).split(": ")[0]
-
-
 def controls_of(table: pd.DataFrame) -> str:
     """The control's name; "the control" when each condition has its own."""
     names = table["control"].astype(str).unique()
     return names[0] if len(names) == 1 else "the control"
-
-
-def _things(rows: pd.DataFrame) -> str:
-    """What the rows are, counted: ``14 features``, ``2 feature tables``."""
-    whole = rows["kind"].eq(WHOLE_TABLE)
-    words = [
-        count(int(n), word)
-        for n, word in ((int((~whole).sum()), "feature"), (int(whole.sum()), "whole table"))
-        if n
-    ]
-    return " and ".join(words)
-
-
-def _span(values: pd.Series) -> str:
-    """The numbers of repeats to add: ``+3``, ``+3 or +4``, ``+3 to +8``."""
-    known = sorted({int(v) for v in values if np.isfinite(v)})
-    if not known:
-        return ""
-    if len(known) == 1:
-        return f" (+{known[0]})"
-    joined = "or" if known[-1] - known[0] == 1 else "to"
-    return f" (+{known[0]} {joined} +{known[-1]})"
-
-
-def advice_line(rows: pd.DataFrame) -> str:
-    """What to add for the results ``rows`` of one condition, in a line."""
-    advice = rows["advice"].str.split("; ")
-    if int(rows["repeats"].max()) < MIN_REPEATS:
-        follow = rows[rows["follow_first"]]
-        first = listing([str(f) for f in follow["feature"]], 3) if len(follow) else ""
-        said = [f"Repeats: at least {MIN_REPEATS} in all."]
-        more = rows[advice.map(lambda a: rules.MORE_FIELDS in a)]
-        said += [f"More fields for {len(more)}."] if len(more) else []
-        return " ".join([*said, *([f"Follow first: {first}."] if first else [])])
-    said = []
-    for what, words in (
-        (rules.MORE_FIELDS, "More fields for {n}."),
-        (rules.MORE_REPEATS, "More repeats for {n}{span}."),
-        (rules.MORE_WELLS, "More wells for {n}."),
-        (rules.CHECK_REPEATS, "Check why the repeats differ for {n}."),
-    ):
-        own = rows[advice.map(lambda a, what=what: what in a)]
-        if len(own):
-            span = _span(own["more_repeats"]) if what == rules.MORE_REPEATS else ""
-            said.append(words.format(n=len(own), span=span))
-    for what in (rules.FIVE_FIELDS, rules.CONTROL_TOO):
-        if advice.map(lambda a, what=what: what in a).any():
-            said.append(f"{_first(what)}.")
-    return " ".join(said) or "Nothing to add."
-
-
-def _imaged_line(rows: pd.DataFrame) -> str:
-    """How many results of ``rows`` were imaged enough, or why it is not judged."""
-    judged = rows[rows["imaged"] != rules.NOT_JUDGED]
-    if judged.empty:
-        why = listing(list(dict.fromkeys(_why(r) for r in rows["imaged_reason"] if r)), 2)
-        return f"Not judged{f': {why}' if why else ''}."
-    yes = judged["imaged"].isin(_YES)
-    said = f"Yes for {int(yes.sum())} of {len(rows)}."
-    if judged["imaged"].eq(rules.WELLS_UNKNOWN).any():
-        said += " Only one well: other wells are not known."
-    return said
-
-
-def _result_line(rows: pd.DataFrame) -> str:
-    """The results of one condition that are reproducible."""
-    repeats = int(rows["repeats"].max())
-    if rows["result"].eq(rules.CANNOT_TEST).all():
-        return "Cannot be tested: the control is in other repeats."
-    if repeats < MIN_REPEATS:
-        return f"Not known with {count(repeats, 'repeat')}."
-    yes = int(rows["result"].eq(rules.REPRODUCIBLE).sum())
-    return f"{yes} of {_things(rows)}"
 
 
 def glance_table(answers: Any) -> str:
@@ -151,8 +70,8 @@ def glance_table(answers: Any) -> str:
     )
     head = "".join(f'<th><a href="#{key}">{said}</a></th>' for key, said in heads)
     body = [
-        f"<tr><td>{_t(name)}</td><td>{_t(_result_line(rows))}</td>"
-        f"<td><strong>{_t(_imaged_line(rows))}</strong></td><td>{_t(advice_line(rows))}</td></tr>"
+        f"<tr><td>{_t(name)}</td><td>{_t(result_line(rows))}</td>"
+        f"<td><strong>{_t(imaged_line(rows))}</strong></td><td>{_t(advice_line(rows))}</td></tr>"
         for name, rows in answers.table.groupby("condition", sort=False)
     ]
     return folded_rows(
@@ -217,7 +136,7 @@ def _imaged_cell(row: Any) -> tuple[str, str]:
     moves = f" ± {_sd(row.moves_by_expected)}." if np.isfinite(row.moves_by_expected) else ""
     close = " Close to the limit." if row.close_to_limit else ""
     if row.imaged == rules.NOT_JUDGED:
-        return f"Not judged{f': {_t(_why(row.imaged_reason))}' if row.imaged_reason else ''}.", ""
+        return f"Not judged{f': {_t(why(row.imaged_reason))}' if row.imaged_reason else ''}.", ""
     if row.imaged == rules.ENOUGH:
         return f"<strong>Yes.</strong>{moves}{close}", _GREEN
     if row.imaged == rules.WELLS_UNKNOWN:
@@ -233,37 +152,21 @@ def _imaged_cell(row: Any) -> tuple[str, str]:
     return f"<strong>No.</strong>{moves}{more}", ""
 
 
-# The chip of "Did I image enough?" by its status.
-ENOUGH_WORDS = {
-    Status.OK: "Enough",
-    Status.CAUTION: "Not for all",
-    Status.NOT_ASSESSED: "Not judged",
-}
-
-
-def enough_status(answers: Any) -> Status:
-    """Whether every result was imaged enough, not all of them, or none can be judged."""
-    imaged = answers.table["imaged"]
-    if imaged.eq(rules.NOT_JUDGED).all():
-        return Status.NOT_ASSESSED
-    return Status.OK if imaged.isin(_YES).all() else Status.CAUTION
-
-
 def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
     """The answer and the figures of "Did I image enough?", from the comparisons with the
     control; ``ranked``: the features in the order of the page."""
     table = in_order(answers.table, ranked)
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
-        return _t(_imaged_line(table)), ""
+        return _t(imaged_line(table)), ""
     control = controls_of(table)
-    yes = int(judged["imaged"].isin(_YES).sum())
+    yes = int(judged["imaged"].isin(YES).sum())
     few = int(table["repeats"].max()) < MIN_REPEATS
     planned = f" Judged for {MIN_REPEATS} repeats like yours." if few else ""
     lines = [f"<strong>Yes for {yes} of {len(table)} results.</strong> Stable: {STABLE}.{planned}"]
     groups = list(table.groupby("condition", sort=False))
     if len(groups) <= CONDITIONS_ACROSS and len(groups) > 1:
-        lines += [f"{_t(name)}: {_t(_imaged_line(rows))}" for name, rows in groups]
+        lines += [f"{_t(name)}: {_t(imaged_line(rows))}" for name, rows in groups]
     figures, drawn = moves_figures(answers, judged)
     held = int(table["repeats"].max())
     mean = f" (mean of the {count(held, 'repeat')})" if held > 1 else ""
@@ -320,8 +223,8 @@ def _advice_words(row: Any) -> list[str]:
         elif what == rules.RULED_OUT:
             words.append(f"Nothing: {rules.LARGE_SD:g} SD or more is ruled out")
         else:
-            words.append(_first(what))
-    return [*words, _first(row.follow)] if row.follow else words
+            words.append(first(what))
+    return [*words, first(row.follow)] if row.follow else words
 
 
 def _result_words(row: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str]:
@@ -332,7 +235,7 @@ def _result_words(row: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str
     if row.result == rules.SEEN:
         alone = row.repeats_judged == 1
         return "Seen" if alone else f"Seen in {row.seen} of {row.repeats_judged}", ""
-    return _t(_first(row.result)), ""
+    return _t(first(row.result)), ""
 
 
 def fold_changes(discovery: Any) -> dict[tuple[str, str], str]:
@@ -358,9 +261,9 @@ def plan_parts(
     if len(groups) <= CONDITIONS_ACROSS:
         lines = []
         for name, rows in groups:
-            said = _result_line(rows)
+            said = result_line(rows)
             known = " of " in said
-            said = f"reproducible for {said}." if known else _first(said)
+            said = f"reproducible for {said}." if known else first(said)
             lines.append(f"{_t(name)}: <strong>{_t(said)}</strong> {_t(advice_line(rows))}")
         answer = "<br>".join(lines)
     else:
@@ -470,7 +373,7 @@ def _plan_details(table: pd.DataFrame, repeats: pd.DataFrame) -> str:
     if repeats.empty:
         return lines
     counts = repeats["shows"].value_counts()
-    held = "".join(f"<li>{_t(_first(k))}: {counts[k]}</li>" for k in _SYMBOLS if k in counts)
+    held = "".join(f"<li>{_t(first(k))}: {counts[k]}</li>" for k in _SYMBOLS if k in counts)
     whole = f"All {len(repeats)} comparisons (one feature, one condition, one repeat):"
     items = [
         (str(feature), "", _one_feature(rows))
@@ -491,7 +394,7 @@ def _one_feature(rows: pd.DataFrame) -> str:
     body = "".join(
         f"<tr><td>{_t(r.condition)}</td><td>{_t(r.repeat)}</td>"
         f"<td>{r.fields} vs {r.control_fields}</td><td>{_t(_range(r))}</td>"
-        f"<td>{_t(_first(r.shows))}{_t(' The wells differ too much.' if r.wells_differ else '')}"
+        f"<td>{_t(first(r.shows))}{_t(' The wells differ too much.' if r.wells_differ else '')}"
         "</td></tr>"
         for r in rows.itertuples()
     )
@@ -511,7 +414,6 @@ def _range(row: Any) -> str:
 
 
 __all__ = [
-    "advice_line",
     "enough_parts",
     "fold_changes",
     "glance_table",

@@ -1,4 +1,4 @@
-"""The stage-neighbour reason of "Which fields should I look at?" (private): a field whose
+"""The stage-neighbour reason of "Which fields have unusual measurements?" (private): a field whose
 mean of a feature differs from the means of its nearest fields on the stage.
 
 Split from ``inspection`` (owner, 2026-10-06, audit 10) to keep that module under 600

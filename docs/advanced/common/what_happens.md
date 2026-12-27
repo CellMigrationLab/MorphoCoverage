@@ -158,7 +158,7 @@ the contrast table, or the one control.
 | Ranking within repeats | field means within each repeat | wells, or fields with `fields_independent` | one family over all its tests | no well and fields not declared independent: no test |
 | Heatmap | the discovery's d and q | observation, repeat | the discovery's | no discovery |
 | SuperPlots and pairwise panels | divided by the own control with `normalize`, else raw; pairwise d with 1999 shuffles; panel B (paired test) shows the adjusted p of the report's table, against the control only (owner, 25 December 2026) | points per observation, their median and quartiles | panel C: the pairs of one figure | normalised: pairs under different controls are not compared |
-| "Did I sample enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); enough when the interval excludes 0 or lies between −0.2 and +0.2, else not settled (owner, 26 December 2026); the mean-precision rules on raw values | repeat and condition; each analysis group | none | fewer than 2 explainable columns: the readout's answer only; no control |
+| "Did I image enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); enough when the interval excludes 0 or lies between −0.2 and +0.2, else not settled (owner, 26 December 2026); the mean-precision rules on raw values | repeat and condition; each analysis group | none | fewer than 2 explainable columns: the readout's answer only; no control |
 | Mean-precision stopping rules | the raw readout, upper 95% bound at the first tolerance; per field from 6 fields with observations (owner, 26 December 2026); the count across groups says how many were judged, "0 of 27 judged; 12 too few fields; 1 undefined" (audit 10, owner, 2026-10-06) | analysis group, per object and per field | none | no readout |
 | Fingerprint | as declared, or on the first k principal components when wider than a fifth of the median judged group; divided by the own control with `normalize`, whatever the number of controls | analysis group of at least 4 fields | none | groups of fewer than 4 fields: not judged; on components, groups of fewer than 5 k observations: not assessable, named |
 | Beyond the mean | the explainable features the fingerprint reads, per repeat against the own control on field-balanced subsamples (owner, 2026-10-06): SD ratio, 10%, 50% and 90% quantile shifts beyond the mean's shift, on the feature's scale, in control SDs; "not significant", never "no difference"; a trend from 6 repeats, "lower in both repeats" at 2 (audit 10, owner, 2026-10-06) | biological repeat | its own family per sub-experiment | no fingerprint; a fingerprint reading no explainable feature, said once; no control |
@@ -289,7 +289,7 @@ Exploratory until their module of [the validation protocol](../../common/validat
 fingerprint, the rare target and novelty. Each section of the report and of the page that
 answers with one of them says so once, in one sentence pointing to that protocol
 (`workflows._exploratory`); the positive control's check, which reads the definition of new,
-is one of them, and "At a glance" marks its answer and the "beyond the mean" part of question
+is one of them, and "In short" marks its answer and the "beyond the mean" part of question
 9 "(exploratory)" (owner, 2026-10-06).
 
 A declared `experiment` replaces the sub-experiment wherever a family above reads "per
@@ -318,7 +318,7 @@ features=(...), control={"condition": "ctrl"}, normalize="control_mean")`.
   stopping rules and the fields to check.
 - Per feature: the paired t on log ratios, the cell-level screen, the discovery, the
   heatmap and the SuperPlots of normalised values, in one family per sub-experiment.
-- "Did I sample enough?" per feature and the mean-precision rules on the raw readout.
+- "Did I image enough?" per feature and the mean-precision rules on the raw readout.
 - Unusual observations, exploratory, on the normalised `features` against the control,
   and their clustering in fields; the acquisition anomalies on the test scales, apart.
 - The maps raw and normalised, the populations and the separation on normalised values.

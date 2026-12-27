@@ -59,11 +59,11 @@ example, a report leaves out what compares a condition with the control of the s
 whose targets need that comparison is refused, with the reason. When no table of fields is given,
 the plan, its settings and `fields_judged.csv` say that fields without cells are unknown.
 
-The plan opens with its own title and an **At a glance** block, which adds
+The plan opens with its own title and an **In short** block, which adds
 the rule check ("How reliable was each stopping rule?", ⚠️ when some rule
 stopped where a criterion was not preserved in held-back fields in more than
 10% of the acquisitions of a group and order kind); the rule check's section
-comes before "What this dataset cannot tell me", and the settings close it.
+comes before "What can this report not tell?", and the settings close it.
 
 `document` refuses a report and a plan computed under different setups
 (`n_jobs` aside), since the declaration it prints first must be the one every

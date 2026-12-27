@@ -1,6 +1,6 @@
 """The rare phenotype's label as a positive control (private; ``retrospective``, ``_document``).
 
-"Can these features detect what I care about?" needs a condition known to change the
+"Would I see a known effect?" needs a condition known to change the
 phenotype. A labelled rare state is such a check already (owner, 2026-10-02): its cells
 were told apart by another channel, so the features should place them together. For every
 labelled cell, the nearest cell of another field (on the declared features, robustly

@@ -63,7 +63,10 @@ def test_what_needs_explainable_features_is_said_once_each_with_the_marker(run):
         short.count("➖ Per feature (the discovery, the heatmap, SuperPlots): not applicable") == 1
     )
     assert "➖ Foundation. Why count fields? — not applicable: no explainable features" in short
-    assert "➖ 6. Which fields should I look at? — not applicable: no explainable features" in short
+    assert (
+        "➖ 6. Which fields have unusual measurements? — not applicable: no explainable features"
+        in short
+    )
     assert result.discovery is None and "contrast" not in result.results
 
 

@@ -16,7 +16,7 @@ is the observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
-`patch`, ...), and the control condition. Each cell is a unique individual, and
+`patch`, ...), and the control condition. Each cell is counted once, as its own measurement, and
 comparing cells describes the cells imaged. Only the claim that a difference is reproducible needs
 biological repeats: the paired test on the repeat means needs 3 repeats or more.
 
@@ -86,7 +86,7 @@ such a report finds is exploratory: a candidate for your next experiment. Do not
 measurements from it.
 
 Plan at least 5 fields a side, for the condition and for its control, in each biological repeat. With fewer,
-"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
+"Did I image enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
 each well's own mean is needs 6 fields per well.
 
 ## Your first analysis
@@ -187,7 +187,7 @@ and `report_full.txt` (the report in sentences), `scan.txt` (the design scan), `
 report was run with (`morphocoverage_answers.json`), the settings used (`settings_used.toml`) and the run's
 record (`morphobricks_entry.json`).
 
-Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("At a glance"),
+Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("In short"),
 each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the

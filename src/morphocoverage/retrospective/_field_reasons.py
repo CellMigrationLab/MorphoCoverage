@@ -1,4 +1,4 @@
-"""The count and new-state reasons of "Which fields should I look at?" (private), and what
+"""The count and new-state reasons of "Which fields have unusual measurements?" (private), and what
 the groups of one ``inspect_fovs`` call gather beside their fields.
 
 Split from ``inspection`` to keep that module under 600 lines; the reasons and their

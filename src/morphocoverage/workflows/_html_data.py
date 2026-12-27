@@ -127,6 +127,19 @@ def inline_images(markup: str, images: dict[str, str]) -> str:
     return markup
 
 
+# The code to go on with these data (each code of the page needs it first).
+OPEN_DATA = """<h3 id="open-data">Open the data in Python</h3>
+<p>The other code on this page needs these lines first. “features” is the folder or the table with
+your features. “settings_used.toml” is in the folder of this page. Write the complete paths.</p>
+<pre><code>\
+from morphocoverage.workflows import report
+from morphocoverage.workflows.open_entry import open_folder
+
+objects, fovs, setup = open_folder("features", settings="settings_used.toml")
+result = report(objects, fovs, setup, integrity=True)</code></pre>
+<p>You made this report in Python? Then you have objects, fovs and result already.</p>"""
+
+
 def files_body(files: dict[str, list[Any]], attach: Sequence[str | Path], checked: str) -> str:
     """The body of "Where are my results?": how many files the page carries or links to, then in
     Details each with its size and save button, what was ``checked`` and the settings (markup);
@@ -154,7 +167,7 @@ def files_body(files: dict[str, list[Any]], attach: Sequence[str | Path], checke
         '<h3>All files</h3><div class="table-wrap"><table class="sortable"><thead><tr>'
         f"<th>file</th><th>size</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
-    return frame(html.escape(said), details=table + checked)
+    return frame(html.escape(said), details=OPEN_DATA + table + checked)
 
 
 def json_island(data: Any) -> str:

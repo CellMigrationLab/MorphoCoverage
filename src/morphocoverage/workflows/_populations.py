@@ -1,4 +1,4 @@
-"""Question 10, "Are there populations or groups of cells?" (private; ``retrospective``,
+"""Question 10, "Are there distinct groups of cells?" (private; ``retrospective``,
 ``_document``).
 
 The groups are found on the cells of every condition pooled, on all the declared

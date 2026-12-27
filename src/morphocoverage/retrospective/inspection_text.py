@@ -1,4 +1,4 @@
-"""The words of "Which fields should I look at?" (question 6), short and full.
+"""The words of "Which fields have unusual measurements?" (question 6), short and full.
 
 ``inspection_summary(result, detail)`` writes an ``InspectionResult``:
 

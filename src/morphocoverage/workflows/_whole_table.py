@@ -14,7 +14,7 @@ test of "Do the conditions differ?". Here:
 - ``whole_table_in_report``: the tests, ``None`` without other tables or a comparison;
 - ``whole_table_lines``: the words, a block per table, a line per comparison;
 - ``with_whole_table``: the block in "Do the conditions differ?", the headline naming the
-  significant shifts (so "At a glance" mentions them), the answer itself when there are no
+  significant shifts (so "In short" mentions them), the answer itself when there are no
   explainable features;
 - ``whole_table_html``: the page's block, with its data as ``WHOLE_CSV``.
 """

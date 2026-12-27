@@ -356,11 +356,14 @@ def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, 
     return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
 
 
-NO_MAP = "The whole dataset at once — no PCA or UMAP, as fewer than 3 of the features vary."
+NO_MAP = (
+    "Do the conditions look different overall? — no PCA or UMAP, as fewer than 3 of the features "
+    "vary."
+)
 
 
 def _cannot_tell(page: str) -> str:
-    """The visible text of the card "What this dataset cannot tell me", where the sections
+    """The visible text of the card "What can this report not tell?", where the sections
     left out are explained (without its glossary tips)."""
     card = page[page.index('<section class="card" id="limits">') :].split("</section>")[0]
     return re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))

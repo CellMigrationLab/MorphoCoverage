@@ -127,7 +127,7 @@ def exploratory_sentences(units: str = "observations", in_fields: bool = True) -
 # What one observation is, as the sentence on comparing them begins: patches and tiles, pieces
 # of an image, are no individuals (owner, 23 December 2026); every other unit keeps the
 # owner's sentence.
-_INDIVIDUALS = "Each of the {units} is a unique individual, but the"
+_INDIVIDUALS = "Each of the {units} is counted once, as its own measurement, but the"
 _PIECES = "{units} are pieces of the images, not individuals; comparing them is exploratory. The"
 
 

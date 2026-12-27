@@ -73,7 +73,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
     thin = 'stroke="var(--text-2)" stroke-opacity=".5" stroke-width="1"'
     parts += [path(lines[column], thin) for column in shown]
     if lines.shape[1] > 1:
-        parts.append(path(lines.median(axis=1), 'stroke="var(--accent)" stroke-width="2.5"'))
+        parts.append(path(lines.median(axis=1), 'stroke="var(--link)" stroke-width="2.5"'))
     said = html.escape(f"{name}: how much the result moves, against the fields in each well")
     return (
         f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong></figcaption>'
@@ -112,7 +112,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
     ]
     line = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
     thin = line.format('<path d="M1 5H21" stroke="var(--text-2)" stroke-width="1"/>')
-    thick = line.format('<path d="M1 5H21" stroke="var(--accent)" stroke-width="2.5"/>')
+    thick = line.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
     green = line.format('<rect width="22" height="10" fill="#2e7d32" fill-opacity=".25"/>')
     dashed = line.format('<path d="M11 0V10" stroke="var(--text)" stroke-dasharray="3 2"/>')
     one = (

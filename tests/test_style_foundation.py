@@ -91,9 +91,9 @@ def test_detail_is_short_or_full_and_anything_else_names_both():
 
 
 def test_headline_puts_the_marker_first():
-    assert headline(Status.OK, "2. Did I sample enough?") == "✅ 2. Did I sample enough?"
-    line = headline(Status.CAUTION, "2. Did I sample enough?", "met in 3 of 4 groups")
-    assert line == "⚠️ 2. Did I sample enough? — met in 3 of 4 groups"
+    assert headline(Status.OK, "2. Did I image enough?") == "✅ 2. Did I image enough?"
+    line = headline(Status.CAUTION, "2. Did I image enough?", "met in 3 of 4 groups")
+    assert line == "⚠️ 2. Did I image enough? — met in 3 of 4 groups"
 
 
 # --- Labels -------------------------------------------------------------------
@@ -444,10 +444,10 @@ def test_the_short_report_opens_with_a_title_and_one_line_per_question():
     assert lines[0] == GLANCE_TITLE and len(answers) == 1 + len(QUESTIONS)
     assert answers[0].startswith(f"  {NOT_ASSESSED} The data — ")
     assert all(line[2] in "✅⚠❌➖" for line in answers)
-    assert f"{CAUTION} 2. Did I sample enough? — only fixed amounts of effort" in glance
+    assert f"{CAUTION} 2. Did I image enough? — only fixed amounts of effort" in glance
     assert f"{NOT_ASSESSED} 5. What did the extra fields buy? — not assessed" in glance
     full = report.summary(detail="full")
-    assert GLANCE_TITLE not in full and f"{CAUTION} 2. Did I sample enough?\n" in full
+    assert GLANCE_TITLE not in full and f"{CAUTION} 2. Did I image enough?\n" in full
     # The full form keeps the old full text of every answer, its long lines wrapped (A22).
     assert " ".join(report.sections["enough"].split()) in " ".join(full.split())
     with pytest.raises(ValueError, match="detail"):
@@ -466,7 +466,7 @@ def test_a_weak_representation_marks_the_control_and_the_adequacy_answers():
     assert report.headlines["enough"].endswith(f"; {missed}")
     short = report.summary()
     glance = short.split("\n\n")[1]
-    assert "⚠️ 2. Did I sample enough? — " in glance and missed in " ".join(glance.split())
+    assert "⚠️ 2. Did I image enough? — " in glance and missed in " ".join(glance.split())
     assert "misses the positive control: fields of the declared" in " ".join(short.split())
     assert Status.PROBLEM not in report.statuses.values()
     relaxed = microscopist_report(controls=controls, sufficiency=sufficiency, minimum_detection=0.1)

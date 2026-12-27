@@ -124,9 +124,10 @@ def precise_line(needs: pd.DataFrame, words: Callable[[str], str]) -> str:
     return words(said)
 
 
-def next_line(needs: pd.DataFrame) -> str:
-    """The next experiment in a line, for "In short" and the top of its card; empty when nothing
-    is calculated."""
+def next_line(needs: pd.DataFrame, caution: bool = True) -> str:
+    """The next experiment in a line, for "In short" (with ``caution``: what fewer fields can
+    cost, which the card says apart) and the top of its card; empty when nothing is
+    calculated."""
     said = []
     for row in needs[needs["about"].eq(NOW)].itertuples():
         if row.reason or not np.isfinite(row.have_fields):
@@ -134,9 +135,10 @@ def next_line(needs: pd.DataFrame) -> str:
         if np.isfinite(row.fields_per_well) and row.fields_per_well <= row.have_fields:
             said.append(
                 f"{row.fields_per_well:.0f} fields in each well keep the differences seen now "
-                f"stable (you have {row.have_fields:.0f}). But fewer fields can lower the number "
-                "of reproducible differences."
+                f"stable (you have {row.have_fields:.0f})."
             )
+            if caution:
+                said.append("but fewer fields can lower the number of reproducible differences.")
         elif np.isfinite(row.fields_per_well):
             said.append(
                 f"about {row.fields_per_well:.0f} fields in each well would make the differences "

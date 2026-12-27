@@ -1,7 +1,7 @@
 """What each question of the report needs when it is not assessed (private; ``report``):
-in a few words for its "At a glance" line, and in a sentence for its section."""
+in a few words for its "In short" line, and in a sentence for its section."""
 
-# What a question not assessed needs, in a few words for its "At a glance" line.
+# What a question not assessed needs, in a few words for its "In short" line.
 _SHORT_NEEDS = {
     "unit": "needs fov_variability",
     "controls": "needs a positive control: a condition known to change the phenotype",

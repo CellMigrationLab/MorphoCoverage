@@ -1,4 +1,4 @@
-"""The box "Before you compare" and the line on the cells per field (owner, 25 December 2026).
+"""The box "Check first" and the line on the cells per field (owner, 25 December 2026).
 
 preprocessing's findings reach the report through the feature output: listed in a box, and no
 green answer on the conditions they name. They wait for a preprocessing that writes them, so the

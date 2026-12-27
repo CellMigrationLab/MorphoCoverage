@@ -1,0 +1,164 @@
+"""The answers for each condition in plain words (private): imaged enough, reproducible, what to
+add. The page (``_html_answers``) and the text report (``with_answers``) say the same.
+
+Every word and number is read from ``ResultAnswers``; nothing is calculated here.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .._style import Status, wrap
+from .._wording import count, listing
+from ..sampling_unit import result_rules as rules
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
+
+# The kind of a row that holds a whole feature table.
+WHOLE_TABLE = "whole table"
+# The answers of ``imaged`` that say yes.
+YES = (rules.ENOUGH, rules.WELLS_UNKNOWN)
+STABLE = (
+    f"with other fields, the result would move by {rules.STABLE_SD:g} SD or less, or by a fifth of "
+    "the difference or less"
+)
+# Conditions named in the text report; the CSV file has every one.
+_NAMED = 12
+
+
+def first(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def why(reason: Any) -> str:
+    """A reason in short: what comes before its explanation."""
+    return str(reason).split(": ")[0]
+
+
+def things(rows: pd.DataFrame) -> str:
+    """What the rows are, counted: ``14 features``, ``2 feature tables``."""
+    whole = rows["kind"].eq(WHOLE_TABLE)
+    words = [
+        count(int(n), word)
+        for n, word in ((int((~whole).sum()), "feature"), (int(whole.sum()), "whole table"))
+        if n
+    ]
+    return " and ".join(words)
+
+
+def _span(values: pd.Series) -> str:
+    """The numbers of repeats to add: ``+3``, ``+3 or +4``, ``+3 to +8``."""
+    known = sorted({int(v) for v in values if np.isfinite(v)})
+    if not known:
+        return ""
+    if len(known) == 1:
+        return f" (+{known[0]})"
+    joined = "or" if known[-1] - known[0] == 1 else "to"
+    return f" (+{known[0]} {joined} +{known[-1]})"
+
+
+def advice_line(rows: pd.DataFrame) -> str:
+    """What to add for the results ``rows`` of one condition, in a line."""
+    advice = rows["advice"].str.split("; ")
+    if int(rows["repeats"].max()) < MIN_REPEATS:
+        follow = rows[rows["follow_first"]]
+        first = listing([str(f) for f in follow["feature"]], 3) if len(follow) else ""
+        said = [f"Repeats: at least {MIN_REPEATS} in all."]
+        more = rows[advice.map(lambda a: rules.MORE_FIELDS in a)]
+        said += [f"More fields for {len(more)}."] if len(more) else []
+        return " ".join([*said, *([f"Follow first: {first}."] if first else [])])
+    said = []
+    for what, words in (
+        (rules.MORE_FIELDS, "More fields for {n}."),
+        (rules.MORE_REPEATS, "More repeats for {n}{span}."),
+        (rules.MORE_WELLS, "More wells for {n}."),
+        (rules.CHECK_REPEATS, "Check why the repeats differ for {n}."),
+    ):
+        own = rows[advice.map(lambda a, what=what: what in a)]
+        if len(own):
+            span = _span(own["more_repeats"]) if what == rules.MORE_REPEATS else ""
+            said.append(words.format(n=len(own), span=span))
+    for what in (rules.FIVE_FIELDS, rules.CONTROL_TOO):
+        if advice.map(lambda a, what=what: what in a).any():
+            said.append(f"{first(what)}.")
+    return " ".join(said) or "Nothing to add."
+
+
+def imaged_line(rows: pd.DataFrame) -> str:
+    """How many results of ``rows`` were imaged enough, or why it is not judged."""
+    judged = rows[rows["imaged"] != rules.NOT_JUDGED]
+    if judged.empty:
+        why = listing(list(dict.fromkeys(why(r) for r in rows["imaged_reason"] if r)), 2)
+        return f"Not judged{f': {why}' if why else ''}."
+    yes = judged["imaged"].isin(YES)
+    said = f"Yes for {int(yes.sum())} of {len(rows)}."
+    if judged["imaged"].eq(rules.WELLS_UNKNOWN).any():
+        said += " Only one well: other wells are not known."
+    return said
+
+
+def result_line(rows: pd.DataFrame) -> str:
+    """The results of one condition that are reproducible."""
+    repeats = int(rows["repeats"].max())
+    if rows["result"].eq(rules.CANNOT_TEST).all():
+        return "Cannot be tested: the control is in other repeats."
+    if repeats < MIN_REPEATS:
+        return f"Not known with {count(repeats, 'repeat')}."
+    yes = int(rows["result"].eq(rules.REPRODUCIBLE).sum())
+    return f"{yes} of {things(rows)}"
+
+
+# The chip of "Did I image enough?" by its status.
+ENOUGH_WORDS = {
+    Status.OK: "Enough",
+    Status.CAUTION: "Not for all",
+    Status.NOT_ASSESSED: "Not judged",
+}
+
+
+def enough_status(answers: Any) -> Status:
+    """Whether every result was imaged enough, not all of them, or none can be judged."""
+    imaged = answers.table["imaged"]
+    if imaged.eq(rules.NOT_JUDGED).all():
+        return Status.NOT_ASSESSED
+    return Status.OK if imaged.isin(YES).all() else Status.CAUTION
+
+
+def enough_line(answers: Any) -> str:
+    """How many results were imaged enough, of all the conditions; empty when none is judged."""
+    imaged = answers.table["imaged"]
+    if enough_status(answers) is Status.NOT_ASSESSED:
+        return ""
+    return f"yes for {int(imaged.isin(YES).sum())} of {count(len(imaged), 'result')}"
+
+
+def with_answers(document: Any, answers: Any) -> Any:
+    """The text report with these answers first in "Did I image enough?", its one-line answer and
+    its marker; unchanged when no result can be judged."""
+    if not len(answers.table) or not (line := enough_line(answers)):
+        return document
+    said = [f"{first(line)}. Stable: {STABLE}."]
+    groups = list(answers.table.groupby("condition", sort=False))
+    said += [
+        f"{name}: imaged enough: {imaged_line(rows)} Reproducible difference: "
+        f"{result_line(rows).rstrip('.')}. To add: {advice_line(rows)}"
+        for name, rows in groups[:_NAMED]
+    ]
+    if len(groups) > _NAMED:
+        said.append(f"The other {len(groups) - _NAMED} conditions are in results_and_advice.csv.")
+    text = "\n".join(wrap(part, 2, hang=4) for part in said)
+    held = {}
+    for name in ("sections", "short"):
+        texts = dict(getattr(document, name))
+        if "enough" in texts:
+            texts["enough"] = f"{text}\n\n{texts['enough']}"
+        held[name] = texts
+    return replace(
+        document,
+        **held,
+        statuses={**document.statuses, "enough": enough_status(answers)},
+        headlines={**document.headlines, "enough": line},
+    )

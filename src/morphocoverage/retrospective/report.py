@@ -10,8 +10,8 @@ foundation every other answer rests on, then answers the questions in order:
   How much do the acquired fields differ, and would an object-count rule have
   held when its objects came as whole fields?
 
-1. Can these features detect what I care about? (``representation_control``)
-2. Did I sample enough? (``sufficiency_report``, ``stopping_calibration``)
+1. Would I see a known effect? (``representation_control``)
+2. Did I image enough? (``sufficiency_report``, ``stopping_calibration``)
 3. What is limiting my sampling? (the sampling profile, below, and
    ``sampling_unit.fov_clustering`` of rare or unusual objects)
 4. How many fields next time? (``sampling_reliability``, ``protocol_reliability``)
@@ -20,7 +20,7 @@ foundation every other answer rests on, then answers the questions in order:
 7. More fields or more samples? (``effort_projection``)
 8. Could the same positions have been visited in a better order?
    (``order_efficiency``, ``redundancy_distance``)
-9. Do the conditions differ, and how confidently? (``sampling_unit.condition_contrast``
+9. Do the conditions differ? (``sampling_unit.condition_contrast``
    and, with several features, ``sampling_unit.feature_ranking``:
    each condition against the control, with objects and with fields as the unit)
 
@@ -28,7 +28,7 @@ The report opens with what the tables hold (``dataset_overview``: objects,
 fields, features, conditions and repeats, normalisation) and with the
 declaration of what the acquisition was asked to preserve
 (``workflows.Setup.declaration()``), so every answer is read against a named
-target; it closes with "What this dataset cannot tell me" (R6): every question
+target; it closes with "What can this report not tell?" (R6): every question
 not assessed, with what it needs, and the notes to read the answers with. A
 question without its analysis says "not assessed" and what it needs; nothing
 is filled in. The **sampling
@@ -104,9 +104,9 @@ from .spatial import EfficiencyResult, RedundancyResult
 
 OVERVIEW_TITLE = "What is in the dataset"
 DECLARATION_TITLE = "What this acquisition was asked to preserve"
-LIMITS_TITLE = "What this dataset cannot tell me"
+LIMITS_TITLE = "What can this report not tell?"
 REPORT_TITLE = "Microscopist's report"
-GLANCE_TITLE = "At a glance"
+GLANCE_TITLE = "In short"
 # The planning questions, answered by workflows.optimise rather than by report.
 # The answers on the fields of tables that record none (``workflows._sampling_unit``).
 NO_FIELD = "not assessed: no field recorded"
@@ -123,34 +123,34 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
     """The report's questions, keyed, in the words of its observations (``tracks``)."""
     return (
         ("unit", f"Foundation: why count fields, and not only {units}?"),
-        ("controls", "1. Can these features detect what I care about?"),
-        ("enough", "2. Did I sample enough?"),
+        ("controls", "1. Would I see a known effect?"),
+        ("enough", "2. Did I image enough?"),
         ("profile", "3. What is limiting my sampling?"),
         ("next_time", "4. How many fields should I image next time?"),
         ("bought", "5. What did the extra fields buy?"),
-        ("inspect", "6. Which fields should I look at?"),
+        ("inspect", "6. Which fields have unusual measurements?"),
         ("effort", "7. More fields or more samples?"),
         ("order", "8. Could I have sampled more efficiently?"),
-        ("conditions", "9. Do the conditions differ, and how confidently?"),
-        ("populations", f"10. Are there groups of {units}, and is a condition enriched in one?"),
+        ("conditions", "9. Do the conditions differ?"),
+        ("populations", f"10. Are there distinct groups of {units}?"),
     )
 
 
 def short_questions_for(units: str = "cells") -> dict[str, str]:
-    """The questions as the "At a glance" block names them, in the observations' words."""
+    """The questions as the "In short" block names them, in the observations' words."""
     return {
         "overview": "The data",
         "unit": "Foundation. Why count fields?",
-        "controls": "1. Can the features see the phenotype?",
-        "enough": "2. Did I sample enough?",
+        "controls": "1. Would I see a known effect?",
+        "enough": "2. Did I image enough?",
         "profile": "3. What limits my sampling?",
         "next_time": "4. How many fields next time?",
         "bought": "5. What did the extra fields buy?",
-        "inspect": "6. Which fields should I look at?",
+        "inspect": "6. Which fields have unusual measurements?",
         "effort": "7. More fields or more samples?",
         "order": "8. A better order?",
         "conditions": "9. Do the conditions differ?",
-        "populations": f"10. Groups of {units}?",
+        "populations": f"10. Are there distinct groups of {units}?",
     }
 
 

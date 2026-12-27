@@ -204,7 +204,7 @@ def separation_table(found: dict[str, Any]) -> str:
 
 
 def no_map_line() -> str:
-    """Why the page has no map, for "What this dataset cannot tell me", as every section
+    """Why the page has no map, for "What can this report not tell?", as every section
     left out is explained there: too few of the features vary."""
     why = f"no PCA or UMAP, as fewer than {MIN_FEATURES} of the features vary."
     return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)

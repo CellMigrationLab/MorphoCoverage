@@ -7,7 +7,7 @@
 - ``conditions_sections``: question 9's full parts and short section: the contrast, the
   features the discovery ranks, and the ranking over whole technical repeats only when it
   could test something (with the discovery, its "not ranked" would repeat it);
-- ``limits_text``: "What this dataset cannot tell me". One line per limit, in the short
+- ``limits_text``: "What can this report not tell?". One line per limit, in the short
   and the full forms alike: each question not answered and each question answered in part
   points to its section, where the reason is stated, once (owner, 2026-10-06); then the
   other notes, each once, marked by what they are: ❌ a weak representation or fields the

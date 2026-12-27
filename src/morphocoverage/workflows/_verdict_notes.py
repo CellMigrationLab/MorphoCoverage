@@ -5,7 +5,7 @@
   of each other (the integrity's findings on pairs of fields): look at them first.
 - ``two_fields``: with one biological repeat and one field a side, a candidate may be a
   difference between two fields.
-- ``with_verdict_notes``: both at the end of the one-line answer ("At a glance").
+- ``with_verdict_notes``: both at the end of the one-line answer ("In short").
 
 ``_html_cards`` says both beside each condition too.
 """

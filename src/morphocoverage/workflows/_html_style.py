@@ -297,6 +297,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .sd { color: #3b7dd8; }
 .s0 { color: var(--text-2); }
 .add { font-weight: 600; color: var(--text); }
+.card .table-wrap .answers td { white-space: normal; padding-left: 10px; }
+.answers td.yes { background: rgba(46,125,50,.16); }
 .rep figcaption { color: var(--text); }
 .rep svg { width: 100%; height: auto; display: block; }
 .rep text { fill: var(--text-2); font-size: 11.5px; }

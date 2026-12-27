@@ -1,7 +1,6 @@
-"""A difference from the control in "Plan the next experiment" (private; ``_html_plan``): the
-repeats each condition not yet reproducible across repeats would need, per feature, as rows
-and as the page's table.
-"""
+"""A difference from the control in "How should I plan the next experiment?" (private;
+``_html_plan``): the repeats each condition not yet reproducible across repeats would need, per
+feature, as rows and as the page's table."""
 
 from __future__ import annotations
 

@@ -305,7 +305,7 @@ def test_a_single_condition_is_not_said_to_be_compared():
         assert "Before you read the results" in text
         assert "compare" not in text.replace("before-compare", "") and "conditions" not in text
     several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
-    assert "Before you compare" in findings_card(several)[0]
+    assert "Check first" in findings_card(several)[0]
 
 
 def test_a_warning_on_the_outlines_is_not_denied_under_it():
