@@ -28,6 +28,10 @@ Install the latest release, v0.4.0, into a new virtual environment:
 python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
 ```
 
+**Not in v0.4.0, but in the version after it:** tables without a field of view
+([Western blots and other single values](#western-blots-and-other-single-values)) and `features = "all"`. Your first
+analysis works with v0.4.0.
+
 ## Prepare your inputs
 
 MorphoCoverage reads two linked tables:
