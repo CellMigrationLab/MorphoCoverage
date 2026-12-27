@@ -26,6 +26,7 @@ from .._style import Status, wrap
 from .._wording import count, listing
 from ..metadata import CONDITION_COLUMN
 from ..retrospective.report_resolved import assessable
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -106,10 +107,12 @@ def seen_line(results: Mapping[str, Any], setup: Setup) -> str:
     shown, judged = _seen_within(results, condition)
     if not shown:
         return f"<strong>No.</strong> No feature shows {html.escape(str(condition))}."
+    repeats = int(results["discovery"].tests["repeats"].max()) if "discovery" in results else 0
+    place = "in this repeat" if repeats == 1 else "in at least one repeat"
     return (
-        f"<strong>Not sure yet.</strong> {len(shown)} of {count(judged, 'feature')} "
-        f"{'shows' if len(shown) == 1 else 'show'} {html.escape(str(condition))} in single "
-        "repeats. This is not shown to be reproducible."
+        f"<strong>{html.escape(str(condition))} is seen {place}:</strong> {len(shown)} of "
+        f"{count(judged, 'feature')}. Reproducible: "
+        + ("not known." if repeats < MIN_REPEATS else "not shown.")
     )
 
 

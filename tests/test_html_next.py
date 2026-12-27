@@ -281,7 +281,7 @@ def test_conditions_with_nothing_to_say_share_one_line():
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
     assert "0 of 2" in words and "This is not evidence of no effect." in words
     assert "4 conditions" not in words and "siGENE001" in words
-    assert words.count("siGENE000") == 1 and "1 of 2" in words
+    assert words.count("siGENE000") == 2 and "1 of 2" in words
 
 
 def test_quality_control_fields_and_new_states_are_two_cards():
@@ -293,7 +293,12 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     from morphocoverage.retrospective import inspect_fovs
     from morphocoverage.sampling_unit.acquisition import acquisition_anomalies
     from morphocoverage.workflows import default_novelty
-    from morphocoverage.workflows._html_fields import NEW_STATES, NEW_STATES_TITLE, fields_cards
+    from morphocoverage.workflows._html_fields import (
+        NEW_STATES,
+        NEW_STATES_TITLE,
+        fields_card,
+        new_states_card,
+    )
 
     rng = np.random.default_rng(1)
     rows = []
@@ -318,13 +323,14 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     results = {"inspection": inspection, "acquisition": anomalies}
     result = SimpleNamespace(results=results, setup=setup)
 
-    def card(key, body, chip_html=""):
+    def card(key, body):
         return f"<section id={key}>{body}</section>"
 
-    markup = fields_cards(
-        result, "", "", "", card, lambda text: text, "Which fields have unusual measurements?"
+    qc = fields_card(
+        result, "", "", card, lambda text: text, "Which fields have unusual measurements?"
     )
-    qc, new = markup.split(f"<section id={NEW_STATES}>")
+    new = new_states_card(result, card, lambda text: text)
+    assert new.startswith(f"<section id={NEW_STATES}>") and "In 1 field." in new
     assert "far from its condition and repeat: x" in qc and "ctrl · repeat R1 · 3" in qc
     assert "ctrl · repeat R1 · 7" not in qc
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", qc, re.DOTALL).group(1))

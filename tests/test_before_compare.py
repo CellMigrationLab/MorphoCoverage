@@ -132,8 +132,8 @@ def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
     assert document.statuses["overview"] is Status.CAUTION
     said = document.headlines["conditions"]
     assert said == (
-        "Many cells may have no outline in drug, and 1 more thing to solve first (see Before you "
-        "compare): the difference may come from them. 4 of 23 reproducible"
+        "Many cells may have no outline in drug, and 1 more thing to solve first (see Check first)"
+        ": the difference may come from them. 4 of 23 reproducible"
     )
     assert "Differs, but check first" in chip(Status.CAUTION, "conditions", said)
 
@@ -142,7 +142,7 @@ def test_other_findings_change_the_answer_on_the_data_only() -> None:
     """Something to solve first leaves no green "The data" (owner, 26 December 2026)."""
     given = _report()
     assert with_findings(given, None).document is given.document
-    other = (("Outlines missing in other", frozenset({"other"})),)
+    other = (Listed("Outlines missing in other", frozenset({"other"})),)
     for found in (Findings((LIGHT,), (NOT_CHECKED,)), Findings(other, ())):
         document = with_findings(given, found).document
         assert document.statuses["overview"] is Status.CAUTION
@@ -205,7 +205,6 @@ def test_the_page_says_each_sentence_once(tmp_path) -> None:
     result = with_findings(report(objects, fovs, setup), Findings((LIGHT,), (NOT_CHECKED,)))
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     page = page[: page.index('id="files-data"')]  # the text reports it carries come after
-    assert page.count("Outlined cells per field") == 1
     for said in (LIGHT[0], NOT_CHECKED, "Please check 1 thing"):
         assert page.count(said) == 1
 

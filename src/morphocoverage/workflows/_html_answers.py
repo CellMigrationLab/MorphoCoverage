@@ -18,6 +18,7 @@ from .._wording import change, count, listing
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._answers_text import (
+    NOTHING_FOR,
     STABLE,
     WHOLE_TABLE,
     YES,
@@ -224,10 +225,8 @@ def _advice_words(row: Any) -> list[str]:
             words.append(f"More repeats: +{row.more_repeats:.0f}")
         elif what == rules.MORE_FIELDS and np.isfinite(row.fields_needed):
             words.append(f"More fields: about {row.fields_needed:.0f} in each well")
-        elif what == rules.RULED_OUT:
-            words.append(f"Nothing: {rules.LARGE_SD:g} SD or more is ruled out")
         else:
-            words.append(capital(what))
+            words.append(capital(NOTHING_FOR.get(what, what)))
     return [*words, capital(row.follow)] if row.follow else words
 
 
@@ -339,6 +338,8 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
         "result would change too much.",
         rules.MORE_REPEATS: "<strong>More repeats, + number:</strong> calculated for repeats like "
         "yours. More wells could lower the number."
+        if table["more_repeats"].notna().any()
+        else "<strong>More repeats:</strong> how many is not calculated."
         if n >= MIN_REPEATS
         else f"<strong>More repeats:</strong> at least {MIN_REPEATS} are needed to call a "
         "difference reproducible. The number is a rough guide.",

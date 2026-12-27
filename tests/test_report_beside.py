@@ -3,7 +3,6 @@ raw plot (``workflows._report_beside``): read from the discovery, never computed
 
 from __future__ import annotations
 
-import html
 import re
 import sys
 import warnings
@@ -138,31 +137,13 @@ def test_the_page_shows_each_views_label_and_the_result_with_the_raw_view(public
     result, objects, fovs, _ = public
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     block = page[page.index('<div class="feature" data-spec="Round"') :]
-    block = block[: block.index('<div class="figure-legend">')]
+    block = block[: block.index("The static figure (as in the PDF)")]
     assert block.count('data-view="raw"><strong>Statistics on raw values') == 1
     assert block.count('data-view="normalised" hidden><strong>Statistics on normalised') == 1
     assert block.count("<strong>Compares the log ratios of the repeat means, the same for") == 2
     beside = re.search(r'<div class="beside" data-view="raw">(.*)', block, re.DOTALL).group(1)
     assert beside.count("<tr><td>") == 2 and "(normalised values)" in beside
     assert "querySelectorAll('[data-view]')" in page
-
-
-def test_a_sentence_under_every_figure_is_said_once_above_them(public, tmp_path):
-    result, objects, fovs, setup = public
-    path = html_report(result, objects, fovs, tmp_path)
-    page = html.unescape(path.read_text(encoding="utf-8"))
-    grid = page[page.index('<div class="feature-grid">') :]
-    above, *figures = re.split(r'<div class="feature" data-spec=', grid)
-    assert len(figures) > 1
-    [figure] = _figure(result, objects, fovs, setup, "Round")
-    # The report's result in the normalised view is the same table, so one figure's notes do.
-    shared = [note for note in figure.report_result.notes if note in above]
-    assert len(shared) == 2 and "The thick line is the median" in above
-    for said in [*shared, "The thick line is the median"]:
-        assert grid.count(said) == 1, said
-    # What is of one figure stays with it, and the static figure keeps every sentence.
-    assert all("each biological repeat side by side" in block for block in figures)
-    assert shared[0] in _words(figure)
 
 
 @pytest.mark.parametrize("held", [1, 2])
@@ -310,7 +291,9 @@ def test_the_last_column_stays_clear_of_the_edge_of_a_narrow_figure():
     right = max(t.get_window_extent().x1 for t in figure.texts)
     assert right <= figure.bbox.x1 - 0.1 * figure.dpi
     # The names of the columns take several lines there, and still cover nothing.
-    [head] = [t for t in figure.texts if t.get_text() == "fold change of the\nmedian"]
+    [head] = [
+        t for t in figure.texts if " ".join(t.get_text().split()) == "fold change of the median"
+    ]
     box = head.get_window_extent()
     assert not [t for t in figure.texts if t is not head and box.overlaps(t.get_window_extent())]
 

@@ -62,6 +62,10 @@ def _span(values: pd.Series) -> str:
     return f" (+{known[0]} {joined} +{known[-1]})"
 
 
+# "Nothing", with its reason, in the words of the page.
+NOTHING_FOR = {rules.RULED_OUT: f"nothing: {rules.LARGE_SD:g} SD or more is ruled out"}
+
+
 def advice_line(rows: pd.DataFrame) -> str:
     """What to add for the results ``rows`` of one condition, in a line."""
     advice = rows["advice"].str.split("; ")
@@ -86,6 +90,13 @@ def advice_line(rows: pd.DataFrame) -> str:
     for what in (rules.FIVE_FIELDS, rules.CONTROL_TOO):
         if advice.map(lambda a, what=what: what in a).any():
             said.append(f"{capital(what)}.")
+    if said:
+        return " ".join(said)
+    # A result that is not reproducible and gets no advice: say why.
+    for why in (rules.NO_DIRECTION, rules.TOO_MANY, rules.RULED_OUT):
+        if own := int(advice.map(lambda a, why=why: why in a).sum()):
+            some = f"Nothing for {own}" if own < len(rows) else "Nothing"
+            said.append(NOTHING_FOR.get(why, why).replace("nothing", some, 1) + ".")
     return " ".join(said) or "Nothing to add."
 
 

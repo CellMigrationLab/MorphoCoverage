@@ -59,7 +59,7 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     page = html_report(result, objects, fovs, tmp_path).read_text()
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     section = body[body.index('id="conditions"') : body.index('id="enough"')]
-    tests = section[section.index("The tests behind the reading") :]
+    tests = section[section.index("<h3>The tests</h3>") :]
     assert tests.index("The tests, in short") < tests.index("<table")
     assert "Paired t-test on the biological repeat means: reproducibility" in tests
     assert "Cell-level screen: exploratory" in tests

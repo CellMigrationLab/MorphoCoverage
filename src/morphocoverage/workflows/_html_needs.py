@@ -80,9 +80,15 @@ def _need(row: Any) -> tuple[str, str]:
     return f"<strong>{each:.0f} fields</strong> {where}", _t(f"{held}. {enough}".strip())
 
 
+def _numbers(needs: pd.DataFrame) -> Any:
+    """What the goals need, in fields or repeats: all missing when nothing is calculated."""
+    held = needs[needs["reason"].eq("")]
+    return held[["fields_per_well", "fields_per_condition", "repeats"]].to_numpy(float).ravel()
+
+
 def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[str], str]) -> str:
     """The table "If you care about ...", one row for each goal; ``words`` writes the goals in
-    the page's words for its observations."""
+    the page's words for its observations. Empty when no goal has a number."""
     body = []
     if settings.get("sampled") == "single values":  # no fields to plan
         needs = needs[needs["about"].eq(MORE_REPRODUCIBLE)]
@@ -98,6 +104,8 @@ def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[s
             f'<tr><td><strong>{_t(words(goal))}</strong><span class="note">{_t(words(meaning))}'
             f"</span></td><td>{need}</td><td>{have}</td></tr>"
         )
+    if not any(np.isfinite(value) for value in _numbers(needs)):
+        return ""
     return (
         '<div class="table-wrap"><table class="care"><thead><tr><th>If you care about …</th>'
         f"<th>you need</th><th>you have</th></tr></thead><tbody>{''.join(body)}</tbody></table>"

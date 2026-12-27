@@ -40,6 +40,7 @@ from ..sampling_unit.reading_text import (
 from ..schema import observation_words
 from ..statistics import ALPHA
 from ._acquisition_block import HEADING
+from ._answers_text import capital
 from ._before_compare import Checks
 from ._distribution import split_words
 from ._populations import only_labelled, share_word
@@ -258,10 +259,12 @@ def _condition_words(
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
         words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _none_found(unit)
-        words += f"; {alone}" if alone and len(kept) else ""
         if none_screened(rows):  # the screen was run for no feature: no candidate sought
             words = f"described only, too few values for the {unit}-level screen"
-        listed = _named(kept, lambda row: _candidate(row, unit)) if len(kept) else ""
+        elif len(kept):
+            words += f": {listing([str(f) for f in kept['feature']], 3)}"
+            worth = f"<p>{html.escape(capital(alone))}.</p>" if alone else ""
+            listed = worth + _named(kept, lambda row: _candidate(row, unit))
     if beyond:
         words += f"; beyond the mean, the distribution differs for {listing(beyond, 4)}"
     if split:
@@ -355,6 +358,12 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
         else f"{not_paired(code)}, so no feature can be called reproducible (the paired "
         f"t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, was skipped)"
     )
+    if code is None and not none_screened(discovery.tests):
+        return (
+            f"Not known: a reproducible difference needs at least {MIN_REPEATS} "
+            f"repeats (you have {span(held) if len(held) > 1 else held[0]}). Candidates against "
+            f"{controls}:"
+        )
     if none_screened(discovery.tests):
         words = observation_words(getattr(discovery, "settings", {}))
         return f"Compared with {controls}: {why}. {too_few_words(words)}:"
@@ -365,8 +374,9 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
 
 
 def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[str, str]:
-    """The bullets of "Do the conditions differ?" (see the module), and the reproducible
-    features by name, for its Details; both empty without a feature discovery."""
+    """The bullets of "Do the conditions differ?" (see the module), and the reproducible (with
+    too few repeats: the candidate) features by name, for its Details; both empty without a
+    feature discovery."""
     discovery = getattr(result, "discovery", None)
     tests = getattr(discovery, "tests", None)
     if tests is None or not len(tests):
@@ -400,7 +410,7 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
         said = f"{words}. {_largest_change(rows)}" if words.startswith(unshown) else words
-        if repeats >= MIN_REPEATS and listed:  # the heatmap marks them: named in Details
+        if listed:  # the heatmap marks them: named in Details
             named.append(f"<li>{name}{listed}</li>")
             listed = ""
         bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
@@ -421,7 +431,8 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
         + "</div>"
     )
     items = "".join(named)
-    more = f"<h3>The reproducible features</h3><ul>{items}</ul>" if named else ""
+    kind = "reproducible" if repeats >= MIN_REPEATS else "candidate"
+    more = f"<h3>The {kind} features</h3><ul>{items}</ul>" if named else ""
     return summary, annotate(more)
 
 

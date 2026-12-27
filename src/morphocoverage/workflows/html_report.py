@@ -89,7 +89,7 @@ from ._html_data import (
 )
 from ._html_drawings import drawings
 from ._html_enough import enough_details, precise_view
-from ._html_fields import NEW_STATES_AFTER, fields_cards, flagged_fields, new_states_card
+from ._html_fields import NEW_STATES_AFTER, fields_card, flagged_fields, new_states_card
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
 from ._html_maps import Maps, maps_body
@@ -124,6 +124,7 @@ from ._whole_table import whole_summary_html, whole_table_html, whole_table_line
 from .retrospective import REPORT_QUESTIONS, Report
 
 REPORT_FILE = "report.html"
+NO_REPEATS_NUMBER = "The number of repeats cannot be calculated from one value for each repeat."
 
 
 def _data_card(result: Report) -> str:
@@ -135,15 +136,21 @@ def _data_card(result: Report) -> str:
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
     # A missing condition or repeat column read as one level, single (decision 82).
     # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
-    notes = ""
+    notes = unit = ""
+    if no_field((result.settings or {}).get(UNIT_KEY)):  # "About the input" says it
+        unit = f"<p>{html.escape(result.settings[UNIT_KEY])}</p>"
     for key in (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats"):
         said = (result.settings or {}).get(key)
-        notes += f'<p class="note">{html.escape(said)}</p>' if said else ""
+        notes += (
+            f'<p class="note">{html.escape(said)}</p>'
+            if said and not (unit and key == UNIT_KEY)
+            else ""
+        )
     line = overview_line(result)
     design = without_markers(short, line)
     return card(
         "overview",
-        answered(TERMS.annotate(html.escape(line)), notes, "overview", text_markup(design)),
+        answered(TERMS.annotate(html.escape(line)), notes, "overview", unit + text_markup(design)),
     )
 
 
@@ -446,7 +453,7 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
 
         status = doc.statuses.get(key)
         words = TERMS.annotate, ASSUMES[key]
-        return fields_cards(result, status, text_markup(short), shown_card, *words, built.unnamed)
+        return fields_card(result, status, text_markup(short), shown_card, *words, built.unnamed)
     if key == "conditions":
         extras = _condition_extras(result, built.feature_blocks, built.figures)
         return _conditions_card(result, short, extras, built.figures)
@@ -536,9 +543,11 @@ def _next_card(result: Report, built: _Built) -> str:
     if answers is None:
         return card("next", answered("", plan, "next", ""))
     view = next_table(answers.needs, answers.settings, own_units)
-    if UNITS["in_fields"] and _answers(result) is not None:
+    if view and UNITS["in_fields"] and _answers(result) is not None:
         view += f'<p class="status-line">⚠️ {FEWER}</p>'
     answer = html.escape(own_units(next_line(answers.needs, caution=False)))
+    if not view and answers.settings.get("sampled") == "single values":
+        answer = answer or NO_REPEATS_NUMBER
     return card("next", answered(answer, view, "next", plan))
 
 

@@ -24,6 +24,7 @@ import pandas as pd
 
 from .._palette import GREY, condition_palette
 from .._parallel import at_once
+from .._single_values import rows_are_units
 from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES, Embedding, UmapPoints
 from ..metadata import CONDITION_COLUMN, sorted_labels
@@ -279,7 +280,9 @@ def _section(
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
     return Maps(
         markup,
-        separation_answer(separations, data["values"][0], spaces[0], setup),
+        separation_answer(
+            separations, data["values"][0], spaces[0], setup, not rows_are_units(objects, fovs)
+        ),
         _details(data["values"], comparison, data_files, notes),
         static,
     )

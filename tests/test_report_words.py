@@ -238,7 +238,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
     ):
         assert words in flat, words
     assert "track-level test does not" in " ".join(full.split())
-    assert "Track-level screen" in page and "track-level adjusted p" in page
+    assert "Track-level screen" in page and "all tracks" in page
 
 
 def test_the_declared_labels_group_is_said_once(tracks):

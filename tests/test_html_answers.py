@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._answers_text import YES
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.open_entry import open_folder
@@ -72,7 +73,7 @@ def test_each_feature_has_its_answer_and_what_to_add(three):
     _, page = three
     enough, plan = _words(page, "enough"), _words(page, "plan")
     assert "Did I image enough?" in enough and "This assumes:" in enough
-    assert "of 3 results" in enough and "area Yes." in enough
+    assert "of 3 results" in enough and "drug area Yes" in enough
     assert "drug: reproducible for 1 of 3 features" in plan
     assert "Reproducible" in plan and "Each repeat alone" in plan
 
@@ -88,7 +89,7 @@ def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
 def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
     result, page = three
     imaged = result.results["answers"].table["imaged"]
-    said = f"yes for {int((imaged == 'yes').sum())} of 3 results"
+    said = f"yes for {int(imaged.isin(YES).sum())} of 3 results"
     assert result.document.headlines["enough"] == said
     assert "drug: imaged enough:" in " ".join(result.summary().split())
     assert "results_and_advice.csv" in page
@@ -114,7 +115,9 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
     columns = {"condition": "condition", "biological_repeat": "biological_repeat"}
     columns |= {"position_id": "image_file", "repeat_group": "repeat_group"}
     names = ["area", "speed", "aspect"]
-    said = {"aim": "phenotypic", "features": names, "readout": "area", "observation_unit": "cell"}
-    opened = open_folder(path, settings={"entry": {**said, "control": "ctrl", "columns": columns}})
+    said = {"aim": "population", "features": names, "readout": "area", "observation_unit": "cell"}
+    opened = open_folder(
+        path, settings={"entry": {**said, "control": {"condition": "ctrl"}, "columns": columns}}
+    )
     assert opened.setup.readout == "area" and len(opened.objects) == len(objects)
     assert len(opened.fovs) == 36

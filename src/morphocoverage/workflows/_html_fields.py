@@ -5,7 +5,7 @@ the fields holding a new state.
 - ``flagged_fields``: the fields and why, the integrity's (a copy), the acquisition anomalies'
   (unusual values) and the inspection's but its new states, which ``new_state_fields`` lists
   apart (owner, 2026-10-06, audit 10): exploratory, to look at, never to remove.
-- ``fields_cards``: the two cards, the second only with a new state or a reason for none.
+- ``fields_card``: the two cards, the second only with a new state or a reason for none.
 """
 
 from __future__ import annotations
@@ -247,7 +247,7 @@ LEAVE_OUT = (
 )
 
 
-def fields_cards(
+def fields_card(
     result: Any,
     status: Status | None,
     short_html: str,

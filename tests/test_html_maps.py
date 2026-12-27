@@ -216,10 +216,10 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
+    markup, _, details, _ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
-    assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in markup
+    assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in details
     _, specs = feature_figures(result, objects, fovs, tmp_path)
     assert all(list(spec["views"]) == ["raw"] for spec in specs)
 
@@ -249,7 +249,7 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
+    markup, _, _, _ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
@@ -366,7 +366,8 @@ def _cannot_tell(page: str) -> str:
     """The visible text of the card "What can this report not tell?", where the sections
     left out are explained (without its glossary tips)."""
     card = page[page.index('<section class="card" id="limits">') :].split("</section>")[0]
-    return re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))
+    text = re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))
+    return " ".join(text.split())
 
 
 def _embedding_data(markup: str) -> dict:
@@ -426,9 +427,9 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     """A feature with one value per repeat varies on the raw values only."""
     objects, fovs, _, setup = _few_vary({})
     objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
-    markup, *_ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
+    markup, _, details, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
     assert _embedding_data(markup)["values"] == ["raw"]
-    assert "they are not shown: fewer than 3 features vary once normalised." in markup
+    assert "they are not shown: fewer than 3 features vary once normalised." in details
 
 
 @pytest.mark.parametrize("which", ["one label a row", "repeated"])
@@ -470,7 +471,7 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         result = report(objects, fovs, setup)
         blocks, _ = feature_figures(result, objects, fovs, tmp_path)
         drawn = (tmp_path / "pca_raw.png").read_bytes()
-        _, static = embeddings(result, objects, fovs, tmp_path)()
+        static = embeddings(result, objects, fovs, tmp_path)().static
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
     pca = next(block for block in static if "PCA, raw" in block)

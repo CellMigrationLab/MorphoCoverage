@@ -194,14 +194,15 @@ def test_the_page_ends_with_the_plan_its_code_left_as_it_is(plain, tmp_path):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
-    order = [page.index(f'id="{key}"') for key in ("limits", "plan", "files")]
+    order = [page.index(f'id="{key}"') for key in ("next", "limits", "files")]
     assert order == sorted(order) and 'href="#plan"' in page
-    plan = page[order[1] : order[2]]
+    plan = page[order[0] : order[1]]
     # Neither the code nor a list's options carry the glossary's links.
     for block in re.findall(r"<pre>.*?</pre>|<select.*?</select>", plan, re.DOTALL):
         assert "<a " not in block and 'class="tip"' not in block
     # The cards no longer give optimise's code: the plan does.
-    before = page[: order[1]]
+    before = page[: order[0]]
+    assert "optimise(objects" in html.unescape(plan)
     assert "optimise(objects" not in html.unescape(before)
 
 

@@ -29,13 +29,16 @@ from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
 from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL
+from morphocoverage.retrospective.report import questions_for
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
 from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._html_figures import file_stem
-from morphocoverage.workflows._html_heatmap import heatmap, hidden, unnumbered, what_checked
+from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_page import _on_page, glossary_drawer
 from morphocoverage.workflows._html_render import Terms, adjusted_p, chip, text_html
+from morphocoverage.workflows._html_sections import hidden, page_titles, what_checked
 
 
 def test_text_becomes_paragraphs_status_lines_and_tables():
@@ -86,7 +89,7 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     assert path.name == "report.html"
     for anchor in ("glance", "overview", "enough", "conditions", "limits"):
         assert f'id="{anchor}"' in page
-    assert "Show more" in page
+    assert "<summary>Details</summary>" in page
     # Embedded images are base64, which can spell anything: left out with the scripts.
     text = re.sub(r"<script.*?</script>|data:[\w/+.-]+;base64,[\w+/=]+", "", page, flags=re.DOTALL)
     assert "None" not in text
@@ -102,7 +105,7 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     assert pca["cond"] == sorted(pca["cond"])
     # The page carries every file for download, so it can be shared alone.
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    assert {"report_short.txt", "report_full.txt", "feature_discovery.csv"} <= set(files)
+    assert {"report_short.txt", "report_full.txt", "figures/feature_discovery.csv"} <= set(files)
     assert base64.b64decode(files["figures/area.pdf"][1]).startswith(b"%PDF")
     assert 'data-file="figures/area.pdf"' in page and 'href="figures/' not in page
     assert 'id="glossary"' in page and "Benjamini-Hochberg q-value" in page
@@ -247,17 +250,11 @@ def test_a_hanging_item_is_its_own_paragraph():
     assert "f02: removing it lowers the mean of area by 11%.</p>" in page
 
 
-def test_the_page_has_no_question_numbers():
-    assert unnumbered("whether it holds across repeats is “Do the conditions differ?”.") == (
-        "whether it holds across repeats is “Do the conditions differ?”."
-    )
-    assert unnumbered("➖ Would I see a known effect? — not assessed") == (
-        "➖ Would I see a known effect? — not assessed"
-    )
-    # A planning question keeps its words, without its number.
-    assert unnumbered("How many fields should I image next time?: not assessed") == (
-        "How many fields should I image next time?: not assessed"
-    )
+def test_the_questions_have_no_numbers_and_the_page_gives_its_own_titles():
+    titles = [title for _, title in questions_for("cells")]
+    assert not [title for title in titles if re.search(r"\d", title)]
+    said = page_titles("the reason is in “How many fields should I image next time?”")
+    assert "How many fields should I image next time?" not in said
 
 
 def test_a_section_this_design_cannot_answer_is_left_out():
@@ -295,23 +292,22 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     where = [body.index(f'id="{key}"') for key in order]
     assert where == sorted(where)
     assert not re.search(r"<h2>[^<]*\d\. ", body) and "Foundation" not in body
-    # The data: one row per check; what was checked under "Show more"; each "?" its help.
-    data = body[body.index('id="overview"') : body.index('id="inspect"')]
-    assert '<ul class="check-rows">' in data and "Data checks" in data
-    assert data.index("Show more") < data.index("What was checked")
-    assert "Negative control: ctrl" in data and 'class="help"' in data
+    # One row per check of the data first; what was checked is with the files.
+    first = body[body.index('id="before-compare"') : body.index('id="inspect"')]
+    assert '<ul class="check-rows">' in first and "Data checks" in first
+    assert 'class="help"' in first
+    assert "Negative control: ctrl" in body[body.index('id="files"') :]
     assert '<p class="intro">' not in body
-    # Did I image enough? answers in sentences, then one feature at a time, as tabs.
-    enough = body[body.index('id="enough"') :]
-    assert enough.index('class="reading"') < enough.index("One feature at a time")
-    assert enough.count('role="tab"') == 3 and 'id="enough-panel-2"' in enough
+    # Did I image enough? the answer, the curve, then every feature.
+    enough = body[body.index('id="enough"') : body.index('id="plan"')]
+    assert enough.index('class="answer"') < enough.index("<svg") < enough.index("Each feature")
     # “Do the conditions differ?”: the significant features per condition, the heatmap, the
     # best-ranked features (not the readout first), each with its legend, then the tests; the
     # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
     assert conditions.index('class="significant"') < conditions.index('class="heatmap"')
-    assert conditions.index('class="heatmap"') < conditions.index("The tests behind")
-    tests = conditions.index("The tests behind")
+    assert conditions.index('class="heatmap"') < conditions.index("<h3>The tests</h3>")
+    tests = conditions.index("<h3>The tests</h3>")
     assert conditions.index("For a figure legend") < tests
     assert "Reading, condition by condition" not in conditions
     assert 'aria-label="Cohen' in conditions and 'class="selection"' not in conditions
@@ -358,6 +354,7 @@ def test_the_heatmap_marks_the_gates():
             "confirmed": [True, False, False, False],
             "q_cells": [0.001, 0.4, np.nan, 0.01],
             "q_paired": [0.01, 0.6, np.nan, 0.2],
+            "repeats": 3,
             "status": "ok",
         }
     )
@@ -407,9 +404,8 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert matrix["names"] == ["ctrl", "drug"]
     assert "randomization test on d" in matrix[CELL_PANEL]["hover"][0][1]
     assert "paired t-test" in matrix[PAIRED_PANEL]["hover"][1][0]
-    assert (
-        "<strong>Legend:</strong>" in page
-        and "<p>(B) The test that assesses whether the difference is reproducible" in page
+    assert "C Is the difference reproducible? (each repeat counts once)" in re.sub(
+        "<[^>]+>", "", page
     )
     cells = matrix[CELL_PANEL]["text"]
     assert cells[1][0].startswith("+") and cells[0][1]
@@ -714,13 +710,9 @@ def test_the_adjusted_p_wording_leaves_the_figures_data_alone():
 
 def test_the_glossary_reads_the_pages_text_and_not_its_maps_data():
     # The data of the maps, 31 MB on 40,000 cells, was searched for every term (10 s).
-    import importlib
-
-    module = importlib.import_module("morphocoverage.workflows.html_report")
-    setup = Setup(readout="area", control={"condition": "control"})
-    module._TERMS.use(setup.unit_words, setup.unit_word)
+    setup, terms = Setup(readout="area", control={"condition": "control"}), Terms()
+    terms.use(setup.unit_words, setup.unit_word)
     said = '<p>{}</p><script type="application/json">{{"labels":["{}"]}}</script>'
-    term = next(t.name for t in module._TERMS.glossary if module._on_page(t, t.name.lower()))
-    heading = "<dt"
-    assert heading in module._glossary_drawer(said.format(term, "f1"))
-    assert heading not in module._glossary_drawer(said.format("nothing", term))
+    term = next(t.name for t in terms.glossary if _on_page(t, t.name.lower(), terms))
+    assert "<dt" in glossary_drawer(said.format(term, "f1"), terms, str)
+    assert "<dt" not in glossary_drawer(said.format("nothing", term), terms, str)

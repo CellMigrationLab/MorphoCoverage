@@ -158,7 +158,9 @@ def comparison_table(found: Separation | None) -> str:
     )
 
 
-def separation_answer(found: dict[str, Any], view: str, space: str, setup: Any) -> str:
+def separation_answer(
+    found: dict[str, Any], view: str, space: str, setup: Any, in_fields: bool
+) -> str:
     """How far the conditions separate on the map shown first (``view``: its values, ``space``:
     its feature table), in a sentence of markup; empty when it is not counted."""
     held = found.get(view)
@@ -166,12 +168,15 @@ def separation_answer(found: dict[str, Any], view: str, space: str, setup: Any) 
     if not len(rows) or not rows.iloc[0]["repeats"]:
         return ""
     row, units, one = rows.iloc[0], setup.unit_words, setup.unit_word
+    place = "in the same repeat"
+    if in_fields:  # neighbours of its own field and well are left out (``separation``)
+        place = f"among the {units} of other fields and wells of the same repeat"
     share, chance = percent(row["share"]), percent(row["chance"])
     more = "more" if row["share"] > row["chance"] and share != chance else "not more"
     head = f"{units[:1].upper()}{units[1:]} of the same condition are {more} alike than expected "
     said = (
         f"{share} of a {one}'s {K} closest neighbours are from its own condition "
-        f"({view} values). Chance would give {chance}."
+        f"({view} values). Chance would give {chance}. Counted {place}."
     )
     return f"<strong>{html.escape(head)}by chance:</strong> {html.escape(said)}"
 

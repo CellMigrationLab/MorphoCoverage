@@ -62,9 +62,7 @@ def test_no_readout_block_repeats_the_readings(card):
 
 def test_show_more_holds_the_assumptions_only(card):
     _, _, section = card
-    more = section[section.rindex('<details class="more') :]
-    text = _text(more)
-    assert text.startswith("Details")
+    text = _text(section[section.rindex("<summary>Details</summary>") :])
     assert "Within each repeat (exploratory):" not in text
     assert "Repeats needed" not in text and "Most repeats searched" not in text
 
@@ -226,8 +224,7 @@ def test_the_heatmap_names_its_axes(card):
     _, _, section = card
     heatmap = section[section.index('class="heatmap"') : section.index("</svg>")]
     assert "condition, against siCTRL" in heatmap and "feature, best-ranked first" in heatmap
-    # Its key comes first and names the test behind each value and mark.
-    key = section[section.index('class="note hm-legend"') : section.index('class="heatmap"')]
-    assert "randomization test" in key and "paired t-test on the repeat means" in key
-    # Each pairwise panel says what its two triangles hold.
-    assert section.count('class="panel-key"') >= 2 and "◣ lower left: Cohen" in section
+    # Its legend names the test behind each mark, and each pairwise panel what its halves hold.
+    text = _text(section)
+    assert "Candidate: the randomization test" in text and "also the paired t-test on" in text
+    assert section.count('class="panel-key"') >= 2 and "◣ Lower left: how large?" in text
