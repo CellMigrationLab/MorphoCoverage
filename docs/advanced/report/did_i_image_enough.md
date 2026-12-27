@@ -112,6 +112,28 @@ now, and why there is no number. With several wells it says how many have none: 
 wells the number of images the rule needs in all is not given: from fewer than 5 images with cells it
 is often far too low."
 
+## Would other fields change the result?
+
+`report.results["answers"]` holds one answer for each feature (or whole feature table) and condition,
+against its own control (owner, 27 December 2026). It asks whether the result would stay almost the
+same with other fields of the same wells, not whether there is a difference. The rules are in
+`sampling_unit.result_rules`.
+
+- **How far it moves.** Whole fields are drawn again in their wells (the draws of the interval of d). The
+  standard error of the difference, in SD of both sides together, is taken from them for each repeat, its
+  variance multiplied by fields / (fields - wells), since a sample of n fields drawn again shows
+  (n - 1) / n of it. The movement is half the width of the 95% range of the mean over the repeats.
+- **Enough**: it moves by 0.2 SD or less, or by 20% of the difference or less. With 1 or 2 repeats it is judged
+  for 3 repeats like these. With 1 well on a side, the fields can be enough and the wells stay unknown. A repeat with
+  fewer than 5 fields on a side is not judged.
+- **Fields needed**: the variance falls with 1 / fields.
+- **A whole feature table** (an embedding) is read in the same way: the cells of each repeat are projected on the
+  direction in which the other repeats moved, which gives one value for each cell. So it needs 2 repeats. The test
+  of the whole table is unchanged.
+- **Each repeat** shows higher, lower, almost no difference (the 95% range lies inside -0.2 to +0.2 SD) or "not sure".
+  **Together**: reproducible (the test across repeats), the repeats disagree, seen in some, or not seen. **What to add**
+  follows from both; after 1 or 2 repeats, what to follow first.
+
 ## A rare phenotype and a fingerprint
 
 The covariance fingerprint and the rare target are exploratory (plan v2, owner, 2026-10-06):
