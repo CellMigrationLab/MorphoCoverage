@@ -257,10 +257,6 @@
     "data.simulations.unusual_calibration = 0.3",
     "data.simulations.whole_table = 0.5"
    ],
-   "FIRST_ROWS": [
-    "workflows._html_across = 20",
-    "workflows._html_answers = 20"
-   ],
    "FOVS_SEEN": [
     "data.crick_idr.frequency_control = (5, 10, 20)",
     "data.crick_idr.positive_control = (5, 10, 20)"

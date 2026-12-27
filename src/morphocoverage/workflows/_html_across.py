@@ -33,6 +33,7 @@ from ..sampling_unit.reading_text import (
     NOT_SIGNIFICANT,
 )
 from ..statistics import ALPHA
+from ._html_answers import folded_rows
 from ._html_data import data_buttons, write_csv
 
 # Under the table: what the change of the median adds (owner, 26 December 2026).
@@ -43,12 +44,10 @@ MEDIAN_NOTE = (
 
 # The verdict's cells: never broken within a word (``_html_style``).
 WHOLE_WORDS = ' class="words"'
-# Above this many rows a table shows its first ones and a button for the rest.
-FIRST_ROWS = 20
 
 
 def _table(columns: Sequence[str], rows: Sequence[Sequence[str]], name: str) -> str:
-    """A sortable table, its first ``FIRST_ROWS`` rows and a button above that."""
+    """A sortable table, its first rows and a button above that."""
     head = "".join(f"<th>{html.escape(c)}</th>" for c in columns)
     body = "".join(
         "<tr>"
@@ -59,16 +58,8 @@ def _table(columns: Sequence[str], rows: Sequence[Sequence[str]], name: str) -> 
         + "</tr>"
         for row in rows
     )
-    table = (
-        f'<div class="table-wrap"><table class="sortable"><thead><tr>{head}</tr></thead>'
-        f"<tbody>{body}</tbody></table></div>"
-    )
-    if len(rows) <= FIRST_ROWS:
-        return table
-    return (
-        f'<div class="long-table">{table}<button type="button" class="show-all" '
-        f'data-rows="{FIRST_ROWS}" aria-expanded="false">Show all {len(rows)} {name}</button></div>'
-    )
+    inside = f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody>"
+    return folded_rows(inside, len(rows), name)
 
 
 def _direction(lower: int, higher: int, n: int) -> str:
