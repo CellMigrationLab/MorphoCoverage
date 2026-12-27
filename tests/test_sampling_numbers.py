@@ -30,7 +30,7 @@ from morphocoverage.workflows._before_compare import (
     with_findings,
 )
 from morphocoverage.workflows._html_plan_repeats import _plan_table
-from morphocoverage.workflows._precision_now import fields_in_all, now_line
+from morphocoverage.workflows._precision_now import fields_in_all, now_line, precision_now
 from morphocoverage.workflows._results import Report
 
 
@@ -91,6 +91,25 @@ def test_the_fields_needed_in_all_follow_the_rules_own_limit():
     assert fields_in_all(0.087, 7, 0.05) == 37
     assert fields_in_all(0.001, 7, 0.05) == 6  # never fewer than the rule judges
     assert fields_in_all(3.0, 7, 0.05) == np.inf
+
+
+def test_fields_without_cells_do_not_count_as_information_about_the_mean():
+    """6 fields with cells, alone and among 20: the same error, and the rule needs 38 fields with
+    cells either way; before, 101 fields in all were given, of which only 30 would hold any."""
+    fields = [f"i{k}" for k in range(20)]
+    cells = zip(fields[::4] + fields[-1:], (7, 8, 9, 11, 12, 13), strict=True)
+    objects = pd.DataFrame(
+        [
+            {"image_file": f, "label_id": j, "x": v + e}
+            for f, v in cells
+            for j, e in enumerate((-1, 1))
+        ]
+    ).assign(condition="c", biological_repeat="r")
+    fovs = pd.DataFrame({"image_file": fields, "condition": "c", "biological_repeat": "r"})
+    now = precision_now(objects, fovs, Setup(readout="x", observation_unit="cell"), ["x"])
+    assert now[["fields", "needs"]].iloc[0].tolist() == [20, 127]
+    assert fields_in_all(0.0966, 6, 0.05) == 38
+    assert fields_in_all(0.0966, 20, 0.05, 6) == np.ceil(38 * 20 / 6)
 
 
 def _now(**columns):
@@ -173,10 +192,14 @@ def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
     plan = pd.DataFrame(
         {"planned_effect": [1.0, np.nan], "planned_sd": [0.35, np.nan], "alpha_planned": 0.025}
     )
-    both = with_all_features(plan.assign(repeats_needed=[4.0, np.nan]), 5)
+    both = with_all_features(plan.assign(repeats_needed=[4.0, np.nan]), 5, 0.8)
     alone = repeats_needed(1.0, 0.35, 0.025)
     assert both["repeats_needed_all"].iloc[0] == repeats_needed(1.0, 0.35, 0.005) > alone
     assert np.isnan(both["repeats_needed_all"].iloc[1])
+    # Planned for 95% of experiments, all features together ask for as many of them.
+    sure = plan.assign(planned_effect=1.0, planned_sd=1.0)
+    assert repeats_needed(1.0, 1.0, 0.025, 0.95) == 18
+    assert with_all_features(sure, 2, 0.95)["repeats_needed_all"].iloc[0] == 21
     page = _plan_table([("AR", "kd", "×0.41", "3", "5", "3", "cells")])
     assert "this feature alone" in page and "all features together" in page
     assert "together" not in _plan_table([("AR", "kd", "×0.41", "3", "–", "3", "cells")])

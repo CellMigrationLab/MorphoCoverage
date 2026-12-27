@@ -326,7 +326,7 @@ def test_the_page_leaves_out_the_same_features_when_the_repeats_cannot_be_paired
     assert result.settings["repeats_unpaired"] == "repeat_group_absent"
     assert result.setup.left_out_features == {"texture": 0.05}
     assert result.setup.control == CONTROL
-    _quiet(embeddings, result, objects, fovs, tmp_path)
+    _quiet(lambda: embeddings(result, objects, fovs, tmp_path)())
     page = pd.read_csv(tmp_path / "separation.csv")
     pd.testing.assert_frame_equal(
         page, result.results["separation"].table, check_dtype=False, check_exact=False
@@ -342,7 +342,7 @@ def test_the_page_maps_the_other_tables_when_the_repeats_cannot_be_paired(tmp_pa
     assert result.settings["repeats_unpaired"] == "repeat_group_absent"
     assert list(result.setup.feature_tables) == ["DINO"]
     merged = attached(objects, fovs, result.setup, tables)[0]
-    _quiet(embeddings, result, merged, fovs, tmp_path)
+    _quiet(lambda: embeddings(result, merged, fovs, tmp_path)())
     page = pd.read_csv(tmp_path / "separation.csv")
     assert set(page["space"]) == set(result.results["separation"].spaces["space"])
     assert "DINO" in set(page["space"])

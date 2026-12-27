@@ -18,7 +18,7 @@ The sections (ADR 0011, migration row 7; ADR 0013 as amended on 16 December 2026
   how to read it (``format``, ``fovs``, ``columns``, ``group_cols``, ``select``; Spec ADR 0007
   T2-T6, ``workflows.table_input``; refused for a feature output). The entry
   (``morphocoverage.workflows.entry``) checks them against its declaration and the input, and
-  never fills in a ``defaults.toml`` default (ADR 0007 R2);
+  says which defaults it used for the settings left out (ADR 0007 A16);
 - ``objective`` and ``rare``: ``ObjectiveConfig`` and its ``RareTarget``
   (``objective_config``), for ``sufficiency_report``, ``run_strategies`` and the live session;
 - ``calibration``: ``CalibrationSettings`` (``calibration_settings``), for

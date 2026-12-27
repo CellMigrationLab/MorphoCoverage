@@ -37,9 +37,9 @@ table (``Setup.prepared``) to embed values relative to each repeat's control.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -192,6 +192,21 @@ def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -
     return np.sort(np.concatenate(chosen))
 
 
+class UmapPoints(NamedTuple):
+    """The points a UMAP places: their rows of ``Embedding.points`` (``index``), their
+    standardised features and the UMAP's settings."""
+
+    index: np.ndarray
+    z: np.ndarray
+    n_neighbors: int
+    min_dist: float
+    random_state: int
+
+    def coordinates(self) -> np.ndarray:
+        """The UMAP: the long step of an embedding."""
+        return _umap(self.z, self.n_neighbors, self.min_dist, self.random_state)
+
+
 def embed(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -199,7 +214,7 @@ def embed(
     features: Sequence[str],
     top: Sequence[str] = (),
     carry: Sequence[str] = (),
-    umap: bool = True,
+    umap: bool | Callable[[UmapPoints], np.ndarray] = True,
     max_points: int = MAX_POINTS,
     n_neighbors: int = N_NEIGHBORS,
     min_dist: float = MIN_DIST,
@@ -216,7 +231,8 @@ def embed(
     columns copied onto the points (a population, a label); the points also hold each
     feature's standardised value (``z:<feature>``), for colouring the maps and describing a
     selection (of the features in ``standardised`` only, when given); ``weights`` and
-    ``blocks`` weigh the standardised features (see the module)."""
+    ``blocks`` weigh the standardised features (see the module). ``umap`` may be a function
+    that gives the coordinates of the ``UmapPoints``: NaN to place them later (``with_umap``)."""
     features = list(dict.fromkeys(column_names(features, "features")))
     max_points = as_count(max_points, "max_points", 10)
     n_neighbors = as_count(n_neighbors, "n_neighbors", 2)
@@ -244,7 +260,7 @@ def embed(
     points = _points(data, positions, complete, kept_features, z, scores, carry, standardised)
     sampled = 0
     if umap:
-        sampled = _add_umap(points, z, max_points, n_neighbors, min_dist, random_state)
+        sampled = _add_umap(points, z, max_points, (n_neighbors, min_dist, random_state), umap)
     table = pd.DataFrame(
         {
             "feature": kept_features,
@@ -319,22 +335,29 @@ def _points(
     return pd.DataFrame(built, index=pd.RangeIndex(len(z)))
 
 
+def with_umap(embedding: Embedding, index: np.ndarray, coordinates: np.ndarray) -> Embedding:
+    """``embedding`` with the UMAP ``coordinates`` of the rows ``index`` of its points."""
+    points = embedding.points.copy()
+    points.loc[index, ["umap1", "umap2"]] = coordinates
+    return replace(embedding, points=points)
+
+
 def _add_umap(
     points: pd.DataFrame,
     z: np.ndarray,
     max_points: int,
-    n_neighbors: int,
-    min_dist: float,
-    random_state: int,
+    settings: tuple[int, float, int],
+    umap: bool | Callable[[UmapPoints], np.ndarray],
 ) -> int:
-    """Fill the UMAP columns of a sample of ``points`` of the same share of every
-    condition; the number of points sampled."""
+    """Fill the UMAP columns of a sample of ``points`` of the same share of every condition
+    with its UMAP, or what ``umap`` gives for it, under ``settings`` (the neighbours, the
+    least distance, the seed); the number of points sampled."""
+    place = umap if callable(umap) else UmapPoints.coordinates
     conditions = (
         points[CONDITION_COLUMN].to_numpy() if CONDITION_COLUMN in points else np.zeros(len(points))
     )
-    rng = np.random.default_rng(random_state)
-    index = _sample(conditions, max_points, rng)
-    points.loc[index, ["umap1", "umap2"]] = _umap(z[index], n_neighbors, min_dist, random_state)
+    index = _sample(conditions, max_points, np.random.default_rng(settings[-1]))
+    points.loc[index, ["umap1", "umap2"]] = place(UmapPoints(index, z[index], *settings))
     return len(index)
 
 

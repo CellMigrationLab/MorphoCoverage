@@ -9,7 +9,9 @@
   do. The rule asks that the *upper limit* of the standard error be small, so the projection
   takes both the error, which falls with the square root of the fields, and the margin of the
   upper limit, which narrows with more fields (the chi-square one; the rule's own limit, a
-  bootstrap of whole fields, is close to it). A guide, not a promise.
+  bootstrap of whole fields, is close to it). A field without a value adds nothing to the
+  precision (owner, 22 December 2026, #417): the projection counts the fields holding one, then
+  the fields to image at the share of fields that hold one here. A guide, not a promise.
 """
 
 from __future__ import annotations
@@ -37,13 +39,15 @@ if TYPE_CHECKING:
 _MOST = 1000
 
 
-def fields_in_all(error: float, fields: int, target: float) -> float:
-    """The fewest fields at which the upper limit of the standard error reaches ``target``, from
-    the ``error`` with ``fields`` now; ``inf`` beyond ``_MOST``."""
-    spread = error * np.sqrt(fields)
-    for n in range(BOUND_FIELDS, _MOST + 1):
+def fields_in_all(error: float, fields: int, target: float, filled: int | None = None) -> float:
+    """The fewest fields to image at which the upper limit of the standard error reaches
+    ``target``, from the ``error`` with ``fields`` now, ``filled`` of them holding a value (all
+    without it) and as large a share of the further ones; ``inf`` beyond ``_MOST``."""
+    filled = fields if filled is None else filled
+    spread = error * np.sqrt(filled)
+    for n in range(BOUND_FIELDS, _MOST * filled // fields + 1):
         if spread * sd_upper_bound_factor(n - 1) / np.sqrt(n) <= target:
-            return float(n)
+            return float(-(-n * fields // filled))  # whole fields, rounded up
     return np.inf
 
 
@@ -92,7 +96,8 @@ def precision_now(
         if not np.isfinite(error):
             continue
         met = limit["verdict"] == "stop"
-        needs = np.nan if met else fields_in_all(error, fields, rule.target_cv)
+        filled = int(mine["fovs_with_objects"])
+        needs = np.nan if met else fields_in_all(error, fields, rule.target_cv, filled)
         rows.append(
             {
                 "feature": feature_of[mine["config_id"]],

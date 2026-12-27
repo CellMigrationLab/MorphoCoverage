@@ -28,6 +28,10 @@ Install the latest release, v0.4.0, into a new virtual environment:
 python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
 ```
 
+**Not in v0.4.0, but in the version after it:** tables without a field of view
+([Western blots and other single values](#western-blots-and-other-single-values)) and `features = "all"`. Your first
+analysis works with v0.4.0.
+
 ## Prepare your inputs
 
 MorphoCoverage reads two linked tables:
@@ -199,7 +203,7 @@ and q values only check the distribution of the data. Every answer is explained 
   ([Western blots and other single values](#western-blots-and-other-single-values)), Parquet whose `pyarrow` cannot be imported, or a column named in `[entry.columns]` or
   `select` that is not there (a missing feature column is reported by the data check).
 - **`coverage_input_missing`**: the path is neither a feature table nor a feature output.
-- **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a required setting (`entry.aim`,
+- **`ENTRY_SETTING_MISSING` or `ENTRY_SETTING_INVALID`**: a setting without a default (`entry.aim`,
   `entry.features`) is not given, or a setting is outside its choices; the message names it.
 - **`ENTRY_OUTPUT_EXISTS`**: the output folder holds a report computed with other inputs; give a new output
   folder.
