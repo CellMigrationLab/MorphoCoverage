@@ -8,6 +8,7 @@ card; every card then reads them here.
 from __future__ import annotations
 
 import html
+import re
 from typing import TYPE_CHECKING, Any
 
 from .._unpaired_declared import declared_unpaired
@@ -74,7 +75,10 @@ def answered(answer: str, view: str, key: str, details: str) -> str:
 
 
 def own_units(markup: str) -> str:
-    return in_units(markup, UNITS["words"], UNITS["one"])
+    """``markup`` in the words of the report's observations: its text, never its tags."""
+    named = UNITS["words"], UNITS["one"]
+    parts = re.split(r"(<[^>]*>)", markup)
+    return "".join(p if p.startswith("<") else in_units(p, *named) for p in parts)
 
 
 def repeats_of(result: Report) -> int:

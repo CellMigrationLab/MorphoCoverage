@@ -1,0 +1,120 @@
+"""The page's cards that read ``report.results["answers"]``: imaged enough, what to add, the next
+experiment; the same words in the text report; and the code to open a report's data."""
+
+from __future__ import annotations
+
+import html
+import re
+import warnings
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
+from morphocoverage.workflows.open_entry import open_folder
+
+SETUP = Setup(
+    readout="area",
+    features=("area", "speed", "aspect"),
+    control={"condition": "ctrl"},
+    observation_unit="cell",
+)
+
+
+def _tables(repeats=3):
+    """Two conditions, 6 fields of 8 cells in each repeat; area differs by 2 SD."""
+    rng, rows = np.random.default_rng(0), []
+    for r in range(repeats):
+        for condition, shift in (("ctrl", 0.0), ("drug", 2.0)):
+            for f in range(6):
+                field = f"r{r}_{condition}_{f}"
+                for _ in range(8):
+                    area, speed, aspect = rng.normal(10, 1, 3)
+                    rows.append((condition, f"r{r}", field, area + shift, speed, aspect))
+    names = ["condition", "biological_repeat", "image_file", "area", "speed", "aspect"]
+    objects = pd.DataFrame(rows, columns=names)
+    objects["repeat_group"] = objects["biological_repeat"]
+    names.insert(0, "repeat_group")
+    return objects, objects[names[:4]].drop_duplicates().reset_index(drop=True)
+
+
+def _made(tmp_path, setup=SETUP, repeats=3):
+    objects, fovs = _tables(repeats)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = report(objects, fovs, setup)
+        page = html_report(result, objects, fovs, tmp_path).read_text()
+    return result, page
+
+
+@pytest.fixture(scope="module")
+def three(tmp_path_factory):
+    return _made(tmp_path_factory.mktemp("three"))
+
+
+@pytest.fixture(scope="module")
+def one(tmp_path_factory):
+    return _made(tmp_path_factory.mktemp("one"), repeats=1)
+
+
+def _words(page, key):
+    """The text of one card, without the glossary's tooltips."""
+    start = page.index(f'id="{key}"')
+    markup = page[start : page.index("</section>", start)]
+    text = re.sub(r'<span class="tip".*?</span>|<[^>]+>', " ", markup, flags=re.DOTALL)
+    return " ".join(html.unescape(text).split())
+
+
+def test_each_feature_has_its_answer_and_what_to_add(three):
+    _, page = three
+    enough, plan = _words(page, "enough"), _words(page, "plan")
+    assert "Did I image enough?" in enough and "This assumes:" in enough
+    assert "of 3 results" in enough and "area Yes." in enough
+    assert "drug: reproducible for 1 of 3 features" in plan
+    assert "Reproducible" in plan and "Each repeat alone" in plan
+
+
+def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
+    result, page = one
+    assert "Not known with 1 repeat" in _words(page, "glance")
+    assert "at least 3 in all" in _words(page, "glance")
+    assert "At least 3 repeats are needed" in _words(page, "next")
+    assert "✓" not in heatmap(result.discovery, ["drug"])
+
+
+def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
+    result, page = three
+    imaged = result.results["answers"].table["imaged"]
+    said = f"yes for {int((imaged == 'yes').sum())} of 3 results"
+    assert result.document.headlines["enough"] == said
+    assert "drug: imaged enough:" in " ".join(result.summary().split())
+    assert "results_and_advice.csv" in page
+
+
+def test_without_a_control_the_card_gives_the_precise_means(tmp_path):
+    result, page = _made(tmp_path, Setup(readout="area", observation_unit="cell"))
+    assert not len(result.results["answers"].table)
+    assert "precise mean" in _words(page, "enough")
+    assert "reproducible differences" not in _words(page, "next")
+
+
+def test_the_selection_table_is_beside_the_map_and_computes_no_effect_size():
+    # Every d of the report is statistics.cohen_d's, in Python (owner, 2026-11-30).
+    assert "/ sd" not in PLOTLY_SCRIPT and "Cohen" not in PLOTLY_SCRIPT
+    assert "plotly_selected" in PLOTLY_SCRIPT
+
+
+def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
+    objects, _ = _tables()
+    path = tmp_path / "features.csv"
+    objects.to_csv(path, index=False)
+    columns = {"condition": "condition", "biological_repeat": "biological_repeat"}
+    columns |= {"position_id": "image_file", "repeat_group": "repeat_group"}
+    names = ["area", "speed", "aspect"]
+    said = {"aim": "phenotypic", "features": names, "readout": "area", "observation_unit": "cell"}
+    opened = open_folder(path, settings={"entry": {**said, "control": "ctrl", "columns": columns}})
+    assert opened.setup.readout == "area" and len(opened.objects) == len(objects)
+    assert len(opened.fovs) == 36

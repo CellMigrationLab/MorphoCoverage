@@ -68,24 +68,25 @@ def _tests(repeats, lower, higher, confirmed=False):
 
 
 def _words(markup):
+    markup = "".join(markup) if isinstance(markup, tuple) else markup  # the summary, its Details
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup))
 
 
 def test_the_summary_names_the_significant_features_per_condition():
     words = _words(significant_summary(_Result(_tests(3, 3, 0, confirmed=True)), str))
-    assert "features reproducible across the 3 biological repeats" in words
-    assert "drug : 1 feature" in words
+    assert "Features with a reproducible difference from ctrl" in words
+    assert "drug : 1 of 2" in words
     assert "area: lower in 3 of 3 repeats (×0.41, adjusted p 0.010; cell-level d -1.20)" in words
 
 
 def test_without_a_significant_feature_the_trends_are_named_once():
     # The trend line only from 6 repeats (owner, 2026-10-06, audit 8).
     words = _words(significant_summary(_Result(_tests(6, 6, 0)), str))
-    assert "drug : not shown yet with 6 repeats" in words
+    assert "drug : 0 of 2; the same direction in every repeat, not significant" in words
     assert words.count("area lower") == 1 and words.count("dna higher") == 1
     fewer = _words(significant_summary(_Result(_tests(3, 3, 0)), str))
-    assert "drug : not shown yet with 3 repeats" in fewer
-    assert "area lower" not in fewer and "dna higher" not in fewer
+    assert "drug : 0 of 2." in fewer
+    assert "same direction" not in fewer
 
 
 def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_effect():
@@ -94,13 +95,13 @@ def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_eff
     tests = _tests(3, 3, 0).assign(q_paired=[0.058, 0.051])
     words = _words(significant_summary(_Result(tests), str))
     assert (
-        "Largest change: area ×0.41, lower in 3 of 3 repeats, adjusted p 0.058. This is not "
-        "evidence of no effect."
+        "The largest change is area, ×0.41 (lower in 3 of 3 repeats; adjusted p 0.058). It is not "
+        "proven yet. This is not evidence of no effect."
     ) in words
     assert "trend" not in words.lower()
     # Without a d, the smallest adjusted p.
     words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
-    assert "Largest change: dna ×1.30, higher in 3 of 3 repeats, adjusted p 0.0510." in words
+    assert "change is dna, ×1.30 (higher in 3 of 3 repeats; adjusted p 0.0510)" in words
 
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
@@ -239,7 +240,7 @@ def test_with_one_feature_the_summary_gives_the_conditions_by_verdict():
     objects, fovs = _screen()
     setup = _setup(features=("area",), fingerprint=(), rare=None, rare_label=None, novelty=None)
     result = report(objects, fovs, setup)
-    assert significant_summary(result, str) == ""
+    assert significant_summary(result, str) == ("", "")
     words = _words(readout_summary(result, str))
     assert words.strip().startswith("area, compared with siCTRL, condition by condition:")
     assert re.search(r"(Reproducible across repeats|Same direction|Not shown)", words)
@@ -278,9 +279,9 @@ def test_conditions_with_nothing_to_say_share_one_line():
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
-    assert "not shown yet" in words and "This is not evidence of no effect." in words
+    assert "0 of 2" in words and "This is not evidence of no effect." in words
     assert "4 conditions" not in words and "siGENE001" in words
-    assert words.count("siGENE000") == 1 and "1 feature" in words
+    assert words.count("siGENE000") == 1 and "1 of 2" in words
 
 
 def test_quality_control_fields_and_new_states_are_two_cards():
@@ -313,10 +314,12 @@ def test_quality_control_fields_and_new_states_are_two_cards():
         objects, fovs, feature_cols=features, novelty=novelty, count_ratio=None, **unit
     )
     anomalies = acquisition_anomalies(objects, fovs, feature_cols=features, **unit)
-    result = SimpleNamespace(results={"inspection": inspection, "acquisition": anomalies})
+    setup = SimpleNamespace(unit_word="cell", unit_words="cells")
+    results = {"inspection": inspection, "acquisition": anomalies}
+    result = SimpleNamespace(results=results, setup=setup)
 
-    def card(key, title, chip_html, body):
-        return f"<section id={key}><h2>{title}</h2>{body}</section>"
+    def card(key, body, chip_html=""):
+        return f"<section id={key}>{body}</section>"
 
     markup = fields_cards(
         result, "", "", "", card, lambda text: text, "Which fields have unusual measurements?"

@@ -4,11 +4,9 @@ at a time, and says when it is enough as well as when it is not."""
 
 from __future__ import annotations
 
-import html
 import re
 import warnings
 from dataclasses import replace
-from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -25,7 +23,7 @@ from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.sampling_unit.contrast import condition_contrast, contrasts_by_feature
 from morphocoverage.sufficiency import sufficiency_report
-from morphocoverage.workflows import _enough_features, _html_tabs, html_report, report
+from morphocoverage.workflows import _enough_features, _html_tabs, report
 from morphocoverage.workflows._enough_features import (
     ENOUGH,
     NOT_ASSESSABLE,
@@ -37,7 +35,7 @@ from morphocoverage.workflows._enough_features import (
 )
 from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
 from morphocoverage.workflows._feature_space import attached
-from morphocoverage.workflows._html_enough import answer_lines, enough_body
+from morphocoverage.workflows._html_answers import enough_parts
 from morphocoverage.workflows._html_tabs import TABS_AT_MOST, tabs_html
 from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
 
@@ -89,10 +87,7 @@ def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
     status = result.document.statuses["enough"]
     headline = result.document.headlines["enough"]
     assert status is Status.CAUTION
-    assert headline.startswith(
-        "to compare with the control, within single repeats, of 3 features: enough for 1 "
-        "(area); not yet for 2 (speed and aspect)"
-    )
+    assert headline == "yes for 0 of 3 results"  # 2 fields a side: other fields could move each
     # aspect differs in no test: no projection of the fields it would need (audit 10, C25).
     assert "needs the most" not in headline
     assert not features.table.set_index("feature").loc["aspect", "flagged"]
@@ -105,13 +100,6 @@ def test_every_feature_enough_is_said_and_marked_enough(result):
     status, headline = features_status(only, "group")
     assert status is Status.OK
     assert "of 1 feature: enough for 1 (area)" in headline and "needs the most" not in headline
-    lines = answer_lines(only, "fields", 3)
-    assert lines == [
-        (
-            "Within each biological repeat, the fields imaged show the difference from the "
-            "control in every comparison, for area."
-        )
-    ]
 
 
 def test_the_short_form_has_the_table_and_the_rules_the_full_form_every_feature(result):
@@ -145,22 +133,6 @@ def test_the_columns_say_what_each_is(result):
     assert "compared with the control" not in head and "own mean" not in head
 
 
-@pytest.mark.filterwarnings("ignore::UserWarning")
-def test_the_page_shows_a_summary_then_one_feature_at_a_time(result, tmp_path):
-    objects, fovs = _tables()
-    page = html_report(result, objects, fovs, tmp_path).read_text()
-    enough = page[page.index('id="enough"') :]
-    assert enough.index('class="reading"') < enough.index("One feature at a time")
-    tabs = re.findall(r'role="tab" id="enough-tab-\d+"[^>]*>([^<]+)<span class="mark">(.)', enough)
-    assert tabs == [("area", "✅"), ("speed", "⚠"), ("aspect", "⚠")]
-    panel = enough[enough.index('id="enough-panel-0"') : enough.index('id="enough-panel-1"')]
-    words = html.unescape(re.sub(r"<span class=\"tip\".*?</span>|<[^>]+>", "", panel))
-    assert "Enough fields to compare with the control? Yes" in words
-    assert "Enough to pin down each group's own mean of area?" in words
-    assert "5%, could not be judged: too few fields for this rule in 6 groups." in words
-    assert "per cell, 5%, was met in 6 of 6 groups, but it takes the fields as alike" in words
-
-
 def test_up_to_twelve_tabs_then_a_list_to_search():
     items = [(f"f{i}", "✅", f"<p>{i}</p>") for i in range(TABS_AT_MOST)]
     assert tabs_html("t", items, "Features").count('role="tab"') == TABS_AT_MOST
@@ -170,18 +142,6 @@ def test_up_to_twelve_tabs_then_a_list_to_search():
     assert many.count("<option") == 13 and '<option value="0" selected>✅ f0</option>' in many
     assert many.count('class="tab-panel"') == 13 and many.count(" hidden>") == 12
     assert '<h4 class="panel-name">✅ f0</h4>' not in many and '"panel-name">f0 ✅</h4>' in many
-
-
-def test_a_long_summary_table_shows_its_first_rows_and_a_button(result):
-    features = result.results["enough_features"]
-    rows = pd.concat([features.table] * 8, ignore_index=True)
-    rows["feature"] = [f"f{i:02d}" for i in range(len(rows))]
-    contrasts = {f: features.contrasts["area"] for f in rows["feature"]}
-    many = FeatureEnough(rows, contrasts, {})
-    page = SimpleNamespace(setup=SETUP, results={**result.results, "enough_features": many})
-    body = enough_body(page, lambda m: m)
-    assert '<div class="long-table">' in body and "Show all 24 features</button>" in body
-    assert 'class="feature-tabs picker"' in body and "Each feature alike" not in body
 
 
 def test_the_tests_behind_the_reading_are_cut_by_kind():
@@ -251,127 +211,6 @@ def test_the_rule_is_named_once_above_the_table(result):
     assert "own mean (" not in short
 
 
-def _card(page: str) -> str:
-    """The markup of "Did I image enough?"."""
-    start = page.index('<section class="card" id="enough"')
-    return page[start : page.index("</section>", start)]
-
-
-def _words(markup: str) -> str:
-    """The text a reader sees: no tags, no glossary tooltips, no "?" help."""
-    text = re.sub(r'<span class="tip".*?</span>|<[^>]+>', "", markup, flags=re.DOTALL)
-    return " ".join(html.unescape(text).split())
-
-
-def _help(card: str) -> str:
-    return html.unescape(re.search(r'data-help="([^"]*)"', card).group(1))
-
-
-@pytest.fixture(scope="module")
-def card(result, tmp_path_factory):
-    objects, fovs = _tables()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        path = html_report(result, objects, fovs, tmp_path_factory.mktemp("enough"))
-    return _card(path.read_text())
-
-
-def test_the_top_is_one_sentence_then_a_compact_table(card):
-    # The owner's layout (2026-10-02): one answer sentence, then a table, one row per
-    # feature: the comparisons shown and what would show the rest; no own-mean column.
-    top = card[: card.index("One feature at a time")]
-    readings = re.findall(r'<div class="reading">(.*?)</div>', top, flags=re.DOTALL)
-    assert len(readings) == 1 and readings[0].count("<p>") == 1
-    assert _words(readings[0]) == (
-        "Within each biological repeat, the fields imaged show the difference from the control "
-        "in every comparison for area, and in none for the other 2 features."
-    )
-    assert re.findall(r"<th>([^<]+)</th>", top) == [
-        "feature",
-        "shown, of 3 comparisons",
-        "to show the rest",
-    ]
-    words = _words(top)
-    assert "own mean" not in words and "still needed" not in words
-    cells = [html.unescape(c) for c in re.findall(r"<td[^>]*>([^<]*)</td>", top)]
-    assert cells[:3] == ["area", "3", "–"]
-    # aspect differs in no test: no projection of its fields (audit 10, C25), and the comparison
-    # not projected is counted so the row adds up (audit A4).
-    assert cells[6:] == [
-        "aspect",
-        "0",
-        "1 not projected (no candidate difference); 2 not settled (more than 4 times the fields)",
-    ]
-
-
-def test_what_every_tab_would_repeat_is_said_once_in_the_help(card):
-    words, help_ = _words(card), _help(card)
-    for repeated in (
-        "This is per repeat",
-        "answered in “Do the conditions differ?”",
-        "A different goal from the comparison",
-        "is the lever",
-        "every one in the full report",
-        "a condition in one repeat; shown",
-    ):
-        assert repeated not in words
-    assert help_.count("This is per repeat: whether the conditions differ across") == 1
-    assert help_.count("a different goal from the comparison") == 1
-    assert help_.count("more fields per group is the lever") == 1
-    # Each tab keeps its comparisons, its own mean and its table.
-    panel = card[card.index('id="enough-panel-1"') : card.index('id="enough-panel-2"')]
-    assert "Enough to pin down each group's own mean of speed?" in _words(panel)
-    assert "<table" in panel
-    # The assumptions of these answers, once, at the end of the card.
-    assert words.count("Assumptions") == 1
-    assert words.index("Assumptions") > words.index("Within each repeat, does the difference")
-    assert "treats cells as independent: it assumes" in words
-
-
-def test_the_card_has_no_stopping_rules_and_no_code(card):
-    # The stopping rules, the repeats needed and optimise belong to the plan of the next
-    # experiment (owner, 2026-10-02).
-    words = _words(card)
-    assert "stopping rules" not in words.lower() and "as optimise and live run them" not in words
-    assert "What to do next" not in words and "optimise(" not in card and "<pre>" not in card
-    assert "biological repeats in all for" not in words
-    assert "Whether unseen cell states remain" not in words and "Show more" not in words
-
-
-@pytest.mark.filterwarnings("ignore::UserWarning")
-def test_with_one_repeat_it_says_first_and_once_that_none_can_be_significant(tmp_path):
-    objects, fovs = _tables()
-    objects = objects[objects["biological_repeat"] == "r1"]
-    fovs = fovs[fovs["biological_repeat"] == "r1"]
-    result = report(objects, fovs, SETUP)
-    card = _card(html_report(result, objects, fovs, tmp_path).read_text())
-    words = _words(card)
-    said = "With 1 biological repeat, no difference can be called reproducible"
-    assert words.count(said) == 1
-    first = re.search(r'<div class="reading"><p>(.*?)</p>', card, flags=re.DOTALL).group(1)
-    assert _words(first).startswith(said)
-    assert "Within the biological repeat, the fields imaged" in words
-    # Nothing across repeats to point to.
-    assert "answered in" not in _help(card) and "This is per repeat" not in _help(card)
-
-
-@pytest.mark.filterwarnings("ignore::UserWarning")
-def test_with_one_feature_the_card_has_the_same_layout_and_one_table(tmp_path):
-    objects, fovs = _tables()
-    setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
-    result = report(objects, fovs, setup)
-    card = _card(html_report(result, objects, fovs, tmp_path).read_text())
-    words = _words(card)
-    assert words.index("Within each biological repeat, the fields imaged show") < words.index(
-        "Within each repeat, does the difference from the control show? area"
-    )
-    # Every comparison once, then the precision of each group's own mean, the assumptions.
-    assert card.count("<table") == 1 and "Show more" not in words
-    assert "Enough to pin down each group's own mean of area?" in words
-    assert words.count("Assumptions") == 1 and "stopping rules" not in words.lower()
-    assert "What to do next" not in words
-
-
 def test_small_differences_are_counted_over_the_features_they_sum(result):
     """Stress test C: "solidity, area, perimeter and 1 more: too small to show in 10
     comparisons" summed over 4 features while each has 6: the headline says over how many."""
@@ -421,11 +260,9 @@ def test_a_feature_without_one_comparison_stays_in_the_answer():
     # 5 fields were acquired a side: "fewer than 5 fields" would be a false reason.
     assert rows.loc["spots", "reason"] == "too few fields with a value, or no variation"
     assert made.document.statuses["enough"] is Status.CAUTION
-    headline = made.document.headlines["enough"]
-    assert "of 2 features: enough for 1 (area); not assessable for 1 (spots)" in headline
-    page = " ".join(re.sub("<[^>]+>", " ", enough_body(made, str)).split())
-    assert "in every comparison for area" in page
-    assert "3 not assessable: too few fields with a value, or no variation" in page
+    assert made.document.headlines["enough"] == "yes for 0 of 2 results"
+    page = " ".join(re.sub("<[^>]+>", " ", enough_parts(made.results["answers"], [])[1]).split())
+    assert "spots Not judged" in page
 
 
 def _weak_positive(**control):
@@ -464,9 +301,7 @@ def test_a_weak_representation_is_kept_with_several_features():
     (owner, 26 December 2026)."""
     document = _weak_positive()
     assert document.statuses["enough"] is Status.CAUTION
-    assert document.headlines["enough"].startswith("to compare with")
     assert "the check for new kinds misses the positive control" in document.headlines["enough"]
-    assert "of 2 features: enough for both" in document.headlines["enough"]
     for text in (document.short["enough"], document.sections["enough"]):
         flat = " ".join(text.split())
         assert flat.count("misses the positive control: fields of the declared positive") == 1

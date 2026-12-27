@@ -101,7 +101,7 @@ def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     # Every note is standing: options left at their defaults (no stage coordinates, no
     # acquisition order) are notes on what was not assessed, not cautions about these data.
     kinds = {n.split(" ")[0]: is_assumption(n) for n in notes}
-    assert kinds == {"The": True, "No": True}
+    assert kinds == {"How": True, "No": True}
     # Nothing left unassessed still reads as "on the assumptions stated", never "everything".
     assessed = MicroscopistReport({}, pd.DataFrame(), inputs={})
     closing = assessed.limits()

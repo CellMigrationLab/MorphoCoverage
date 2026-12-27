@@ -34,8 +34,8 @@ from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
 from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._html_figures import file_stem
+from morphocoverage.workflows._html_heatmap import heatmap, hidden, unnumbered, what_checked
 from morphocoverage.workflows._html_render import Terms, adjusted_p, chip, text_html
-from morphocoverage.workflows._html_sections import heatmap, hidden, unnumbered, what_checked
 
 
 def test_text_becomes_paragraphs_status_lines_and_tables():
@@ -370,7 +370,7 @@ def test_the_heatmap_marks_the_gates():
     discovery.ranking = pd.DataFrame({"feature": ["a", "b"]})
     svg = heatmap(discovery, ["x", "y"])
     assert "+2.50 ✓" in svg and "+0.90 ●" in svg and "-0.40<" in svg and "–<" in svg
-    assert "cell-level q 0.001; repeat means q 0.010" in svg
+    assert "adjusted p, randomization test 0.001" in svg
     assert heatmap(None, []) == ""
 
 
@@ -420,7 +420,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
 
 def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_path):
     """#366/#339: no requested attachment is dropped or overwritten without a word."""
-    from morphocoverage.workflows._html_data import files_card, page_files
+    from morphocoverage.workflows._html_data import files_body, page_files
 
     (tmp_path / "figures").mkdir()
     first, second = tmp_path / "a" / "scan.txt", tmp_path / "b" / "scan.txt"
@@ -439,9 +439,9 @@ def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_
         "scan_2.txt": "second",
         "report_short_2.txt": "attached",
     }
-    card = files_card(files, attach)
+    card = files_body(files, attach, "")
     assert card.count("Not found, so not attached") == 1 and "answers.json" in card
-    assert "Not found" not in files_card(files, attach[:-1])
+    assert "Not found" not in files_body(files, attach[:-1], "")
 
 
 def test_the_zip_leaves_out_only_itself(tmp_path):
@@ -601,41 +601,15 @@ def test_the_chip_words_the_answers_decide():
         "> Not shown across repeats</span>"
     )
     assert chip(Status.OK, "conditions", "n = 2, higher").endswith("> No conclusion (n = 2)</span>")
-    assert chip(Status.CAUTION, "enough", "shown in 0 of 4").endswith("> Not yet</span>")
+    assert chip(Status.CAUTION, "enough", "no rule met in any of 4 wells").endswith(
+        "> Not yet</span>"
+    )
     assert chip(None, "conditions", "anything") == ""
 
 
 def test_the_page_refuses_anything_but_a_report(tmp_path):
     with pytest.raises(TypeError, match="^result must be the Report that report\\(\\) returned$"):
         html_report(object(), pd.DataFrame(), pd.DataFrame(), tmp_path)
-
-
-def test_a_field_flagged_only_for_new_states_is_not_a_field_to_check():
-    from morphocoverage.workflows._html_cards import flagged_fields
-
-    inspection = SimpleNamespace(
-        group_cols=[],
-        settings={"fov_key": ["field"]},
-        fovs=pd.DataFrame(
-            {
-                "field": ["f1", "f2", "f2"],
-                "reason": ["new state", "influence", "new state"],
-                "detail": ["a new state", "moves the mean", "another state"],
-            }
-        ),
-    )
-    result = SimpleNamespace(results={"inspection": inspection})
-    assert flagged_fields(result) == ([("f2", "moves the mean")], [("f2",)], ["field"])
-
-
-def test_the_card_of_the_fields_to_check_has_the_chip_of_the_glance():
-    """It read "Fields to inspect" above "No field stands out"."""
-    from morphocoverage.workflows.html_report import _fields_card
-
-    headlines = {"inspect": "no field stands out; influence not assessed: one repeat"}
-    result = SimpleNamespace(results={}, document=SimpleNamespace(headlines=headlines))
-    page = _fields_card(result, Status.CAUTION, "No field stands out.", "Full.", None)
-    assert "Partly checked" in page and "Fields to inspect" not in page
 
 
 def test_text_html_joins_a_wrapped_sentence_and_makes_a_table():

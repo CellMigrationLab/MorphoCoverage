@@ -20,9 +20,9 @@ from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across, across_frame
+from morphocoverage.workflows._html_heatmap import _legend
 from morphocoverage.workflows._html_maps import _batch_words
 from morphocoverage.workflows._html_render import adjusted_p
-from morphocoverage.workflows._html_sections import _heatmap_key
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
@@ -127,7 +127,7 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     setup = Setup(readout="x", control=controls)
     words = _batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
-    assert "<b>" not in words + _heatmap_key("<b>cell")
+    assert "<b>" not in words + _legend("&lt;b&gt;a", "cell", ("3 repeats", False, ""), "●✓", "")
 
 
 def test_the_page_calls_the_q_value_the_adjusted_p():

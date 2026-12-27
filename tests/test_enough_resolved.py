@@ -36,7 +36,6 @@ from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import _fields_cell, plan_parts
 from morphocoverage.statistics import POWER, cohen_d
 from morphocoverage.workflows._enough_features import _need, _needed
-from morphocoverage.workflows._html_sections import _resolution
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 sys.path.insert(0, str(LAB))
@@ -399,8 +398,6 @@ def test_a_comparison_without_an_interval_stays_in_the_count():
     assert "1 not assessable (fewer than 5 fields a side)" in headline
     full = " ".join(resolved_full(contrast).split())
     assert "repeat R2 1 vs 12 +1.70 not assessable: fewer than 5 fields a side" in full
-    page = " ".join(_resolution(contrast))
-    assert "Partly" in page and "in 1 of 2 comparisons" in page and "not assessable" in page
 
 
 @pytest.mark.parametrize("dataset_id", ["cct8_filopodia_screen"])
@@ -450,8 +447,6 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
         in full
     )
     assert "More biological repeats answer another question: is it reproducible?" in full
-    page = " ".join(_resolution(contrast))
-    assert "the wells differ too much to tell" in page
     # The plan's fields a side per repeat take the same projection.
     plan = " ".join(" ".join(plan_parts(contrast, full=True)[0]).split())
     assert plan.endswith("more wells in the same repeat")

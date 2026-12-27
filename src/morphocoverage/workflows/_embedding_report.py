@@ -215,7 +215,7 @@ def embedding_report(
     document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
-    document = with_answers(document, results["answers"])
+    document = with_answers(document, results, setup.minimum_detection)
     return Report(results, document, declared, reasons, settings)
 
 

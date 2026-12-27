@@ -6,6 +6,7 @@ Every word and number is read from ``ResultAnswers``; nothing is calculated here
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -14,6 +15,7 @@ import pandas as pd
 
 from .._style import Status, wrap
 from .._wording import count, listing
+from ..retrospective._report_assembly import adequacy_gate
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 
@@ -135,9 +137,11 @@ def enough_line(answers: Any) -> str:
     return f"yes for {int(imaged.isin(YES).sum())} of {count(len(imaged), 'result')}"
 
 
-def with_answers(document: Any, answers: Any) -> Any:
+def with_answers(document: Any, results: Mapping[str, Any], minimum_detection: float) -> Any:
     """The text report with these answers first in "Did I image enough?", its one-line answer and
-    its marker; unchanged when no result can be judged."""
+    its marker; unchanged when no result can be judged. The check of the
+    positive control (``adequacy_gate``) still turns ✅ into ⚠️."""
+    answers = results["answers"]
     if not len(answers.table) or not (line := enough_line(answers)):
         return document
     said = [f"{capital(line)}. Stable: {STABLE}."]
@@ -156,9 +160,12 @@ def with_answers(document: Any, answers: Any) -> Any:
         if "enough" in texts:
             texts["enough"] = f"{text}\n\n{texts['enough']}"
         held[name] = texts
+    found = (enough_status(answers), line)
+    gate = adequacy_gate(results.get("controls"), minimum_detection)
+    status, line = found if gate is None else gate.answer(found)
     return replace(
         document,
         **held,
-        statuses={**document.statuses, "enough": enough_status(answers)},
+        statuses={**document.statuses, "enough": status},
         headlines={**document.headlines, "enough": line},
     )

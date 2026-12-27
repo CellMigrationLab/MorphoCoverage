@@ -534,7 +534,9 @@ def _limits_card(result: Report, no_map: str) -> str:
     full = result.document.limits(list(REPORT_QUESTIONS), "full", pointers=False)
     lines, code = limits_lines(result.setup, UNITS["in_fields"])
     items = "".join(f"<li>{html.escape(own_units(t))}</li>" for t in filter(None, [no_map, *lines]))
-    return card("limits", answered("", f"<ul>{items}</ul>", "limits", text_markup(full) + code))
+    return card(
+        "limits", answered("", f"<ul>{items}</ul>", "limits", text_markup(full) + own_units(code))
+    )
 
 
 def zip_results(folder: str | Path, *, since: float | None = None) -> Path:

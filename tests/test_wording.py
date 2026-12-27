@@ -14,6 +14,7 @@ from _helpers_tables import _error_titles
 from morphocoverage import check_tables
 from morphocoverage._wording import (
     change,
+    change_range,
     count,
     duration,
     fields,
@@ -129,12 +130,19 @@ def test_seed13_the_label_share_is_counted_apart_from_the_features():
     assert "of 3 (2 features and the mitotic share)" in text  # never "of 2 features and" (C20)
 
 
-def test_the_change_is_written_so_a_tiny_change_never_reads_as_none():
+def test_a_change_has_two_decimals():
     assert change(1.25) == "×1.25"
-    assert change(0.987) == "×0.987"
-    assert change(1.002) == "×1.002"
+    assert change(0.987) == "×0.99"
+    assert change(1.002) == "×1.00"
     assert change(-3.21, "raw") == "-3.21"
     assert change(np.nan) == "–"
+
+
+def test_a_range_without_1_never_ends_in_100():
+    assert change_range(1.1, 1.4) == "×1.10 to ×1.40"
+    assert change_range(1.002, 1.4) == "just above ×1.00 to ×1.40"
+    assert change_range(0.8, 0.998) == "×0.80 to just below ×1.00"
+    assert change_range(0.8, 1.004) == "×0.80 to ×1.00"
 
 
 @pytest.mark.parametrize("share", [1 - 1e-8, 1 - 1e-10, 1 - 1e-12, float(np.nextafter(1.0, 0.0))])

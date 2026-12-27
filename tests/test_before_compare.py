@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import re
 from types import SimpleNamespace
 
 import pandas as pd
@@ -25,9 +26,11 @@ from morphocoverage.workflows._before_compare import (
     NOT_KNOWN,
     NOT_PASSED_ON,
     OUTLINES,
+    Checks,
     Findings,
-    findings_card,
+    Listed,
     findings_text,
+    first_card,
     with_findings,
 )
 from morphocoverage.workflows._cells_per_field import lost_cells
@@ -37,8 +40,9 @@ from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._results import Report
 from morphocoverage.workflows.table_input import load_table
 
-MISSING = ("Many cells may have no outline in drug", frozenset({"drug"}))
-LIGHT = ("The light is uneven in DAPI", frozenset())
+MISSING = Listed("Many cells may have no outline in drug", frozenset({"drug"}))
+LIGHT = Listed("The light is uneven in DAPI", frozenset())
+UNKNOWN = "Not known: the results of preprocessing were not given."
 NOT_CHECKED = "Not checked: whether the outlines fit the images."
 
 
@@ -153,21 +157,28 @@ def test_an_answer_that_is_not_green_is_left() -> None:
     assert document.headlines["conditions"] == "4 of 23 reproducible"
 
 
-def test_the_box_lists_every_finding_and_what_was_not_checked() -> None:
+def _card(found: Findings) -> tuple[Status, str]:
+    status, body, _ = first_card(found, Checks((), (), ()), "nuclei", "nucleus", "")
+    return status, html.unescape(re.sub("<[^>]+>", " ", body))
+
+
+def test_the_card_lists_every_finding_and_what_was_not_checked() -> None:
     found = Findings((MISSING, LIGHT), (NOT_CHECKED,), "run_1/report.html")
-    (card,), (text,) = findings_card(found), findings_text(found)
-    for said in (html.unescape(card), " ".join(text.split())):
-        assert "Preprocessing found 2 things to solve before" in said
-        assert MISSING[0] in said and LIGHT[0] in said and OUTLINES in said
-        assert "What to do for each is on preprocessing's page: run_1/report.html" in said
-    assert "Solve first" in card
+    (text,) = findings_text(found)
+    said = " ".join(text.split())
+    assert "Preprocessing found 2 things to solve before" in said
+    assert MISSING[0] in said and LIGHT[0] in said and OUTLINES in said
+    status, card = _card(found)
+    assert status is Status.CAUTION and "Please check 2 things" in card
+    assert (
+        "in the preprocessing report: run_1/report.html" in card and "What was not checked" in card
+    )
 
 
 def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
-    (card,) = findings_card(Findings((), (NOT_CHECKED,)))
-    assert "This does not say that nothing is wrong" in card and NOT_CHECKED in card
-    assert "Solve first" not in card and Status.OK.marker not in card
-    assert findings_card(Findings((), ())) == [] and findings_text(None) == []
+    _, card = _card(Findings((), (NOT_CHECKED,)))
+    assert "Nothing to check first in what was looked at" in card and "Please check" not in card
+    assert findings_text(None) == []
 
 
 def test_findings_that_did_not_come_are_said_as_not_known() -> None:
@@ -176,7 +187,7 @@ def test_findings_that_did_not_come_are_said_as_not_known() -> None:
     assert document.headlines["overview"] == f"data checks: no warning; {NOT_KNOWN}"
     assert document.statuses == given.document.statuses  # no answer changes
     assert document.headlines["conditions"] == given.document.headlines["conditions"]
-    assert findings_card(NOT_PASSED_ON) == [] and findings_text(NOT_PASSED_ON) == []
+    assert findings_text(NOT_PASSED_ON) == []
 
 
 def test_the_page_says_each_sentence_once(tmp_path) -> None:
@@ -195,7 +206,7 @@ def test_the_page_says_each_sentence_once(tmp_path) -> None:
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     page = page[: page.index('id="files-data"')]  # the text reports it carries come after
     assert page.count("Outlined cells per field") == 1
-    for said in (LIGHT[0], NOT_CHECKED, "Preprocessing found 1 thing to solve before"):
+    for said in (LIGHT[0], NOT_CHECKED, "Please check 1 thing"):
         assert page.count(said) == 1
 
 
@@ -227,7 +238,7 @@ def _with_file(root, conditions, *, digest: str | None = None):
 def test_a_feature_outputs_findings_reach_the_reports_and_the_identity(tmp_path) -> None:
     result = entry.run_folder(_with_file(tmp_path, None), settings=SETTINGS)
     page = (result.output / "report.html").read_text(encoding="utf-8")
-    assert page.index('id="before-compare"') < page.index('id="glance"')
+    assert page.index('id="glance"') < page.index('id="before-compare"')
     for name in ("report_short.txt", "report_full.txt"):
         said = " ".join((result.output / name).read_text(encoding="utf-8").split())
         assert MISSING[0] in said and OUTLINES in said
@@ -278,7 +289,7 @@ TABLE_SETTINGS = {
 
 def test_an_output_without_the_file_says_the_findings_are_not_known(tmp_path) -> None:
     result = entry.run_folder(feature_output(tmp_path), settings=SETTINGS)
-    assert NOT_KNOWN in _page(result)
+    assert UNKNOWN in _page(result)
     assert "no report_findings.json was read with the measurements" in _page(result)
     assert NOT_KNOWN in " ".join((result.output / "report_short.txt").read_text().split())
 
@@ -287,7 +298,7 @@ def test_the_findings_beside_a_measured_table_reach_its_report(tmp_path) -> None
     table = _table_beside(tmp_path)
     result = entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out")
     page = _page(result)
-    assert page.index('id="before-compare"') < page.index('id="glance"')
+    assert page.index('id="glance"') < page.index('id="before-compare"')
     assert MISSING[0] in page and OUTLINES in page and NOT_KNOWN not in page
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
@@ -298,7 +309,7 @@ def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refus
 ) -> None:
     table = _table_beside(tmp_path, digest="0" * 64)
     page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
-    assert NOT_KNOWN in page and "is not the one its record lists" in page
+    assert UNKNOWN in page and "is not the one its record lists" in page
     assert MISSING[0] not in page
 
 
@@ -357,4 +368,4 @@ def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None
     table = _table_beside(tmp_path)
     table.write_text(table.read_text() + "drug,r3,drugr39,1.0\n")
     page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
-    assert NOT_KNOWN in page and MISSING[0] not in page
+    assert UNKNOWN in page and MISSING[0] not in page

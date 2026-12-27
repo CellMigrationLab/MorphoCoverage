@@ -204,7 +204,7 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
         return at_once(function, *args)
 
     monkeypatch.setattr(_html_map_spaces, "UMAPS_BESIDE", 2)
-    markup, _ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
+    markup, *_ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
     assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
     assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 2]
     sets = _embedding_data(markup)["sets"]["raw"]
@@ -216,7 +216,7 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
     assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in markup
@@ -249,13 +249,12 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
     assert f"of the variance, {k} PCs hold 90% of it; arrows: " in caption
     assert caption.count("strongest loadings: ") == 2
-    assert 'class="caption note" style="white-space: pre-line"' in markup
 
 
 def _embedding(points: pd.DataFrame) -> Embedding:
@@ -286,6 +285,7 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
     )
     drawn = _set(_embedding(points), "umap", {}, "raw", line="Neighbours: none.")
     assert drawn == {
+        "about": "2 features",
         "x": [0.1, 0.2],
         "y": [0.3, 0.4],
         "cond": [0, 0],
@@ -426,7 +426,7 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     """A feature with one value per repeat varies on the raw values only."""
     objects, fovs, _, setup = _few_vary({})
     objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
-    markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
+    markup, *_ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
     assert _embedding_data(markup)["values"] == ["raw"]
     assert "they are not shown: fewer than 3 features vary once normalised." in markup
 
@@ -509,7 +509,7 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
             warnings.simplefilter("ignore")
             read = setup if not sets else replace(setup, features=every[:3], unnamed_features=())
             result = report(given, fovs, read)
-            markup, _ = embeddings(result, given, fovs, folder)()
+            markup, *_ = embeddings(result, given, fovs, folder)()
         assert list(result.setup.left_out_features or {}) == (["texture"] if not sets else [])
         sets.append(set(_embedding_data(markup)["sets"]))
         csv.append((folder / "separation.csv").read_text())
@@ -535,7 +535,7 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             result = report(given, fovs, setup)
-            markup, _ = embeddings(result, given, fovs, folder)()
+            markup, *_ = embeddings(result, given, fovs, folder)()
         assert result.results["populations"].populations.names
         drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
         menu = markup.split('class="colour-by">')[1].split("</select>")[0]

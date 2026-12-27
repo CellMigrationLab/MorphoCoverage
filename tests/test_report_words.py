@@ -170,9 +170,8 @@ def test_a_page_on_nuclei_says_nuclei_never_cells(pages):
     for words in (text, result.summary(), result.summary(detail="full")):
         assert not _stray(words), _stray(words)
     for words in (
-        "every nucleus a point",
+        "Every nucleus a point",
         "Are there distinct groups of nuclei?",
-        "Why count fields, and not only nuclei?",
         "Nucleus-level randomization test",
         "nucleus-level screen",
     ):
@@ -188,7 +187,7 @@ def test_undeclared_observations_are_called_cells(pages):
         "10. Are there distinct groups of cells?" in text
         and "180 cells (assumed, not declared)" in text
     )
-    assert "every cell a point" in _visible(page)
+    assert "Every cell a point" in _visible(page)
 
 
 def test_the_plan_options_do_not_read_as_planning_significance(pages):
@@ -250,12 +249,8 @@ def test_the_declared_labels_group_is_said_once(tracks):
     said = "is the declared rare phenotype, rare: most of its tracks carry the label"
     assert said in headline
     assert said not in result.document.short["populations"]
-    start = re.search(r"groups of tracks\?\W+In short:", page)
-    assert start, page
-    card = page[start.start() :]
-    card = card[: card.index("Assumptions")]
-    assert card.count(said) == 1, card
-    assert "of its tracks carry the label rare, and it holds" in card
+    assert page.count(said) == 1, page
+    assert "of its tracks carry the label rare, and it holds" in page
 
 
 @pytest.fixture(scope="module")

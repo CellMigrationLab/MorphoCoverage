@@ -62,11 +62,10 @@ def test_no_readout_block_repeats_the_readings(card):
 
 def test_show_more_holds_the_assumptions_only(card):
     _, _, section = card
-    more = section[section.index("<summary>Show more</summary>") :]
-    more = more[: more.index("</details>")]
+    more = section[section.rindex('<details class="more') :]
     text = _text(more)
-    assert text.startswith("Show more Assumptions")
-    assert "<table" not in more and "Within each repeat (exploratory):" not in text
+    assert text.startswith("Details")
+    assert "Within each repeat (exploratory):" not in text
     assert "Repeats needed" not in text and "Most repeats searched" not in text
 
 

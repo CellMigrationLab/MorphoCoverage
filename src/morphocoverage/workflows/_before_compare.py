@@ -105,7 +105,7 @@ def findings_of(found: Any, run_folder: str | None) -> Findings:
 
 
 def _where(conditions: Sequence[str], parts: Sequence[str]) -> str:
-    """Where a finding is: ``BI-2536 (nuclei)``; empty when it names nothing."""
+    """Where a finding is: ``drug (nuclei)``; empty when it names nothing."""
     named, held = listing(list(conditions), 6), listing(list(parts), 6)
     return f"{named} ({held})" if named and held else named or held
 
