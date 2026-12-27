@@ -30,7 +30,7 @@ and ``code``, and the ``summary`` in full), and exits ``0`` when the data check 
 on a terminal it prints the summary as text instead. It is a data check, not a full preflight:
 ``run`` may still refuse the other settings, an empty readout or an existing output. When the
 check finds an error, it refuses as ``run`` would (``coverage_tables_refused`` on stderr, with
-the summary), writes no object on stdout and exits ``1``. The guided session keeps its own
+the summary) and exits ``1``. The guided session keeps its own
 command, ``python -m morphocoverage.workflows``.
 """
 
@@ -142,7 +142,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
 
 def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
     """The JSON object of a feature table's check (T8); refused as ``run`` refuses it when the
-    check finds an error: the summary is in the refusal. On a terminal the check is printed as
+    check finds an error, after the object is printed. On a terminal the check is printed as
     text and there is no object (``None``)."""
     check = result.check
     if sys.stdout.isatty():
@@ -151,10 +151,7 @@ def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
             message = f"{Path(path).resolve()}: correct the errors listed above, then check again"
             raise DescriptionRefused(TABLES_REFUSED, message)
         return None
-    if not check.ok:
-        message = f"{Path(path).resolve()}: {check.summary(detail='full')}"
-        raise DescriptionRefused(TABLES_REFUSED, message)
-    return {
+    found = {
         "output": str(result.output),
         "check": {
             "ok": check.ok,
@@ -163,6 +160,11 @@ def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
             "summary": check.summary(detail="full"),
         },
     }
+    if not check.ok:
+        print(json.dumps(found, sort_keys=True), flush=True)  # each problem, for a program
+        message = f"{Path(path).resolve()}: {check.summary(detail='full')}"
+        raise DescriptionRefused(TABLES_REFUSED, message)
+    return found
 
 
 def _run(arguments: argparse.Namespace) -> dict[str, Any] | None:

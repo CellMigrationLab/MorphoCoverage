@@ -703,7 +703,7 @@ def test_a_table_that_fails_its_check_is_shown_by_both_routes(tmp_path, capsys) 
     path = _settings_file(tmp_path, settings)
     assert main(["check", str(table), "--settings", str(path)]) == 1
     out, err = capsys.readouterr()
-    assert out == ""  # the check is in the refusal: as text first, then once in its JSON object
+    assert json.loads(out)["check"] == _check_json(expected)  # each problem, for a program
     assert expected.summary(detail="full") in err
     refusal = json.loads(err.splitlines()[-1])
     assert refusal["code"] == described.TABLES_REFUSED

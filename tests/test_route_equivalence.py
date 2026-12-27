@@ -173,21 +173,17 @@ def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, 
 def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> None:
     """``morphocoverage check <table>`` prints the ``DataCheck`` that ``run_folder(check=True)``
     returns, which is ``check_table``'s, with the table's settings and the keys the check
-    reads only (T8, #674); a table that fails it (the channel not selected) is refused with it."""
+    reads only (T8, #674); a table that fails it (the channel not selected) included."""
     table = fiber_table(tmp_path / "table")
     section = TABLE_READ if select else {"fovs": "fovs.csv"}
     settings = {"entry": {"features": TABLE_RUN["features"], **section}}
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     python = entry.run_folder(table, settings=settings, check=True).check
     assert python == check_table(table, settings) and python.ok is select
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         status = main(["check", str(table), "--settings", str(path)])
     assert status == (0 if select else 1)
-    if not select:  # once, in the refusal
-        refusal = json.loads(err.getvalue().splitlines()[-1])
-        assert out.getvalue() == "" and python.summary(detail="full") in refusal["message"]
-        return
     printed = json.loads(out.getvalue())["check"]
     assert printed["summary"] == python.summary(detail="full")
     assert printed["ok"] is python.ok
