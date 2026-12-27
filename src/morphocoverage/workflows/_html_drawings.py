@@ -25,7 +25,7 @@ from .._parallel import work_beside
 from ..embedding import MIN_FEATURES
 from ._feature_space import space
 from ._html_figures import feature_figures
-from ._html_maps import embeddings
+from ._html_maps import NO_MAPS, Maps, embeddings
 from ._html_tests import figure_legends
 from ._missing_features import read_together
 from ._setup_parts import own_workers
@@ -63,13 +63,12 @@ def _drawn(settings: _Settings, function: Callable[..., Any], *args: Any) -> Any
 
 
 class Drawings(NamedTuple):
-    """The features' blocks and the specs their script draws, the maps' markup and static
-    figures (empty without maps), and whether there are features enough for a map."""
+    """The features' blocks and the specs their script draws, the maps
+    (``NO_MAPS`` without any), and whether there are features enough for a map."""
 
     blocks: list[str]
     specs: list[dict[str, Any]]
-    maps: str
-    static: list[str]
+    maps: Maps
     mappable: bool
 
 
@@ -98,5 +97,5 @@ def drawings(
         legends = figure_legends(result, objects, fovs)
         legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
-        markup, static = maps() if maps is not None else ("", [])
-    return Drawings(blocks, specs, markup, static, mappable)
+        shown = maps() if maps is not None else NO_MAPS
+    return Drawings(blocks, specs, shown, mappable)

@@ -28,6 +28,12 @@ METHOD_WORDS = {
 }
 # The button when a method is alone.
 METHOD_NAMES = {"normalised": "Normalised", "centred": "Centred per repeat"}
+# In the legend of the map, after what it is of.
+VIEW_WORDS = {
+    "raw": "Values as measured (raw).",
+    "normalised": "Each value divided by the control mean of the same repeat (normalised).",
+    "centred": "Each value minus the median of its repeat (centred).",
+}
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 VALUE_HELP = {
     "raw": "The values as measured, no correction.",
@@ -44,7 +50,7 @@ VALUE_HELP = {
 
 # What the line under each map says (``separation``), once under the maps.
 NEIGHBOURS = (
-    f"Under each map: of each observation's {K} nearest neighbours among the other observations "
+    f"How it is counted: of each observation's {K} nearest neighbours among the other observations "
     "of its biological repeat, never from its own field (nor its own well, when its condition "
     "has another well in the repeat), the share that have its condition, against that "
     "condition's share of those it could have, which is what chance gives; the median over "
@@ -57,7 +63,7 @@ NEIGHBOURS = (
 
 # With one condition, instead of ``NEIGHBOURS``: no line under the maps (audit 10, C29).
 ONE_CONDITION = (
-    "No separation of the conditions under the maps: the data hold one condition, so there "
+    "The separation of the conditions is not calculated: the data hold one condition, so there "
     "is nothing to separate."
 )
 
@@ -149,6 +155,51 @@ def comparison_table(found: Separation | None) -> str:
         "<th>neighbours sharing the condition</th><th>by chance</th><th>repeats</th>"
         "<th>sharing the repeat, within a condition</th><th>by chance</th></tr>"
         f"</thead><tbody>{rows}</tbody></table></div>{said}"
+    )
+
+
+def separation_answer(found: dict[str, Any], view: str, space: str, setup: Any) -> str:
+    """How far the conditions separate on the map shown first (``view``: its values, ``space``:
+    its feature table), in a sentence of markup; empty when it is not counted."""
+    held = found.get(view)
+    rows = held.spaces[held.spaces["space"].eq(space)] if held is not None else pd.DataFrame()
+    if not len(rows) or not rows.iloc[0]["repeats"]:
+        return ""
+    row, units, one = rows.iloc[0], setup.unit_words, setup.unit_word
+    share, chance = percent(row["share"]), percent(row["chance"])
+    more = "more" if row["share"] > row["chance"] and share != chance else "not more"
+    head = f"{units[:1].upper()}{units[1:]} of the same condition are {more} alike than expected "
+    said = (
+        f"{share} of a {one}'s {K} closest neighbours are from its own condition "
+        f"({view} values). Chance would give {chance}."
+    )
+    return f"<strong>{html.escape(head)}by chance:</strong> {html.escape(said)}"
+
+
+def separation_table(found: dict[str, Any]) -> str:
+    """The same for each kind of values, when the page has one map: a row each, with the
+    repeats within a condition."""
+    rows = [
+        _row(row, view)
+        for view, held in found.items()
+        for row in held.spaces.itertuples()
+        if row.repeats
+    ]
+    if not rows:
+        return ""
+    heads = (
+        "values",
+        "features",
+        "neighbours from the same condition",
+        "by chance",
+        "repeats",
+        "neighbours from the same repeat, within a condition",
+        "by chance",
+    )
+    head = "".join(f"<th>{h}</th>" for h in heads)
+    return (
+        f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}'
+        "</tbody></table></div>"
     )
 
 

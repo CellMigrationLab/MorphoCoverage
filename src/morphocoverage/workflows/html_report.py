@@ -103,7 +103,7 @@ from ._html_fields import (
 )
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
-from ._html_maps import maps_body
+from ._html_maps import Maps, maps_body
 from ._html_needs import FEWER, next_line, next_table, precise_line
 from ._html_next import CONTROL_CODE, NO_CONTROL, list_fields, populations_next
 from ._html_page import (
@@ -299,10 +299,11 @@ def html_report(
         figures = staged / "figures"
         doc = result.document
         drawn = drawings(result, objects, fovs, figures, TERMS.annotate)
-        feature_blocks, specs, viz, static, mappable = drawn
+        feature_blocks, specs, maps, mappable = drawn
+        viz = bool(maps.markup)
         compared = ("plan", "enough") if _answers(result) is not None else ()
-        shown = shown_sections(doc, bool(viz), ("next", *compared))
-        built = _Built(objects, fovs, figures, feature_blocks, viz, static, unnamed)
+        shown = shown_sections(doc, viz, ("next", *compared))
+        built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed)
         first, status, listed = _first_card(result, "inspect" in shown)
         nav = navigation(
             shown,
@@ -322,7 +323,7 @@ def html_report(
     cards = [inline_images(adjusted_p(card, *named), images) for card in cards]
     how = TERMS.annotate(how_to_read(*named, repeats_of(result), UNITS["in_fields"]))
     drawer = adjusted_p(glossary_drawer(how + "".join(cards), TERMS, own_titles), *named)
-    ends = (drawer, plotly_scripts(specs, bool(viz)), result.version)
+    ends = (drawer, plotly_scripts(specs, viz), result.version)
     # A sampling unit that is not a field of view is named in its own words, once, at the end.
     page = markup_in_unit_names(
         page_markup(title, nav, how, cards, files, ends), names_of(result.settings)
@@ -342,14 +343,13 @@ def _notes_card(notes: Sequence[str]) -> list[str]:
 @dataclass(frozen=True)
 class _Built:
     """What the cards show beside the report's text: the tables, the figures' folder, the
-    feature figures' blocks and the maps (interactive markup, static figures)."""
+    feature figures' blocks and the maps."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
     figures: Path
     feature_blocks: list[str]
-    viz: str
-    static: list[str]
+    maps: Maps
     unnamed: bool | None  # _html_next.fields_next
 
 
@@ -439,7 +439,7 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
     if key == "overview":
         return _data_card(result)
     if key == "dataset":
-        return card(key, maps_body(result.setup, built.viz, built.static, ASSUMES[key]))
+        return card(key, maps_body(result.setup, built.maps, ASSUMES[key]))
     if key == "enough":
         return _enough_card(result)
     if key == "plan":

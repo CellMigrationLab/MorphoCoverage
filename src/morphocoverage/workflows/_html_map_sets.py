@@ -158,6 +158,7 @@ def _set(
         "labels": labels,
         **fields,
         "caption": caption,
+        "about": n.replace("standardised ", ""),
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
