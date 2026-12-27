@@ -193,6 +193,8 @@ def test_an_embedding_takes_the_same_path():
         )
         table = mine[[*keys, *names]]
         found = report(mine.drop(columns=names), kept, setup, feature_tables={"DINO": table})
+        needs = found.results["answers"].needs.set_index("about")
+        assert set(needs.loc[["reproducible differences"], "of"]) == {2}  # the area and the table
         whole = found.results["answers"].table.query("kind == 'whole table'").iloc[0]
         if held == 1:
             assert (whole["result"], whole["imaged_reason"]) == (rules.NOT_JUDGED, ONE_REPEAT)
