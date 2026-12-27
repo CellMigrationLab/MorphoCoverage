@@ -10,6 +10,7 @@ copied. What this module adds is MorphoCoverage's own:
 - ``reuse_or_refuse``: preprocessing's rule with no resolver (MorphoCoverage calls none, so its
   records' ``resolver`` is empty and the recorded resolver version is None), its result as an
   ``EntryResult`` of this module;
+- ``write_used``: ``settings_used.toml``, for the entry and the plan of a next experiment;
 - ``default_output``: preprocessing's ``<parent>/<name>__<brick_id>``, a feature table's
   ``<parent>/<table stem>__<brick_id>`` (T10).
 
@@ -32,10 +33,12 @@ from typing import TYPE_CHECKING
 from morphobricks_preprocessing import EntryResult as _RecordResult
 from morphobricks_preprocessing import default_output as _default_output
 from morphobricks_preprocessing import reuse_or_refuse as _reuse_or_refuse
+from morphobricks_preprocessing import settings_used_text
 
 if TYPE_CHECKING:
     from ..data_check import DataCheck
 
+SETTINGS_USED = "settings_used.toml"
 NO_RESOLVER = (None,)
 """The resolver versions a reused output may record: none, as MorphoCoverage calls no resolver."""
 
@@ -52,6 +55,12 @@ class EntryResult(_RecordResult):
 
     check: DataCheck | None = None
     notes: tuple[str, ...] = ()
+
+
+def write_used(folder: Path, settings: Mapping[str, object]) -> None:
+    """Write ``SETTINGS_USED`` into ``folder``: the record's ``settings``, defaults marked."""
+    text = settings_used_text(settings)
+    (folder / SETTINGS_USED).write_text(text, encoding="utf-8", newline="\n")
 
 
 def reuse_or_refuse(output: Path, record: Mapping[str, object]) -> EntryResult | None:

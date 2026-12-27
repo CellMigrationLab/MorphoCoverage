@@ -15,10 +15,11 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
 - **The values and their sources** (``resolve``): ``given`` (read with ADR 0011's
   ``set_values``, nothing added), ``record`` (an earlier output's, each value checked as a
   given one, ``recorded_problems``), ``fixed`` (the one allowed
-  value from the feature output), ``spec_default`` (a declared ``default``) or
-  ``execution_default`` (``n_jobs``, an execution setting,
-  RE7). ``defaults.toml``'s defaults are never applied (R2). Every problem of a given value is one
-  ``ENTRY_SETTING_INVALID``; every required setting nothing gives, one ``ENTRY_SETTING_MISSING``.
+  value from the feature output), ``spec_default`` (a declared ``default``),
+  ``execution_default`` (``n_jobs``, an execution setting, RE7) or ``brick_default`` (any other
+  default of ``defaults.toml``, for a setting left out; A16). Every problem of a given value is
+  one ``ENTRY_SETTING_INVALID``; every required setting without a default that nothing gives, one
+  ``ENTRY_SETTING_MISSING``.
   ``entry.features = "all"`` is the list of every explainable feature column of the object set
   chosen but the positions and identifiers, and is recorded as that list
   (``entry.resolve_settings``).
@@ -57,7 +58,7 @@ from ..settings import DEFAULTS_FILE, ENTRY
 
 DECLARATION_FILE = "entry_settings.json"
 GIVEN, RECORD, FIXED, EXECUTION_DEFAULT = "given", "record", "fixed", "execution_default"
-SPEC_DEFAULT = "spec_default"
+SPEC_DEFAULT, BRICK_DEFAULT = "spec_default", "brick_default"
 EXPORT_SOURCES = ("object_sets", "feature_columns", "observation_units")
 TYPES = (
     "string",
@@ -83,8 +84,8 @@ class DeclarationError(ValueError):
 class Declared:
     """One declared setting: ``key`` (``<section>.<key>``), its ``type``, static ``allowed``
     values or ``from_export`` source, ``required``, ``affects_values``, and ``defaults.toml``'s
-    ``help`` and default, applied when not given (``spec_default``) when ``DECLARATION_FILE``
-    declares it too."""
+    ``help`` and default, applied when not given: ``spec_default`` when ``DECLARATION_FILE``
+    declares it too, else ``brick_default``."""
 
     key: str
     type: str
@@ -313,7 +314,7 @@ def _filled(
     declared: Declared, recorded: Mapping[str, object] | None, allowed: tuple | None
 ) -> tuple[object, str] | None:
     """A value nobody gave: an earlier output's, the one allowed, an execution default, the
-    Spec's."""
+    Spec's, the brick's own."""
     if recorded is not None and declared.key in recorded:
         return recorded[declared.key], RECORD
     if declared.required != "never" and allowed is not None and len(allowed) == 1:
@@ -322,6 +323,8 @@ def _filled(
         return declared.default, EXECUTION_DEFAULT
     if declared.spec_default:
         return declared.default, SPEC_DEFAULT
+    if declared.has_default:
+        return declared.default, BRICK_DEFAULT
     return None
 
 
@@ -379,7 +382,8 @@ def resolve(
     """The entry's settings from the ``given`` values (``given_values``), an earlier output's
     ``recorded`` ones and the input (``allowed_of``); ``ENTRY_SETTING_INVALID`` for every
     problem of a given value, a setting the input does not take (``absent``: key -> why)
-    included, else ``ENTRY_SETTING_MISSING`` for every required setting nothing gives."""
+    included, else ``ENTRY_SETTING_MISSING`` for every required setting without a default that
+    nothing gives."""
     declared_all = {k: d for k, d in declaration().items() if k not in absent}
     problems = list(problems)
     problems += [_absent(key, absent[key]) for key in sorted(absent) if key in given]
