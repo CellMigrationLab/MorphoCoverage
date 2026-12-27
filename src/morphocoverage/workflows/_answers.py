@@ -19,7 +19,6 @@ import pandas as pd
 
 from .._identity import identity_key
 from .._single_values import rows_are_units
-from .._wording import unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
@@ -28,8 +27,10 @@ from ..sampling_unit.reading_text import CONFIRMED
 from ..statistics import fovs_to_detect
 from ._enough_features import _contrasts
 from ._html_across import across_frame
-from ._result_answers import ResultAnswers
+from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
+from ._results import Report
 
+REPRODUCIBLE = "reproducible differences"
 FEATURE, WHOLE = "feature", "whole table"
 # Rare cells in the plan of the next experiment: in 1 of 10 fields, seen in at least 2 of the
 # fields imaged with a 95% chance.
@@ -38,7 +39,7 @@ RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
 # this many times the repeats of now, at most so many in all.
 TIMES, MOST_PLANNED = (2, 4), 12
 
-UNSHARED = "no repeat holds both the condition and its control"
+UNSHARED = "no biological repeat is known to hold both the condition and its control"
 SINGLE_VALUES = "one value for each row: there are no fields to compare"
 FEW_FIELDS = f"fewer than {rules.MIN_FIELDS} fields for the condition or its control"
 ONE_FIELD = "one field in each well: how much fields differ is not known"
@@ -76,9 +77,15 @@ def _contrasts_of(
     if len(setup.columns) < 2:
         return {setup.readout: contrast}
     names = list(setup.columns)
-    if unpaired_code(contrast.settings) is not None:  # no repeat to compare within, for any
+    if not _in_repeats(contrast):  # no repeat to compare within, for any feature
         return dict.fromkeys(names, contrast)
     return dict(zip(names, _contrasts(objects, fovs, names, setup), strict=True))
+
+
+def _in_repeats(contrast: Any) -> bool:
+    """Whether ``contrast`` compares within biological repeats; else over the whole table (no
+    repeat is named, or they could not be paired with the control's)."""
+    return contrast.settings.get("repeat_col") is not None
 
 
 def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
@@ -86,7 +93,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
     frame = across_frame(result)
     verdicts = {(r.feature, identity_key(r.condition)): r for r in frame.itertuples()}
     for feature, contrast in contrasts.items():
-        paired = unpaired_code(contrast.settings) is None
+        paired = _in_repeats(contrast)
         plan = contrast.plan.set_index("condition") if len(contrast.plan) else pd.DataFrame()
         for (condition, control), rows in contrast.table.groupby(
             ["condition", "control_condition"], sort=False
@@ -107,7 +114,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
-                test is not None and pd.notna(test.adjusted_p),
+                paired and test is not None and pd.notna(test.adjusted_p),
                 bool(len(rows)) and way.nunique() == 1 and bool((way != 0).all()),
                 needed,
             )
@@ -163,13 +170,6 @@ def _repeat_rows(pair: _Pair, in_fields: bool) -> list[dict[str, Any]]:
         }
         for row in pair.rows.to_dict("records")
     ]
-
-
-REPEAT_COLUMNS = [
-    "feature", "kind", "condition", "control", "repeat", "difference", "low", "high", "shows",
-    "wells_differ", "few_fields", "fields", "control_fields", "wells", "control_wells",
-    "fields_per_well", "fields_se", "moves_by",
-]  # fmt: skip
 
 
 def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
@@ -296,7 +296,7 @@ def _precise_need(now: pd.DataFrame | None, readout: str) -> dict[str, Any]:
 def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
     """How many differences are reproducible with more repeats: those of now and those whose
     plan asks for no more (4 in 5 chance, ``repeat_plan``)."""
-    about = "reproducible differences"
+    about = REPRODUCIBLE
     tested = table[table["kind"] == FEATURE]
     have = int(tested["repeats"].max()) if len(tested) else 0
     if not have:
@@ -307,6 +307,10 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
         return [_need(about, repeats=MIN_REPEATS, have_repeats=have, of=len(tested), reason=why)]
     wanted = tested[tested["advice"].str.contains(rules.MORE_REPEATS, regex=False)]
     needed = wanted["repeats_needed"].dropna()
+    if len(wanted) and not len(needed):
+        why = "how much the repeats differ beyond their fields is not known"
+        counts = {"now": now, "results": now, "of": len(tested)}
+        return [_need(about, have_repeats=have, reason=why, **counts)]
     rows = []
     for repeats in sorted({min(have * times, MOST_PLANNED) for times in TIMES}):
         if repeats > have:
@@ -319,7 +323,13 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
     return rows or [_need(about, have_repeats=have, now=now, results=now, of=len(tested))]
 
 
-def _needs(table: pd.DataFrame, results: Mapping[str, Any], fovs: pd.DataFrame, setup: Any) -> Any:
+def _needs(
+    table: pd.DataFrame,
+    results: Mapping[str, Any],
+    fovs: pd.DataFrame,
+    setup: Any,
+    in_fields: bool,
+) -> pd.DataFrame:
     """The rows of "If you care about ..." (``ResultAnswers.needs``)."""
     rows = []
     if len(table):
@@ -333,13 +343,21 @@ def _needs(table: pd.DataFrame, results: Mapping[str, Any], fovs: pd.DataFrame, 
     imaged = fovs.groupby(CONDITION_COLUMN).size().min() if CONDITION_COLUMN in fovs else len(fovs)
     detect = fovs_to_detect(RARE_SHARE, RARE_CHANCE, RARE_FIELDS)
     rows.append(_need("rare cells", fields_per_condition=detect, have_fields=float(imaged)))
+    if not in_fields:  # without fields, only the row of the repeats can have an answer
+        rows = [
+            r
+            if r["about"] == REPRODUCIBLE
+            else _need(r["about"], r["feature"], reason=SINGLE_VALUES)
+            for r in rows
+        ]
     return pd.DataFrame(rows)
 
 
-def answers_in_report(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> ResultAnswers:
-    """The answers of a report whose ``results`` are filled (``result``: its ``results``,
-    ``setup`` and ``discovery``) on the tables ``objects`` and ``fovs`` it read."""
-    results, setup = result.results, result.setup
+def answers_in_report(
+    results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
+) -> ResultAnswers:
+    """The answers of a report from its filled ``results`` and the tables it read."""
+    result = Report(dict(results), None, setup)
     in_fields = not rows_are_units(objects, fovs)
     contrasts = _contrasts_of(results, objects, fovs, setup)
     rows, repeats = [], []
@@ -347,7 +365,7 @@ def answers_in_report(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame) ->
         mine = _repeat_rows(pair, in_fields)
         repeats += mine
         rows.append(_answer(pair, pd.DataFrame(mine, columns=REPEAT_COLUMNS), in_fields))
-    table = pd.DataFrame(rows)
+    table = pd.DataFrame(rows, columns=TABLE_COLUMNS)
     settings = {
         "has_control": bool(rows),
         "sampled": "fields" if in_fields else "single values",
@@ -361,7 +379,7 @@ def answers_in_report(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame) ->
         "planned_repeats": rules.PLANNED_REPEATS,
     }
     held = pd.DataFrame(repeats, columns=REPEAT_COLUMNS)
-    return ResultAnswers(table, held, _needs(table, results, fovs, setup), settings)
+    return ResultAnswers(table, held, _needs(table, results, fovs, setup, in_fields), settings)
 
 
 __all__ = ["answers_in_report"]

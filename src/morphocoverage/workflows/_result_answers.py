@@ -20,6 +20,19 @@ from .._frozen import owned
 
 # The new CSV of the page, ``ResultAnswers.table`` as it is.
 ANSWERS_CSV = "results_and_advice.csv"
+# The columns of ``ResultAnswers.table`` and of ``ResultAnswers.repeats``, held also when empty.
+TABLE_COLUMNS = [
+    "feature", "kind", "condition", "control", "repeats", "repeats_judged", "difference",
+    "moves_by", "moves_by_expected", "stable_limit", "stable_now", "stable", "close_to_limit",
+    "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "result", "seen",
+    "higher", "lower", "same_direction", "large_ruled_out", "advice", "repeats_needed",
+    "more_repeats", "repeats_guide", "follow", "follow_first",
+]  # fmt: skip
+REPEAT_COLUMNS = [
+    "feature", "kind", "condition", "control", "repeat", "difference", "low", "high", "shows",
+    "wells_differ", "few_fields", "fields", "control_fields", "wells", "control_wells",
+    "fields_per_well", "fields_se", "moves_by",
+]  # fmt: skip
 
 
 @owned("table", "repeats", "needs", "settings")
@@ -69,7 +82,8 @@ class ResultAnswers:
     ``control``, ``repeat``, ``difference``, ``low``, ``high`` (SD, the 95% range, not rounded),
     ``shows`` (``"higher"``, ``"lower"``, ``"almost no difference"``, ``"not sure"``, ``"not
     judged"``), ``wells_differ`` (bool: more fields would not settle it), ``fields``,
-    ``control_fields``, ``wells``, ``control_wells`` (int), ``moves_by`` (this repeat alone).
+    ``control_fields``, ``wells``, ``control_wells`` (int), ``fields_per_well``, ``fields_se``
+    (SD), ``moves_by`` (this repeat alone), ``few_fields`` (bool: images, but too few of them).
 
     ``needs``, the rows of "If you care about ...": ``about`` (str: ``"differences seen now"``,
     ``"smaller differences"``, ``"mean of each well"``, ``"reproducible differences"``, ``"rare
@@ -81,8 +95,8 @@ class ResultAnswers:
     number of repeats planned for.
 
     ``settings``: ``has_control`` (bool; without one ``table`` is empty and the precision of each
-    well's mean, ``report.results["precision_now"]``, is the answer), ``sampled`` (``"fields"``,
-    ``"observations"``: no field is recorded, or ``"single values"``), and the limits used.
+    well's mean, ``report.results["precision_now"]``, is the answer), ``sampled`` (``"fields"``
+    or ``"single values"``: the table names no field), and the limits used.
     """
 
     table: pd.DataFrame
@@ -102,4 +116,4 @@ class ResultAnswers:
         return pd.concat(parts, ignore_index=True)
 
 
-__all__ = ["ANSWERS_CSV", "ResultAnswers"]
+__all__ = ["ANSWERS_CSV", "REPEAT_COLUMNS", "TABLE_COLUMNS", "ResultAnswers"]

@@ -411,6 +411,9 @@ src/morphocoverage/
         __init__.py        # the subpackage's public names
         variability.py     # FOV variability: variance components, design effect, unusual FOVs
         object_rules.py    # mean-precision rule and JCS descriptor spread with random objects and whole FOVs
+        _fields_se.py          # private: how far a difference moves when other fields of the same wells are taken
+        _shift_rows.py         # private: a whole table's shift in each repeat, read as a feature (d, interval, movement)
+        result_rules.py        # one result, one answer: enough imaged, what the repeats show, what to add (owner decisions 53 to 56)
         _whole_field_draws.py  # private: whole fields drawn until the rule's objects (prefix found chunk by chunk), not drawn beyond RULE_DRAW_LIMIT times the objects acquired (issue 646)
         _control_means.py  # private: the control means per repeat behind the rule's reference, and the caution when the repeats' means differ
         contrast.py        # each condition against the control: per repeat, across repeats, cell-level; question 9
@@ -569,6 +572,8 @@ src/morphocoverage/
         _positive_measures.py  # private: question 1 opens with whether the features themselves see the positive control
         _populations.py    # private: question 10, the populations and each condition's enrichment across repeats
         _no_measurement.py   # private: the one list of column names that are no measurement (identifiers, stage, patch geometry, positions in the image), read by the scan, the guided session and `features = "all"` (owner, 2026-12-25)
+        _answers.py          # private: fills ResultAnswers from the contrasts and the whole-table shifts, one path for all data
+        _result_answers.py   # private: ResultAnswers (report.results["answers"]), its columns and the name of its CSV
         _precision_now.py    # private: how precise each mean is now, and about how many fields its rule needs in all
         _before_compare.py   # private: the box "Before you compare": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
         _cells_per_field.py  # private: the line on the outlined cells per field of a condition far from its control's, in the answer to "Do the conditions differ?"; a description, no test (owner, 2026-12-25)

@@ -43,6 +43,7 @@ from ..sampling_unit._discovery_ranking import none_screened
 from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
+from ._answers import answers_in_report
 from ._cells_per_field import with_lost_cells
 from ._contrasts import experiments
 from ._distribution import distribution_by_feature
@@ -212,7 +213,8 @@ def comparisons(
     paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
-    fingerprint's precision, the populations and how precise each mean is now, added to
+    fingerprint's precision, the populations, how precise each mean is now and what the report
+    answers of each result (``_answers``), added to
     ``results`` (in place); returns the controls apart in intensity. The populations, often the
     longest step, are found beside the others, in a worker process when the report has several."""
     # Question 10: populations on every condition pooled, then their enrichment.
@@ -228,6 +230,7 @@ def comparisons(
     each = results.get("enough_features")
     judged = [setup.readout] if each is None else list(each.contrasts)
     results["precision_now"] = precision_now(objects, fovs, setup, judged)
+    results["answers"] = answers_in_report(results, objects, fovs, setup)
     return gaps
 
 
