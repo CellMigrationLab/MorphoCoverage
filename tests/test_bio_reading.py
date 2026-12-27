@@ -123,7 +123,7 @@ def test_the_markers_say_what_was_found():
     assert "Differs" in chip(Status.OK, "conditions", "reproducible across repeats: a")
     trend = "Area, ...: same direction in every repeat, not significant: a (lower)"
     assert "Trend only" in chip(Status.CAUTION, "conditions", trend)
-    assert "Nothing flagged" in chip(Status.OK, "inspect", "no field stands out")
+    assert "Nothing found" in chip(Status.OK, "inspect", "no field stands out")
 
 
 def test_a_rule_that_does_not_apply_is_not_listed_as_checked():

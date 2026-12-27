@@ -143,7 +143,7 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
     card = page[start : page.index("</section>", start)]
     tabs = re.findall(r'role="tab" id="enough-tab-\d+"[^>]*>([^<]+)<', card)
     assert tabs == ["rare phenotype", "fingerprint"]
-    top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details</summary>")]))
+    top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details")]))
     assert "The rare phenotype, mitotic, was seen in at least 3 fields in" in top
     assert "The fingerprint is within its tolerance in" in top
     last = len(tabs) - 1

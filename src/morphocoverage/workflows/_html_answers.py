@@ -102,8 +102,10 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     down, right = (features, conditions) if across else (conditions, features)
     held = {(r._f, r._c) if across else (r._c, r._f): cell(r) for r in _named(named)}
     empty = ("–", "")
+    # Several feature tables: each feature names its own (``_feature_space.with_table``).
+    owner = dict(zip(named["_f"], named["table"], strict=True)) if "table" in named else {}
     body = "".join(
-        f"<tr><td>{_t(a)}</td>"
+        f"<tr><td>{_t(a)}{_owner(owner.get(a))}</td>"
         + "".join(
             f'<td class="{held.get((a, b), empty)[1]}">{held.get((a, b), empty)[0]}</td>'
             for b in right
@@ -116,6 +118,10 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(down), f"{name}s", "answers")
+
+
+def _owner(table: str | None) -> str:
+    return f'<br><span class="note">{_t(table)}</span>' if table else ""
 
 
 class _Row:
@@ -294,17 +300,8 @@ def _each(table: pd.DataFrame) -> str:
     return f"<h3>Each {WHOLE_TABLE if table['kind'].eq(WHOLE_TABLE).all() else 'feature'}</h3>"
 
 
-def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:
-    """The legend of the table: only the symbols, results and advice that it shows."""
-    repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
-    order = f"One symbol for each repeat, in this order: {listing(repeats, 8)}."
-    shown = [legend_line("", _t(order))] if len(repeats) > 1 else []
-    for key, (mark, css, words) in _SYMBOLS.items():
-        if drawn["shows"].eq(key).any():
-            sign = f'<span class="{css}">{mark}</span>'
-            if table["kind"].eq(WHOLE_TABLE).all():
-                words = _WHOLE.get(key, words)
-            shown.append(legend_line(sign, _t(words.format(control=control))))
+def _results_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:
+    """What each result of the table means."""
     held = set(table["result"])
     n = int(table["repeats"].max())
     results = {
@@ -332,6 +329,12 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
     said = "".join(legend_line("", words) for key, words in results.items() if key in held)
     if rules.REPRODUCIBLE in held and folds:
         said += legend_line("×", f"Mean of the condition, divided by the mean of {_t(control)}.")
+    return said
+
+
+def _advice_legend(table: pd.DataFrame) -> str:
+    """What each advice of the table means."""
+    n = int(table["repeats"].max())
     given = set("; ".join(table["advice"]).split("; "))
     adds = {
         rules.MORE_FIELDS: "<strong>More fields in each well:</strong> with other fields, the "
@@ -358,10 +361,24 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
             "<strong>Follow first:</strong> the results to look at first in the next repeats, by "
             "their size and by how sure they are.",
         )
+    return add
+
+
+def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:
+    """The legend of the table: only the symbols, results and advice that it shows."""
+    repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
+    order = f"One symbol for each repeat, in this order: {listing(repeats, 8)}."
+    shown = [legend_line("", _t(order))] if len(repeats) > 1 else []
+    for key, (mark, css, words) in _SYMBOLS.items():
+        if drawn["shows"].eq(key).any():
+            sign = f'<span class="{css}">{mark}</span>'
+            if table["kind"].eq(WHOLE_TABLE).all():
+                words = _WHOLE.get(key, words)
+            shown.append(legend_line(sign, _t(words.format(control=control))))
     sections = [
         ("What does each repeat show?", "".join(shown)),
-        ("What is the result?", said),
-        ("What should I add?", add),
+        ("What is the result?", _results_legend(drawn, table, control, folds)),
+        ("What should I add?", _advice_legend(table)),
     ]
     return legend_box(*[(q, lines) for q, lines in sections if lines])
 

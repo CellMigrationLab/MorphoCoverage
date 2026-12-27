@@ -1,5 +1,4 @@
-"""Did I image enough to resolve the difference from the control? (“Did I image enough?”, with a
-control).
+"""Did I image enough to resolve the difference from the control? (with a control).
 
 When a control is declared, the question a microscopist asks of "enough" is
 whether the fields acquired pin down the difference the experiment was built

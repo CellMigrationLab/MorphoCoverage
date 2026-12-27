@@ -117,7 +117,7 @@ def test_a_ten_fold_gap_between_experiments_is_acquisition_not_biology(two_exper
     )
     glance = _flat(short[: short.index("What is in the dataset")])
     assert "acquisition: controls apart in intensity" in glance
-    profile = _flat(short[short.index("What limits my sampling?") :])
+    profile = _flat(short[short.rindex("What limits my sampling?") :])
     assert "exploratory" in profile.split("Which fields")[0]
 
 

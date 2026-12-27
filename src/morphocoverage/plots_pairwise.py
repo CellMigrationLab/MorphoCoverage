@@ -160,34 +160,6 @@ def pair_note(table: pd.DataFrame, several: bool = False) -> str:
     return " ".join(pair_notes(table, several))
 
 
-def panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
-    """The marks the squares of ``panel`` hold in place of a number for the pairs of ``table``,
-    each with what it means: only those the panel shows."""
-    held = set(table["status"])
-    apart = (APART_MARK, "divided by different controls: compared only on the raw values")
-    marks = [apart] if APART in held else []
-    if panel == CELL_PANEL:
-        if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
-            marks.append(("†", "imaged in different repeats: d describes, no test"))
-        if UNRESOLVED in held:
-            marks.append((UNRESOLVED_MARK, "no p: the values are too alike to order the shuffles"))
-        if TOO_FEW in held:
-            least = f"{MIN_PER_REPEAT} in a typical repeat and {MIN_VALUES} in total"
-            marks.append(("–", f"too few values for d and its test ({least}, on both sides)"))
-        elif NO_SPREAD in held:
-            marks.append(("–", "no test: one value everywhere"))
-        return marks
-    known = {mark for mark, _ in marks}
-    for pair in table[table["p_paired"].isna()].itertuples():
-        mark, _ = unpaired_words(pair)
-        if mark not in known:
-            known.add(mark)
-            few = f"not tested: fewer than {MIN_REPEATS} repeats imaged both"
-            same = "not tested: the difference is the same in every repeat"
-            marks.append((mark, few if mark == "–" else same))
-    return marks
-
-
 def unpaired_words(pair: Any) -> tuple[str, str]:
     """The paired panel's mark and words for a pair without its p (#90): ``APART_MARK`` normalised
     to different controls, ``–`` fewer than ``MIN_REPEATS`` repeats imaged both, ``SAME_MARK``
@@ -629,7 +601,6 @@ __all__ = [
     "paired_square",
     "pairwise_contrasts",
     "panel_letters",
-    "panel_marks",
     "unpaired_words",
     "with_reported",
 ]

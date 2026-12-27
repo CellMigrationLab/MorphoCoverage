@@ -158,7 +158,7 @@ def test_the_paired_panel_marks_equal_repeat_changes_apart_from_too_few_repeats(
     figure = Figure(figsize=(7, 5))
     figure.add_subplot()
     add_pairwise(figure, table, ["CTRL", "A"])
-    panel = figure.axes[-2]
+    panel = figure.axes[-1]
     cells = {t.get_text() for t in panel.texts}
     assert "=" in cells and "–" not in cells
     assert "=: not assessed" in PAIRED_NOTE

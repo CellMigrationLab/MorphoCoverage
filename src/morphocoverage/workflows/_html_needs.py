@@ -55,6 +55,8 @@ _GOALS = {
 }
 FEWER = "Fewer fields can lower the number of reproducible differences. This is not calculated."
 
+NO_REPEATS_NUMBER = "The number of repeats cannot be calculated from one value for each repeat."
+
 
 def _need(row: Any) -> tuple[str, str]:
     """What one row of ``needs`` asks for, and what is there now."""
@@ -158,4 +160,4 @@ def next_line(needs: pd.DataFrame, caution: bool = True) -> str:
     return capital(" ".join(capital(s) for s in said))
 
 
-__all__ = ["FEWER", "next_line", "next_table", "precise_line"]
+__all__ = ["FEWER", "NO_REPEATS_NUMBER", "next_line", "next_table", "precise_line"]

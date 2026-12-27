@@ -45,6 +45,7 @@ from ._before_compare import Checks
 from ._distribution import split_words
 from ._populations import only_labelled, share_word
 from ._sampling_unit import UNIT_KEY, no_field
+from ._unit_names import names_of
 from ._verdict_notes import TWO_FIELDS, copies_first, two_fields
 from ._whole_table import shifted_conditions
 
@@ -142,7 +143,8 @@ def overview_line(result: Any) -> str:
     if not no_field((result.settings or {}).get(UNIT_KEY)):
         empty = held.get("empty_fields")
         known = not settings.get("fovs_from_observations") and not pd.isna(empty)
-        said += f" in {_many(held['fields'], 'field')} of view (FOV)"
+        said += f" in {_many(held['fields'], 'field')}"
+        said += " of view (FOV)" if names_of(result.settings) is None else ""
         said += f", {empty or 'none'} empty" if known else ""
     parts = [("technical_repeats", "well"), ("conditions", "condition"), ("repeats", "repeat")]
     design = [_many(held[key], word) for key, word in parts if held.get(key)]
@@ -373,6 +375,20 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
     )
 
 
+def _folded(bullets: list[tuple[str, str]], quiet: dict[str, list[str]], unit: str) -> list[str]:
+    """The ``bullets``, the conditions that say the same (``quiet``, by their words) in one line
+    from ``QUIET_FOLDED`` of them on."""
+    folded = {w for w, names in quiet.items() if len(names) >= QUIET_FOLDED}
+    return [b for w, b in bullets if w not in folded] + [
+        f"<li><strong>{count(len(quiet[w]), 'condition')}</strong>: {html.escape(w)} "
+        f"({html.escape(listing(quiet[w], 6))})"
+        + ("" if w == _none_found(unit) else f". Their changes: the heatmap below. {NOT_NO_EFFECT}")
+        + "</li>"
+        for w in quiet
+        if w in folded
+    ]
+
+
 def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[str, str]:
     """The bullets of "Do the conditions differ?" (see the module), and the reproducible (with
     too few repeats: the candidate) features by name, for its Details; both empty without a
@@ -414,19 +430,10 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
             named.append(f"<li>{name}{listed}</li>")
             listed = ""
         bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
-    folded = {w for w, names in quiet.items() if len(names) >= QUIET_FOLDED}
-    bullets = [b for w, b in bullets if w not in folded] + [
-        f"<li><strong>{count(len(quiet[w]), 'condition')}</strong>: {html.escape(w)} "
-        f"({html.escape(listing(quiet[w], 6))})"
-        + ("" if w == _none_found(unit) else f". Their changes: the heatmap below. {NOT_NO_EFFECT}")
-        + "</li>"
-        for w in quiet
-        if w in folded
-    ]
     unpaired = [str(c) for c in getattr(discovery, "settings", {}).get("unpaired", [])]
     summary = (
         f'<div class="summary answer"><p>{annotate(html.escape(head))}</p>'
-        f'<ul class="significant">{annotate("".join(bullets))}</ul>'
+        f'<ul class="significant">{annotate("".join(_folded(bullets, quiet, unit)))}</ul>'
         + _not_compared(unpaired, listing(controls, 8), annotate, contrast)
         + "</div>"
     )

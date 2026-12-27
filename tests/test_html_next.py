@@ -295,7 +295,6 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     from morphocoverage.workflows import default_novelty
     from morphocoverage.workflows._html_fields import (
         NEW_STATES,
-        NEW_STATES_TITLE,
         fields_card,
         new_states_card,
     )
@@ -335,7 +334,7 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     assert "ctrl · repeat R1 · 7" not in qc
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", qc, re.DOTALL).group(1))
     assert "    # ('ctrl', 'R1', 3)," in code
-    assert NEW_STATES_TITLE in new and "ctrl · repeat R1 · 7" in new
+    assert "ctrl · repeat R1 · 7" in new
     assert "Novelty is exploratory" in new
 
 

@@ -240,6 +240,31 @@ def _place(found: Listed) -> str:
     return found.title if found.code in RUN_WIDE or not found.where else found.where
 
 
+def _said_first(findings: Findings | None, found: int, known: bool) -> str:
+    """The card's answer: how many things to check are ``found`` and what they can do."""
+    lines = []
+    if found:
+        each = "It" if found == 1 else "Each problem"
+        effect = (
+            "can create a false difference between conditions, or hide a real one."
+            if findings is None or findings.compared
+            else "can change the numbers below."
+        )
+        lines.append(f"<strong>Please check {count(found, 'thing')}.</strong>")
+    if known:
+        lines.append(
+            "This card looks at the <strong>images and their outlines</strong>, before any "
+            "measurement."
+        )
+    if found:
+        lines.append(f"{each} {effect}")
+    elif known or findings is None:
+        lines.append("Nothing to check first in what was looked at.")
+    if findings is not None and not known:
+        lines.append("Not known: the results of preprocessing were not given.")
+    return " ".join(lines)
+
+
 def first_card(
     findings: Findings | None, checks: Checks, units: str, one: str, assumes: str
 ) -> tuple[Status, str, int]:
@@ -249,26 +274,6 @@ def first_card(
     known = findings is not None and findings.unknown is None
     rows = _rows(findings, units, one) if findings is not None else []
     rows += [(html.escape(what), html.escape(said), _TABLES) for what, said in checks.problems]
-    lines = []
-    if rows:
-        each = "It" if len(rows) == 1 else "Each problem"
-        effect = (
-            "can create a false difference between conditions, or hide a real one."
-            if findings is None or findings.compared
-            else "can change the numbers below."
-        )
-        lines.append(f"<strong>Please check {count(len(rows), 'thing')}.</strong>")
-    if known:
-        lines.append(
-            "This card looks at the <strong>images and their outlines</strong>, before any "
-            "measurement."
-        )
-    if rows:
-        lines.append(f"{each} {effect}")
-    elif known or findings is None:
-        lines.append("Nothing to check first in what was looked at.")
-    if findings is not None and not known:
-        lines.append("Not known: the results of preprocessing were not given.")
     view = _table(rows) if rows else ""
     if rows and known and findings.listed and findings.page is not None:
         view += (
@@ -283,7 +288,7 @@ def first_card(
     details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
     details = f"<h3>What was not checked</h3>{details}" if details else ""
     missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
-    body = frame(" ".join(lines), view, assumes if known else "", details)
+    body = frame(_said_first(findings, len(rows), known), view, assumes if known else "", details)
     return Status.CAUTION if rows else missing, body, len(rows)
 
 

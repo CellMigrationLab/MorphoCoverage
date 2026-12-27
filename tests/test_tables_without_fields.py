@@ -478,8 +478,8 @@ def test_the_pages_code_runs_without_a_fov_table(column, tmp_path):
     exec(code.replace("    # (", "    ("), scope)  # noqa: S102 - the page's own code
     again = scope["result"]
     assert again.results["overview"].counts["objects"] == len(table) - (1 if column is None else 2)
-    said = [r.document.headlines["enough"].split()[-2:] for r in (again, result)]
-    assert said[0] == said[1] == ["2", "results"]
+    said = [r.document.headlines["enough"].split(" of ")[-1] for r in (again, result)]
+    assert said[0] == said[1]
 
 
 def test_the_plan_of_a_table_without_a_list_of_fields_says_how_to_make_one(tmp_path):

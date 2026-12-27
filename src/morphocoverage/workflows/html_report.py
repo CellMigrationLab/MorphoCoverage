@@ -32,7 +32,7 @@ import os
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ from ..sampling_unit.unpaired_text import unpaired_parts
 from ._answers_text import ENOUGH_WORDS, enough_status
 from ._before_compare import first_card
 from ._exploratory import exploratory_html
-from ._feature_space import attached
+from ._feature_space import attached, with_table
 from ._html_answers import (
     enough_parts,
     fold_changes,
@@ -93,7 +93,7 @@ from ._html_fields import NEW_STATES_AFTER, fields_card, flagged_fields, new_sta
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
 from ._html_maps import Maps, maps_body
-from ._html_needs import FEWER, next_line, next_table, precise_line
+from ._html_needs import FEWER, NO_REPEATS_NUMBER, next_line, next_table, precise_line
 from ._html_next import CONTROL_CODE, NO_CONTROL, list_fields, populations_next
 from ._html_page import (
     glossary_drawer,
@@ -110,6 +110,7 @@ from ._html_plan import plan_card
 from ._html_render import adjusted_p, chip, frame, text_html
 from ._html_sections import (
     limits_lines,
+    own_questions,
     what_checked,
 )
 from ._html_tests import page_assumptions, ranking_note, tests_section
@@ -124,7 +125,6 @@ from ._whole_table import whole_summary_html, whole_table_html, whole_table_line
 from .retrospective import REPORT_QUESTIONS, Report
 
 REPORT_FILE = "report.html"
-NO_REPEATS_NUMBER = "The number of repeats cannot be calculated from one value for each repeat."
 
 
 def _data_card(result: Report) -> str:
@@ -208,6 +208,18 @@ def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -
     return extra
 
 
+def _conditions_details(result: Report, short: str, rest: str, folder: Path) -> str:
+    """The tests, one kind at a time (``_html_tabs``), then what they assume."""
+    details = ""
+    if rest.strip():
+        details = "<h3>The tests</h3>" + tests_section(result, rest, text_markup, folder)
+    full = result.document.sections["conditions"]
+    assumed = page_assumptions(full, result.results.get("contrast"))
+    if assumed.strip() and assumed.strip() != short.strip():
+        details += text_markup(assumed)
+    return details
+
+
 def _conditions_card(result: Report, short: str, extras: str, folder: Path) -> str:
     """The features with a reproducible difference per condition, the figures (each with its
     legend), then the tests behind them in Details. The readings, the ranking and the plan are
@@ -231,13 +243,7 @@ def _conditions_card(result: Report, short: str, extras: str, folder: Path) -> s
     answer = "" if summary else said_answer(doc.headlines.get("conditions"))
     view = (summary or text_markup(reading)) + split_folders_html(contrast)
     view += unshared_html(result.results.get("unshared"), folder) + extras
-    details = named
-    if rest.strip():
-        # One kind of test at a time (_html_tabs).
-        details += "<h3>The tests</h3>" + tests_section(result, rest, text_markup, folder)
-    assumed = page_assumptions(doc.sections["conditions"], contrast)
-    if assumed.strip() and assumed.strip() != short.strip():
-        details += text_markup(assumed)
+    details = named + _conditions_details(result, short, rest, folder)
     return card(
         "conditions", answered(answer, view, "conditions", details), chip_of(result, "conditions")
     )
@@ -420,7 +426,9 @@ def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
 def _answers(result: Report) -> Any:
     """The answers for each feature and condition (``ResultAnswers``); None without any."""
     answers = result.results.get("answers")
-    return answers if answers is not None and len(answers.table) else None
+    if answers is None or not len(answers.table):
+        return None
+    return replace(answers, table=with_table(answers.table, result.setup))
 
 
 def _ranked(result: Report) -> list[str]:
@@ -555,7 +563,8 @@ def _next_card(result: Report, built: _Built) -> str:
 def _limits_card(result: Report, no_map: str) -> str:
     """What this dataset cannot tell in a line each, first ``no_map`` (why there is no map); every
     limit of the text report in Details."""
-    full = result.document.limits(list(REPORT_QUESTIONS), "full", pointers=False)
+    asked = own_questions(result.document, REPORT_QUESTIONS)
+    full = result.document.limits(asked, "full", pointers=False)
     lines, code = limits_lines(result.setup, UNITS["in_fields"])
     items = "".join(f"<li>{html.escape(own_units(t))}</li>" for t in filter(None, [no_map, *lines]))
     return card(

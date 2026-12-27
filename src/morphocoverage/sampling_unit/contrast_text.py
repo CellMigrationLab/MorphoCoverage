@@ -1,5 +1,4 @@
-"""The words of "Do the conditions differ, and how confidently?" (“Do the conditions differ?”),
-short and full.
+"""The words of "Do the conditions differ, and how confidently?", short and full.
 
 ``contrast_summary(contrast, detail)`` writes a ``ConditionContrast``:
 

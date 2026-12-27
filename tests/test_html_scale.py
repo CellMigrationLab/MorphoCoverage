@@ -23,6 +23,7 @@ from morphocoverage.workflows._html_data import LINKED, files_body, inline_image
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
+from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.figures import colour_note, highlighted
 from morphocoverage.workflows.guided import rough_runtime
 
@@ -296,7 +297,7 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
 
 
 def test_plotly_strings_escape_only_what_html_reads():
-    script = MAP_SCRIPT
+    script = PLOTLY_SCRIPT
     assert "'&quot;'" not in script and "/[&<>]/g" in script
 
 
@@ -393,6 +394,8 @@ def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
 def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
     """Labels of arrows that end close together covered one another on the interactive map (the
     static map moves its own, ``plots_embedding._spread_labels``)."""
-    drawn = MAP_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
+    drawn = MAP_SCRIPT.index(
+        "Plotly.react(node, traces, layout, config);\n      mapLegend(set);\n      // Raised"
+    )
     assert MAP_SCRIPT.index("spread(annotations); i += 1") > drawn
     assert "function spread(annotations)" in MAP_SCRIPT and "yshift" in MAP_SCRIPT

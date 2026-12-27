@@ -322,7 +322,7 @@ def _group_goals(
         f"Once {name} is validated on the images, label its {result.setup.unit_words} with "
         f"its rule, {rule}, and declare it: optimise says "
         f"how many fields find it in at least {count(OCCURRENCES, 'field')} of every well, in "
-        f"“How many fields next time?”. {rarest}"
+        f"“How many fields should I image next time?”. {rarest}"
     )
     optimise = [(seen, _panel(plan_sentence, plan_code if counts else ""))]
     return optimise, live
@@ -419,7 +419,8 @@ def _declared_goals(
         fields = setup.rare.min_fov_occurrences
         sentence = (
             f"{label} is declared: optimise says how many fields find it in at least "
-            f"{count(fields, 'field')} of every well, in “How many fields next time?”."
+            f"{count(fields, 'field')} of every well, in “How many fields should "
+            "I image next time?”."
         )
         optimise.append(
             (
@@ -450,7 +451,7 @@ def _declared_goals(
     if setup.fingerprint and not (unread and precision["not_assessable"].notna().all()):
         sentence = (
             "The fingerprint is declared: optimise judges each of its criteria on fields "
-            "held back from each well, in “How many fields next time?”."
+            "held back from each well, in “How many fields should I image next time?”."
         )
         markup = _panel(sentence, code, notes.get("fingerprint", ""))
         optimise.append(("The fingerprint in every well", markup))

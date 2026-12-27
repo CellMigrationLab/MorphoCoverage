@@ -30,7 +30,7 @@ from morphocoverage.plots_pairwise import (
 )
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_enough import enough_body
+from morphocoverage.workflows._html_enough import enough_details
 from morphocoverage.workflows._html_figures import _legend
 
 FEATURES = ("band", "loading", "ratio")
@@ -455,4 +455,4 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
     assert why.format("area") in headline
     assert why.format("area and speed") in none.document.headlines["enough"]
     assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
-    assert "nan" not in re.sub("<[^>]+>", " ", enough_body(two, str)).split()
+    assert "nan" not in re.sub("<[^>]+>", " ", enough_details(two, ["area"], str)[0]).split()

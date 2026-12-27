@@ -339,7 +339,7 @@ def test_the_page_lists_features_under_their_table_and_its_tables_name_it(tagged
     objects, fovs, result, tables = tagged
     page = _quiet(html_report, result, objects, fovs, tmp_path, feature_tables=tables)
     text = page.read_text()
-    assert '<span class="tab-group" role="presentation">CellProfiler</span>' in text
+    assert '<br><span class="note">CellProfiler</span></td>' in text
     for name in ("tests_across_repeats.csv", "tests_cell_level.csv", "heatmap_d.csv"):
         frame = pd.read_csv(next(tmp_path.rglob(name)))
         assert list(frame.columns)[:2] == ["feature", "table"], name

@@ -131,8 +131,8 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     )
     result = report(objects, fovs, setup)
     text = result.summary(detail="full")
-    assert "Why count fields" in text and "What is limiting" in text
-    assert "How many fields" not in text  # a planning answer never enters the report
+    assert "Why count fields" in text and "What limits my sampling?" in text
+    assert "How many fields should I" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
     assert "Do the conditions differ" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
@@ -301,7 +301,7 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
         assert limits.count("Answered in part: the reason is in that section.") >= 2
         assert reason not in limits
         assert reason in " ".join(text.split())  # said once, in its section
-    assert "no conclusion possible here, see “Are there distinct groups of cells?”" in _limits(
+    assert "no conclusion possible here (the reason is in that section)" in _limits(
         result.summary()
     )
     # The page leaves out what it cannot answer, so its closing card keeps the reasons.

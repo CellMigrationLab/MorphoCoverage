@@ -565,9 +565,8 @@ def protocol_reason(
 
 
 def no_hierarchy_reasons(setup: Setup, fovs: pd.DataFrame) -> dict[str, str]:
-    """Why “How many fields should I image next time?” (across samples) and 7 were not assessed
-    although the FOV
-    table has technical repeats: ``group_cols`` leave them out."""
+    """Why the questions on the next experiment across technical repeats were not assessed
+    although the FOV table has them: ``group_cols`` leave them out."""
     technical = setup.technical_col(fovs)
     if technical is None:
         return {}  # the generic need (a technical_repeat column or a hierarchy) holds

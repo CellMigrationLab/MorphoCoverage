@@ -143,7 +143,7 @@ def test_the_declaration_is_printed_first_only_when_given():
     # In the short form the declaration follows the title and "In short".
     short = report.summary()
     assert short.index("In short") < short.index(DECLARATION_TITLE)
-    assert short.index(DECLARATION_TITLE) < short.index("Why count fields, and")
+    assert short.index(DECLARATION_TITLE) < short.rindex("Why count fields, and")
     with pytest.raises(TypeError, match="declaration"):
         microscopist_report(declaration="one string, not a sequence")
 

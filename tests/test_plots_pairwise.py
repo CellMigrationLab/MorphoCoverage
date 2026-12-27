@@ -90,13 +90,13 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     objects, fovs = _tables()
     setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
     figure = plots(objects, fovs, setup)["area"][0]
-    # A plot and, under it, panels B (the paired t-test) and C (d, randomization).
+    # A plot and, under it, panels B (d, randomization) and C (the paired t-test).
     assert len(figure.axes) == 3
-    plot, paired, panel = figure.axes
+    plot, panel, paired = figure.axes
     # The plot moved up, the panel sits under it.
     assert panel.get_position().y1 < plot.get_position().y0
     texts = [t.get_text() for t in panel.texts]
-    # Panel B: the paired test's p, and – where fewer than 3 repeats imaged both.
+    # Panel C: the paired test's p, and – where fewer than 3 repeats imaged both.
     assert "–" in [t.get_text() for t in paired.texts]
     # The legend at the bottom, a paragraph a panel, lettered.
     legend = figure.legend_artist.get_text()
@@ -116,8 +116,8 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
     renderer = FigureCanvasAgg(figure).get_renderer()
-    title = paired.title.get_window_extent(renderer)
-    assert title.x1 <= panel.get_window_extent(renderer).x0
+    title = panel.title.get_window_extent(renderer)
+    assert title.x1 <= paired.get_window_extent(renderer).x0
     summaries = figure.cluster_summaries
     assert set(summaries["condition"]) == {"ctrl", "drug", "other"}
     # Each condition only as wide as its own repeats.

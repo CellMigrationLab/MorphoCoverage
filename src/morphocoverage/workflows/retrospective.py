@@ -249,8 +249,8 @@ def report(
     with_folder_labels(results, paired.pairing)
     now_read, unused = sampled.now(objects, fovs), unused_control(paired)
     document = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
-    document = with_answers(document, results, setup)
-    return Report(results, document, declared, reasons, settings, source, rows)
+    said = with_answers(document, results, setup)
+    return Report(results, said, declared, reasons, settings, source, rows)
 
 
 def _sufficiency(

@@ -34,6 +34,7 @@ _NAMED = 12
 
 
 def capital(text: str) -> str:
+    """``text`` with its first letter in upper case."""
     return text[:1].upper() + text[1:]
 
 

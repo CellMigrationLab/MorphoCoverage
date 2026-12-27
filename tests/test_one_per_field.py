@@ -63,7 +63,7 @@ def test_the_field_questions_run_on_the_rows_as_fields(cdm):
         " ".join(foundation.split())
     )
     assert CAUTION not in foundation
-    profile = short.split("What is limiting my sampling?")[1].split("6. Which")[0]
+    profile = short.split("What limits my sampling?")[2].split("Which fields have")[0]
     profile = " ".join(profile.split())
     assert "Unusual images (exploratory, farther from the siCTRL reference" in profile
     assert "cluster in a few fields is not applicable: each field holds one cell" in profile

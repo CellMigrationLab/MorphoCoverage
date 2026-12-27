@@ -63,10 +63,9 @@ The rules, question by question:
   with more (the headline says about how many a side); the precision of each
   group's mean follows without a marker of its own.
   When the check for new kinds misses the positive control, never ✅ and never ❌ for it
-  (``weak_status``), as for “How many fields should I image next time?” and “What did the extra
-  fields buy?”. When the check was not judged (planted objects that could not be tested, a control
-  not judged or not told from the reference), their ✅ is ⚠️ and the headline opens with it
-  (``_report_assembly.AdequacyGate``).
+  (``weak_status``), as for the two questions on the number of fields. When the check was not
+  judged (planted objects that could not be tested, a control not judged or not told from the
+  reference), ✅ is ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
   clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
@@ -470,9 +469,8 @@ def group_word(result: Any) -> str:
 
 
 def weak_status(answer: Answer) -> Answer:
-    """“Did I image enough?”, “How many fields should I image next time?” and “What did the extra
-    fields buy?” when the check for new kinds misses the positive control: never ✅,
-    and never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
+    """The answers on the number of fields when the check for new kinds misses the positive
+    control: never ✅, never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
     status, headline = answer
     raised = Status.CAUTION if status is Status.OK else status
     return raised, f"{headline}; the check for new kinds misses the positive control"

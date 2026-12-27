@@ -162,6 +162,13 @@ def hidden(status: Status | None, headline: str) -> bool:
     return status is Status.NOT_ASSESSED and headline.lower().startswith("not applicable")
 
 
+def own_questions(document: Any, keys: Sequence[str]) -> list[str]:
+    """The ``keys`` without those that this design cannot answer and whose answer stands inside
+    another card: that card's title would name them."""
+    headline, status = document.headlines, document.statuses
+    return [k for k in keys if k not in _INSIDE or not hidden(status.get(k), headline.get(k) or "")]
+
+
 _NEW_KINDS = """<h3>Check for new kinds of cells</h3><pre><code>\
 from dataclasses import replace
 from morphocoverage.workflows import default_novelty, html_report, report
