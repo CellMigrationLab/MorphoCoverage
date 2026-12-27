@@ -29,7 +29,7 @@ CALIBRATION_TITLE = (
     "Would a simple rule have been sufficient, and how reliable is each stopping rule?"
 )
 # The rule check as the "In short" block names it.
-CALIBRATION_SHORT = "Rules. How reliable was each stopping rule?"
+CALIBRATION_SHORT = "How reliable was each stopping rule?"
 REPORT_QUESTIONS = (
     "unit",
     "controls",

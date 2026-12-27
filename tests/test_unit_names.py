@@ -45,7 +45,7 @@ def test_the_report_and_its_page_say_well_and_never_field(tmp_path):
     found = _report(table)
     page = _visible(html_report(found, table, None, tmp_path).read_text("utf-8"))
     for text in (found.summary(), found.summary("full"), page):
-        assert "Which wells should I look at?" in text or "Wells to check" in text
+        assert "Which wells have unusual measurements?" in text
         left = re.findall(r"[^.\n]*\bfields?\b[^.\n]*", text.replace("field of view", ""))
         assert left == []
 
@@ -167,7 +167,7 @@ def test_the_guided_session_asks_what_was_sampled(tmp_path):
     assert load_answers(tmp_path).sampling_unit == "well"
     assert done.scan.design["fields"] == 32
     said = report(done.scan.objects, done.scan.fovs, done.setup, fovs_from_observations=True)
-    assert "Which wells should I look at?" in said.summary()
+    assert "Which wells have unusual measurements?" in said.summary()
     # Continued: the saved choice is used, and not asked again.
     again, script = _guided(tmp_path, table, [""])
     assert again.setup.fov_col == "well" and "What was sampled" not in script.text

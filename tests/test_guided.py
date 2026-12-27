@@ -185,7 +185,7 @@ def test_the_session_ends_with_the_report_saved(tmp_path):
     assert "report.html, one file to open with a double click" in script.text
     assert (tmp_path / f"{tmp_path.name}.zip").exists()
     page = (tmp_path / "report.html").read_text()
-    assert "All 3 features at once" in page and "embedding-data" in page
+    assert "Do the conditions look different overall?" in page and "embedding-data" in page
     for name in ("area", "pca_raw", "umap_raw", "pca_normalised", "umap_normalised"):
         for kind in ("png", "pdf"):
             assert (tmp_path / "figures" / f"{name}.{kind}").exists()

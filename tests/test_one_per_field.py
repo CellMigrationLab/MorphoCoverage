@@ -55,8 +55,10 @@ def test_the_field_questions_run_on_the_rows_as_fields(cdm):
         assert name not in result.results
     short = result.summary()
     glance = short.split("What is in the dataset")[0]
-    assert "✅ Foundation. Why count fields? — each field holds one of the cells" in glance
-    foundation = short.split("Foundation: why count fields")[1].split("1. Can these")[0]
+    assert "✅ Why count fields, and not only cells? — each field holds one of the cells" in glance
+    foundation = short.split("Why count fields, and not only cells?")[2].split(
+        "Would I see a known effect?"
+    )[0]
     assert "a mean from whole fields is a mean of as many random cells (design effect 1)" in (
         " ".join(foundation.split())
     )

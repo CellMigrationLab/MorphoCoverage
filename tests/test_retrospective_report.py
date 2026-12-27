@@ -110,9 +110,7 @@ def test_the_overview_opens_and_the_limits_close_the_report():
     assert short.rstrip().split("\n\n")[-1].startswith(LIMITS_TITLE)
     limits = report.limits()
     # A line pointing to the section, which states the need (owner, 2026-10-06).
-    assert "Would I see a known effect?: not assessed, see “Would I see a known effect?”." in (
-        limits
-    )
+    assert "Would I see a known effect?: not assessed (the reason is in that section)." in (limits)
     reasons = report.limits(pointers=False)
     assert "Would I see a known effect?: not assessed; needs:" in reasons
     assert "Every answer holds for the stated features" in limits  # the notes close it
@@ -140,12 +138,12 @@ def test_the_declaration_is_printed_first_only_when_given():
     report = microscopist_report(declaration=["Population summary: the mean of x within 5%."])
     text = report.summary(detail="full")
     assert text.startswith(f"{DECLARATION_TITLE}\n  - Population summary")
-    assert text.index(DECLARATION_TITLE) < text.index("Foundation: why count")
+    assert text.index(DECLARATION_TITLE) < text.index("Why count fields")
     assert report.summary(["enough"], detail="full").startswith(DECLARATION_TITLE)
     # In the short form the declaration follows the title and "In short".
     short = report.summary()
     assert short.index("In short") < short.index(DECLARATION_TITLE)
-    assert short.index(DECLARATION_TITLE) < short.index("Foundation: why count fields, and")
+    assert short.index(DECLARATION_TITLE) < short.index("Why count fields, and")
     with pytest.raises(TypeError, match="declaration"):
         microscopist_report(declaration="one string, not a sequence")
 
@@ -172,7 +170,7 @@ def test_given_answers_are_placed_under_their_question():
     assert report.sections["effort"].strip().startswith("Not assessed")
     text = report.summary(detail="full")
     assert text.index("How many fields") < text.index("how many fields do you need")
-    assert text.index("how many fields do you need") < text.index("5. What did")
+    assert text.index("how many fields do you need") < text.index("What did the extra")
 
 
 def test_the_profile_states_measured_numbers_with_their_source():
@@ -319,7 +317,7 @@ def test_g14_a_sampling_frame_caveat_alone_does_not_assess_question_3():
     report = microscopist_report(redundancy=_measured(redundancy))
     assert report.profile.empty
     assert report.inputs["profile"] == "not assessed"
-    assert "What is limiting my sampling?: not assessed" in report.limits()
+    assert "What limits my sampling?: not assessed" in report.limits()
     assert any("sampling-frame bias is not assessed" in note for note in report.notes)
 
 
@@ -532,7 +530,7 @@ def test_g9_g10_g14_the_report_marks_questions_by_what_answers_them():
     )
     report = microscopist_report(redundancy=_measured(redundancy))
     assert report.inputs["order"] == "not assessed"
-    assert "8. Could I" in report.limits()
+    assert "Could I have sampled more efficiently?" in report.limits()
     empty = microscopist_report()
     assert "any of the analyses below" not in empty.summary()
     assert "adequacy_points" not in empty.sections["enough"]
@@ -812,7 +810,7 @@ def test_the_report_sections_are_short_with_each_caveat_once(foundation_checks, 
         assert all(width(line) <= 100 for line in report.sections[key].splitlines()), key
         assert "condition=" not in short
     text = report.summary()
-    assert f"{report.statuses['unit'].marker} Foundation: why count fields" in text
+    assert f"{report.statuses['unit'].marker} Why count fields" in text
     assert report.sections["profile"] in report.summary(detail="full")
     # The full profile keeps every statement with its source.
     for row in report.profile.itertuples():
@@ -832,7 +830,7 @@ def test_the_report_gives_questions_4_5_and_7_short_with_their_markers():
         assert key in report.short and report.short[key] != report.sections[key]
         assert all(line.startswith("  ") or not line for line in report.short[key].splitlines())
     short = report.summary()
-    assert f"{Status.OK.marker} How many fields next time?" in short
+    assert f"{Status.OK.marker} How many fields should I image next time?" in short
     assert f"{Status.OK.marker} More fields or more samples?" in short
     assert report.statuses["bought"] in (Status.OK, Status.CAUTION)
     full = report.summary(detail="full")

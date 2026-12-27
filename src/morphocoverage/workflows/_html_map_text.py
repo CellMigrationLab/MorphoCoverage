@@ -187,6 +187,7 @@ def separation_table(found: dict[str, Any]) -> str:
     rows = [
         _row(row, view)
         for view, held in found.items()
+        if held is not None
         for row in held.spaces.itertuples()
         if row.repeats
     ]

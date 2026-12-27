@@ -60,7 +60,7 @@ def test_the_documents_open_with_the_declaration_and_judge_every_declared_criter
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
     assert text.startswith(opening) and DECLARATION_TITLE in text
     fingerprint_line = text.index("Covariance fingerprint: the covariance")  # C22
-    assert fingerprint_line < text.index("Foundation: why count")
+    assert fingerprint_line < text.index("Why count")
     plan = optimise(
         objects,
         fovs,
@@ -104,9 +104,9 @@ def test_optimise_and_document_merge_report_and_plan():
         dispersed_orders=1,
     )
     text = plan.summary()
-    assert "How many fields" in text and "Foundation: why count fields" not in text
+    assert "How many fields" in text and "Why count fields" not in text
     merged = document(shared_report(objects, fovs, setup), plan).summary()
-    assert "Foundation: why count fields" in merged and "How many fields" in merged
+    assert "Why count fields" in merged and "How many fields" in merged
 
 
 def _with_technical_repeats(objects, fovs):

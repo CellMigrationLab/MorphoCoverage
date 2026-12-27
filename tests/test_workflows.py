@@ -131,7 +131,7 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     )
     result = report(objects, fovs, setup)
     text = result.summary(detail="full")
-    assert "Foundation: why count fields" in text and "What is limiting" in text
+    assert "Why count fields" in text and "What is limiting" in text
     assert "How many fields" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
     assert "Do the conditions differ" in text and "drug vs control" in text
@@ -196,7 +196,7 @@ def test_summary_questions_select_and_reject():
     validate_input_tables(objects, fovs=fovs, feature_cols=setup.columns)
     result = shared_report(objects, fovs, setup)
     only = result.document.summary(["unit"])
-    assert "Foundation: why count fields" in only and "What is limiting" not in only
+    assert "Why count fields" in only and "What limits my sampling" not in only
     with pytest.raises((KeyError, ValueError)):
         result.document.summary(["not_a_question"])
 
@@ -297,11 +297,8 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
     for detail in ("short", "full"):
         text = result.summary(detail=detail)
         limits = _limits(text)
-        assert (
-            "What is limiting my sampling? Answered in part: see “What limits my sampling?”."
-            in limits
-        )
-        assert "Answered in part: see the Foundation." in limits
+        assert "What limits my sampling? Answered in part: the reason is in that section." in limits
+        assert limits.count("Answered in part: the reason is in that section.") >= 2
         assert reason not in limits
         assert reason in " ".join(text.split())  # said once, in its section
     assert "no conclusion possible here, see “Are there distinct groups of cells?”" in _limits(
@@ -493,7 +490,9 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
     short = " ".join(single.summary().split())
     assert "What limits my sampling? — unusual images" in short
     assert "cluster in a few fields is not applicable: each field holds one image" in short
-    assert "Foundation. Why count fields? — not applicable: no explainable features" in short
+    assert (
+        "Why count fields, and not only images? — not applicable: no explainable features" in short
+    )
     assert "unusual images on the 6 columns of T (each relative to its own control's mean" in short
 
 

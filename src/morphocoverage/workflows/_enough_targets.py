@@ -23,7 +23,7 @@ fields acquired, per analysis group (a well):
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -477,6 +477,12 @@ def targets_status(
     return statuses, parts
 
 
+def with_parts(line: str, parts: Sequence[str], word: str) -> str:
+    """The one-line answer ``line`` with the ``parts`` of the declared targets, per ``word``."""
+    said = [p if p.endswith("assessable") else f"{p} {word}s" for p in parts]
+    return "; ".join(p for p in (line, *said) if p)
+
+
 def _precision_status(name: str, rows: pd.DataFrame) -> tuple[Status, str]:
     """The status and headline part of one table's fingerprint precision (``name``)."""
     judged = rows[rows["met"].notna()]
@@ -534,15 +540,8 @@ def with_targets(
             else f"{paragraph}\n\n{full}"
         )
     statuses, parts = targets_status(clustering, precision, setup)
-    headline = document.headlines.get("enough", "")
-    headlines = {
-        **document.headlines,
-        "enough": "; ".join(
-            p
-            for p in (headline, *(p if p.endswith("assessable") else f"{p} {word}s" for p in parts))
-            if p
-        ),
-    }
+    line = with_parts(document.headlines.get("enough", ""), parts, word)
+    headlines = {**document.headlines, "enough": line}
     current = document.statuses.get("enough")
     status = worst([s for s in (current, *statuses) if s is not None])
     return replace(

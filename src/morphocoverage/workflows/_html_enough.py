@@ -145,12 +145,19 @@ def enough_details(
     if len(table) and fielded and (precise := _precise(result, ranked, word, fields)):
         question = "This is another question. You do not need it to see a difference."
         parts.append(f"<h3>Precise mean of each {html.escape(word)}</h3><p>{question}</p>{precise}")
-    lines, tabs = _targets(result, word, field)
+    _, tabs = _targets(result, word, field)
     if tabs:
-        said = "".join(f"<p>{html.escape(line)}</p>" for line in lines)
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
-        parts.append(f"<h3>What you declared to look for</h3>{said}{shown}")
+        parts.append(f"<h3>What you declared to look for</h3>{shown}")
     return annotate("".join(parts)), len(warned)
+
+
+def declared_targets(result: Any) -> str:
+    """A line for each declared target (a rare phenotype, a fingerprint), in markup."""
+    contrast = result.results.get("contrast")
+    field = field_words(contrast)[0] if contrast is not None else "field"
+    lines, _ = _targets(result, group_word(result.results.get("sufficiency")), field)
+    return "".join(f"<p>{html.escape(line)}</p>" for line in lines)
 
 
 def precise_view(result: Any, ranked: Sequence[str]) -> str:
@@ -158,4 +165,4 @@ def precise_view(result: Any, ranked: Sequence[str]) -> str:
     return _precise(result, ranked, group_word(result.results.get("sufficiency")), "fields")
 
 
-__all__ = ["enough_details", "precise_table", "precise_view", "repeats_seen"]
+__all__ = ["declared_targets", "enough_details", "precise_table", "precise_view", "repeats_seen"]

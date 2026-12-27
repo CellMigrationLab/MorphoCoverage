@@ -159,7 +159,7 @@ def test_no_group_found_is_said_neutrally():
     if not result.populations.names:
         # #94 (owner, 2026-10-05): no group found is no evidence of one continuum.
         assert status is Status.NOT_ASSESSED and headline.startswith("no distinct group")
-        assert "no candidate group passed the check on these features" in headline
+        assert headline == "no distinct group found"
         assert "continuum" not in headline + _text
         assert chip(status, "populations", headline).endswith("➖</span> No group</span>")
     else:  # one blob found as one population: nothing enriched
@@ -259,7 +259,7 @@ def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
     assert status is Status.NOT_ASSESSED and status.marker == "➖"
     assert headline == "no distinct group found"
     flat = " ".join(text.split())
-    assert "no candidate group passed the neighbours-inside check on these features" in flat
+    assert "No group passed this check." in flat
     assert "continuum" not in flat
     assert chip(status, "populations", headline).endswith("No group</span>")
 

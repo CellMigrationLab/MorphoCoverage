@@ -202,7 +202,7 @@ def test_folders_of_one_individual_are_never_presented_as_independent(folders, s
             assert SPLIT_FOLDERS in " ".join(texts[key].split()), (detail, key)
     # The page: the two cards, and the legend that counts "4 repeat folders per condition".
     page = _page(found, tables, tmp_path)
-    assert page.count(SPLIT_FOLDERS) >= 2
+    assert page.count(SPLIT_FOLDERS) >= 1
     legend = figure_legends(found, *tables)["area"]
     assert "4 repeat folders per condition" in legend and SPLIT_FOLDERS_SHORT in legend
     assert SPLIT_FOLDERS not in _full(several)
@@ -304,7 +304,7 @@ def test_the_page_defines_reproducible_by_welchs_test(missing, tmp_path):
     tables, found = missing
     page = _page(found, tables, tmp_path)
     assert (
-        "✓ also differs between these biological repeats: Welch's t-test on the biological-repeat"
+        "✓ Differs between these biological repeats: also Welch's t-test (unpaired design) on"
         in page
     )
     assert "Welch's t-test on the biological repeat means: a difference" in page

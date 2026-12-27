@@ -138,7 +138,7 @@ def test_the_area_comparison_matches_the_hand_calculation(ran):
     _, _, output = ran
     page = (output / "report.html").read_text(encoding="utf-8")
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    result = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
+    result = pd.read_csv(io.BytesIO(base64.b64decode(files["figures/feature_discovery.csv"][1])))
     area = result.set_index("feature").loc["roi_area_px"]
     assert (area["observations"], area["control_observations"], area["repeats"]) == (14, 14, 3)
     assert (area["higher"], area["lower"]) == (3, 0)

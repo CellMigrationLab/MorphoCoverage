@@ -13,11 +13,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._style import Status, wrap
+from .._style import Status, worst, wrap
 from .._wording import count, listing
 from ..retrospective._report_assembly import adequacy_gate
+from ..retrospective.report_status import group_word
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._enough_targets import targets_status, with_parts
 
 # The kind of a row that holds a whole feature table.
 WHOLE_TABLE = "whole table"
@@ -148,10 +150,11 @@ def enough_line(answers: Any) -> str:
     return f"yes for {int(imaged.isin(YES).sum())} of {count(len(imaged), 'result')}"
 
 
-def with_answers(document: Any, results: Mapping[str, Any], minimum_detection: float) -> Any:
+def with_answers(document: Any, results: Mapping[str, Any], setup: Any) -> Any:
     """The text report with these answers first in "Did I image enough?", its one-line answer and
     its marker; unchanged when no result can be judged. The check of the
-    positive control (``adequacy_gate``) still turns ✅ into ⚠️."""
+    positive control (``adequacy_gate``) still turns ✅ into ⚠️, and the declared targets (a rare
+    phenotype, a fingerprint) keep their part of the line."""
     answers = results["answers"]
     if not len(answers.table) or not (line := enough_line(answers)):
         return document
@@ -171,8 +174,11 @@ def with_answers(document: Any, results: Mapping[str, Any], minimum_detection: f
         if "enough" in texts:
             texts["enough"] = f"{text}\n\n{texts['enough']}"
         held[name] = texts
-    found = (enough_status(answers), line)
-    gate = adequacy_gate(results.get("controls"), minimum_detection)
+    rare = results.get("rare_clustering") if setup.rare is not None else None
+    statuses, parts = targets_status(rare, results.get("fingerprint_precision"), setup)
+    line = with_parts(line, parts, group_word(results.get("sufficiency")))
+    found = (worst([enough_status(answers), *statuses]), line)
+    gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
     status, line = found if gate is None else gate.answer(found)
     return replace(
         document,

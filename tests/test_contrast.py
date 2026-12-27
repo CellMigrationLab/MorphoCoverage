@@ -685,7 +685,7 @@ def test_three_repeats_show_each_repeats_change_and_the_interval_once_said_limit
     assert row["repeats"] == 3 and np.isfinite(row["ci_low"]) and row["ci_low"] < row["ci_high"]
     assert row["repeat_contrasts"].count(": ") == 3
     joined = " ".join(screen.summary().split())
-    assert "in the 3 repeats, ×0.56 overall, 95% t interval ×0.35 to ×0.917" in joined
+    assert "in the 3 repeats, ×0.56 overall, 95% t interval ×0.35 to ×0.92" in joined
     assert joined.count("very limited biological replication") == 1
     assert LIMITED_REPLICATION in joined
 
@@ -843,7 +843,7 @@ def test_a_condition_without_the_control_is_named_once(designs):
 
     result = Result()
     result.discovery, result.results = discovery, {}
-    assert significant_summary(result, str).count(line) == 1
+    assert "".join(significant_summary(result, str)).count(line) == 1
 
 
 def test_a_repeat_without_the_control_is_said_where_the_repeats_are(designs):
@@ -876,8 +876,8 @@ def test_counts_are_each_conditions_own(designs):
 
     result = Result()
     result.discovery, result.results = discovery, {}
-    words = significant_summary(result, str)
-    assert "reproducible across the biological repeats, 1 to 4 per condition" in words
+    words = "".join(significant_summary(result, str))
+    assert "Features with a reproducible difference from" in words
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):

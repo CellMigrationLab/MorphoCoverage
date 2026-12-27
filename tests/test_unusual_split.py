@@ -117,8 +117,8 @@ def test_a_ten_fold_gap_between_experiments_is_acquisition_not_biology(two_exper
     )
     glance = _flat(short[: short.index("What is in the dataset")])
     assert "acquisition: controls apart in intensity" in glance
-    profile = _flat(short[short.index("What is limiting my sampling?") :])
-    assert "exploratory" in profile.split("6. Which fields")[0]
+    profile = _flat(short[short.index("What limits my sampling?") :])
+    assert "exploratory" in profile.split("Which fields")[0]
 
 
 def test_a_bright_repeat_neither_reads_as_biology_nor_hides_a_population():
@@ -353,7 +353,9 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     assert "(1 of 9 " in share
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     assert unusual_alone(one) == ""
-    assert "not informative beyond the mean shift" in states_lines(None, one, "cells")[0]
+    assert (
+        "not informative beyond the difference of the means" in states_lines(None, one, "cells")[0]
+    )
 
 
 def test_the_fields_not_judged_for_quality_control_are_counted_beside_those_judged_a18():

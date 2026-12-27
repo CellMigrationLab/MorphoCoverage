@@ -21,8 +21,8 @@ from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import LINKED, files_body, inline_images, page_files
 from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
-from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.figures import colour_note, highlighted
 from morphocoverage.workflows.guided import rough_runtime
 
@@ -223,6 +223,7 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
             "q_cells": 0.5,
             "q_paired": np.nan,
             "status": "ok",
+            "repeats": 3,
         }
     )
 
@@ -257,7 +258,7 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
     """With few features the title up the side was cut at the bottom of the picture."""
     names = [f"f{i}" for i in range(n_features)]
     tests = pd.DataFrame({"feature": names, "condition": "drug", "control_condition": "ctrl"})
-    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok")
+    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok", repeats=3)
 
     class Discovery:
         ranking = pd.DataFrame({"feature": names})
@@ -295,7 +296,7 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
 
 
 def test_plotly_strings_escape_only_what_html_reads():
-    script = PLOTLY_SCRIPT
+    script = MAP_SCRIPT
     assert "'&quot;'" not in script and "/[&<>]/g" in script
 
 
@@ -386,12 +387,12 @@ def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
     keys = [json.loads(field[-1]) for field in drawn["fields"]]
     assert keys[1][-1] == ["1", "int"] and keys[2][-1] == ["1", "str"]
     assert drawn["labels"][0] == "r1 · A · 1"  # the hover names the well
-    assert "fields[set.fov[i]]" in PLOTLY_SCRIPT and "Save these points (CSV)" in PLOTLY_SCRIPT
+    assert "fields[set.fov[i]]" in MAP_SCRIPT and "Save these points (CSV)" in MAP_SCRIPT
 
 
 def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
     """Labels of arrows that end close together covered one another on the interactive map (the
     static map moves its own, ``plots_embedding._spread_labels``)."""
-    drawn = PLOTLY_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
-    assert PLOTLY_SCRIPT.index("spread(annotations); i += 1") > drawn
-    assert "function spread(annotations)" in PLOTLY_SCRIPT and "yshift" in PLOTLY_SCRIPT
+    drawn = MAP_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
+    assert MAP_SCRIPT.index("spread(annotations); i += 1") > drawn
+    assert "function spread(annotations)" in MAP_SCRIPT and "yshift" in MAP_SCRIPT

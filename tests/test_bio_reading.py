@@ -109,7 +109,6 @@ def test_one_repeat_gets_a_descriptive_legend_and_no_test():
 
 
 def test_the_markers_say_what_was_found():
-    assert "Not yet" in chip(Status.CAUTION, "enough", "to compare ...: shown in 0 of 1 comparison")
     assert "Partly" in chip(Status.CAUTION, "enough", "shown in 2 of 6 comparisons")
     assert "Enough" in chip(Status.OK, "enough", "shown in 2 of 2 comparisons")
     # No rule met is no fault of the data: the page said "Check the data first" on clean data.

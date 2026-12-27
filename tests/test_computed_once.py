@@ -168,10 +168,10 @@ def test_the_novelty_transform_reads_its_scale_from_robust_sd():
 def test_one_home_for_the_shared_numbers():
     assert whole_table.MIN_REPEATS is contrast_repeats.MIN_REPEATS
     from morphocoverage import plots_pairwise
-    from morphocoverage.workflows import _html_sections
+    from morphocoverage.workflows import _html_heatmap
 
     for name in ("D_CAP", "LOWER", "HIGHER", "MIDDLE"):
-        assert getattr(_html_sections, name) is getattr(plots_pairwise, name)
+        assert getattr(_html_heatmap, name) is getattr(plots_pairwise, name)
     assert inspect.signature(_reach.reachable).parameters["alpha"].default is statistics.ALPHA
     assert not hasattr(statistics, "effective_sd_upper_bound_factor")
     assert "effective_sd_upper_bound_factor" not in statistics.__all__

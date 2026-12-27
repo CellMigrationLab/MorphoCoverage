@@ -565,10 +565,10 @@ def test_the_report_opens_with_the_sampling_unit_and_profiles_clustering():
         clustering=fov_clustering(objects, fovs, label_col="state", states=["rare"]),
     )
     text = report.summary(detail="full")
-    unit = text.split("1. Can these features")[0]
+    unit = text.split("Would I see a known effect?")[0]
     marker = report.statuses["unit"].marker
     # Undeclared observations are called cells (owner, 2026-10-02).
-    assert unit.startswith(f"{marker} Foundation: why count fields, and not only cells?")
+    assert unit.startswith(f"{marker} Why count fields, and not only cells?")
     assert "How variable are the fields?" in unit
     assert "Would the mean-precision object-count rule hold" in unit
     items = set(report.profile["item"])

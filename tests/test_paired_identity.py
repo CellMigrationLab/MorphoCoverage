@@ -317,7 +317,7 @@ def test_a_condition_id_that_is_not_a_label_is_refused_by_name():
 def _map_data(result, objects, fovs, folder):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        markup, _ = embeddings(result, objects, fovs, folder)()
+        markup = "".join(embeddings(result, objects, fovs, folder)()[:3])
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     return markup, data, pd.read_csv(folder / "embedding_raw.csv")
 

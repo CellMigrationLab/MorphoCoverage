@@ -88,7 +88,7 @@ from ._html_data import (
     write_csv,
 )
 from ._html_drawings import drawings
-from ._html_enough import enough_details, precise_view
+from ._html_enough import declared_targets, enough_details, precise_view
 from ._html_fields import NEW_STATES_AFTER, fields_card, flagged_fields, new_states_card
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
@@ -514,6 +514,7 @@ def _enough_card(result: Report) -> str:
         view = precise_view(result, ranked)
         answer = _precise(result) or said_answer(doc.headlines.get("enough"))
         details = text_markup(doc.short.get("enough", doc.sections["enough"])) + details
+    view += declared_targets(result)
     answer, view = (TERMS.annotate(own_units(part)) for part in (answer, view))
     body = frame(answer, view, ASSUMES["enough"], own_units(details), warned)
     if answers is None:
