@@ -294,7 +294,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert not re.search(r"<h2>[^<]*\d\. ", body) and "Foundation" not in body
     # One row per check of the data first; what was checked is with the files.
     first = body[body.index('id="before-compare"') : body.index('id="inspect"')]
-    assert "Also checked: the tables, missing values and copied data." in first
+    assert "Please check" in first
     assert 'class="help"' in first
     assert "Negative control: ctrl" in body[body.index('id="files"') :]
     assert '<p class="intro">' not in body

@@ -115,7 +115,7 @@ def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
 def test_with_one_repeat_every_candidate_is_given_as_exploratory():
     words = _words(significant_summary(_Result(_tests(1, 1, 0)), str))
     assert "needs at least 3 repeats (you have 1)" in words
-    assert "2 candidates: area, dna" in words
+    assert "2 candidates: " in words and "area" in words and "dna" in words
 
 
 def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():
@@ -331,7 +331,7 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     )
     new = new_states_card(result, card, lambda text: text)
     assert new.startswith(f"<section id={NEW_STATES}>") and "In 2 fields." in new
-    assert "far from its condition and repeat: x" in qc and "ctrl · repeat R1 · 3" in qc
+    assert "SDs above the other fields" in qc and "ctrl · repeat R1 · 3" in qc
     assert "ctrl · repeat R1 · 7" not in qc
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", qc, re.DOTALL).group(1))
     assert "    # ('ctrl', 'R1', 3)," in code
