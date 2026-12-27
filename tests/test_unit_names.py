@@ -76,6 +76,10 @@ def test_the_unit_and_the_level_above_it_are_never_one_word(tmp_path):
         ("Each well stops once G1", "Each technical repeat stops once G1"),
         ("the fields' wells or dishes", "the mice's technical repeats"),
         ("as well as well 3, well within reach", "as well as well 3, well within reach"),
+        (
+            "To use a\n  field, a well or an animal instead",
+            "To use a\n  field, a well or an animal instead",
+        ),
     ],
 )
 def test_sentences_that_name_a_well(written, said):

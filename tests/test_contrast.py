@@ -93,6 +93,12 @@ def test_no_test_within_a_repeat_gives_the_status_reason_never_one_well_each_a6_
     assert unknown == "no well recorded, so treated as one well per condition and repeat"
     for text in (said, unknown):
         assert "each condition has one well" not in text
+    # One well on some sides only: how many there are, and the one reason that holds for all.
+    some = _no_within_test(_contrast([ONE_WELL, UNREACHABLE, UNREACHABLE], [1, 2, 3], [2, 2, 3]))
+    assert some == (
+        "conditions have 1 to 3 wells in each repeat and the control 2 to 3, too few wells a side "
+        "for the test to reach p ≤ 0.05"
+    )
 
 
 def test_contrasts_are_ordered_by_identity_not_by_set_iteration():

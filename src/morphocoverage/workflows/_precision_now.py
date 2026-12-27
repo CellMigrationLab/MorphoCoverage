@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .._style import low_to_high, wrap
-from .._wording import count, percent_fine
+from .._wording import count, percent_fine, rate
 from ..sampling_unit._fields_text import rounded_fields
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..statistics import sd_upper_bound_factor
@@ -153,6 +153,11 @@ def now_line(now: Any, feature: str, word: str, fields: str) -> str:
         f"{'' if one else f' per {word}'}"
         f"{'' if len(mine) == len(every) else f', in {len(mine)} of {count(len(every), word)}'}."
     )
+    if ((mine["error"] <= mine["target"]) & mine["needs"].notna()).any():
+        said += (
+            " The rule asks more: that the upper limit of this error, not the error itself, be at "
+            f"most {rate(mine['target'].iloc[0])}."
+        )
     missing = _without_number(every, word, fields)
     open_ = mine["needs"].dropna()
     known = open_[np.isfinite(open_)]

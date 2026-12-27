@@ -75,7 +75,9 @@ def test_p1_7_the_report_names_the_variance_between_technical_repeats():
     assert "Between technical repeats (x): in 2 condition and repeat groups" in profile
     assert "as much as their fields alone predict" in profile
     assert "only more technical repeats reduce (optimise, question 7)" in profile
-    assert any("Each 'enough' is per technical repeat" in note for note in document.notes)
+    # The comparison's "enough" resamples the wells: only each well's own says nothing of them.
+    assert "Each well's own 'enough' of question 2 says nothing about this variation" in profile
+    assert any("Each well's own 'enough' is for that well alone" in note for note in document.notes)
 
 
 def test_p1_8_a_group_that_pools_technical_repeats_says_so_beside_enough():
