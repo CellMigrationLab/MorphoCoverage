@@ -35,6 +35,7 @@ from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
+from ._html_render import frame
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
 _NAMES = {"technical": "technical_repeat"}
@@ -76,7 +77,7 @@ def page_files(
     this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
     earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
     ``[type, base64, bytes]``. The texts and attachments are always carried, an attachment
-    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_card`` says
+    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_body`` says
     so); the figures'
     files, smallest first, while all of it stays within ``budget``, the others linked
     (``LINKED``: the page's button opens ``figures/<name>``). A PNG carried is written once,
@@ -126,35 +127,34 @@ def inline_images(markup: str, images: dict[str, str]) -> str:
     return markup
 
 
-def files_card(files: dict[str, list[Any]], attach: Sequence[str | Path] = ()) -> str:
-    """The card listing every file the page carries or links to, each with its size and
-    save button; a line names the ``attach`` files that were not found."""
+def files_body(files: dict[str, list[Any]], attach: Sequence[str | Path], checked: str) -> str:
+    """The body of "Where are my results?": how many files the page carries or links to, then in
+    Details each with its size and save button, what was ``checked`` and the settings (markup);
+    a line names the ``attach`` files that were not found."""
     rows = "".join(
         f'<tr><td>{html.escape(name)}</td><td class="num">'
         f"{entry[2] / 1024:.0f} kB</td><td>{download(name, 'Save')}</td></tr>"
         for name, entry in files.items()
     )
     linked = [entry[2] for entry in files.values() if entry[1] == LINKED]
-    note = (
-        "Everything this report was made with and from is inside this page: save any file "
-        "with its button, no folder needed. The figures and their data are also in the "
-        "figures folder beside it."
-        if not linked
-        else f"The page carries its files up to {EMBED_BUDGET // 1024**2} MB in all; the "
-        f"{len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures folder "
-        "beside it, so keep the page with its folder."
+    said = (
+        f"In {len(files)} file{'' if len(files) == 1 else 's'}. Open Details to save any of them."
     )
+    if linked:
+        said += (
+            f" The {len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures "
+            "folder beside this page: keep the page with its folder."
+        )
     if (tests := "feature_discovery.csv") in files:  # carried by the page alone
-        note += f" {tests} is not written beside the page: save it from here."
+        said += f" Save {tests} from here: it is not in the folder beside this page."
     missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
     if missing:
-        names = html.escape(", ".join(missing))
-        note += f'</p><p class="note">Not found, so not attached: {names}.'
-    return (
-        f'<section class="card" id="files"><h2>Files</h2><p class="note">{note}</p>'
-        '<div class="table-wrap"><table class="sortable"><thead><tr><th>file</th><th>size</th>'
-        f"<th></th></tr></thead><tbody>{rows}</tbody></table></div></section>"
+        said += f" Not found, so not attached: {', '.join(missing)}."
+    table = (
+        '<h3>All files</h3><div class="table-wrap"><table class="sortable"><thead><tr>'
+        f"<th>file</th><th>size</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
+    return frame(html.escape(said), details=table + checked)
 
 
 def json_island(data: Any) -> str:

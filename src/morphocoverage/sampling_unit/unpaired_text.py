@@ -12,9 +12,9 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._statistics_roles import NO_UNPAIRED_ROW
-from .._style import Status, low_to_high, span, table, wrap
+from .._style import Status, span, table, wrap
 from .._unpaired_declared import NOT_UNDER_UNPAIRED
-from .._wording import change, count, listing, number, p_value
+from .._wording import change, change_range, count, listing, number, p_value
 from ..metadata import REPEAT_COLUMN
 from ..statistics import ALPHA
 from .contrast_repeats import MIN_REPEATS
@@ -139,7 +139,7 @@ def unpaired_answer(result: UnpairedContrast) -> tuple[Status, str]:
 
 def _row(row: Any) -> list[str]:
     """One comparison's cells, as the text and the page print them."""
-    interval = low_to_high(change(row.ci_low, row.values), change(row.ci_high, row.values))
+    interval = change_range(row.ci_low, row.ci_high, row.values)
     return [
         str(row.feature),
         str(row.comparison),
@@ -262,8 +262,8 @@ def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
         if pd.isna(r.p):
             parts.append(f"{r.comparison}, {n}, not assessed")
             continue
-        low, high = change(r.ci_low, r.values), change(r.ci_high, r.values)
-        effect = f"{change(r.effect, r.values)} (95% interval {low_to_high(low, high)})"
+        interval = change_range(r.ci_low, r.ci_high, r.values)
+        effect = f"{change(r.effect, r.values)} (95% interval {interval})"
         parts.append(f"{r.comparison}, {n}, {effect}, q {p_value(r.q)}")
     empty = without_values(result)
     empty = empty[empty["feature"] == feature]

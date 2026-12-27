@@ -59,7 +59,7 @@ from .._statistics_roles import (
 from .._style import table as text_table
 from .._style import wrap
 from .._too_few import TOO_FEW, too_few_values
-from .._wording import change, count, listing, p_value, percent
+from .._wording import change, change_range, count, listing, p_value, percent
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_FOV_CANDIDATES,
@@ -449,8 +449,7 @@ def _test_lines(result: ClassContrast) -> list[str]:
         for row in block.to_dict("records"):
             interval = "–"
             if np.isfinite(row["ci_low"]):
-                ends = (change(row[c], row["values"]) for c in ("ci_low", "ci_high"))
-                interval = " to ".join(ends)
+                interval = change_range(row["ci_low"], row["ci_high"], row["values"])
             rows.append(
                 (
                     row["condition"],

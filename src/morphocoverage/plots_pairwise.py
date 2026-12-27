@@ -67,21 +67,24 @@ N_PERMUTATIONS = 1999
 # The longest condition name a matrix writes in full: longer ones are cut with an ellipsis
 # (the pairs' CSV holds them whole), so the slanted labels stay clear of the legend.
 LABEL_CHARACTERS = 24
-# The panels' titles, with what each is good for (owner, 2026-10-02).
-# In the order drawn, the repeats before the observations (owner, 25 December 2026): panel B
-# the paired test, panel C the randomization test (``panel_letters``).
-PAIRED_PANEL, CELL_PANEL = "paired", "cells"
+# The question each panel answers and the test that answers it (owner, 27 December 2026), in the
+# order drawn: panel B every observation, panel C the repeats (``panel_letters``).
+CELL_PANEL, PAIRED_PANEL = "cells", "paired"
 PANEL_TITLES = {
-    PAIRED_PANEL: "paired t-test, repeat means: reproducibility, conservative with few repeats",
-    CELL_PANEL: f"d · randomization test: {EXPLORATORY_SCREEN}, false positives when repeats "
-    "differ",
+    CELL_PANEL: "Do the measured values differ on average?",
+    PAIRED_PANEL: "Is the difference reproducible?",
+}
+PANEL_TESTS = {
+    CELL_PANEL: f"Randomization test on every value. {EXPLORATORY_SCREEN.capitalize()}: risk of "
+    "false positives when repeats are different.",
+    PAIRED_PANEL: "Paired t-test on the means of the repeats. Conservative with few repeats.",
 }
 # Which test each triangle of a panel shows (owner, 2026-10-02): the lower left below the
 # diagonal, the upper right above it.
 PANEL_KEYS = {
+    CELL_PANEL: "◣ lower left: Cohen's d · ◥ upper right: adjusted p",
     PAIRED_PANEL: "◣ lower left: p · ◥ upper right: adjusted p of the report's table, against "
     "the control only",
-    CELL_PANEL: "◣ lower left: Cohen's d · ◥ upper right: adjusted p",
 }
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
@@ -155,6 +158,34 @@ def pair_notes(table: pd.DataFrame, several: bool = False) -> list[str]:
 def pair_note(table: pd.DataFrame, several: bool = False) -> str:
     """``pair_notes`` in one text."""
     return " ".join(pair_notes(table, several))
+
+
+def panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
+    """The marks the squares of ``panel`` hold in place of a number for the pairs of ``table``,
+    each with what it means: only those the panel shows."""
+    held = set(table["status"])
+    apart = (APART_MARK, "divided by different controls: compared only on the raw values")
+    marks = [apart] if APART in held else []
+    if panel == CELL_PANEL:
+        if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
+            marks.append(("†", "imaged in different repeats: d describes, no test"))
+        if UNRESOLVED in held:
+            marks.append((UNRESOLVED_MARK, "no p: the values are too alike to order the shuffles"))
+        if TOO_FEW in held:
+            least = f"{MIN_PER_REPEAT} in a typical repeat and {MIN_VALUES} in total"
+            marks.append(("–", f"too few values for d and its test ({least}, on both sides)"))
+        elif NO_SPREAD in held:
+            marks.append(("–", "no test: one value everywhere"))
+        return marks
+    known = {mark for mark, _ in marks}
+    for pair in table[table["p_paired"].isna()].itertuples():
+        mark, _ = unpaired_words(pair)
+        if mark not in known:
+            known.add(mark)
+            few = f"not tested: fewer than {MIN_REPEATS} repeats imaged both"
+            same = "not tested: the difference is the same in every repeat"
+            marks.append((mark, few if mark == "–" else same))
+    return marks
 
 
 def unpaired_words(pair: Any) -> tuple[str, str]:
@@ -442,7 +473,7 @@ def _title(panel: str, side: float) -> str:
     9.5 pt), so it never runs into the panel beside it."""
     width = max(16, int(side / 0.075))
     # One line per triangle, so a glyph never parts from its words.
-    parts = [*PANEL_TITLES[panel].split(": ", 1), *PANEL_KEYS[panel].split(" · ")]
+    parts = [PANEL_TITLES[panel], PANEL_TESTS[panel], *PANEL_KEYS[panel].split(" · ")]
     return "\n".join(line for part in parts for line in textwrap.wrap(part, width))
 
 
@@ -511,8 +542,9 @@ def add_pairwise(
     across: bool = True,
     imaged: bool = True,
 ) -> None:
-    """The panels under the figure's plot (``panel_letters``: B, the paired t-test on the
-    repeats' means, then C, d and the randomization test), side by side when the figure is wide
+    """The panels under the figure's plot (``panel_letters``: B, d and the
+    randomization test, then C, the paired t-test on the repeats' means), side by side when the
+    figure is wide
     enough, else one under the other; the legend says what each shows (``several``: with several
     controls, ``PAIR_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when
     each row is its own sampling unit (``_plain_words``): the legend then names no image.
@@ -584,6 +616,8 @@ __all__ = [
     "PAIR_NOTE",
     "PAIR_NOTE_SEVERAL",
     "PANEL_KEYS",
+    "PANEL_TESTS",
+    "PANEL_TITLES",
     "SAME_MARK",
     "add_pairwise",
     "d_colour",
@@ -595,6 +629,7 @@ __all__ = [
     "paired_square",
     "pairwise_contrasts",
     "panel_letters",
+    "panel_marks",
     "unpaired_words",
     "with_reported",
 ]

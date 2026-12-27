@@ -57,6 +57,7 @@ from ._html_map_text import (
     comparison_table,
     divided_words,
 )
+from ._html_render import frame
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
@@ -517,7 +518,7 @@ def _body(
     )
 
 
-def maps_body(setup: Any, viz: str, static: list[str]) -> str:
+def maps_body(setup: Any, viz: str, static: list[str], assumes: str = "") -> str:
     """The maps' section: every feature at once (with other feature tables, a map per table,
     the combined one first), the interactive maps, the static figures folded."""
     left = left_out_line(setup)
@@ -531,13 +532,9 @@ def maps_body(setup: Any, viz: str, static: list[str]) -> str:
             f"All {features_words(setup)} ({', '.join(setup.feature_tables)}) at once, "
             f"{words}: the weighted combined map first, then one per table."
         )
-    return (
-        f"<p>{html.escape(intro)}</p>"
-        + (f'<p class="note">{html.escape(left)}</p>' if left else "")
-        + f"{viz}"
-        "<details><summary>Static PCA and UMAP (PNG and PDF)</summary>"
-        f'<div class="figures">{"".join(static)}</div></details>'
-    )
+    left = f'<p class="note">{html.escape(left)}</p>' if left else ""
+    details = f'<h3>Static PCA and UMAP</h3><div class="figures">{"".join(static)}</div>'
+    return frame("", f"<p>{html.escape(intro)}</p>{left}{viz}", assumes, details)
 
 
 def _batch_words(

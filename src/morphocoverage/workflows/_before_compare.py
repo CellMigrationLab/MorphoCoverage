@@ -1,24 +1,26 @@
-"""The box "Before you compare": what preprocessing asks to solve before conditions are compared
-(private; owner, 25 December 2026).
+"""The card "Check first": what preprocessing asks to solve before conditions are compared, and
+what the checks of the tables found (private; owner, 25 and 27 December 2026).
 
 preprocessing writes the list "solve these first" of its report page as ``report_findings.json``
 (its contract §9.5), and MorphoFeature passes the file on unchanged in the feature output. It is
 read in one place (``_entry_export.read_findings``) with preprocessing's own ``parse_findings``:
 no second format, and nothing is judged again. A feature table that lies in the output of the
 program that measured it brings the file of that output (``_entry_input.table_findings``). Without
-the file, "The data" says that what preprocessing found is not known, unless the table has no
+the file, the card says that what preprocessing found is not known, unless the table has no
 fields (a blot, any table of single values); nothing else changes.
 
-- **The box** lists every finding by its title, what preprocessing did not check in its own
-  words, and where to read what to do. An empty list is never shown as "nothing is wrong".
+- **The card** (``first_card``) is always on the page: a row for every kind of finding, with
+  where and what to do, then a row for each check of the tables that found something (a copy, a
+  missing value), what these checks found no problem in, and, in Details, what was not checked.
+  An empty list is never shown as "nothing is wrong".
+- **The text report** opens with the findings (``findings_text``), when there are any.
 - **The answers.** A finding *concerns* the comparison when it names a condition that is compared,
   controls included. Then "Do the conditions differ?" is never a green tick (⚠️ "Differs, but
   check first", the finding said first). A finding about the whole
   run (``conditions`` None) or about the light or the repeats (``RUN_WIDE``, whichever conditions
-  it names) is common and is only listed. "The data" is never "Clean" with anything to solve
-  first (owner, 26 December 2026: it was green beside "Solve first" for a finding about the
-  whole run).
-- **A single condition.** The box then speaks of the numbers, not of a comparison.
+  it names) is common and is only listed. The answer on the data is never a green tick with
+  anything to solve first (owner, 26 December 2026).
+- **A single condition.** The text then speaks of the numbers, not of a comparison.
 
 No test, number or other marker changes.
 """
@@ -29,19 +31,17 @@ import html
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .._style import Status, wrap
-from .._wording import count
-from ._html_render import CHECK_FIRST, chip
+from .._wording import count, listing
+from ._html_render import CHECK_FIRST, frame, in_units
 from ._sampling_unit import UNIT_KEY, no_field
 
 if TYPE_CHECKING:
     from ._results import Report
 
-TITLE = "Before you compare"
-# With a single condition there is nothing to compare (owner, 26 December 2026).
-TITLE_ALONE = "Before you read the results"
+TITLE = "Check first"
 OUTLINES = (
     "Only these signs of wrong outlines were looked for: open some images with their outlines to "
     "see whether they fit."
@@ -49,15 +49,25 @@ OUTLINES = (
 RUN_WIDE = frozenset({"uneven_light", "repeat_intensity_shift"})
 
 
+class Listed(NamedTuple):
+    """One finding: its ``title``, the conditions it is ``about`` (none: it is only listed), its
+    ``code``, ``where`` it is (conditions, masks and channels in words) and its ``images``."""
+
+    title: str
+    about: frozenset[str]
+    code: str = ""
+    where: str = ""
+    images: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True)
 class Findings:
-    """preprocessing's findings: each one's title with the conditions it concerns (none: it is
-    only listed), the texts on what was not ``unchecked``, and the ``page`` that says more
-    (None when the feature output does not name its preprocessing run); ``unknown``: why they
-    are not known, when no file could be read; ``compared``: whether the report holds several
-    conditions."""
+    """preprocessing's findings (``listed``), its texts on what it did not check (``unchecked``)
+    and the ``page`` that says more (None when the feature output does not name its
+    preprocessing run); ``unknown``: why they are not known, when no file could be read;
+    ``compared``: whether the report holds several conditions."""
 
-    listed: tuple[tuple[str, frozenset[str]], ...]
+    listed: tuple[Listed, ...]
     unchecked: tuple[str, ...]
     page: str | None = None
     unknown: str | None = None
@@ -66,29 +76,38 @@ class Findings:
     def about(self, conditions: Sequence[object]) -> list[str]:
         """The titles of the findings that name one of ``conditions``."""
         names = {str(c) for c in conditions}
-        return [title for title, concerned in self.listed if concerned & names]
+        return [found.title for found in self.listed if found.about & names]
+
+    def images(self) -> list[str]:
+        """The names of the images that the findings name, without folder and ending."""
+        paths = [image for found in self.listed for image in found.images]
+        return list(dict.fromkeys(PurePath(path).stem for path in paths))
 
 
 NOT_KNOWN = "what preprocessing found is not known"
 NOT_PASSED_ON = Findings((), (), unknown="no report_findings.json was read with the measurements")
 
 
-def not_known_note(findings: Findings | None) -> str:
-    """The line of "The data" when preprocessing's findings are not known, else empty."""
-    if findings is None or findings.unknown is None:
-        return ""
-    said = f"{NOT_KNOWN[:1].upper()}{NOT_KNOWN[1:]}: {findings.unknown}, so its warnings"
-    return f'<p class="note">{html.escape(said)} cannot be shown here.</p>'
-
-
 def findings_of(found: Any, run_folder: str | None) -> Findings:
     """What preprocessing's ``ReportFindings`` say, for the box, with the page of ``run_folder``."""
     listed = tuple(
-        (f.title, frozenset(() if f.code in RUN_WIDE else f.conditions or ()))
+        Listed(
+            f.title,
+            frozenset(() if f.code in RUN_WIDE else f.conditions or ()),
+            f.code,
+            _where(f.conditions or (), (*f.masks, *f.channels)),
+            tuple(f.images),
+        )
         for f in found.findings
     )
     page = None if run_folder is None else f"{PurePath(run_folder).name}/report.html"
     return Findings(listed, found.not_checked, page)
+
+
+def _where(conditions: Sequence[str], parts: Sequence[str]) -> str:
+    """Where a finding is: ``BI-2536 (nuclei)``; empty when it names nothing."""
+    named, held = listing(list(conditions), 6), listing(list(parts), 6)
+    return f"{named} ({held})" if named and held else named or held
 
 
 def _lines(findings: Findings) -> tuple[str, list[str], list[str]]:
@@ -112,20 +131,16 @@ def _lines(findings: Findings) -> tuple[str, list[str], list[str]]:
     if n and findings.page is not None:
         what = "What to do" if n == 1 else "What to do for each"
         closing.append(f"{what} is on preprocessing's page: {findings.page}")
-    return opening, [title for title, _ in findings.listed], closing
+    return opening, [title for title, *_ in findings.listed], closing
 
 
 def _unchecked(findings: Findings) -> list[str]:
     """What preprocessing did not look at. A finding about the outlines rests on signs in the
     numbers (cells without an outline, an outline that misses the signal): the sentence that the
     outlines were not looked at would deny it, so it says what is left to do instead."""
-    if not any("outline" in title.lower() for title, _ in findings.listed):
+    if not any("outline" in title.lower() for title, *_ in findings.listed):
         return list(findings.unchecked)
     return [OUTLINES if "outline" in line.lower() else line for line in findings.unchecked]
-
-
-def _title(findings: Findings) -> str:
-    return TITLE if findings.compared else TITLE_ALONE
 
 
 def _nothing(findings: Findings | None) -> bool:
@@ -138,24 +153,158 @@ def findings_text(findings: Findings | None) -> list[str]:
         return []
     opening, titles, closing = _lines(findings)
     marker = f"{Status.CAUTION.marker} " if titles else ""
-    rows = [f"{marker}{_title(findings)}", wrap(opening, "  ")]
+    rows = [f"{marker}{TITLE}", wrap(opening, "  ")]
     rows += [wrap(f"- {title}", "  ", hang=4) for title in titles]
     return ["\n".join([*rows, *(wrap(line, "  ") for line in closing)])]
 
 
-def findings_card(findings: Findings | None) -> list[str]:
-    """The box as the page's first card (none without findings)."""
-    if findings is None or _nothing(findings):
-        return []
-    opening, titles, closing = _lines(findings)
-    mark = f"{chip(Status.CAUTION, word='Solve first')} " if titles else ""
-    rows = "".join(f"<li>{html.escape(title)}</li>" for title in titles)
-    body = f"<p>{html.escape(opening)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
-    body += "".join(f"<p>{html.escape(line)}</p>" for line in closing)
-    return [
-        '<section class="card" id="before-compare">'
-        + f"<h2>{mark}{_title(findings)}</h2>{body}</section>"
-    ]
+# What each code of preprocessing (its contract) may mean and what to do, in the page's words; a
+# code not listed is named by its own title.
+_OUTLINE = "Open some images with their outlines. If outlines are wrong, repeat the segmentation."
+_BRIGHTNESS = (
+    "Check the staining and the exposure. Compare the conditions inside each repeat: choose "
+    "“Normalised” in the figures."
+)
+_WRONG = {
+    "outlines_missing": (
+        "Cells without an outline",
+        (
+            "Open some images with their outlines. If many outlines are missing, repeat the "
+            "segmentation."
+        ),
+    ),
+    "mask_without_outline": ("Images without any outline", _OUTLINE),
+    "outlines_may_not_match": (
+        "Outlines that do not match the image",
+        (
+            "Open the image with its outlines. If they are wrong, use the right outline "
+            "file or repeat the segmentation."
+        ),
+    ),
+    "uneven_light": (
+        "Uneven light or a fixed shadow: some parts of the image are darker",
+        (
+            "Look at the pattern in the preprocessing report. If it comes from the light, "
+            "correct it before you measure brightness (flat-field correction)."
+        ),
+    ),
+    "repeat_intensity_shift": ("Brightness differs between repeats", _BRIGHTNESS),
+    "different_sizes": (
+        "The images do not all have the same size",
+        "Check that every image was taken with the same settings.",
+    ),
+    "different_pixel_sizes": (
+        "The images do not all have the same pixel size",
+        "Check the magnification. Sizes in pixels cannot be compared between these images.",
+    ),
+    "missing_pixel_size": (
+        "Images without a pixel size",
+        "Give the pixel size to preprocessing. Without it, sizes stay in pixels.",
+    ),
+    "same_image_twice": (
+        "The same image is there twice",
+        "Keep one copy, then measure again. A copy counts as a second field.",
+    ),
+}
+_SEE = "The preprocessing report says what to do."
+IMAGES_SHOWN = 6
+
+
+def _rows(findings: Findings, units: str, one: str) -> list[tuple[str, str, str]]:
+    """The findings as the card's rows (what may be wrong, where, what to do), those of one code
+    in one row."""
+    by_code: dict[str, list[Listed]] = {}
+    for found in findings.listed:
+        known = found.code in _WRONG
+        by_code.setdefault(found.code if known else found.title, []).append(found)
+    rows = []
+    for code, held in by_code.items():
+        what, todo = _WRONG.get(code, (held[0].title, _SEE))
+        said = [_place(found) for found in held]
+        if code not in _WRONG:
+            said = [found.where for found in held]
+        where = "<br>".join(html.escape(s) for s in dict.fromkeys(s for s in said if s))
+        rows.append((html.escape(in_units(what, units, one)), where or "–", html.escape(todo)))
+    return rows
+
+
+def _place(found: Listed) -> str:
+    """Where one finding is: its images when it names some, its place, else its own title (a
+    finding on the light or the repeats says there which)."""
+    if found.images:
+        names = [PurePath(path).name for path in found.images]
+        first = (
+            f"{count(len(names), 'image')}. Open these first: " if len(names) > IMAGES_SHOWN else ""
+        )
+        return f"{first}{', '.join(names[:IMAGES_SHOWN])}"
+    return found.title if found.code in RUN_WIDE or not found.where else found.where
+
+
+def first_card(
+    findings: Findings | None, checks: Checks, units: str, one: str, assumes: str
+) -> tuple[Status, str]:
+    """The card's status and body: the findings of preprocessing, then those of the ``checks`` of
+    the tables."""
+    known = findings is not None and findings.unknown is None
+    rows = _rows(findings, units, one) if findings is not None else []
+    rows += [(html.escape(what), html.escape(said), _TABLES) for what, said in checks.problems]
+    lines = []
+    if rows:
+        each = "It" if len(rows) == 1 else "Each problem"
+        effect = (
+            "can create a false difference between conditions, or hide a real one."
+            if findings is None or findings.compared
+            else "can change the numbers below."
+        )
+        lines.append(f"<strong>Please check {count(len(rows), 'thing')}.</strong>")
+    if known:
+        lines.append(
+            "This card looks at the <strong>images and their outlines</strong>, before any "
+            "measurement."
+        )
+    if rows:
+        lines.append(f"{each} {effect}")
+    elif known or findings is None:
+        lines.append("Nothing to check first in what was looked at.")
+    if findings is not None and not known:
+        lines.append("Not known: the results of preprocessing were not given.")
+    view = _table(rows) if rows else ""
+    if rows and known and findings.listed and findings.page is not None:
+        view += (
+            "<p>The images and their outlines are in the preprocessing report: "
+            f"{html.escape(findings.page)}</p>"
+        )
+    if checks.fine:
+        view += f"<p>Also checked: {html.escape(listing(checks.fine, 6))}. No problem found.</p>"
+    unchecked = [*(_unchecked(findings) if known else ()), *checks.unchecked]
+    if findings is not None and not known:
+        unchecked.append(f"The results of preprocessing are not known: {findings.unknown}.")
+    details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
+    details = f"<h3>What was not checked</h3>{details}" if details else ""
+    missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
+    return Status.CAUTION if rows else missing, frame(
+        " ".join(lines), view, assumes if known else "", details
+    )
+
+
+_TABLES = "Look at the table. Correct it and run the report again if this is an error."
+
+
+def _table(rows: Sequence[tuple[str, str, str]]) -> str:
+    body = "".join(f"<tr>{''.join(f'<td>{cell}</td>' for cell in row)}</tr>" for row in rows)
+    return (
+        '<div class="table-wrap"><table class="findings"><thead><tr><th>What may be wrong</th>'
+        f"<th>Where</th><th>What to do</th></tr></thead><tbody>{body}</tbody></table></div>"
+    )
+
+
+class Checks(NamedTuple):
+    """What the checks of the tables found (``_html_cards.table_checks``): ``problems`` (what,
+    where), what is ``fine`` and what was ``unchecked``, in words."""
+
+    problems: tuple[tuple[str, str], ...] = ()
+    fine: tuple[str, ...] = ()
+    unchecked: tuple[str, ...] = ()
 
 
 def _compared(results: Mapping[str, Any]) -> list[object]:
@@ -207,10 +356,11 @@ def with_findings(result: Report, findings: Findings | None) -> Report:
 __all__ = [
     "NOT_KNOWN",
     "NOT_PASSED_ON",
+    "Checks",
     "Findings",
-    "findings_card",
+    "Listed",
     "findings_of",
     "findings_text",
-    "not_known_note",
+    "first_card",
     "with_findings",
 ]

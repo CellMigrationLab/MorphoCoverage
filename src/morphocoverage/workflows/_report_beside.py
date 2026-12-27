@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import html
 import textwrap
-from collections.abc import Collection
 from typing import Any, NamedTuple
 
 import pandas as pd
@@ -24,7 +23,7 @@ from matplotlib.figure import Figure
 from .._control import compared_name, comparison_pairs
 from .._figure_layout import CHARS_PER_INCH, LEGEND_TEXT, MARGIN, grow_bottom, line_inches
 from .._palette import INK, MUTED
-from .._statistics_roles import EXPLORATORY_SCREEN, Q_UNPAIRED, REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
+from .._statistics_roles import EXPLORATORY_SCREEN, Q_UNPAIRED
 from .._unpaired_declared import declared_unpaired
 from .._wording import change, count, listing, p_value, shortened, unpaired_code
 from ..metadata import CONDITION_COLUMN
@@ -118,8 +117,11 @@ def report_result(
     why = _why_raw(raw, feature, tables, setup, settings) if len(raw) else ""
     across = _across(tests, settings)
     columns = ["condition"]
-    columns += ["d", f"adjusted p, {observation_words(settings)[0]} level"] if len(ran) else []
-    columns += ["change", "change of the median", *([across[0]] if across[1] else [])]
+    columns += ["Cohen's d", "adjusted p, randomization test"] if len(ran) else []
+    folds = not tests["paired_values"].eq("raw").any()
+    what = "fold change" if folds else "change"
+    columns += [f"{what} of the mean", f"{what} of the median"]
+    columns += [across[0]] if across[1] else []
     rows = [
         [
             str(row["condition"]),
@@ -157,17 +159,16 @@ def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> st
     """What the table is, against which control and on which values the tests that ``ran``
     used (``raw``: those on raw values); no values when none ran."""
     several = bool(settings.get("comparisons"))
-    against = "each against its own control" if several else f"against {compared_name(settings)}"
-    title = f"The report's result for this feature, {against}"
+    against = (
+        "each against its own control" if several else f"compared with {compared_name(settings)}"
+    )
+    title = f"Results for this feature, {against}"
     if ran.empty:
         return title
     if len(raw) == len(ran):
-        return f"{title}: also on raw values"
-    whole = settings.get("repeat_col") is None
-    control = "its own control's mean" if several else "the control's mean"
-    where = "over the whole table" if whole else "in the same repeat"
-    but = f", but on raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
-    return f"{title}: on normalised values (each value divided by {control} {where}){but}"
+        return f"{title} (raw values)"
+    but = f", but raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
+    return f"{title} (normalised values{but})"
 
 
 def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[str], str]:
@@ -186,7 +187,7 @@ def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[st
         else "– (not assessed)"
         for value, n in zip(q, tests["repeats"].astype(int), strict=True)
     ]
-    return "adjusted p, repeat means", cells, ""
+    return f"adjusted p, {'Welch' if unpaired else 'paired'} t-test", cells, ""
 
 
 def _why_raw(
@@ -246,32 +247,25 @@ def _role_notes(
     panels: bool,
     settings: dict[str, Any],
 ) -> list[str]:
-    """What each test of the table is for, and the tests its adjusted p are over: the same
-    family for both, another than that of the randomization test in the figure's ``panels``."""
-    one, units = observation_words(settings)
-    explored = tests["q_cells"].notna().any()
+    """What the fold change divides, the tests the adjusted p are corrected for (the same family
+    for both) and, without the figure's ``panels``, which say it, what the randomization test is
+    worth."""
     notes = []
-    if tests["d"].notna().any():
+    if not panels and tests["d"].notna().any():
+        notes.append(f"The randomization test on every value is {EXPLORATORY_SCREEN}.")
+    if tests["paired_values"].eq("normalised").any():
+        whole = settings.get("repeat_col") is None
         notes.append(
-            f"The {one}-level result is {EXPLORATORY_SCREEN}: it describes the {units} imaged."
+            "Fold change: the condition divided by the control"
+            + ("." if whole else " of the same repeat.")
         )
+    explored = tests["q_cells"].notna().any()
     if explored or across[1]:
         both = "Both adjusted p are" if explored and across[1] else "The adjusted p is"
-        letter = panel_letters()[CELL_PANEL]
-        than = f", not over the pairs of this figure as in {letter}" if panels else ""
         notes.append(
-            f"{both} over every feature and condition of the {family_noun(settings)}{than}."
+            f"{both} corrected for every feature and condition of the {family_noun(settings)}."
         )
-    unpaired = Q_UNPAIRED in tests
-    role = UNPAIRED_ROLE if unpaired else REPRODUCIBILITY_ROLE
-    tested = tests[tests["p_paired"].notna()]
-    same = not unpaired and len(tested) and tested["paired_values"].eq("normalised").all()
-    logs = (
-        "; it compares the log ratios of the means, the same for raw and for normalised values"
-        if same
-        else ""
-    )
-    return [*notes, across[2] or f"The test on the repeat means {role}{logs}."]
+    return [*notes, *([across[2]] if across[2] else [])]
 
 
 def draw_beside(
@@ -382,9 +376,8 @@ def _write(figure: Figure, left: float, y: float, text: str, **style: Any) -> No
     figure.text(left / width, y / height, text, **style)
 
 
-def result_markup(result: ReportResult | None, above: Collection[str] = ()) -> str:
-    """The table for the page, empty without a result, and the sentences under it but those the
-    page says once ``above`` every figure."""
+def result_markup(result: ReportResult | None) -> str:
+    """The table for the page, empty without a result, and the sentences under it."""
     if result is None:
         return ""
     head = "".join(f"<th>{html.escape(name)}</th>" for name in result.columns)
@@ -397,7 +390,7 @@ def result_markup(result: ReportResult | None, above: Collection[str] = ()) -> s
         + "</tr>"
         for row in result.rows
     )
-    notes = html.escape(" ".join(note for note in result.notes if note not in above))
+    notes = html.escape(" ".join(result.notes))
     return (
         f'<p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody>'

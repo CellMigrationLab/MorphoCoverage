@@ -23,7 +23,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._figure_layout import sentences
 from .._palette import COLOURS
 from .._repeat_groups import repeat_level
 from ..data_check import validate_input_tables
@@ -242,13 +241,6 @@ def caption_lines(figure: Any) -> list[str]:
     return lines
 
 
-def interactive_caption(figure: Any) -> str:
-    """``caption_lines`` in sentences, without those the page says once above every figure
-    (``figure.said_above``, ``_html_figures``)."""
-    above = getattr(figure, "said_above", ())
-    return sentences("\n".join(line for line in caption_lines(figure) if line not in above))
-
-
 def feature_specs(
     drawn: dict[str, list[Any]],
     prepared: pd.DataFrame,
@@ -273,7 +265,6 @@ def feature_specs(
             spec = {
                 "id": name,
                 "feature": str(feature),
-                "caption": interactive_caption(figure),
                 "ylabel": figure.axes[0].get_ylabel(),
                 "conditions": [
                     {

@@ -82,6 +82,24 @@ def _block(steps: Sequence[tuple[str, str]]) -> str:
     return f'<div class="next"><h3>What to do next</h3>{parts}</div>'
 
 
+# "Would I see a known effect?" without a positive control: what to do, and the code.
+NO_CONTROL = (
+    "<strong>Not tested: no positive control was given.</strong> Add a condition known to change "
+    "the phenotype.</p><p>If one of your conditions is known to work, name it and run again. No "
+    "new images are needed. The code is in Details."
+)
+CONTROL_CODE = """<p>Write the name of your condition and run:</p><pre><code>\
+from dataclasses import replace
+from morphocoverage.workflows import PositiveControl, default_novelty, html_report, report
+
+known = {"condition": "NAME OF YOUR CONDITION"}
+setup = replace(result.setup, novelty=default_novelty(result.setup.features),
+                positive=PositiveControl(known, fovs_seen=10))
+result = report(objects, fovs, setup, integrity=True)
+html_report(result, objects, fovs, "report_with_positive_control")</code></pre>
+<p>The new report says whether your condition is recognised.</p>"""
+
+
 # The code runs in a notebook as it is; a script needs the guard, as it uses several processes.
 _GUARD = '# In a script, run this under: if __name__ == "__main__":\n'
 
@@ -226,7 +244,7 @@ def not_rare(populations: Any, name: str, share: float, units: str) -> str:
 
 
 def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | None = None) -> str:
-    """What to do after "Are there populations or groups of cells?": validate the group on
+    """What to do after "Are there distinct groups of cells?": validate the group on
     its images, then label it with its rule and study it as the rare phenotype; empty
     without a group."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
@@ -239,7 +257,7 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
     if _labelled(populations, name, label):
         line = (
             f"Nothing to declare again for {name}: the label {label} already marks its "
-            f"{units}, and “Did I sample enough?” says whether they were seen in enough fields."
+            f"{units}, and “Did I image enough?” says whether they were seen in enough fields."
         )
         return _block([(line, "")])
     fields = _group_fields(result, populations, objects, fovs, name)
@@ -288,13 +306,13 @@ def _study(rule: str, units: str) -> str:
     if rule:
         return (
             f"If it is, label its {units} with its rule, {rule}, and declare it as the rare "
-            "phenotype: the report then says in “Did I sample enough?” whether it was seen in "
+            "phenotype: the report then says in “Did I image enough?” whether it was seen in "
             "enough fields of every well. The rule labels new acquisitions the same way; adjust "
             "its thresholds after looking at the images."
         )
     return (
         f"If it is, label its {units} (the clustering's labels) and declare it as the "
-        "rare phenotype: the report then says in “Did I sample enough?” whether it was seen in "
+        "rare phenotype: the report then says in “Did I image enough?” whether it was seen in "
         "enough fields of every well."
     )
 
@@ -354,7 +372,8 @@ _NAME_ROWS = (
 def fields_next(
     fields: Sequence[Sequence[Any]], key: Sequence[str], unnamed: bool | None = None
 ) -> str:
-    """What to do after "Fields to check": once the images confirm a field is an artefact,
+    """What to do after "Which fields have unusual measurements?": once the images confirm
+    a field is an artefact,
     the report again without it (``fields``: the flagged fields' values of ``key``, the
     field's identity, one copy of each pair the integrity checks name). The code lists them
     all commented out, to uncomment the line of each one the images show to be an artefact:

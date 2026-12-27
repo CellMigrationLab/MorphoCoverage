@@ -71,13 +71,13 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
         # Not finding a group says nothing of a continuum, nor of rare states (#94; owner,
         # 2026-10-05): ➖, a neutral answer.
         text = wrap(
-            f"{method}: no candidate group passed the neighbours-inside check on these "
-            f"features ({percent(settings['purity'])} or more of a cluster's {units}' "
-            f"{settings['neighbours']} nearest neighbours in it).",
+            f"{method}. A group must also stand apart: for its {units}, "
+            f"{percent(settings['purity'])} or more of the {settings['neighbours']} closest "
+            "neighbours are in the same group. No group passed this check.",
             2,
             hang=4,
         )
-        headline = "no group: no candidate group passed the check on these features"
+        headline = "no distinct group found"
         return Status.NOT_ASSESSED, headline, text
     return None
 

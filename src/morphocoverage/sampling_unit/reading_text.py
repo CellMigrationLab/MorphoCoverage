@@ -40,11 +40,12 @@ import pandas as pd
 
 from .._control import under_none
 from .._statistics_roles import compares_the
-from .._style import low_to_high, wrap
+from .._style import wrap
 from .._too_few import none_run, not_run
 from .._unpaired import unpaired_design
 from .._wording import (
     change,
+    change_range,
     column_word,
     contrasts_words,
     count,
@@ -210,8 +211,7 @@ def limited_words(row: Any, values: str) -> str:
     named = "fold_change" if values == "normalised" else "mean_difference"
     effect = row["change"] if "change" in row else row.get(named)
     interval = (
-        ", 95% t interval "
-        + low_to_high(change(row["ci_low"], values), change(row["ci_high"], values))
+        ", 95% t interval " + change_range(row["ci_low"], row["ci_high"], values)
         if pd.notna(row.get("ci_low"))
         else ""
     )

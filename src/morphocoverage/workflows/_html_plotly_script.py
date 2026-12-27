@@ -84,7 +84,6 @@ PLOTLY_SCRIPT = r"""
     });
     function draw() {
       var spec = entry.views[state], points = spec.points, many = spec.conditions.length > 5;
-      block.querySelector('.caption').textContent = spec.caption;
       // What belongs to one kind of values: the panels' label, the report's result.
       block.querySelectorAll('[data-view]').forEach(function (node) {
         node.hidden = node.dataset.view !== state;

@@ -1,12 +1,9 @@
-"""The short cards of the HTML report (private; ``html_report``), each its answer first and
-the rest under "Show more" (owner, 2026-10-02):
+"""The short lines of the HTML report's cards (private; ``html_report``), each the card's
+answer:
 
 - ``help_icon``: what a section is for, beside its title, shown on hover or a tap.
-- ``check_rows``: "The data" as one row per check (the data checks, the integrity), each
-  with its chip and its finding in a few words.
-- ``flagged_fields``: the fields to check and why, the integrity's, the acquisition
-  anomalies' and the inspection's but its new states, which ``new_state_fields`` lists apart
-  (owner, 2026-10-06, audit 10).
+- ``overview_line``: what was imaged, in one line of counts.
+- ``table_checks``: what the checks of the tables found, for the card "Check first".
 - ``significant_summary``: "Do the conditions differ?" in bullets, condition by condition:
   the features reproducible across repeats; with fewer than 3 biological repeats, the
   candidates of the exploratory cell-level screen, said as such; ``readout_summary`` with
@@ -29,12 +26,10 @@ from .._style import MARKER_LINE, MARKERS, Status, span
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
-from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..retrospective.report_status_conditions import screened_alone
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit._reading_cells import _cell_version, chance_words, too_few_words
-from ..sampling_unit.acquisition import difference_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.reading_text import (
     VERDICTS,
@@ -44,20 +39,14 @@ from ..sampling_unit.reading_text import (
 )
 from ..schema import observation_words
 from ..statistics import ALPHA
-from ..strategies.novelty_null import uninformative_line
+from ._before_compare import Checks
 from ._distribution import split_words
 from ._enough_features import NOT_YET
 from ._populations import only_labelled, share_word
+from ._sampling_unit import UNIT_KEY, no_field
 from ._verdict_notes import TWO_FIELDS, copies_first, two_fields
 from ._whole_table import shifted_conditions
 
-# The chip of a check: its kind (the page's colours) and its word.
-_CHECK_WORDS = {
-    Status.OK: ("ok", "OK"),
-    Status.CAUTION: ("caution", "Please check"),
-    Status.PROBLEM: ("problem", "Please check"),
-    Status.NOT_ASSESSED: ("na", "Partly checked"),
-}
 # The features named per condition in the summary; the rest are counted.
 NAMED = 6
 
@@ -71,14 +60,6 @@ def help_icon(text: str | None) -> str:
         f'<span class="help" tabindex="0" role="note" aria-label="{words}" '
         f'data-help="{words}">?</span>'
     )
-
-
-def check_chip(status: Status) -> str:
-    """The chip of one check of "The data": its marker and word ("OK", "Please check",
-    "Partly checked")."""
-    kind, word = _CHECK_WORDS[status]
-    icon = f'<span aria-hidden="true">{status.marker}</span>'
-    return f'<span class="chip {kind}">{icon} {word}</span>'
 
 
 def _marker_lines(text: str) -> list[tuple[Status, str]]:
@@ -96,140 +77,78 @@ def _marker_lines(text: str) -> list[tuple[Status, str]]:
     return [(s, w) for s, w in found if s is not None]
 
 
-def check_rows(text: str, annotate: Callable[[str], str], fields_named: bool) -> str:
-    """One row per check of "The data": its chip, its name and its finding in a few words
-    (the rest of the sentence is under "Show more")."""
-    rows = []
+def without_markers(text: str, said: str = "") -> str:
+    """``text`` without its lines that open with a marker (``_marker_lines``) and, when the
+    counts are ``said`` already, without its first line, unless this names more than counts."""
+    first = text.lstrip().split("\n", 1)[0]
+    if said and first.rstrip().endswith("none empty."):
+        text = text.lstrip().split("\n", 1)[1] if "\n" in text.strip() else ""
+    kept, inside = [], False
+    for line in text.splitlines():
+        marked = bool(MARKER_LINE.match(line))
+        inside = marked or (inside and line.startswith("   ") and bool(line.strip()))
+        if not inside:
+            kept.append(line)
+    return "\n".join(kept)
+
+
+# The checks of the tables in the page's words; an acquisition anomaly is a field, under "Which
+# fields have unusual measurements?".
+_CHECKED = {
+    "data checks": "reading of the tables and missing values",
+    "integrity": "copied data",
+}
+
+
+def table_checks(text: str, fields_named: bool) -> Checks:
+    """What the checks of the tables found, from the text report's lines on the data (``text``):
+    for the card "Check first"; ``fields_named``: the copied fields are listed in the card of
+    the fields."""
+    problems, fine, unchecked = [], [], []
     for status, words in _marker_lines(text):
         name, _, rest = words.partition(": ")
-        short = re.split(r"; |: ", rest, maxsplit=1)[0].rstrip(".") if rest else ""
-        if (
-            fields_named
-            and status in (Status.PROBLEM, Status.CAUTION)
-            and ("integrity" in name.lower() or "acquisition anomalies" in name.lower())
+        known = _CHECKED.get(name.lower())
+        if status is Status.OK and known:
+            fine.append(known)
+        elif status is Status.NOT_ASSESSED:
+            unchecked.append(f"{words.rstrip('.')}.")
+        elif (
+            status in (Status.CAUTION, Status.PROBLEM) and "acquisition anomal" not in name.lower()
         ):
-            short += " (listed under “Fields to check”)"
-        rows.append(
-            f"<li>{check_chip(status)} <strong>{html.escape(name)}</strong>"
-            + (f" {annotate(html.escape(short))}" if short else "")
-            + "</li>"
-        )
-    return f'<ul class="check-rows">{"".join(rows)}</ul>' if rows else ""
+            said = re.split(r"; ", rest, maxsplit=1)[0].rstrip(".") if rest else ""
+            if name.lower() == "integrity" and fields_named:
+                name, said = "Copied data", f"{said}. The fields are in the next card"
+            problems.append((name, said))
+    return Checks(tuple(problems), tuple(fine), tuple(unchecked))
 
 
-def flagged_fields(result: Any) -> tuple[list[tuple[str, str]], list[tuple[Any, ...]], list[str]]:
-    """The fields to check, quality control: ``(field, why)`` rows (the integrity's first,
-    then the acquisition anomalies, then the inspection's reasons but its new states), the
-    fields' identities (their values of the key) and the key's columns. The new states are
-    exploratory and listed apart (``new_state_fields``), never among the fields to remove."""
-    results = getattr(result, "results", {}) or {}
-    identities: list[tuple[Any, ...]] = []
-    key: list[str] = []
-    integrity = results.get("integrity")
-    rows, named = _integrity_rows(integrity)
-    inspection = results.get("inspection")
-    anomalies = results.get("acquisition")
-    if anomalies is not None and anomalies.found:
-        key = _add_anomalies(anomalies, rows, identities)
-    if inspection is not None and not inspection.fovs.empty:
-        key = _add_inspected(inspection, rows, identities)
-    columns = integrity.settings.get("field_columns", []) if integrity is not None else []
-    key = key or list(columns)
-    if named and list(columns) == key:
-        # The integrity's fields first, as in the table: "condition=a, biological_repeat=1".
-        # The typed key of each field the integrity names (never parsed back from its label).
-        typed = integrity.settings["field_keys"]
-        identities = [typed[name] for name in dict.fromkeys(named) if name in typed] + identities
-    return rows, identities, key
+def _many(n: int, one: str, many: str | None = None) -> str:
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
 
 
-def _integrity_rows(integrity: Any) -> tuple[list[tuple[str, str]], list[str]]:
-    """The integrity's ``(field, why)`` rows and the fields it names, the copy of each pair."""
-    rows: list[tuple[str, str]] = []
-    named: list[str] = []
-    if integrity is None or not len(integrity.findings):
-        return rows, named
-    labels = integrity.settings.get("field_labels", {})
-    for finding in integrity.findings.itertuples():
-        # Of a pair of copies one is the original: the code lists the other (the copy).
-        named.append(str(finding.other_field))
-        field = labels.get(finding.field, finding.field)
-        other = labels.get(finding.other_field, finding.other_field)
-        same = isinstance(other, str) and other and other != field
-        # The first clause of the detail; the rest is in the full text.
-        detail = re.sub(r"\s*\([^)]*\)", "", str(finding.detail).split(": ")[0])
-        why = f"{finding.check}: {detail}" + (f" (with {other})" if same else "")
-        rows.append((str(field), why))
-    return rows, named
-
-
-def _add_anomalies(
-    anomalies: Any, rows: list[tuple[str, str]], identities: list[tuple[Any, ...]]
-) -> list[str]:
-    """Add the acquisition anomalies' fields to ``rows`` and ``identities``; their key."""
-    key = list(anomalies.settings["fov_key"])
-    for row in anomalies.fields.to_dict("records"):
-        side = "above" if row["z"] > 0 else "below"
-        why = (
-            f"far from its condition and repeat: {row['feature']}, "
-            f"{abs(row['z']):.1f} SDs {side}, {difference_words(row)}"
-        )
-        rows.append((str(row["field"]), why))
-        identities.append(tuple(row[c] for c in key))
-    return key
-
-
-def _add_inspected(
-    inspection: Any, rows: list[tuple[str, str]], identities: list[tuple[Any, ...]]
-) -> list[str]:
-    """Add the inspection's fields, but for their new states, to ``rows`` and ``identities``;
-    their key."""
-    groups, fov_key, _ = _keys(inspection)
-    key = [*groups, *fov_key]
-    for group, name, own in _fields(inspection):
-        own = own[own["reason"] != "new state"]
-        if own.empty:
-            continue
-        label = " · ".join(p for p in (field_group(inspection, group) if groups else "", name) if p)
-        rows.append((label, "; ".join(own["detail"])))
-        # Flagged only for cells of the declared rare label: biology, never an artefact.
-        if own["detail"].astype(str).str.contains("(all labelled", regex=False).all():
-            continue
-        first = own.iloc[0]
-        identities.append(tuple(first[c] for c in key))
-    return key
-
-
-def new_state_fields(result: Any) -> tuple[list[tuple[str, str]], list[str]]:
-    """The fields holding a new state, ``(field, why)``, and why a group lists none (the
-    definition not informative at its size): exploratory, to look at, never to remove
-    (owner, 2026-10-06, audit 10)."""
-    inspection = (getattr(result, "results", {}) or {}).get("inspection")
-    if inspection is None:
-        return [], []
-    rows = []
-    if not inspection.fovs.empty:
-        groups, _, _ = _keys(inspection)
-        for group, name, own in _fields(inspection):
-            own = own[own["reason"] == "new state"]
-            if len(own):
-                group_text = field_group(inspection, group) if groups else ""
-                label = " · ".join(p for p in (group_text, name) if p)
-                rows.append((label, "; ".join(own["detail"])))
-    line = uninformative_line(inspection.settings.get("uninformative_novelty", []))
-    return rows, [line] if line else []
-
-
-def fields_table(rows: list[tuple[str, str]], annotate: Callable[[str], str]) -> str:
-    """The fields to check, one row per field with why, sortable."""
-    body = "".join(
-        f"<tr><td>{html.escape(field)}</td><td>{annotate(html.escape(why))}</td></tr>"
-        for field, why in rows
-    )
-    return (
-        '<div class="table-wrap"><table class="sortable fields"><thead><tr><th>field</th><th>why'
-        f"</th></tr></thead><tbody>{body}</tbody></table></div>"
-    )
+def overview_line(result: Any) -> str:
+    """What was imaged, in one line of counts; empty without the counts."""
+    overview = result.results.get("overview")
+    if overview is None:
+        return ""
+    held, settings = overview.counts, overview.settings
+    unit, units = observation_words(settings)
+    said = _many(held["objects"], unit, units)
+    if not no_field((result.settings or {}).get(UNIT_KEY)):
+        empty = held.get("empty_fields")
+        known = not settings.get("fovs_from_observations") and not pd.isna(empty)
+        said += f" in {_many(held['fields'], 'field')} of view (FOV)"
+        said += f", {empty or 'none'} empty" if known else ""
+    parts = [("technical_repeats", "well"), ("conditions", "condition"), ("repeats", "repeat")]
+    design = [_many(held[key], word) for key, word in parts if held.get(key)]
+    contrast = result.results.get("contrast")
+    controls = [] if contrast is None else contrast.table.get("control_condition", ())
+    controls = list(dict.fromkeys(str(c) for c in controls)) or [
+        str(c) for c in (result.setup.single_control or {}).values()
+    ]
+    word = "Control" if len(controls) == 1 else "Controls"
+    named = f" {word}: {listing(controls, 6)}." if controls else ""
+    return f"{said}.{' ' + ', '.join(design) + '.' if design else ''}{named}"
 
 
 def _direction(row: Any) -> str:
@@ -310,7 +229,7 @@ def _condition_words(
     candidates = rows[rows["passes"].fillna(False).astype(bool)]
     if repeats >= MIN_REPEATS:
         if len(confirmed):
-            words = count(len(confirmed), "feature") + (f"; {first}" if first else "")
+            words = f"{len(confirmed)} of {len(rows)}" + (f"; {first}" if first else "")
             listed = _named(confirmed, lambda row: _significant(row, unit))
         else:
             # The trend line from TREND_REPEATS repeats only (owner, 2026-10-06, audit 8).
@@ -346,11 +265,10 @@ def _condition_words(
     return words, listed
 
 
-def _not_shown(repeats: int, shifted: bool = False) -> str:
-    """A condition no feature is shown for; its whole feature table may have ``shifted``, as
-    "At a glance" says (``shown_for``)."""
-    said = "no single feature yet" if shifted else "not shown yet"
-    return f"{said} with {count(repeats, 'repeat')}"
+def _not_shown(features: int, shifted: bool = False) -> str:
+    """A condition no feature is shown for; its whole feature table may have ``shifted``
+    (``shown_for``)."""
+    return f"0 of {features}" + (" single features" if shifted else "")
 
 
 def _none_found(unit: str) -> str:
@@ -378,8 +296,11 @@ def _largest_change(rows: Any) -> str:
     order = ["_size", "_q", "_within"]
     row = next(keyed.sort_values(order, ascending=[False, True, False]).itertuples())
     way, held = _in_repeats(row)
-    q = f", adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
-    return f"Largest change: {row.feature} {_change(row)}, {way} in {held}{q}. {NOT_NO_EFFECT}"
+    q = f"; adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
+    return (
+        f"The largest change is {row.feature}, {_change(row)} ({way} in {held}{q}). It is not "
+        f"proven yet. {NOT_NO_EFFECT}"
+    )
 
 
 def _one_repeat_words(contrast: Any, condition: Any) -> str:
@@ -439,13 +360,13 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
     )
 
 
-def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
-    """The bullets of "Do the conditions differ?" (see the module); empty without a feature
-    discovery."""
+def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[str, str]:
+    """The bullets of "Do the conditions differ?" (see the module), and the reproducible
+    features by name, for its Details; both empty without a feature discovery."""
     discovery = getattr(result, "discovery", None)
     tests = getattr(discovery, "tests", None)
     if tests is None or not len(tests):
-        return ""
+        return "", ""
     results = getattr(result, "results", {}) or {}
     distribution, contrast = results.get("distribution"), results.get("contrast")
     shifted = shifted_conditions(results.get("whole_table"))
@@ -456,18 +377,11 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
     held = sorted({int(n) for n in tests.groupby("condition", sort=False)["repeats"].max()})
     repeats = held[-1]
     if repeats >= MIN_REPEATS:
-        across = (
-            f"the {held[0]} biological repeats"
-            if len(held) == 1
-            else f"the biological repeats, {span(held)} per condition"
-        )
-        head = (
-            f"Compared with {listing(controls, 8)}, the features reproducible across {across} "
-            "(the paired t-test on the repeat means, adjusted p ≤ 0.05):"
-        )
+        against = controls[0] if len(controls) == 1 else f"the control ({listing(controls, 8)})"
+        head = f"Features with a reproducible difference from {against}:"
     else:
         head = _candidates_head(discovery, listing(controls, 8), held, unit)
-    bullets, quiet = [], {}
+    bullets, quiet, named = [], {}, []
     for condition, rows in tests.groupby("condition", sort=False):
         beyond = []
         if differing is not None and len(differing):
@@ -476,12 +390,15 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         split = split_words(distribution, condition)
         alone = _one_repeat_words(contrast, condition)
         first = copies_first(results, {str(condition), *rows["control_condition"].astype(str)})
-        unshown = _not_shown(int(rows["repeats"].max()), str(condition) in shifted)
+        unshown = _not_shown(len(rows), str(condition) in shifted)
         words, listed = _condition_words(rows, beyond, unit, unshown, split, alone, first)
         if words in (unshown, _none_found(unit)) and not listed:
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
         said = f"{words}. {_largest_change(rows)}" if words.startswith(unshown) else words
+        if repeats >= MIN_REPEATS and listed:  # the heatmap marks them: named in Details
+            named.append(f"<li>{name}{listed}</li>")
+            listed = ""
         bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
     folded = {w for w, names in quiet.items() if len(names) >= QUIET_FOLDED}
     bullets = [b for w, b in bullets if w not in folded] + [
@@ -493,12 +410,15 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> str:
         if w in folded
     ]
     unpaired = [str(c) for c in getattr(discovery, "settings", {}).get("unpaired", [])]
-    return (
-        f'<div class="summary"><p>{annotate(html.escape(head))}</p>'
+    summary = (
+        f'<div class="summary answer"><p>{annotate(html.escape(head))}</p>'
         f'<ul class="significant">{annotate("".join(bullets))}</ul>'
         + _not_compared(unpaired, listing(controls, 8), annotate, contrast)
         + "</div>"
     )
+    items = "".join(named)
+    more = f"<h3>The reproducible features</h3><ul>{items}</ul>" if named else ""
+    return summary, annotate(more)
 
 
 def _not_compared(
@@ -542,30 +462,13 @@ def readout_summary(result: Any, annotate: Callable[[str], str]) -> str:
     )
 
 
-def _data_partly_checked(result: Any) -> bool:
-    """Whether "The data" is ✅ while a check was not possible or preprocessing's findings are
-    not known."""
-    document, findings = result.document, (result.results or {}).get("findings")
-    if (getattr(document, "statuses", None) or {}).get("overview") is not Status.OK:
-        return False
-    if findings is not None and findings.unknown is not None:
-        return True
-    lines = _marker_lines(document.short.get("overview") or document.overview or "")
-    not_run = "not run" in (document.headlines.get("overview") or "")
-    return not_run or any(status is Status.NOT_ASSESSED for status, _ in lines)
-
-
 def chip_words(result: Any) -> dict[str, str]:
     """The chip words the results decide, by question, where the headline's words could
     mislead: "Not yet" when no feature has enough fields to compare with the control, "The
     declared label" when the only group found is the rare label's, "No conclusion" when the
-    conditions were screened with no repeat paired, the direction of the groups' shares, and
-    "Nothing found", not "Clean", when a check of the data could not be made or what
-    preprocessing found is not known (owner, 26 December 2026)."""
+    conditions were screened with no repeat paired, and the direction of the groups' shares."""
     words = {}
     results = getattr(result, "results", {}) or {}
-    if _data_partly_checked(result):
-        words["overview"] = "Nothing found"
     if screened_alone(results.get("contrast")):
         words["conditions"] = "No conclusion"
     table = getattr(results.get("enough_features"), "table", None)

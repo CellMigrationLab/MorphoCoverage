@@ -136,7 +136,7 @@ class AcquisitionAnomalies:
         unit, units = self.settings.get("unit", ("observation", "observations"))
         return f"; each field holds one {unit}, so this reads single {units}"
 
-    def _chance(self) -> str:
+    def chance(self) -> str:
         """``about 0.0017 expected by chance in 3,000 values judged ...``."""
         values = int(self.settings.get("values_judged", 0))
         expected = float(self.settings.get("expected_by_chance", 0.0))
@@ -158,7 +158,7 @@ class AcquisitionAnomalies:
         listed = listing([*named, *([f"{more} more"] if more > 0 else [])])
         return (
             f"{count(self.found, 'field')} {far} {'its' if self.found == 1 else 'their'} "
-            f"condition and repeat{how}: {listed}; {self._chance()}; an engineering "
+            f"condition and repeat{how}: {listed}; {self.chance()}; an engineering "
             "quality-control threshold, never a biological verdict: "
             f"open {'its image' if self.found == 1 else 'their images'}, {scope}"
         )

@@ -68,6 +68,10 @@ class Terms:
             re.IGNORECASE,
         )
 
+    def words(self, text: str) -> str:
+        """``text``, written of cells, in the words of the page's observations."""
+        return in_units(text, self.units, self.one)
+
     def _link(self, match: re.Match, seen: set[str]) -> str:
         term = self.lookup[match.group(1).lower()]
         if term.name in seen:
@@ -107,7 +111,11 @@ class Terms:
 # result, not how far to trust it); a question not listed keeps the status's own word.
 RESULT_WORDS = {
     ("overview", Status.OK): "Clean",
-    ("inspect", Status.OK): "Nothing flagged",
+    ("before-compare", Status.OK): "Nothing found",
+    ("before-compare", Status.CAUTION): "Please check",
+    ("before-compare", Status.PROBLEM): "Please check",
+    ("before-compare", Status.NOT_ASSESSED): "Partly checked",
+    ("inspect", Status.OK): "Nothing found",
     ("inspect", Status.CAUTION): "Fields to inspect",
     ("conditions", Status.OK): "Differs",
     ("conditions", Status.CAUTION): "Trend only",
@@ -120,7 +128,7 @@ RESULT_WORDS = {
 
 
 # In an answer that a finding of preprocessing puts in doubt (``_before_compare``).
-CHECK_FIRST = "(see Before you compare)"
+CHECK_FIRST = "(see Check first)"
 
 
 # The page calls the Benjamini-Hochberg q the adjusted p (owner, 2026-10-02): the text
@@ -188,7 +196,7 @@ def chip(status: Status | None, key: str = "", answer: str = "", word: str | Non
     return f'<span class="chip {kind}">{icon} {word}</span>'
 
 
-# No comparison shown, or no stopping rule met: "Did I sample enough?" is "Not yet".
+# No comparison shown, or no stopping rule met: "Did I image enough?" is "Not yet".
 _NOT_YET = re.compile("shown in 0 of|no rule met in")
 
 
@@ -214,7 +222,7 @@ def _answer_word(status: Status, key: str, answer: str) -> str | None:
         # A caution on what was not judged, never "Fields to inspect" without a field; one the
         # integrity checks or the acquisition name is a field to inspect (``_document``).
         return None if " names " in answer else "Partly checked"
-    if key == "populations" and answer.startswith("no group:"):
+    if key == "populations" and answer.startswith("no distinct group"):
         return "No group"
     if key == "conditions" and status is Status.OK and answer.startswith("beyond the mean"):
         return "Differs beyond the mean"
@@ -364,3 +372,33 @@ def first_sentence(text: str) -> str:
             break
         parts.append(line.strip())
     return " ".join(parts)
+
+
+def frame(
+    answer: str, view: str = "", assumes: str = "", details: str = "", warnings: int = 0
+) -> str:
+    """A card's body, the same for every card: its ``answer`` first, what shows it (``view``),
+    what the answer takes for granted (``assumes``) and the rest folded (``details``), with how
+    many ``warnings`` stand in there. All are markup; an empty part is left out."""
+    parts = [f'<p class="answer">{answer}</p>' if answer else "", view]
+    if assumes:
+        parts.append(f'<p class="assumes"><strong>This assumes:</strong> {assumes}</p>')
+    if details.strip():
+        warned = f" ({warnings} warning{'s' if warnings > 1 else ''})" if warnings else ""
+        parts.append(f"<details><summary>Details{warned}</summary>{details}</details>")
+    return "".join(parts)
+
+
+def legend_line(symbol: str, text: str) -> str:
+    """One line of a legend box: the ``symbol`` on the left, its ``text`` (markup) beside it."""
+    return f'<p class="vl"><span class="vs">{symbol}</span> <span>{text}</span></p>'
+
+
+def legend_box(*sections: tuple[str, str], more: str = "") -> str:
+    """The legend of a figure or a table as a box: for each of ``sections`` its question and its
+    lines (``legend_line``), then ``more`` (markup)."""
+    body = "".join(
+        (f'<p class="vh"><strong>{question}</strong></p>' if question else "") + lines
+        for question, lines in sections
+    )
+    return f'<div class="vignette"><p class="vt">Legend</p>{body}{more}</div>'

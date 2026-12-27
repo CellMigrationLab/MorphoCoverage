@@ -19,10 +19,9 @@ from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._progress import steps
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
-from .._style import low_to_high
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
-from .._wording import change, contrasts_words, listing, p_value
+from .._wording import change_range, contrasts_words, listing, p_value
 from ..statistics import (
     cohen_d,
     contrasts_text,
@@ -429,7 +428,7 @@ def limited_cells(row: Mapping[str, Any]) -> list[str]:
     if row["repeats"] != MIN_REPEATS or not row["repeat_contrasts"]:
         return ["–", "–"]
     low, high = row["ci_low"], row["ci_high"]
-    interval = low_to_high(change(low, values), change(high, values)) if np.isfinite(low) else "–"
+    interval = change_range(low, high, values) if np.isfinite(low) else "–"
     return [contrasts_words(row["repeat_contrasts"], values), interval]
 
 

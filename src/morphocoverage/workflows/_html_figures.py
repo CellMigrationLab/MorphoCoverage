@@ -18,18 +18,22 @@ import pandas as pd
 
 from .._palette import condition_palette
 from .._parallel import at_once
+from .._wording import count
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
-    PAIRED_NOTE,
-    PANEL_KEYS,
+    CELL_PANEL,
+    D_CAP,
+    PAIRED_PANEL,
+    PANEL_TESTS,
     PANEL_TITLES,
-    pair_notes,
     panel_letters,
+    panel_marks,
 )
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
-from ._html_plotly import caption_lines, feature_specs, interactive_caption
+from ._html_plotly import caption_lines, feature_specs
+from ._html_render import legend_box, legend_line
 from ._pairing import figure_inputs
 from ._rare_share import with_share
 from ._report_beside import panel_words, report_pointer, result_markup
@@ -121,8 +125,7 @@ def feature_figures(
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
-    blocks, notes_above = _said_once(figures_by_view)
-    explained: list[str] = []  # the randomization panel's notes the figures above give
+    blocks: list[str] = []
     switch = _switch(views)
     names, taken, saved = {}, set(), []
     for feature, parts in drawn.items():
@@ -146,16 +149,12 @@ def feature_figures(
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            notes = pair_notes(pairs, setup.own_references is not None) if paired else []
-            legend = _legend(figure, paired, explained, notes)
-            explained += notes
             box = _legend_box(legends.get(feature), index, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
-            beside = _result_beside(discovery, drawn_in, views, notes_above)
+            legend = _legend(drawn_in, views, str(feature), box, setup.unit_word)
+            beside = _result_beside(discovery, drawn_in, views)
             panels = _pair_row(feature, drawn_in, views) if paired else ""
-            blocks.append(
-                _feature_block(name, label, switch, (panels, beside), legend, box, uri, data)
-            )
+            blocks.append(_feature_block(name, label, switch, (panels, beside), legend, uri, data))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
@@ -165,12 +164,12 @@ def feature_figures(
 
 
 def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) -> str:
-    """What a figure shows: the feature's rank, the readout, or a declared feature, and its
+    """What a figure shows: the feature's rank, the main feature, or a declared feature, and its
     part of a split figure."""
     rank = f"best-ranked feature {top.index(feature) + 1}" if feature in top else ""
     role = rank or "a declared feature"
     if feature == readout:
-        role = f"{rank}, the readout" if rank else "the readout"
+        role = f"{rank}, the main feature" if rank else "the main feature"
     if parts > 1:
         role += f", part {index} of {parts}"
     return role
@@ -186,20 +185,93 @@ def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
     return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
 
 
-def _legend(figure: Any, paired: bool, explained: list[str], notes: list[str]) -> str:
-    """A figure's legend: panel A's caption, and panels B and C's when it has them, which
-    read the same in every figure: explained under the first, and a note of panel C
-    (``notes``) under the first figure that needs it (``explained``: the notes given above)."""
-    caption = f'<span class="caption">{html.escape(interactive_caption(figure))}</span>'
-    if not paired:
-        return f"<p>{caption}</p>"
-    new = html.escape(" ".join(note for note in notes if note not in explained))
-    if explained:
-        panels = "<p>(B) and (C): as in the first figure above.</p>"
-        panels += f"<p>Also in (C): {new}</p>" if new else ""
-    else:
-        panels = f"<p>(B) {html.escape(PAIRED_NOTE)}</p><p>(C) {new}</p>"
-    return f"<p>(A) {caption}</p>{panels}"
+# The symbol of each line of a plot's caption, by the word it opens with.
+_SYMBOLS = (("thick line", "━"), ("thin line", "│"), ("the thick", "━"), ("bar", "▮"))
+
+
+def _caption_lines(figure: Any) -> str:
+    """The plot's own caption as lines of the legend, each with its symbol."""
+    out = []
+    for line in caption_lines(figure)[1:]:
+        low = line.lower()
+        symbol = next((mark for word, mark in _SYMBOLS if word in low[:14]), "")
+        symbol = symbol or ("●" if " a point" in low else "")
+        out.append(legend_line(symbol, f"{html.escape(line[:1].upper() + line[1:])}."))
+    return "".join(out)
+
+
+_D_KEY = (
+    "<strong>Lower left: how large?</strong> Cohen's d, the size of the difference. Blue: the row "
+    f"is lower. Red: the row is higher. The colour is full from {D_CAP:g}."
+)
+_P_KEY = (
+    "<strong>Lower left:</strong> p of this comparison alone, not corrected. Do not use it to "
+    "claim a difference."
+)
+
+
+def _legend(
+    figures: dict[str, Any],
+    views: list[tuple[str, Any]],
+    feature: str,
+    box: str | None,
+    one: str,
+) -> str:
+    """A figure's legend: the plot's caption (``figures``: the figure of each view) and,
+    with several conditions, what the squares of
+    the two panels under it show (``box``: the feature's text for a figure legend, folded;
+    ``one``: the word for an observation)."""
+    figure = figures[views[0][0]]
+    title = "What do the data look like?"
+    plot = "".join(
+        f"<div {_of_view(views, key)}>{legend_line('', html.escape(caption_lines(own)[0]))}</div>"
+        for key, own in figures.items()
+        if caption_lines(own)
+    )
+    plot += _caption_lines(figure) + '<p class="note sampled"></p>'
+    pairs = getattr(figure, "pairwise", None)
+    folded = (
+        f'<details><summary>For a figure legend</summary><p class="legend-box">{box}</p></details>'
+        if box is not None
+        else ""
+    )
+    if pairs is None or not len(pairs):
+        return legend_box((title, plot), more=folded)
+    letters, tested = panel_letters(), int(pairs["q"].notna().sum())
+    corrected = f", corrected for the {count(tested, 'pair')} of this figure" if tested else ""
+    lines = {
+        CELL_PANEL: legend_line("◣", _D_KEY)
+        + legend_line("◥", f"<strong>Upper right: how sure?</strong> Adjusted p{corrected}."),
+        PAIRED_PANEL: legend_line("◣", _P_KEY)
+        + legend_line(
+            "◥",
+            "<strong>Upper right: how sure?</strong> Adjusted p of the report, each condition "
+            "against its control. A pale square without a number: not one of these comparisons.",
+        ),
+    }
+    for panel in lines:
+        for mark, meaning in panel_marks(pairs, panel):
+            lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
+    squares = (
+        "<p>Each square compares its row with its column. The two halves show different numbers. "
+        "Every p: green is 0.05 or less (darker for a smaller p), pale is above 0.05.</p>"
+    )
+    whole = {CELL_PANEL: f"every {one} together", PAIRED_PANEL: "each repeat counts once"}
+    return legend_box(
+        (f"A {title} {html.escape(feature)}", plot),
+        ("B and C", squares),
+        *(
+            (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", lines[p])
+            for p in letters
+        ),
+        more=folded,
+    )
+
+
+def _panel_question(panel: str, one: str) -> str:
+    """The question of a panel, of the page's observations."""
+    units = f"measured {one} values" if one.endswith("value") else f"{one} values"
+    return html.escape(PANEL_TITLES[panel].replace("measured values", units))
 
 
 def _switch(views: list[tuple[str, Any]]) -> str:
@@ -223,12 +295,19 @@ def _of_view(views: list[tuple[str, Any]], key: str) -> str:
     return f'data-view="{key}"' + ("" if key == views[0][0] else " hidden")
 
 
+def _panel_title(letter: str, question: str, said: str) -> str:
+    """A panel's title: its letter, its question and what answers it (the paragraph is left
+    open for what this panel uses)."""
+    return (
+        f'<p class="panel-title"><b>{letter}</b> <span class="pq">{html.escape(question)}</span>'
+        f'<span class="ptest">{html.escape(said)}</span>'
+    )
+
+
 def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
     """The pairwise panels B and C under a figure, each saying what its statistics use in the
     view shown (``figures``: the feature's static figure of each view, for its pairs)."""
     words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
-
-    letters = panel_letters()
 
     def said(panel: str) -> str:
         return "".join(
@@ -241,60 +320,25 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
     return (
         '<div class="pair-row">'
         + "".join(
-            f'<div class="panel"><p class="panel-title"><b>{letters[panel]}</b> {title}'
-            f'<span class="panel-key">{html.escape(PANEL_KEYS[panel])}</span>{said(panel)}</p>'
-            f'<div class="pl-pair" data-panel="{panel}"></div></div>'
-            for panel, title in PANEL_TITLES.items()
+            f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
+            f'{said(panel)}</p><div class="pl-pair" data-panel="{panel}"></div></div>'
+            for panel, letter in panel_letters().items()
         )
         + "</div>"
     )
 
 
-def _result_beside(
-    discovery: Any, figures: dict[str, Any], views: list[tuple[str, Any]], above: list[str]
-) -> str:
+def _result_beside(discovery: Any, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
     """Under the raw view, the report's own result for the feature (``figure.report_result``,
-    ``_report_beside``) without the sentences said ``above`` every figure; empty when the page
-    draws no raw values or the report compared nothing."""
+    ``_report_beside``); empty when the page draws no raw values or the report compared
+    nothing."""
     setup = dict(views).get("raw")
     if setup is None:
         return ""
     pointer = report_pointer(setup, discovery)
-    markup = result_markup(getattr(figures["raw"], "report_result", None), above)
+    markup = result_markup(getattr(figures["raw"], "report_result", None))
     markup = markup or (f'<p class="note">{pointer}</p>' if pointer else "")
     return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
-
-
-def _in_every(texts: list[list[str]]) -> list[str]:
-    """The sentences that stand in every one of several ``texts``, in the first one's order."""
-    if len(texts) < 2:
-        return []
-    return [line for line in texts[0] if all(line in text for text in texts[1:])]
-
-
-def _said_once(figures_by_view: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """What stands under every figure of the page, said once above them (owner, 25 December
-    2026): the sentences of their captions (``figure.said_above``, left out below), in every
-    view, and those under the report's results, returned too. A sentence that one figure lacks
-    stays under the others: it does not hold for all of them. The text to paste as a figure
-    legend and the static figures stay whole, as each is used alone."""
-    drawn = [[f for parts in view.values() for f in parts] for view in figures_by_view.values()]
-    if len(drawn[0]) < 2:
-        return [], []
-    every = [figure for figures in drawn for figure in figures]
-    captions = _in_every([caption_lines(figure)[1:] for figure in every])
-    for figure in every:
-        figure.said_above = captions
-    results = [getattr(figure, "report_result", None) for figure in every]
-    notes = _in_every([result.notes for result in results if result is not None])
-    lines = " ".join(f"{line[:1].upper()}{line[1:]}." for line in captions)
-    said = [("In every figure below:", lines)] if captions else []
-    if notes:
-        said.append(("Under every “The report's result for this feature” below:", " ".join(notes)))
-    rows = "".join(
-        f"<p><strong>{html.escape(where)}</strong> {html.escape(text)}</p>" for where, text in said
-    )
-    return ([f'<div class="figure-legend">{rows}</div>'] if rows else []), notes
 
 
 def _feature_block(
@@ -303,28 +347,22 @@ def _feature_block(
     switch: str,
     under: tuple[str, str],
     legend: str,
-    box: str | None,
     uri: str,
     data: Any,
 ) -> str:
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
-    and the report's result beside a raw plot, each empty without), its legend (and the text
-    for a figure legend, ``box``, folded), its downloads and its static figure folded."""
-    letter_a = '<p class="panel-title"><b>A</b></p>' if under[0] else ""
+    and the report's result beside a raw plot, each empty without), its legend, its
+    downloads and its static figure folded."""
+    shown = "Every value. The repeats are side by side." if under[0] else "Every value."
+    letter = "A" if under[0] else ""
+    title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
     return (
         f'<div class="feature" data-spec="{html.escape(name)}">'
         f'<div class="feature-head"><h4>{html.escape(label)}</h4><span class="tools">'
         f'{switch}<button type="button" class="dl full">Enlarge</button></span></div>'
-        f'<div class="panel">{letter_a}'
-        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{"".join(under)}'
-        f'<div class="figure-legend"><p><strong>Legend:</strong></p>{legend}</div>'
-        + (
-            "<details><summary>For a figure legend</summary>"
-            f'<p class="legend-box">{box}</p></details>'
-            if box is not None
-            else ""
-        )
-        + f'<p class="note sampled"></p><p class="tools">'
+        f'<div class="panel">{title_a}'
+        f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{under[0]}{legend}'
+        f'{under[1]}<p class="tools">'
         f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
         f" {data_buttons(data)}"
         "</p><details><summary>The static figure (as in the PDF)</summary>"
