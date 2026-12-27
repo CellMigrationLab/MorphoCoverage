@@ -62,6 +62,7 @@ if TYPE_CHECKING:
 # Results of the report that ``microscopist_report`` does not take; ``assemble`` adds them.
 _EXTRA_RESULTS = (
     "acquisition",
+    "answers",
     "rare_clustering",
     "integrity",
     "effect",

@@ -63,6 +63,7 @@ from ..sampling_unit import (
 )
 from ..schema import resolve_observation_unit
 from ..sufficiency import sufficiency_report
+from ._answers import answers_in_report
 from ._document import (
     assemble,
     no_hierarchy_reasons,
@@ -236,6 +237,7 @@ def report(
     if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
         results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
+    results["answers"] = answers_in_report(Report(results, None, setup), objects, fovs)
     settings = {
         "recorded_order": setup.acquisition_order_col is not None,
         "permuted_orders": REPORT_ORDERS,
