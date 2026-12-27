@@ -17,7 +17,7 @@ from ._html_cards import chip_words, help_icon
 from ._html_enough import repeats_seen
 from ._html_fields import NEW_STATES, NEW_STATES_HELP, NEW_STATES_TITLE
 from ._html_render import Terms, chip, frame, in_units, text_html
-from ._html_sections import assumes_for, intros_for, titles_for, unnumbered
+from ._html_sections import assumes_for, intros_for, page_titles, titles_for
 from ._sampling_unit import UNIT_KEY, no_field
 
 if TYPE_CHECKING:
@@ -34,8 +34,8 @@ UNITS: dict[str, Any] = {"words": "cells", "one": "cell", "in_fields": True}
 
 
 def own_titles(markup: str) -> str:
-    """``unnumbered`` in this page's words for its observations."""
-    return unnumbered(markup, UNITS["words"], UNITS["one"], UNITS["in_fields"])
+    """``page_titles`` in this page's words for its observations."""
+    return page_titles(markup, UNITS["words"], UNITS["one"], UNITS["in_fields"])
 
 
 def text_markup(text: str) -> str:

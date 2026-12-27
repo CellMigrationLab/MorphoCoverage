@@ -136,7 +136,7 @@ integrity=True)`): what the tables hold includes the structure to inspect
 before reading any answer. Findings are grouped by check and pair of groups
 (28 copies from one well into another make one line, not 28) and the list is
 capped. They do not change any other analysis, but the report says so: the
-fields they name are listed under "6. Which fields have unusual measurements?" and in
+fields they name are listed under "Which fields have unusual measurements?" and in
 "What can this report not tell?", since every answer counts them as
 independent fields.
 

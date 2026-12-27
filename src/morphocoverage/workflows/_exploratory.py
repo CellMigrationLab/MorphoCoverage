@@ -55,7 +55,7 @@ def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[s
     names = {"enough": enough}
     inspection = results.get("inspection")
     looked = getattr(inspection, "settings", {}).get("novelty") is not None
-    if looked:  # question 6's new states (audit 10, B3)
+    if looked:  # “Which fields have unusual measurements?” new states (audit 10, B3)
         names["inspect"] = ["novelty"]
     controls = results.get("controls")
     if setup.positive is not None and getattr(controls, "status", "not assessed") != "not assessed":
@@ -95,7 +95,7 @@ def with_exploratory(
 
 def _tagged(key: str, headline: str) -> str:
     """The glance line with its exploratory part marked (audit 10, C27): the positive
-    control's whole answer, the "beyond the mean" part of question 9."""
+    control's whole answer, the "beyond the mean" part of “Do the conditions differ?”."""
     if key == "controls" and headline and "exploratory" not in headline:
         return f"{headline} (exploratory)"
     part = "beyond the mean"

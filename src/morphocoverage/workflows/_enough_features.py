@@ -1,14 +1,14 @@
 """Did I image enough? for every feature alike (private; ``retrospective``, ``_document``).
 
 The report is neutral (owner, 2026-10-01): the readout is what optimise and live target, not
-the report's answer, so with several features question 2 asks each of them the same two
+the report's answer, so with several features “Did I image enough?” asks each of them the same two
 questions and says, for each, when it is enough as well as when it is not:
 
 - **enough to compare with the control?** per repeat and condition, whether the 95% interval
   of d gives an answer with the fields acquired: it excludes 0, or it leaves room for a small
   difference only (``contrast_sampling``; owner, 26 December 2026), from a contrast per
   feature without its cell-level test (``condition_contrast(cell_test=False)``, the slow
-  part, read in question 9);
+  part, read in “Do the conditions differ?”);
 - **enough to pin down each well's own mean?** the readout's mean-precision rules, read on
   each feature with the fields acquired (``rules_on_acquired``): when a field holds several
   observations, the rule per field answers and the one per observation is shown beside it
@@ -20,13 +20,12 @@ enough: "just shown when looked at alone" (owner, 26 December 2026).
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
 of the feature discovery: reproducible across repeats first), the contrast of each feature
 (for its detail, one feature at a time) and the precision tally of each. ``with_features``
-puts it at the head of question 2 of the text report: its answer and status, a table across
-the features, and in the full report every feature's resolution. The stopping rules on the
-readout stay below it, as optimise and live run them. The HTML page reads the same results
-its own way (``_html_enough``: one sentence and a table, then a tab per feature, the
-stopping rules left to the plan of the next experiment); ``features_status`` is the headline
-of both, and of "In short".
-"""
+puts it at the head of “Did I image enough?” of the text report: its answer and status, a table
+across the features, and in the full report every feature's resolution. The stopping rules on the
+readout stay below it, as optimise and live run them. The HTML page reads the same results its
+own way (``_html_enough``: one sentence and a table, then a tab per feature, the stopping rules
+left to the plan of the next experiment); ``features_status`` is the headline of both, and of "In
+short"."""
 
 from __future__ import annotations
 
@@ -95,7 +94,7 @@ _RULES_HEAD = "The precision of each group's own mean:"
 
 @dataclass(frozen=True)
 class FeatureEnough:
-    """Question 2 per feature (see the module)."""
+    """“Did I image enough?” per feature (see the module)."""
 
     table: pd.DataFrame
     contrasts: dict[str, Any]
@@ -257,7 +256,8 @@ def enough_by_feature(
     setup: Setup,
     discovery: Any = None,
 ) -> FeatureEnough | None:
-    """Question 2 for every declared feature (see the module), or ``None`` with one feature or
+    """“Did I image enough?” for every declared feature (see the module), or ``None`` with one
+    feature or
     no control; ``prepared`` holds the values the contrasts read (normalised as declared),
     ``objects`` the raw ones the rules read."""
     features = list(setup.columns)
@@ -472,7 +472,7 @@ def _need(needed: Mapping[str, Any]) -> tuple[float, ...]:
 def features_status(
     features: FeatureEnough, word: str = "well", default: bool = False
 ) -> tuple[Status, str]:
-    """Question 2's status and headline over the features: for which it is enough, partly
+    """“Did I image enough?” status and headline over the features: for which it is enough, partly
     or not yet, the feature needing the most, and the precision of each well's mean (by the
     rule named; ``default``: the workflows' default rule, said so)."""
     rows = features.table
@@ -536,7 +536,8 @@ def with_features(
     default: bool = False,
     gate: AdequacyGate | None = None,
 ) -> MicroscopistReport:
-    """The report with question 2 answered over the features (see the module): its status and
+    """The report with “Did I image enough?” answered over the features (see the module): its
+    status and
     headline, the table across the features first in the short form (the readout's own
     resolution, now one row of it, left out), and every feature's resolution in the full
     form. ``default``: the mean-precision rules are the default ones, and the headline says

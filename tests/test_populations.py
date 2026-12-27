@@ -1,6 +1,6 @@
-"""Question 10 (owner, 2026-10-02): populations are found on every cell pooled, on all the
-features, and only then is a condition asked whether it is enriched in one; the PCA and
-UMAP ring them, colour by any feature and describe a selection by its features."""
+"""“Are there distinct groups of cells?” (owner, 2026-10-02): populations are found on every cell
+pooled, on all the features, and only then is a condition asked whether it is enriched in one;
+the PCA and UMAP ring them, colour by any feature and describe a selection by its features."""
 
 from __future__ import annotations
 
@@ -238,7 +238,8 @@ def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(sc
 
 
 def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
-    """#94 (owner, 2026-10-05): with no group, question 10 says no candidate passed the
+    """#94 (owner, 2026-10-05): with no group, “Are there distinct groups of cells?” says no
+    candidate passed the
     check, ➖ "No group", never that the cells form one continuum."""
     from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
     from morphocoverage.workflows._populations import PopulationsResult

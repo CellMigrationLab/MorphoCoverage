@@ -17,9 +17,9 @@ coincide, and the questions about fields are asked of the rows as fields:
 - "Did I image enough?" per field, with that definition.
 
 The acquisition anomalies then read single observations too, so a field they name is not
-listed again as a new state in question 6 (``listed_once``; owner, 2026-10-06, audit 10: 8
-of 9 such fields were also "new states", one list calling them never biological, the other
-a new biological state).
+listed again as a new state in “Which fields have unusual measurements?” (``listed_once``; owner,
+2026-10-06, audit 10: 8 of 9 such fields were also "new states", one list calling them never
+biological, the other a new biological state).
 
 Only the ideas within a field stay not applicable (``one_per_field_reasons``): unusual cells
 or a labelled state clustering in a few fields (a field of one holds a state or not), and
@@ -119,7 +119,8 @@ def one_per_field_reasons(setup: Setup) -> dict[str, str]:
 def listed_once(
     inspection: InspectionResult | None, anomalies: AcquisitionAnomalies | None, setup: Setup
 ) -> InspectionResult | None:
-    """Question 6 without the new states of the fields the acquisition anomalies name, said
+    """“Which fields have unusual measurements?” without the new states of the fields the
+    acquisition anomalies name, said
     in one sentence (``settings["listed_elsewhere"]``): with one observation per field both
     read the same single observations (see the module). Unchanged when none is named."""
     if inspection is None or anomalies is None or not anomalies.found or inspection.fovs.empty:

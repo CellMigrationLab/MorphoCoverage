@@ -7,12 +7,11 @@ per biological repeat on field-balanced subsamples, tested across the repeats (o
 2026-10-02; 2026-10-06, audits 8 and 10). A
 fingerprint that reads no explainable feature (one declared on a DINO table) compares none,
 and the report says so once (``NOT_RUN``). A
-condition whose distribution differs is a difference, so it answers question 9 like a
-feature reproducible across repeats; one that moves the same way in every repeat without
-reaching q <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats
-it is "lower (higher) in both repeats", not tested; nothing significant is "not
-significant", never "no difference" (audit 10, owner, 2026-10-06).
-"""
+condition whose distribution differs is a difference, so it answers “Do the conditions differ?”
+like a feature reproducible across repeats; one that moves the same way in every repeat without
+reaching q <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats it is
+"lower (higher) in both repeats", not tested; nothing significant is "not significant", never "no
+difference" (audit 10, owner, 2026-10-06)."""
 
 from __future__ import annotations
 
@@ -171,7 +170,7 @@ def _cell(row: pd.Series, statistic: str) -> str:
 
 
 def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
-    """The paragraph of question 9 (see the module)."""
+    """The paragraph of “Do the conditions differ?” (see the module)."""
     tests = result.tests
     tested = tests.loc[tests["p"].notna(), "repeats"]
     low, high = int(tested.min()), int(tested.max())
@@ -256,7 +255,8 @@ def with_distribution(
     unit: str = "cells",
     setup: Setup | None = None,
 ) -> MicroscopistReport:
-    """The report with the distributions compared in question 9: the paragraph in the short
+    """The report with the distributions compared in “Do the conditions differ?”: the paragraph
+    in the short
     and full forms, the headline extended, and a difference answering the question; without
     a result, ``NOT_RUN`` when the fingerprint of ``setup`` reads no explainable feature."""
     short, sections = dict(document.short), dict(document.sections)

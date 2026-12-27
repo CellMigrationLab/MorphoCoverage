@@ -1,4 +1,5 @@
-"""Whether independent reagents for one target agree (question 9, with a ``target`` column).
+"""Whether independent reagents for one target agree (“Do the conditions differ?”, with a
+``target`` column).
 
 One table: per target with two or more reagents, the reagents and in how many
 of the repeats holding them all every one is on the same side of the control;

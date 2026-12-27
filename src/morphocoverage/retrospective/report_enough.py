@@ -1,4 +1,4 @@
-"""Question 2 of the microscopist's report, "Did I image enough?", short and full.
+"""“Did I image enough?” of the microscopist's report, "Did I image enough?", short and full.
 
 The section puts three results together: what each rule says by its own
 threshold and whether one more field would show something new
@@ -85,7 +85,8 @@ def detection_line(sufficiency: Any, controls: Any) -> tuple[str | None, list[st
 def enough_short(
     sufficiency: Any, calibration: Any, controls: Any, indent: int = 2, contrast: Any = None
 ) -> str:
-    """The short form of question 2 (see the module), under ``indent``; with a contrast that
+    """The short form of “Did I image enough?” (see the module), under ``indent``; with a contrast
+    that
     carries a resolution answer, that answer first (``report_resolved``). The HTML page's
     "Did I image enough?" leaves its stopping rules to the plan of the next experiment."""
     lines: list[str] = []
@@ -125,7 +126,7 @@ def enough_short(
 def enough_full(
     sufficiency: Any, calibration: Any, controls: Any, contrast: Any = None
 ) -> list[str]:
-    """The full form of question 2: each summary's every sentence, one block each (the
+    """The full form of “Did I image enough?”: each summary's every sentence, one block each (the
     resolution of the difference from the control first, when there is one)."""
     blocks = [resolved_full(contrast)] if has_resolution(contrast) else []
     if sufficiency is not None:

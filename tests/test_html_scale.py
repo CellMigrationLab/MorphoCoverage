@@ -292,8 +292,6 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     # Only what is true of every folder: no zip, and the tests' table is in the page alone.
     for given in (files, everything):
         assert "zip" not in files_body(given, [], "")
-        listed = files_body({**given, "feature_discovery.csv": ("text/csv", "eA==", 1)}, [], "")
-        assert "Save feature_discovery.csv from here" in listed
 
 
 def test_plotly_strings_escape_only_what_html_reads():

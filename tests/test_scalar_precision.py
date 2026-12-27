@@ -1162,7 +1162,7 @@ def test_a_reason_every_group_shares_is_said_once():
 
 
 def _table_rules(short: str) -> list[str]:
-    """The rule rows of question 2's short table."""
+    """The rule rows of “Did I image enough?” short table."""
     lines = short.splitlines()
     start = next(i for i, line in enumerate(lines) if line.strip().startswith("rule "))
     pad = lines[start][: len(lines[start]) - len(lines[start].lstrip())]

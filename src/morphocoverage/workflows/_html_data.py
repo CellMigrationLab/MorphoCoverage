@@ -158,8 +158,6 @@ def files_body(files: dict[str, list[Any]], attach: Sequence[str | Path], checke
             f" The {len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures "
             "folder beside this page: keep the page with its folder."
         )
-    if (tests := "feature_discovery.csv") in files:  # carried by the page alone
-        said += f" Save {tests} from here: it is not in the folder beside this page."
     missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
     if missing:
         said += f" Not found, so not attached: {', '.join(missing)}."

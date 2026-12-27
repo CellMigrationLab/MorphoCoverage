@@ -272,8 +272,9 @@ def _target_lines(scan) -> list[str]:
 
 
 def test_a_described_table_is_pointed_to_the_descriptions_targets() -> None:
-    # Owner, 2026-11-12 (#632, question 3): a table that carries condition_id is pointed to the
-    # description's target suggestions, or to a grouping by condition ID, not a 'target' column.
+    # Owner, 2026-11-12 (#632, “What limits my sampling?”): a table that carries condition_id is
+    # pointed to the description's target suggestions, or to a grouping by condition ID, not a
+    # 'target' column.
     objects, fovs = with_feature("v27")
     (line,) = _target_lines(scan_design(objects, fovs, feature_cols=["x"]))
     assert "add a 'target' column" not in line

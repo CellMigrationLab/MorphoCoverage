@@ -1,4 +1,5 @@
-"""The cell-level test (Plot&Stats) with its balance check (question 9, ``contrast_cells``)."""
+"""The cell-level test (Plot&Stats) with its balance check (“Do the conditions differ?”,
+``contrast_cells``)."""
 
 from __future__ import annotations
 

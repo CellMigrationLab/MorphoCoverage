@@ -15,9 +15,8 @@ feature tables alone: the questions that need explainable features say so once e
 - the maps, the populations, the separation and the copy checks of each table, as in any
   report.
 
-The Foundation, question 1 (what the features can see) and the fields to check (influence
-on the readout) are not applicable.
-"""
+The Foundation, “Would I see a known effect?” (what the features can see) and the fields to check
+(influence on the readout) are not applicable."""
 
 from __future__ import annotations
 

@@ -1,7 +1,6 @@
-"""Parts of question 10's text (private; ``_populations``, whose ``PopulationsResult`` they
-read): how the groups were searched (the method), the answer when none could be or none was
-found, the conditions not compared and the assumptions.
-"""
+"""Parts of “Are there distinct groups of cells?” text (private; ``_populations``, whose
+``PopulationsResult`` they read): how the groups were searched (the method), the answer when none
+could be or none was found, the conditions not compared and the assumptions."""
 
 from __future__ import annotations
 
@@ -45,7 +44,8 @@ def population_method(result: Any, setup: Setup) -> str:
 
 
 def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, str] | None:
-    """Question 10's status, headline and text when no group could be searched (a missing
+    """“Are there distinct groups of cells?” status, headline and text when no group could be
+    searched (a missing
     value in every observation, too few of them) or none passed the check; ``None`` when
     groups were found."""
     settings = pops.settings
@@ -111,7 +111,8 @@ def control_unused(code: str) -> str:
 def population_assumptions(
     setup: Setup, settings: dict[str, Any], unpaired: str | None = None
 ) -> str:
-    """Question 10's assumptions, as a wrapped paragraph; ``unpaired``: the code of a declared
+    """“Are there distinct groups of cells?” assumptions, as a wrapped paragraph; ``unpaired``:
+    the code of a declared
     control left unused (``control_unused``)."""
     units = setup.unit_words
     return wrap(

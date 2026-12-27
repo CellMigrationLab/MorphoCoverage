@@ -3,7 +3,8 @@ A23, C1, A20, B3): a list of new states is "not informative" when the definition
 than 20% of a homogeneous population's fields new at the group's size and feature count; the
 count chance alone gives is said beside the new states, with or without a positive control;
 a positive control recognized no more often than the reference's false alarms is "cannot
-tell", not a weak representation; question 6's new states are exploratory."""
+tell", not a weak representation; “Which fields have unusual measurements?” new states are
+exploratory."""
 
 from __future__ import annotations
 
@@ -125,8 +126,9 @@ def test_a_positive_control_no_better_than_false_alarms_is_not_judged(a02):
 
 
 def test_question_6_new_states_are_exploratory(a02):
-    """Audit 10B (B3): question 6's new states are labelled exploratory once."""
+    """Audit 10B (B3): “Which fields have unusual measurements?” new states are labelled
+    exploratory once."""
     full = a02.summary(detail="full")
-    section = full[full.index("6. Which fields have unusual measurements?") :]
-    section = section[: section.index("9. Do the conditions differ")]
+    section = full[full.index("Which fields have unusual measurements?") :]
+    section = section[: section.index("Do the conditions differ")]
     assert _flat(section).count("Novelty is exploratory") == 1

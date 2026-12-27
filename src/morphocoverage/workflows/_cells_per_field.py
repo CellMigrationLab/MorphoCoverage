@@ -105,7 +105,8 @@ def lost_cells(results: Mapping[str, Any]) -> str | None:
 
 
 def with_lost_cells(document: MicroscopistReport, results: Mapping[str, Any]) -> MicroscopistReport:
-    """The report with ``lost_cells`` after the one-line answer of question 9; its marker and
+    """The report with ``lost_cells`` after the one-line answer of “Do the conditions differ?”;
+    its marker and
     its section stay as they are."""
     said = lost_cells(results)
     if said is None:

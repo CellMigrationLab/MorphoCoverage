@@ -1,9 +1,9 @@
 """Beyond the mean: does each feature's distribution differ from the control's?
 
-The tests of question 9 compare means, so a condition that splits its cells into two
-populations, or narrows them, with the mean unchanged reads as "no effect". With a
-phenotypic fingerprint declared, the report also compares the distributions (owner,
-2026-10-02), per biological repeat against the control of the same repeat:
+The tests of “Do the conditions differ?” compare means, so a condition that splits its cells into
+two populations, or narrows them, with the mean unchanged reads as "no effect". With a phenotypic
+fingerprint declared, the report also compares the distributions (owner, 2026-10-02), per
+biological repeat against the control of the same repeat:
 
 - **the spread**: the condition's SD over the control's (its log is tested); a condition
   whose values do not vary has no spread to compare: said, never tested;

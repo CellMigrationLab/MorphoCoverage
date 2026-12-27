@@ -228,7 +228,7 @@ def test_the_whole_fields_are_compared_by_their_error_not_their_variance():
     effect = result.results["variability"].groups["design_effect"].iloc[0]
     said = " ".join(result.document.headlines["unit"].split())
     assert f"the error of a mean from whole fields is {effect**0.5:.1f}x that from" in said
-    # Question 3 says the same number, not the variance's.
+    # “What limits my sampling?” says the same number, not the variance's.
     assert f"whole fields is {effect**0.5:.1f}x that from" in result.document.headlines["profile"]
 
 

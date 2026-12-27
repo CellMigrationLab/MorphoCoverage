@@ -1,12 +1,12 @@
 """Each group of cells, its share per condition: a table, the report's test and a figure.
 
-``population_shares`` finds the groups as question 10 of the report does (``_populations``: on
-every observation pooled, on the declared features), counts them per condition and biological
-repeat, and gives the report's enrichment tests unchanged (``_population_tests``: each
-condition against its own control, on the log odds of its share in each repeat, the paired
-t-test from 3 repeats, Benjamini-Hochberg within each sub-experiment). The numbers are those of
-``report`` on the same tables and ``Setup``. It takes tables without fields of view too
-(``fovs=None``), as ``report`` does.
+``population_shares`` finds the groups as “Are there distinct groups of cells?” of the report
+does (``_populations``: on every observation pooled, on the declared features), counts them per
+condition and biological repeat, and gives the report's enrichment tests unchanged
+(``_population_tests``: each condition against its own control, on the log odds of its share in
+each repeat, the paired t-test from 3 repeats, Benjamini-Hochberg within each sub-experiment).
+The numbers are those of ``report`` on the same tables and ``Setup``. It takes tables without
+fields of view too (``fovs=None``), as ``report`` does.
 
 Like the groups, the comparison is exploratory: whether a group is a separate state is for you
 to check on the images.
@@ -74,7 +74,7 @@ class PopulationShares:
         return list(self.settings["groups"])
 
     def summary(self) -> str:
-        """What question 10 of the report says of these groups."""
+        """What “Are there distinct groups of cells?” of the report says of these groups."""
         return self.settings["said"]
 
     def figure(self) -> Figure:

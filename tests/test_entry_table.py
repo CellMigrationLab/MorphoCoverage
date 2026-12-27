@@ -144,7 +144,7 @@ def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
     page = (output / "report.html").read_text(encoding="utf-8")
     assert "Paired t-test on the biological repeat means: reproducibility" in page
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    data = base64.b64decode(files["feature_discovery.csv"][1])
+    data = base64.b64decode(files["figures/feature_discovery.csv"][1])
     table = pd.read_csv(io.BytesIO(data))
     assert list(table.columns[-2:]) == [roles.EVIDENCE_COLUMN, roles.EVIDENCE_NOTE_COLUMN]
     expected = roles.evidence_level(table["passes"], table["confirmed"])
@@ -315,7 +315,7 @@ def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) ->
 
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
     text = (other[1] / "report_short.txt").read_text(encoding="utf-8")
-    assert "9. Do the conditions differ? — not applicable: no control is declared" in text
+    assert "Do the conditions differ? — not applicable: no control is declared" in text
 
 
 # --- T5, T7 on the page: the notes of the text reports, from the same source (#673) ----------

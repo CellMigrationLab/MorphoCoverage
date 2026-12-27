@@ -63,8 +63,8 @@ adequacy answers are read without a warning. The control's rates are pooled over
 its strata (the repeats, or `pair_cols`), and the report says "pooled over all
 biological repeats" wherever it applies one to a group: the warning, the
 detection-adjusted bound, the false alarms expected among the fields to check,
-and question 1 (owner, 2026-10-05). With planted objects declared, their rate is the
-warning's; when none could be planted, the warning on questions 2, 4 and 5 reads
+and “Would I see a known effect?” (owner, 2026-10-05). With planted objects declared, their rate is the
+warning's; when none could be planted, the warning on “Did I image enough?”, “How many fields should I image next time?” and “What did the extra fields buy?” reads
 "not assessed: the planted check could not run", never the whole-field rate
 (owner, 2026-10-05). A `PositiveControl` without
 `pair_cols` pairs its fields with reference fields within each repeat when the
@@ -106,7 +106,7 @@ families are the sub-experiments the design gives. The declaration says so once.
 `fields_independent` (default `False`) declares that the fields are
 independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [question 9](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
+(see [“Do the conditions differ?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,
@@ -163,7 +163,7 @@ declared fingerprint and labelled phenotype; unusual observations are judged on 
 weighted combined space (one table: its columns), and the maps, the populations, the
 separation and the copy checks read the tables as in any report. Each part that needs
 explainable features says "not applicable: no explainable features" once, with the ➖
-marker: the Foundation, question 1, the fields to check, and per feature the discovery, the
+marker: the Foundation, “Would I see a known effect?”, the fields to check, and per feature the discovery, the
 heatmap, the SuperPlots and "Did I image enough?". The guided session, when the
 observation table holds no numeric feature (a 0/1 column marking a phenotype aside) and
 other tables are given, skips the feature and readout questions, asks for the phenotype

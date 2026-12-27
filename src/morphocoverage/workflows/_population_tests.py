@@ -1,8 +1,8 @@
-"""Question 10's enrichment tests (private; ``_populations``): per population and condition,
-its share against its own control's in each biological repeat, on the log-odds scale, tested
-across the repeats by the paired t-test, Benjamini-Hochberg within each sub-experiment over
-every population and condition (owner, 2026-10-02; the module ``_populations`` says why).
-"""
+"""“Are there distinct groups of cells?” enrichment tests (private; ``_populations``): per
+population and condition, its share against its own control's in each biological repeat, on the
+log-odds scale, tested across the repeats by the paired t-test, Benjamini-Hochberg within each
+sub-experiment over every population and condition (owner, 2026-10-02; the module
+``_populations`` says why)."""
 
 from __future__ import annotations
 

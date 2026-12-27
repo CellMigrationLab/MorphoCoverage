@@ -1,4 +1,5 @@
-"""Independent reagents for one target: do they agree across the repeats? (question 9)."""
+"""Independent reagents for one target: do they agree across the repeats? (“Do the conditions
+differ?”)."""
 
 import sys
 from pathlib import Path

@@ -25,15 +25,14 @@
    proposed to confirm), then the tests that will run, one per line with its family (with
    ``guide(description=...)``, the description's default controls instead, and its target
    suggestions to confirm: ``_guided_described``, #631); an
-   optional positive control (a condition known to change the phenotype, for question 1);
-   whether the average of each feature differs, the whole distribution (shape, spread,
+   optional positive control (a condition known to change the phenotype, for “Would I see a known
+   effect?”); whether the average of each feature differs, the whole distribution (shape, spread,
    tails; no mean target, ``tolerances=()``, owner 2026-10-06), or both (stored as
-   ``population``, ``fingerprint``, ``both``); the features to
-   assess (several, or all the numeric columns); the readout among them; an optional column
-   that marks a phenotype (true/false or 0/1 per observation: ``Setup.rare_label``, its
-   share the rare target's prevalence, seen in ``RARE_FIELDS`` fields with
-   ``RARE_DETECTION``); and for the whole distribution, its tolerance (no default has a
-   published meaning, so the user states it).
+   ``population``, ``fingerprint``, ``both``); the features to assess (several, or all the
+   numeric columns); the readout among them; an optional column that marks a phenotype
+   (true/false or 0/1 per observation: ``Setup.rare_label``, its share the rare target's
+   prevalence, seen in ``RARE_FIELDS`` fields with ``RARE_DETECTION``); and for the whole
+   distribution, its tolerance (no default has a published meaning, so the user states it).
 5. **Save** the answers to ``ANSWERS_FILE`` in the folder, ask whether to run the report now
    (the default) or stop there (as ``run_report=False``), then run the **report** with the
    ``Setup`` they make, and save it through the entry's writer (``write_report``, the

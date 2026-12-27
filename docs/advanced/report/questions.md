@@ -103,8 +103,8 @@ are in [Objects or fields?](objects_or_fields.md).
 ## The page, section by section
 
 The closing section, "What can this report not tell?", lists the same limits in the short
-and the full forms, one line each pointing to its section ("not assessed, see question 1", "no conclusion
-possible here, see question 9", "Answered in part: see question 3"), the reason stated only in the section; the page, which
+and the full forms, one line each pointing to its section ("not assessed, see “Would I see a known effect?”", "no conclusion
+possible here, see “Do the conditions differ?”", "Answered in part: see “What limits my sampling?”"), the reason stated only in the section; the page, which
 leaves out the sections it cannot answer, keeps the reasons in its closing card (owner,
 2026-10-06). The rules' provenance, such as "[fixed_fov (target_fovs=8)]" or a config id, is
 printed in the full text report only, never in the short report or on the page (owner,
@@ -113,7 +113,7 @@ one where it was imaged empty, and a single reference group is named as the refe
 groups it scores as scored (audit 10, owner, 2026-10-06).
 
 Every prose line of the text report is wrapped at 100 columns, tables apart, and each
-assumption is said once per section, so the "Shown" note of question 2 comes once, not once
+assumption is said once per section, so the "Shown" note of “Did I image enough?” comes once, not once
 per feature; a field the inspection lists for a new state alone is not said to be "simply a
 large field" (audit 10, owner, 2026-10-06).
 
@@ -160,7 +160,7 @@ median of its group's other fields, their SD only where that is 0 (most of them 
 flag gives its relative difference (a fold from twice or half), and the line says how many
 flags chance alone would give, were the differences Gaussian; with one observation per
 field, that it reads single observations, a field it names then not listed again as a new
-state in question 6 (owner, 2026-10-06, audit 10; before, raw values and the larger of the
+state in “Which fields have unusual measurements?” (owner, 2026-10-06, audit 10; before, raw values and the larger of the
 robust SD and SD of the 7 other fields, which flagged about 5 of 174 null log-normal fields
 and fields 1% apart). With several controls the controls apart
 in intensity (owner, 2026-10-06, plan v2)
@@ -236,7 +236,7 @@ Population enrichment is exploratory (plan v2, owner, 2026-10-06): not yet valid
 benchmark of [the validation protocol](../../common/validation.md), and the report and the page
 say so once in this section.
 
-Question 10, in every report, finds
+“Are there distinct groups of cells?”, in every report, finds
 groups of cells that sit together on all the declared features, from every
 condition pooled. The candidates are the clusters of HDBSCAN (scikit-learn) on a
 5-dimensional UMAP of the robustly standardised features (`min_dist` 0), a
@@ -305,7 +305,7 @@ against the cells of the control they are compared with (a group mostly of a con
 against every other cell), and with several controls and no `normalize` the groups are
 found on the values normalised to each own control, as the experiments have their own
 controls, so raw values pooled across experiments do not make a group "low area" while
-question 9 reads the condition higher; when a control mean is zero or negative there, the
+“Do the conditions differ?” reads the condition higher; when a control mean is zero or negative there, the
 groups are found on the values as given and the report says so ("Clustered on the values
 as given, not normalised to each condition's own control: ...", audit 12). The most different condition is the one of the
 smallest q, then of the largest effect; a condition on one side in every repeat reads as a
@@ -343,7 +343,7 @@ So look at the images of a group, and check that it does not follow the staining
 
 ### Do the conditions differ?
 
-Question 9, each condition against its control: [Do the conditions
+“Do the conditions differ?”, each condition against its control: [Do the conditions
 differ?](conditions.md), with the tests, the contrast table of several controls, and what
 the page shows. A condition is compared only with the control of the same biological repeat:
 when no repeat holds both (an unpaired design, as when each condition comes from different
@@ -353,13 +353,13 @@ labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), a
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
 different repeats (panel C and the pairs table leave them out); the screen's whole-table d is
 in the answer, labelled exploratory. Read alone, without the screen, the paired contrast
-answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"` and question 9
+answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"` and “Do the conditions differ?”
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
 different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 
 ### Did I image enough?
 
-Question 2, R2 with the next-field question R3: [Did I image enough?](did_i_image_enough.md).
+“Did I image enough?”, R2 with the next-field question R3: [Did I image enough?](did_i_image_enough.md).
 
 In its Details, how much the fields and the wells differ (R4 and the Foundation above). Their results
 on the committed data, in plain language, are in [Objects or fields?](objects_or_fields.md).
@@ -374,7 +374,7 @@ what to add (`report.results["answers"]`). Its Details show each repeat alone, o
 `representation_control` judges declared positive-control FOVs (and positive cells planted into reference FOVs) against random reference FOVs holding observations, paired within `pair_cols`: detection and false-alarm rates, "positive only" without a reference, "not assessed" without a control. It also measures both rates leaving one field out within the analysis groups of the inspection (`lofo_group_cols`), which the report's chance clause ("false alarms alone would give about 8, up to 25, of the 336 fields judged, so these are compatible with chance"; audit 10, owner, 2026-10-06) and its detection-adjusted bound read, pooled over the strata of `pair_cols` and said so ("pooled over all plates", owner, 2026-10-05).
 A positive control recognized no more often than the reference's false alarms is "cannot
 tell the positive control from the reference with this definition of new", not judged (➖),
-and questions 2, 4 and 5 say so: a definition that tells
+and “Did I image enough?”, “How many fields should I image next time?” and “What did the extra fields buy?” say so: a definition that tells
 nothing apart says nothing about the features (owner, 2026-10-06, audit 10).
 
 **The features answer first** (owner, 26 December 2026). The check looks only for cells unlike
@@ -384,11 +384,11 @@ positive control: ✅ "yes, the features see BI-2536: 16 of 36 features reproduc
 repeats"; ⚠️ when they show it only within single repeats, or not at all. The check comes
 after, as "the separate check for new kinds (exploratory)". It turns nothing ❌: when it misses
 the positive control ("the check for new kinds of cells misses the positive control"), when it
-could not be judged, or when planted objects could not be tested, a ✅ on questions 2, 4 and 5
+could not be judged, or when planted objects could not be tested, a ✅ on “Did I image enough?”, “How many fields should I image next time?” and “What did the extra fields buy?”
 becomes ⚠️. When the features were not compared for the positive control (its fields are not
 one condition, or no control was declared), the check alone answers.
 
-With a label and no positive control, question 1 is answered by the label: for each labelled cell, whether
+With a label and no positive control, “Would I see a known effect?” is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly
 standardized as the other explainable spaces are, the SD where the MAD is under a quarter of
 it, each explainable table weighted by MFA when there are two or more; owner, 2026-10-06,

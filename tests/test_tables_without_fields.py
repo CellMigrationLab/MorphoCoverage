@@ -326,7 +326,7 @@ def test_the_words_the_owner_chose_for_single_values(blot, cells):
     said = " ".join(cells.summary().split())
     assert "All repeats going the same way is not evidence by itself: with 3 repeats this" in said
     assert "than the control (geometric mean of the ratios per repeat)" in said
-    assert "are in question 2" not in said and "Planning the next experiment" in said
+    assert "are in “Did I image enough?”" not in said and "Planning the next experiment" in said
     figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
     legend = " ".join(" ".join(text.get_text().split()) for text in figure.texts)
     assert "imaged both" not in legend and "every repeat that holds both" in legend

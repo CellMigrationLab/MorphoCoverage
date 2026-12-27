@@ -9,13 +9,14 @@ import html
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from .._style import Status
 from ..glossary import PHRASES, slug
 from ._document import report_settings
 from ._html_data import LINKED, json_island
-from ._html_fields import NEW_STATES
+from ._html_fields import NEW_STATES, NEW_STATES_AFTER
 from ._html_map_highlight import HIGHLIGHT_SCRIPT
 from ._html_plotly import plotly_js
 from ._html_plotly_script import PLOTLY_SCRIPT
@@ -47,10 +48,10 @@ def navigation(
     new_states: bool,
 ) -> str:
     """The menu: every section shown in the page's order, each with its marker, and the
-    glossary; ``new_states``: their card follows the fields'."""
+    glossary; ``new_states``: whether the page has their card."""
     keys = [k for key in shown for k in ((key, *FIRST) if key == "overview" else (key,))]
     if new_states:
-        keys.insert(keys.index("inspect") + 1, NEW_STATES)
+        keys.insert(1 + max(i for i, k in enumerate(keys) if k in NEW_STATES_AFTER), NEW_STATES)
     links = {**titles, "glossary": "Glossary", NEW_STATES: "New kinds of cells?"}
     nav = ['<nav class="toc" aria-label="Sections"><h2>Report</h2>']
     for key in [*keys, LAST[0], "glossary", LAST[1]]:
@@ -116,21 +117,21 @@ def glossary_drawer(page: str, terms: Terms, titled: Callable[[str], str]) -> st
 
 
 def page_texts(result: Report) -> dict[str, str]:
-    """The texts the page carries as files: the short and full reports, the feature
-    discovery's tests and the contrast table, as CSV, when there are."""
-    texts = {
+    """The short and full reports, the texts that the page carries as files."""
+    return {
         "report_short.txt": result.summary() + "\n",
         "report_full.txt": result.summary(detail="full") + "\n",
     }
-    if result.discovery is not None and len(result.discovery.tests):
-        texts["feature_discovery.csv"] = result.discovery.tests.to_csv(
-            index=False, lineterminator="\n"
-        )
-    if result.setup.contrast_table is not None:  # one row per test (owner, 2026-10-05)
-        texts["contrasts.csv"] = result.setup.contrast_table.to_csv(
-            index=False, lineterminator="\n"
-        )
-    return texts
+
+
+def save_tables(result: Report, folder: Path) -> None:
+    """The feature discovery's tests and the contrast table (one row per test), when there are,
+    as CSV in ``folder``, every digit kept."""
+    tests = None if result.discovery is None else result.discovery.tests
+    held = {"feature_discovery.csv": tests, "contrasts.csv": result.setup.contrast_table}
+    for name, table in held.items():
+        if table is not None and len(table):
+            table.to_csv(folder / name, index=False, lineterminator="\n")
 
 
 def how_to_read(units: str, one: str, repeats: bool, in_fields: bool) -> str:

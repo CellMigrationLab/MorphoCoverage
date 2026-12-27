@@ -43,7 +43,7 @@ the pairs of the figure (q, green and bold at 0.05). It compares the observation
 does not show that the difference is reproducible. When the repeats differ it passes more often
 than 5% without an effect. A pair imaged in different repeats is marked †, since the
 difference between batches is in it; when no condition shares a repeat with its control
-(an unpaired design, question 9's "nothing compared"), such pairs are left out of the
+(an unpaired design, “Do the conditions differ?” "nothing compared"), such pairs are left out of the
 matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
 panels B and C and no pairs table (`plots_pairwise.pairwise_contrasts` gives
 the table, and each figure carries it as `figure.pairwise`). Every object is a
@@ -72,7 +72,7 @@ control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level
-gate, those reproducible across repeats first, then the largest |d|, as [question 9](conditions.md#many-features) describes, the readout among them
+gate, those reproducible across repeats first, then the largest |d|, as [“Do the conditions differ?”](conditions.md#many-features) describes, the readout among them
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 

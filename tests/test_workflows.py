@@ -131,10 +131,10 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     )
     result = report(objects, fovs, setup)
     text = result.summary(detail="full")
-    assert "Foundation: why count fields" in text and "3. What is limiting" in text
-    assert "4. How many fields" not in text  # a planning answer never enters the report
+    assert "Foundation: why count fields" in text and "What is limiting" in text
+    assert "How many fields" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
-    assert "9. Do the conditions differ" in text and "drug vs control" in text
+    assert "Do the conditions differ" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
     assert text.startswith(opening) and "What can this report not tell?" in text
@@ -196,7 +196,7 @@ def test_summary_questions_select_and_reject():
     validate_input_tables(objects, fovs=fovs, feature_cols=setup.columns)
     result = shared_report(objects, fovs, setup)
     only = result.document.summary(["unit"])
-    assert "Foundation: why count fields" in only and "3. What is limiting" not in only
+    assert "Foundation: why count fields" in only and "What is limiting" not in only
     with pytest.raises((KeyError, ValueError)):
         result.document.summary(["not_a_question"])
 
@@ -297,11 +297,16 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
     for detail in ("short", "full"):
         text = result.summary(detail=detail)
         limits = _limits(text)
-        assert "3. What is limiting my sampling? Answered in part: see question 3." in limits
+        assert (
+            "What is limiting my sampling? Answered in part: see “What limits my sampling?”."
+            in limits
+        )
         assert "Answered in part: see the Foundation." in limits
         assert reason not in limits
         assert reason in " ".join(text.split())  # said once, in its section
-    assert "no conclusion possible here, see question 10" in _limits(result.summary())
+    assert "no conclusion possible here, see “Are there distinct groups of cells?”" in _limits(
+        result.summary()
+    )
     # The page leaves out what it cannot answer, so its closing card keeps the reasons.
     page = " ".join(result.document.limits(None, "short", pointers=False).split())
     assert reason in page
@@ -479,14 +484,14 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "9. Do the conditions differ? — not applicable: no control is declared" in short
-    assert "2. Did I image enough? — not applicable: no target declared; declare the" in short
+    assert "Do the conditions differ? — not applicable: no control is declared" in short
+    assert "Did I image enough? — not applicable: no target declared; declare the" in short
     assert "fingerprint) or a labelled phenotype (rare with rare_label)" in short
     assert "unusual images not assessed without a control" in short
     # One image per field: the unusual images run (plan v2), only their clustering within
     # fields is said not to apply; the Foundation needs explainable features.
     short = " ".join(single.summary().split())
-    assert "3. What limits my sampling? — unusual images" in short
+    assert "What limits my sampling? — unusual images" in short
     assert "cluster in a few fields is not applicable: each field holds one image" in short
     assert "Foundation. Why count fields? — not applicable: no explainable features" in short
     assert "unusual images on the 6 columns of T (each relative to its own control's mean" in short
@@ -566,7 +571,7 @@ def test_item10_one_image_per_field_leaves_the_rare_clustering_out_of_question_3
         warnings.simplefilter("ignore")
         for setup, tables in ((explainable, None), (Setup(**common, **rare), {"T": table})):
             short = " ".join(report(objects, fovs, setup, feature_tables=tables).summary().split())
-            # Plan v2: question 3 runs on the images; only the clustering within fields of
-            # the labelled state (and of the unusual images) is said not to apply.
+            # Plan v2: “What limits my sampling?” runs on the images; only the clustering within
+            # fields of the labelled state (and of the unusual images) is said not to apply.
             assert "or unusual images cluster in a few fields is not applicable" in short
             assert "spread like random images" not in short

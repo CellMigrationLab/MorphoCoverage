@@ -1,4 +1,4 @@
-"""Question 9's status in "In short" (``conditions_status``; the rule is in
+"""“Do the conditions differ?” status in "In short" (``conditions_status``; the rule is in
 ``report_status``'s module docstring, which lists every question's rule)."""
 
 from __future__ import annotations
@@ -146,7 +146,8 @@ def _untested_part(
 
 
 def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], bool, bool]:
-    """Question 9 from the contrast table: its status and words, whether every untested
+    """“Do the conditions differ?” from the contrast table: its status and words, whether every
+    untested
     contrast is limited by the design, and whether the readout is a trend at most."""
     table = contrast.table
     across = getattr(contrast, "repeats", None)
@@ -196,7 +197,8 @@ def _no_test(discovery: Any, held: int) -> str:
 
 
 def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[str, str]) -> str:
-    """Question 9 with one biological repeat (owner decision 91): reproducibility needs
+    """“Do the conditions differ?” with one biological repeat (owner decision 91): reproducibility
+    needs
     biological repeats and is not assessed; the screen's p checks the data's distribution."""
     return (
         f"one biological repeat: reproducibility across independent experiments needs "
@@ -287,7 +289,8 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
 
 
 def _discovery_answer(contrast: Any, discovery: Any, status: Status, parts: list[str]) -> Answer:
-    """Question 9 when several features were ranked: every feature alike, the contrast's
+    """“Do the conditions differ?” when several features were ranked: every feature alike, the
+    contrast's
     words (``parts``, with its ``status``) after them."""
     headline, across, significant = _discovery_headline(contrast, discovery)
     parts.insert(0, headline)
@@ -317,7 +320,8 @@ def _discovery_answer(contrast: Any, discovery: Any, status: Status, parts: list
 def _ranking_answer(
     contrast: Any, ranking: Any, status: Status, parts: list[str], limited: bool, trend: bool
 ) -> Answer:
-    """Question 9 without several features ranked: the contrast's words (``parts``, with its
+    """“Do the conditions differ?” without several features ranked: the contrast's words
+    (``parts``, with its
     ``status``) and the ranking's gate."""
     if trend:
         status = Status.CAUTION
@@ -342,7 +346,7 @@ def _ranking_answer(
 
 
 def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Answer:
-    """9. Do the conditions differ? (see the module)."""
+    """Do the conditions differ? (see the module)."""
     if contrast is None and ranking is None and discovery is None:
         return Status.NOT_ASSESSED, "not assessed"
     status, parts, limited, trend = Status.OK, [], False, False
@@ -351,7 +355,7 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         # sought (audit 10, F12): ➖, never "not shown across repeats".
         return Status.NOT_ASSESSED, NOTHING_COMPARED
     if contrast is not None and declared_unpaired(unpaired_code(contrast.settings)):
-        # One test across repeats is declared, Welch's (Spec ADR 0017, question 2): the
+        # One test across repeats is declared, Welch's (Spec ADR 0017, “Did I image enough?”): the
         # randomization of the screen is no second answer at a glance.
         limited = True
     elif contrast is not None and len(contrast.table):

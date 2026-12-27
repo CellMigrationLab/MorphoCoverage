@@ -1,4 +1,5 @@
-"""In words, how many fields keep the difference from the control, in the plan (question 4; #81).
+"""In words, how many fields keep the difference from the control, in the plan (“How many fields
+should I image next time?”; #81).
 
 ``optimise`` judges each well's own mean, fingerprint and rare state. With a control it also asks
 whether ``k`` fields a side keep the readout's difference from the control

@@ -25,20 +25,19 @@ so once.
 A group that no comparison of its repeat holds (a condition without its control in the repeat,
 or a control beside no condition; every group of an unpaired design) has no result to sway: it
 is named in ``skipped_unpaired``, never judged, and when no group is compared influence is not
-counted as checked, so question 6 says it was not assessed and why. With one paired biological
-repeat (n = 1) the result is that repeat's change alone, with no test across repeats: its
-groups are named in ``skipped_one_repeat``, never judged, and influence is not assessed either
-(owner, 2026-12-12). This is decided per comparison: a condition paired with its control in one
-biological repeat only is not judged, even when other conditions have three repeats or more;
-its groups are named in ``skipped_one_repeat`` and the condition in ``one_repeat_conditions``,
-so question 6 names it. A control group is judged against the comparisons of its repeat that
-have two paired repeats or more, and named only when it is in none.
-Influence is checked only when at least one group was weighed, a field left out and the result
-recomputed; with every group too small, or with a mean of 0, it is not, and the report says
-so with the reason (owner decision 13, 15 December 2026, #725).
-Without biological repeats kept apart there is no test across repeats to sway, and the
-report keeps the field-weighted check (``influence_on_result``).
-"""
+counted as checked, so “Which fields have unusual measurements?” says it was not assessed and
+why. With one paired biological repeat (n = 1) the result is that repeat's change alone, with no
+test across repeats: its groups are named in ``skipped_one_repeat``, never judged, and influence
+is not assessed either (owner, 2026-12-12). This is decided per comparison: a condition paired
+with its control in one biological repeat only is not judged, even when other conditions have
+three repeats or more; its groups are named in ``skipped_one_repeat`` and the condition in
+``one_repeat_conditions``, so “Which fields have unusual measurements?” names it. A control group
+is judged against the comparisons of its repeat that have two paired repeats or more, and named
+only when it is in none. Influence is checked only when at least one group was weighed, a field
+left out and the result recomputed; with every group too small, or with a mean of 0, it is not,
+and the report says so with the reason (owner decision 13, 15 December 2026, #725). Without
+biological repeats kept apart there is no test across repeats to sway, and the report keeps the
+field-weighted check (``influence_on_result``)."""
 
 from __future__ import annotations
 
@@ -374,7 +373,8 @@ def with_result_influence(
         "skipped_small": small,
         "skipped_unpaired": unpaired,
         "skipped_one_repeat": one_repeat,
-        # Named in question 6 when other comparisons were judged: every one with n = 1 (#714).
+        # Named in “Which fields have unusual measurements?” when other comparisons were judged:
+        # every one with n = 1 (#714).
         "one_repeat_conditions": [] if single else [str(c) for c in _every_lone(named, lone)],
     }
     return replace(inspection, fovs=frame, settings=settings)

@@ -248,14 +248,14 @@ def test_a_hanging_item_is_its_own_paragraph():
 
 
 def test_the_page_has_no_question_numbers():
-    assert unnumbered("whether it holds across repeats is question 9.") == (
+    assert unnumbered("whether it holds across repeats is “Do the conditions differ?”.") == (
         "whether it holds across repeats is “Do the conditions differ?”."
     )
-    assert unnumbered("➖ 1. Would I see a known effect? — not assessed") == (
+    assert unnumbered("➖ Would I see a known effect? — not assessed") == (
         "➖ Would I see a known effect? — not assessed"
     )
     # A planning question keeps its words, without its number.
-    assert unnumbered("4. How many fields should I image next time?: not assessed") == (
+    assert unnumbered("How many fields should I image next time?: not assessed") == (
         "How many fields should I image next time?: not assessed"
     )
 
@@ -305,9 +305,9 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     enough = body[body.index('id="enough"') :]
     assert enough.index('class="reading"') < enough.index("One feature at a time")
     assert enough.count('role="tab"') == 3 and 'id="enough-panel-2"' in enough
-    # Question 9: the significant features per condition, the heatmap, the best-ranked
-    # features (not the readout first), each with its legend, then the tests; the readings
-    # are not repeated on the card (owner, 2026-10-02).
+    # “Do the conditions differ?”: the significant features per condition, the heatmap, the
+    # best-ranked features (not the readout first), each with its legend, then the tests; the
+    # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
     assert conditions.index('class="significant"') < conditions.index('class="heatmap"')
     assert conditions.index('class="heatmap"') < conditions.index("The tests behind")

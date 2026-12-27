@@ -194,7 +194,8 @@ def ask_control(ask: Ask, say: Say, scan: Any) -> dict[str, Any] | None:
 
 def ask_positive(ask: Ask, say: Say, scan: Any, control: dict[str, Any] | None) -> Any:
     """An optional positive control: a condition known to change the phenotype, so the report
-    can check that the features see a change at all (question 1). ``None`` for none."""
+    can check that the features see a change at all (“Would I see a known effect?”). ``None`` for
+    none."""
     if control is None:
         return None
     named = control.get("condition")

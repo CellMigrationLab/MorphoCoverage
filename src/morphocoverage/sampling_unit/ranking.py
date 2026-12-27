@@ -3,7 +3,7 @@
 With many declared features the report cannot plot them all, so it ranks
 them the way fiberfeatures scores a feature set (its ``gated_effect_size``):
 every feature is tested for every condition against the declared control,
-within each repeat, with the same statistics as question 9
+within each repeat, with the same statistics as “Do the conditions differ?”
 (``condition_contrast``): Cohen's d on field means and a randomization test
 over whole technical repeats (the FOV table's technical-repeat column,
 whatever ``group_cols`` says, or else a group column nested within
@@ -20,8 +20,8 @@ q-value is at most ``alpha``. A feature's score is the largest |d| among its
 passing contrasts (|d| above ``EFFECT_CAP`` counts as the cap, so a perfectly
 separated feature ranks first rather than as undefined); a feature with no
 passing contrast is unranked, and the summary tells a feature that was tested
-and failed from one that could not be tested. The report lists the ranking under question 9
-and the plots draw the readout and the ``TOP_FEATURES`` best-ranked features.
+and failed from one that could not be tested. The report lists the ranking under “Do the
+conditions differ?” and the plots draw the readout and the ``TOP_FEATURES`` best-ranked features.
 
 The gate rejects chance separations; |d| then orders the survivors even when
 many p-values sit at their floor. With few technical repeats only a few

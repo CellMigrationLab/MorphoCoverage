@@ -1,7 +1,7 @@
 """The declared unpaired design in the settings, the check, the report and its page
-(MorphoBricks-Spec ADR 0017): declared and never inferred, its test first in question 9, every
-answer that reads the control of the same repeat not assessed, and the paired run as before.
-"""
+(MorphoBricks-Spec ADR 0017): declared and never inferred, its test first in “Do the conditions
+differ?”, every answer that reads the control of the same repeat not assessed, and the paired run
+as before."""
 
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def test_the_design_refuses_a_control_or_tables_it_cannot_compare():
     assert _setup(design="unpaired", control=None).design == "unpaired"
 
 
-# --- UD5, UD8: question 9, its records and the evidence ---
+# --- UD5, UD8: “Do the conditions differ?”, its records and the evidence ---
 
 
 def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):

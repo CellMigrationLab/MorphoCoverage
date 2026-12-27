@@ -512,7 +512,7 @@ def sampling_profile(
     variability: FOVVariability | None = None,
     clustering: FOVClustering | None = None,
 ) -> pd.DataFrame:
-    """The measured quantities of question 3, one row each with its source."""
+    """The measured quantities of “What limits my sampling?”, one row each with its source."""
     units = [
         observation_words(r.settings)[1]
         for r in (variability, clustering, controls, effort)

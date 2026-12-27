@@ -171,7 +171,7 @@ def assemble(
     document = with_measures(document, results, setup)
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
-    # Question 2 over every feature alike (the report is neutral).
+    # “Did I image enough?” over every feature alike (the report is neutral).
     features, contrast = results.get("enough_features"), results.get("contrast")
     word = group_word(results.get("sufficiency"))
     gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
@@ -183,7 +183,7 @@ def assemble(
     document = with_targets(document, results, setup, word, field)
     document = with_populations(document, results.get("populations"), setup, unused)
     document = with_label_check(document, results.get("label_control"), results)
-    # Beyond the mean, with a fingerprint declared (question 9).
+    # Beyond the mean, with a fingerprint declared (“Do the conditions differ?”).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     document = with_whole_table(document, results, bool(setup.columns))
@@ -249,8 +249,8 @@ def _with_integrity(document: MicroscopistReport, integrity: Any) -> Microscopis
 def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any]) -> Any:
     """What every "enough" leaves out about technical repeats (audit 4, P1-7 and P1-8).
 
-    With technical repeats kept apart, question 3 gets how much their means
-    differ against what their fields predict; with them pooled, question 2
+    With technical repeats kept apart, “What limits my sampling?” gets how much their means
+    differ against what their fields predict; with them pooled, “Did I image enough?”
     says that its groups pool them. Either way a closing note says what an
     "enough" is per.
     """
@@ -286,7 +286,7 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
     note = assumption(
         "Each well's own 'enough' is for that well alone; the condition mean also varies between "
         "technical repeats, which more fields of one technical repeat cannot reduce "
-        "(question 3; optimise, question 7: more fields or more technical repeats?)."
+        "(workflows.optimise compares more fields with more technical repeats)."
     )
     if found:
         ratios = sorted(r for r, _, _ in found)
@@ -305,8 +305,8 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
             f"predict, and the mean over them has a relative standard error of about "
             f"{percent(error)} (median; {low_to_high(percent(errors[0]), percent(errors[-1]))}) "
             "from that spread. Each well's own 'enough' "
-            "of question 2 says nothing about this variation, "
-            f"which only more technical repeats reduce (optimise, question 7){uncertain}."
+            "says nothing about this variation, "
+            f"which only more technical repeats reduce (workflows.optimise){uncertain}."
             f"{_left_out(left)}"
         )
         brief = "\n".join(caveat_lines([text], indent=2))
@@ -565,7 +565,8 @@ def protocol_reason(
 
 
 def no_hierarchy_reasons(setup: Setup, fovs: pd.DataFrame) -> dict[str, str]:
-    """Why questions 4 (across samples) and 7 were not assessed although the FOV
+    """Why “How many fields should I image next time?” (across samples) and 7 were not assessed
+    although the FOV
     table has technical repeats: ``group_cols`` leave them out."""
     technical = setup.technical_col(fovs)
     if technical is None:

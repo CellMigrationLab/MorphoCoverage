@@ -34,8 +34,8 @@ DESIGN_WITHOUT_CONTROL = (
     'Design: unpaired, declared (design = "unpaired"); no control is declared, so no condition '
     "is compared and no test is run."
 )
-# The design's one test across biological repeats (Spec ADR 0017, owner question 2): the status
-# of the randomization over whole repeats, wells or fields, which is left out.
+# The design's one test across biological repeats (Spec ADR 0017, owner): the
+# status of the randomization over whole repeats, wells or fields, which is left out.
 ONE_TEST = (
     "the unpaired design has one test across biological repeats, Welch's t-test on their means"
 )

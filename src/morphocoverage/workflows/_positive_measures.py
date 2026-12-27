@@ -1,11 +1,11 @@
 """What the measured features say of the positive control (private; ``_document``; owner, 26
 December 2026).
 
-Question 1 asks whether the features can see a known change. The features answer first: those
-reproducible across repeats for the positive control's condition, else those whose difference
-shows within a repeat. The check for new kinds of cells (``representation_control``) comes
-after: it looks only for cells unlike any of the reference, so a drug that shifts every cell a
-little can be plain in the features and missed by it.
+“Would I see a known effect?” asks whether the features can see a known change. The features
+answer first: those reproducible across repeats for the positive control's condition, else those
+whose difference shows within a repeat. The check for new kinds of cells
+(``representation_control``) comes after: it looks only for cells unlike any of the reference, so
+a drug that shifts every cell a little can be plain in the features and missed by it.
 
 - ✅ when a feature is reproducible across repeats for the positive control;
 - ⚠️ when a feature shows it only within single repeats, or none does;
@@ -15,6 +15,7 @@ little can be plain in the features and missed by it.
 
 from __future__ import annotations
 
+import html
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
@@ -89,10 +90,34 @@ def measures_answer(results: Mapping[str, Any], setup: Setup) -> tuple[Status, s
     return Status.CAUTION, f"no feature shows {condition} here"
 
 
+def seen_line(results: Mapping[str, Any], setup: Setup) -> str:
+    """The page's answer: whether the features see the positive control; empty when none was
+    compared for it. The check for new kinds is in Details."""
+    found = measures_answer(results, setup)
+    if found is None:
+        return ""
+    condition = setup.positive.selector[CONDITION_COLUMN]
+    across, tested = _seen_across(results, condition)
+    if across:
+        return (
+            f"<strong>Yes.</strong> {html.escape(str(condition))} is seen: {len(across)} of "
+            f"{count(tested, 'feature')} {'is' if len(across) == 1 else 'are'} reproducible."
+        )
+    shown, judged = _seen_within(results, condition)
+    if not shown:
+        return f"<strong>No.</strong> No feature shows {html.escape(str(condition))}."
+    return (
+        f"<strong>Not sure yet.</strong> {len(shown)} of {count(judged, 'feature')} "
+        f"{'shows' if len(shown) == 1 else 'show'} {html.escape(str(condition))} in single "
+        "repeats. This is not shown to be reproducible."
+    )
+
+
 def with_measures(
     document: MicroscopistReport, results: Mapping[str, Any], setup: Setup
 ) -> MicroscopistReport:
-    """Question 1 with the features' answer first, then the check for new kinds, which no
+    """“Would I see a known effect?” with the features' answer first, then the check for new
+    kinds, which no
     longer sets the status when the features answer (see the module)."""
     answer = measures_answer(results, setup)
     if answer is None or "controls" not in document.statuses:
@@ -114,4 +139,4 @@ def with_measures(
     )
 
 
-__all__ = ["measures_answer", "with_measures"]
+__all__ = ["measures_answer", "seen_line", "with_measures"]

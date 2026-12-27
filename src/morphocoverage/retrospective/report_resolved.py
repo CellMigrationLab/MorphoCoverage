@@ -1,4 +1,5 @@
-"""Question 2 with a control: do the fields acquired resolve the difference from the control?
+"""“Did I image enough?” with a control: do the fields acquired resolve the difference from the
+control?
 
 When a control is declared and other conditions are compared with it, "Did I
 sample enough?" first asks what the experiment was built for: whether, in each
@@ -62,7 +63,7 @@ def _table(contrast: Any) -> pd.DataFrame:
 
 
 def has_resolution(contrast: Any) -> bool:
-    """Whether question 2 can answer from the contrast (some interval was computed)."""
+    """Whether “Did I image enough?” can answer from the contrast (some interval was computed)."""
     rows = _table(contrast) if contrast is not None else pd.DataFrame()
     return not rows.empty and bool(rows["d_low"].notna().any())
 
@@ -132,7 +133,7 @@ def _reason(acquired: list[float], fields: str) -> str:
 
 
 def resolved_headline(contrast: Any) -> tuple[Status, str]:
-    """The headline and status of question 2 from the contrast (see the module)."""
+    """The headline and status of “Did I image enough?” from the contrast (see the module)."""
     rows = _table(contrast)
     resolved = int(rows["resolved"].sum())
     needing = _needing(rows)

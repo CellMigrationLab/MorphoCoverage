@@ -64,7 +64,7 @@ def test_what_needs_explainable_features_is_said_once_each_with_the_marker(run):
     )
     assert "➖ Foundation. Why count fields? — not applicable: no explainable features" in short
     assert (
-        "➖ 6. Which fields have unusual measurements? — not applicable: no explainable features"
+        "➖ Which fields have unusual measurements? — not applicable: no explainable features"
         in short
     )
     assert result.discovery is None and "contrast" not in result.results

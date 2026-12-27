@@ -322,6 +322,14 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
         rules.CANNOT_TEST: "<strong>Cannot be tested:</strong> the control is in other repeats "
         "only.",
     }
+    unsure = drawn[drawn["shows"].eq(rules.NOT_SURE)]
+    pairs = set(zip(unsure["feature"], unsure["condition"], strict=True))
+    good = table[table["result"].eq(rules.REPRODUCIBLE)]
+    if pairs & set(zip(good["feature"], good["condition"], strict=True)):
+        results[rules.REPRODUCIBLE] += (
+            " <strong>Reproducible with ?:</strong> each repeat alone is not sure, but together "
+            "the repeats agree well enough for the test."
+        )
     said = "".join(legend_line("", words) for key, words in results.items() if key in held)
     if rules.REPRODUCIBLE in held and folds:
         said += legend_line("×", f"Mean of the condition, divided by the mean of {_t(control)}.")

@@ -2,16 +2,16 @@
 page): MorphoBricks-Spec ADR 0017.
 
 With ``Setup(design="unpaired")`` the report pairs nothing (``_pairing.paired_inputs``): the
-exploratory screen runs as on any tables without paired repeats, and question 9 answers with
-Welch's t-test on the biological-repeat means. Here:
+exploratory screen runs as on any tables without paired repeats, and “Do the conditions differ?”
+answers with Welch's t-test on the biological-repeat means. Here:
 
 - ``unpaired_in_report``: the test of every explainable feature, or, when the biological repeats
   cannot be counted, why it was not run;
 - ``with_unpaired_evidence``: ``feature_discovery.csv``'s ``evidence_level``, ``evidence_note``
   and ``confirmed`` read that test beside the screen, and so does every mark made from them;
 - ``with_one_test``: the randomizations of the screen over whole biological repeats, wells or
-  fields are left out, as the design has one test across biological repeats (owner question 2);
-- ``with_unpaired``: question 9 of the document, the test first, then the screen;
+  fields are left out, as the design has one test across biological repeats (owner);
+- ``with_unpaired``: “Do the conditions differ?” of the document, the test first, then the screen;
 - ``with_split_folders_recorded``, ``with_split_folders``, ``split_folders_html``: one biological
   repeat in several folders, said wherever the folders are counted (#737), under either design;
 - ``unpaired_html``: the page's block, with the tests and the repeat means as CSV files.
@@ -149,7 +149,7 @@ def with_one_test(results: MutableMapping[str, Any]) -> None:
         return
     results.pop("ranking", None)
     results["contrast"] = _without_p(contrast)
-    if features is not None:  # question 2's contrast of each feature
+    if features is not None:  # “Did I image enough?” contrast of each feature
         own = {feature: _without_p(c) for feature, c in features.contrasts.items()}
         results["enough_features"] = replace(features, contrasts=own)
 
@@ -168,7 +168,8 @@ def _without_p(contrast: Any) -> Any:
 def with_unpaired(
     document: MicroscopistReport, result: UnpairedContrast | None
 ) -> MicroscopistReport:
-    """The document with the unpaired test first in question 9, then what it said; its answer
+    """The document with the unpaired test first in “Do the conditions differ?”, then what it
+    said; its answer
     at a glance and its status are the test's (unchanged without a declared unpaired design)."""
     if result is None:
         return document

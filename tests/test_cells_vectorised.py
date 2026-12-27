@@ -227,8 +227,8 @@ def test_the_trusted_test_is_the_test_it_reads(case):
 
 
 def test_cohen_d_is_the_plain_formula_bit_for_bit():
-    # Its mean and variance are taken in one pass, for the resampling of question 2: the same
-    # digits as numpy's own mean and var, on small, large and close values.
+    # Its mean and variance are taken in one pass, for the resampling of “Did I image enough?”:
+    # the same digits as numpy's own mean and var, on small, large and close values.
     rng = np.random.default_rng(3)
     for k in range(300):
         scale, shift = [(1.0, 0.0), (1e6, 3.0), (1e-9, 0.0), (1e-3, 1e4)][k % 4]

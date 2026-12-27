@@ -1,4 +1,5 @@
-"""Question 6: a field's influence scales with its group (owner, 2026-10-05).
+"""“Which fields have unusual measurements?”: a field's influence scales with its group (owner,
+2026-10-05).
 
 On the owner's ECM data, 3-5 images a group, leaving almost any image out moved its group's
 mean by the fixed 10%, so 91 of 236 images were listed. A field is now listed only when its

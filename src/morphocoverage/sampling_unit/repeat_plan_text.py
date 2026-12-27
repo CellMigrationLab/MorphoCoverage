@@ -1,4 +1,5 @@
-"""The words of "Planning the next experiment" (``repeat_plan``), part of question 9.
+"""The words of "Planning the next experiment" (``repeat_plan``), part of “Do the conditions
+differ?”.
 
 At the design the user ran: per condition, the repeats a paired test needs at the
 report's correction, with the fields per repeat as now and twice as many, then the fields a

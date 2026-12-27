@@ -250,7 +250,7 @@ def test_two_levels_that_point_opposite_ways_are_reported():
     assert "both pass, but in opposite directions: area (tumour)" in _full(found)
 
 
-# --- one test across biological repeats (owner question 2) ---
+# --- one test across biological repeats (owner) ---
 
 
 @pytest.mark.parametrize("case", ["folders", "missing"])

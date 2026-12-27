@@ -1,6 +1,6 @@
 """Did I image enough? for every feature alike (owner, 2026-10-01): the report is neutral, so
-question 2 asks each feature the same questions, a summary table first and then one feature
-at a time, and says when it is enough as well as when it is not."""
+“Did I image enough?” asks each feature the same questions, a summary table first and then one
+feature at a time, and says when it is enough as well as when it is not."""
 
 from __future__ import annotations
 
@@ -310,7 +310,8 @@ def test_a_weak_representation_is_kept_with_several_features():
 
 def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
     """#270: 40 objects to plant from fields of 20: nothing was planted, and the answers to
-    questions 1 and 2 must not read as if the small state had been checked."""
+    “Would I see a known effect?” and “Did I image enough?” must not read as if the small state
+    had been checked."""
     document = _weak_positive(planted_objects=40)
     assert document.statuses["enough"] is Status.CAUTION
     assert document.headlines["enough"].startswith("small-state representation not assessed; ")

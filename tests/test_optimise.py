@@ -104,9 +104,9 @@ def test_optimise_and_document_merge_report_and_plan():
         dispersed_orders=1,
     )
     text = plan.summary()
-    assert "4. How many fields" in text and "Foundation: why count fields" not in text
+    assert "How many fields" in text and "Foundation: why count fields" not in text
     merged = document(shared_report(objects, fovs, setup), plan).summary()
-    assert "Foundation: why count fields" in merged and "4. How many fields" in merged
+    assert "Foundation: why count fields" in merged and "How many fields" in merged
 
 
 def _with_technical_repeats(objects, fovs):
@@ -165,7 +165,7 @@ def test_a_technical_repeat_column_derives_the_hierarchy_and_ranks_the_features(
     assert set(effort.components["stratum"]) == {"condition=control", "condition=drug"}
     assert "more fields or more technical repeats, for the mean" in plan.summary(detail="full")
     assert "more fields or technical repeats?" in plan.summary()
-    assert "7. More fields or more samples?" in plan.summary()
+    assert "More fields or more samples?" in plan.summary()
 
 
 def _tables():

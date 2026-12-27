@@ -79,13 +79,15 @@ class Report:
 
     @property
     def ranking(self) -> FeatureRanking | None:
-        """The ranking over whole technical repeats (question 9), when several features were
+        """The ranking over whole technical repeats (“Do the conditions differ?”), when several
+        features were
         declared."""
         return self.results.get("ranking")
 
     @property
     def discovery(self) -> FeatureDiscovery | None:
-        """The features the cell-level gate ranks, the paired test beside it (question 9),
+        """The features the cell-level gate ranks, the paired test beside it (“Do the conditions
+        differ?”),
         when several features were declared; ``plots`` draws its best-ranked by default."""
         return self.results.get("discovery")
 

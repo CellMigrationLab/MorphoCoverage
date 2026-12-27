@@ -149,7 +149,8 @@ class _Sets:
 def _with_groups(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame
 ) -> tuple[pd.DataFrame, pd.Series | None, str]:
-    """``objects`` with each observation's group of question 10 (``None`` without any), and the
+    """``objects`` with each observation's group of “Are there distinct groups of cells?”
+    (``None`` without any), and the
     column that holds it: never one the tables have (a feature named ``population``)."""
     found = population_of(result.results.get("populations"), objects)
     held = {str(c).casefold() for c in (*objects, *fovs)}

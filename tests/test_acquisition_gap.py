@@ -119,7 +119,7 @@ def test_the_report_says_the_gap_where_the_data_and_the_comparisons_are(gap_repo
     assert "acquisition: controls apart in intensity" in glance or (
         "acquisition: " in glance and ", controls apart in intensity" in glance
     )
-    section = _flat(short[short.index("9. Do the conditions differ, and") :])
+    section = _flat(short[short.index("Do the conditions differ, and") :])
     # Said once, in the acquisition block; the comparisons point to it (audit 10).
     caution = gap_caution(gap_report.results["contrast"].settings["acquisition_gaps"])
     assert caution not in section and f"⚠️ {POINTER}" in section

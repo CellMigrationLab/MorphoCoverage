@@ -1,4 +1,5 @@
-"""Question 10's groups, found in each feature space (private; ``_populations``).
+"""“Are there distinct groups of cells?” groups, found in each feature space (private;
+``_populations``).
 
 With other feature tables (owner, 2026-10-06), the groups are searched in each space apart:
 the explainable features, each other table, and the weighted combined space

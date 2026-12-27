@@ -102,14 +102,14 @@ def positive_control(
     """Return the notebook's positive control for ``condition``, or None when it is not given.
 
     A positive control is judged with the definition of new against the negative control, so
-    without either it is left out (printed, and question 2 is then "Not assessed"). Its fields
-    are paired by ``repeat_group``: a FOV table without that column is refused (``ValueError``).
-    """
+    without either it is left out (printed, and “Did I image enough?” is then "Not assessed").
+    Its fields are paired by ``repeat_group``: a FOV table without that column is refused
+    (``ValueError``)."""
     use = bool(condition and negative and novelty is not None)
     if condition and not use:
         print(
             "⚠️  The positive control needs a negative control and 'Assess novelty': "
-            "it is left out, and question 2 will be 'Not assessed'."
+            "it is left out, and “Would I see a known effect?” will be 'Not assessed'."
         )
     if not use:
         return None

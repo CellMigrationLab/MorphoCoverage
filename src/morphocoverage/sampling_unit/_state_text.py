@@ -19,7 +19,7 @@ module (``detail="short"`` by default, ``"full"`` for every number):
   of independent technical repeats once.
 
 ``*_parts(result, indent)`` return ``(lines, cautions)`` for the report,
-which pools the caveats of question 3. Shared-private: used by ``unusual``,
+which pools the caveats of “What limits my sampling?”. Shared-private: used by ``unusual``,
 ``clustering`` and ``retrospective.report_sampling``.
 """
 
@@ -102,7 +102,7 @@ def _restated(result: Any, words: str) -> str:
     feature = result.settings["feature_cols"][0]
     return (
         f"On one feature, {feature}, unusual {words} restate its shift from the control: not "
-        "informative beyond the mean shift in question 9, so no share is given."
+        "informative beyond the difference of the means, so no share is given."
     )
 
 

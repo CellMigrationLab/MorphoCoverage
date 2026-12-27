@@ -184,7 +184,7 @@ def test_undeclared_observations_are_called_cells(pages):
     text = result.summary()
     assert text.splitlines()[0].startswith("Microscopist's report — 180 cells in 30 fields")
     assert (
-        "10. Are there distinct groups of cells?" in text
+        "Are there distinct groups of cells?" in text
         and "180 cells (assumed, not declared)" in text
     )
     assert "Every cell a point" in _visible(page)

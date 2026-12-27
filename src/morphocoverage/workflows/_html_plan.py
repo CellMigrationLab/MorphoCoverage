@@ -446,7 +446,7 @@ def _declared_goals(
                 )
     precision = result.results.get("fingerprint_precision")
     unread = precision is not None and "not_assessable" in precision
-    # Not assessable in any table: nothing optimise could judge (question 2 says why).
+    # Not assessable in any table: nothing optimise could judge (“Did I image enough?” says why).
     if setup.fingerprint and not (unread and precision["not_assessable"].notna().all()):
         sentence = (
             "The fingerprint is declared: optimise judges each of its criteria on fields "

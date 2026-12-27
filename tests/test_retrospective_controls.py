@@ -490,7 +490,8 @@ def test_question_1_says_when_the_planted_objects_were_not_tested():
 
 def test_a_declared_control_that_could_not_be_judged_gates_and_is_not_called_absent():
     """#270: a control declared but judged in no stratum was reported as "No representation
-    control", and questions 2, 4 and 5 were not told."""
+    control", and “Did I image enough?”, “How many fields should I image next time?” and “What
+    did the extra fields buy?” were not told."""
     from _helpers_retrospective import _weak_control_report
 
     _, sufficiency = _weak_control_report()
@@ -526,7 +527,7 @@ def test_a_report_with_no_planting_says_the_gate_was_not_assessed():
     assert report.sections["enough"].lstrip().startswith(f"{NOT_PLANTED}.")
     assert f"{Status.NOT_ASSESSED.marker} {NOT_PLANTED}." in report.summary()
     assert not any(n.startswith("Weak representation") for n in report.notes)
-    assert f"{NOT_PLANTED}, so the adequacy answers (questions 2, 4 and 5) are not checked" in (
+    assert f"{NOT_PLANTED}, so the answers on the number of fields are not checked" in (
         " ".join(report.notes)
     )
 

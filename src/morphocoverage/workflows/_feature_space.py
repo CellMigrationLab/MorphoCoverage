@@ -293,7 +293,7 @@ def table_lines(
         read = "the copy checks, unusual observations" if unusual else "the copy checks"
         lines.append(
             f"{features_words(setup)}. With no explainable features, each table is tested "
-            f"whole (the whole-table test of question 9) and read by the maps, the populations, "
+            f"whole (“Do the conditions differ?”) and read by the maps, the populations, "
             f"{read} and its own fingerprint; never feature by feature."
         )
         return [*lines, *([centring] if centring else [])]

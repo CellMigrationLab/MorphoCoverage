@@ -185,7 +185,7 @@ def test_one_condition_compares_nothing_and_the_rest_runs(reported) -> None:
     result, page = reported["no condition"]
     assert {"populations", "sufficiency", "variability", "overview"} <= set(result.results)
     assert "contrast" not in result.results
-    assert "➖ 9. Do the conditions differ?" in result.summary()
+    assert "➖ Do the conditions differ?" in result.summary()
     assert "Do the conditions look different overall?" in page
 
 
@@ -517,7 +517,7 @@ def test_one_repeat_describes_the_cells_and_reads_no_cell_level_p_as_a_finding()
     ):
         assert old not in text
     for framing in ("pseudo-replicat", "sampled cells", "cell sampling"):
-        question = text.split("9. Do the conditions differ, and how")[1].split("Assumptions")[0]
+        question = text.split("Do the conditions differ, and how")[1].split("Assumptions")[0]
         assert framing not in question
 
 
@@ -552,7 +552,7 @@ def test_a_fov_level_table_reads_its_own_unit(tmp_path) -> None:
     assert result.settings["single_levels"] == NO_REPEAT
     text = _flat(result.summary())
     assert "a check of the data's distribution, not of reproducibility" in text
-    question = text.split("9. Do the conditions differ")[1].split("Assumptions")[0]
+    question = text.split("Do the conditions differ")[1].split("Assumptions")[0]
     assert "cell" not in question
     html_report(result, *lean, tmp_path)
 

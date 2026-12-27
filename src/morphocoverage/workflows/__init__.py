@@ -30,8 +30,8 @@ Declare the dataset once with a ``Setup``, then:
   reliable with only 2-3 technical repeats, which the title says);
   ``embedding_plots(objects, fovs, setup, discovery=result.discovery)``: the PCA
   biplot and the UMAP of the declared features, coloured by condition;
-  ``population_shares(objects, fovs, setup)``: each group of cells of question 10,
-  its share per condition and biological repeat, the report's exploratory test and a
+  ``population_shares(objects, fovs, setup)``: each group of cells of “Are there distinct groups
+  of cells?”, its share per condition and biological repeat, the report's exploratory test and a
   figure.
 
 Each returns its results with a ``summary()`` in sentences;

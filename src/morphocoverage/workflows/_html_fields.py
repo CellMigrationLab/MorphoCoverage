@@ -27,6 +27,10 @@ from ._html_next import fields_next
 from ._html_render import frame, in_units
 
 NEW_STATES = "new-states"
+# The card stands after the groups of cells, or the last of these that the page has.
+NEW_STATES_AFTER = ("inspect", "dataset", "populations")
+# The fields named in the card itself; the others are in its Details.
+FEW_NEW = 5
 NEW_STATES_TITLE = "Do some fields hold a new kind of cell?"
 NEW_STATES_HELP = (
     "Fields holding a state no other field shows, by the declared definition of new: a rare "
@@ -134,6 +138,7 @@ def new_state_fields(result: Any) -> tuple[list[tuple[str, str]], list[str]]:
                 group_text = field_group(inspection, group) if groups else ""
                 label = " · ".join(p for p in (group_text, name) if p)
                 rows.append((label, "; ".join(own["detail"])))
+    rows.sort(key=lambda row: -sum(int(n) for n in re.findall(r"^\d+|(?<=; )\d+", row[1])))
     line = uninformative_line(inspection.settings.get("uninformative_novelty", []))
     return rows, [line] if line else []
 
@@ -274,20 +279,19 @@ def fields_cards(
     details += _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
     details += fields_next(identities, key, unnamed)
     cards = card("inspect", frame(annotate(answer), view, assumes, details))
+    return cards
+
+
+def new_states_card(result: Any, card: Callable[..., str], annotate: Callable[[str], str]) -> str:
+    """The card of the fields that hold a new state, the ``FEW_NEW`` with most first and the rest
+    in Details; empty when there is none."""
     new, reasons = new_state_fields(result)
     if not (new or reasons):
-        return cards
-    parts = []
-    if new:
-        parts.append("<p>These fields hold a state no other field shows:</p>")
-        parts.append(fields_table(new, annotate))
-    for reason in reasons:
-        parts.append(f'<p class="note">{html.escape(reason)}.</p>')
-    parts.append(f'<p class="note">{html.escape(exploratory_line(["novelty"]))}</p>')
-    return cards + card(NEW_STATES, "".join(parts))
-
-
-def has_new_states(result: Any) -> bool:
-    """Whether the page has the new states' card."""
-    rows, reasons = new_state_fields(result)
-    return bool(rows or reasons)
+        return ""
+    said = exploratory_line(["novelty"])
+    answer = f"<strong>In {count(len(new), 'field')}.</strong> Exploratory." if new else ""
+    notes = "".join(f'<p class="note">{html.escape(line)}</p>' for line in [*reasons, said])
+    first, rest = new[:FEW_NEW], new[FEW_NEW:]
+    view = fields_table(first, annotate) if new else notes
+    more = f"<h3>The other fields</h3>{fields_table(rest, annotate)}" if rest else ""
+    return card(NEW_STATES, frame(answer, view, details=more + notes if new else ""))

@@ -1,4 +1,5 @@
-"""The words of "Could I have sampled more efficiently?" (question 8), short and full.
+"""The words of "Could I have sampled more efficiently?" (“Could I have sampled more efficiently?”),
+short and full.
 
 ``efficiency_summary(result, detail)`` writes an ``EfficiencyResult`` (medians
 over hold-outs and orders, for all the criteria together):
@@ -178,7 +179,8 @@ def _unjudged_caution(result: Any) -> list[str]:
 
 
 def order_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
-    """The short form of question 8 under ``indent``, and its caveats (see the module)."""
+    """The short form of “Could I have sampled more efficiently?” under ``indent``, and its caveats
+    (see the module)."""
     keys = list(result.group_cols)
     unit = result.settings.get("stage_unit", "µm")
     compared = group_comparison(result)

@@ -95,7 +95,8 @@ def _page_text(path) -> str:
 
 
 def test_the_report_screens_the_conditions_it_cannot_pair():
-    """On c6da78e: no ``contrast`` and no ``discovery``, "not compared" under question 9."""
+    """On c6da78e: no ``contrast`` and no ``discovery``, "not compared" under “Do the conditions
+    differ?”."""
     result = _report(*_unpaired())
     contrast, discovery = result.results["contrast"], result.results["discovery"]
     assert contrast.settings["control"] == CONTROL  # the control is kept
@@ -130,7 +131,7 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
     setup = Setup("area", features=features, observation_unit="cell", control={"condition": "ctrl"})
     result = report(objects, fovs, setup)
     assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
-    assert "➖ 9. Do the conditions differ" in result.summary()
+    assert "➖ Do the conditions differ" in result.summary()
     assert chip_words(result)["conditions"] == "No conclusion"
     if cells == 1 and len(features) == 1:
         html_report(result, objects, fovs, tmp_path)
@@ -139,7 +140,8 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
 
 def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
     """The page said "needs a positive control" although one was declared: without the pairing
-    the report drops it, and question 1 must say that it was not checked, and why."""
+    the report drops it, and “Would I see a known effect?” must say that it was not checked, and
+    why."""
     objects, fovs = _unpaired()
     declared = {"positive": PositiveControl({"condition": "drug_a"}, fovs_seen=5)}
     result = _report(

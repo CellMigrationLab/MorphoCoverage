@@ -1,4 +1,5 @@
-"""Did I image enough to resolve the difference from the control? (question 2, with a control).
+"""Did I image enough to resolve the difference from the control? (“Did I image enough?”, with a
+control).
 
 When a control is declared, the question a microscopist asks of "enough" is
 whether the fields acquired pin down the difference the experiment was built
@@ -69,7 +70,7 @@ instead of the bootstrap's; it takes the fields as sampled independently of each
 bootstrap still gives the sampling errors.
 
 This is a sampling answer about these wells and repeats: whether the
-difference between conditions generalizes is question 9, across biological
+difference between conditions generalizes is “Do the conditions differ?”, across biological
 repeats. The draws are seeded from each contrast's labels.
 """
 

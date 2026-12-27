@@ -277,7 +277,7 @@ of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
 `random_state`; above 5000 observations on a seeded sample of the same share
 of every condition). Both describe, they do not test: a separation is a
-pattern to read with question 9's tests, and on raw values a separation can
+pattern to read with “Do the conditions differ?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings
 with their signs on the axis as drawn, whatever the ranking, and the caption

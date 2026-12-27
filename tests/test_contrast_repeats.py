@@ -1,4 +1,5 @@
-"""The contrast across biological repeats: the repeat as the replicate (question 9)."""
+"""The contrast across biological repeats: the repeat as the replicate (“Do the conditions
+differ?”)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-"""Question 10, "Are there distinct groups of cells?" (private; ``retrospective``,
-``_document``).
+"""“Are there distinct groups of cells?”, "Are there distinct groups of cells?" (private;
+``retrospective``, ``_document``).
 
 The groups are found on the cells of every condition pooled, on all the declared
 features (``sampling_unit.populations``), and then each condition is asked whether it is
@@ -12,13 +12,12 @@ population, holding most cells, is listed but not tested, its share being all bu
 complement of the others'; a repeat where the group is absent from both sides counts as no
 change (owner, 2026-10-02). A declared rare label is matched to the group that holds it,
 and a group most of whose cells carry it (``LABELLED``) is the label's own: its share is
-compared in question 9, so it is not tested again here (owner, 2026-10-02). A cell whose
-label is missing is unknown: out of both shares of the overlap (owner, 2026-10-05).
-Each group is a candidate to validate on the images, given with the rule on the features
-that picks out its cells (``sampling_unit._population_rule``). With other feature tables the
-groups are searched in each space apart and merged (``_population_spaces``, owner
-2026-10-06); the enrichment tests then run on the merged list, one family as before.
-"""
+compared in “Do the conditions differ?”, so it is not tested again here (owner, 2026-10-02). A
+cell whose label is missing is unknown: out of both shares of the overlap (owner, 2026-10-05).
+Each group is a candidate to validate on the images, given with the rule on the features that
+picks out its cells (``sampling_unit._population_rule``). With other feature tables the groups
+are searched in each space apart and merged (``_population_spaces``, owner 2026-10-06); the
+enrichment tests then run on the merged list, one family as before."""
 
 from __future__ import annotations
 
@@ -160,7 +159,8 @@ def populations_in_report(
                 )
         label = pd.DataFrame(rows, columns=["population", "held", "purity"])
     if control is not None and several and not pooled:
-        # The declared label's group is compared once, as the label's share (question 9).
+        # The declared label's group is compared once, as the label's share (“Do the conditions
+        # differ?”).
         own = set(labelled_populations(label))
         names = [name for name in tested_populations(populations) if name not in own]
         enrichment = enrichment_tests(marked, names, control)
@@ -178,7 +178,8 @@ def populations_in_report(
 
 def labelled_populations(label: pd.DataFrame | None) -> list[str]:
     """The groups most of whose cells carry the declared rare label (``LABELLED``): the
-    label's own, whose share question 9 compares, so not tested again (owner, 2026-10-02)."""
+    label's own, whose share “Do the conditions differ?” compares, so not tested again (owner,
+    2026-10-02)."""
     if label is None or not len(label):
         return []
     return [str(r.population) for r in label.itertuples() if r.purity >= LABELLED]
@@ -266,7 +267,8 @@ def trends(tests: pd.DataFrame) -> pd.Series:
 
 
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
-    """What question 10 says of a group's conditions: mostly one condition (its shift); each
+    """What “Are there distinct groups of cells?” says of a group's conditions: mostly one
+    condition (its shift); each
     condition more or less common across repeats (exploratory); a trend from 6 repeats; "not
     tested" below 3 (owner, 2026-10-06, audit 10)."""
     what = group_words(result.context.get(name, {}), units)
@@ -401,7 +403,8 @@ def _shares_line(pops: Populations, units: str) -> str:
 def populations_text(
     result: PopulationsResult, setup: Setup, unpaired: str | None = None
 ) -> tuple[Status, str, str]:
-    """Question 10's status, headline and text (indented for the report); ``unpaired``: why a
+    """“Are there distinct groups of cells?” status, headline and text (indented for the report);
+    ``unpaired``: why a
     declared control was not used (``control_unused``)."""
     pops = result.populations
     settings = pops.settings
@@ -525,7 +528,7 @@ def _headline(
     significant: list[str],
     trend: list[str],
 ) -> tuple[Status, str]:
-    """Question 10's status and headline: the label's own group, the groups more common in a
+    """The status and headline of the groups: the label's own group, the groups more common in a
     condition (exploratory), a trend, or none; not assessed without a test across repeats."""
     units = setup.unit_words
     found = _found_words(result)
@@ -577,7 +580,7 @@ def with_populations(
     setup: Setup,
     unused: str | None = None,
 ) -> MicroscopistReport:
-    """The report with question 10 answered (``populations_text``); ``unused`` is why
+    """The report with the groups answered (``populations_text``); ``unused`` is why
     a declared control was left unused (``_pairing.unused_control``)."""
     if result is None:
         return document

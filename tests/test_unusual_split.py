@@ -117,7 +117,7 @@ def test_a_ten_fold_gap_between_experiments_is_acquisition_not_biology(two_exper
     )
     glance = _flat(short[: short.index("What is in the dataset")])
     assert "acquisition: controls apart in intensity" in glance
-    profile = _flat(short[short.index("3. What is limiting my sampling?") :])
+    profile = _flat(short[short.index("What is limiting my sampling?") :])
     assert "exploratory" in profile.split("6. Which fields")[0]
 
 
@@ -286,7 +286,8 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
 
 def test_one_image_per_field_lists_a_qc_field_once_not_again_as_a_new_state():
     """Audit 10 (A1c): with one observation per field the acquisition anomalies read single
-    observations, so a field they name is not listed again as a new state in question 6."""
+    observations, so a field they name is not listed again as a new state in “Which fields have
+    unusual measurements?”."""
     from morphocoverage.workflows import default_novelty
 
     # 30 fields a group: novelty on 3 features is informative there (null rate 5%).
@@ -316,7 +317,7 @@ def test_one_image_per_field_lists_a_qc_field_once_not_again_as_a_new_state():
 def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_shift():
     """Audit 10 (A5, B8, C32, A15/B9; owner, 2026-10-06): the controls' own share flagged is
     always printed as the background; the shares are of each scored group; one feature is
-    "not informative beyond the mean shift in question 9", with no table of shares; a group
+    "not informative beyond the difference of the means", with no table of shares; a group
     with no unusual observation reads "– (none unusual; refits flag k)", never 0% agreement."""
     objects, fovs = _tables(("ctrl", "a"), repeats=3, fields=6, cells=15, planted="a")
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
@@ -333,7 +334,7 @@ def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_sh
     # One feature: the shares restate the shift; no table, no stability caution.
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     text = _flat(one.summary())
-    assert "not informative beyond the mean shift in question 9, so no share is given" in text
+    assert "not informative beyond the difference of the means, so no share is given" in text
     assert "refits agree" not in text and "unstable" not in text and "Background" not in text
 
 

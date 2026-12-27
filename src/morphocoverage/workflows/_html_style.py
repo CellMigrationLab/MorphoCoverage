@@ -149,7 +149,8 @@ figure img, svg.heatmap { cursor: zoom-in; }
 .map-side .hide-tip { margin: 2px 0 0 70px; }
 .viz.full .map-side { max-width: none; }
 .viz-body .selection { box-sizing: border-box; flex: 0 0 420px; font-size: 13px; }
-@container (max-width: 979px) {
+@container (max-width: 979px) { .viz-body .selection { flex-basis: 340px; padding: 10px; } }
+@container (max-width: 799px) {
   .viz-body { display: block; }
   .map-side { max-width: none; }
   .viz-body .selection { max-width: 520px; margin-top: 12px; }

@@ -1,6 +1,7 @@
 """The whole-table test (owner, 2026-10-06): a table's centre shifted the same way in every
 biological repeat, the repeat-level verdict calibrated, the exploratory shuffle in the CSV only, a
-Benjamini-Hochberg family per table and sub-experiment, and the words of question 9."""
+Benjamini-Hochberg family per table and sub-experiment, and the words of “Do the conditions
+differ?”."""
 
 from __future__ import annotations
 

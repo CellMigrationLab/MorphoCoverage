@@ -1,4 +1,5 @@
-"""The words of the comparison across biological repeats (question 9, ``contrast_repeats``).
+"""The words of the comparison across biological repeats (“Do the conditions differ?”,
+``contrast_repeats``).
 
 One table with a row per condition: the direction against the control of the
 same repeat in every repeat, the mean and range of the per-repeat Cohen's d,
@@ -83,15 +84,15 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
 
 def where_the_numbers_are(contrast: Any) -> str:
     """What to read without a test within a repeat: the exploratory screen when it ran, and
-    question 2 for the per-repeat d, but not without a field: it is then not assessed."""
+    “Did I image enough?” for the per-repeat d, but not without a field: it is then not assessed."""
     unit, units = observation_words(contrast.settings)
     every = "Every number is in the full report (report_full.txt)."
     if none_run(contrast.cells):  # no screen above, no d
         return every
     if not contrast.settings.get(NO_FIELD_KEY):
         every = (
-            "The per-repeat d are in question 2, and every number in the full report "
-            "(report_full.txt)."
+            "The d of each repeat are in “Did I image enough?”, and every number in the "
+            "full report (report_full.txt)."
         )
     return (
         f"The {units} of one well share its conditions: the {unit}-level screen above is "

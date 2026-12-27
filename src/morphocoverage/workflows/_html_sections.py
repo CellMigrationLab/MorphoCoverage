@@ -9,7 +9,7 @@
   page (its reason stays in "What can this report not tell?").
 - ``what_checked``: what the run checked, in short lines, instead of the declaration's
   sentences; ``not_declared``: what it could not check.
-- ``unnumbered``: the text report's question numbers replaced by these titles.
+- ``page_titles``: the text report's titles replaced by these.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from .._rule_tallies import answering_first, rule_tallies, several_per_field
 from .._style import Status, rule_label
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, rate
-from ..retrospective.report import QUESTIONS, questions_for, short_questions_for
+from ..retrospective.report import questions_for
 from ..retrospective.report_status import group_word
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
@@ -340,39 +340,25 @@ def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> 
 
 
 @lru_cache(maxsize=8)
-def _numbered(units: str, one: str, in_fields: bool) -> dict[str, str]:
-    """Each numbered title of the text report, to its title here (unnumbered), in the words
-    of the report's observations."""
-    names = {}
+def _own_titles(units: str, one: str, in_fields: bool) -> dict[str, str]:
+    """Each title of the text report that this page names otherwise, to its title here."""
     titles = titles_for(units, one, in_fields)
-    for key, title in [*questions_for(units), *short_questions_for(units).items()]:
-        plain = re.sub(r"^(\d\.|Foundation[.:])\s*", "", title)
-        names[title] = titles.get(_INSIDE.get(key, key), plain[:1].upper() + plain[1:])
-    return names
+    pairs = (
+        (title, titles.get(_INSIDE.get(key, key), title)) for key, title in questions_for(units)
+    )
+    return {title: here for title, here in pairs if here != title} | {"“The data”": "“Check first”"}
 
 
 @lru_cache(maxsize=8)
 def _title_pattern(units: str, one: str, in_fields: bool) -> re.Pattern:
-    names = _numbered(units, one, in_fields)
+    names = _own_titles(units, one, in_fields)
     return re.compile("|".join(re.escape(t) for t in sorted(names, key=len, reverse=True)))
 
 
-_NUMBER_KEYS = {title.split(".")[0]: key for key, title in QUESTIONS if title[:1].isdigit()}
-_QUESTION = re.compile(r"\b[Qq]uestion (\d)\b")
-_FOUNDATION = re.compile(r"\b(?:the )?Foundation\b")
-
-
-def unnumbered(markup: str, units: str = "cells", one: str = "cell", in_fields: bool = True) -> str:
-    """``markup`` with the text report's numbered titles and "question N" given the titles of
-    this page (``titles_for``), which has no numbers."""
+def page_titles(
+    markup: str, units: str = "cells", one: str = "cell", in_fields: bool = True
+) -> str:
+    """``markup`` with the text report's titles given as this page's (``titles_for``)."""
     named = (units, one, in_fields)
-    names, titles = _numbered(*named), titles_for(*named)
-    markup = _title_pattern(*named).sub(lambda m: html.escape(names[m.group(0)]), markup)
-
-    def title(match: re.Match) -> str:
-        key = _NUMBER_KEYS.get(match.group(1))
-        name = titles.get(_INSIDE.get(key, key))
-        return f"\u201c{html.escape(name)}\u201d" if name else match.group(0)
-
-    enough = html.escape(titles["enough"])
-    return _QUESTION.sub(title, _FOUNDATION.sub(f"\u201c{enough}\u201d", markup))
+    names = _own_titles(*named)
+    return _title_pattern(*named).sub(lambda m: html.escape(names[m.group(0)]), markup)

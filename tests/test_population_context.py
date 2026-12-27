@@ -1,11 +1,11 @@
-"""Question 10's groups read against the conditions (owner, 2026-10-06, audit 10: A7, A8, C3,
-C4, A13): population enrichment is exploratory (⚠️, "more common (exploratory)", never
-"reproducible across repeats" or ✅); a group mostly of one condition is its shift, not a
-subpopulation; a group is described against the control it is compared with, on values
-normalised to each own control when the experiments have their own controls; the most
-different condition is ranked by effect when no q exists; a trend needs 6 repeats and below
-3 nothing is tested; a rule on a feature with few values is said; the page suggests the rare
-target only for a rare group that is not one condition."""
+"""“Are there distinct groups of cells?” groups read against the conditions (owner, 2026-10-06,
+audit 10: A7, A8, C3, C4, A13): population enrichment is exploratory (⚠️, "more common
+(exploratory)", never "reproducible across repeats" or ✅); a group mostly of one condition is its
+shift, not a subpopulation; a group is described against the control it is compared with, on
+values normalised to each own control when the experiments have their own controls; the most
+different condition is ranked by effect when no q exists; a trend needs 6 repeats and below 3
+nothing is tested; a rule on a feature with few values is said; the page suggests the rare target
+only for a rare group that is not one condition."""
 
 from __future__ import annotations
 
@@ -104,8 +104,8 @@ def test_groups_are_found_on_normalised_values_and_described_against_their_contr
     assert populations.normalised and populations.against
     table = populations.populations.table.set_index("population")
     group = table.loc["G1"]
-    # a1's cells against cA's: higher, as question 9 reads them (before: "low area" against
-    # every cell of two experiments pooled).
+    # a1's cells against cA's: higher, as “Do the conditions differ?” reads them (before: "low
+    # area" against every cell of two experiments pooled).
     assert all(d > 0 for _, d in group["defining"])
     assert "mostly a1" in result.document.headlines["populations"]
     assert "Defined by: each group's cells against those of the control they are compared" in text

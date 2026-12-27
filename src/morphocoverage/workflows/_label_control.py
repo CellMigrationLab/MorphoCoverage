@@ -227,7 +227,8 @@ def _unlabelled_centres(
 
 
 def label_answer(check: LabelControl) -> tuple[Status, str, str]:
-    """Question 1's status, headline and text (unindented) from the label check; ➖ with its
+    """“Would I see a known effect?” status, headline and text (unindented) from the label check;
+    ➖ with its
     reason when the declared label was not assessable."""
     unit, units = check.unit, plural(check.unit)
     if check.reason:
@@ -283,7 +284,8 @@ def _assessed(check: LabelControl) -> str:
 def with_label_check(
     document: MicroscopistReport, check: LabelControl | None, results: dict[str, Any]
 ) -> MicroscopistReport:
-    """The report with question 1 answered by the label when no positive control ran."""
+    """The report with “Would I see a known effect?” answered by the label when no positive
+    control ran."""
     if check is None or results.get("controls") is not None:
         return document
     from ._document import with_text  # the assembly imports this module

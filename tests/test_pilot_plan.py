@@ -1,5 +1,6 @@
 """The plan of a pilot with one biological repeat and one well per condition: what it can and
-cannot say, and what to image next time (questions 4 and 7)."""
+cannot say, and what to image next time (“How many fields should I image next time?” and “More
+fields or more samples?”)."""
 
 from types import SimpleNamespace
 

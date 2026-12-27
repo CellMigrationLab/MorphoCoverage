@@ -74,9 +74,14 @@ def test_p1_7_the_report_names_the_variance_between_technical_repeats():
     profile = document.sections["profile"]
     assert "Between technical repeats (x): in 2 condition and repeat groups" in profile
     assert "as much as their fields alone predict" in profile
-    assert "only more technical repeats reduce (optimise, question 7)" in profile
+    assert (
+        "only more technical repeats reduce (optimise, “More fields or more samples?”)" in profile
+    )
     # The comparison's "enough" resamples the wells: only each well's own says nothing of them.
-    assert "Each well's own 'enough' of question 2 says nothing about this variation" in profile
+    assert (
+        "Each well's own 'enough' of “Did I image enough?” says nothing about this variation"
+        in profile
+    )
     assert any("Each well's own 'enough' is for that well alone" in note for note in document.notes)
 
 
@@ -190,7 +195,7 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
     assert (
-        "⚠️ 6. Which fields have unusual measurements? — not assessed; needs inspect_fovs; "
+        "⚠️ Which fields have unusual measurements? — not assessed; needs inspect_fovs; "
         "integrity names 2 fields"
     ) in document.summary()
 

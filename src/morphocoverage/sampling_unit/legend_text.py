@@ -1,4 +1,5 @@
-"""What to write in a figure legend for a plotted feature (question 9, ``figure_legend``).
+"""What to write in a figure legend for a plotted feature (“Do the conditions differ?”,
+``figure_legend``).
 
 One paragraph per plotted feature, under its figure on the page (owner, 2026-10-02), from
 the numbers the report already holds (no new test), each one the page's table across

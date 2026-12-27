@@ -1,4 +1,5 @@
-"""The Foundation, question 1 and question 3 of the microscopist's report, short and full.
+"""The Foundation, “Would I see a known effect?” and “What limits my sampling?” of the
+microscopist's report, short and full.
 
 - **Foundation** ("why count fields, and not only objects?"): the field
   variability, the mean-precision rule and the JCS descriptor spread with whole fields
@@ -174,13 +175,14 @@ def spread_headline(descriptor_spread: Any, word: str) -> tuple[bool, str]:
 
 
 def controls_short(controls: Any, indent: int = 2) -> str:
-    """Question 1, short: the control's rates in one table, its caveats once."""
+    """“Would I see a known effect?”, short: the control's rates in one table, its caveats once."""
     lines, cautions = control_parts(controls, indent)
     return _joined(lines, cautions, indent)
 
 
 def controls_full(controls: Any, indent: int = 2) -> str:
-    """Question 1, full: every count behind the control's rates, under ``indent``."""
+    """“Would I see a known effect?”, full: every count behind the control's rates, under
+    ``indent``."""
     return control_full(controls, indent)
 
 
@@ -195,7 +197,7 @@ def skipped_strata(controls: Any) -> str:
     )
 
 
-# --- 3. What is limiting my sampling? -----------------------------------------------
+# --- What is limiting my sampling? -----------------------------------------------
 
 
 def clustered_states(clustering: Sequence[Any]) -> tuple[list[str], int, int]:
@@ -325,7 +327,7 @@ def _unusual_share(unusual: Any, words: str) -> str:
     if not len(ok):
         return ""
     if single_feature(unusual):  # it restates the mean shift (audit 10)
-        return " (on one feature: not informative beyond the mean shift in question 9)"
+        return " (on one feature: not informative beyond the difference of the means)"
     shares = span(scored_shares(unusual), "percent")
     settings = unusual.settings
     # Each against its own control with several; names joined by "/", never a tuple.
@@ -403,7 +405,8 @@ def profile_short(
     frame: str | None = None,
     indent: int = 2,
 ) -> str:
-    """Question 3, short (see the module): one line per measured quantity, each caveat once."""
+    """“What limits my sampling?”, short (see the module): one line per measured quantity, each
+    caveat once."""
     units = [
         observation_words(r.settings)[1]
         for r in (variability, unusual, clustering, effort)
@@ -421,7 +424,7 @@ def profile_short(
             statement = _short_statement(row)
             texts.append(f"{statement[:1].upper()}{statement[1:]}.")
     if len(profile) and (profile["source"] == "representation_control").any():
-        texts.append("How well the declared control is seen: question 1.")
+        texts.append("How well the declared control is seen: “Would I see a known effect?”.")
     lines = [wrap(f"- {text}", indent, hang=indent + 2) for text in texts]
     if clustering is not None:
         cautions += clustering_parts(clustering, indent)[1]
@@ -439,7 +442,8 @@ def profile_full(
     frame: str | None = None,
     indent: int = 2,
 ) -> str:
-    """Question 3, full: every statement of the sampling profile with where it holds and its
+    """“What limits my sampling?”, full: every statement of the sampling profile with where it
+    holds and its
     source, then the unusual objects and the states over the fields group by group."""
     blocks = []
     if len(profile):
@@ -510,7 +514,8 @@ def unusual_alone(unusual: Any, clustering: Sequence[Any] = ()) -> str:
 def profile_answer(
     profile: pd.DataFrame, clustering: Sequence[Any], unusual: Any, variability: Any = None
 ) -> list[str]:
-    """The parts of question 3's headline (``report_status.profile_status``), in the words of
+    """The parts of “What limits my sampling?” headline (``report_status.profile_status``), in
+    the words of
     the observations the results declare (``variability`` too: never "random cells" in a
     report on images, audit 10, C18)."""
     names, clustered, seen = clustered_states(clustering)

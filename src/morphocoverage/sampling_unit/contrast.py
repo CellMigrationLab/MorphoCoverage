@@ -140,7 +140,7 @@ class ConditionContrast:
       (``p_exact``: every assignment enumerated), the smallest p-value the
       test can give (``p_floor``), the JCS effect size from every object
       (``effect_full``), and ``status`` (``"ok"``, or why there is no test;
-      the effect sizes are computed either way); and for question 2, whether the
+      the effect sizes are computed either way); and for “Did I image enough?”, whether the
       fields acquired resolve the difference (``contrast_sampling``: ``d_low``
       and ``d_high``, the 95% bootstrap interval of ``d_objects`` over whole
       fields; ``resolved``; ``fields_to_resolve`` per side when not, from the
@@ -484,8 +484,8 @@ def _without_d(
 ) -> None:
     """The effect sizes of the conditions with too ``few`` values for the cell-level test
     emptied, in place: one or two values a repeat give a meaningless d (#788). A comparison
-    question 2 can assess (enough fields a side) or tested within its repeat keeps its own.
-    The plan is projected before, and only its d is left out."""
+    “Did I image enough?” can assess (enough fields a side) or tested within its repeat keeps its
+    own. The plan is projected before, and only its d is left out."""
     if not few:
         return
     plan.loc[plan["condition"].isin(few), "d_mean"] = np.nan

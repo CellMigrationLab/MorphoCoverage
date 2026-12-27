@@ -496,7 +496,7 @@ def _precision_status(name: str, rows: pd.DataFrame) -> tuple[Status, str]:
 def with_targets(
     document: MicroscopistReport, results: dict[str, Any], setup: Setup, word: str, field: str
 ) -> MicroscopistReport:
-    """The report with the rare and fingerprint targets answered in question 2."""
+    """The report with the rare and fingerprint targets answered in “Did I image enough?”."""
     clustering = results.get("rare_clustering") if setup.rare is not None else None
     precision = results.get("fingerprint_precision")
     lines = []

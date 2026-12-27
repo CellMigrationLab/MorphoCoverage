@@ -89,11 +89,7 @@ from ._html_data import (
 )
 from ._html_drawings import drawings
 from ._html_enough import enough_details, precise_view
-from ._html_fields import (
-    fields_cards,
-    flagged_fields,
-    has_new_states,
-)
+from ._html_fields import NEW_STATES_AFTER, fields_cards, flagged_fields, new_states_card
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
 from ._html_maps import Maps, maps_body
@@ -106,6 +102,7 @@ from ._html_page import (
     page_markup,
     page_texts,
     plotly_scripts,
+    save_tables,
     settings_line,
     shown_sections,
 )
@@ -116,6 +113,7 @@ from ._html_sections import (
     what_checked,
 )
 from ._html_tests import page_assumptions, ranking_note, tests_section
+from ._positive_measures import seen_line
 from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
@@ -168,7 +166,8 @@ def _checked(result: Report) -> str:
 
 
 def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -> str:
-    """Question 9's figures: the heatmap (its numbers as CSV), the best-ranked features."""
+    """“Do the conditions differ?” figures: the heatmap (its numbers as CSV), the best-ranked
+    features."""
     conditions = []
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
@@ -299,16 +298,21 @@ def html_report(
         shown = shown_sections(doc, viz, ("next", *compared))
         built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed)
         first, status, listed = _first_card(result, "inspect" in shown)
+        new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
         nav = navigation(
             shown,
             TITLES,
-            {**doc.statuses, "overview": None, "before-compare": status},
-            has_new_states(result) and "inspect" in shown,
+            _statuses(result) | {"overview": None, "before-compare": status},
+            bool(new),
         )
         sections = [_key_card(result, built, key) for key in shown]
+        if new:
+            place = max(i for i, key in enumerate(shown) if key in NEW_STATES_AFTER)
+            sections[place] += new
         no_map = no_map_line() if mappable and not viz else ""
         cards = [sections[0], *_notes_card(notes), _glance_card(result, shown, listed), first]
         cards += [*sections[1:], _limits_card(result, no_map)]
+        save_tables(result, figures)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(card("files", files_body(files, attach, _checked(result))))
     # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
@@ -471,10 +475,16 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
         view += after
     elif key == "controls":
         untested = doc.statuses.get(key) is Status.NOT_ASSESSED
-        answer = NO_CONTROL if untested else answer
+        answer = NO_CONTROL if untested else seen_line(result.results, result.setup) or answer
         code = CONTROL_CODE if UNITS["in_fields"] else ""
         view, details = "", code if untested else f"{view}{details}"
     return card(key, answered(answer, view, key, details), chip_of(result, key))
+
+
+def _statuses(result: Report) -> dict[str, Status]:
+    """Each section's status as its card gives it, for the menu."""
+    held, answers = dict(result.document.statuses), _answers(result)
+    return held if answers is None else held | {"enough": enough_status(answers)}
 
 
 def _precise(result: Report) -> str:

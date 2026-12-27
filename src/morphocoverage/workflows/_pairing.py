@@ -86,7 +86,8 @@ from ._sampling_unit import with_sampling_unit
 from .setup import Setup
 
 # The sections of the report that pair repeats: the Foundation's object rule and the unusual
-# observations (against the control of the same repeat), and the conditions (question 9).
+# observations (against the control of the same repeat), and the conditions (“Do the conditions
+# differ?”).
 PAIRED_SECTIONS = ("unit", "profile", "conditions")
 # What still reads the control of the same repeat, so is not run without the pairing: the
 # Foundation's object rule and the unusual observations. The conditions are screened.
@@ -307,7 +308,8 @@ def refusal_reasons(
 
 
 def positive_reason(positive: Any) -> str:
-    """Why question 1 did not check a declared positive control: never "needs a positive
+    """Why “Would I see a known effect?” did not check a declared positive control: never "needs
+    a positive
     control" when one is declared and only the pairing is missing."""
     return (
         f"the positive control, {control_name(positive.selector)}, is declared but was not "
@@ -318,8 +320,8 @@ def positive_reason(positive: Any) -> str:
 
 def declared_reasons(given: Setup) -> dict[str, str]:
     """What each section that reads the control of the same repeat says under a declared
-    unpaired design (Spec ADR 0017, UD7); question 9 has its own test, and question 6 says the
-    influence is not assessed."""
+    unpaired design (Spec ADR 0017, UD7); “Do the conditions differ?” has its own test, and
+    “Which fields have unusual measurements?” says the influence is not assessed."""
     reads = "comparing unusual observations and fields with the control"
     reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
     if given.normalize is not None:

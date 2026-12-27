@@ -1,6 +1,6 @@
-# Do the conditions differ? The tests of question 9, their assumptions and limitations
+# Do the conditions differ? The tests of “Do the conditions differ?”, their assumptions and limitations
 
-Question 9 of the report compares each condition with the declared control. It
+“Do the conditions differ?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:
 
 1. **Cohen's d** on the observations (cells, tracks), per repeat and pooled;
@@ -354,7 +354,7 @@ repeat is, and a condition with neither test is said to have no cell-level test,
   control over the whole table, labelled exploratory: it describes the observations imaged and
   is good for finding candidates. It gives more false positives when the averages change
   between repeats. Whether a difference is reproducible is tested on the biological repeats
-  (owner decision of 12 December 2026). Question 9 reads "... candidates in the exploratory
+  (owner decision of 12 December 2026). “Do the conditions differ?” reads "... candidates in the exploratory
   image-level screen ... (the paired test across repeats was not run: no biological repeat
   holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with
   "Exploratory screen only (W_REFERENCE_UNPAIRED): ...", naming the design and what may be
@@ -373,13 +373,13 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     difference between the repeats is in it, so it describes these data and confirms nothing.
   - The cells and the fields are never counted as replicates to confirm a difference.
     `morphocoverage check` warns that the design pairs nothing and that only the exploratory
-    screen can run. Question 6 judges a field's influence on its group's field-weighted mean, as
+    screen can run. “Which fields have unusual measurements?” judges a field's influence on its group's field-weighted mean, as
     without biological repeats, since the screen has no result across repeats to sway.
-  - When the screen does not run (a library call on the paired analyses alone), question 9
+  - When the screen does not run (a library call on the paired analyses alone), “Do the conditions differ?”
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,
     an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "Not
     shown across repeats" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
-    between conditions imaged in different repeats is given, and question 6 that the
+    between conditions imaged in different repeats is given, and “Which fields have unusual measurements?” that the
     influence on the result was not assessed.
 - **Benjamini-Hochberg** correction is applied within each sub-experiment
   (the conditions that share their biological repeats and their control, as
@@ -557,7 +557,7 @@ should come up in 5% of experiments:
   4 a side, missing a real change is common. Testing several features or conditions lowers this
   further, as q is at least p.
 
-**In the report.** Question 9 opens with this test: the biological repeats on each side, the
+**In the report.** “Do the conditions differ?” opens with this test: the biological repeats on each side, the
 change with its 95% interval, t, its degrees of freedom, p and q. The page saves it as
 `figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
 and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
@@ -573,7 +573,7 @@ wherever the report counts or resamples the folders it says that they are not in
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":
 normalisation to the control, unusual observations, the positive control, the enrichment of
-question 10, the influence of question 6, and the spread and quantiles beyond the mean. The share of
+“Are there distinct groups of cells?”, the influence of “Which fields have unusual measurements?”, and the spread and quantiles beyond the mean. The share of
 a labelled phenotype is compared by the cell-level screen only. `optimise` refuses a design that needs them.
 
 Not in this first version, to be added later: panel A of the figures does not draw the interval
@@ -637,7 +637,7 @@ The report does not call this comparison.
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,
-the report also answers question 9, "Do the conditions differ, and how
+the report also answers “Do the conditions differ?”, "Do the conditions differ, and how
 confidently?": each condition against the control, per repeat, with Cohen's
 d and the JCS effect size computed on objects (the numbers of the lab's
 Plot&Stats notebook) and with the field as the unit, and a randomization test
@@ -884,9 +884,9 @@ draw, its false-positive chance beside it) and, where it can reach 0.05, the ran
 over whole units: the technical repeats (wells) when the table has them, else each repeat
 folder as a unit of its own, called a "repeat folder" in every text (never a technical
 repeat or a well: it is a whole repeat's folder). The verdict of each condition reads
-"no repeats paired", and question 9 is marked ➖ "No conclusion", whatever the screen finds:
+"no repeats paired", and “Do the conditions differ?” is marked ➖ "No conclusion", whatever the screen finds:
 no test across biological repeats ran. The paired t across repeats, the test of whether the effect is
-reproducible, is skipped, and question 9 says why, with the code (for example
+reproducible, is skipped, and “Do the conditions differ?” says why, with the code (for example
 `repeat_group_absent`) and the correction; `feature_discovery.csv` gives it in
 `evidence_note` (`t test not assessed: repeat_group_absent`), and the page's plan says to
 declare `repeat_group`, never to "plan at least 3 repeats". Nothing is normalised to the control of its own

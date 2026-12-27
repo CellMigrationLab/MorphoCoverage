@@ -1,5 +1,5 @@
-"""What question 10's groups are, read against the conditions (private; ``_populations``,
-``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
+"""What “Are there distinct groups of cells?” groups are, read against the conditions (private;
+``_populations``, ``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
 
 - **Mostly one condition** (``composition``): a group of which one condition holds
   ``MOSTLY`` or more of the cells is that condition's shift, not a subpopulation (a condition
@@ -10,7 +10,8 @@
   its cells' Cohen's d against the cells of the control its cells are compared with (each
   condition's own control; a control's parent, else itself), not against every cell pooled,
   so a group of a condition's cells that reads "low area" against cells pooled over two
-  experiments 2.4-fold apart reads "high area" against its control, as question 9 does.
+  experiments 2.4-fold apart reads "high area" against its control, as “Do the conditions
+  differ?” does.
 - **Values when experiments differ** (``compared_values``): with several controls and no
   ``normalize``, the groups are found on the values normalised to each condition's own
   control (the other tables centred per repeat), as with ``normalize``, so raw values pooled

@@ -1,4 +1,5 @@
-"""Question 2 with a control: do the fields acquired resolve the difference from the control?"""
+"""“Did I image enough?” with a control: do the fields acquired resolve the difference from the
+control?"""
 
 import sys
 from pathlib import Path

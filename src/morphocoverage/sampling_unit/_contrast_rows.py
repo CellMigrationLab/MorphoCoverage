@@ -124,7 +124,7 @@ def _contrast_row(
         pooled[condition]["held"] = tuple(
             values_per_repeat(run.all_groups, run.feature, side) for side in (treated, controls)
         )
-    # Question 2 with a control: do the fields acquired resolve this difference? Its own
+    # “Did I image enough?” with a control: do the fields acquired resolve this difference? Its own
     # generator, so the draws below are unchanged.
     own = group_rng(run.random_state, {**base, "question": "enough"})
     row.update(sampling_row(t_units, c_units, row["d_objects"], own))

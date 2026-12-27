@@ -63,9 +63,10 @@ The rules, question by question:
   with more (the headline says about how many a side); the precision of each
   group's mean follows without a marker of its own.
   When the check for new kinds misses the positive control, never ✅ and never ❌ for it
-  (``weak_status``), as for questions 4 and 5. When the check was not judged (planted objects
-  that could not be tested, a control not judged or not told from the reference), their ✅ is
-  ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
+  (``weak_status``), as for “How many fields should I image next time?” and “What did the extra
+  fields buy?”. When the check was not judged (planted objects that could not be tested, a control
+  not judged or not told from the reference), their ✅ is ⚠️ and the headline opens with it
+  (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
   clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
@@ -187,7 +188,7 @@ from .report_status_plan import (
     next_time_status,
 )
 
-# The reasons of question 6 in a word or two, for its headline.
+# The reasons of “Which fields have unusual measurements?” in a word or two, for its headline.
 _REASONS = {"count": "unusual count", "neighbours": "unlike neighbours"}
 
 Answer = tuple[Status, str]
@@ -408,7 +409,7 @@ def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[s
 
 
 def enough_status(sufficiency: Any, calibration: Any = None, contrast: Any = None) -> Answer:
-    """2. Did I image enough? (see the module)."""
+    """Did I image enough? (see the module)."""
     tallies = rule_tallies(sufficiency) if sufficiency is not None else []
     if has_resolution(contrast):
         return _resolved_status(sufficiency, calibration, contrast, tallies)
@@ -469,7 +470,8 @@ def group_word(result: Any) -> str:
 
 
 def weak_status(answer: Answer) -> Answer:
-    """Questions 2, 4 and 5 when the check for new kinds misses the positive control: never ✅,
+    """“Did I image enough?”, “How many fields should I image next time?” and “What did the extra
+    fields buy?” when the check for new kinds misses the positive control: never ✅,
     and never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
     status, headline = answer
     raised = Status.CAUTION if status is Status.OK else status
@@ -479,7 +481,7 @@ def weak_status(answer: Answer) -> Answer:
 def profile_status(
     profile: pd.DataFrame, clustering: Sequence[Any] = (), unusual: Any = None, fields: Any = None
 ) -> Answer:
-    """3. What is limiting my sampling? (see the module)."""
+    """What is limiting my sampling? (see the module)."""
     _, clustered, seen = clustered_states(clustering)
     if not len(profile) and not seen and not unusual_alone(unusual, clustering):
         return Status.NOT_ASSESSED, "not assessed"
@@ -490,7 +492,7 @@ def profile_status(
 
 
 def inspect_status(inspection: Any) -> Answer:
-    """6. Which fields have unusual measurements? (see the module)."""
+    """Which fields have unusual measurements? (see the module)."""
     if inspection is None:
         return Status.NOT_ASSESSED, "not assessed"
     settings = inspection.settings
@@ -524,7 +526,7 @@ def inspect_status(inspection: Any) -> Answer:
 
 
 def order_status(efficiency: Any) -> Answer:
-    """8. Could I have sampled more efficiently? (see the module)."""
+    """Could I have sampled more efficiently? (see the module)."""
     if efficiency is None or efficiency.table.empty:
         return Status.NOT_ASSESSED, "not assessed"
     compared = group_comparison(efficiency)

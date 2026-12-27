@@ -1,5 +1,5 @@
-"""How many fields hold the new states of question 6, beside what chance alone would give
-(private; the sampling profile's row, ``report_profile``).
+"""How many fields hold the new states of “Which fields have unusual measurements?”, beside what
+chance alone would give (private; the sampling profile's row, ``report_profile``).
 
 The count chance gives comes from the declared reference's false-alarm rate when a positive
 control is declared and judged as ``inspect_fovs`` judges a field (``reference_lofo``), from

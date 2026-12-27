@@ -187,7 +187,9 @@ def test_each_row_reports_the_repeats_of_each_side_and_the_test_on_their_means()
     expected = welch_t(means["tumour"], means["healthy"], log=True)
     assert {k: row[k] for k in expected} == pytest.approx(expected)
     assert row["values"] == "normalised" and row["q"] == row["p"] and row["code"] == ""
-    assert not any("d" == c or "cohen" in c or "hedges" in c for c in found.tests)  # question 5
+    assert not any(
+        "d" == c or "cohen" in c or "hedges" in c for c in found.tests
+    )  # “What did the extra fields buy?”
     assert found.settings["design"] == "unpaired"
 
 
@@ -206,7 +208,7 @@ def test_more_cells_or_fields_never_add_a_replicate():
 
 
 def test_the_repeat_means_are_those_the_paired_test_reads():
-    """Question 4: the two designs differ only in the test."""
+    """“How many fields should I image next time?”: the two designs differ only in the test."""
     rng = np.random.default_rng(3)
     shared = {"healthy": {}, "tumour": {}}
     for i in range(4):
@@ -308,7 +310,8 @@ def test_the_repeats_are_the_repeat_groups_never_the_folder_names():
 
 
 def test_the_secondary_rows_of_several_controls():
-    """Question 8: a control against the master is tested as a main row, in its own family;
+    """“Could I have sampled more efficiently?”: a control against the master is tested as a main
+    row, in its own family;
     two conditions each normalised to its own control need the paired design."""
     levels = {"healthy": 10, "tumour": 13, "healthy_b": 11, "tumour_b": 15}
     means = {c: [v, v + 1, v + 0.5] for c, v in levels.items()}

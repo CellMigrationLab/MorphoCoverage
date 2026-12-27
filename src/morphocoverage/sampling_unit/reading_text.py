@@ -1,4 +1,5 @@
-"""Question 9 in a sentence per condition: what the tests add up to (``condition_readings``).
+"""“Do the conditions differ?” in a sentence per condition: what the tests add up to
+(``condition_readings``).
 
 The contrast gives several answers (the direction in every repeat, the paired t-test across
 repeats, the cell-level test, raw and normalised, balanced when the repeats are not, and the

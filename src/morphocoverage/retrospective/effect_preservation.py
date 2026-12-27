@@ -22,7 +22,7 @@ pairs them: the condition's analysis groups of the repeat against the control's)
    curve of reference quality (the design of ``sampling_reliability``).
 3. **Is the reference clear?** Its 95% interval comes from resampling the
    held-back fields (technical repeats, then their fields;
-   ``contrast_sampling.sampling_row``, the interval question 2 uses). A split
+   ``contrast_sampling.sampling_row``, the interval “Did I image enough?” uses). A split
    whose interval includes 0, or whose held-back fields hold observations in
    fewer than two fields on a side, has no reference: the difference is not
    established there, so a reduced acquisition cannot be judged against it.
@@ -43,7 +43,7 @@ is a provisional preset, printed with the result; the right tolerance depends
 on the effect the experiment must resolve, so it is a parameter.
 
 Limits: draws and splits describe one repeat's fields, not independent
-replicates; whether the difference holds across repeats is question 9. The
+replicates; whether the difference holds across repeats is “Do the conditions differ?”. The
 held-back reference is itself a finite sample, so the shares understate how
 often ``k`` fields give the repeat's true difference. Draws treat the fields of
 a side as exchangeable, as random-position sampling does. Every draw is seeded
@@ -549,7 +549,7 @@ def _summary(result: EffectPreservation) -> str:
         "d is Cohen's d of every field. The held-back fields are a finite sample, so these "
         "shares understate how often k fields give the repeat's true difference. Each share "
         "describes one repeat's fields; whether the difference holds across "
-        f"{column_word(REPEAT_COLUMN)}s is question 9."
+        f"{column_word(REPEAT_COLUMN)}s is another question: “Do the conditions differ?”."
     )
     parts = [wrap(title), wrap(intro), "", table(lines, columns, align="llr" + "r" * len(counts))]
     parts += ["", *(wrap(note) for note in notes), wrap(closing)]

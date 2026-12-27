@@ -217,8 +217,8 @@ def comparisons(
     answers of each result (``_answers``), added to
     ``results`` (in place); returns the controls apart in intensity. The populations, often the
     longest step, are found beside the others, in a worker process when the report has several."""
-    # Question 10: populations on every condition pooled, then their enrichment.
-    # The tables centred per repeat with normalize, as the features are divided.
+    # “Are there distinct groups of cells?”: populations on every condition pooled, then their
+    # enrichment. The tables centred per repeat with normalize, as the features are divided.
     analysed = analysed_tables(prepared, fovs, setup)
     stage(f"looking for groups of {setup.unit_words}")
     with one_beside(report_jobs(setup)) as start:
@@ -257,7 +257,7 @@ def _compared(
     design = unpaired_design(paired, found) if screen is None else None
     if design is not None and paired is not None:
         # Paired, yet no repeat holds a condition and its control: the screen runs too
-        # (owner decision of 12 December 2026, #708 question 5).
+        # (owner decision of 12 December 2026, #708 “What did the extra fields buy?”).
         screen = unpaired_screen(paired, design, read, reasons)
         if screen is not None:
             read = screen[:3]
@@ -269,7 +269,7 @@ def _compared(
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
     if "contrast" in results:
-        # Question 2 for every feature alike: the report is neutral (owner, 2026-10-01).
+        # “Did I image enough?” for every feature alike: the report is neutral (owner, 2026-10-01).
         results["enough_features"] = enough_by_feature(
             read[0], read[1], compared, read[2], results.get("discovery")
         )
@@ -279,7 +279,7 @@ def _compared(
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        # Question 2 says it is the screen, when it was run.
+        # “Did I image enough?” says it is the screen, when it was run.
         if results.get("enough_features") is not None and _screen_run(results):
             results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
