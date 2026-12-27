@@ -33,6 +33,7 @@ from .._wording import count
 from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ._answers import answers_in_report
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
@@ -203,6 +204,7 @@ def embedding_report(
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    results["answers"] = answers_in_report(Report(results, None, setup), objects, fovs)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]

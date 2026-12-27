@@ -16,7 +16,14 @@ from functools import lru_cache
 import numpy as np
 from scipy import stats
 
-from ._binary_scale import RELATIVE_TOLERANCE, mean_and_var, scaled_by_power_of_two, stable_mean
+from ._binary_scale import (
+    RELATIVE_TOLERANCE,
+    Side,
+    mean_and_var,
+    pooled_sd,
+    scaled_by_power_of_two,
+    stable_mean,
+)
 from ._checks import is_integer
 from ._repeat_statistics import (
     BIMODAL,
@@ -96,9 +103,8 @@ def describe(
 def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     """Cohen's d with the pooled sample variance, as the lab's Plot&Stats notebook computes it.
 
-    ``(mean(first) - mean(second)) / sqrt(pooled variance)``; NaN when a side has fewer than two
-    values or the pooled variance is zero, up to rounding (a constant feature). Values are scaled
-    below 1 (``_binary_scale``), so an SD above the tolerance is not zero.
+    ``(mean(first) - mean(second)) / pooled SD``, of values scaled below 1 (``_binary_scale``); NaN
+    with fewer than two values on a side or a pooled SD of zero, up to rounding (a constant one).
     """
     n1, n2 = len(first), len(second)
     if n1 < 2 or n2 < 2:
@@ -108,24 +114,18 @@ def cohen_d(first: np.ndarray, second: np.ndarray) -> float:
     return d_of_sides(*sides, lambda: np.concatenate([first, second]))
 
 
-# One side of a comparison: its number of values, their mean and variance.
-Side = tuple[int, float, float]
-
-
 def d_of_sides(first: Side, second: Side, values: Callable[[], np.ndarray]) -> float:
     """``cohen_d`` from each side's count (two or more), mean and variance on one scale below 1;
     ``values`` gives both sides' values on it, read only when the pooled SD is about zero."""
-    (n1, mean1, var1), (n2, mean2, var2) = first, second
-    sd = math.sqrt(max(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2), 0.0))
+    sd = pooled_sd(first, second)
     if not sd > RELATIVE_TOLERANCE and spread_is_zero(sd, values()):
         return float("nan")
-    return float((mean1 - mean2) / sd)
+    return float((first[1] - second[1]) / sd)
 
 
 def jcs_effect_size(treated: np.ndarray, control: np.ndarray) -> float:
-    """The JCS effect size (Marcotti et al. 2026, Eqn 2): treated mean minus control mean,
-    over the control standard deviation; NaN when the control SD is undefined or zero
-    (up to rounding)."""
+    """The JCS effect size (Marcotti et al. 2026, Eqn 2): treated mean minus control mean, over
+    the control SD; NaN when that is undefined or zero (up to rounding)."""
     if len(control) < 2 or len(treated) == 0:
         return float("nan")
     treated, control = scaled_by_power_of_two(treated, control)

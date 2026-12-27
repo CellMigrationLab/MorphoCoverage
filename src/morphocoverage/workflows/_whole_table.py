@@ -107,6 +107,7 @@ def whole_table_in_report(
         pairs=pairs,
         random_state=setup.random_state,
         families=setup.families(fovs),
+        shifts=True,  # how large each shift is, and how far it moves ("Did I image enough?")
         **setup.common,
     )
     table = setup.contrast_table

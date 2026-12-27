@@ -23,6 +23,9 @@ observations of each draw. From the draws:
   (the wells resampled with their fields as acquired, less the fields resampled within
   the wells as acquired); 0 with one well a side, whose interval holds no variation
   between wells;
+- **how far it moves with other fields** (``fields_se``, owner, 27 December 2026): the
+  standard error of the difference, in SD of both sides together, from the fields alone, the
+  wells as acquired (``_fields_se``); ``result_rules`` reads it (was enough imaged?);
 - **fields to resolve it**: when not resolved, the fields per side at which
   the interval's half-width would fall to |d|, its part within wells shrinking
   as ``1 / fields`` in variance and its part between wells staying (a projection
@@ -78,13 +81,14 @@ from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
 from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices
 from ._cell_chance import equal_sides, few_fields_widening
+from ._fields_se import fields_per_well, fields_se
+from ._noncentral_d import noncentral_d_interval
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -154,6 +158,8 @@ SAMPLING_COLUMNS = [
     "between_share",
     "difference_se",
     "log_ratio_se",
+    "fields_se",
+    "fields_per_well",
 ]
 # A contrast with no interval: its sampling columns.
 NOT_SAMPLED: dict[str, Any] = {
@@ -175,6 +181,8 @@ NOT_SAMPLED: dict[str, Any] = {
     "between_share": np.nan,
     "difference_se": np.nan,
     "log_ratio_se": np.nan,
+    "fields_se": np.nan,
+    "fields_per_well": np.nan,
 }
 
 
@@ -311,33 +319,6 @@ def _draws(
     return np.array(sampled, dtype=float)
 
 
-def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> tuple[float, float]:
-    """The exact ``level`` interval of Cohen's d of two independent normal samples of ``n1``
-    and ``n2`` values (Hedges and Olkin 1985; Steiger and Fouladi 1997): ``t = d sqrt(n1 n2 /
-    (n1 + n2))`` follows the noncentral t with ``n1 + n2 - 2`` degrees of freedom, and the
-    interval inverts it for its noncentrality, scaled back to d. NaN without a d or below
-    two values a side."""
-    if not np.isfinite(d) or n1 < 2 or n2 < 2:
-        return np.nan, np.nan
-    scale = np.sqrt(n1 * n2 / (n1 + n2))
-    t, df, tail = d * scale, n1 + n2 - 2, (1 - level) / 2
-
-    def gap(ncp: float, target: float) -> float:
-        # The cdf as the upper tail of the mirrored t: scipy's noncentral t cdf returns NaN
-        # far in its tail (scipy 1.17), its sf stays exact there (as in repeat_plan).
-        value = float(stats.nct.sf(-t, df, -ncp))
-        return (value if np.isfinite(value) else float(stats.nct.cdf(t, df, ncp))) - target
-
-    def bound(target: float) -> float:
-        # The cdf at t falls as the noncentrality grows: widen a bracket around t to the root.
-        width = 2.0
-        while gap(t - width, target) * gap(t + width, target) > 0 and width < 1e3:
-            width *= 2
-        return float(optimize.brentq(gap, t - width, t + width, args=(target,)))
-
-    return float(bound(1 - tail) / scale), float(bound(tail) / scale)
-
-
 def _one_per_field(units: list[list[np.ndarray]]) -> bool:
     """Whether a side is one unit (no wells) whose fields hold at most one observation each:
     nothing groups its observations."""
@@ -355,7 +336,8 @@ def _variance(d: np.ndarray) -> np.ndarray:
 class _Draws(NamedTuple):
     """The draws of one contrast: d and the means of every finite draw of the interval
     (``values``) and, with two wells or more on a side, the d of the wells resampled with their
-    fields as acquired (``wells``) and of the fields resampled within the wells (``fields``)."""
+    fields as acquired (``wells``) and, as ``values``, of the fields resampled within the wells
+    (``fields``)."""
 
     values: np.ndarray
     wells: np.ndarray
@@ -372,10 +354,10 @@ def _sample(
     values = _draws(treated, control, rng, n_boot)
     values = values[np.isfinite(values[:, 0])]
     if max(treated.count, control.count) < 2:
-        return _Draws(values, np.empty(0), np.empty(0))
+        return _Draws(values, np.empty(0), np.empty((0, 3)))
     wells = _draws(treated, control, rng, n_boot, by_field=False)[:, 0]
-    fields = _draws(treated, control, rng, n_boot, by_unit=False)[:, 0]
-    return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
+    fields = _draws(treated, control, rng, n_boot, by_unit=False)
+    return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields[:, 0])])
 
 
 def _bounds(d: np.ndarray, level: float, seen: float, widened: float) -> np.ndarray:
@@ -464,7 +446,7 @@ def _scatter(
     lows, highs = _bounds(sampled, level, d, widened)
     shares = np.zeros(N_BOOT)
     if len(draws.wells) and len(draws.fields):
-        shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields))
+        shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields[:, 0]))
     rows = []
     for low, high, share in zip(lows, highs, shares, strict=True):
         answer, needed = _answer(acquired, d, low, high, share, level)
@@ -567,6 +549,8 @@ def sampling_row(
         "resolved": bool(assessable and (low > 0 or high < 0)),
         "draws": n_boot,
         "difference_se": float(np.std(values[:, 1] - values[:, 2], ddof=1)),
+        "fields_se": fields_se(draws.fields if len(draws.fields) else values, treated, control),
+        "fields_per_well": fields_per_well(treated, control),
     }
     # The log ratio from the draws whose means are both positive (a draw of only the lowest
     # fields can reach 0), when most are: the test takes the log ratios when the acquired
@@ -575,7 +559,7 @@ def sampling_row(
     if positive.sum() >= n_boot / 2:
         ratios = np.log(values[positive, 1] / values[positive, 2])
         row["log_ratio_se"] = float(np.std(ratios, ddof=1))
-    share = float(_between_share(_variance(values[:, 0]), draws.wells, draws.fields))
+    share = float(_between_share(_variance(values[:, 0]), draws.wells, draws.fields[:, 0]))
     row["between_share"] = share
     if assessable and not row["resolved"]:
         row.update(_projection(acquired, d, (low, high), share, level, scatter))

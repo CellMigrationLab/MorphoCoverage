@@ -82,6 +82,7 @@ from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import ALPHA, monte_carlo_p
 from ._experiments import corrected, declared, experiments
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
+from ._shift_rows import shift_rows
 from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 
 PERMUTATIONS = 999
@@ -175,14 +176,16 @@ def _mean_by(values: np.ndarray, keys: np.ndarray) -> tuple[np.ndarray, np.ndarr
     return sums / np.bincount(codes)[:, None], codes
 
 
-@owned("tests", "settings")
+@owned("tests", "settings", "shifts")
 @dataclass(frozen=True)
 class WholeTable:
     """The whole-table tests: ``tests`` one row per table and comparison (``COLUMNS``), the
-    ``settings`` (tables and columns, permutations, the comparisons tested)."""
+    ``settings`` (tables and columns, permutations, the comparisons tested) and, when asked
+    for, ``shifts``: each repeat's shift read as a feature (``_shift_rows``)."""
 
     tests: pd.DataFrame
     settings: dict[str, Any] = field(default_factory=dict)
+    shifts: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def significant(self, alpha: float = ALPHA) -> pd.DataFrame:
         """The rows whose repeat-level q is at most ``alpha``."""
@@ -211,13 +214,15 @@ def _table_rows(
     permutations: int,
     random_state: int,
     shuffled: str = "field",
+    shifts: bool = False,
 ) -> list[dict[str, Any]]:
     """One row per comparison for one table (``values``: the complete observations, raw,
     scaled here per comparison; ``meta`` their condition, repeat, field and, when the data
-    name one, the unit shuffled, ``shuffled`` its name)."""
+    name one, the unit shuffled, ``shuffled`` its name); ``shifts``: with each repeat's shift
+    as a feature, under ``"shifts"``."""
     layout = _layout(values, meta)
     return [
-        _pair_row(layout, treated, control, name, permutations, random_state, shuffled)
+        _pair_row(layout, treated, control, name, permutations, random_state, shuffled, shifts)
         for treated, control in pairs
     ]
 
@@ -262,6 +267,7 @@ def _pair_row(
     permutations: int,
     random_state: int,
     shuffled: str,
+    shifts: bool = False,
 ) -> dict[str, Any]:
     """One comparison of one table: the repeat-level test, the shuffle test and the shift,
     or why it is not tested."""
@@ -293,6 +299,10 @@ def _pair_row(
     distance, p_shuffle, units = _shuffled_units(
         means[chosen], layout.unit[chosen], repeat[chosen], side, permutations, rng
     )
+    if shifts:
+        seen = meta[observed].assign(field=layout.field_codes[observed])
+        wells = shuffled == TECHNICAL_REPEAT_COLUMN
+        row["shifts"] = shift_rows(z, seen, both, deltas, row, random_state, wells)
     status = "tested" if np.isfinite(p) else NO_VARIATION
     if len(both) < MIN_REPEATS:
         status = f"not tested: {len(both)} repeats"
@@ -385,12 +395,13 @@ def whole_table_tests(
     group_cols: Sequence[str] | None = None,
     observation_unit: str | None = None,
     families: Mapping[Any, Any] | None = None,
+    shifts: bool = False,
 ) -> WholeTable:
     """The whole-table tests of every table (``tables``: each name and its columns) for each
     ``(condition, control)`` of ``pairs`` (see the module); ``families``, each condition's
     declared experiment (``Setup.experiment``), sets the correction families.
-    ``permutations`` is a count of at least 1 and ``random_state`` a seed: no draws would
-    print a p of 1 that no shuffle computed (#491)."""
+    ``shifts`` adds ``WholeTable.shifts``. ``permutations`` is a count of at least 1 and
+    ``random_state`` a seed: no draws would print a p of 1 that no shuffle computed (#491)."""
     permutations = as_count(permutations, "permutations")
     random_state = check_seed(random_state)
     rows: list[dict[str, Any]] = []
@@ -422,7 +433,7 @@ def whole_table_tests(
             }
         )
         found = _table_rows(
-            name, matrix[complete], meta, pairs, permutations, random_state, shuffled
+            name, matrix[complete], meta, pairs, permutations, random_state, shuffled, shifts
         )
         rows += [{**row, "left_out": left[name]} for row in found]
     tests = pd.DataFrame(rows).reindex(columns=list(COLUMNS))
@@ -445,7 +456,8 @@ def whole_table_tests(
         "few_control": FEW_CONTROL,
         "declared_experiments": bool(families),
     }
-    return WholeTable(tests, settings)
+    moved = pd.DataFrame([each for row in rows for each in row.get("shifts", ())])
+    return WholeTable(tests, settings, moved)
 
 
 __all__ = [

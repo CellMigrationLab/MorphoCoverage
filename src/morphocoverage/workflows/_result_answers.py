@@ -4,7 +4,7 @@ and the text report; owner decisions 53 to 56, 27 December 2026).
 One feature and one condition against its own control have one row in ``ResultAnswers.table``:
 how large the difference is, how far it would move with other fields of the same wells ("Did I
 image enough?"), what the repeats show together, and what to add. The rules are in
-``sampling_unit.result_rules`` and the movement in ``sampling_unit.result_stability``; a page or
+``sampling_unit.result_rules`` and the movement in ``contrast_sampling`` (``fields_se``); a page or
 a text reads the words here and never decides again.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from .._frozen import owned
@@ -50,7 +51,8 @@ class ResultAnswers:
       times the fields of now;
     - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
     - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"``, ``"seen"`` (in
-      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not judged"``, ``"cannot be
+      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested
+      across repeats, no repeat can be judged alone), ``"not judged"``, ``"cannot be
       tested"`` (the control is in other repeats only);
     - ``seen``, ``higher``, ``lower`` (int): the repeats that show it, and in which direction;
       ``same_direction`` (bool): the repeat means all go the same way, seen or not;
@@ -60,7 +62,8 @@ class ResultAnswers:
       repeats); NaN when it cannot be calculated, ``inf`` beyond 30; ``more_repeats`` (float):
       to add; both only from 3 repeats on; ``repeats_guide`` (str): after 2 repeats
       ``"3 to 6"``, ``"7 to 12"`` or ``"more than 12"``, after 1 ``"at least 3"``, else empty;
-    - ``follow_first`` (bool): with 1 or 2 repeats, a result to follow first.
+    - ``follow`` (str): with 1 or 2 repeats ``"follow first"``, ``"follow"``, ``"look again after
+      the next repeat"`` or ``"low priority"``, else empty; ``follow_first`` (bool): the first.
 
     ``repeats``, one row per feature, condition and repeat: ``feature``, ``kind``, ``condition``,
     ``control``, ``repeat``, ``difference``, ``low``, ``high`` (SD, the 95% range, not rounded),
@@ -72,8 +75,10 @@ class ResultAnswers:
     ``"smaller differences"``, ``"mean of each well"``, ``"reproducible differences"``, ``"rare
     cells"``), ``feature`` (str, empty for all), ``fields_per_well``, ``fields_per_condition``,
     ``repeats`` (float, what is needed; NaN when the row is not about it), ``have_fields``,
-    ``have_repeats``, ``results`` and ``of`` (int: the results it holds for), ``reason`` (str:
-    why there is no number, else empty). A row that cannot be calculated has a reason.
+    ``have_repeats``, ``now`` (int: the results, or wells, it holds for already), ``results`` (int:
+    with what is needed) of ``of``, ``reason`` (str: why there is no number, else empty). A row
+    that cannot be calculated has a reason. "Reproducible differences" has one row for each
+    number of repeats planned for.
 
     ``settings``: ``has_control`` (bool; without one ``table`` is empty and the precision of each
     well's mean, ``report.results["precision_now"]``, is the answer), ``sampled`` (``"fields"``,
@@ -88,7 +93,13 @@ class ResultAnswers:
     def curve(self, fields: Any) -> pd.DataFrame:
         """``moves_by`` and ``moves_by_expected`` of each row of ``table`` with each number of
         ``fields`` in each well: the variance falls with 1 / fields."""
-        raise NotImplementedError
+        names = ["feature", "kind", "condition"]
+        parts = [self.table[names].assign(fields=float(k)) for k in np.atleast_1d(fields)]
+        for part in parts:
+            less = np.sqrt(self.table["fields_per_well"] / part["fields"])
+            for column in ("moves_by", "moves_by_expected"):
+                part[column] = self.table[column] * less
+        return pd.concat(parts, ignore_index=True)
 
 
 __all__ = ["ANSWERS_CSV", "ResultAnswers"]
