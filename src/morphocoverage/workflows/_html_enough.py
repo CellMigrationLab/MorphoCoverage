@@ -1,94 +1,27 @@
-""" "Did I sample enough?" on the HTML page (private; ``html_report``).
-
-The owner's layout (2026-10-02, "one sentence + table"): the answer in one sentence (with
-fewer than 3 biological repeats, first that no difference can be called reproducible; a feature
-shown that is no candidate over all features is named as such), the
-declared rare phenotype and fingerprint in a line each, then a compact table, one row per
-feature: the comparisons shown within single repeats and what would show the rest. Then one
-feature at a time, as tabs in the order of "Do the conditions differ?" (reproducible across
-repeats first): its comparisons, its table within each repeat and the precision of each
-well's own mean; the rare phenotype and the fingerprint have their own tabs after the
-features. The card ends with the assumptions of these answers, once. What every tab would
-repeat (what a comparison is, that it is per repeat, what each well's own mean is for) is
-said once, in the card's "?" (``_html_sections.enough_intro``).
-
-With one feature, the same: the answer, the comparison table once (every comparison), the
-precision line, the assumptions. The stopping rules, the repeats a new experiment would
-need and what optimise would plan are not in this card: they are the page's last section,
-"Plan the next experiment" (``_html_plan``).
+"""The Details of "Did I image enough?" on the HTML page (private; ``html_report``): how it is
+calculated, how precise each well's own mean is, the declared rare phenotype and fingerprint.
+The answer itself is ``_html_answers``.
 """
 
 from __future__ import annotations
 
 import html
+from collections.abc import Callable, Sequence
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
-from .._caveats import caveat_lines
-from .._rule_tallies import answering_first, rule_tallies, several_per_field
-from .._style import NOT_ASSESSED, table
-from .._wording import count, joined_clauses, listing
+from .._style import low_to_high
+from .._wording import count, percent_fine, plural, rate
 from ..metadata import REPEAT_COLUMN
-from ..retrospective.report_resolved import (
-    NOT_PROJECTED,
-    SHORT_ROWS,
-    SMALL,
-    _needing,
-    _table,
-    _unassessed,
-    between_wells,
-    has_resolution,
-    not_settled,
-    other_wells,
-    resolved_parts,
-    small_and_beyond,
-    unassessed_reason,
-)
 from ..retrospective.report_status import group_word
-from ..sampling_unit._fields_text import fields_needed, fields_sentence, fields_short
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.contrast_sampling import (
-    MORE_WELLS,
-    PRACTICAL,
-    REPEATS_ANSWER,
-    WELLS_DIFFER,
-    units_said,
-)
+from ..sampling_unit import result_rules as rules
+from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency_short import field_bound_assumption, met_where, uniformity_assumption
-from ._enough_features import (
-    ALONE,
-    ENOUGH,
-    NOT_ASSESSABLE,
-    NOT_YET,
-    PARTLY,
-    FeatureEnough,
-    not_after_correction,
-)
-from ._feature_space import table_of
+from ._html_answers import folded_rows, in_order
 from ._html_enough_targets import _targets
-from ._html_render import text_html
-from ._html_sections import _resolution
 from ._html_tabs import tabs_html
-from ._precision_now import now_line
-
-_MARKS = {
-    ENOUGH: "✅",
-    ALONE: "⚠️",
-    PARTLY: "⚠️",
-    NOT_YET: "⚠️",
-    NOT_ASSESSABLE: NOT_ASSESSED,
-}
-# The summary table's rows shown before "Show all" (the style hides the others).
-_FIRST_ROWS = 20
-# Named in full up to this many; beyond, the first few and how many more.
-_NAMED = 7
-
-
-def _rows(contrast: Any) -> pd.DataFrame:
-    """Every comparison, those without an interval included (``report_resolved``)."""
-    return _table(contrast)
 
 
 def repeats_seen(contrast: Any) -> int:
@@ -99,402 +32,130 @@ def repeats_seen(contrast: Any) -> int:
     return int(rows.groupby("condition")[REPEAT_COLUMN].nunique().max())
 
 
-def few_repeats(repeats: int) -> str:
-    """With fewer than ``MIN_REPEATS`` biological repeats: that none can be significant."""
-    if not 0 < repeats < MIN_REPEATS:
+def _needed(rows: pd.DataFrame, fields: str) -> str:
+    """The fields of the well that needs most for a precise mean (``_precision_now``)."""
+    judged = rows[rows["error"].notna() & (rows["filled"] >= MIN_FIELDS)]
+    wanted = judged["needs"].dropna()
+    if not len(judged):
+        return f"not calculated: fewer than {MIN_FIELDS} {fields}"
+    if not len(wanted):
+        return "enough now"
+    known = wanted[np.isfinite(wanted)]
+    return "too many" if len(known) < len(wanted) else f"{known.max():.0f}"
+
+
+def precise_table(now: Any, ranked: Sequence[str], word: str, fields: str) -> str:
+    """How precise the mean of each feature is in each well (``word``: the well), one row per
+    feature: the numbers of ``report.results["precision_now"]``."""
+    if now is None or not len(now):
         return ""
-    return (
-        f"With {count(repeats, 'biological repeat')}, no difference can be called reproducible: "
-        f"the test across repeats needs at least {MIN_REPEATS}."
+    body = []
+    for feature, rows in in_order(now, ranked).groupby("feature", sort=False):
+        known = rows["error"].dropna()
+        judged = rows[rows["error"].notna() & (rows["filled"] >= MIN_FIELDS)]
+        low_high = [percent_fine(e) for e in (known.min(), known.max())] if len(known) else []
+        cells = (
+            str(feature),
+            f"{int(judged['needs'].isna().sum())} of {len(rows)}",
+            low_to_high(*low_high) if low_high else "–",
+            _needed(rows, fields),
+        )
+        body.append(f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in cells)}</tr>")
+    heads = (
+        "feature",
+        f"{plural(word)} with a precise mean",
+        "error of the mean now",
+        f"{fields} needed in the {word} that needs most",
     )
+    head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
+    inside = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
+    return folded_rows(inside, len(body), "features")
 
 
-def _whole(contrast: Any) -> bool:
-    """Whether ``contrast`` compares over the whole table: no repeat column, or repeats that
-    could not be paired (the exploratory screen)."""
-    settings = getattr(contrast, "settings", None) or {}
-    return settings.get("repeat_col", "") is None
-
-
-def _where(repeats: int, whole: bool = False) -> str:
-    if whole:
-        return "Over the whole table"
-    return "Within the biological repeat" if repeats == 1 else "Within each biological repeat"
-
-
-def _named(names: list[str], others: bool) -> str:
-    if others:
-        return f"the other {count(len(names), 'feature')}"
-    return listing(names, len(names) if len(names) <= _NAMED else 5)
-
-
-def _rest(rows: pd.DataFrame, fields: str) -> str:
-    """What the comparisons without an answer are: ``most of the others are not settled ...``."""
-    unshown = int((rows["comparisons"] - rows["shown"] - rows["small"]).sum())
-    need = int(rows["needing"].sum())
-    wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
-    beyond = int(rows["beyond"].sum())
-    if not unshown:
+def _precise(result: Any, ranked: Sequence[str], word: str, fields: str) -> str:
+    """The table of the precise means and what precise means here."""
+    now = result.results.get("precision_now")
+    table = precise_table(now, ranked, word, fields)
+    if not table:
         return ""
-    unassessed = int(rows["unassessed"].sum()) if "unassessed" in rows else 0
-    said_of = (
-        (beyond, f"are not settled: {not_settled(fields)}"),
-        (need, f"are not settled, and more {fields} could show them"),
-        (wells, f"need {MORE_WELLS}, not more {fields}"),
-        (unassessed, f"are not assessable, with {_reason(rows)}"),
+    target = rate(now["target"].iloc[0])
+    said = (
+        f"A mean is precise when its error is at most {target}, also at the upper limit of that "
+        f"error, counting {fields}. The numbers of {fields} are a guide: they assume that more "
+        f"{fields} vary as these do."
     )
-    for part, said in said_of:
-        if part == unshown:
-            return f"; the others {said}"
-        if 2 * part > unshown:
-            return f"; most of the others {said}"
-    return ""
+    return f"<p>{html.escape(said)}</p>{table}"
 
 
-def _reason(rows: pd.DataFrame) -> str:
-    """Why the features' comparisons are not assessable, the reason of most of them."""
-    return str(rows.sort_values("unassessed", kind="stable")["reason"].iloc[-1])
-
-
-def answer_lines(features: FeatureEnough, fields: str, repeats: int) -> list[str]:
-    """The answer over the features: with fewer than 3 repeats that none can be significant,
-    then one sentence (see the module)."""
-    rows = features.table
-    total = len(rows)
-    full = (rows["shown"] == rows["comparisons"]) & (rows["comparisons"] > 0)
-    every = list(rows.loc[full, "feature"].astype(str))
-    some = list(rows.loc[(rows["shown"] > 0) & (rows["shown"] < rows["comparisons"]), "feature"])
-    none = list(rows.loc[rows["shown"] == 0, "feature"].astype(str))
-    whole = _whole(next(iter(features.contrasts.values()), None))
-    head = f"{_where(repeats, whole)}, the {fields} imaged show the difference from the control"
-    one = bool((rows["comparisons"] == 1).all())
-    if len(every) == total:
-        everyone = (
-            str(every[0])
-            if total == 1
-            else "both features"
-            if total == 2
-            else f"all {total} features"
-        )
-        body = f" for {everyone}" if one else f" in every comparison, for {everyone}"
-    elif every:
-        groups = [
-            ("for" if one else "in every comparison for", every),
-            ("in some for", [str(f) for f in some]),
-            ("not for" if one else "in none for", none),
-        ]
-        groups = [(words, names) for words, names in groups if names]
-        last = len(groups) - 1
-        body = " " + joined_clauses(
-            [f"{words} {_named(names, i == last)}" for i, (words, names) in enumerate(groups)]
-        )
-    else:
-        comparisons = rows["comparisons"].astype(int)
-        of = (
-            str(comparisons.iloc[0])
-            if comparisons.nunique() == 1
-            else f"{comparisons.min()} to {comparisons.max()}"
-        )
-        low, high = int(rows["shown"].min()), int(rows["shown"].max())
-        if not high:
-            body = " in no comparison, for any feature"
-        elif not low:
-            body = f" in at most {high} of {of} comparisons for any feature"
-        elif low == high:
-            body = f" in {high} of {of} comparisons for every feature"
-        else:
-            body = f" in {low} to {high} of {of} comparisons for each feature"
-    if small := int(rows["small"].sum()):
-        body += f"; in {count(small, 'comparison')} {SMALL}, which is an answer too"
-    if not every:
-        body += _rest(rows, fields)
-    said = units_said(f"{head}{body}.", next(iter(features.contrasts.values()), None))
-    return [line for line in (few_repeats(repeats), said, alone_line(rows)) if line]
-
-
-def alone_line(rows: pd.DataFrame) -> str:
-    """The features shown that are no candidate over all features (owner, 26 December 2026)."""
-    names = [str(f) for f in rows.loc[(rows["shown"] > 0) & ~rows["flagged"], "feature"]]
-    if not names:
-        return ""
-    return (
-        f"{_named(names, False)}: just shown when looked at alone, "
-        f"{not_after_correction(len(rows))}."
-    )
-
-
-def _needs(contrast: Any, fields: str, repeats: int = 0, project: bool = True) -> str:
-    """``1 needs about 31 cells a side in its repeat for 1 experiment of 2, 65 for 4 of 5; 1
-    not settled (more than 4 times the cells)``, how many comparisons each count covers (with one
-    biological repeat, no repeat to name); ``–`` when every one is shown."""
-    rows = _rows(contrast)
-    needing = _needing(rows)
-    parts = []
-    if len(needing) and project:
-        verb, their = ("needs", "its") if len(needing) == 1 else ("need", "their")
-        where = "" if repeats == 1 or _whole(contrast) else f" in {their} repeat"
-        parts.append(f"{len(needing)} {verb} {fields_short(fields_needed(needing), fields, where)}")
-    elif len(needing):  # counted, not projected: the counts add up (audit A4)
-        parts.append(f"{len(needing)} {NOT_PROJECTED}")
-    _, beyond = small_and_beyond(rows)
-    if beyond:
-        parts.append(f"{beyond} not settled (more than {PRACTICAL} times the {fields})")
-    wells = int(between_wells(rows).sum())
-    if wells:
-        parts.append(f"{wells} {'needs' if wells == 1 else 'need'} {MORE_WELLS}")
-    if _unassessed(rows):
-        parts.append(f"{_unassessed(rows)} not assessable: {unassessed_reason(rows, fields)}")
-    return units_said("; ".join(parts), contrast) or "–"
-
-
-def compact_table(features: FeatureEnough, fields: str, repeats: int = 0) -> str:
-    """One row per feature: the comparisons shown, and what would show the rest."""
-    rows = features.table
-    same = rows["comparisons"].nunique() == 1
-    shown = (
-        f"shown, of {count(int(rows['comparisons'].iloc[0]), 'comparison')}" if same else "shown"
-    )
-    some = bool(rows["small"].any())
-    cells = [
-        [
-            r["feature"],
-            (str(r["shown"]) if same else f"{r['shown']} of {r['comparisons']}")
-            + (" (looked at alone)" if r["shown"] and not r["flagged"] else ""),
-            *([str(r["small"])] if some else []),
-            # No projection for a feature no test flags (audit 10, C25).
-            _needs(features.contrasts[r["feature"]], fields, repeats, r.get("flagged", True)),
-        ]
-        for r in rows.to_dict("records")
+def _calculated(table: pd.DataFrame) -> str:
+    """How far a result moves, in words."""
+    few = int(table["repeats"].max()) < rules.PLANNED_REPEATS
+    said = [
+        "In each draw, whole fields are taken at random inside each well. The same field can be "
+        + "taken again. The difference from the control is calculated in each repeat, divided by "
+        + "the SD of the cells of both conditions (as in Cohen's d), and averaged over the "
+        + "repeats. The number in the table is half the width of the middle 95% of these "
+        + "differences.",
+        f"The limits ({rules.STABLE_SD:g} SD, or a fifth of the difference) are a choice. "
+        + "“Close to the limit”: less than 10% away from it. A new calculation could give the "
+        + "other answer.",
     ]
-    small = [SMALL.removeprefix("any ")] if some else []
-    return table(cells, ["feature", shown, *small, "to show the rest"], indent=0)
-
-
-# Shown and candidate answer two questions (owner, 24 December 2026).
-SHOWN_OR_CANDIDATE = (
-    "“Shown” looks at one feature at a time; a candidate must also pass a test adjusted over "
-    "all features, so a feature can be shown here and not be a candidate."
-)
-
-
-def shown_note(table: pd.DataFrame, contrast: Any) -> str:
-    """The sentences under the table: when a feature is shown, that other wells may differ
-    (``other_wells``), and when one shown is no candidate, why; else empty."""
-    if not (table["shown"] > 0).any():
-        return ""
-    said = other_wells(contrast)
-    if "flagged" in table and ((table["shown"] > 0) & ~table["flagged"].astype(bool)).any():
-        said += f" {SHOWN_OR_CANDIDATE}"
-    return f'<p class="note">{html.escape(said)}</p>'
-
-
-def own_mean_line(feature: str, tallies: list[dict[str, Any]], word: str, now: str = "") -> str:
-    """Whether each well's own mean of ``feature`` meets the mean-precision rule: the first of
-    ``tallies`` answers (``answering_first``), another is said beside it; ``now``: how precise
-    it is and the fields it needs (``_precision_now.now_line``)."""
-    if not tallies:
-        return ""
-    first, *others = tallies
-    line = (
-        f"Enough to pin down each {word}'s own mean of {feature}? The {first['label']}, "
-        f"{met_where(first, word)}"
-    )
-    # A standard error, never a bound on the mean (#550); the card's "?" says what it asks for.
-    precise = ": enough (by the estimated standard error of the mean, not a bound on it)."
-    line += precise if first["met"] == first["groups"] else "."
-    for tally in others:
-        line += (
-            f" The {tally['label']}, {met_where(tally, word)}, but it takes the fields "
-            "as alike: go by the rule per field."
+    if few:
+        said.append(
+            f"With fewer than {rules.PLANNED_REPEATS} repeats, the number is the one expected "
+            f"with {rules.PLANNED_REPEATS} repeats like yours."
         )
-    return f"{line} {now}".rstrip()
+    return "<h3>How it is calculated</h3>" + "".join(f"<p>{html.escape(s)}</p>" for s in said)
 
 
-def _paragraphs(lines: list[str]) -> str:
-    return "".join(f"<p>{html.escape(line)}</p>" for line in lines if line)
-
-
-def _panel(
-    contrast: Any,
-    feature: str,
-    tallies: Any,
-    word: str,
-    repeats: int,
-    project: bool = True,
-    now: Any = None,
-) -> str:
-    """One feature's tab: its comparisons, its own mean, its table within each repeat;
-    ``project``: whether the fields it would need are given (``NOT_PROJECTED``)."""
-    said = now_line(now, feature, word, field_words(contrast)[1])
-    own = own_mean_line(feature, tallies, word, said)
-    lines = [*_resolution(contrast, repeats == 1, project), own]
-    rows, _ = resolved_parts(contrast, indent=0, where=False, project=project)
-    return f'<div class="reading">{_paragraphs(lines)}</div>' + text_html("\n".join(rows))
-
-
-def _assumptions(contrast: Any, sufficiency: Any, labels: set[str]) -> str:
-    """The assumptions of this card's answers, once: the comparison and its projection, and
-    the mean-precision rules' (those of the stopping rules and of novelty are theirs)."""
-    notes = list(resolved_parts(contrast)[1])
-    if sufficiency is not None and not sufficiency.final.empty:
-        final = sufficiency.final
-        unit = getattr(sufficiency, "observation_unit", None) or "object"
-        for tally in rule_tallies(sufficiency):
-            own = final[final["config_id"].eq(tally["config_id"])]
-            if tally["label"] not in labels:
-                continue
-            if own["assumes_spatial_uniformity"].astype(bool).any():
-                notes.append(uniformity_assumption(tally["label"], unit))
-            if bound := field_bound_assumption(tally["label"], own):
-                notes.append(bound)
-    return text_html("\n".join(caveat_lines(notes, indent=0)))
-
-
-def _precision_tallies(sufficiency: Any) -> list[dict[str, Any]]:
-    """The readout's mean-precision rules defined for these observations
-    (``answering_first``)."""
-    if sufficiency is None:
+def _wells_warning(table: pd.DataFrame) -> list[str]:
+    """That few wells cannot say whether other wells would differ."""
+    wells = int(table["wells"].min())
+    if not 0 < wells < 3:
         return []
-    return answering_first(rule_tallies(sufficiency), several_per_field(sufficiency))
-
-
-def _features_body(result: Any, features: FeatureEnough, annotate: Any) -> str:
-    contrast = next(iter(features.contrasts.values()))
-    field, fields = field_words(contrast)
-    word = group_word(result.results.get("sufficiency"))
-    repeats = repeats_seen(contrast)
-    targets, target_tabs = _targets(result, word, field)
-    top = _paragraphs([*answer_lines(features, fields, repeats), *targets])
-    # With explainable tables, the features under their table (owner, 2026-10-06).
-    owner = table_of(result.setup)
-    order = {name: i for i, name in enumerate(dict.fromkeys(owner.values()))}
-    rows = features.table.to_dict("records")
-    rows = sorted(rows, key=lambda r: order.get(owner.get(r["feature"]), 0))
-    project = features.projected()
-    items = [
+    return [
         (
-            r["feature"],
-            _MARKS[r["verdict"]],
-            annotate(
-                _panel(
-                    features.contrasts[r["feature"]],
-                    r["feature"],
-                    features.precision.get(r["feature"], []),
-                    word,
-                    repeats,
-                    project.get(r["feature"], True),
-                    result.results.get("precision_now"),
-                )
-            ),
+            f"With only {count(wells, 'well')} for each condition in a repeat, the report cannot "
+            "judge whether other wells would differ."
         )
-        for r in rows
     ]
-    # Its last column wraps (the style), so the table fits the card.
-    shown = f'<div class="compact">{text_html(compact_table(features, fields, repeats))}</div>'
-    if len(rows) > _FIRST_ROWS:
-        # Hundreds of features: the first rows, sortable over them all, and a button.
-        shown = (
-            f'<div class="long-table">{shown}<button type="button" class="show-all" '
-            f'data-rows="{_FIRST_ROWS}" aria-expanded="false">Show all {len(rows)} features'
-            "</button></div>"
+
+
+def enough_details(
+    result: Any, ranked: Sequence[str], annotate: Callable[[str], str]
+) -> tuple[str, int]:
+    """The Details of the card and how many warnings they hold. Without a comparison with the
+    control the precise means are the card's own answer (``precise_view``) and not repeated."""
+    answers = result.results.get("answers")
+    table = answers.table if answers is not None else pd.DataFrame()
+    judged = table[table["imaged"].ne(rules.NOT_JUDGED)] if len(table) else table
+    contrast = result.results.get("contrast")
+    word = group_word(result.results.get("sufficiency"))
+    field, fields = field_words(contrast) if contrast is not None else ("field", "fields")
+    warned = _wells_warning(judged) if len(judged) else []
+    if answers is not None and answers.settings.get("sampled") == "fields":
+        warned.append(
+            f"Count {fields}, not cells, to decide that a {word} is done. Cells in one {field} "
+            "are often alike."
         )
-    tabs = [*items, *((n, m, annotate(t)) for n, m, t in target_tabs)]
-    pointer = f"Each tab gives the comparisons and how precise each {word}'s own mean is."
-    labels = {tally["label"] for own in features.precision.values() for tally in own}
-    return (
-        f'<div class="reading">{annotate(top)}</div>{shown}{shown_note(features.table, contrast)}'
-        "<h3>One feature at a time</h3>"
-        f'<p class="note">{html.escape(pointer)}</p>'
-        + tabs_html(
-            "enough",
-            tabs,
-            "Features",
-            [owner.get(r["feature"], "") for r in rows] + [""] * len(target_tabs)
-            if owner
-            else None,
-        )
-        + annotate(_assumptions(contrast, result.results.get("sufficiency"), labels))
-    )
+    parts = [f"<p>⚠️ {html.escape(text)}</p>" for text in warned]
+    if len(judged):
+        parts.append(_calculated(judged))
+    fielded = answers is None or answers.settings.get("sampled") != "single values"
+    if len(table) and fielded and (precise := _precise(result, ranked, word, fields)):
+        question = "This is another question. You do not need it to see a difference."
+        parts.append(f"<h3>Precise mean of each {html.escape(word)}</h3><p>{question}</p>{precise}")
+    lines, tabs = _targets(result, word, field)
+    if tabs:
+        said = "".join(f"<p>{html.escape(line)}</p>" for line in lines)
+        shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
+        parts.append(f"<h3>What you declared to look for</h3>{said}{shown}")
+    return annotate("".join(parts)), len(warned)
 
 
-def _single_answer(contrast: Any, fields: str, repeats: int) -> str:
-    rows = _rows(contrast)
-    n, resolved = len(rows), int(rows["resolved"].sum())
-    where = _where(repeats, _whole(contrast))
-    head = f"{where}, the {fields} imaged show the difference from the control"
-    small, beyond = small_and_beyond(rows)
-    if small == n:
-        what = "every comparison" if n > 1 else "the comparison with the control"
-        return f"{where}, the {fields} imaged are enough: in {what} {SMALL}."
-    if resolved == n:
-        return f"{head} in every comparison, all {n}." if n > 1 else f"{head}."
-    parts = [f"{head} in {resolved} of {count(n, 'comparison')}"]
-    if small:
-        parts.append(f"in {small}, {SMALL}, which is an answer too")
-    needing = _needing(rows)
-    if len(needing):
-        their = "its" if len(needing) == 1 else "their"
-        where = "" if _whole(contrast) else f" in {their} repeat"
-        parts.append(f"{len(needing)} not settled: {fields_sentence(needing, fields, where)}")
-    if beyond:
-        parts.append(f"{beyond} not settled: {not_settled(fields)}")
-    wells = int(between_wells(rows).sum())
-    if wells:
-        parts.append(f"in {wells} {WELLS_DIFFER}: {MORE_WELLS} would help")
-    if _unassessed(rows):
-        parts.append(f"{_unassessed(rows)} not assessable, with {unassessed_reason(rows, fields)}")
-    more = f" {REPEATS_ANSWER}" if wells else ""
-    return units_said("; ".join(parts) + "." + more, contrast)
+def precise_view(result: Any, ranked: Sequence[str]) -> str:
+    """The precise means as the card's own table, for a report without a control."""
+    return _precise(result, ranked, group_word(result.results.get("sufficiency")), "fields")
 
 
-def _single_body(result: Any, annotate: Any) -> str:
-    contrast = result.results["contrast"]
-    sufficiency = result.results.get("sufficiency")
-    fields = field_words(contrast)[1]
-    repeats = repeats_seen(contrast)
-    word = group_word(sufficiency)
-    top = [few_repeats(repeats), _single_answer(contrast, fields, repeats)]
-    tallies = _precision_tallies(sufficiency)
-    now = now_line(result.results.get("precision_now"), result.setup.readout, word, fields)
-    rows, _ = resolved_parts(contrast, indent=0, every=True)
-    labels = {tally["label"] for tally in tallies}
-    shown = bool(_rows(contrast)["resolved"].any())
-    return annotate(
-        f'<div class="reading">{_paragraphs(top)}</div>'
-        + text_html("\n".join(rows))
-        + (f'<p class="note">{html.escape(other_wells(contrast))}</p>' if shown else "")
-        + f'<div class="reading">'
-        f"{_paragraphs([own_mean_line(result.setup.readout, tallies, word, now)])}</div>"
-        + _assumptions(contrast, sufficiency, labels)
-    )
-
-
-def enough_body(result: Any, annotate: Any) -> str | None:
-    """The card's body (see the module); ``annotate`` links the glossary's words. ``None``
-    without a comparison with the control to answer from (the text report's answer, the
-    stopping rules, is then shown as it is)."""
-    results = getattr(result, "results", {}) or {}
-    features = results.get("enough_features")
-    if features is not None:
-        return _features_body(result, features, annotate)
-    if has_resolution(results.get("contrast")):
-        return _single_body(result, annotate)
-    return None
-
-
-def enough_help(result: Any) -> dict[str, Any]:
-    """The design the card's "?" is written for (``intros_for``'s keywords)."""
-    results = getattr(result, "results", {}) or {}
-    features = results.get("enough_features")
-    contrast = results.get("contrast")
-    if features is not None:
-        contrast = next(iter(features.contrasts.values()))
-    listed = features is not None and any(
-        len(_rows(c)) > SHORT_ROWS for c in features.contrasts.values()
-    )
-    return {
-        "single_repeat": repeats_seen(contrast) == 1 if contrast is not None else False,
-        "group": group_word(results.get("sufficiency")),
-        "listed": listed,
-        "compared": features is not None or has_resolution(contrast),
-    }
+__all__ = ["enough_details", "precise_table", "precise_view", "repeats_seen"]

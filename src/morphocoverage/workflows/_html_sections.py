@@ -135,14 +135,16 @@ ASSUMES = {
 }
 
 
-def assumes_for(units: str, one: str, repeats: int = 0, in_fields: bool = True) -> dict[str, str]:
+def assumes_for(
+    units: str, one: str, repeats: int = 0, in_fields: bool = True, compared: bool = True
+) -> dict[str, str]:
     """``ASSUMES`` in the words of the report's observations; with ``repeats`` (the most that a
     condition shares with its control), what so few can miss; without ``in_fields``, nothing is
-    said of images."""
+    said of images; without ``compared``, no feature is counted."""
     said = {key: in_units(text, units, one) for key, text in ASSUMES.items()}
     if not in_fields:
         said["inspect"] = "The other values are good measurements."
-    if 3 <= repeats <= 5:
+    if compared and 3 <= repeats <= 5:
         said["conditions"] += _FEW.format(n=repeats)
     return said
 
@@ -174,6 +176,37 @@ def titles_for(units: str, one: str, in_fields: bool = True) -> dict[str, str]:
 def hidden(status: Status | None, headline: str) -> bool:
     """A section that only says this design cannot answer it."""
     return status is Status.NOT_ASSESSED and headline.lower().startswith("not applicable")
+
+
+_NEW_KINDS = """<h3>Check for new kinds of cells</h3><pre><code>\
+from dataclasses import replace
+from morphocoverage.workflows import default_novelty, html_report, report
+
+setup = replace(result.setup, novelty=default_novelty(result.setup.features))
+result = report(objects, fovs, setup, integrity=True)
+html_report(result, objects, fovs, "report_with_new_kinds")</code></pre>
+<p>“New” means: at least 3 similar cells that no other field shows. Small groups that vary normally
+are often missed. The program warns about this.</p>"""
+
+
+def limits_lines(setup: Any, in_fields: bool) -> tuple[list[str], str]:
+    """What the report cannot tell, a line each, from what the ``setup`` did not give; and the
+    code that asks for what was not checked but can be."""
+    new_kinds = in_fields and setup.novelty is None and bool(setup.features)
+    asked = "Whether there are new kinds of cells: not checked. You can ask for it: see Details."
+    slowly = (
+        "Whether something changed slowly during imaging: the order of the images was not given."
+    )
+    alike = "Whether neighbouring fields are alike: the stage positions were not given."
+    prepared = "staining or the microscope" if in_fields else "preparation or the measurement"
+    lines = [
+        (new_kinds, asked),
+        (True, "Whether something changed that you did not measure."),
+        (True, f"Whether the {prepared} changed slowly between repeats, batches or plates."),
+        (in_fields and setup.acquisition_order_col is None, slowly),
+        (in_fields and setup.stage_cols is None, alike),
+    ]
+    return [line for told, line in lines if told], _NEW_KINDS if new_kinds else ""
 
 
 def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:

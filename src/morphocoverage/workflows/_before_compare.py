@@ -242,8 +242,9 @@ def _place(found: Listed) -> str:
 
 def first_card(
     findings: Findings | None, checks: Checks, units: str, one: str, assumes: str
-) -> tuple[Status, str]:
-    """The card's status and body: the findings of preprocessing, then those of the ``checks`` of
+) -> tuple[Status, str, int]:
+    """The card's status, its body and how many things to check it lists: the
+    findings of preprocessing, then those of the ``checks`` of
     the tables."""
     known = findings is not None and findings.unknown is None
     rows = _rows(findings, units, one) if findings is not None else []
@@ -282,9 +283,8 @@ def first_card(
     details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
     details = f"<h3>What was not checked</h3>{details}" if details else ""
     missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
-    return Status.CAUTION if rows else missing, frame(
-        " ".join(lines), view, assumes if known else "", details
-    )
+    body = frame(" ".join(lines), view, assumes if known else "", details)
+    return Status.CAUTION if rows else missing, body, len(rows)
 
 
 _TABLES = "Look at the table. Correct it and run the report again if this is an error."
