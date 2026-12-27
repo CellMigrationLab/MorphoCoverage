@@ -628,6 +628,16 @@ def test_a_field_flagged_only_for_new_states_is_not_a_field_to_check():
     assert flagged_fields(result) == ([("f2", "moves the mean")], [("f2",)], ["field"])
 
 
+def test_the_card_of_the_fields_to_check_has_the_chip_of_the_glance():
+    """It read "Fields to inspect" above "No field stands out"."""
+    from morphocoverage.workflows.html_report import _fields_card
+
+    headlines = {"inspect": "no field stands out; influence not assessed: one repeat"}
+    result = SimpleNamespace(results={}, document=SimpleNamespace(headlines=headlines))
+    page = _fields_card(result, Status.CAUTION, "No field stands out.", "Full.", None)
+    assert "Partly checked" in page and "Fields to inspect" not in page
+
+
 def test_text_html_joins_a_wrapped_sentence_and_makes_a_table():
     from morphocoverage.workflows._html_render import text_html
 

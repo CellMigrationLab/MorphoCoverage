@@ -5,6 +5,7 @@ values relative to each own control in its repeat, exploratory."""
 from __future__ import annotations
 
 import warnings
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -344,6 +345,11 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     glance = unusual_alone(found)
     assert "of each group that is not a control, against " in glance
     assert "of the controls' own (exploratory)" in glance
+    assert "images)" not in glance and "cells)" not in glance  # three groups: a range of shares
+    alone = found.groups["reference_group"].astype(bool).copy()
+    alone[alone.index[~alone][0]] = True  # the controls and one other group
+    share = unusual_alone(replace(found, groups=found.groups[alone].assign(unusual=1, scored=9)))
+    assert "(1 of 9 " in share
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     assert unusual_alone(one) == ""
     assert "not informative beyond the mean shift" in states_lines(None, one, "cells")[0]

@@ -24,7 +24,7 @@ from .._style import table, wrap
 from .._wording import change, count, listing, percent
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
-from ._fields_text import rounded_fields, wells_a_side
+from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
 from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
 from .repeat_plan import ALPHA, MAX_REPEATS, POWER
 
@@ -54,30 +54,46 @@ def _repeats_cell(value: float) -> str:
 
 
 def _fields_cell(
-    value: float, power_value: float, fields: str = "fields", wells: bool = False
+    value: float,
+    power_value: float,
+    fields: str = "fields",
+    wells: bool = False,
+    reach: float = np.inf,
 ) -> str:
-    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5."""
+    """The fields a side that show the difference in 1 experiment of 2, and in 4 of 5; no
+    number beyond ``reach``."""
+    beyond = f"more than {PRACTICAL} times the {fields}"
     if pd.isna(value):
         return "–"
     if np.isinf(value) and wells:
         # The wells differ too much to tell (owner, 25 December 2026).
         return MORE_WELLS
     if np.isinf(value):
-        return f"more than {PRACTICAL} times the {fields}"
-    most = MORE_WELLS if np.isinf(power_value) else rounded_fields(power_value)
+        return beyond
+    if np.isinf(power_value):
+        most = MORE_WELLS
+    else:
+        most = beyond if power_value > reach else str(rounded_fields(power_value))
     return f"about {rounded_fields(value)} ({most})"
 
 
-def _between_wells(contrast: Any, row: dict[str, Any]) -> bool:
-    """Whether some repeat of the plan's condition is one more fields will not resolve, the
-    wells differing more than the difference (``contrast_sampling``)."""
+def _own(contrast: Any, row: dict[str, Any]) -> pd.DataFrame:
+    """The comparisons of the plan's condition, one per repeat."""
     table = getattr(contrast, "table", pd.DataFrame())
-    if "between_wells" not in table:
-        return False
+    if not {"condition", "control_condition"} <= set(table):
+        return pd.DataFrame()
     mine = (table["condition"] == row["condition"]) & (
         table["control_condition"] == row["control_condition"]
     )
-    return bool(table.loc[mine, "between_wells"].fillna(False).astype(bool).any())
+    return table[mine]
+
+
+def _between_wells(own: pd.DataFrame) -> bool:
+    """Whether some repeat of ``own`` is one more fields will not resolve, the wells differing
+    more than the difference (``contrast_sampling``)."""
+    if "between_wells" not in own:
+        return False
+    return bool(own["between_wells"].fillna(False).astype(bool).any())
 
 
 def change_cell(row: Any) -> str:
@@ -162,6 +178,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
     together = _together(plan)
     rows = []
     for row in plan.to_dict("records"):
+        own = _own(contrast, row)
         rows.append(
             [
                 versus(row["condition"], row["control_condition"]),
@@ -174,7 +191,8 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                     row["fields_per_repeat"],
                     row["power_fields_per_repeat"],
                     fields,
-                    _between_wells(contrast, row),
+                    _between_wells(own),
+                    fields_within_reach(own).max() if len(own) else np.inf,
                 ),
             ]
         )

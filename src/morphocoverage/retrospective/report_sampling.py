@@ -501,6 +501,9 @@ def unusual_alone(unusual: Any, clustering: Sequence[Any] = ()) -> str:
     shares = span(scored_shares(unusual), "percent")
     words = unusual.settings.get("words") or observation_words(unusual.settings)[1]
     against = _against_controls(unusual)
+    tested = ok[~ok["reference_group"].astype(bool)] if "reference_group" in ok else ok
+    if len(tested) == 1:  # the counts behind the one share: 11% of 9 images is one image
+        shares += f" ({int(tested['unusual'].iloc[0])} of {int(tested['scored'].iloc[0])} {words})"
     return f"unusual {words} {shares} of {scored_label(unusual)}{against} (exploratory)"
 
 
@@ -515,13 +518,18 @@ def profile_answer(
     fields = profile[profile["item"] == "fields against random objects"] if len(profile) else []
     if len(fields):
         words = _unit(clustering, unusual, variability)
-        effect = float(fields["value"].iloc[0])
+        # Of the error, as the Foundation says it, not of the variance.
+        effect = float(fields["value"].iloc[0]) ** 0.5
+        groups = getattr(variability, "groups", None)
+        if groups is not None and (ok := groups["status"] == "ok").any():
+            effect = (groups.loc[ok, "design_effect"].astype(float) ** 0.5).median()
         # One observation per field: fields and observations coincide, no ratio to give (B21).
         single = str(fields["statement"].iloc[0]).startswith("each field holds one of")
         parts.append(
             f"one of the {words} per field"
             if single
-            else f"whole fields {effect:.1f}x as variable as random {words}"
+            else f"the error of a mean from whole fields is {effect:.1f}x that from as many random "
+            f"{words}"
         )
     parts += [alone] if (alone := unusual_alone(unusual, clustering)) else []
     parts += names

@@ -31,6 +31,7 @@ of both, and of "At a glance".
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -59,7 +60,7 @@ from ..retrospective.report_resolved import (
     small_and_beyond,
     unassessed_reason,
 )
-from ..sampling_unit._fields_text import fields_needed, fields_short
+from ..sampling_unit._fields_text import fields_needed, fields_short, rounded_fields
 from ..sampling_unit.contrast import contrasts_by_feature
 from ..sampling_unit.contrast_sampling import (
     MORE_WELLS,
@@ -203,6 +204,7 @@ def _row(
         "precision_met": tally["met"] if tally else np.nan,
         "precision_groups": tally["groups"] if tally else np.nan,
         "precision_waiting": tally["waiting"] if tally else np.nan,
+        "precision_not_defined": tally["undefined"] if tally else np.nan,
         "precision_undefined": undefined,
     }
 
@@ -416,10 +418,12 @@ def _precision_part(precise: pd.DataFrame, word: str, default: bool) -> str:
     """For how many features each well's own mean meets the precision rule in every well."""
     every = int((precise["precision_met"] == precise["precision_groups"]).sum())
     named = f"{'the default' if default else 'the'} {precise['precision_rule'].iloc[0]}"
-    if (precise["precision_waiting"] == precise["precision_groups"]).all():
+    waiting, undefined = precise["precision_waiting"], precise["precision_not_defined"]
+    if (waiting + undefined == precise["precision_groups"]).all() and waiting.any():
+        else_ = " or, for some features, no value to judge" if undefined.any() else ""
         return (
-            f"; every {word} holds too few fields for {named} (it needs {BOUND_FIELDS}), so no "
-            f"{word}'s own mean is judged"
+            f"; every {word} holds too few fields for {named} (it needs {BOUND_FIELDS}){else_}, so "
+            f"no {word}'s own mean is judged"
         )
     if len(precise) == 1:
         met, groups = (int(precise[c].iloc[0]) for c in ("precision_met", "precision_groups"))
@@ -451,11 +455,18 @@ def _undefined_part(rows: pd.DataFrame, word: str) -> str:
     )
 
 
-def _neediest(rows: pd.DataFrame) -> pd.DataFrame:
-    """The row of ``rows`` that needs the most fields; among those without an upper end, the
-    one with the largest number known."""
-    ends = [c for c in ("fields_high", "fields_most", "fields_low") if c in rows]
-    return rows.sort_values(ends, ascending=False).iloc[[0]]
+def _need(needed: Mapping[str, Any]) -> tuple[float, ...]:
+    """What orders features, or comparisons, by the fields they need (``fields_needed``), as the
+    table prints them: the largest number known, then a range without an upper end, then the
+    fields for 4 of 5 (no number given: the most)."""
+    no_number = needed["never_4_of_5"] or needed["beyond_4_of_5"]
+    power = np.inf if no_number else rounded_fields(needed["power_fields_most"])
+    return (
+        rounded_fields(needed["fields_most"]),
+        np.isinf(needed["fields_high"]),
+        power,
+        np.isinf(needed["power_fields_high"]),
+    )
 
 
 def features_status(
@@ -492,13 +503,13 @@ def features_status(
         # More fields will not resolve these (owner, 2026-10-05; words of 25 December 2026).
         text += f"; in {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help"
     if len(open_):
-        worst = _neediest(open_).iloc[0]
+        worst = max(open_.to_dict("records"), key=_need)
         needing = _needing(_table(features.contrasts[worst["feature"]]))
-        hardest = _neediest(needing)
+        hardest = max((fields_needed(needing.iloc[[i]]) for i in range(len(needing))), key=_need)
         which = "of the rest, " if len(small) or beyond else ""
         text += (
             f"; {which}{worst['feature']} needs the most if its difference is real "
-            f"({fields_short(fields_needed(hardest), fields)})"
+            f"({fields_short(hardest, fields)})"
         )
     precise = rows[rows["precision_met"].notna()]
     if len(precise):

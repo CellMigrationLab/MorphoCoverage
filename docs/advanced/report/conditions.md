@@ -656,7 +656,8 @@ reported. **Without a unit there is no p-value**, unless
 whole fields are then shuffled and the section says the p-value treats them
 so. When no contrast within a repeat has a test, the short form says why from their
 statuses: the control has one well in each repeat, each condition and its control have one,
-too few wells a side for the test to reach p ≤ 0.05, or no well recorded, so treated as one
+too few wells a side for the test to reach p ≤ 0.05 (with how many there are, when some sides
+have one well and others more), or no well recorded, so treated as one
 well per condition and repeat (audit 10, owner, 2026-10-06). A d on technical-repeat means is
 computed only when each side holds 4
 or more, since from fewer means a d can be very large by chance. The

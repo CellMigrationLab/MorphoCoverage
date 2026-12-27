@@ -120,13 +120,15 @@ def _now(**columns):
 def test_how_precise_the_mean_is_now_is_said_with_the_fields_in_all():
     one = now_line(_now(fields=[7], error=[0.048], needs=[16.0]), "area", "well", "images")
     assert one == (
-        "The standard error of the mean is now 4.8% of the mean, with 7 images. If further images "
-        "vary as these do, the rule needs about 16 images in all: a guide."
+        "The standard error of the mean is now 4.8% of the mean, with 7 images. The rule asks "
+        "more: that the upper limit of this error, not the error itself, be at most 5%. If further "
+        "images vary as these do, the rule needs about 16 images in all: a guide."
     )
     wells = _now(fields=[7, 9], error=[0.012, 0.087], needs=[np.nan, 37.0])
     said = now_line(wells, "area", "well", "fields")
     assert "each well’s mean is now 1.2% to 8.7% of the mean, with 7 to 9 fields per well" in said
     assert "about 40 fields per well in all in the 1 well not there yet" in said
+    assert "upper limit" not in said  # the well below 5% meets the rule
     met = now_line(_now(fields=[7], error=[0.01], needs=[np.nan]), "area", "well", "fields")
     assert met.endswith("with 7 fields.")
     assert now_line(None, "area", "well", "fields") == ""
@@ -226,6 +228,8 @@ def test_the_whole_fields_are_compared_by_their_error_not_their_variance():
     effect = result.results["variability"].groups["design_effect"].iloc[0]
     said = " ".join(result.document.headlines["unit"].split())
     assert f"the error of a mean from whole fields is {effect**0.5:.1f}x that from" in said
+    # Question 3 says the same number, not the variance's.
+    assert f"whole fields is {effect**0.5:.1f}x that from" in result.document.headlines["profile"]
 
 
 def test_the_median_stands_beside_the_mean():
