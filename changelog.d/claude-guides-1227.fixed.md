@@ -1,0 +1,1 @@
+- The entry guide says what v0.4.0, which it installs, does not have yet: tables without a field of view and `features = "all"`.

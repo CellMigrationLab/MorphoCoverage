@@ -24,12 +24,16 @@ same everywhere; the numbers inside go through ``_wording``.
   ``_caveats`` (``caveat_lines``), with these helpers.
 - ``check_detail``: the ``detail`` argument of every ``summary``
   (``"short"`` or ``"full"``).
+- ``printable_output``: lets ``print`` of any text above reach a file or a pipe in
+  a code page without the markers (Windows), writing them in ASCII.
 """
 
 from __future__ import annotations
 
+import codecs
 import math
 import re
+import sys
 import textwrap
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
@@ -59,6 +63,47 @@ SEPARATOR = " · "
 # MorphoCoverage does not depend on normalization.
 SINGLE_LEVEL = "single"
 _KEPT = "\u00a0·\u00a0"  # the separator while wrapping: textwrap never breaks a no-break space
+
+# What an output without a character gets instead: the markers and comparisons keep their
+# meaning; the emoji's variation selector is dropped; anything else (a file name) is "?".
+_ASCII = {
+    OK: "[OK]",
+    CAUTION[0]: "[!]",
+    PROBLEM: "[X]",
+    NOT_ASSESSED: "[-]",
+    WAITING: "[..]",
+    "\ufe0f": "",
+    "≤": "<=",
+    "≥": ">=",
+}
+_ERRORS = "morphocoverage_ascii"
+
+
+def _in_ascii(error: UnicodeError) -> tuple[str, int]:
+    """The codec error handler of ``printable_output``: each missing character from ``_ASCII``."""
+    assert isinstance(error, UnicodeEncodeError)
+    missing = error.object[error.start : error.end]
+    return "".join(_ASCII.get(character, "?") for character in missing), error.end
+
+
+codecs.register_error(_ERRORS, _in_ascii)
+
+
+def printable_output() -> None:
+    """Keep ``print(check.summary())`` from stopping when the output goes to a file or a pipe.
+
+    Windows then writes in a code page (cp1252) without the markers. A standard output that
+    cannot write them, and would raise (``strict``), writes them in ASCII instead; one that
+    can write them, or whose error handling was chosen, is left as it is.
+    """
+    stream = sys.stdout
+    if getattr(stream, "errors", None) != "strict" or not hasattr(stream, "reconfigure"):
+        return
+    try:
+        "".join(_ASCII).encode(stream.encoding)
+    except (UnicodeEncodeError, LookupError):  # fallback: this output lacks the markers
+        # fallback: ASCII words for them rather than a report that stops half-printed
+        stream.reconfigure(errors=_ERRORS)
 
 
 class Status(Enum):

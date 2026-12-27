@@ -277,8 +277,8 @@ def _notes(contrast: Any) -> list[str]:
         return [
             assumption(
                 f"Shown: the {percent(LEVEL)} interval of d, {exact}, excludes 0. {few} The "
-                f"{fields} a side it would take are projected from it (narrowing as "
-                f"1/sqrt({fields})). {beyond}"
+                f"{fields} a side it would take are projected from it, narrowing as "
+                f"1/sqrt({fields}). {beyond}"
             )
         ]
     also = (
@@ -292,7 +292,7 @@ def _notes(contrast: Any) -> list[str]:
             assumption(
                 f"Shown: the {percent(LEVEL)} interval of d, from resampling the {fields} as "
                 f"acquired, empty fields included, excludes 0.{also} {few} The {fields} a side "
-                f"it would take are projected from it (narrowing as 1/sqrt({fields})). "
+                f"it would take are projected from it, narrowing as 1/sqrt({fields}). "
                 f"{RANGE_NOTE} {beyond}"
             )
         ]
@@ -303,7 +303,7 @@ def _notes(contrast: Any) -> list[str]:
         f"{technical_words(unit)[1]} "
         f"and their fields as acquired, empty fields included, excludes 0.{also} {few} The "
         f"{fields} a side it would take are projected from the part of the interval within "
-        f"{wells} (narrowing as 1/sqrt({fields})); the part between {wells} does not shrink "
+        f"{wells}, narrowing as 1/sqrt({fields}); the part between {wells} does not shrink "
         f"with more {fields}, and when it alone is as wide as the difference, {WELLS_DIFFER}: "
         f"{MORE_WELLS} would help. {REPEATS_ANSWER} {RANGE_NOTE} {beyond}"
     )

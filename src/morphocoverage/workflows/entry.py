@@ -19,12 +19,12 @@ The steps; every refusal comes before anything is computed or written:
    its files' digests (``EXPORT_MALFORMED``). Each file of the export is verified against its
    digest before any of its values is read, in this step and the next (``EXPORT_MALFORMED``,
    naming the file).
-2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else
-   ``ENTRY_SETTING_MISSING``, with the allowed values from the export (its object sets, its
-   feature columns, its observation unit). ``defaults.toml``'s defaults are never applied;
-   ``entry.n_jobs``, an execution setting, keeps its default when not given. A feature table's
-   keys (``entry.format``, ``fovs``, ``columns``, ``group_cols``, ``select``) are refused with a
-   feature output, ``entry.object_set`` with a feature table.
+2. The settings (``_entry_settings``): ``ENTRY_SETTING_INVALID``, else ``ENTRY_SETTING_MISSING``,
+   with the allowed values from the export (its object sets, its feature columns, its observation
+   unit). A setting left out takes its default, recorded as one; ``entry.features`` and
+   ``entry.aim`` have none and are asked. A table's keys (``entry.format``, ``fovs``,
+   ``columns``, ``group_cols``, ``select``) are refused with a feature output,
+   ``entry.object_set`` with a feature table.
 3. The set's structure: its ``coverage.json`` and tables (``DescriptionRefused`` with its
    codes), the experiment description against the FOV table (``read_experiment``), the data
    check (``TABLES_REFUSED``), then the answers and their ``Setup`` (a value they refuse is an
@@ -116,7 +116,7 @@ from ._entry_input import (
     table_notes,
     table_parts,
 )
-from ._entry_record import EntryResult, default_output, reuse_or_refuse
+from ._entry_record import SETTINGS_USED, EntryResult, default_output, reuse_or_refuse, write_used
 from ._entry_report import write_report
 from ._entry_settings import (
     ALL,
@@ -141,7 +141,6 @@ from .table_input import LoadedTable, check_table, load_table
 
 BRICK_ID = "morphocoverage"
 DISTRIBUTION = "morphocoverage"
-SETTINGS_USED = "settings_used.toml"
 # What a feature table needs named, in the file written without a feature output: comments, so the
 # file still holds the defaults only.
 TO_FILL = """\
@@ -541,7 +540,7 @@ def _compute(prepared: Prepared, target: Path) -> EntryResult:
         tables = prepared.scan.objects, prepared.scan.fovs
         with saying(), own_workers(prepared.setup, *tables) as workers:
             _write_report(prepared, staging)
-        brick.save_settings(prepared.values.as_settings(), staging / SETTINGS_USED)
+        write_used(staging, prepared.values.record())
         record = _record(prepared, output_files(staging), workers.n_jobs)
         write_entry_record(staging, record)
         published = publish(staging, target)
