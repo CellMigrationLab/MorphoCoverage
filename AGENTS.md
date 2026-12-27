@@ -505,6 +505,7 @@ src/morphocoverage/
         _file_names.py     # private: names that would overwrite each other in a folder given a counter (plots, the page's figures and CSVs)
         _html_figures.py   # private: the feature figures as PNG/PDF, palette
         _html_maps.py      # private: the PCA/UMAP data and markup, a map per feature table and the combined one, with the neighbours line under each
+        _html_map_spaces.py  # private: every feature space's map computed, the UMAPs beside each other in worker processes
         _html_map_sets.py  # private: one map's data: its points in drawing order, caption, axis titles, arrows and what rides on each point
         _html_map_highlight.py  # private: the maps' Highlight control: repeats, technical repeats, conditions or populations kept in view, the other points dimmed, its script
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu

@@ -336,7 +336,7 @@ def test_the_page_is_the_same_drawn_in_worker_processes(tmp_path, monkeypatch):
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1000000000")  # the date a PDF records
     pages, files = [], []
     with matplotlib.rc_context({"font.family": "DejaVu Serif", "axes.linewidth": 2.5}):
-        for n_jobs in (1, 2):
+        for n_jobs in (1, 3):  # two workers: UMAPs run beside each other
             run = replace(result, setup=replace(result.setup, n_jobs=n_jobs))
             page = html_report(run, objects, fovs, tmp_path / str(n_jobs)).read_text()
             # The minute it was made is all that may differ.
