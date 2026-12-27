@@ -113,7 +113,8 @@ def test_fields_without_cells_do_not_count_as_information_about_the_mean():
 
 
 def _now(**columns):
-    return pd.DataFrame({"feature": "area", "target": 0.05, **columns})
+    now = pd.DataFrame({"feature": "area", "target": 0.05, "unit": "cells", **columns})
+    return now if "filled" in now else now.assign(filled=now["fields"])
 
 
 def test_how_precise_the_mean_is_now_is_said_with_the_fields_in_all():
@@ -129,6 +130,72 @@ def test_how_precise_the_mean_is_now_is_said_with_the_fields_in_all():
     met = now_line(_now(fields=[7], error=[0.01], needs=[np.nan]), "area", "well", "fields")
     assert met.endswith("with 7 fields.")
     assert now_line(None, "area", "well", "fields") == ""
+
+
+def _wells(*filled):
+    """One well per entry of ``filled``, of 6 images, that many of them with cells."""
+    centres = (8, 12, 9, 13, 7, 11)
+    objects = [
+        {"image_file": f"{w}{i}", "condition": f"w{w}", "label_id": j, "x": centres[i] + e}
+        for w, n in enumerate(filled)
+        for i in range(n)
+        for j, e in enumerate((-1, 1))
+    ]
+    fovs = [
+        {"image_file": f"{w}{i}", "condition": f"w{w}"}
+        for w in range(len(filled))
+        for i in range(6)
+    ]
+    tables = [pd.DataFrame(t).assign(biological_repeat="r") for t in (objects, fovs)]
+    now = precision_now(*tables, Setup(readout="x", observation_unit="cell"), ["x"])
+    return now, now_line(now, "x", "well", "images")
+
+
+@pytest.mark.parametrize("filled", [2, 4, 5])
+def test_the_images_needed_in_all_are_given_from_five_images_with_cells(filled):
+    """Owner, 27 December 2026: from 2 images the number is often half the real need or less."""
+    now, said = _wells(filled)
+    assert np.isfinite(now["error"].iloc[0]) and now["filled"].iloc[0] == filled
+    assert said.startswith("The standard error of the mean is now ")
+    without = (
+        " The number of images the rule needs in all is not given: from fewer than 5 images "
+        "with cells it is often far too low."
+    )
+    assert said.endswith(without) == (filled < 5) == np.isnan(now["needs"].iloc[0])
+    assert ("in all: a guide." in said) == (filled == 5)
+
+
+def test_the_wells_without_a_number_are_counted():
+    now, said = _wells(6, 5, 4, 1)
+    assert now["needs"].notna().tolist() == [True, True, False, False]
+    assert "with 6 images per well, in 3 of 4 wells." in said
+    assert " images per well in all in 2 wells: a guide." in said
+    assert said.endswith(
+        " For 2 wells the number of images the rule needs in all is not given: from fewer than 5 "
+        "images with cells it is often far too low; 1 of them without a standard error either."
+    )
+    assert (
+        " For 1 well the number of images the rule needs in all is not given: from"
+        in _wells(6, 4)[1]
+    )
+    alone = _wells(6, 1)[1]
+    assert alone.endswith(
+        " For 1 well the number of images the rule needs in all is not given: no standard error "
+        "can be estimated."
+    )
+    assert "For 2 wells the number" in _wells(4, 3)[1] and "a guide" not in _wells(4, 3)[1]
+    assert _wells(1)[1] == ""  # no error either: the rule's own line says what is missing
+
+
+def test_no_well_is_said_to_lack_a_number_when_every_well_has_one():
+    now, said = _wells(6, 5)
+    assert now["needs"].notna().all()
+    assert said.endswith(" images per well in all: a guide.") and "not given" not in said
+
+
+def test_one_value_per_image_is_not_said_to_be_images_with_images():
+    now = _now(fields=[3], error=[0.08], needs=[np.nan], unit="images")
+    assert "from fewer than 5 fields it is" in now_line(now, "area", "well", "fields")
 
 
 @pytest.fixture(scope="module")
