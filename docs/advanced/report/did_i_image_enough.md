@@ -103,6 +103,12 @@ narrows too. A field without cells adds nothing to the precision: the number cou
 with cells it takes, then the fields to image if as large a share of them hold cells as here. The
 text report gives it for the readout, the page for each feature.
 
+The number is given from 5 fields with cells on (owner, 27 December 2026). From fewer, the spread
+between fields is too uncertain: in simulated wells with 2 fields the number was half the real need
+or less in about 40% of them, with 5 fields in 9 to 20%. Below 5 the page gives the standard error
+now, and why there is no number. With several wells it says how many have none: "2 wells have no
+number of images needed in all: from fewer than 5 images with cells it is often far too low."
+
 ## A rare phenotype and a fingerprint
 
 The covariance fingerprint and the rare target are exploratory (plan v2, owner, 2026-10-06):
