@@ -189,7 +189,7 @@ dl.glossary dt.hit { background: var(--caution-bg); border-radius: 4px; }
 .pl-plot { width: 100%; min-height: 460px; }
 .pair-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-start;
   margin-top: 4px; }
-.pair-row .panel { min-width: 0; }
+.pair-row .panel { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .panel-title { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
 .panel-title b { font-size: 18px; color: var(--text); margin-right: 6px; }
 .panel-title .panel-key { display: block; margin-top: 2px; font-size: 13px; }
@@ -297,7 +297,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .sd { color: #3b7dd8; }
 .s0 { color: var(--text-2); }
 .add { font-weight: 600; color: var(--text); }
-.card .table-wrap .answers td { white-space: normal; padding-left: 10px; }
+.card .table-wrap .answers td { white-space: normal; padding-left: 10px;
+  min-width: 7.5em; overflow-wrap: normal; word-break: normal; }
 .answers td.yes { background: rgba(46,125,50,.16); }
 .rep figcaption { color: var(--text); }
 .rep svg { width: 100%; height: auto; display: block; }

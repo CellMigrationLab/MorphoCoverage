@@ -85,6 +85,7 @@ from ._html_data import (
     heatmap_data,
     inline_images,
     page_files,
+    write_csv,
 )
 from ._html_drawings import drawings
 from ._html_enough import enough_details, precise_view
@@ -115,6 +116,7 @@ from ._html_sections import (
     what_checked,
 )
 from ._html_tests import page_assumptions, ranking_note, tests_section
+from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
 from ._unit_names import markup_in_unit_names, names_of
@@ -397,7 +399,7 @@ def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
             f'<tr><td><a href="#{key}">{html.escape(TITLES[key])}</a></td><td>{said}</td></tr>'
             for key, said in answered_ones.items()
         )
-        table = f'<div class="table-wrap"><table><tbody>{rows}</tbody></table></div>'
+        table = f'<div class="table-wrap"><table class="care"><tbody>{rows}</tbody></table></div>'
         return card("glance", table + after)
     if planned := next_line(answers.needs):
         after += f'<p><a href="#next">Next experiment</a>: {html.escape(own_units(planned))}</p>'
@@ -429,7 +431,7 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
     if key == "enough":
         return _enough_card(result)
     if key == "plan":
-        return _plan_card(result)
+        return _plan_card(result, built.figures)
     if key == "next":
         return _next_card(result, built)
     short = doc.short.get(key, doc.sections[key])
@@ -503,12 +505,14 @@ def _enough_card(result: Report) -> str:
     return card("enough", body, chip(status, "enough", "", ENOUGH_WORDS[status]))
 
 
-def _plan_card(result: Report) -> str:
-    """ "Is the difference from the control seen, and what should I add?"."""
+def _plan_card(result: Report, folder: Path) -> str:
+    """ "Is the difference from the control seen, and what should I add?", its numbers as CSV."""
+    saved = write_csv(_answers(result).table, folder, ANSWERS_CSV)
     answer, view, details = plan_parts(
         _answers(result), _ranked(result), fold_changes(result.discovery)
     )
     view = TERMS.annotate(view)
+    view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
     return card("plan", own_units(answered(answer, view, "plan", details)))
 
 

@@ -23,7 +23,6 @@ from ._html_render import Terms
 from ._html_script import SCRIPT
 from ._html_sections import ORDER, hidden
 from ._html_style import CSS
-from ._result_answers import ANSWERS_CSV
 from .retrospective import Report
 
 
@@ -118,8 +117,7 @@ def glossary_drawer(page: str, terms: Terms, titled: Callable[[str], str]) -> st
 
 def page_texts(result: Report) -> dict[str, str]:
     """The texts the page carries as files: the short and full reports, the feature
-    discovery's tests, the answers for each feature and condition and the contrast table, as CSV,
-    when there are."""
+    discovery's tests and the contrast table, as CSV, when there are."""
     texts = {
         "report_short.txt": result.summary() + "\n",
         "report_full.txt": result.summary(detail="full") + "\n",
@@ -128,9 +126,6 @@ def page_texts(result: Report) -> dict[str, str]:
         texts["feature_discovery.csv"] = result.discovery.tests.to_csv(
             index=False, lineterminator="\n"
         )
-    answers = result.results.get("answers")
-    if answers is not None and len(answers.table):  # the numbers of "What should I add?"
-        texts[ANSWERS_CSV] = answers.table.to_csv(index=False, lineterminator="\n")
     if result.setup.contrast_table is not None:  # one row per test (owner, 2026-10-05)
         texts["contrasts.csv"] = result.setup.contrast_table.to_csv(
             index=False, lineterminator="\n"
