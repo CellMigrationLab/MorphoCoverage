@@ -124,7 +124,7 @@ def test_issue_151_the_coverage_note_names_only_the_analyses_that_ran():
     custom = Setup(readout="x", features=("x", "y"), rules=(FixedFOVStrategy(4),))
     (note, *_) = coverage_notes(ran, custom)
     assert "stopping rule" not in note
-    assert "The Foundation and the inspection's influence" in note
+    assert "How much the fields differ and the reasons to inspect a field" in note
 
 
 def test_dead_private_surface_stays_removed():

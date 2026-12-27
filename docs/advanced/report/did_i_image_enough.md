@@ -8,26 +8,20 @@ behind the stopping rules and the next field, `sufficiency_report`.
 
 ## On the page
 
-"Did I image enough?" answers in one sentence (owner, 2026-10-02): within each
-biological repeat, for which features the fields imaged show the difference from
-the control in every comparison (a condition against the control in one repeat), in
-some or in none; with fewer than 3 biological repeats it first says that no
-difference can be called reproducible. With a rare phenotype or a fingerprint
-declared, a line each says in how many wells it was seen in enough fields, or is
-within its tolerance. A compact table follows, one row per feature: the comparisons
-shown and what would show the rest (how many comparisons would need about how many
-fields a side, or cells, tracks, patches when the comparison counts those, how
-many are not settled and need more than 4 times as many, and in
-how many the wells differ too much to tell: more wells in the same repeat would help). The fields a side are projected from
-the part of the interval of d within wells only (owner, 2026-10-05): the interval
-comes from resampling the wells and then their fields as acquired, fields without
-cells included, and a nested bootstrap splits its variance into a part between wells,
-which more fields of the same wells do not reduce, and a part within wells, which
-shrinks as 1/fields. When the part between wells alone is as wide as the difference,
-the answer is that the wells differ too much to tell: more wells in this repeat would help.
-More biological repeats answer another question: is it reproducible? "Shown" reads "yes, in these wells", and under the
-table once that other wells of the same conditions may differ, which 1 or 2 wells a side cannot
-judge (owner, 25 December 2026).
+"Did I image enough?" says how much your result would change with other fields of the same wells. In
+400 draws, whole fields are taken at random inside each well, and the difference from the control (in
+SD of the cells, the mean of the repeats) is calculated again. The result is **stable**, so enough was
+imaged, when it moves by 0.2 SD or less, or by a fifth of the difference or less. The figure shows how
+this movement falls with more fields. The numbers are in `report.results["answers"]`.
+
+This does not say whether the difference is reproducible: that needs other repeats and is the next
+section, "Is the difference from the control seen, and what should I add?". Without a control, the
+section says how precise the mean of each well is.
+
+## Within one repeat, one feature at a time
+
+`report.results["enough_features"]` and the text report also ask whether the fields of one repeat show
+the difference alone.
 
 **The answer comes from the interval** (owner, 26 December 2026), not from the difference seen:
 
@@ -83,15 +77,9 @@ projected only for a feature that differs, a candidate of the screen or reproduc
 repeats, and the answer's line says "needs the most if its difference is real": a feature no
 test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with
 twice the fields halve
-only that part within wells too. Then one feature at a time,
-as tabs: its comparisons, the precision of each well's own mean and its table within
-each repeat; the rare phenotype and the fingerprint have their own tabs after the
-features. What every tab would repeat (that this is per repeat, what each well's own
-mean is for) is said once, in the card's "?", and the assumptions of these answers
-once, at its end. With one feature the card is the same, the comparison table given
-once, in full. The stopping rules, the repeats a new experiment would need and the
-plan `optimise` would make are not in this card: they are in the text report
-(`report_full.txt`) and, on the page, in its last section, "How should I plan the next experiment?".
+only that part within wells too. The stopping rules and the
+plan `optimise` would make are in the text report (`report_full.txt`) and, on the page, in the
+Details of "How should I plan the next experiment?".
 
 ## How precise now, and how many in all
 

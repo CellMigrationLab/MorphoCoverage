@@ -79,7 +79,9 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     few = few if (tests["status"] == TOO_FEW).any() else ""
     held = tests["repeats"].max()
     named = html.escape(against if len(controls) == 1 else "its control")
-    key = _legend(named, html.escape(one), count(int(held), "repeat"), unpaired, few, order)
+    marks = "".join(mark for mark in "●✓" if f" {mark}</text>" in "".join(parts))
+    said = (count(int(held), "repeat"), unpaired, few)
+    key = _legend(named, html.escape(one), said, marks, order)
     return f'<div class="heatmap-scroll">{"".join(parts)}</div>{key}'
 
 
@@ -149,11 +151,12 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     )
 
 
-def _legend(against: str, one: str, repeats: str, unpaired: bool, few: str, order: str) -> str:
+def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, order: str) -> str:
     """The heatmap's legend: which test each value and mark comes from (owner, 2026-10-02).
-    ``against``: the control; ``repeats``: ``3 repeats``; ``unpaired``: the design is declared
-    unpaired, so ✓ reads Welch's t-test; ``few``: when ✓ stands without the screen (too few
-    values); ``order``: how the features are ranked."""
+    ``against``: the control; ``paired``: ``3 repeats``, whether the design is declared unpaired,
+    so ✓ reads Welch's t-test, and when ✓ stands without the screen (too few values); ``marks``:
+    those drawn, the only ones explained; ``order``: how the features are ranked."""
+    repeats, unpaired, few = paired
     test = "Welch's t-test (unpaired design)" if unpaired else "the paired t-test"
     said = DIFFERS if unpaired else "reproducible"
     blue, red = (f'<span class="hm-key" style="background:{c}"></span>' for c in _POLES)
@@ -164,17 +167,18 @@ def _legend(against: str, one: str, repeats: str, unpaired: bool, few: str, orde
     lines = [
         legend_line("+0.55", "Cohen's d: the size of the difference."),
         legend_line(blue + red, colours),
-        legend_line(
-            "●",
-            f"Candidate: the randomization test on every {one} gives adjusted p ≤ 0.05. "
-            "Exploratory: risk of false positives when repeats are different.",
-        ),
-        legend_line(
-            "✓",
-            f"<strong>{said[:1].upper()}{said[1:]}:</strong> also {test} on the means of "
-            f"{repeats} gives adjusted p ≤ 0.05{few}.",
-        ),
     ]
+    explained = {
+        "●": (
+            f"Candidate: the randomization test on every {one} gives adjusted p ≤ 0.05. "
+            "Exploratory: risk of false positives when repeats are different."
+        ),
+        "✓": (
+            f"<strong>{said[:1].upper()}{said[1:]}:</strong> also {test} on the means of "
+            f"{repeats} gives adjusted p ≤ 0.05{few}."
+        ),
+    }
+    lines += [legend_line(mark, explained[mark]) for mark in marks]
     first = f"<p>Each square compares one condition with {against}, using every {one}.</p>"
     question = f"Which features differ from {against}, and how much?"
     return legend_box((question, first + "".join(lines)), more=order)

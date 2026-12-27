@@ -126,9 +126,18 @@ none (rebuilt by hand or edited), alone or beside others; it is never assembled 
 (owner, 2026-11-14, Q-MC-a). The HTML page orders the same answers by what a reader acts
 on first.
 
-### The data
+Every section has one question as its title, then the answer in plain words, a figure or a table,
+its legend and "This assumes". The rest is under **Details**. A section without content is left out,
+for every kind of data by the same rule.
 
-"The data" gives one row per check with its chip (the data checks; the integrity
+**In short** has one row for each condition: is there a reproducible difference, was enough imaged,
+and what should you add. The numbers are those of `report.results["answers"]`, also saved in
+`results_and_advice.csv`.
+
+### Check first: are the images and outlines good?
+
+This card lists what preprocessing found and what the checks of the tables found: the data checks;
+the integrity
 checks, whose fields are listed under "Which fields have unusual measurements?"; and three checks of the values:
 **fields more alike than chance**, a feature whose field means agree more closely than
 cells drawn at random would let them in at least half of the groups, a lower-tail
@@ -157,17 +166,16 @@ and fields 1% apart). With several controls the controls apart
 in intensity (owner, 2026-10-06, plan v2)
 and a line naming what
 was not declared and so not checked; the tables, what was checked (the
-declaration in short lines) and the declaration in full are under "Show more".
+declaration in short lines) is under "Where are my results?".
 
-### Fields to check
+### Which fields have unusual measurements?
 
-"Fields to check (quality control)" lists each field to open and why: the fields the
+This card lists each field to open and why: the fields the
 integrity checks name, those far from the other fields of their condition and repeat (the
 acquisition anomalies), then those that sway the result or have an unusual count. Its code
 runs the report again without the fields the images show to be artefacts, every field
 listed commented out, to uncomment: removing a field is opt-in. The fields that show a
-state no other field shows are a card of their own, "Fields to look at (new states,
-exploratory)", to look at and never among the fields to remove (owner, 2026-10-06, audit
+state no other field shows are a card of their own ("Do some fields hold a new kind of cell?"), to look at and never among the fields to remove (owner, 2026-10-06, audit
 10; before, one card listed them with the others and its code removed every listed field
 unless its line was deleted). A field sways the result when leaving it out moves its
 condition's mean in its repeat, every cell weighing one as in the paired t-test, by
@@ -353,15 +361,13 @@ different biological repeats](conditions.md#when-each-condition-comes-from-diffe
 
 Question 2, R2 with the next-field question R3: [Did I image enough?](did_i_image_enough.md).
 
-### What limits the sampling? Why count fields?
+In its Details, how much the fields and the wells differ (R4 and the Foundation above). Their results
+on the committed data, in plain language, are in [Objects or fields?](objects_or_fields.md).
 
-The sampling profile (R4) and the Foundation above, in the words of the observations
-("not only images", "random images"); with one observation per field the headline says so
-rather than a ratio of 1, the full form gives each measured quantity with where it holds,
-never the name of the function that made it, and question 2 reads "no rule met in any of the
-6 groups" and "1 needs more wells in the same repeat" (audit 10, owner, 2026-10-06, and 25 December 2026).
-Their results on the committed
-data, in plain language, are in [Objects or fields?](objects_or_fields.md).
+### Is the difference from the control seen, and what should I add?
+
+One table: each feature and condition, with a symbol for each repeat, the result over the repeats and
+what to add (`report.results["answers"]`). Its Details show each repeat alone, one feature at a time.
 
 ### Would I see a known effect?
 
@@ -408,10 +414,13 @@ the images of its fields, then label it with its rule and declare it as the rare
 phenotype (`RareTarget`, `rare_label`, its share of cells the rule's), so the report
 says whether it was seen in enough fields.
 
-### Plan the next experiment
+### How should I plan the next experiment?
 
-The page ends with **Plan the next experiment**, two lists to pick from, each choice
-with its code filled in from these data:
+A table gives, for each goal, what you need and what you have: the differences that you see now,
+smaller differences, a precise mean in every well, more reproducible differences and rare cells.
+The Details have two lists to pick from, each choice with its code filled in from these data. That
+code needs the tables in Python: `open_folder` (`morphocoverage.workflows.open_entry`) opens them
+from the folder of a report.
 
 - *Want to optimise your imaging?* What the next experiment should get right: the mean
   of a feature in every well (the readout first, then the features reproducible across

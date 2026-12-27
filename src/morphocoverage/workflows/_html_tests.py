@@ -17,7 +17,7 @@ from the results rather than cut from the text report.
 - **Beyond the mean** (a fingerprint declared): each statistic's value, p and adjusted p;
   **Reagents**: its paragraph from the text report.
 
-The plan for the next experiment is not on this card (owner, 2026-10-02); the card's "Show more"
+The plan for the next experiment is not on this card (owner, 2026-10-02); the card's "Details"
 holds the section's assumptions only (``page_assumptions``). Each table can be saved as CSV
 (``_html_data``); every number is also in the full text.
 """
@@ -524,7 +524,7 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
 def tests_section(result: Any, rest: str, render: Callable[[str], str], folder: Path) -> str:
     """The tests behind the reading (see the module); ``rest`` is the text report's part
     below the readings, for Reagents and the cautions. The plan for the next experiment is
-    not on this card (owner, 2026-10-02), nor are the assumptions (under "Show more")."""
+    not on this card (owner, 2026-10-02), nor are the assumptions (under "Details")."""
     head, blocks, tail = test_blocks(rest)
     cautions = [p for p in tail if p.strip().startswith("⚠️")]
     across, _ = _across(result, folder)
@@ -553,7 +553,7 @@ def _plain(text: str) -> str:
 
 def page_assumptions(section: str, contrast: Any) -> str:
     """The standing assumptions of the full ``section`` text, each once, as an "Assumptions:"
-    list: what the card's "Show more" holds. The plan's are left to the plan (``contrast``'s
+    list: what the card's "Details" holds. The plan's are left to the plan (``contrast``'s
     ``plan_parts``), which is not on this card."""
     lines = section.splitlines()
     found: list[str] = []

@@ -225,16 +225,22 @@ emailed or archived as it is; the guided session writes it too. It carries its
 figures and data files up to about 25 MB in all; past that, as with hundreds of
 conditions, the largest open from `figures/` beside it, so keep the page with its
 folder (or send the zip of the guided session). It reads in the
-order a user acts on it, with titles instead of the text report's question
-numbers: the data, the fields to check (quality control), with three or more
-features the whole dataset at once (the PCA and UMAP), whether there are distinct
-populations, whether the conditions differ, whether enough was imaged, and the
-rest. A section this design cannot answer ("not applicable", such as the
-field-versus-cell check when every field holds one cell) is left out; its reason
-stays in "What can this report not tell?". What a section is for is under the
-"?" beside its title (on hover or a tap); its answer comes first and the rest is
-folded under "Show more", in the words of `Report.summary`, its aligned tables as
-tables you can sort by clicking a header.
+order a user acts on it, each section under one question: In short, what to check first, the fields
+with unusual measurements, all the features at once (a map), groups of cells, whether the conditions
+differ, whether enough was imaged, what to add, and the next experiment. A section without content is
+left out; its reason stays in "What can this report not tell?". What a section is for is under the
+"?" beside its title (on hover or a tap). The answer comes first, and the rest is under **Details**.
+On the map you can select points with the mouse: a table beside it counts them for each condition.
+
+To go on in Python with the data of a report made by `run_folder`:
+
+```python
+from morphocoverage.workflows import report
+from morphocoverage.workflows.open_entry import open_folder
+
+objects, fovs, setup = open_folder("features", settings="settings_used.toml")
+result = report(objects, fovs, setup, integrity=True)
+```
 
 Every figure is also saved in `figures/` as PNG and as PDF (vector, for papers). On a
 wide screen the page uses the width, the feature figures two to a row. The page follows

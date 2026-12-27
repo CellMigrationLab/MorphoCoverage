@@ -353,9 +353,10 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
         rules = setup.rules is None
         notes.append(
             assumption(
-                f"The Foundation{', the stopping rules' if rules else ''} and the inspection's "
-                f"influence and neighbour reasons read the readout ({setup.readout}) only"
-                f"{rest} is not judged by {'any stopping rule' if rules else 'them'}."
+                f"How much the fields differ{', the stopping rules' if rules else ''} and the "
+                "reasons to inspect a field (influence, neighbours) read the readout "
+                f"({setup.readout}) only{rest}"
+                f" is not judged by {'any stopping rule' if rules else 'them'}."
             )
         )
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.

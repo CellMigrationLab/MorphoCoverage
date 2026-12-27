@@ -111,7 +111,8 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
         for a in down
     )
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
-    name = "feature" if across else "condition"
+    kind = WHOLE_TABLE if named["kind"].eq(WHOLE_TABLE).all() else "feature"
+    name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(down), f"{name}s", "answers")
 
@@ -291,8 +292,7 @@ def plan_parts(
 
 
 def _each(table: pd.DataFrame) -> str:
-    whole = table["kind"].eq(WHOLE_TABLE).all()
-    return f"<h3>Each {'whole table' if whole else 'feature'}</h3>"
+    return f"<h3>Each {WHOLE_TABLE if table['kind'].eq(WHOLE_TABLE).all() else 'feature'}</h3>"
 
 
 def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:

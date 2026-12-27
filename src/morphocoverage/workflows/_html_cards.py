@@ -39,6 +39,7 @@ from ..sampling_unit.reading_text import (
 )
 from ..schema import observation_words
 from ..statistics import ALPHA
+from ._acquisition_block import HEADING
 from ._before_compare import Checks
 from ._distribution import split_words
 from ._populations import only_labelled, share_word
@@ -97,6 +98,7 @@ _CHECKED = {
     "data checks": "the tables, missing values",
     "integrity": "copied data",
 }
+_NOT_CHECKED = {"integrity": "Copied data", HEADING.lower(): "Unusual values"}
 
 
 def table_checks(text: str, fields_named: bool) -> Checks:
@@ -110,7 +112,10 @@ def table_checks(text: str, fields_named: bool) -> Checks:
         if status is Status.OK and known:
             fine.append(known)
         elif status is Status.NOT_ASSESSED:
-            unchecked.append(f"{words.rstrip('.')}.")
+            said = (
+                f"{_NOT_CHECKED[name.lower()]}: {rest}" if name.lower() in _NOT_CHECKED else words
+            )
+            unchecked.append(f"{said.rstrip('.')}.")
         elif (
             status in (Status.CAUTION, Status.PROBLEM) and "acquisition anomal" not in name.lower()
         ):

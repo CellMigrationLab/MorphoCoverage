@@ -3,33 +3,26 @@
 ``html_report(result, objects, fovs, folder)`` writes ``folder/report.html``: a single file
 that opens in any browser, offline, and can be emailed or archived as it is. It holds:
 
-- a sidebar with every section's status, and **In short** (each answer's marker, as a
-  chip with its word, and its one-line answer, linking to the section), after **About the
+- a sidebar with every section, and **In short**: a row for each condition with the three
+  answers (is the difference reproducible, was enough imaged, what to add), after **About the
   input** when the caller gives ``notes``: what the input could not give, the very lines the
-  text reports start with (the entry's on a feature table: a rebuilt FOV table, the feature
-  columns dropped as empty; Spec ADR 0007 T5, T7), never derived here;
-- the sections in the order a user acts on them, titled in words (``_html_sections``): the
-  data (one row per check, ``_html_cards``), the fields to check and why, with
-  ``embedding.MIN_FEATURES`` or more features that vary the whole dataset at once (an **interactive
-  PCA and UMAP**, ``_html_figures``), the populations, whether the conditions differ,
-  whether enough was imaged (one sentence and a table across the features, then a tab per
-  feature and declared target, ``_html_enough``), and the rest; a section this design
-  cannot answer is left out (its reason stays in "What can this report not tell?"). Each
-  gives what it is for under a "?", its answer first and the rest under "Show more" (the
-  words of ``Report.summary``, its aligned tables as sortable tables), and, where an
-  analysis follows, **what to do next** with its code (``_html_next``);
-- under "Do the conditions differ?", the features reproducible across repeats per
-  condition, a **heatmap** of Cohen's d (the features no condition makes a candidate named
-  under it), the **figures** of the best-ranked features, each with its text for a figure
-  legend folded, then the tests behind the reading, one kind a tab, and under "Show more"
-  the section's assumptions only (the readings, the ranking, the plan and the tables within
-  single repeats stay in the text report);
-- the **glossary** as a drawer on the side, with a search, and the **Files**.
+  text reports start with (Spec ADR 0007 T5, T7), never derived here;
+- the sections in the order a user acts on them, each under one question (``_html_sections``):
+  what to check first (``_before_compare``), the fields with unusual measurements
+  (``_html_fields``), all the features at once as an interactive map (``_html_maps``), the
+  groups of cells, whether the conditions differ (a heatmap and the figures of the best-ranked
+  features), whether enough was imaged, what to add (both ``_html_answers``), the next
+  experiment (``_html_needs``, ``_html_plan``) and what the report cannot tell. Without content
+  a section is left out;
+- in each section the answer, a figure or a table, its legend, "This assumes" and **Details**
+  (the words of ``Report.summary``, and what to do next with its code, ``_html_next``);
+- the **glossary** as a drawer on the side, with a search, and the **files**.
 
 Every figure is also saved in ``folder/figures`` as PNG and PDF (vector, for papers), with
 the data it draws as CSV (``_html_data``); a click enlarges it. The page follows the
 viewer's light or dark setting, with a switch; it prints with every section open. Nothing on
-it is computed anew except the figures: the text is the report's.
+it is computed anew except the figures: the numbers are the report's
+(``results["answers"]``, ``_result_answers``).
 """
 
 from __future__ import annotations

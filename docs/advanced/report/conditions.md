@@ -1006,7 +1006,7 @@ folded); the summary names the same change beside each significant feature; the
 cell-level screen in the version the report trusts, with the balance of the repeats and
 how often it gives p ≤ 0.05 with no effect for the readout (its other versions folded,
 never one whose control comes from repeats the condition was not imaged in); beyond the
-mean; reagents. The card's "Show more" holds the section's assumptions only. The
+mean; reagents. The card's "Details" holds the section's assumptions only. The
 readings condition by condition, the feature ranking, the tables within single repeats
 and the plan for the next experiment are in the text report (`report_full.txt`), not on
 this card (owner, 2026-10-02). The page calls the q-value the adjusted p throughout.
