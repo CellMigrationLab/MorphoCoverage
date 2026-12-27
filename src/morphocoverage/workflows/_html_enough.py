@@ -12,7 +12,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._rule_tallies import rule_tallies
 from .._style import low_to_high
 from .._wording import count, percent_fine, plural, rate
 from ..metadata import REPEAT_COLUMN
@@ -20,7 +19,6 @@ from ..retrospective.report_status import group_word
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.repeat_plan_text import field_words
-from ..sufficiency_short import met_where
 from ._html_answers import folded_rows, in_order
 from ._html_enough_targets import _targets
 from ._html_tabs import tabs_html
@@ -152,19 +150,7 @@ def enough_details(
         said = "".join(f"<p>{html.escape(line)}</p>" for line in lines)
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
         parts.append(f"<h3>What you declared to look for</h3>{said}{shown}")
-    if len(table):  # without a comparison the card gives every rule
-        parts.append(_new_kinds(result.results.get("sufficiency"), word))
     return annotate("".join(parts)), len(warned)
-
-
-def _new_kinds(sufficiency: Any, word: str) -> str:
-    """Where later fields still brought new kinds of cells, when the setup says what is new."""
-    told = [
-        f"<li>{html.escape(t['label'])}: the rule {html.escape(met_where(t, word))}.</li>"
-        for t in (rule_tallies(sufficiency) if sufficiency else [])
-        if t["label"].startswith("nothing new")
-    ]
-    return f"<h3>New kinds of cells</h3><ul>{''.join(told)}</ul>" if told else ""
 
 
 def precise_view(result: Any, ranked: Sequence[str]) -> str:

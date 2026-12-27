@@ -22,10 +22,10 @@ from ._answers_text import (
     WHOLE_TABLE,
     YES,
     advice_line,
-    first,
+    capital,
     imaged_line,
+    in_words,
     result_line,
-    why,
 )
 from ._html_curves import moves_figures
 from ._html_render import legend_box, legend_line
@@ -136,7 +136,10 @@ def _imaged_cell(row: Any) -> tuple[str, str]:
     moves = f" ± {_sd(row.moves_by_expected)}." if np.isfinite(row.moves_by_expected) else ""
     close = " Close to the limit." if row.close_to_limit else ""
     if row.imaged == rules.NOT_JUDGED:
-        return f"Not judged{f': {_t(why(row.imaged_reason))}' if row.imaged_reason else ''}.", ""
+        return (
+            f"Not judged{f': {_t(in_words(row.imaged_reason))}' if row.imaged_reason else ''}.",
+            "",
+        )
     if row.imaged == rules.ENOUGH:
         return f"<strong>Yes.</strong>{moves}{close}", _GREEN
     if row.imaged == rules.WELLS_UNKNOWN:
@@ -223,8 +226,8 @@ def _advice_words(row: Any) -> list[str]:
         elif what == rules.RULED_OUT:
             words.append(f"Nothing: {rules.LARGE_SD:g} SD or more is ruled out")
         else:
-            words.append(first(what))
-    return [*words, first(row.follow)] if row.follow else words
+            words.append(capital(what))
+    return [*words, capital(row.follow)] if row.follow else words
 
 
 def _result_words(row: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str]:
@@ -235,7 +238,7 @@ def _result_words(row: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str
     if row.result == rules.SEEN:
         alone = row.repeats_judged == 1
         return "Seen" if alone else f"Seen in {row.seen} of {row.repeats_judged}", ""
-    return _t(first(row.result)), ""
+    return _t(capital(row.result)), ""
 
 
 def fold_changes(discovery: Any) -> dict[tuple[str, str], str]:
@@ -263,7 +266,7 @@ def plan_parts(
         for name, rows in groups:
             said = result_line(rows)
             known = " of " in said
-            said = f"reproducible for {said}." if known else first(said)
+            said = f"reproducible for {said}." if known else capital(said)
             lines.append(f"{_t(name)}: <strong>{_t(said)}</strong> {_t(advice_line(rows))}")
         answer = "<br>".join(lines)
     else:
@@ -373,7 +376,7 @@ def _plan_details(table: pd.DataFrame, repeats: pd.DataFrame) -> str:
     if repeats.empty:
         return lines
     counts = repeats["shows"].value_counts()
-    held = "".join(f"<li>{_t(first(k))}: {counts[k]}</li>" for k in _SYMBOLS if k in counts)
+    held = "".join(f"<li>{_t(capital(k))}: {counts[k]}</li>" for k in _SYMBOLS if k in counts)
     whole = f"All {len(repeats)} comparisons (one feature, one condition, one repeat):"
     items = [
         (str(feature), "", _one_feature(rows))
@@ -394,7 +397,7 @@ def _one_feature(rows: pd.DataFrame) -> str:
     body = "".join(
         f"<tr><td>{_t(r.condition)}</td><td>{_t(r.repeat)}</td>"
         f"<td>{r.fields} vs {r.control_fields}</td><td>{_t(_range(r))}</td>"
-        f"<td>{_t(first(r.shows))}{_t(' The wells differ too much.' if r.wells_differ else '')}"
+        f"<td>{_t(capital(r.shows))}{_t(' The wells differ too much.' if r.wells_differ else '')}"
         "</td></tr>"
         for r in rows.itertuples()
     )

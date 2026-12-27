@@ -29,11 +29,11 @@ STABLE = (
 _NAMED = 12
 
 
-def first(text: str) -> str:
+def capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
-def why(reason: Any) -> str:
+def in_words(reason: Any) -> str:
     """A reason in short: what comes before its explanation."""
     return str(reason).split(": ")[0]
 
@@ -83,7 +83,7 @@ def advice_line(rows: pd.DataFrame) -> str:
             said.append(words.format(n=len(own), span=span))
     for what in (rules.FIVE_FIELDS, rules.CONTROL_TOO):
         if advice.map(lambda a, what=what: what in a).any():
-            said.append(f"{first(what)}.")
+            said.append(f"{capital(what)}.")
     return " ".join(said) or "Nothing to add."
 
 
@@ -91,7 +91,7 @@ def imaged_line(rows: pd.DataFrame) -> str:
     """How many results of ``rows`` were imaged enough, or why it is not judged."""
     judged = rows[rows["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
-        why = listing(list(dict.fromkeys(why(r) for r in rows["imaged_reason"] if r)), 2)
+        why = listing(list(dict.fromkeys(in_words(r) for r in rows["imaged_reason"] if r)), 2)
         return f"Not judged{f': {why}' if why else ''}."
     yes = judged["imaged"].isin(YES)
     said = f"Yes for {int(yes.sum())} of {len(rows)}."
@@ -140,7 +140,7 @@ def with_answers(document: Any, answers: Any) -> Any:
     its marker; unchanged when no result can be judged."""
     if not len(answers.table) or not (line := enough_line(answers)):
         return document
-    said = [f"{first(line)}. Stable: {STABLE}."]
+    said = [f"{capital(line)}. Stable: {STABLE}."]
     groups = list(answers.table.groupby("condition", sort=False))
     said += [
         f"{name}: imaged enough: {imaged_line(rows)} Reproducible difference: "

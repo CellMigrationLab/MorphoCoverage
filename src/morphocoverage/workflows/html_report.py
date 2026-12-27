@@ -529,7 +529,7 @@ def _next_card(result: Report, built: _Built) -> str:
     if answers is None:
         return card("next", answered("", plan, "next", ""))
     view = next_table(answers.needs, answers.settings, own_units)
-    if UNITS["in_fields"]:
+    if UNITS["in_fields"] and _answers(result) is not None:
         view += f'<p class="status-line">⚠️ {FEWER}</p>'
     answer = html.escape(own_units(next_line(answers.needs, caution=False)))
     return card("next", answered(answer, view, "next", plan))
