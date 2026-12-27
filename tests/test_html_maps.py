@@ -207,6 +207,11 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
     markup, _ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
     assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
     assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 2]
+    started.clear()
+    # Fewer workers than that: each UMAP apart, for the worker that joins later; the same maps.
+    apart, _ = embeddings(result, merged, fovs, tmp_path, start, workers=1)()
+    assert [len(args[0]) for name, args in started if name == "_coordinates"] == [1, 1, 1, 1]
+    assert _embedding_data(apart) == _embedding_data(markup)
     sets = _embedding_data(markup)["sets"]["raw"]
     for name, (columns, blocks) in space_names(setup).items():
         alone = embed(merged, fovs, features=columns, blocks=blocks, **setup.common)
