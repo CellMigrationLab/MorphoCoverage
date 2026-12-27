@@ -94,8 +94,8 @@ coordinates exist, the distance over which neighbouring fields are alike
 workflow). Whether the imaged positions were the right ones is a separate
 question that needs a table of every candidate position (P9, `sampling_frame`). Its conclusion is
 descriptive, in measured quantities, not a verdict: on this data, a mean from
-whole fields varies so many times as much as one from as many random
-objects, and the published object count met or missed its own target when
+whole fields has an error so many times that of one from as many random
+objects (the error, not the variance; owner, 26 December 2026), and the published object count met or missed its own target when
 its objects came as whole fields. It is the first section of
 `microscopist_report`. The results on the committed data, in plain language,
 are in [Objects or fields?](objects_or_fields.md).

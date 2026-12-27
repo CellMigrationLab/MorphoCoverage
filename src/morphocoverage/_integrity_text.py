@@ -87,7 +87,7 @@ def _verdict(result: IntegrityResult, status: Status) -> str:
     if status is Status.NOT_ASSESSED:
         return "no check could be applied to these features"
     if rows_only(result):
-        return "no copied rows; copied fields not checkable here"
+        return "nothing found, but copies can only be partly checked here"
     return "nothing found by the exact copy checks"
 
 

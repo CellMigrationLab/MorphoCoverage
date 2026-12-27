@@ -245,9 +245,10 @@ PLOTLY_SCRIPT = r"""
   }
   function popName(k) {
     var p = data.populations[k];
-    return p.name + (p.kind === 'group' ? ', a group to validate' : '') + ' (' +
+    // On two lines where it is long: the legend does not wrap.
+    return escape(p.name + (p.kind === 'group' ? ', a group to validate' : '') + ' (' +
       Math.round(p.share * 1000) / 10 + '%' + (p.defined ? ': ' +
-      p.defined.split(' (d')[0] : '') + ')';
+      p.defined.split(' (d')[0] : '') + ')').replace('; no rule', ';<br>no rule');
   }
   document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
     if (!data) return;
@@ -393,7 +394,7 @@ PLOTLY_SCRIPT = r"""
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
           if (!index.length) return;
-          traces.push(scatter(escape(popName(k)), index, { symbol: 'circle-open',
+          traces.push(scatter(popName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
             { visible: p.share < 0.5 ? true : 'legendonly' }));
         });
@@ -411,7 +412,7 @@ PLOTLY_SCRIPT = r"""
         var groups = data.populations.map(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
-          return scatter(escape(popName(k)), index,
+          return scatter(popName(k), index,
             { color: GROUPS[k % GROUPS.length], size: 7, opacity: 0.75 });
         });
         var between = [];

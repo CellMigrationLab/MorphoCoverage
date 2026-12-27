@@ -47,7 +47,7 @@ from typing import Any
 import pandas as pd
 
 from .._brick_settings import write_atomic, write_via_temp
-from .._rule_tallies import rule_tallies
+from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._unpaired_declared import declared_unpaired
@@ -223,13 +223,6 @@ def _card(key: str, title: str, chip_html: str, body: str) -> str:
     )
 
 
-def _undefined_rules(result: Report) -> list[str]:
-    """The stopping rules that did not apply to any group (one per object, on tracks)."""
-    sufficiency = (getattr(result, "results", {}) or {}).get("sufficiency")
-    tallies = rule_tallies(sufficiency) if sufficiency is not None else []
-    return [t["label"] for t in tallies if t["groups"] and t["undefined"] == t["groups"]]
-
-
 def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bool) -> str:
     """The data: one row per check with its chip, what was not declared in a line; the
     tables, what was checked and the declaration under "Show more"."""
@@ -242,9 +235,10 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
     )
     settings = result.settings or {}
     design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY))
+    undefined = undefined_rules(result.results.get("sufficiency"))
     lines = "".join(
         f"<li>{_TERMS.annotate(html.escape(line))}</li>"
-        for line in what_checked(result.setup, _undefined_rules(result), *design)
+        for line in what_checked(result.setup, undefined, *design)
     )
     declaration = doc.short.get("declaration") or "\n".join(f"- {d}" for d in doc.declaration)
     more = (
@@ -265,7 +259,12 @@ def _data_card(result: Report, doc: Any, status: Status | None, fields_named: bo
         said = (result.settings or {}).get(key)
         note += f'<p class="note">{html.escape(said)}</p>' if said else ""
     note += not_known_note(result.results.get("findings"))
-    return _card("overview", TITLES["overview"], chip(status, "overview", ""), rows + note + more)
+    return _card(
+        "overview",
+        TITLES["overview"],
+        chip(status, "overview", "", _WORDS.get("overview")),
+        rows + note + more,
+    )
 
 
 def _fields_card(

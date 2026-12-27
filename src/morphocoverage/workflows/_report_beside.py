@@ -44,6 +44,8 @@ _NAMED = 4
 # label, the gap between two columns and the characters an inch of them holds (a short text is
 # wider than the legend's average), the height of a row and the fewest characters of a name.
 LABEL_GAP, COLUMN_GAP, COLUMN_CHARS, ROW_LINES, MIN_NAME = 0.12, 0.3, 13.5, 1.25, 16
+# On a narrow figure: the smallest gap, and the characters of a line of a column's name.
+LEAST_GAP, HEAD_CHARS = 0.1, 14
 
 
 class ReportResult(NamedTuple):
@@ -117,12 +119,13 @@ def report_result(
     across = _across(tests, settings)
     columns = ["condition"]
     columns += ["d", f"adjusted p, {observation_words(settings)[0]} level"] if len(ran) else []
-    columns += ["change", *([across[0]] if across[1] else [])]
+    columns += ["change", "change of the median", *([across[0]] if across[1] else [])]
     rows = [
         [
             str(row["condition"]),
             *(_exploratory(row) if len(ran) else []),
             change(row["change"], row["paired_values"]),
+            change(row["median_change"], row["paired_values"]),
             *across[1][i : i + 1],
         ]
         for i, row in enumerate(tests.to_dict("records"))
@@ -295,19 +298,31 @@ def draw_beside(
         _write(figure, MARGIN, y, "\n".join(lines), color=INK)
 
 
+def _column_widths(columns: list[str], rows: list[list[str]]) -> list[float]:
+    """The width in inches of every column but the first: that of its longest line of text."""
+    lines = [[*name.split("\n"), *(row[i] for row in rows)] for i, name in enumerate(columns)]
+    return [max(len(line) for line in column) / COLUMN_CHARS for column in lines[1:]]
+
+
+def _headings(columns: list[str], rows: list[list[str]], width: float) -> list[str]:
+    """The names of the columns, each on one line, or on several where the table would
+    otherwise pass the ``width`` of the figure."""
+    texts = _column_widths(columns, rows)
+    if sum(texts) + len(texts) * LEAST_GAP + MIN_NAME / COLUMN_CHARS <= width:
+        return columns
+    return [textwrap.fill(name, HEAD_CHARS) for name in columns]
+
+
 def _column_lefts(columns: list[str], rows: list[list[str]], width: float) -> tuple[list, int]:
     """Where each column of the table starts, in inches, and the characters its names keep:
     each as wide as its longest text, the names what the others leave; on a narrow figure the
     gaps shrink, so the last column stays clear of the edge."""
-    texts = [
-        max(len(name), *(len(row[i]) for row in rows)) / COLUMN_CHARS
-        for i, name in enumerate(columns)
-    ][1:]
+    texts = _column_widths(columns, rows)
     left = width - sum(texts)
     room = max(MIN_NAME, int((left - len(texts) * COLUMN_GAP) * COLUMN_CHARS))
     names = [columns[0], *(shortened(row[0], room) for row in rows)]
     first = max(len(name) for name in names) / COLUMN_CHARS
-    gap = min(COLUMN_GAP, max(0.1, (left - first) / max(1, len(texts))))
+    gap = min(COLUMN_GAP, max(LEAST_GAP, (left - first) / max(1, len(texts))))
     lefts = [MARGIN]
     for wide in [first, *texts][: len(texts)]:
         lefts.append(lefts[-1] + wide + gap)
@@ -320,16 +335,19 @@ def _draw_table(figure: Figure, result: ReportResult) -> None:
     chars = int(width * CHARS_PER_INCH)
     title = textwrap.wrap(result.title, int(0.9 * chars))  # bold, so wider
     notes = textwrap.wrap(" ".join(result.notes), int(0.94 * chars))  # clear of the edge
-    lefts, room = _column_lefts(result.columns, result.rows, width)
-    cells = [result.columns, *([shortened(row[0], room), *row[1:]] for row in result.rows)]
-    lines = len(title) + len(notes) + ROW_LINES * len(cells) + 1
+    heads = _headings(result.columns, result.rows, width)
+    lefts, room = _column_lefts(heads, result.rows, width)
+    cells = [heads, *([shortened(row[0], room), *row[1:]] for row in result.rows)]
+    more = max(name.count("\n") for name in heads)  # the lines of the names beyond one
+    lines = len(title) + len(notes) + ROW_LINES * len(cells) + more + 1
     line = line_inches(figure)
     y = _open_band(figure, lines * line + MARGIN)
     _write(figure, MARGIN, y, "\n".join(title), color=INK, weight="bold")
-    y -= (len(title) + 0.4) * line
+    y -= (len(title) + 0.4 + more) * line
     for number, row in enumerate(cells):
         for left, text in zip(lefts, row, strict=True):
-            # On one baseline: a header without a descender would otherwise sit lower.
+            # On one baseline, a name of several lines with its last: a header without a
+            # descender would otherwise sit lower.
             colour = INK if number else MUTED
             _write(figure, left, y - line, text, color=colour, va="baseline")
         y -= ROW_LINES * line

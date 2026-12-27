@@ -56,7 +56,7 @@ def write_report(
             scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt
         )
     result = with_findings(result, findings)
-    said = [*findings_text(findings), *notes]
+    said = [*findings_text(result.results.get("findings", findings)), *notes]
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
         text = "\n\n".join([*said, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")

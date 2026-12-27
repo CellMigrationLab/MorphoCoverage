@@ -8,6 +8,7 @@ so ``import morphocoverage`` stays without the report's plotting libraries.
 
 from typing import Any
 
+from ._style import printable_output
 from .data_check import DataCheck, Problem, check_tables, validate_input_tables
 from .evidence import Availability, Component, Direction, Evidence, Quantity
 from .framework import run_strategies
@@ -36,6 +37,10 @@ from .strategies import (
     ScalarPrecisionStrategy,
     plan_objects_to_average,
 )
+
+# Here, once: every route to a summary imports the package first.
+printable_output()
+del printable_output
 
 __all__ = [
     "Availability",

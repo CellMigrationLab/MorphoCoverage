@@ -192,14 +192,13 @@ def variability_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
     feature = result.settings["feature"]
     lines = []
     if ok:
-        effects = [float(r["design_effect"]) for r in ok]
         ratios = [float(r["error_ratio"]) for r in ok]
-        median = float(pd.Series(effects).median())
+        median = float(pd.Series(ratios).median())
         answer = (
-            f"How variable are the fields ({feature})? A mean from whole fields has "
-            f"{_ones(effects)} times the variance of one from as many random {words} (median "
-            f"{_one(median)}, over {count(len(ok), 'group')}), so SD / sqrt(n) understates "
-            f"its error up to {_one(max(ratios))}-fold."
+            f"How variable are the fields ({feature})? The error of a mean from whole fields is "
+            f"{_ones(ratios)} times that from as many random {words} (median "
+            f"{_one(median)}, over {count(len(ok), 'group')}), so SD / sqrt(n), n the {words}, "
+            "understates it."
         )
     elif _single_rows(rows):
         return _single_parts(result, _single_rows(rows), indent), _variability_cautions(

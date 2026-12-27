@@ -41,8 +41,8 @@ def not_reached(rows: pd.DataFrame) -> str:
 
 # Under the rules when no biological repeat is named (owner, 25 December 2026).
 NAME_THE_REPEAT = (
-    "If each image is another patient or core, name it as the repeat: then image more patients, "
-    "not more fields."
+    "If the images come from different patients, name the patient as the repeat: then image more "
+    "patients, not more fields."
 )
 
 

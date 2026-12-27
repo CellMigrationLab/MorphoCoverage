@@ -89,6 +89,13 @@ def rule_tallies(report: Any) -> list[dict[str, Any]]:
     return tallies
 
 
+def undefined_rules(report: Any) -> list[str]:
+    """The rules that did not apply to any group (one per object, on tracks); none without a
+    ``report``."""
+    tallies = rule_tallies(report) if report is not None else []
+    return [t["label"] for t in tallies if t["groups"] and t["undefined"] == t["groups"]]
+
+
 def several_per_field(report: Any) -> bool:
     """Whether the fields of ``report`` hold more than one observation each."""
     final = report.final
@@ -120,4 +127,10 @@ def _flagged(row: Mapping[str, Any]) -> bool:
     return isinstance(caution, str) and caution.startswith("caution:")
 
 
-__all__ = ["answering_first", "awaits_fields", "rule_tallies", "several_per_field"]
+__all__ = [
+    "answering_first",
+    "awaits_fields",
+    "rule_tallies",
+    "several_per_field",
+    "undefined_rules",
+]

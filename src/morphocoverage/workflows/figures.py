@@ -139,14 +139,14 @@ def _file_name(name: str, taken: set[str]) -> str:
     return unique_name(stem, taken)
 
 
-def reported_q(ranking: Any, feature: str, setup: Setup) -> dict[tuple[str, str], float]:
+def reported_q(ranking: Any, feature: str, readout: str) -> dict[tuple[str, str], float]:
     """The adjusted p of the report's table across repeats for ``feature``, by ``(condition,
     control)``: the discovery's, or with one feature the contrast's (the readout's); empty
     without either. With several controls the table names a comparison (``siA vs ctrl``)."""
     if isinstance(ranking, FeatureDiscovery) and len(ranking.tests):
         frame, settings = _tests_frame(ranking), ranking.settings
     elif isinstance(ranking, ConditionContrast) and len(ranking.repeats):
-        frame, settings = _repeats_frame(ranking, setup.readout), ranking.settings
+        frame, settings = _repeats_frame(ranking, readout), ranking.settings
     else:
         return {}
     frame = frame[frame["feature"].eq(feature) & frame["adjusted_p"].notna()]
@@ -179,7 +179,7 @@ def _add_pairwise(
     # a split figure may show no condition beside its own control (dp B1).
     unpaired = pairs_nothing_declared(fovs, control, own)
     for feature, parts in figures.items():
-        reported = reported_q(ranking, feature, setup)
+        reported = reported_q(ranking, feature, setup.readout)
         for figure in parts:
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is None or summaries.empty:

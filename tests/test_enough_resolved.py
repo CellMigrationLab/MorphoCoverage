@@ -328,8 +328,9 @@ def test_question_2_leads_with_the_resolution_when_a_control_is_declared():
     short = " ".join(enough_short(None, None, None, contrast=contrast).split())
     assert "Within each repeat, does the difference from the control show?" in short
     # The exact noncentral t interval of one cell per field (audit 10, owner, 2026-10-06)
-    # replaced the bootstrap's: about 30 cells a side, 42 before.
-    assert "about 30 cells a side for 1 experiment of 2, 65 for 4 of 5" in short
+    # replaced the bootstrap's; and from both sides, of unequal size (owner, 26 December 2026):
+    # about 35 cells a side, 30 before from the smaller side.
+    assert "about 35 cells a side for 1 experiment of 2, 75 for 4 of 5" in short
 
 
 def test_every_difference_resolved_is_ok_and_the_precision_cautions_stay_in_the_full_form():

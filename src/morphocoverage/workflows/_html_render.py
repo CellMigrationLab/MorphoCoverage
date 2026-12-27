@@ -212,8 +212,8 @@ def _answer_word(status: Status, key: str, answer: str) -> str | None:
         return "Nothing compared"  # audit 10 (F12): never "Not shown across repeats"
     if key == "inspect" and answer.startswith("no field stands out;"):
         # A caution on what was not judged, never "Fields to inspect" without a field; one the
-        # integrity checks name is a field to inspect (``_document``).
-        return None if "integrity names" in answer else "Partly checked"
+        # integrity checks or the acquisition name is a field to inspect (``_document``).
+        return None if " names " in answer else "Partly checked"
     if key == "populations" and answer.startswith("no group:"):
         return "No group"
     if key == "conditions" and status is Status.OK and answer.startswith("beyond the mean"):

@@ -130,8 +130,8 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} (a "
-        f"follow-up on {feature} alone), with the "
+        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} "
+        f"{_tested(plan, feature, contrast)}, with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
         indent,
@@ -139,9 +139,27 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
     )
 
 
+def _together(plan: pd.DataFrame) -> bool:
+    """Whether the plan also gives the repeats for every feature tested together."""
+    return bool(plan["repeats_needed_all"].notna().any())
+
+
+def _tested(plan: pd.DataFrame, feature: str, contrast: Any) -> str:
+    """For what the repeats are enough: a follow-up on this feature alone, and beside it all
+    the features of this report tested together, as its verdicts are."""
+    if not _together(plan):
+        return f"(a follow-up on {feature} alone)"
+    features = int(contrast.settings["family_features"])
+    return (
+        f"when {feature} alone is tested, and when the {features} features are tested together "
+        "as in this report"
+    )
+
+
 def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
     """The plan's table, one row per condition."""
     words = observation_words(contrast.settings)[1]
+    together = _together(plan)
     rows = []
     for row in plan.to_dict("records"):
         rows.append(
@@ -150,6 +168,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 change_cell(row),
                 "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
+                *([_repeats_cell(row["repeats_needed_all"])] if together else []),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(
                     row["fields_per_repeat"],
@@ -166,7 +185,8 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
         "condition",
         "change across repeats",
         f"mean d per repeat ({words})",
-        "repeats needed",
+        "repeats needed, this feature alone" if together else "repeats needed",
+        *([f"all {int(contrast.settings['family_features'])} features"] if together else []),
         f"with twice the {fields}",
         f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
     ]

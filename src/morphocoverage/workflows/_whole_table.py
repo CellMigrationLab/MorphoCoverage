@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import html
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -34,6 +34,7 @@ from .._control import ACROSS, MASTER_RAW, VS
 from .._style import Status, wrap
 from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..retrospective.report_status_conditions import shown_for
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import TREND_REPEATS
 from ..sampling_unit.whole_table import (
@@ -236,15 +237,27 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
     return Status.CAUTION, "no whole-table shift reproducible across repeats"
 
 
+def shifted_conditions(result: WholeTable | None) -> set[str]:
+    """The conditions a whole feature table shifted for across repeats: with no single feature
+    shown, they are never said "not shown yet" (owner, 26 December 2026)."""
+    return set() if result is None else {str(c) for c in result.significant()["condition"]}
+
+
 def with_whole_table(
-    document: MicroscopistReport, result: WholeTable | None, explainable: bool
+    document: MicroscopistReport, results: Mapping[str, Any], explainable: bool
 ) -> MicroscopistReport:
-    """The report with the whole-table tests in "Do the conditions differ?" (see the module);
-    ``explainable`` says whether per-feature tests answer it beside them."""
+    """The report with the whole-table tests of ``results`` in "Do the conditions differ?" (see
+    the module); ``explainable`` says whether per-feature tests answer it beside them."""
+    result, discovery = results.get("whole_table"), results.get("discovery")
     if result is None or not len(result.tests):
         return document
     from ._document import with_text
 
+    shifted = shifted_conditions(result)
+    if discovery is not None and shifted and (said := shown_for(discovery.tests)):
+        answer = document.headlines.get("conditions", "")
+        answer = answer.replace(said, shown_for(discovery.tests, shifted), 1)
+        document = replace(document, headlines={**document.headlines, "conditions": answer})
     lines = whole_table_lines(result)
     text = "\n".join(line.removeprefix("  ") for line in lines)
     status, answer = whole_headline(result)

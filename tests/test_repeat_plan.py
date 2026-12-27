@@ -356,6 +356,7 @@ def _plan_parts_unestimated():
                 "change": np.nan,
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
+                "repeats_needed_all": np.nan,
                 "fields_per_repeat": 4.0,
                 "power_fields_per_repeat": 9.0,
                 "status": "1 of 2 repeats with an interval of d",
@@ -369,6 +370,7 @@ def _plan_parts_unestimated():
                 "change": np.nan,
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
+                "repeats_needed_all": np.nan,
                 "fields_per_repeat": np.inf,
                 "power_fields_per_repeat": np.inf,
                 "status": "one biological repeat: the variation between repeats is unknown",
@@ -396,6 +398,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
         "limited_by",
         "repeats_needed",
         "repeats_needed_twice_fields",
+        "repeats_needed_all",
+        "planned_effect",
+        "planned_sd",
         "alpha_planned",
         "experiment",
         "status",
@@ -416,6 +421,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
+            "repeats_needed_all": None,
+            "planned_effect": None,
+            "planned_sd": None,
             "alpha_planned": 0.0125,
             "experiment": 0,
             "status": (
@@ -437,6 +445,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
+            "repeats_needed_all": None,
+            "planned_effect": None,
+            "planned_sd": None,
             "alpha_planned": 0.0125,
             "experiment": 0,
             "status": (
@@ -458,6 +469,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
+            "repeats_needed_all": None,
+            "planned_effect": 0.6931471805599453,
+            "planned_sd": 0.0,
             "alpha_planned": 0.0125,
             "experiment": 0,
             "status": (
@@ -479,6 +493,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
+            "repeats_needed_all": None,
+            "planned_effect": None,
+            "planned_sd": None,
             "alpha_planned": 0.0125,
             "experiment": 0,
             "status": ("a value the plan needs is missing, so the repeats needed are not planned"),
@@ -548,7 +565,12 @@ def test_the_plans_table_says_less_often_with_several_wells_a_side():
     from morphocoverage.sampling_unit.repeat_plan_text import _plan_table
 
     row = {"condition": "A", "control_condition": "c", "d_mean": 0.5, "planned_on": "d"}
-    row |= {"change": np.nan, "repeats_needed": 4, "repeats_needed_twice_fields": 3}
+    row |= {
+        "change": np.nan,
+        "repeats_needed": 4,
+        "repeats_needed_twice_fields": 3,
+        "repeats_needed_all": np.nan,
+    }
     plan = pd.DataFrame([row | {"fields_per_repeat": 20.0, "power_fields_per_repeat": 40.0}])
     said = {}
     for wells in (1, 2):
