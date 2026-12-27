@@ -171,22 +171,26 @@ def test_the_wells_without_a_number_are_counted():
     assert "with 6 images per well, in 3 of 4 wells." in said
     assert " images per well in all in 2 wells: a guide." in said
     assert said.endswith(
-        " 2 wells have no number of images needed in all: from fewer than 5 images with cells "
-        "it is often far too low; 1 of them has no standard error either."
+        " For 2 wells the number of images the rule needs in all is not given: from fewer than 5 "
+        "images with cells it is often far too low; 1 of them without a standard error either."
     )
-    assert "1 well has no number of images needed in all: from fewer than 5" in _wells(6, 4)[1]
+    assert (
+        " For 1 well the number of images the rule needs in all is not given: from"
+        in _wells(6, 4)[1]
+    )
     alone = _wells(6, 1)[1]
     assert alone.endswith(
-        " 1 well has no number of images needed in all: no standard error can be estimated."
+        " For 1 well the number of images the rule needs in all is not given: no standard error "
+        "can be estimated."
     )
-    assert "2 wells have no number" in _wells(4, 3)[1] and "a guide" not in _wells(4, 3)[1]
+    assert "For 2 wells the number" in _wells(4, 3)[1] and "a guide" not in _wells(4, 3)[1]
     assert _wells(1)[1] == ""  # no error either: the rule's own line says what is missing
 
 
 def test_no_well_is_said_to_lack_a_number_when_every_well_has_one():
     now, said = _wells(6, 5)
     assert now["needs"].notna().all()
-    assert said.endswith(" images per well in all: a guide.") and "no number" not in said
+    assert said.endswith(" images per well in all: a guide.") and "not given" not in said
 
 
 def test_one_value_per_image_is_not_said_to_be_images_with_images():

@@ -127,17 +127,12 @@ def _without_number(mine: pd.DataFrame, word: str, fields: str) -> str:
     unit = mine["unit"].iloc[0]
     holding = "" if unit in (fields, "fields", "images") else f" with {unit}"
     why = f"from fewer than {MIN_FIELDS} {fields}{holding} it is often far too low"
-    if len(mine) == 1:
-        return f" The number of {fields} the rule needs in all is not given: {why}."
     if unestimated == missing:
         why = "no standard error can be estimated"
     elif unestimated:
-        why += f"; {unestimated} of them {_has(unestimated)} no standard error either"
-    return f" {count(missing, word)} {_has(missing)} no number of {fields} needed in all: {why}."
-
-
-def _has(wells: int) -> str:
-    return "has" if wells == 1 else "have"
+        why += f"; {unestimated} of them without a standard error either"
+    where = "The" if len(mine) == 1 else f"For {count(missing, word)} the"
+    return f" {where} number of {fields} the rule needs in all is not given: {why}."
 
 
 def now_line(now: Any, feature: str, word: str, fields: str) -> str:
