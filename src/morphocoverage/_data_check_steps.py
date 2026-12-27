@@ -47,6 +47,11 @@ from .schema import (
     unhashable_values,
 )
 
+FORMAT_DOC = (
+    "https://github.com/CellMigrationLab/MorphoCoverage/blob/main/docs/common/data_format.md"
+)
+"""The page that describes the format, where a person can open it."""
+
 
 class _Arguments(NamedTuple):
     """The column arguments of ``check_tables`` as read once (see ``_read_arguments``)."""
@@ -313,7 +318,7 @@ def _report_validator_error(c: Collector, exc: Exception) -> None:
         else "Give every plane, channel or frame of one stage position the same "
         "'position_id', and a z/c/t value that tells its files apart."
         if planes
-        else "Correct what the message names; every rule is in docs/common/data_format.md.",
+        else "Correct what the message names; every rule is in " + FORMAT_DOC,
         code="tables_refused",
     )
 

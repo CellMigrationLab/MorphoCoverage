@@ -21,6 +21,7 @@ import pandas as pd
 from ._condition_ids import refuse_not_labels
 from ._control import _accepted, split_controls
 from ._data_check_steps import (
+    FORMAT_DOC,
     _check_as_validator,
     _check_fields,
     _check_repeated_columns,
@@ -67,7 +68,6 @@ from .metadata import (
 )
 from .schema import ValidatedInput, _validate_input_tables, unhashable_values
 
-FORMAT_DOC = "docs/common/data_format.md"
 # The canonical ID columns, in the words of the error that says one cannot be read.
 _ID_WORDS = {CONDITION_ID_COLUMN: "condition IDs", REPEAT_GROUP_COLUMN: "repeat groups"}
 
@@ -133,7 +133,7 @@ class DataCheck:
                 if not short:
                     lines.append(wrap(f"Where: {problem.where}", 7))
                 lines.append(wrap(f"Fix: {problem.fix}", 7))
-        closing = f"The expected format, column by column, is in {FORMAT_DOC}."
+        closing = f"The expected format, column by column, is in {FORMAT_DOC}"
         if short and self.problems:
             closing = f"Where each problem is, with example rows: summary(detail='full'). {closing}"
         lines += ["", wrap(closing)]

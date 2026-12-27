@@ -143,7 +143,7 @@ def _code_on_stderr(argv: list[str]) -> Refusal | int:
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         status = main(argv)
-    return Refusal(json.loads(err.getvalue())["code"]) if status else status
+    return Refusal(json.loads(err.getvalue().splitlines()[-1])["code"]) if status else status
 
 
 @pytest.mark.parametrize("code", TABLE_REFUSED)
@@ -173,17 +173,21 @@ def test_the_command_line_refuses_a_feature_table_as_the_python_route(tmp_path, 
 def test_the_command_line_prints_the_python_route_s_check(tmp_path, select) -> None:
     """``morphocoverage check <table>`` prints the ``DataCheck`` that ``run_folder(check=True)``
     returns, which is ``check_table``'s, with the table's settings and the keys the check
-    reads only (T8, #674); a table that fails it (the channel not selected) included."""
+    reads only (T8, #674); a table that fails it (the channel not selected) is refused with it."""
     table = fiber_table(tmp_path / "table")
     section = TABLE_READ if select else {"fovs": "fovs.csv"}
     settings = {"entry": {"features": TABLE_RUN["features"], **section}}
     path = brick.save_settings(settings, tmp_path / "settings.toml")
     python = entry.run_folder(table, settings=settings, check=True).check
     assert python == check_table(table, settings) and python.ok is select
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         status = main(["check", str(table), "--settings", str(path)])
     assert status == (0 if select else 1)
+    if not select:  # once, in the refusal
+        refusal = json.loads(err.getvalue().splitlines()[-1])
+        assert out.getvalue() == "" and python.summary(detail="full") in refusal["message"]
+        return
     printed = json.loads(out.getvalue())["check"]
     assert printed["summary"] == python.summary(detail="full")
     assert printed["ok"] is python.ok

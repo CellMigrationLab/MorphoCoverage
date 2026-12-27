@@ -437,7 +437,7 @@ def test_each_refusal_comes_before_anything_is_computed_or_written(
     path = _settings_file(tmp_path.parent, settings, f"{kind}.toml")
     for command in ("run", "check"):
         assert main([command, str(table), "--settings", str(path)]) == 1
-        assert json.loads(capsys.readouterr().err)["code"] == code
+        assert json.loads(capsys.readouterr().err.splitlines()[-1])["code"] == code
     _nothing_written(tmp_path, before)
 
 
@@ -703,8 +703,9 @@ def test_a_table_that_fails_its_check_is_shown_by_both_routes(tmp_path, capsys) 
     path = _settings_file(tmp_path, settings)
     assert main(["check", str(table), "--settings", str(path)]) == 1
     out, err = capsys.readouterr()
-    assert json.loads(out)["check"] == _check_json(expected)
-    refusal = json.loads(err)
+    assert out == ""  # the check is in the refusal: as text first, then once in its JSON object
+    assert expected.summary(detail="full") in err
+    refusal = json.loads(err.splitlines()[-1])
     assert refusal["code"] == described.TABLES_REFUSED
     assert refusal["message"] == f"{table.resolve()}: {expected.summary(detail='full')}"
     _nothing_written(table.parent, {"features.csv", "fovs.csv"})
@@ -998,7 +999,7 @@ def test_an_unknown_setting_is_refused_with_the_known_names(tmp_path, capsys, ch
         assert all(key in str(error) for key in declaration())
     command = [("check" if check else "run"), str(table), "--set", 'common.aim="population"']
     assert main(command) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "ENTRY_SETTING_INVALID" and "entry.aim" in refusal["fix"]
     assert sorted(p.name for p in table.parent.iterdir()) == ["features.csv", "fovs.csv"]
 

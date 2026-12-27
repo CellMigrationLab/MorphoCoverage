@@ -22,16 +22,16 @@ Q5); giving both is refused (``ENTRY_SETTING_INVALID``).
 
 Exit status: ``0`` done or reused (one JSON object on stdout: ``output``, ``reused``,
 ``identity``, and ``notes`` when a ``check`` has something to say first; ``check`` lists on
-stderr the defaults used for settings left out); ``1`` refused,
-nothing written (one JSON object on stderr: ``code``, ``message``,
-``fix``, ``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output``
-and ``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where``, ``fix``
-and ``code``, and the ``summary`` in full), and exits ``0`` when the data check finds no error; on
-a terminal it prints the summary as text instead. It
-is a data check, not a full preflight: ``run`` may still refuse the other settings, an empty
-readout or an existing output. When the check finds an error, it also refuses as ``run`` would
-(``coverage_tables_refused`` on stderr, with the same summary) and exits ``1``. The guided
-session keeps its own command, ``python -m morphocoverage.workflows``.
+stderr the defaults used for settings left out); ``1`` refused, nothing written (on stderr the
+refusal as text, then one JSON object as the last line: ``code``, ``message``, ``fix``,
+``subjects``). ``check`` on a feature table writes one JSON object on stdout, ``output`` and
+``check`` (``ok``, ``understood``, ``problems``, each ``level``, ``title``, ``where``, ``fix``
+and ``code``, and the ``summary`` in full), and exits ``0`` when the data check finds no error;
+on a terminal it prints the summary as text instead. It is a data check, not a full preflight:
+``run`` may still refuse the other settings, an empty readout or an existing output. When the
+check finds an error, it refuses as ``run`` would (``coverage_tables_refused`` on stderr, with
+the summary), writes no object on stdout and exits ``1``. The guided session keeps its own
+command, ``python -m morphocoverage.workflows``.
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ from morphobricks_preprocessing import (
     InvalidSetting,
     entry_error_json,
     entry_setting_invalid,
+    refusal_text,
 )
 
 from .._condition_ids import PairingRefused
@@ -61,6 +62,7 @@ from .entry import (
     with_changes,
     write_settings,
 )
+from .html_report import REPORT_FILE
 
 PROGRAM = "morphocoverage"
 REFUSALS = (EntryError, DescriptionRefused, PairingRefused, FileExistsError)
@@ -140,7 +142,7 @@ def _settings(arguments: argparse.Namespace) -> Any:
 
 def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
     """The JSON object of a feature table's check (T8); refused as ``run`` refuses it when the
-    check finds an error, after the check is printed. On a terminal the check is printed as
+    check finds an error: the summary is in the refusal. On a terminal the check is printed as
     text and there is no object (``None``)."""
     check = result.check
     if sys.stdout.isatty():
@@ -149,7 +151,10 @@ def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
             message = f"{Path(path).resolve()}: correct the errors listed above, then check again"
             raise DescriptionRefused(TABLES_REFUSED, message)
         return None
-    found = {
+    if not check.ok:
+        message = f"{Path(path).resolve()}: {check.summary(detail='full')}"
+        raise DescriptionRefused(TABLES_REFUSED, message)
+    return {
         "output": str(result.output),
         "check": {
             "ok": check.ok,
@@ -158,11 +163,6 @@ def _checked(result: EntryResult, path: str) -> dict[str, Any] | None:
             "summary": check.summary(detail="full"),
         },
     }
-    if not check.ok:
-        print(json.dumps(found, sort_keys=True))
-        message = f"{Path(path).resolve()}: {check.summary(detail='full')}"
-        raise DescriptionRefused(TABLES_REFUSED, message)
-    return found
 
 
 def _run(arguments: argparse.Namespace) -> dict[str, Any] | None:
@@ -194,10 +194,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         found = _run(arguments)
     except REFUSALS as error:  # fallback: the refusal is the JSON on stderr, exit 1
-        print(entry_error_json(error), file=sys.stderr)
+        refusal = entry_error_json(error)
+        print(refusal_text(refusal), file=sys.stderr)
+        print(refusal, file=sys.stderr)  # the last line, for a program (Spec ADR 0007)
         return 1
     if found is not None:
-        print(json.dumps(found, sort_keys=True))
+        print(json.dumps(found, sort_keys=True), flush=True)
+    if arguments.command == "run":
+        print(f"Open first: {Path(found['output']) / REPORT_FILE}", file=sys.stderr)
     return 0
 
 

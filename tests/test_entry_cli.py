@@ -48,19 +48,20 @@ def test_the_check_of_a_table_is_text_on_a_terminal(tmp_path, capsys, monkeypatc
     assert main(["check", str(path)]) == 1
     shown = capsys.readouterr()
     assert 'features = ["area"], control = {condition = "control"}' in " ".join(shown.out.split())
-    assert json.loads(shown.err)["code"] == "coverage_tables_refused" and "\\n" not in shown.err
+    last = shown.err.splitlines()[-1]
+    assert json.loads(last)["code"] == "coverage_tables_refused" and "\\n" not in shown.err
 
 
 def test_a_refusal_is_one_json_object_on_stderr_and_exit_1(tmp_path, capsys) -> None:
     source = feature_output(tmp_path)
     assert main(["run", str(source)]) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "ENTRY_SETTING_MISSING"
     assert refusal["subjects"] == ["entry.aim", "entry.features"]
     assert set(refusal) == {"code", "message", "fix", "subjects"}
     # Neither a feature output nor a file (Spec ADR 0007 T1, amendment of 5 December 2026).
     assert main(["run", str(tmp_path / "nothing"), *_sets(*SET)]) == 1
-    assert json.loads(capsys.readouterr().err)["code"] == "coverage_input_missing"
+    assert json.loads(capsys.readouterr().err.splitlines()[-1])["code"] == "coverage_input_missing"
 
 
 def test_set_changes_a_settings_file_and_a_malformed_value_is_refused(tmp_path, capsys) -> None:
@@ -70,7 +71,7 @@ def test_set_changes_a_settings_file_and_a_malformed_value_is_refused(tmp_path, 
     assert main(["check", str(source), "--settings", str(path), *_sets(SET[0])]) == 0
     capsys.readouterr()
     assert main(["check", str(source), *_sets("entry.aim=population")]) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "ENTRY_SETTING_INVALID" and "TOML" in refusal["message"]
 
 
@@ -86,7 +87,7 @@ def test_set_is_read_by_the_shared_parser(tmp_path, capsys, items, said) -> None
     """A key set twice kept the last value, and a second line in one ``--set`` was dropped."""
     source = feature_output(tmp_path)
     assert main(["check", str(source), *_sets(*SET[1:], *items)]) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "ENTRY_SETTING_INVALID" and said in refusal["message"]
 
 
@@ -132,7 +133,7 @@ def test_the_feature_output_has_two_names_and_both_are_refused(tmp_path, capsys,
     capsys.readouterr()
     both = ["--feature-output", str(source), "--run-folder", str(source)]
     assert main(["settings", "-o", str(tmp_path / "both.toml"), *both]) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "ENTRY_SETTING_INVALID"
     assert refusal["subjects"] == ["--feature-output"]
     assert not (tmp_path / "both.toml").exists()
@@ -149,7 +150,19 @@ def test_settings_for_a_folder_without_an_export_names_the_table_route(tmp_path,
     folder = tmp_path / "experiment"
     folder.mkdir()
     assert main(["settings", "-o", str(tmp_path / "s.toml"), "--feature-output", str(folder)]) == 1
-    refusal = json.loads(capsys.readouterr().err)
+    refusal = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert refusal["code"] == "coverage_export_missing"
     assert "feature tables only" not in refusal["message"]
     assert "morphocoverage settings -o FILE writes every setting" in refusal["message"]
+
+
+def test_a_refusal_is_text_first_and_the_json_object_is_the_last_line(tmp_path, capsys) -> None:
+    """A person reads the text; an agent or script reads the last line (Spec ADR 0007)."""
+    from morphobricks_preprocessing import refusal_text
+
+    assert main(["check", str(tmp_path / "missing"), *_sets(*SET)]) == 1
+    captured = capsys.readouterr()
+    *before, last = captured.err.splitlines()
+    refusal = json.loads(last)
+    assert {"code", "message", "fix", "subjects"} <= set(refusal) and captured.out == ""
+    assert before == refusal_text(last).splitlines() and before[0] == f"Refused: {refusal['code']}"
