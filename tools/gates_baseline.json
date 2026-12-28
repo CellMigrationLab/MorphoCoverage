@@ -827,6 +827,15 @@
    "size": 60,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
   },
+  "G5 src/morphocoverage/sampling_unit/repeats_verdict.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
+   "file": "src/morphocoverage/sampling_unit/repeats_verdict.py",
+   "function": "_tests_frame",
+   "gate": "G5",
+   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
+   "renamed_from": "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame",
+   "size": 59,
+   "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
+  },
   "G5 src/morphocoverage/statistics.py::bootstrap_fields clone ~ src/morphocoverage/statistics.py::bootstrap_nested": {
    "file": "src/morphocoverage/statistics.py",
    "function": "bootstrap_fields",
@@ -930,14 +939,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 10,
    "what": "body ~ src/morphocoverage/workflows/_declaration.py::_order_short"
-  },
-  "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
-   "file": "src/morphocoverage/workflows/_html_across.py",
-   "function": "_tests_frame",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 59,
-   "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
   },
   "G5 src/morphocoverage/workflows/_results.py::Plan clone ~ src/morphocoverage/workflows/_results.py::Report": {
    "file": "src/morphocoverage/workflows/_results.py",
