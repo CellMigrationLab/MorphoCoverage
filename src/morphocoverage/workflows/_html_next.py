@@ -30,6 +30,7 @@ from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..schema import observation_words
 from ._enough_targets import HELD_BACK
 from ._population_context import RARE_SHARE, by_evidence
@@ -184,8 +185,8 @@ def _chosen_population(populations: Any) -> Any | None:
         return None
     name = tested[0]
     enrichment = populations.enrichment
-    if enrichment is not None and len(enrichment) and "q_paired" in enrichment:
-        # The smallest q, then the largest effect (audit 10).
+    if enrichment is not None and len(enrichment):
+        # The smallest p, then the largest effect (audit 10).
         rows = by_evidence(enrichment[enrichment["feature"].isin(tested)])
         if len(rows):
             name = str(rows["feature"].iloc[0])
@@ -247,8 +248,9 @@ def _declare_code(labelled: str, name: str, share: float, phenotype: str) -> str
         "from morphocoverage import RareTarget\n"
         "from morphocoverage.workflows import report\n\n" + labelled + "setup = replace(\n"
         "    result.setup,\n"
-        f"    rare=RareTarget(object_prevalence={round(share, 4)}, detection_probability=0.95,\n"
-        f"                    min_fov_occurrences=3, phenotype={phenotype!r}),\n"
+        f"    rare=RareTarget(object_prevalence={round(share, 4)}, "
+        f"detection_probability={RARE_CHANCE},\n"
+        f"                    min_fov_occurrences={RARE_FIELDS}, phenotype={phenotype!r}),\n"
         f"    rare_label={name!r},\n"
         ")\n"
         "result = report(objects, fovs, setup)\n"

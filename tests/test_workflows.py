@@ -306,9 +306,8 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
     )
 
 
-def test_the_design_sentence_follows_declared_experiments() -> None:
-    """With ``Setup(experiment=...)`` an experiment may hold several controls (the ECM siRNA
-    set): the design says the declared experiments, never "each with its own control"."""
+def test_the_design_sentence_counts_the_sub_experiments() -> None:
+    """Three sets of conditions, each in its own repeats with its own control."""
     import numpy as np
     import pandas as pd
 
@@ -338,17 +337,11 @@ def test_the_design_sentence_follows_declared_experiments() -> None:
     objects = pd.DataFrame(rows)
     fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
     control = {"condition": {"VEC": ["THBS5"], "V_SiNC": ["V_SiA"], "T_SiNC": ["T_SiA"]}}
-    sets = {c: "untransfected" if c in ("VEC", "THBS5") else "siRNA" for c in layout}
-    texts = {}
-    for name, extra in (("derived", {}), ("declared", {"experiment": sets})):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            setup = Setup(readout="area", control=control, observation_unit="cell", **extra)
-            texts[name] = " ".join(report(objects, fovs, setup).summary("full").split())
-    assert "Design: 3 sub-experiments, each with its own control in its own 3" in texts["derived"]
-    assert "Design: 2 experiments as declared, in 3 biological repeats" in texts["declared"]
-    assert "each with its own control" not in texts["declared"]
-    assert "within the condition's sub-experiment" not in texts["declared"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        setup = Setup(readout="area", control=control, observation_unit="cell")
+        text = " ".join(report(objects, fovs, setup).summary("full").split())
+    assert "Design: 3 sub-experiments, each with its own control in its own 3" in text
 
 
 def _rare_target() -> RareTarget:

@@ -23,7 +23,7 @@ from matplotlib.figure import Figure
 from .._control import compared_name, comparison_pairs
 from .._figure_layout import CHARS_PER_INCH, LEGEND_TEXT, MARGIN, grow_bottom, line_inches
 from .._palette import INK, MUTED
-from .._statistics_roles import EXPLORATORY_SCREEN, Q_UNPAIRED
+from .._statistics_roles import EXPLORATORY_SCREEN, P_UNPAIRED
 from .._unpaired_declared import declared_unpaired
 from .._wording import change, count, listing, p_value, shortened, unpaired_code
 from ..metadata import CONDITION_COLUMN
@@ -152,7 +152,7 @@ def report_pointer(setup: Setup, discovery: Any) -> str:
 
 def _exploratory(row: dict[str, Any]) -> list[str]:
     """The cells of one condition's exploratory test: d and its p."""
-    return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["q_cells"])]
+    return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["p_cells"])]
 
 
 def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> str:
@@ -174,10 +174,10 @@ def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> st
 def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[str], str]:
     """The test across repeats of each row: its column's name and cells (none when no row
     has a test for one reason, then the sentence that says it, last)."""
-    unpaired = Q_UNPAIRED in tests
-    q = tests[Q_UNPAIRED if unpaired else "q_paired"].astype(float)
+    unpaired = P_UNPAIRED in tests
+    p = tests[P_UNPAIRED if unpaired else "p_paired"].astype(float)
     code = unpaired_code(settings)
-    if q.isna().all() and not declared_unpaired(code):
+    if p.isna().all() and not declared_unpaired(code):
         return "", [], paired_test_note(tests, code) or ""
     cells = [
         p_value(value)
@@ -185,7 +185,7 @@ def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[st
         else f"– ({count(n, 'repeat')})"
         if n < MIN_REPEATS and not unpaired
         else "– (not assessed)"
-        for value, n in zip(q, tests["repeats"].astype(int), strict=True)
+        for value, n in zip(p, tests["repeats"].astype(int), strict=True)
     ]
     return f"p, {'Welch' if unpaired else 'paired'} t-test", cells, ""
 

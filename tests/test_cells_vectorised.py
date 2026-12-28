@@ -83,7 +83,7 @@ def _old_balanced_p(pools, treated_sizes, picks, normalise, observed, n_permutat
 def _old_balanced_draws(treated, control, rng, normalise, draws, n_permutations):
     per_t, per_c = min(len(t) for t in treated), min(len(c) for c in control)
     if per_t < 2 or per_c < 2:
-        return np.nan, np.nan, per_t, per_c, lambda count, generator: np.nan
+        return np.nan, np.nan, per_t, per_c
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
     sizes = [len(t) for t in treated]
     picks = (
@@ -92,10 +92,8 @@ def _old_balanced_draws(treated, control, rng, normalise, draws, n_permutations)
     )
     observed = float(_old_median_d(pools, sizes, picks, normalise, None)[0])
 
-    def rerun(count, generator):
-        return _old_balanced_p(pools, sizes, picks, normalise, observed, count, generator)
-
-    return observed, rerun(n_permutations, rng), per_t, per_c, rerun
+    p = _old_balanced_p(pools, sizes, picks, normalise, observed, n_permutations, rng)
+    return observed, p, per_t, per_c
 
 
 # Treated and control observations per repeat, the level and the effect: unbalanced, a side
@@ -123,8 +121,8 @@ def _sides(design, seed):
 @pytest.mark.parametrize("name", DESIGNS)
 @pytest.mark.parametrize("normalise", [False, True])
 def test_the_balanced_test_gives_the_loops_d_and_p(name, normalise, monkeypatch):
-    """Same d within 1e-12, same p, same p once rerun with more labellings, given the same
-    generator; with few values a block the labellings come in several blocks."""
+    """Same d within 1e-12, same p, given the same generator; with few values a block
+    the labellings come in several blocks."""
     draws = 100 if name == "several blocks" else 20
     monkeypatch.setattr(contrast_cells, "BALANCED_DRAWS", draws)
     monkeypatch.setattr(contrast_cells, "BALANCED_PERMUTATIONS", 199)
@@ -134,8 +132,7 @@ def test_the_balanced_test_gives_the_loops_d_and_p(name, normalise, monkeypatch)
     old = _old_balanced_draws(treated, control, np.random.default_rng(5), normalise, draws, 199)
     new = balanced_draws(treated, control, np.random.default_rng(5), normalise)
     assert new[0] == pytest.approx(old[0], abs=1e-12)
-    assert new[1:4] == old[1:4]
-    assert new[4](301, np.random.default_rng(6)) == old[4](301, np.random.default_rng(6))
+    assert new[1:] == old[1:]
 
 
 @pytest.mark.parametrize("seed", range(12))
@@ -155,8 +152,7 @@ def test_the_cell_randomization_gives_the_loops_p(seed):
 
 def test_the_discovery_is_the_same_for_every_n_jobs():
     """The features are tested in worker processes, each test seeded from its feature and
-    condition, and the reruns too (60 tests: the balanced p-values at or below 0.05 rerun
-    with 1200 labellings)."""
+    condition (60 tests)."""
     rng = np.random.default_rng(1)
     rows = [
         {
@@ -188,7 +184,7 @@ def test_the_discovery_is_the_same_for_every_n_jobs():
         for n_jobs in (1, 2)
     ]
     pd.testing.assert_frame_equal(*runs)
-    assert runs[0]["balanced"].all() and 1200 in set(runs[0]["permutations"])
+    assert runs[0]["balanced"].all() and set(runs[0]["permutations"]) == {999}
 
 
 def _repeats(values):

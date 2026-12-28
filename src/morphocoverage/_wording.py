@@ -74,7 +74,7 @@ def rate(value: float) -> str:
 
 
 def p_value(value: float) -> str:
-    """A p- or q-value in a sentence: ``< 0.001``, two significant digits below 0.01, four
+    """A p-value in a sentence: ``< 0.001``, two significant digits below 0.01, four
     decimals from 0.045 to 0.055 (so a value either side of 0.05 never reads 0.050), three
     below 0.1, else two;
     ``–`` for NaN. The figures' cells write it the same way (``plots_pairwise.format_p``)."""

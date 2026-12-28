@@ -6,8 +6,8 @@ agreement of independent reagents); this module reads them together, condition b
 reader does not have to. Each condition gets one verdict:
 
 - **reproducible across repeats**: the paired test across repeats gives p <= 0.05
-  (Benjamini-Hochberg within the condition's sub-experiment, ``_experiments``; on normalised values
-  when they exist, else raw), with the condition on one side of the control in every repeat;
+  (on normalised values when they exist, else raw), with the condition on one side of the control
+  in every repeat;
 - **same direction, not significant**: on one side of the control in every repeat, from
   ``TREND_REPEATS`` (6) repeats, and the paired test does not reach p <= 0.05 (a consistent trend,
   not evidence of no effect); with fewer repeats every repeat goes the same way by chance too often
@@ -25,7 +25,7 @@ the chance that this result is false), and, with a ``target`` column, whether th
 agree. When the raw pooled test is significant and that version is not, the sentence says what the
 raw test does differently (pools the control of repeats the condition was not imaged in, lets the
 repeat with most cells weigh more, or keeps a scale shared within each repeat), as a fact about the
-tests, not a cause, and gives no number for it (owner, 2026-10-01: a q beside "not valid" is still
+tests, not a cause, and gives no number for it (owner, 2026-10-01: a p beside "not valid" is still
 read as the result). No new test is run: every p is the contrast's (``contrast_repeats``,
 ``contrast_cells``, ``reagent_agreement``), and the change in the feature's own terms comes from its
 per-repeat means.
@@ -69,7 +69,7 @@ from ._reading_cells import (
 )
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
-from .contrast_repeats import MIN_REPEATS
+from .contrast_repeats import MIN_REPEATS, directions, with_both_means
 from .repeats_verdict import (
     CONFIRMED,
     CONSISTENT,
@@ -145,7 +145,7 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
     across = _by_condition(getattr(contrast, "repeats", None))
     if len(across):
         return across
-    table = contrast.table[contrast.table["mean"].notna() & contrast.table["control_mean"].notna()]
+    table = with_both_means(contrast.table)
     rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
         difference = block["mean"] - block["control_mean"]
@@ -154,11 +154,10 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
                 "condition": condition,
                 "control_condition": block["control_condition"].iloc[0],
                 "repeats": len(block),
-                "lower": int((difference < 0).sum()),
-                "higher": int((difference > 0).sum()),
+                **directions(difference),
                 "d_mean": np.nan if condition in few else float(block["d_objects"].mean()),
-                "q_paired_t": np.nan,
-                "q_paired_t_normalised": np.nan,
+                "p_paired_t": np.nan,
+                "p_paired_t_normalised": np.nan,
             }
         )
     return _by_condition(pd.DataFrame(rows))
@@ -166,20 +165,20 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
 
 def _paired(row: pd.Series, n: int, word: str) -> tuple[float, str]:
     """``(p, words)`` of the paired test across repeats."""
-    q, which = row["q_paired_t_normalised"], "normalised"
-    if pd.isna(q):
-        q, which = row["q_paired_t"], "raw"
-    if pd.isna(q) and n >= MIN_REPEATS:  # enough repeats, all equal (``paired_t``): no spread
-        return q, f"no paired test: the change is the same in every {word}"
-    if pd.isna(q):
-        return q, f"the paired test needs {count(MIN_REPEATS, word)}"
-    confirmed = bool(q <= ALPHA)
-    words = f"paired t-test on the {n} repeat means p {p_value(q)}"
+    p, which = row["p_paired_t_normalised"], "normalised"
+    if pd.isna(p):
+        p, which = row["p_paired_t"], "raw"
+    if pd.isna(p) and n >= MIN_REPEATS:  # enough repeats, all equal (``paired_t``): no spread
+        return p, f"no paired test: the change is the same in every {word}"
+    if pd.isna(p):
+        return p, f"the paired test needs {count(MIN_REPEATS, word)}"
+    confirmed = bool(p <= ALPHA)
+    words = f"paired t-test on the {n} repeat means p {p_value(p)}"
     words += "" if which == "normalised" else " (raw values)"
-    raw = row["q_paired_t"]
+    raw = row["p_paired_t"]
     if which == "normalised" and pd.notna(raw) and (raw <= ALPHA) != confirmed:
         words += f"; on raw values p {p_value(raw)}"
-    return q, words
+    return p, words
 
 
 def change_words(contrast: Any, condition: Any) -> str:
@@ -188,8 +187,7 @@ def change_words(contrast: Any, condition: Any) -> str:
     table = getattr(contrast, "table", None)
     if table is None or "mean" not in table:
         return ""
-    rows = table[table["condition"] == condition]
-    rows = rows[rows["mean"].notna() & rows["control_mean"].notna()]
+    rows = with_both_means(table[table["condition"] == condition])
     log = getattr(contrast, "settings", {}).get("log_scale")
     values, _, fold = repeat_values(rows["mean"], rows["control_mean"], log)
     if not len(rows) or values != "normalised":
@@ -429,8 +427,8 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
 
 
 def _design(contrast: Any, control: str) -> str:
-    """The design in one sentence: the sub-experiments (or the declared experiments) and a
-    condition that joins sets of repeats into one; empty when neither applies."""
+    """The design in one sentence: the sub-experiments and a condition that joins
+    sets of repeats into one; empty when neither applies."""
     across = getattr(contrast, "repeats", None)
     if across is None or "experiment" not in across or not len(across):
         return ""
@@ -443,10 +441,10 @@ def _design(contrast: Any, control: str) -> str:
         ]
         sizes = sorted({int(n) for n in across["repeats"]})
         held = count(sizes[0], word) if len(sizes) == 1 else f"{sizes[0]} to {sizes[-1]} {word}s"
-        declared = contrast.settings.get("declared_experiments")  # may hold several controls
-        kind = "experiments as declared, in" if declared else "sub-experiments, each with its own"
-        own = f"{held}" if declared else f"{control} in its own {held}"
-        text = f"Design: {len(groups)} {kind} {own} ({'; '.join(groups[:6])}"
+        text = (
+            f"Design: {len(groups)} sub-experiments, each with its own {control} in its own {held} "
+            f"({'; '.join(groups[:6])}"
+        )
         text += f"{'; ...' if len(groups) > 6 else ''}). "
     return text + _bridged(contrast, across, word)
 

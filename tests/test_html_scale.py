@@ -154,8 +154,7 @@ def test_a_split_figures_pairs_are_adjusted_over_its_own_pairs():
         n = len(conditions)
         assert len(table) == n * (n - 1) // 2
         assert set(table["first"]) | set(table["second"]) == set(conditions)
-        assert np.allclose(table["q"], (table["p"].to_numpy(float)))
-    # The p-values are those of the pairs tested over every condition: only q changes.
+    # The p-values are those of the pairs tested over every condition.
     every = pairwise_contrasts(
         objects, fovs, feature="area", control="ctrl", random_state=setup.random_state
     )
@@ -226,8 +225,8 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
             "d": np.linspace(-1, 1, 12),
             "passes": False,
             "confirmed": False,
-            "q_cells": 0.5,
-            "q_paired": np.nan,
+            "p_cells": 0.5,
+            "p_paired": np.nan,
             "status": "ok",
             "repeats": 3,
         }
@@ -264,7 +263,7 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
     """With few features the title up the side was cut at the bottom of the picture."""
     names = [f"f{i}" for i in range(n_features)]
     tests = pd.DataFrame({"feature": names, "condition": "drug", "control_condition": "ctrl"})
-    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok", repeats=3)
+    tests = tests.assign(d=0.5, passes=False, confirmed=False, p_cells=0.5, status="ok", repeats=3)
 
     class Discovery:
         ranking = pd.DataFrame({"feature": names})

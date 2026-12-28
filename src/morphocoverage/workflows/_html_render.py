@@ -115,16 +115,16 @@ _SCRIPT = re.compile(r"(<script\b.*?</script>)", re.DOTALL)
 
 
 # The screen on every observation: the text report names it for the observations
-# ("patch-level screen", the discovery table's "q patch level"); the page's own labels that
+# ("patch-level screen", the discovery table's "p patch level"); the page's own labels that
 # are written of cells (the glossary, the tab "Cell-level screen") are named here for them
 # too (owner, 2026-10-02, "cells could be the default"). A unit's own word never matches, so
 # nothing is converted twice.
 _SCREEN = re.compile(r"\b([Cc])ell([- ])level\b")
 
 
-def screen_named(markup: str, units: str = "cells", one: str = "cell") -> str:
-    """``markup`` with the cell-level screen named for the report's observations (``units``,
-    ``one``); its scripts (the figures' data) left as they are."""
+def screen_named(markup: str, one: str = "cell") -> str:
+    """``markup`` with the cell-level screen named for the report's observations (``one``);
+    its scripts (the figures' data) left as they are."""
 
     def screen(match: re.Match) -> str:
         word = one.capitalize() if match.group(1) == "C" else one

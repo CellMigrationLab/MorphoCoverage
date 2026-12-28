@@ -1,8 +1,7 @@
 """“Are there distinct groups of cells?” enrichment tests (private; ``_populations``): per
 population and condition, its share against its own control's in each biological repeat, on the
-log-odds scale, tested across the repeats by the paired t-test, Benjamini-Hochberg within each
-sub-experiment over every population and condition (owner, 2026-10-02; the module
-``_populations`` says why)."""
+log-odds scale, tested across the repeats by the paired t-test (the module ``_populations``
+says why)."""
 
 from __future__ import annotations
 
@@ -13,8 +12,8 @@ import pandas as pd
 
 from .._control import comparison_label
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..sampling_unit._experiments import corrected, experiments
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit._experiments import experiments
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions
 from ..statistics import paired_t
 
 
@@ -46,8 +45,7 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
     """Per population and condition, its share against the control's in each biological
     repeat, on the log-odds scale (a population and its complement alike, a small share as
     steady as a large one), tested across the repeats: the one-sample t-test on the log odds
-    ratios, Benjamini-Hochberg within each sub-experiment over every population and
-    condition (``_experiments``). ``control`` is the control condition, or with several
+    ratios. ``control`` is the control condition, or with several
     controls the ``(condition, control)`` pairs: each condition against its own, its rows
     labelled ``condition vs control`` (owner, 2026-10-05)."""
     repeat = REPEAT_COLUMN if REPEAT_COLUMN in marked else None
@@ -81,9 +79,6 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
     tests = pd.DataFrame(rows, columns=[*columns, "share", "control_share"])
     if len(tests):
         tests["experiment"] = tests["condition"].map(experiments(held))
-        tests["q_paired"] = corrected(tests["p_paired"], tests["experiment"])
-    else:
-        tests["q_paired"] = pd.Series(dtype=float)
     # The conditions imaged in no biological repeat of the control: not compared, and said.
     tests.attrs["unpaired"] = unpaired
     return tests
@@ -132,8 +127,7 @@ def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | 
     return {
         "repeats": len(ratios),
         # The sides as the test reads them (the sign of each repeat's ratio).
-        "higher": int((ratios > 0).sum()),
-        "lower": int((ratios < 0).sum()),
+        **directions(ratios),
         "d": float(ratios.mean()),
         "p_paired": paired_t(ratios) if tested else np.nan,
         # Over the condition's repeats: its share and its own control's.

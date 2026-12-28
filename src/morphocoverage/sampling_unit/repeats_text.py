@@ -48,10 +48,6 @@ def _direction(row: dict[str, Any]) -> str:
     return f"{lower} lower, {higher} higher" + (f", {same} equal" if same else "")
 
 
-def _p_cell(p: float, corrected: float) -> str:
-    return "–" if pd.isna(p) else p_value(p)
-
-
 def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], list[str]]:
     """One row per condition across the biological repeats, and the columns (the sign-flip
     test in the full form only)."""
@@ -68,10 +64,10 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
         )
         cells = [versus(row["condition"], row["control_condition"]), _direction(row), d]
         if tested:
-            cells.append(_p_cell(row["p_paired_t"], row["q_paired_t"]))
-            cells.append(_p_cell(row["p_paired_t_normalised"], row["q_paired_t_normalised"]))
+            cells.append(p_value(row["p_paired_t"]))
+            cells.append(p_value(row["p_paired_t_normalised"]))
         if flip:
-            cells.append(_p_cell(row["p_sign_flip"], row["q_sign_flip"]))
+            cells.append(p_value(row["p_sign_flip"]))
         rows.append(cells)
     columns = ["condition", "vs control, by repeat", f"d {words} per repeat: mean (range)"]
     columns += [
@@ -171,10 +167,10 @@ def _untested_notes(repeats: pd.DataFrame, word: str) -> list[str]:
 
 
 def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
-    """The paired test in a sentence: what it keeps, its correction and which q the verdict
+    """The paired test in a sentence: what it keeps and which p the verdict
     reads (the short report)."""
-    # As ``reading_text._paired``: the normalised q, the raw q where there is none.
-    raw = repeats["p_paired_t"].notna() & repeats["q_paired_t_normalised"].isna()
+    # As ``reading_text._paired``: the normalised p, the raw p where there is none.
+    raw = repeats["p_paired_t"].notna() & repeats["p_paired_t_normalised"].isna()
     why = (
         "the feature is declared on the difference scale (scales)"
         if contrast.settings.get("scale") == "difference"

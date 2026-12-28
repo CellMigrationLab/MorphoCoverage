@@ -22,10 +22,10 @@ in them, so it gives the same answer live and in a replay of the same prefix:
   position; one-sided permutation p-value from ``PERMUTATIONS`` permutations
   with a fixed seed, over the fields in a canonical order, so it never depends
   on the order in which the fields arrived);
-- the two tests share ``ALPHA`` (Bonferroni: each at ``ALPHA`` divided by the
-  number of tests run), so random fields raise the flag in about ``ALPHA`` of
-  wells or fewer (the trend alone: 1.7% of wells of 5 fields, 3.3% of 6, 4.8% of 7,
-  4.6% of 8; from 9 fields scipy's approximation, 5.9% of 9 and 5.4% of 10);
+- each test is held to ``ALPHA``, not corrected for the two of them (owner, 28 December
+  2026), so with both, random fields raise the flag in up to about twice ``ALPHA`` of wells;
+  the trend alone does in 1.7% of wells of 5 fields, 3.3% of 6, 4.8% of 7, 4.6% of 8 (from 9
+  fields scipy's approximation, 5.9% of 9 and 5.4% of 10);
 - a test needs ``MIN_FIELDS`` (5) fields with a mean, the fewest that can raise the flag:
   with 4 even a perfect order has p = 2/24 = 0.083. Below that, and when ties leave no
   arrangement of the fields that could be flagged, the check says "not enough fields to
@@ -57,7 +57,7 @@ from ._caveats import assumption
 from ._rank_correlation import smallest_spearman_p, spearman
 from ._stage_coordinates import stage_matrix
 from ._style import low_to_high
-from ._wording import count, percent
+from ._wording import count, p_value, percent
 from .schema import ValidatedInput, fov_values
 from .statistics import ALPHA, monte_carlo_p, spread_is_zero
 
@@ -73,7 +73,7 @@ RARE_ASSUMPTION = (
 NOT_CHECKED = "the acquisition order was not checked"
 NOT_ENOUGH = "not enough fields to assess"
 PERMUTATIONS = 999
-# The fewest fields that can be flagged, by either test and at the shared level: a perfect order of
+# The fewest fields that can be flagged, by either test: a perfect order of
 # 5 has p = 2/120 = 0.017, of 4 2/24 = 0.083 (and no layout of 4 has a smaller Moran p).
 MIN_FIELDS = 5
 NEIGHBOUR_FACTOR = 1.5
@@ -90,7 +90,7 @@ class OrderCheck:
     order (``None`` for a field without coordinates). A test that was not run
     has ``None`` and its reason in ``reasons``.
     ``spearman_smallest_p`` is the smallest p-value the trend test could give for these
-    fields in any order: at ``level`` or above, it could not have flagged them.
+    fields in any order: at ``alpha`` or above, it could not have flagged them.
     """
 
     readout: str
@@ -107,27 +107,20 @@ class OrderCheck:
     spearman_smallest_p: float | None = None
 
     @property
-    def level(self) -> float:
-        """Each test's level: ``alpha`` split over the tests run (Bonferroni), so the flag
-        is raised in at most about ``alpha`` of random samples."""
-        tests = sum(p is not None for p in (self.spearman_p, self.moran_p))
-        return self.alpha / max(1, tests)
-
-    @property
     def trend(self) -> bool:
-        """Whether the field means trend with acquisition order (Spearman p below ``level``)."""
-        return self.spearman_p is not None and self.spearman_p < self.level
+        """Whether the field means trend with acquisition order (Spearman p below ``alpha``)."""
+        return self.spearman_p is not None and self.spearman_p < self.alpha
 
     @property
     def trend_assessable(self) -> bool:
         """Whether the trend test ran and could have flagged these fields in some order."""
         smallest = self.spearman_smallest_p
-        return self.spearman_p is not None and (smallest is None or smallest < self.level)
+        return self.spearman_p is not None and (smallest is None or smallest < self.alpha)
 
     @property
     def autocorrelated(self) -> bool:
-        """Whether neighbouring fields have alike means (Moran's I p below ``level``)."""
-        return self.moran_p is not None and self.moran_p < self.level
+        """Whether neighbouring fields have alike means (Moran's I p below ``alpha``)."""
+        return self.moran_p is not None and self.moran_p < self.alpha
 
     @property
     def flagged(self) -> bool:
@@ -173,28 +166,28 @@ class OrderCheck:
         if self.trend:
             found.append(
                 f"the field means of {self.readout} trend with acquisition order (Spearman rho "
-                f"{self.spearman_rho:.2f}, p = {_p(self.spearman_p)})"
+                f"{self.spearman_rho:.2f}, p {p_value(self.spearman_p)})"
             )
         if self.autocorrelated:
             found.append(
                 f"neighbouring fields have alike means of {self.readout} (Moran's I "
-                f"{self.moran_i:.2f}, permutation p = {_p(self.moran_p)})"
+                f"{self.moran_i:.2f}, permutation p {p_value(self.moran_p)})"
             )
         return found
 
     def _clear(self) -> list[str]:
         """The tests that flagged nothing, as one phrase with the threshold they were held to:
-        a p of 0.037 is not "no trend", only not flagged after Bonferroni (audit 10, A21)."""
+        a p of 0.06 is not "no trend", only not flagged (audit 10, A21)."""
         names, values = [], []
         if self.trend_assessable and not self.trend:
             names.append("trend with acquisition order")
-            values.append(f"Spearman p = {_p(self.spearman_p)}")
+            values.append(f"Spearman p {p_value(self.spearman_p)}")
         if self.moran_p is not None and not self.autocorrelated:
             names.append("spatial autocorrelation")
-            values.append(f"Moran's I permutation p = {_p(self.moran_p)}")
+            values.append(f"Moran's I permutation p {p_value(self.moran_p)}")
         if not names:
             return []
-        threshold = f"flagged at the Bonferroni threshold of {self.level:g}"
+        threshold = f"flagged at p < {self.alpha:g}"
         return [f"no {' or '.join(names)} {threshold} ({'; '.join(values)})"]
 
     def _untested(self) -> list[str]:
@@ -203,7 +196,8 @@ class OrderCheck:
             return list(self.reasons)
         ties = (
             f"{NOT_ENOUGH} a trend with acquisition order (with the ties here p "
-            f"cannot be below {_p(self.spearman_smallest_p)}, and the threshold is {self.level:g})"
+            f"cannot be below {p_value(self.spearman_smallest_p)}, and "
+            f"the threshold is {self.alpha:g})"
         )
         return [ties, *self.reasons]
 
@@ -266,11 +260,6 @@ def order_caveat(text: str) -> str:
     if text.startswith("not tested:"):
         return f"{NOT_CHECKED} ({text})"
     return text
-
-
-def _p(value: float | None) -> str:
-    """A p-value with two significant digits."""
-    return "undefined" if value is None else f"{value:.2g}"
 
 
 def _field_means(data: ValidatedInput, readout: str) -> np.ndarray:

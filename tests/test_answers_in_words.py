@@ -22,7 +22,7 @@ from morphocoverage.workflows._html_heatmap import NO_SQUARE, heatmap
 from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
-from morphocoverage.workflows._said import in_tables
+from morphocoverage.workflows._said import _share, in_tables
 from morphocoverage.workflows.answers import compared, conditions, enough, fields, known, plan
 from morphocoverage.workflows.answers.next_time import REPRODUCIBLE
 from morphocoverage.workflows.answers.words import Words
@@ -153,7 +153,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": POOLED_CONTROL, "q_paired": np.nan, "q_cells": np.nan, "p_cells": np.nan}
+    row |= {"status": POOLED_CONTROL, "p_paired": np.nan, "p_cells": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 
@@ -176,8 +176,7 @@ def test_the_most_different_condition_has_the_largest_difference_of_shares(repea
             "share": [0.03, 0.99],
             "control_share": [0.0, 0.0],
             "d": [9.0, 4.0],
-            "p_paired": [0.001, 0.02],
-            "q_paired": [0.002, 0.02] if repeats >= 3 else np.nan,
+            "p_paired": [0.002, 0.02] if repeats >= 3 else np.nan,
             "higher": repeats,
             "lower": 0,
             "repeats": repeats,
@@ -236,3 +235,16 @@ def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
     pairs.loc[0, "status"] = "tested"
     drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
+
+
+@pytest.mark.parametrize(("lower", "said"), [(0, "share yes"), (1, "share no")])
+def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said):
+    """The features' own rule (owner, 28 December 2026)."""
+    row = {"feature": ["mitotic share"], "condition": "drug", "control_condition": "ctrl"}
+    row |= {"p_paired": 0.01, "lower": lower, "higher": 4 - lower, "repeats": 4, "confirmed": True}
+    settings = {"share": "mitotic share", "shares": {"drug": 0.2, "ctrl": 0.1}}
+    found = {"discovery": SimpleNamespace(tests=pd.DataFrame(row), settings=settings)}
+    setup, group = SimpleNamespace(rare_label="mitotic"), SimpleNamespace(condition="drug")
+    named, held = ("drug", "ctrl"), (0.2, 0.1)
+    expected = conditions.share(WORDS, "mitotic", named, held, said == "share yes")
+    assert _share(WORDS, found, setup, group) == expected

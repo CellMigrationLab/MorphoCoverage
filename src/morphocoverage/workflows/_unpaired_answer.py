@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
+from .._statistics_roles import P_UNPAIRED, unpaired_evidence
 from .._style import wrap
 from .._too_few import TOO_FEW
 from .._unpaired_declared import (
@@ -53,9 +53,9 @@ from ..sampling_unit.contrast_unpaired import (
     unpaired_contrast,
 )
 from ..sampling_unit.unpaired_text import (
+    COLUMNS,
     head,
     said_lines,
-    table_columns,
     table_rows,
     tested_rows,
     unpaired_parts,
@@ -71,8 +71,6 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 TESTS_CSV, MEANS_CSV = "tests_unpaired.csv", "repeat_means.csv"
-# The page's name for q (owner, 2026-10-02; ``_html_render``).
-_PAGE_Q = "p"
 
 
 def unpaired_in_report(
@@ -99,7 +97,6 @@ def unpaired_in_report(
         control=single,
         contrasts=given.contrast_table if single is None else None,
         scales=given.scales,
-        families=given.families(fovs),
         **setup.common,
     )
     also = {
@@ -120,7 +117,7 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     not_run = discovery.tests["status"] == TOO_FEW
     refused = unpaired.settings.get("refused")
     tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
-    q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
+    p = {(r.feature, r.condition): r.p_unpaired for r in tests.itertuples()}
     # Ranked again: the features Welch's test finds different come first.
     order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking
     named = ranking.set_index("feature")[_named(ranking)]
@@ -128,7 +125,7 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     ranked = zip(ranking["feature"], ranking["condition"], strict=True)
     marks = {
         "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),
-        Q_UNPAIRED: [q.get(key, float("nan")) for key in ranked],
+        P_UNPAIRED: [p.get(key, float("nan")) for key in ranked],
     }
     results["discovery"] = replace(discovery, tests=tests, ranking=ranking.assign(**marks))
 
@@ -214,7 +211,7 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
         return ""
     rows = table_rows(tested_rows(result))
     cells = [f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in row)}</tr>" for row in rows]
-    heads = "".join(f"<th>{html.escape(c)}</th>" for c in table_columns(_PAGE_Q))
+    heads = "".join(f"<th>{html.escape(c)}</th>" for c in COLUMNS)
     grid = (
         f'<table class="rows"><thead><tr>{heads}</tr></thead>'
         f"<tbody>{''.join(cells)}</tbody></table>"
@@ -227,6 +224,6 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
     ]
     return (
         f"<h3>Unpaired design, declared</h3><p>{html.escape(head(result))}</p>{grid}"
-        + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result, _PAGE_Q))
+        + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result))
         + (f'<p class="tools">{data_buttons(files)}</p>' if len(result.tests) else "")
     )

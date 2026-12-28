@@ -35,10 +35,10 @@ from morphocoverage.workflows import Setup, live_session
 
 
 def test_an_order_check_that_flags_nothing_names_its_threshold_a21():
-    check = OrderCheck("area", 20, "order", ("x", "y"), 0.4, 0.037, 0.1, 0.84)
+    check = OrderCheck("area", 20, "order", ("x", "y"), 0.4, 0.087, 0.1, 0.84)
     said = check.caution()
-    assert "no trend with acquisition order or spatial autocorrelation flagged at the " in said
-    assert "Bonferroni threshold of 0.025 (Spearman p = 0.037; Moran's I permutation p" in said
+    assert "no trend with acquisition order or spatial autocorrelation flagged at " in said
+    assert "p < 0.05 (Spearman p 0.087; Moran's I permutation p" in said
     assert "no spatial autocorrelation (" not in said
 
 
@@ -276,7 +276,6 @@ def test_the_fewest_fields_that_can_raise_the_order_caution_are_five(staged):
         assert not is_assumption(order_caveat(said))
     five = _checked(np.arange(1.0, 6.0), positions=row)
     assert MIN_FIELDS == 5 and five.trend and five.spearman_p == pytest.approx(2 / 120)
-    assert five.level == (0.025 if staged else 0.05)
     assert _checked(np.arange(5.0, 0.0, -1), positions=row).spearman_p == five.spearman_p
 
 
@@ -295,12 +294,12 @@ def test_ties_that_leave_no_order_to_flag_are_not_read_as_no_trend():
     assert not tied.trend_assessable and not tied.flagged
     said = tied.caution()
     assert "not enough fields to assess a trend with acquisition order" in said
-    assert "p cannot be below 0.4, and the threshold is 0.05" in said and "no trend" not in said
-    # One pair of ties at 5 fields: p = 4/120 can pass 0.05, not the 0.025 of two tests.
+    assert "p cannot be below 0.40, and the threshold is 0.05" in said and "no trend" not in said
+    # One pair of ties at 5 fields: p = 4/120 can pass 0.05, beside a Moran test too.
     means = [1.0, 1.0, 2.0, 3.0, 4.0]
     assert _checked(means).trend and _checked(means).spearman_p == pytest.approx(4 / 120)
     both = _checked(means, positions=np.column_stack([np.arange(5.0), np.zeros(5)]))
-    assert both.level == 0.025 and not both.trend_assessable
+    assert both.trend_assessable and both.trend
     assert "no spatial autocorrelation" in both.caution() or both.autocorrelated
     # An assessable trend that is not flagged is still reported with its p-value.
     clear = _checked([1.0, 3.0, 2.0, 5.0, 4.0, 1.5])
@@ -323,26 +322,26 @@ def test_an_order_or_readout_that_cannot_be_ranked_is_not_tested():
     assert all(np.isnan(v) for v in spearman(missing, np.arange(6.0)))
 
 
-def test_a_test_that_cannot_run_leaves_the_whole_level_to_the_other():
-    """Four located fields of ten: Moran's I is not run (no layout of 4 can be flagged), so the
-    trend is held to 0.05, not 0.025, and p = 0.048 raises the caution."""
+def test_each_test_is_held_to_alpha_whether_the_other_runs_or_not():
+    """Four located fields of ten: Moran's I is not run (no layout of 4 can be flagged), and
+    the trend, p = 0.048, raises the caution; as beside a Moran test that ran (owner, 28
+    December 2026: no correction for the two tests)."""
     means = [2.0, 1.0, 9.0, 4.0, 3.0, 8.0, 5.0, 7.0, 6.0, 10.0]
     row = np.column_stack([np.arange(10.0), np.zeros(10)])
     few = row.copy()
     few[4:] = np.nan
     check = _checked(means, positions=few)
-    assert check.moran_p is None and check.level == 0.05
+    assert check.moran_p is None
     [reason] = check.reasons
     assert reason.startswith("not enough fields to assess spatial autocorrelation (4 with a mean")
     assert 0.025 < check.spearman_p < 0.05 and check.trend
-    # Beside a Moran test that ran, the same trend is held to 0.025 and not flagged.
     few[4] = row[4]
     five = _checked(means, positions=few)
-    assert five.moran_p is not None and five.level == 0.025 and not five.trend
+    assert five.moran_p is not None and five.trend
     # Neither a constant nor a missing order counts as a test beside Moran's I.
     for order in ([1.0] * 10, [np.nan, *range(1, 10)]):
         alone = _checked(means, order, positions=row)
-        assert alone.spearman_p is None and alone.moran_p is not None and alone.level == 0.05
+        assert alone.spearman_p is None and alone.moran_p is not None
 
 
 def test_the_approximation_takes_over_close_to_the_exact_p_value():

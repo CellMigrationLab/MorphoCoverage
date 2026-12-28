@@ -214,7 +214,7 @@ def _novelty_lines(report: Any, target: float | None) -> tuple[list[str], list[s
     )
     technical = _technical_lines(estimable, groups, confidence)
     lines += technical
-    lines += _few_lines(estimable, keys, confidence)
+    lines += _few_lines(estimable, keys)
     if target is not None:
         # The fields still needed are projections: the full form gives them, the short form
         # points there (they read as a plan, not as what these fields showed).
@@ -320,7 +320,7 @@ def _novelty_cautions(
     return cautions
 
 
-def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> list[str]:
+def _few_lines(frame: pd.DataFrame, keys: Sequence[str]) -> list[str]:
     """States seen in few fields: which groups hold one, and what seeing one again takes."""
     if "few_fovs" not in frame or not frame["few_fovs"].map(_present).any():
         return []

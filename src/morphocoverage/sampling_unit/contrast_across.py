@@ -23,11 +23,10 @@ meaning: the effect is then the raw difference (of differences), and ``values`` 
 for that feature, the scale the main test reads it on (``statistics.log_scale``, chosen once
 per feature from all its observations; owner, 2026-10-06).
 Across the repeats: the paired t-test and, where its rule allows (``MIN_REPEATS`` repeats
-and a floor that can reach 0.05 once corrected, ``_reach``), the exact sign-flip test, each
-row's ``family`` corrected as one Benjamini-Hochberg family. A row held in fewer than
+and a floor that can reach 0.05, ``_reach``), the exact sign-flip test. A row held in fewer than
 ``MIN_REPEATS`` repeats is not compared (``status``), and the report names it once. The
-report tests them for every explainable feature (``across_features``), each family over
-every feature and its rows (owner, 2026-10-05).
+report tests them for every explainable feature (``across_features``; owner,
+2026-10-05).
 """
 
 from __future__ import annotations
@@ -51,7 +50,7 @@ from ..statistics import (
 )
 from ._reach import reachable
 from ._units import side_units
-from .contrast_repeats import MIN_REPEATS, sign_flip_test
+from .contrast_repeats import MIN_REPEATS, directions, sign_flip_test
 
 RAW, NORMALISED = "raw", "normalised"
 ACROSS_COLUMNS = [
@@ -71,9 +70,7 @@ ACROSS_COLUMNS = [
     "lower",
     "higher",
     "p_paired_t",
-    "q_paired_t",
     "p_sign_flip",
-    "q_sign_flip",
     "p_sign_flip_floor",
     "p_sign_flip_exact",
     "status",
@@ -173,12 +170,9 @@ def _row(
         "effects": effects,
         "effect": float(effects.mean()) if len(effects) else np.nan,
         "fold_change": fold,
-        "lower": int((effects < 0).sum()),
-        "higher": int((effects > 0).sum()),
+        **directions(effects),
         "p_paired_t": np.nan,
-        "q_paired_t": np.nan,
         "p_sign_flip": np.nan,
-        "q_sign_flip": np.nan,
         "p_sign_flip_floor": np.nan,
         "p_sign_flip_exact": False,
         "status": "ok",
@@ -208,27 +202,18 @@ def across_rows(
 ) -> pd.DataFrame:
     """One tested row per secondary row of a contrast table (``vs_master_raw``,
     ``across_normalised``), from each ``(condition, repeat)`` mean, in the order of
-    ``repeats``, on the feature's scale ``log``; each ``family`` corrected as one
-    Benjamini-Hochberg family."""
+    ``repeats``, on the feature's scale ``log``; the sign-flip tests that cannot
+    reach 0.05 left out."""
     secondary = rows[rows["kind"].isin([MASTER_RAW, ACROSS])]
     tested = [
         _row(entry, means, repeats, random_state, log=log) for entry in secondary.to_dict("records")
     ]
-    return _corrected(pd.DataFrame(tested, columns=ACROSS_COLUMNS))
+    return _informative(pd.DataFrame(tested, columns=ACROSS_COLUMNS))
 
 
-def _corrected(table: pd.DataFrame) -> pd.DataFrame:
-    """``table`` with each ``family`` corrected as one Benjamini-Hochberg family (every row
-    of it, over every feature when the table holds several), the sign-flip tests that cannot
-    reach 0.05 once corrected left out."""
-    for family in pd.unique(table["family"]):
-        mine = table["family"] == family
-        floors = table.loc[mine, "p_sign_flip_floor"].where(table.loc[mine, "p_sign_flip"].notna())
-        kept = reachable(floors)
-        table.loc[mine & ~table.index.isin(kept[kept].index), "p_sign_flip"] = np.nan
-        for column in ("p_paired_t", "p_sign_flip"):
-            values = table.loc[mine, column].to_numpy(float)
-            table.loc[mine, column.replace("p_", "q_", 1)] = values
+def _informative(table: pd.DataFrame) -> pd.DataFrame:
+    """``table`` with the sign-flip tests that cannot reach 0.05 left out."""
+    table.loc[~reachable(table["p_sign_flip_floor"].astype(float)), "p_sign_flip"] = np.nan
     return table
 
 
@@ -246,9 +231,7 @@ def across_features(
 ) -> pd.DataFrame:
     """The secondary rows of a contrast table tested for every feature (owner, 2026-10-05:
     the docs' "rows per feature"): one row per feature and secondary row (a ``feature``
-    column first), each ``family`` one Benjamini-Hochberg family over every feature and its
-    rows, as the main verdicts are corrected over the features and conditions of their
-    sub-experiment. The repeat means are those of every observation of a condition in a
+    column first). The repeat means are those of every observation of a condition in a
     repeat. ``scales``: each feature's declared scale (``Setup.scales``), else the automatic
     rule. Empty without secondary rows or repeats."""
     columns = ["feature", *ACROSS_COLUMNS]
@@ -268,7 +251,7 @@ def across_features(
             {"feature": feature, **_row(entry, means, order, random_state, feature, log)}
             for entry in secondary.to_dict("records")
         ]
-    return _corrected(pd.DataFrame(tested, columns=columns))
+    return _informative(pd.DataFrame(tested, columns=columns))
 
 
 def across_table(

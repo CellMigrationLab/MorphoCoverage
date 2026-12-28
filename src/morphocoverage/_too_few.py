@@ -5,8 +5,8 @@ The test (owner, 2026-12-22, #788) runs for a condition only when it and
 its control each hold at least ``MIN_PER_REPEAT`` values in a typical repeat (the median over
 the repeats compared) and ``MIN_VALUES`` in total (``too_few_values``): with one value per
 repeat, as a western blot gives, every normalised control value is 1, so d means nothing, and
-with three values a side p cannot reach 0.05. Below either limit there is no d, p or q, the
-test leaves its correction family, and the test on the repeat means decides alone.
+with three values a side p cannot reach 0.05. Below either limit there is no d or p, and the
+test on the repeat means decides alone.
 """
 
 from __future__ import annotations
@@ -62,7 +62,6 @@ def untested(by_t: Mapping[Any, Any], every: Mapping[Any, Any]) -> dict[str, Any
         "too_few": True,
         "observations": sum(len(x) for x in by_t.values()),
         "control_observations": sum(len(x) for x in every.values()),
-        "retest": [],
         "permutations": np.nan,
     }
 

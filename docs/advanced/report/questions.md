@@ -20,7 +20,7 @@ names each answer by its question; its planning questions are answered by
 | R5 | **Which FOVs should I go back and inspect?** Unique states, strong influence, disagreement with neighbours, empty or unusual fields, copied fields. | `inspect_fovs`, one reason per line, no combined score, no FOV called an artifact; with `report(..., integrity=True)`, the fields the exact data-integrity checks name (`integrity_checks`: copied, reordered or scaled fields, shared or repeated observations, repeated summaries; [Data integrity](integrity.md)) are listed with them | done |
 | R6 | **What can this dataset not tell me?** For example: too shallow to assess a 1% state, no positive control, no stage coordinates, only one biological repeat. | the closing section of `microscopist_report`, "What can this report not tell?": every limit in a line pointing to its section, which says what it needs (owner, 2026-10-06), then the notes to read the answers with (among them the fields the integrity checks name, which every answer still counts as independent fields); ceilings stay beside the curves they cap | done |
 | R7 | **Do the conditions differ, and how confidently?** Each condition against its control: across the biological repeats first, the repeat as the replicate (SuperPlots): the direction in every repeat, the per-repeat d and from 3 repeats the paired t-test on the repeat means, raw and normalised; beside it, the lab's Plot&Stats cell-level test, labelled with its chance of p ≤ 0.05 without an effect, and balanced when the repeats are not; within each repeat, the tests over whole technical repeats; with a `target` column, the reagents of one target; with several features, which of them separate the conditions; and the plan of the next experiment at the design the user ran. The tests, their assumptions and limitations, and what the report and the page show: [Do the conditions differ?](conditions.md). | `sampling_unit.condition_contrast`, `sampling_unit.feature_discovery`, `sampling_unit.feature_ranking`; section 9 of `microscopist_report`; run by the `report` workflow whenever a control condition is declared and others exist | done, descriptive: what these fields support about a difference under this feature; generalizing needs independent repeats. Whether `k` fields a side preserve each repeat's difference from the control is `retrospective.effect_preservation` (standalone; in OPTIMISE once the multi-group outcome contract is settled, open work item 2) |
-| R8 | **Are there groups of cells, and is a condition enriched in one?** Groups of cells that sit together on all the declared features, found on every condition pooled (a rare phenotype is one of them, whatever its condition), then each condition compared with the control on its share of cells in each, across the biological repeats. | `sampling_unit.find_populations` (HDBSCAN on a UMAP of the robustly standardised features, each cluster kept as a group when its cells' neighbours are in it, validated on the images, with the simplest feature rule that picks it out), the enrichment by `feature_discovery` on each population's 0/1 column (the paired test on the repeat shares, Benjamini-Hochberg within each sub-experiment); the PCA and UMAP ring them | done (owner, 2026-10-02) |
+| R8 | **Are there groups of cells, and is a condition enriched in one?** Groups of cells that sit together on all the declared features, found on every condition pooled (a rare phenotype is one of them, whatever its condition), then each condition compared with the control on its share of cells in each, across the biological repeats. | `sampling_unit.find_populations` (HDBSCAN on a UMAP of the robustly standardised features, each cluster kept as a group when its cells' neighbours are in it, validated on the images, with the simplest feature rule that picks it out), the enrichment by `feature_discovery` on each population's 0/1 column (the paired test on the repeat shares); the PCA and UMAP ring them | done (owner, 2026-10-02) |
 
 ## Foundation: why count fields, and not only objects?
 
@@ -81,8 +81,7 @@ whole fields (`object_rule_check`, `descriptor_spread_check`; also P5);
 whether labelled rare or unusual states are spread over the fields or
 clustered in a few (`fov_clustering`, reported under R4; a group whose smallest possible
 permutation p, the share of shuffles reaching the fewest fields its objects could fill,
-cannot reach 0.05 after Bonferroni over the tests kept is left out and named, so the q of
-the groups that can is not diluted, and a state not found clustered reads "no clustering
+cannot reach 0.05 is left out and named, and a state not found clustered reads "no clustering
 shown", never "spread like random"; a group where none was found reads "15 cells scored in
 3 fields, none unusual", a technical repeat holds a state when one of its fields holds at
 least the minimum count of it, and a group whose repeat holds no own control is "not
@@ -154,7 +153,7 @@ its observations, or that takes at most 25 values with the most common holding a
 kept in the analysis but named; and **duplicated or derived features**, declared features
 that repeat one measurement, one row per group: copies, exact affine relations such as
 1 − x or a change of units, and near copies at |r| ≥ 0.999, so that one measurement counts
-several times in each test family, and with several controls also within each
+several times in each list of tests, and with several controls also within each
 experiment, a relation found there only named with where it holds; nothing is dropped,
 keep one of them, owner 2026-10-05); and the **acquisition anomalies**, as quality
 control, never a biological verdict: the fields 5 SDs or more (an engineering QC threshold)
@@ -318,7 +317,7 @@ also counts the technical repeats holding it, `largest_field` and `technical_rep
 owner, 2026-10-05); then each condition is compared with its own
 control on its share of cells in it, per biological repeat, on the log odds of
 the shares (a small share is as steady there as a large one), by the paired
-test across repeats (Benjamini-Hochberg within each sub-experiment); the main
+test across repeats; the main
 population is listed but not tested, and a population absent from a condition
 and its control in every repeat is not compared (absent from both in some
 repeats only, or holding every cell of both, it counts as no change there, a log odds ratio of 0, and the
@@ -343,7 +342,7 @@ controls, so raw values pooled across experiments do not make a group "low area"
 “Do the conditions differ?” reads the condition higher; when a control mean is zero or negative there, the
 groups are found on the values as given and the report says so ("Clustered on the values
 as given, not normalised to each condition's own control: ...", audit 12). The most different condition is the one of the
-smallest q, then of the largest effect; a condition on one side in every repeat reads as a
+largest difference of shares, then of the smallest p; a condition on one side in every repeat reads as a
 trend only from 6 repeats, as for the features, and with fewer than 3 repeats "not tested"
 ("higher in both repeats, not tested"). A rule that thresholds a feature with few distinct
 values says so. "What to do next" names a few of the group's fields with how many of its
@@ -456,7 +455,7 @@ from the folder of a report.
 - *Want to optimise your imaging?* What the next experiment should get right: the mean
   of a feature in every well (the readout first, then the features reproducible across
   repeats; with the readout, how the stopping rules did on these fields), a group of
-  cells or the declared rare phenotype seen in at least 3 fields of every well (planned
+  cells or the declared rare phenotype seen in at least 2 fields of every well (planned
   on the condition where it is rarest among those that show it, the conditions where it was
   not seen named and not planned for), the declared fingerprint: `optimise` on these
   data, with field counts that fit the wells once its reservoir is held back. A
@@ -465,7 +464,7 @@ from the folder of a report.
   for 80% power, with the cells as now and twice as many (with fewer than 3 repeats, how
   many to plan), and no code.
 - *Want to focus on a specific phenotype on the microscope?* Stop each well once a group
-  or the rare phenotype has been seen in 3 fields, or once enough fields without it show
+  or the rare phenotype has been seen in 2 fields, or once enough fields without it show
   it rarer than where it is rarest here (`RareIncidenceStrategy`, with
   `live_session(..., objective=ObjectiveConfig("rare_discovery", rare=target))` so the
   stop does not wait for a mean), the acquisition labelling each field's cells as it

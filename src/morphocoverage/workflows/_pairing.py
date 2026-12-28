@@ -252,24 +252,19 @@ def setup_conditions(setup: Setup) -> list[Any]:
         names += declared_conditions({CONDITION_COLUMN: dict(setup.control_parents)})
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     names += list(setup.targets or ())
     return names + contrast_conditions(setup)
 
 
 def selected_conditions(setup: Setup) -> list[Any]:
     """The conditions a Setup selects, each of which must be in the tables: its positive
-    control's, the keys of its experiment mapping and of its confirmed targets (MC-2). One that
-    matches no condition would
-    leave the positive control unassessed, or the condition in a correction family of its own,
-    without a word, so it is refused (#628). The control declaration is checked by the
-    analyses that read it (its several-control form also holds treatment keys)."""
+    control's, the keys of its confirmed targets (MC-2). One that matches
+    no condition would leave the positive control unassessed without a word, so it is refused
+    (#628). The control declaration is checked by the analyses that read it
+    (its several-control form also holds treatment keys)."""
     names = []
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     return names + list(setup.targets or ())
 
 
@@ -284,7 +279,6 @@ def unpaired_setup(setup: Setup) -> Setup:
         positive=None,
         master_control=None,
         control_parents=None,
-        experiment=None,
         scales=None,
     )
 
@@ -372,7 +366,6 @@ def screen_inputs(
         contrasts=given.contrasts,
         master_control=given.master_control,
         control_parents=given.control_parents,
-        experiment=given.experiment,
         scales=given.scales,
         group_cols=screen_groups(setup.group_cols, fovs, column),
     )

@@ -1,7 +1,7 @@
 """What “Do the conditions differ?” says of a declared unpaired design (``contrast_unpaired``):
 the design and the test, with the number of biological repeats on each side; every comparison's
-effect, its 95% interval and q; and, with its reason, every comparison that is not assessed. The
-text never reads a q above 0.05 as no difference, and counts no field and no cell as a repeat.
+effect, its 95% interval and p; and, with its reason, every comparison that is not assessed. The
+text never reads a p above 0.05 as no difference, and counts no field and no cell as a repeat.
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ ASSUMES = assumption(
 
 
 def tested_rows(result: UnpairedContrast) -> pd.DataFrame:
-    """The comparisons with a p-value, the smallest q first."""
+    """The comparisons with a p-value, the smallest p first."""
     tests = result.tests
-    return tests[tests["p"].notna()].sort_values(["q", "p"], kind="stable")
+    return tests[tests["p"].notna()].sort_values("p", kind="stable")
 
 
 def without_values(result: UnpairedContrast) -> pd.DataFrame:
@@ -61,7 +61,7 @@ def without_values_line(result: UnpairedContrast) -> str | None:
     )
 
 
-def family_line(result: UnpairedContrast, q: str = "p") -> str | None:
+def family_line(result: UnpairedContrast) -> str | None:
     """That p is not corrected, with more than one comparison tested."""
     return NOT_CORRECTED if result.tests["p"].notna().sum() > 1 else None
 
@@ -96,11 +96,6 @@ def _row(row: Any) -> list[str]:
 
 
 COLUMNS = ["feature", "comparison", "n", "change", "95% interval", "t", "df", "p"]
-
-
-def table_columns(q: str = "p") -> list[str]:
-    """``COLUMNS``, the corrected p under the name its reader uses."""
-    return list(COLUMNS)
 
 
 def table_rows(rows: pd.DataFrame) -> list[list[str]]:
@@ -152,7 +147,7 @@ def head(result: UnpairedContrast) -> str:
     )
 
 
-def reading(result: UnpairedContrast, q: str = "p") -> str | None:
+def reading(result: UnpairedContrast) -> str | None:
     """What can, and cannot, be concluded from the comparisons tested."""
     rows = tested_rows(result)
     if not len(rows):
@@ -164,15 +159,15 @@ def reading(result: UnpairedContrast, q: str = "p") -> str | None:
         else ""
     )
     return (
-        f"A change with {q} ≤ 0.05 differs between these biological repeats. One with a "
-        f"larger {q} is not shown, and not shown to be absent: read its interval.{limit}"
+        f"A change with p ≤ 0.05 differs between these biological repeats. One with a "
+        f"larger p is not shown, and not shown to be absent: read its interval.{limit}"
     )
 
 
-def said_lines(result: UnpairedContrast, q: str = "p") -> list[str]:
-    """What is said under the table, in order: the repeats not counted, the reading, the
-    correction (``q``: the corrected p's name) and the comparisons not assessed."""
-    said = [without_values_line(result), reading(result, q), family_line(result, q)]
+def said_lines(result: UnpairedContrast) -> list[str]:
+    """What is said under the table, in order: the repeats not counted, the reading,
+    that p is not corrected, and the comparisons not assessed."""
+    said = [without_values_line(result), reading(result), family_line(result)]
     return [line for line in said if line] + untested_lines(result)
 
 
@@ -195,7 +190,7 @@ def unpaired_parts(result: UnpairedContrast, detail: str = "short", indent: int 
 
 def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
     """The figure legend's sentences on ``feature``: the test, n on each side, and each
-    comparison's effect, 95% interval and q, or that it was not assessed."""
+    comparison's effect, 95% interval and p, or that it was not assessed."""
     if not len(result.tests):
         return " Not assessed across biological repeats: they could not be counted."
     mine = result.tests[(result.tests["feature"] == feature) & (result.tests["kind"] == OWN)]
@@ -207,7 +202,7 @@ def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
             continue
         interval = change_range(r.ci_low, r.ci_high, r.values)
         effect = f"{change(r.effect, r.values)} (95% interval {interval})"
-        parts.append(f"{r.comparison}, {n}, {effect}, p {p_value(r.q)}")
+        parts.append(f"{r.comparison}, {n}, {effect}, p {p_value(r.p)}")
     empty = without_values(result)
     empty = empty[empty["feature"] == feature]
     named = [f"{r.biological_repeat} ({r.condition})" for r in empty.itertuples()]
@@ -223,7 +218,6 @@ __all__ = [
     "design_words",
     "head",
     "said_lines",
-    "table_columns",
     "table_rows",
     "tested_rows",
     "unpaired_legend",

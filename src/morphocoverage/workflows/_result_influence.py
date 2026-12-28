@@ -72,7 +72,7 @@ from ..retrospective.inspection import (
     stands_out,
 )
 from ..sampling_unit._groups import lacks_control
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, with_both_means
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
 
@@ -323,7 +323,7 @@ def with_result_influence(
     if not influence_on_result(contrast):
         return inspection
     full = contrast.table
-    table = full[full["mean"].notna() & full["control_mean"].notna()]
+    table = with_both_means(full)
     data = validate_input_tables(objects, fovs=fovs, feature_cols=[setup.readout], **setup.common)
     trace = inspection.settings.get("trace", [])
     rows: list[dict[str, Any]] = []

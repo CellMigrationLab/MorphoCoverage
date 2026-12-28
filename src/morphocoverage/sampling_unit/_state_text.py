@@ -10,9 +10,8 @@ module (``detail="short"`` by default, ``"full"`` for every number):
 - **clustering**: one answer sentence per state (in how many groups where it
   was seen it is clustered in a few fields), then one table of the groups
   where it was seen (its objects, the fields holding it against random
-  objects, the permutation p and its q, and the fields to see it against a
-  count of objects); a group is clustered at ``q <= CLUSTER_ALPHA``,
-  Benjamini-Hochberg over every group and state of the analysis
+  objects, the permutation p, and the fields to see it against a
+  count of objects); a group is clustered at ``p <= CLUSTER_ALPHA``
   (``clustered``, owner, 2026-10-05); full adds the fields holding at least ``min_objects_per_fov``,
   the reference groups' floor and the fields left out. The technical repeats
   holding each state in one line (short) or table (full), and the assumption
@@ -33,7 +32,7 @@ import pandas as pd
 from .._caveats import assumption
 from .._single_values import SINGLE_VALUES
 from .._style import among, group_columns, span, table, wrap
-from .._wording import count, listing, percent
+from .._wording import count, listing, p_value, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
@@ -42,7 +41,7 @@ from ._outliers import LEAVE_ONE_FIELD_OUT
 
 # Seed-check agreement below which the labels are called unstable (as in fiberfeatures).
 SEED_AGREEMENT_WARNING = 0.9
-# The q at or below which a state is clustered in a group's fields (Benjamini-Hochberg).
+# The p at or below which a state is clustered in a group's fields.
 CLUSTER_ALPHA = ALPHA
 
 
@@ -320,17 +319,11 @@ def _needed(row: Mapping[str, Any]) -> str | None:
 
 
 def clustered(rows: pd.DataFrame) -> pd.Series:
-    """Which rows of a clustering table are clustered: ``q_clustered <= CLUSTER_ALPHA``, the
-    permutation p corrected over every group and state of the analysis."""
-    return pd.to_numeric(rows["q_clustered"], errors="coerce") <= CLUSTER_ALPHA
+    """Which rows of a clustering table are clustered: ``p_clustered <= CLUSTER_ALPHA``."""
+    return pd.to_numeric(rows["p_clustered"], errors="coerce") <= CLUSTER_ALPHA
 
 
-def _family(result: Any) -> int:
-    """The tests the q-values are corrected over: the groups and states with a p."""
-    return int(pd.to_numeric(result.table["p_clustered"], errors="coerce").notna().sum())
-
-
-def _seen(result: Any, block: pd.DataFrame) -> list[dict]:
+def _seen(block: pd.DataFrame) -> list[dict]:
     return [r for r in block.to_dict("records") if r["labelled"] and r["state_objects"]]
 
 
@@ -373,9 +366,9 @@ def tested(rows: pd.DataFrame) -> pd.Series:
 
 def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> str:
     keys = list(result.group_cols)
-    seen = _seen(result, block)
+    seen = _seen(block)
     run = [r for r in seen if present(r["p_clustered"])]
-    hits = [r for r in run if float(r["q_clustered"]) <= CLUSTER_ALPHA]
+    hits = [r for r in run if float(r["p_clustered"]) <= CLUSTER_ALPHA]
     name = state_words(result, state, words)
     text = f"Are the {name} spread over the fields? "
     if not seen:
@@ -423,7 +416,7 @@ def _state_columns(result: Any, words: str, full: bool) -> list[str]:
     k = int(result.settings.get("min_fov_occurrences", 1))
     chance = percent(result.settings["detection_probability"])
     columns = ["group"]
-    columns += [words, "in fields", "if random", "ratio" if full else None, "p", "q"]
+    columns += [words, "in fields", "if random", "ratio" if full else None, "p"]
     columns += [f"holding ≥{m}"] if m > 1 else []
     reference = "reference_fovs" in result.table.columns
     columns += ["reference holding"] if reference else []
@@ -440,7 +433,7 @@ def _state_cells(result: Any, row: Mapping[str, Any], keys: Sequence[str], full:
     cell += [f"{float(row['expected_fovs_if_random']):.1f}"]
     cell += [f"{float(row['clustering_ratio']):.1f}"] if full else []
     run = present(row["p_clustered"])
-    cell += [f"{float(row[k]):.2g}" if run else "–" for k in ("p_clustered", "q_clustered")]
+    cell += [p_value(row["p_clustered"]) if run else "–"]
     if m > 1:
         holding = int(row.get("fovs_holding_state", row["fovs_with_state"]))
         cell += [f"{holding} of {int(row['fovs'])}"]
@@ -516,7 +509,7 @@ def clustering_parts(
     lines = []
     for state, block in result.table.groupby("state", sort=False):
         lines.append(wrap(_state_answer(result, state, block, words), indent, hang=indent + 2))
-        seen = _seen(result, block)
+        seen = _seen(block)
         if seen:
             cells = [_state_cells(result, row, keys, full) for row in seen]
             columns = _state_columns(result, words, full)

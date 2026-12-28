@@ -142,7 +142,7 @@ def _p_cell(pair: Any, row: Any, column: Any) -> _Cell:
     """The randomization test's p."""
     if pair.status == APART:
         return _apart(row, column)
-    p = float(pair.q)
+    p = float(pair.p)
     if pair.status == UNRESOLVED:
         # Tested, without a p: "unresolved", as its "?" says (review of #681).
         reason = UNRESOLVED.removeprefix("numerically unresolved: ")

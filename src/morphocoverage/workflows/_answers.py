@@ -122,8 +122,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             test = verdicts.get(key)
             needed = np.nan
             if condition in plan.index:
-                alone, together = plan.loc[condition, ["repeats_needed", "repeats_needed_all"]]
-                needed = float(alone if pd.isna(together) else together)
+                needed = float(plan.at[condition, "repeats_needed"])
             way = np.sign(rows["mean"] - rows["control_mean"])
             yield _Pair(
                 feature,

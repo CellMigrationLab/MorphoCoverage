@@ -541,12 +541,9 @@ def test_the_declaration_short_form_names_the_rules_and_states_each_caveat_once(
 def test_changing_what_was_passed_in_never_changes_a_setup():
     # The dictionaries were the caller's own, so a checked declaration could change (#542).
     control = {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
-    experiment = {"A": "one", "B": "two"}
-    setup = Setup(readout="area", control=control, experiment=experiment)
+    setup = Setup(readout="area", control=control)
     control["condition"]["ctrl"].append("C")
-    experiment["A"] = "two"
     assert setup.control == {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
-    assert setup.experiment == {"A": "one", "B": "two"}
     with pytest.raises(TypeError):
         setup.control["condition"] = "D"
     assert replace(setup, readout="length").control == setup.control

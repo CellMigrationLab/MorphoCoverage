@@ -64,8 +64,6 @@ def test_every_pair_gets_a_signed_d_and_its_randomization_test():
     assert rows.loc[("ctrl", "drug"), "d"] < 0 < rows.loc[("ctrl", "other"), "d"]
     # Every pair is tested on the observations, a shift of 3 SD found at once.
     assert rows.loc[("ctrl", "drug"), "p"] == pytest.approx(1 / 500)
-    # Benjamini-Hochberg over the three pairs.
-    assert table["q"].tolist() == pytest.approx((table["p"].to_numpy()), nan_ok=True)
     # The paired test on the repeats' means is kept beside it, where 3 repeats imaged both.
     assert rows.loc[("ctrl", "drug"), "shared_repeats"] == 3
     assert rows.loc[("ctrl", "drug"), "paired_values"] == "log ratios"
@@ -74,7 +72,7 @@ def test_every_pair_gets_a_signed_d_and_its_randomization_test():
     # since the batch between their repeats would be in it (audit, 2026-10-02).
     apart = rows.loc[("drug", "other")]
     assert apart["shared_repeats"] == 0 and np.isnan(apart["p_paired"])
-    assert np.isnan(apart["p"]) and np.isnan(apart["q"]) and np.isfinite(apart["d"])
+    assert np.isnan(apart["p"]) and np.isfinite(apart["d"])
     assert apart["status"] == "imaged in different repeats"
     # Seeded: the same table again.
     again = pairwise_contrasts(objects, fovs, feature="area", control="ctrl", n_permutations=499)
@@ -181,9 +179,6 @@ def test_pairs_normalised_to_different_controls_are_not_compared():
     same = table.loc[("VEC_SiCol6a1", "VEC_SiFBN2")]  # both over VEC_SiNC
     assert same["status"] == "ok" and np.isfinite(same["p"])
     assert table.loc[("THBS5", "VEC"), "status"] == "ok"  # both over VEC
-    # The q-values are adjusted over the pairs compared only.
-    tested = table["p"].notna()
-    assert table.loc[tested, "q"].tolist() == pytest.approx(table.loc[tested, "p"].to_numpy())
     # In the report's figures: the normalised values only, and the legend says so.
     setup = Setup(
         readout="area",
@@ -215,7 +210,7 @@ def test_the_paired_panel_shows_the_p_of_the_reports_table_for_the_control() -> 
     checked = 0
     for feature, parts in drawn.items():
         tests = discovery.tests
-        mine = tests[tests["feature"].eq(feature)].set_index("condition")["q_paired"]
+        mine = tests[tests["feature"].eq(feature)].set_index("condition")["p_paired"]
         for pair in (p for figure in parts for p in figure.pairwise.itertuples()):
             if pair.first == control and np.isfinite(mine[pair.second]):
                 assert pair.p_paired == pytest.approx(mine[pair.second])

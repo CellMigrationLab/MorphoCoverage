@@ -145,7 +145,6 @@ SETUP_FIELDS = MappingProxyType(
             FROM_EXPORT, (), "the export's explainable tables (coverage.json's tags)"
         ),
         "scales": _setting("entry.scales"),
-        "experiment": _setting("entry.experiment"),
         "design": _setting("entry.design"),
         "described": Inventoried(
             FROM_EXPORT, (), "the experiment description of coverage.json's experiment block"

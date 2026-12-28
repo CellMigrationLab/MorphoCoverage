@@ -158,14 +158,14 @@ def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
 
 
 def _others(contrast: Any, word: str, indent: int) -> list[str]:
-    """The other features' secondary rows with q at most ``ALPHA``, then a count of them
+    """The other features' secondary rows with p at most ``ALPHA``, then a count of them
     all (empty with one feature)."""
     every = contrast.settings.get("across_features")
     readout = contrast.settings["feature"]
     if every is None or every["feature"].nunique() < 2:
         return []
     others = every[(every["feature"] != readout) & (every["status"] == "ok")]
-    hits = others[others["q_paired_t"] <= ALPHA]
+    hits = others[others["p_paired_t"] <= ALPHA]
     lines = []
     if len(hits):
         lines.append(wrap(f"The other features' rows at p ≤ {ALPHA:g}:", indent, hang=indent + 2))
@@ -192,14 +192,14 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
 
 def secondary_headline(contrast: Any) -> str:
     """``across experiments: 1 of 12 significant`` when a secondary row of any feature has
-    q at most ``ALPHA``; empty otherwise."""
+    p at most ``ALPHA``; empty otherwise."""
     every = contrast.settings.get("across_features") if contrast is not None else None
     if every is None:
         every = getattr(contrast, "across", None)
     if every is None or not len(every):
         return ""
     compared = every[every["status"] == "ok"]
-    hits = int((compared["q_paired_t"] <= ALPHA).sum())
+    hits = int((compared["p_paired_t"] <= ALPHA).sum())
     return f"across experiments: {hits} of {len(compared)} significant" if hits else ""
 
 

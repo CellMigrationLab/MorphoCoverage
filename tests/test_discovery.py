@@ -252,63 +252,12 @@ def test_a_screen_against_one_control_gives_no_second_p() -> None:
     apart = feature_discovery(objects, fovs, control={"condition": "ctrl"}, **common)
     tests = apart.tests
     assert tests["experiment"].nunique() == 2
-    expected = tests["p_paired"].to_numpy(float)
-    assert tests["q_paired"].to_numpy() == pytest.approx(expected)
     assert "screen-wide" not in " ".join(apart.summary().split())
-    # Declared one experiment (a screen): one family, its q the screen's, none beside it.
-    one = feature_discovery(
-        objects,
-        fovs,
-        control={"condition": "ctrl"},
-        families={"siA": "screen", "siB": "screen"},
-        **common,
-    )
-    assert one.tests["experiment"].nunique() == 1
-    assert one.tests["q_paired"].to_numpy() == pytest.approx(expected)
-    assert one.tests["q_screen"].isna().all()
-    # The readout's reading carries it too.
     setup = Setup(readout="area", features=("area", "length"), control={"condition": "ctrl"})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         text = " ".join(report(objects, fovs, setup).summary("full").split())
     assert "screen-wide" not in text
-
-
-def test_declared_experiments_are_the_correction_families() -> None:
-    # B11: THBS5 vs VEC (untransfected) was corrected with the siRNA set imaged in the same
-    # repeats; declared apart, each experiment is its own family.
-    layout = {
-        "VEC": ["R1", "R2", "R3"],
-        "THBS5": ["R1", "R2", "R3"],
-        "VEC_SiNC": ["R1", "R2", "R3", "R4"],
-        "VEC_SiA": ["R1", "R2", "R3", "R4"],
-        "VEC_SiB": ["R1", "R2", "R3", "R4"],
-    }
-    objects, fovs = _sets(layout, {"THBS5": 0.3, "VEC_SiA": 0.5})
-    fovs = fovs.assign(set=np.where(fovs["condition"].isin(["VEC", "THBS5"]), "untr", "siRNA"))
-    control = {"condition": {"VEC": ["THBS5"], "VEC_SiNC": ["VEC_SiA", "VEC_SiB"]}}
-    declared = Setup(readout="area", features=("area", "length"), control=control)
-    assert declared.families(fovs) is None
-    setup = Setup(readout="area", features=("area", "length"), control=control, experiment="set")
-    families = setup.families(fovs)
-    assert families["THBS5"] == "untr" and families["VEC_SiA"] == "siRNA"
-    assert "VEC" not in families or families["VEC"] == "untr"
-    common = {"features": ["area", "length"], "observation_unit": "cell", "n_permutations": 199}
-    common |= setup.contrast_arguments
-    together = feature_discovery(objects, fovs, **common).tests
-    apart = feature_discovery(objects, fovs, families=families, **common).tests
-    assert together["experiment"].nunique() == 1
-    split = apart.groupby("experiment")["condition"].agg(lambda c: tuple(sorted(set(c))))
-    assert sorted(split) == [("THBS5 vs VEC",), ("VEC_SiA vs VEC_SiNC", "VEC_SiB vs VEC_SiNC")]
-    mine = apart[apart["condition"].astype(str).str.startswith("THBS5")]
-    expected = mine["p_paired"].to_numpy(float)
-    assert mine["q_paired"].to_numpy() == pytest.approx(expected)
-    words = " ".join(setup.declaration())
-    assert "Experiments: declared by the column 'set'." in words
-    with pytest.raises(TypeError, match="experiment must be"):
-        Setup(readout="area", control={"condition": "VEC"}, experiment=3)
-    with pytest.raises(ValueError, match="not a column of the FOV table"):
-        Setup(readout="area", control=control, experiment="plate").families(fovs)
 
 
 def test_the_discovery_and_its_csv_carry_each_repeats_change_and_the_interval():
@@ -330,9 +279,9 @@ def test_the_discovery_and_its_csv_carry_each_repeats_change_and_the_interval():
     assert "change in each repeat" in text and "95% t interval" in text
 
 
-def test_a_large_family_reruns_the_screen(monkeypatch):
-    """40 null features beside area: 84 tests in E5's one sub-experiment, so the p-values at
-    or below 0.05 are rerun with 1680 shuffles and area's q reaches 0.05."""
+def test_the_shuffles_do_not_follow_the_number_of_features():
+    """One declared number for every report (owner, 28 December 2026): 40 null features beside
+    area move neither its shuffles nor its p."""
     objects, fovs = _make("E5")
     rng = np.random.default_rng(3)
     extra = [f"null{i}" for i in range(40)]
@@ -346,14 +295,13 @@ def test_a_large_family_reruns_the_screen(monkeypatch):
             control=CONTROL,
             n_permutations=99,
         )
-    tests = discovery.tests.set_index(["feature", "condition"])
-    area = tests.loc[("area", "cond1")]
-    assert area["permutations"] == 1680 and area["q_cells"] <= 0.05
-    # Rerun or not: the shuffles are the first pass's or the family's, nothing between.
-    assert set(tests["permutations"].dropna()) <= {99, 999, 1680}
-    assert (tests.loc[tests["p_cells"] < 0.01, "permutations"] == 1680).all()
-    assert "the p-values at or below 0.05 rerun with 1680 shuffles" in " ".join(
-        discovery.summary().split()
+        alone = feature_discovery(
+            objects, fovs, features=["area"], control=CONTROL, n_permutations=99
+        )
+    tests = discovery.tests
+    assert set(tests["permutations"].dropna()) <= {99, 999}
+    pd.testing.assert_series_equal(
+        tests.loc[tests["feature"] == "area", "p_cells"], alone.tests["p_cells"]
     )
 
 
@@ -390,7 +338,7 @@ def test_a_reproducible_feature_is_ranked_by_a_condition_in_which_it_is():
     assert tests.loc["b", "d"] > tests.loc["a", "d"]
     row = result.ranking.iloc[0]
     assert row["confirmed"] and row["condition"] == "a"
-    assert row[["d", "q_paired"]].tolist() == tests.loc["a", ["d", "q_paired"]].tolist()
+    assert row[["d", "p_paired"]].tolist() == tests.loc["a", ["d", "p_paired"]].tolist()
     assert row["score"] == min(tests.loc["b", "d"], EFFECT_CAP)  # its place is as before
 
 
@@ -422,9 +370,3 @@ def test_a_fully_shared_design_names_no_repeat_as_left_out():
     assert result.settings["uncompared_repeats"] == []
     assert result.settings["control_only_repeats"] == []
     assert "left out" not in result.summary() and "no comparison" not in result.summary()
-
-
-def test_declared_experiments_equal_as_numbers_are_refused():
-    # Experiments True and 1 shared one correction family (#283).
-    with pytest.raises(ValueError, match="equal as numbers"):
-        Setup(readout="area", control={"condition": "VEC"}, experiment={"A": 1, "B": True})

@@ -4,7 +4,7 @@
 does (``_populations``: on every observation pooled, on the declared features), counts them per
 condition and biological repeat, and gives the report's enrichment tests unchanged
 (``_population_tests``: each condition against its own control, on the log odds of its share in
-each repeat, the paired t-test from 3 repeats, Benjamini-Hochberg within each sub-experiment).
+each repeat, the paired t-test from 3 repeats).
 The numbers are those of ``report`` on the same tables and ``Setup``. It takes tables without
 fields of view too (``fovs=None``), as ``report`` does.
 
@@ -137,8 +137,8 @@ class PopulationShares:
         run = tests[tests["p_paired"].notna()]
         if not len(run):
             return self._untested()
-        ranked = run.sort_values("q_paired", kind="stable")
-        rows = [f"{r.feature}, {r.condition} {p_value(r.q_paired)}" for r in ranked.itertuples()]
+        ranked = run.sort_values("p_paired", kind="stable")
+        rows = [f"{r.feature}, {r.condition} {p_value(r.p_paired)}" for r in ranked.itertuples()]
         return (
             f"p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
             f"share in each repeat, n = {span(list(run['repeats']))} biological repeats). "

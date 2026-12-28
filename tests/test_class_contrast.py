@@ -45,7 +45,7 @@ def test_each_condition_is_read_alone_with_its_repeats_as_n():
     tests = found.tests.set_index("condition")
     assert tests["repeats"].eq(4).all()
     assert tests.loc["dcis", "effect"] == pytest.approx(1.5, rel=0.1)
-    assert tests.loc["dcis", "q"] < 0.05 < tests.loc["healthy", "q"]
+    assert tests.loc["dcis", "p"] < 0.05 < tests.loc["healthy", "p"]
     means = objects.groupby(["condition", "biological_repeat", "object_class"])["area"].mean()
     wide = np.log(means.loc["dcis"].unstack())
     expected = stats.ttest_rel(wide["ki67"], wide["negative"]).pvalue
@@ -70,7 +70,7 @@ def test_a_class_absent_from_a_field_or_a_repeat_is_a_zero_share_and_no_value():
     row = found.tests.set_index("condition").loc["dcis"]
     assert row["repeats"] == 2 and np.isnan(row["p"]) and "fewer than 3" in row["status"]
     # Two repeats: the cells are compared, and the text says what a third repeat would add.
-    assert row["q_cells"] < 0.05 and row["d"] > 1 and row["evidence_level"] == "exploratory"
+    assert row["p_cells"] < 0.05 and row["d"] > 1 and row["evidence_level"] == "exploratory"
     assert "differs here (exploratory)" in found.summary()
     assert "at least 3 biological repeats" in " ".join(found.summary().split())
     assert row["fields"] == 5
@@ -84,7 +84,7 @@ def test_classes_that_never_share_a_field_are_not_compared():
     apart = objects[bright == objects["object_class"].eq("ki67")]
     found = class_contrast(apart, fovs, **ASKED)
     assert found.tests["fields"].eq(0).all() and found.tests["repeats"].eq(0).all()
-    assert found.tests[["p", "q", "p_cells", "q_cells", "effect"]].isna().all(axis=None)
+    assert found.tests[["p", "p_cells", "effect"]].isna().all(axis=None)
     assert "not tested: no field holds both classes" in found.summary()
     # One more field a repeat, with both classes: only that field is read.
     mixed = objects["position_id"].str.endswith("_1")
@@ -154,7 +154,7 @@ def test_the_shuffles_inside_the_fields_give_the_exact_p():
     values = np.array([1.0, 2.5, 7.0, 4.0, 11.0, 13.0, 12.0])
     is_class = np.array([1, 0, 1, 0, 0, 1, 1], dtype=bool)
     field = np.array([0, 0, 0, 0, 1, 1, 1])
-    d, p, _ = field_test({"r": Pairs(values, is_class, field)}, 20000, np.random.default_rng(1))
+    d, p = field_test({"r": Pairs(values, is_class, field)}, 20000, np.random.default_rng(1))
 
     def one(chosen: tuple[int, ...]) -> float:
         mask = np.isin(np.arange(7), chosen)
@@ -171,18 +171,18 @@ def test_the_shuffles_inside_the_fields_give_the_exact_p():
     assert p == pytest.approx(np.mean(np.abs(every) >= abs(d) - 1e-9), abs=0.015)
 
 
-def test_the_marker_that_makes_the_class_is_shown_and_leaves_the_correction():
+def test_the_marker_that_makes_the_class_is_shown_and_never_tested():
     objects, fovs = _tables()
     marker = objects["object_class"].eq("ki67") * 50.0
     objects["marker"] = marker + np.random.default_rng(4).normal(100, 1, len(objects))
     asked = {**ASKED, "features": ["area", "marker"]}
     found = class_contrast(objects, fovs, **asked, defined_by=["marker"])
     rows = found.tests.set_index("feature")
-    assert rows.loc["marker", ["p", "q", "p_cells", "q_cells"]].isna().all(axis=None)
+    assert rows.loc["marker", ["p", "p_cells"]].isna().all(axis=None)
     assert rows.loc["marker", "d"].gt(1).all() and rows.loc["marker", "effect"].gt(1).all()
     only = class_contrast(objects, fovs, **ASKED).tests
-    np.testing.assert_array_equal(rows.loc["area", "q"], only["q"])
-    np.testing.assert_array_equal(rows.loc["area", "q_cells"], only["q_cells"])
+    np.testing.assert_array_equal(rows.loc["area", "p"], only["p"])
+    np.testing.assert_array_equal(rows.loc["area", "p_cells"], only["p_cells"])
     assert "not tested: the classes were made from this feature" in found.summary()
     with pytest.raises(ValueError, match="names no declared feature"):
         class_contrast(objects, fovs, **ASKED, defined_by=["marker"])

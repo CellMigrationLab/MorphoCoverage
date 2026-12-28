@@ -85,8 +85,8 @@ UNPAIRED_NOT_ASSESSED = "unpaired test not assessed"
 UNPAIRED_NOT_SIGNIFICANT = "unpaired test not significant"
 # A screened comparison the unpaired test has no row for (never an empty reason).
 NO_UNPAIRED_ROW = "not_compared"
-# The q of Welch's t-test beside each screened comparison, under a declared unpaired design.
-Q_UNPAIRED = "q_unpaired"
+# The p of Welch's t-test beside each screened comparison, under a declared unpaired design.
+P_UNPAIRED = "p_unpaired"
 # The column of the screen's CSV files (``across_column``) when no repeat was paired.
 TEST_ACROSS_COLUMN = "test_across_repeats"
 # The screen not run (``contrast_cells.too_few_values``, #788), and its reason code: the test
@@ -304,7 +304,7 @@ def unpaired_note(tests: pd.DataFrame, code: str) -> pd.DataFrame:
 def _unpaired_read(
     tests: pd.DataFrame, unpaired: pd.DataFrame, refused: str | None
 ) -> list[tuple[float, str, float, str, int]]:
-    """Per row of ``tests``, its unpaired test's ``(q, code, effect, values, repeats)``, the
+    """Per row of ``tests``, its unpaired test's ``(p, code, effect, values, repeats)``, the
     last the biological repeats of the side that holds fewer: ``refused`` (or
     ``NO_UNPAIRED_ROW``) as the code where none was run. The screen names a comparison by its
     condition, or with several controls by its label (``tumour vs healthy``): both are read,
@@ -313,7 +313,7 @@ def _unpaired_read(
     found = {}
     for r in main.itertuples():
         found[r.feature, r.comparison] = found[r.feature, r.condition] = (
-            r.q,
+            r.p,
             r.code,
             r.effect,
             r.values,
@@ -328,7 +328,7 @@ def across_column(
     tests: pd.DataFrame, code: str | None, unpaired: Any = None
 ) -> dict[str, list[str]]:
     """``{TEST_ACROSS_COLUMN: ...}``, beside each row of the screen's CSV files whether a test
-    across biological repeats was run (#727: a ``False`` or an empty q read apart from the
+    across biological repeats was run (#727: a ``False`` or an empty p read apart from the
     report is not a negative test); empty when the repeats were paired (``code`` ``None``).
     ``code``: why they were not; ``unpaired``: the declared unpaired design's test."""
     if code is None:
@@ -336,7 +336,7 @@ def across_column(
     if unpaired is None:
         return {TEST_ACROSS_COLUMN: [f"paired t-test not run: {code}"] * len(tests)}
     read = _unpaired_read(tests, unpaired.tests, unpaired.settings.get("refused"))
-    said = ["Welch's t-test" + ("" if pd.notna(q) else f" not run: {c}") for q, c, *_ in read]
+    said = ["Welch's t-test" + ("" if pd.notna(p) else f" not run: {c}") for p, c, *_ in read]
     return {TEST_ACROSS_COLUMN: said}
 
 
@@ -352,13 +352,13 @@ def unpaired_evidence(
     means (``contrast_unpaired``): reproducible when both give p <= 0.05; a screen candidate
     alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
     ``unpaired test not significant``); two tests that pass in opposite directions say so.
-    ``confirmed`` and ``q_unpaired`` agree with it. Where the screen was ``not_run`` for too few
+    ``confirmed`` and ``p_unpaired`` agree with it. Where the screen was ``not_run`` for too few
     values (#788), the unpaired test decides alone, with ``min_repeats`` biological repeats on
     each side."""
     read = _unpaired_read(tests, unpaired, refused)
-    q = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
+    p = pd.Series([r[0] for r in read], index=tests.index, dtype=float)
     enough = pd.Series([r[4] for r in read], index=tests.index) >= min_repeats
-    level = evidence_level(tests["passes"], q <= ALPHA, not_run, enough)
+    level = evidence_level(tests["passes"], p <= ALPHA, not_run, enough)
     note = pd.Series(
         [
             UNPAIRED_NOT_SIGNIFICANT if pd.notna(v) else f"{UNPAIRED_NOT_ASSESSED}: {code}"
@@ -370,4 +370,4 @@ def unpaired_evidence(
     effect, values = (pd.Series([r[k] for r in read], index=tests.index) for k in (2, 3))
     note[(level == REPRODUCIBLE) & _opposite(tests["d"], effect, values)] = OPPOSITE_NOTE
     said = {EVIDENCE_COLUMN: level, EVIDENCE_NOTE_COLUMN: _with_not_run(note, not_run)}
-    return tests.assign(confirmed=level == REPRODUCIBLE, **{Q_UNPAIRED: q}, **said)
+    return tests.assign(confirmed=level == REPRODUCIBLE, **{P_UNPAIRED: p}, **said)

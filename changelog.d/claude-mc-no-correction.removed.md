@@ -1,0 +1,2 @@
+- The columns with a corrected p (`q_...`, `q`, `repeats_needed_all`) of the result tables: they held the p itself since p-values are no longer corrected. The ranking and `heatmap_d.csv` give `p_cells` and `p_paired` in their place.
+- `Setup.experiment`, its question in the guided session and the setting `[entry.experiment]`: they only chose which tests were corrected together.

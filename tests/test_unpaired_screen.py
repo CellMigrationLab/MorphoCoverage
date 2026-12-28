@@ -329,7 +329,7 @@ def test_the_screen_never_joins_two_folders_by_their_label():
     renamed_fovs.loc[drug, "biological_repeat"] = fovs.loc[drug, "biological_repeat"].map(other)
     first = _report(objects, fovs).results["discovery"].tests
     second = _report(renamed, renamed_fovs).results["discovery"].tests
-    for column in ("d", "p_cells", "q_cells", "change"):
+    for column in ("d", "p_cells", "p_cells", "change"):
         assert first[column].tolist() == second[column].tolist(), column
     # The batch between the repeat groups is in the pooled spread: d is the pooled one.
     a = objects.assign(condition=objects["condition"].map(IDS))

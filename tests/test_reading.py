@@ -44,8 +44,8 @@ def _row(condition, lower, higher, p_raw, p_norm, n=3):
         "lower": lower,
         "higher": higher,
         "d_mean": -1.0 if lower else 1.0,
-        "q_paired_t": p_raw,
-        "q_paired_t_normalised": p_norm,
+        "p_paired_t": p_raw,
+        "p_paired_t_normalised": p_norm,
     }
 
 
@@ -207,8 +207,8 @@ def test_seed11_the_trend_line_needs_six_repeats():
             "lower": 0,
             "higher": n,
             "d_mean": 1.0,
-            "q_paired_t": 0.4,
-            "q_paired_t_normalised": 0.3,
+            "p_paired_t": 0.4,
+            "p_paired_t_normalised": 0.3,
         }
         contrast = SimpleNamespace(
             table=pd.DataFrame(),

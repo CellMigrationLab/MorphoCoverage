@@ -441,7 +441,7 @@ the same as in `morphocoverage run`:
 by pair, on the rows where both are finite. A copy, an exact affine relation
 (`1 − x`, a change of units; the largest residual within 1e-4 of the column's
 range) or a near copy (|Pearson r| ≥ 0.999) counts one measurement several
-times in each test family, the heatmap and the discovery. Related features
+times in the tests, the heatmap and the discovery. Related features
 are grouped and each group is said once as a ⚠️ caution, for example
 "Porosity X (mean) and Porosity Y (mean) are copies of Porosity (mean), and
 Porosity (mean) = 1 − HDM: one measurement counted 4 times in each test
@@ -510,8 +510,7 @@ before the tags gives the same report.
   observation table's own numeric columns are: each is declared in
   `Setup.features` (or as the readout) under its name in the report, and tested
   one by one (the discovery, the heatmap, the SuperPlots, "Did I sample
-  enough?" per feature), one Benjamini-Hochberg family over the explainable
-  features of every table. With no features declared, every column of the
+  enough?" per feature). With no features declared, every column of the
   explainable tables is a feature; the readout is always declared. See
   [Feature tables and maps](../advanced/report/feature_tables_and_maps.md#explainable-and-non-explainable-tables).
 - A **non-explainable** table, such as the deep-learning embedding of a DINO

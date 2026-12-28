@@ -19,8 +19,8 @@
 - **A rule on few values** (``few_valued``): a rule that thresholds a feature taking few
   distinct values (``_value_checks.has_few_values``) is said, as it rests on the cells off its
   most common value.
-- **Ranking** (``by_evidence``): the most different condition is the one of the smallest q,
-  then the largest effect; without any q, the largest effect (before, the order of the rows).
+- **Ranking** (``by_evidence``): the most different condition is the one of the smallest p,
+  then the largest effect; without any p, the largest effect (before, the order of the rows).
 - **Rare** (``RARE_SHARE``): the page suggests declaring a group as the rare phenotype only
   when it holds at most this share of the cells and is not mostly one condition.
 """
@@ -210,7 +210,7 @@ def few_words(features: list[str], units: str) -> str:
 
 
 def by_evidence(tests: pd.DataFrame) -> pd.DataFrame:
-    """The tests ordered by evidence: the smallest q, then the largest effect (|d|)."""
+    """The tests ordered by evidence: the smallest p, then the largest effect (|d|)."""
     return tests.assign(_effect=-tests["d"].abs()).sort_values(
-        ["q_paired", "_effect", "p_paired"], na_position="last"
+        ["p_paired", "_effect"], na_position="last"
     )

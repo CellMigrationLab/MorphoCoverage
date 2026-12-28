@@ -24,6 +24,7 @@ from _helpers_sampling_unit import (
 )
 from _helpers_tables import FOVS, OBJECTS, _quiet
 
+from morphocoverage._wording import p_value
 from morphocoverage.sampling_unit import condition_contrast, feature_ranking, fov_variability
 from morphocoverage.sampling_unit._units import separation_d
 
@@ -151,7 +152,7 @@ def test_p9_1_a_constant_offset_never_moves_the_p_value():
         assert (table["p_value"] >= table["p_floor"]).all()
         p_values.append(table["p_value"].tolist())
         ranking = feature_ranking(shifted, fovs, features=["x"], control=CONTROL)
-        assert (ranking.tests["q_value"] > 0).all()
+        assert (ranking.tests["p_value"] > 0).all()
     assert p_values[1] == p_values[0]
     # At 1e10 the values keep about 6 digits of their spread, so near-ties between the 252
     # assignments are counted as ties (the tolerance widens with the offset): p can only grow.
@@ -233,5 +234,5 @@ def test_the_ranking_is_a_table_of_the_best_features_with_its_caveats_once():
         "features" in full
     )
     best = ranking.ranking.iloc[0]
-    assert f"{best['score']:.2f}" in full and f"{best['q_value']:.3g}" in full
+    assert f"{best['score']:.2f}" in full and p_value(best["p_value"]) in full
     assert "No contrast passes the gate for 1 feature: y." in full

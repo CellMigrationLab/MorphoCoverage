@@ -121,9 +121,9 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     objects, fovs, names = _images(repeats=5, shift=2.0)
     result = _tests(objects, fovs, names)
     tests = result.tests.set_index("condition")
-    assert tests.loc["a", "same_way"] == 5 and tests.loc["a", "q_repeats"] <= 0.05
+    assert tests.loc["a", "same_way"] == 5 and tests.loc["a", "p_repeats"] <= 0.05
     assert tests.loc["a", "p_shuffle"] <= 0.05 and tests.loc["a", "effect"] > 0.3
-    assert tests.loc["b", "q_repeats"] > 0.05
+    assert tests.loc["b", "p_repeats"] > 0.05
     lines = " ".join(" ".join(whole_table_lines(result)).split())
     assert "DINO (20 columns):" in lines
     assert "- a vs ctrl: shifted the same way in 5 of 5 repeats, p " in lines
@@ -169,7 +169,7 @@ def test_each_table_is_read_at_its_own_p():
     tests = result.tests
     for _, rows in tests.groupby("table"):
         expected = rows["p_repeats"].to_numpy()
-        np.testing.assert_allclose(rows["q_repeats"], expected)
+        np.testing.assert_allclose(rows["p_repeats"], expected)
 
 
 def test_missing_values_leave_their_observations_out_counted():
@@ -185,7 +185,7 @@ def test_the_page_carries_the_tests_as_csv(tmp_path):
     assert save_whole_table(None, tmp_path) == ""
     assert save_whole_table(_tests(objects, fovs, names), tmp_path) == WHOLE_CSV
     saved = pd.read_csv(tmp_path / WHOLE_CSV)
-    assert list(saved["condition"]) == ["a", "b"] and "q_repeats" in saved
+    assert list(saved["condition"]) == ["a", "b"] and "p_repeats" in saved
 
 
 @pytest.mark.parametrize(

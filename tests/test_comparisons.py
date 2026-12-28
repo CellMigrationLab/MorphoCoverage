@@ -178,23 +178,18 @@ def test_main_verdicts_pair_each_condition_with_its_own_control(ecm_report):
     assert across.loc["VEC_SiNC vs VEC", "repeats"] == 3  # VEC in R1-R3 only
     assert across.loc["THBS5 vs VEC", "repeats"] == 3
     assert across.loc["VEC_SiCol6a1 vs VEC_SiNC", "repeats"] == 5  # no VEC_SiNC in R5
-    assert across.loc["THBS5_SiCol6a1 vs THBS5_SiNC", "q_paired_t_normalised"] <= 0.05
+    assert across.loc["THBS5_SiCol6a1 vs THBS5_SiNC", "p_paired_t_normalised"] <= 0.05
     assert set(contrast.cells["condition"]) <= labels  # cell-level tests: main verdicts only
     assert set(ecm_report.results["discovery"].tests["condition"]) <= labels
 
 
-def test_secondary_rows_are_their_own_families(ecm_report):
+def test_the_secondary_rows_are_tested_beside_the_main_ones(ecm_report):
     across = ecm_report.results["contrast"].across.set_index("comparison")
     assert len(across) == 4
     assert across.loc["THBS5_SiNC vs VEC_SiNC (raw)", "repeats"] == 5
     assert across.loc[ACROSS[2], "repeats"] == 3  # R1-R3 hold all four
     planted = across.loc[ACROSS[0]]
-    assert planted["values"] == "normalised" and planted["q_paired_t"] <= 0.05
-    # Each family is corrected over every feature's rows (owner, 2026-10-05).
-    every = ecm_report.results["contrast"].settings["across_features"]
-    for family, block in every.groupby("family"):
-        expected = block["p_paired_t"].to_numpy(float)
-        assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
+    assert planted["values"] == "normalised" and planted["p_paired_t"] <= 0.05
 
 
 def test_the_report_leads_with_the_main_verdicts_then_compares_across(ecm_report):
@@ -252,7 +247,7 @@ def test_comparisons_against_one_control_give_the_control_s_paired_tests():
     right = paired.repeats.assign(
         condition=paired.repeats["condition"].str.replace(" vs VEC_SiNC", "", regex=False)
     ).set_index("condition")
-    for column in ("repeats", "p_paired_t", "q_paired_t", "p_paired_t_normalised"):
+    for column in ("repeats", "p_paired_t", "p_paired_t_normalised"):
         assert np.allclose(left[column], right.loc[left.index, column], equal_nan=True)
     assert plain.settings["comparisons"] == [] and plain.across.empty
 
@@ -388,12 +383,8 @@ def test_the_secondary_rows_run_for_every_feature(ecm_report):
     contrast = ecm_report.results["contrast"]
     every = contrast.settings["across_features"]
     assert set(every["feature"]) == {"area", "order"} and len(every) == 8
-    # Each family over every feature and its rows, as the main rows over the features.
-    for family, block in every.groupby("family"):
-        expected = block["p_paired_t"].to_numpy(float)
-        assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
     readout = every[every["feature"] == "area"].reset_index(drop=True)
-    assert np.allclose(contrast.across["q_paired_t"], readout["q_paired_t"], equal_nan=True)
+    assert np.allclose(contrast.across["p_paired_t"], readout["p_paired_t"], equal_nan=True)
     # Discovery and the heatmap keep the main rows only.
     labels = {comparison_label(c, r) for c, r in OWN}
     assert set(ecm_report.results["discovery"].tests["condition"]) <= labels
@@ -489,8 +480,7 @@ def _across_fallbacks(**settings):
         "values": "raw",
         "fold_change": np.nan,
         "effect": 0.5,
-        "p_paired_t": 0.02,
-        "q_paired_t": 0.04,
+        "p_paired_t": 0.04,
         "held": ["R1", "R2", "R3"],
         "repeats": 3,
         "lower": 0,
@@ -554,7 +544,7 @@ EXPECTED_ACROSS_FALLBACKS = (
     "difference of each from its control, the one minus the\n      other; the "
     "larger difference is named.\n      comparison    larger difference, by "
     "biological repeat  change  paired t: p  biological repeats\n      "
-    "B/cB vs D/cD  B/cB in 3 of 3                           +0.5    0.020 "
+    "B/cB vs D/cD  B/cB in 3 of 3                           +0.5    0.040 "
     "       R1, R2 and R3\n    The master control M was imaged in 3 of "
     "the 4 biological repeats, not in R4. The controls\n      against it "
     "on the raw values, not normalised, in the biological repeats holding "
@@ -563,7 +553,7 @@ EXPECTED_ACROSS_FALLBACKS = (
     "across experiments assume they were imaged and processed alike.\n     "
     " comparison  by biological repeat  change  paired t: p  "
     "biological repeats\n      cB vs M     1 lower, 2 higher     +0.5    "
-    "0.020        R1, R2 and R3\n      ⚠️ cB vs M: joins controls "
+    "0.040        R1, R2 and R3\n      ⚠️ cB vs M: joins controls "
     "apart in intensity (cB vs M), so it may show acquisition rather\n     "
     "    than biology.\n    B/cB vs D/cD: a value is not positive, so the "
     "differences of the raw differences are compared\n      instead of log "

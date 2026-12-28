@@ -51,7 +51,7 @@ def test_a_narrower_distribution_with_the_same_mean_is_found_beyond_the_mean(scr
     spread = distribution.tests.query("condition == 'narrow' and statistic == 'spread'")
     # The planted spread: SD 0.6x the control's (a little more with the few mitoses).
     assert np.exp(spread["mean"]).between(0.55, 0.75).all()
-    assert (spread["lower"] == 3).all() and (spread["q"] <= 0.05).all()
+    assert (spread["lower"] == 3).all() and (spread["p"] <= 0.05).all()
     assert "narrow" in set(distribution.differing()["condition"])
     short = result.document.short["conditions"]
     assert "Beyond the mean (the fingerprint is declared)" in short
@@ -159,7 +159,7 @@ def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():
     result = distribution_contrast(
         objects, fovs, features=FEATURES, control={"condition": "siCTRL"}
     )
-    assert result.tests.query("condition == 'narrow'")["q"].isna().all()
+    assert result.tests.query("condition == 'narrow'")["p"].isna().all()
     paragraph = distribution_text(result)
     line = " ".join(paragraph.split("- narrow — ")[1].split("\n    condition")[0].split())
     # With 2 repeats, the direction in both, never trend words (audit 10, owner, 2026-10-06).
@@ -169,21 +169,19 @@ def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():
     assert "    narrow  " in paragraph  # its values are in the table
 
 
-def test_issue_147_the_table_keeps_the_smallest_q_when_it_is_cut():
+def test_issue_147_the_table_keeps_the_smallest_p_when_it_is_cut():
     from morphocoverage.sampling_unit.distribution import STATISTICS, DistributionContrast
     from morphocoverage.workflows._distribution import MAX_ROWS, distribution_text
 
     rows = []
-    # Sub-experiment 1: 30 features, each p 0.01 on one statistic (q 0.04 after BH over 120).
+    # Sub-experiment 1: 30 features, each p 0.04 on one statistic.
     for i in range(30):
-        for statistic, p in zip(STATISTICS, (0.01, 0.9, 0.9, 0.9), strict=True):
-            rows.append(("A", f"f{i:02d}", statistic, p, 0.04 if p < 0.5 else 0.9, 1))
-    # Sub-experiment 2: a larger p but a smaller q (0.02 over 4 tests).
+        for statistic, p in zip(STATISTICS, (0.04, 0.9, 0.9, 0.9), strict=True):
+            rows.append(("A", f"f{i:02d}", statistic, p, 1))
+    # Sub-experiment 2: a smaller p.
     for statistic in STATISTICS:
-        rows.append(("B", "g", statistic, 0.02, 0.02, 2))
-    tests = pd.DataFrame(
-        rows, columns=["condition", "feature", "statistic", "p", "q", "experiment"]
-    )
+        rows.append(("B", "g", statistic, 0.02, 2))
+    tests = pd.DataFrame(rows, columns=["condition", "feature", "statistic", "p", "experiment"])
     tests = tests.assign(repeats=3, lower=0, higher=3, mean=0.1, low=0.0, high=0.2)
     settings = {"alpha": 0.05, "families": 2, "observation_unit": "cell"}
     text = distribution_text(DistributionContrast(tests, settings))

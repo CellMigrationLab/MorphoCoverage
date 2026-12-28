@@ -65,10 +65,6 @@ help = "A true/false column marking a phenotype: its share is the rare target."
 unit = ""
 help = "Each feature's test scale, ratio or difference (Setup.scales)."
 
-[entry.experiment]
-unit = ""
-help = "Each condition's experiment, when sets are corrected apart (Setup.experiment)."
-
 [entry.design]
 default = "paired"
 unit = ""

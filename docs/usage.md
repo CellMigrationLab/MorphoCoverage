@@ -75,10 +75,8 @@ pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the
 ## Choose your main measurements before you look
 
 Before you open a report, write down the few measurements your question is about, and name them in
-`features`. Every feature you list is one more test, and the correction for many tests then asks for a
-stronger difference from each. In a public Cell Painting example (two conditions, three repeats), the
-nuclear area was reproducible across repeats among 11 chosen measurements (q 0.045) and not among 161
-(q 0.093), on the same nuclei.
+`features`. Every feature you list is one more test, and the p-values are not corrected for their
+number: with no real difference, about 1 test in 20 still gives p ≤ 0.05.
 
 Look at the rest afterwards, in another output folder. On a feature output, `features = "all"` takes every
 measurement except the positions and identifiers, and the report says how many columns it left out. What
@@ -192,8 +190,8 @@ each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes 
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the
 conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
-reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its p
-and q values only check the distribution of the data. Every answer is explained in
+reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its
+p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).
 
 ## If something does not work

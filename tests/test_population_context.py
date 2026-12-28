@@ -264,11 +264,11 @@ def _result(tests: list[dict]) -> PopulationsResult:
         pd.Series(dtype=object), table, {"observation_unit": "cell", "purity": 0.91}
     )
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
-    enrichment = pd.DataFrame(tests, columns=[*columns, "share", "control_share", "q_paired"])
+    enrichment = pd.DataFrame(tests, columns=[*columns, "share", "control_share"])
     return PopulationsResult(populations, enrichment, None, "ctrl")
 
 
-def _test(condition: str, repeats: int, higher: int, d: float, q: float = np.nan) -> dict:
+def _test(condition: str, repeats: int, higher: int, d: float, p: float = np.nan) -> dict:
     return {
         "feature": "G1",
         "condition": condition,
@@ -276,15 +276,14 @@ def _test(condition: str, repeats: int, higher: int, d: float, q: float = np.nan
         "higher": higher,
         "lower": repeats - higher,
         "d": d,
-        "p_paired": q,
+        "p_paired": p,
         "share": 0.1,
         "control_share": 0.02,
-        "q_paired": q,
     }
 
 
-def test_the_most_different_condition_is_ranked_by_effect_without_a_q():
-    # Two repeats: no q; the condition of the largest effect leads, not the first row.
+def test_the_most_different_condition_is_ranked_by_effect_without_a_p():
+    # Two repeats: no p; the condition of the largest effect leads, not the first row.
     result = _result([_test("LATS1", 2, 2, 0.1), _test("YAP", 2, 2, 4.0)])
     assert enriched(result, "G1").startswith("YAP: higher in 2 of 2")
     assert enriched(result, "G1").endswith("not tested")
@@ -295,9 +294,9 @@ def test_the_most_different_condition_is_ranked_by_effect_without_a_q():
 
 
 def test_a_trend_needs_six_repeats():
-    three = _result([_test("drug", 3, 3, 1.0, q=0.2)])
+    three = _result([_test("drug", 3, 3, 1.0, p=0.2)])
     assert _group_parts(three, "G1", "cells") == []
-    six = _result([_test("drug", 6, 6, 1.0, q=0.2)])
+    six = _result([_test("drug", 6, 6, 1.0, p=0.2)])
     assert _group_parts(six, "G1", "cells") == [
         "drug higher in every repeat, not significant (10% vs 2.0%, p 0.20)"
     ]

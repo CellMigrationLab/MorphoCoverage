@@ -103,7 +103,7 @@ def _tests_frame(discovery: Any) -> pd.DataFrame:
             "values": tests["paired_values"],
             "change": tests["change"],
             "median_change": tests["median_change"],
-            "p": tests["q_paired"],
+            "p": tests["p_paired"],
             "p_raw": tests["p_paired_raw"],
             "confirmed": tests["confirmed"].fillna(False).astype(bool),
             "d_per_repeat_mean": tests["d_repeat_mean"],

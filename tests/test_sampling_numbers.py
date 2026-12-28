@@ -20,7 +20,6 @@ from morphocoverage.sampling_unit._cell_chance import (
 )
 from morphocoverage.sampling_unit.contrast_sampling import noncentral_d_interval, projected_fields
 from morphocoverage.sampling_unit.discovery import feature_discovery
-from morphocoverage.sampling_unit.repeat_plan import repeats_needed, with_all_features
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._before_compare import (
     OUTLINES,
@@ -29,7 +28,6 @@ from morphocoverage.workflows._before_compare import (
     findings_text,
     with_findings,
 )
-from morphocoverage.workflows._html_plan_repeats import _plan_table
 from morphocoverage.workflows._precision_now import fields_in_all, now_line, precision_now
 from morphocoverage.workflows._results import Report
 from morphocoverage.workflows.answers.words import Words
@@ -258,23 +256,6 @@ def test_the_median_stands_beside_the_mean():
     row = found.tests.set_index("feature").loc["x"]
     assert row["change"] > 2 and row["median_change"] == pytest.approx(1, abs=0.05)
     assert "of the median" in found.summary()
-
-
-def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
-    plan = pd.DataFrame(
-        {"planned_effect": [1.0, np.nan], "planned_sd": [0.35, np.nan], "alpha_planned": 0.025}
-    )
-    both = with_all_features(plan.assign(repeats_needed=[4.0, np.nan]), 5, 0.8)
-    alone = repeats_needed(1.0, 0.35, 0.025)
-    assert both["repeats_needed_all"].iloc[0] == repeats_needed(1.0, 0.35, 0.005) > alone
-    assert np.isnan(both["repeats_needed_all"].iloc[1])
-    # Planned for 95% of experiments, all features together ask for as many of them.
-    sure = plan.assign(planned_effect=1.0, planned_sd=1.0)
-    assert repeats_needed(1.0, 1.0, 0.025, 0.95) == 18
-    assert with_all_features(sure, 2, 0.95)["repeats_needed_all"].iloc[0] == 21
-    page = _plan_table([("AR", "kd", "×0.41", "3", "5", "3", "cells")])
-    assert "this feature alone" in page and "all features together" in page
-    assert "together" not in _plan_table([("AR", "kd", "×0.41", "3", "–", "3", "cells")])
 
 
 # --- answers that agree ----------------------------------------------------------------------
