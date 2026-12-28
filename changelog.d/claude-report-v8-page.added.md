@@ -1,1 +1,2 @@
 - `workflows.open_entry.open_folder` opens the tables and the setup of a report's folder in Python; the page's code examples start with it.
+- The report shows how alike the cells of each condition are, against chance, in a figure of its own and in "In short". `Separation.conditions` holds the numbers.

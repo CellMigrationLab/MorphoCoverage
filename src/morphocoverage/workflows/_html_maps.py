@@ -60,6 +60,7 @@ from ._html_map_text import (
     comparison_table,
     divided_words,
     separation_answer,
+    separation_line,
     separation_table,
 )
 from ._html_render import frame, legend_box
@@ -176,14 +177,15 @@ class _Ready(NamedTuple):
 
 class Maps(NamedTuple):
     """The maps' section: the interactive maps (empty without any), how far the conditions
-    separate in a sentence, what goes in Details, the static figures, and how alike each
-    condition's observations are (``alike_figure``)."""
+    separate in a sentence, what goes in Details, the static figures, how alike each
+    condition's observations are (``alike_figure``), and the same in a line for "In short"."""
 
     markup: str
     answer: str
     details: str
     static: list[str]
     alike: str = ""
+    clearest: str = ""
 
 
 NO_MAPS = Maps("", "", "", [])
@@ -284,7 +286,7 @@ def _section(
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
     seen = separations, data["values"][0], spaces[0], setup
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    alike, clearest = alike_figure(*seen, coloured)
+    alike, clearest = alike_figure(*seen, coloured, (control or {}).get(CONDITION_COLUMN))
     answer = separation_answer(*seen, not rows_are_units(objects, fovs))
     return Maps(
         markup,
@@ -292,6 +294,7 @@ def _section(
         _details(data["values"], comparison, data_files, notes),
         static,
         alike,
+        separation_line(*seen, clearest),
     )
 
 
@@ -525,6 +528,7 @@ def _body(data: dict[str, Any], note: str) -> str:
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
         '<div class="viz-body"><div class="map-side"><div class="pl-embed"></div>'
+        '<p class="note map-outside" aria-live="polite"></p>'
         f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said)

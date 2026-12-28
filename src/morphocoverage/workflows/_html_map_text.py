@@ -162,6 +162,20 @@ def comparison_table(found: Separation | None) -> str:
     )
 
 
+def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
+    """``separation_answer`` in a line of markup, for "In short"."""
+    held = found.get(view)
+    rows = held.spaces[held.spaces["space"].eq(space)] if held is not None else pd.DataFrame()
+    if not len(rows) or not rows.iloc[0]["repeats"]:
+        return ""
+    share, chance = percent(rows.iloc[0]["share"]), percent(rows.iloc[0]["chance"])
+    said = f"{share} of the closest neighbours are from the same condition (chance: {chance})."
+    return (
+        f"<strong>Do the {html.escape(setup.unit_words)} of one condition look alike?</strong> "
+        f"{html.escape(f'{said} {clearest}'.strip())}"
+    )
+
+
 def separation_answer(
     found: dict[str, Any], view: str, space: str, setup: Any, in_fields: bool
 ) -> str:
@@ -186,11 +200,17 @@ def separation_answer(
 
 
 def alike_figure(
-    found: dict[str, Any], view: str, space: str, setup: Any, colours: dict[str, str]
+    found: dict[str, Any],
+    view: str,
+    space: str,
+    setup: Any,
+    colours: dict[str, str],
+    control: Any,
 ) -> tuple[str, str]:
     """How alike the observations of each condition are, against chance: a bar for each, the
-    clearest first, with its legend; and the clearest in words for "In short" (each empty when
-    it is not counted). A description, as ``separation``: no condition is called different."""
+    clearest first, with its legend; and the clearest in words, the ``control`` apart (each
+    empty when it is not counted). A description, as ``separation``: it calls no condition
+    different."""
     held = found.get(view)
     rows = getattr(held, "conditions", None)
     rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
@@ -202,7 +222,8 @@ def alike_figure(
         bars.append((lift(share, chance), name, share, chance, list(mine["share"])))
     bars.sort(key=lambda bar: -bar[0])
     lines = "".join(
-        f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}"></span>'
+        f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}">'
+        "</span>"
         f'{html.escape(name)}</td><td><span class="alike"><span class="bar" style="width:'
         f'{100 * share:.1f}%;background:{colours.get(name, "#9e9e9e")}"></span>'
         + "".join(f'<i style="left:{100 * s:.1f}%"></i>' for s in repeats if len(repeats) > 1)
@@ -228,7 +249,7 @@ def alike_figure(
         f"<tbody>{lines}</tbody></table></div>{more}"
         + legend_box(("How different does each condition look?", legend))
     )
-    clear = [bar for bar in bars if bar[0] >= NOTABLE][:2]
+    clear = [bar for bar in bars if bar[0] >= NOTABLE and bar[1] != str(control)][:2]
     said = listing([f"{b[1]} ({percent(b[2])}; chance {percent(b[3])})" for b in clear])
     return figure, f"Clearest: {said}." if said else ""
 

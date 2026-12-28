@@ -33,6 +33,7 @@ MAP_SCRIPT = r"""
     function onMap() { return [state.table, state.method, state.values].join('|'); }
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var caption = viz.closest('section').querySelector('.map-caption');
+    var outside = viz.closest('section').querySelector('.map-outside');
     var menu = viz.querySelector('select.colour-by'), find = viz.querySelector('input.find');
     // Past 12 conditions most are grey: the legend names the coloured ones, and the search
     // highlights the condition picked.
@@ -394,11 +395,38 @@ MAP_SCRIPT = r"""
       if (!node._fullLayout) return;
       Plotly.relayout(node, { width: node.clientWidth, 'margin.b': foot(), height: tall() });
     }
+    // The part shown first: the middle 99% of the points on each axis (all, with fewer than
+    // 200), so a few far points never squeeze the others; how many lie outside.
+    function frameOf(set) {
+      function ends(values) {
+        var sorted = values.slice().sort(function (a, b) { return a - b; });
+        var cut = sorted.length < 200 ? 0 : 0.005;
+        var low = quantile(sorted, cut), high = quantile(sorted, 1 - cut);
+        var pad = 0.15 * ((high - low) || 1);
+        return [low - pad, high + pad];
+      }
+      var x = ends(set.x), y = ends(set.y);
+      var out = set.x.filter(function (v, i) {
+        return v < x[0] || v > x[1] || set.y[i] < y[0] || set.y[i] > y[1];
+      }).length;
+      return { x: x, y: y, out: out };
+    }
     function draw() {
-      var t = theme(), set = current();
+      var t = theme(), set = current(), shown = frameOf(set);
+      // The arrows keep their directions and relative lengths, and end inside the frame.
+      var fit = Infinity;
+      (set.arrows || []).forEach(function (a) {
+        [[a[1], shown.x], [a[2], shown.y]].forEach(function (e) {
+          var room = e[0] > 0 ? e[1][1] : e[1][0];
+          if (e[0] && room / e[0] > 0) fit = Math.min(fit, 0.8 * room / e[0]);
+        });
+      });
+      if (!isFinite(fit)) fit = 1;
       var traces = base_traces(set).concat(rings(set));
       var annotations = [];
-      (set.arrows || []).forEach(function (a) {
+      (set.arrows || []).map(function (a) {
+        return [a[0], a[1] * fit, a[2] * fit];
+      }).forEach(function (a) {
         annotations.push({ x: a[1], y: a[2], ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
         var name = cutName(a[0], 30);
@@ -414,8 +442,10 @@ MAP_SCRIPT = r"""
         // Under the x axis's title, never over it.
         legend: { orientation: 'h', yref: 'container', yanchor: 'bottom', y: 0,
           font: { size: 14 } },
-        xaxis: { title: { text: escape(set.xlabel) }, gridcolor: t.grid, zeroline: false },
-        yaxis: { title: { text: escape(set.ylabel) }, gridcolor: t.grid, zeroline: false },
+        xaxis: { range: shown.x, title: { text: escape(set.xlabel) },
+          gridcolor: t.grid, zeroline: false },
+        yaxis: { range: shown.y, title: { text: escape(set.ylabel) },
+          gridcolor: t.grid, zeroline: false },
         annotations: annotations
       });
       var keep = drawn && drawnOn === onMap();
@@ -433,6 +463,8 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
+      outside.textContent = shown.out ? shown.out + ' of ' + set.x.length + ' points lie ' +
+        'outside this view. Zoom out (\u2212) to see them.' : '';
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);

@@ -107,7 +107,7 @@ def _enough_repeats(rows: pd.DataFrame, given: Callable[[str], pd.Series]) -> li
     if said:
         return said
     # A result that is not reproducible and gets no advice: say why.
-    for why in (rules.NO_DIRECTION, rules.TOO_MANY, rules.RULED_OUT):
+    for why in (rules.TOO_MANY, rules.RULED_OUT):
         if own := int(given(why).sum()):
             some = f"Nothing for {own}" if own < len(rows) else "Nothing"
             said.append(NOTHING_FOR.get(why, why).replace("nothing", some, 1) + ".")

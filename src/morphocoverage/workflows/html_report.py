@@ -333,7 +333,7 @@ def html_report(
         cards = [
             sections[0],
             *_notes_card(notes),
-            _glance_card(result, shown, listed, maps.answer if viz else ""),
+            _glance_card(result, shown, listed, maps.clearest if viz else ""),
             first,
         ]
         cards += [*sections[1:], _limits_card(result, no_map)]
@@ -552,7 +552,7 @@ def _next_card(result: Report, built: _Built) -> str:
     if answers is None:
         return card("next", answered("", plan, "next", ""))
     view = next_table(answers.needs, answers.settings, own_units)
-    if view and UNITS["in_fields"] and _answers(result) is not None:
+    if "<table" in view and UNITS["in_fields"] and _answers(result) is not None:
         view += f'<p class="status-line">⚠️ {FEWER}</p>'
     answer = html.escape(own_units(next_line(answers.needs, caution=False)))
     if not view and answers.settings.get("sampled") == "single values":

@@ -7,7 +7,8 @@ from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.separation import Separation, _scores, separation
-from morphocoverage.workflows._html_map_text import comparison_table
+from morphocoverage.workflows import Setup
+from morphocoverage.workflows._html_map_text import alike_figure, comparison_table
 
 
 def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_separation():
@@ -129,3 +130,33 @@ def test_the_combined_space_is_shown_apart_under_feature_table():
     page = comparison_table(found)
     assert "<th>feature table</th>" in page and "Combined: all the tables at once" in page
     assert page.index("DINO") < page.index("Explainable") < page.index("Combined")
+
+
+def test_each_condition_alone_averages_to_the_score_of_its_repeat():
+    merged, fovs, names = _batch()
+    found = separation(merged, fovs, spaces={"DINO": names})
+    alone, table = found.conditions, found.table
+    for row in table[table["score"] == "condition"].itertuples():
+        mine = alone[alone["group"] == row.group]
+        assert mine["observations"].sum() == row.observations
+        for column in ("share", "chance"):
+            mean = np.average(mine[column], weights=mine["observations"])
+            assert mean == pytest.approx(getattr(row, column))
+
+
+def test_the_figure_names_the_clearest_condition_and_never_the_control():
+    alone = pd.DataFrame(
+        {
+            "space": "all",
+            "group": ["r1", "r1", "r1", "r2", "r2", "r2"],
+            "condition": ["ctrl", "far", "near"] * 2,
+            "share": [0.9, 0.8, 0.2, 0.9, 0.6, 0.2],
+            "chance": [0.6, 0.2, 0.2] * 2,
+        }
+    )
+    found = {"raw": Separation(pd.DataFrame(), pd.DataFrame(), {}, alone)}
+    setup = Setup(readout="area", features=("area",), observation_unit="cell")
+    figure, clearest = alike_figure(found, "raw", "all", setup, {}, "ctrl")
+    assert clearest == "Clearest: far (70%; chance 20%)."
+    assert figure.index("ctrl") < figure.index("far") < figure.index("near")
+    assert alike_figure({"raw": None}, "raw", "all", setup, {}, "ctrl") == ("", "")

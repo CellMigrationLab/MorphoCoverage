@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import re
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -16,7 +17,8 @@ from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._answers_text import YES, advice_line
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_text import separation_answer, separation_table
-from morphocoverage.workflows._html_needs import MORE_REPRODUCIBLE, next_table
+from morphocoverage.workflows._html_needs import MORE_REPRODUCIBLE, NOW, RARE, next_table
+from morphocoverage.workflows._html_plotly import one_column
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.open_entry import open_folder
 
@@ -129,12 +131,13 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
 def test_nothing_to_add_gives_its_reason_unless_all_is_reproducible():
     row = {"feature": "area", "repeats": 5, "more_repeats": float("nan"), "follow_first": False}
     row |= {"result": rules.NOT_SEEN, "imaged": rules.ENOUGH, "imaged_reason": ""}
-    direction, none = {"advice": rules.NO_DIRECTION}, {"advice": rules.NOTHING}
+    direction, none = {"advice": rules.REPEATS_VARY}, {"advice": rules.NOTHING}
     assert advice_line(pd.DataFrame([row | none])) == "Nothing to add."
     mixed = advice_line(pd.DataFrame([row | none, row | direction]))
-    assert mixed == "Nothing for 1: the direction changes between the repeats."
+    more = "the repeats vary too much. More repeats may help; first check why they vary."
+    assert mixed == f"Not known for 1: {more}"
     alone = advice_line(pd.DataFrame([row | direction]))
-    assert alone == "Nothing: the direction changes between the repeats."
+    assert alone == f"Not known: {more}"
 
 
 def test_the_menu_has_the_sign_of_each_card(three):
@@ -161,3 +164,30 @@ def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them()
     setup = Setup(readout="area", features=("area",), observation_unit="cell")
     assert separation_table({"raw": None}) == ""
     assert separation_answer({"raw": None}, "raw", "all", setup, True) == ""
+
+
+def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():
+    nan = float("nan")
+    row = {"feature": "", "of": 0, "now": 0, "have_repeats": 3, "repeats": nan, "results": 0}
+    row |= {"fields_per_well": nan, "fields_per_condition": nan, "have_fields": 3.0}
+    needs = pd.DataFrame(
+        [
+            row | {"about": NOW, "of": 4, "reason": "fewer than 5 fields in every well"},
+            row | {"about": RARE, "fields_per_condition": 46.0, "reason": ""},
+        ]
+    )
+    said = next_table(needs, {"sampled": "fields"}, str)
+    assert "<table" not in said and "too few to plan from" in said
+    assert "at least 5 fields for each condition in each repeat" in said
+
+
+def test_few_values_in_each_repeat_share_one_column():
+    summaries = pd.DataFrame(
+        {"condition": ["a", "a", "b", "b"], "biological_repeat": ["1", "2"] * 2, "n": [1] * 4}
+    )
+    figure = SimpleNamespace(cluster_summaries=summaries)
+    assert one_column(figure)
+    figure.cluster_summaries = summaries.assign(n=30)
+    assert not one_column(figure)
+    figure.cluster_summaries = summaries.assign(biological_repeat="1")
+    assert not one_column(figure)

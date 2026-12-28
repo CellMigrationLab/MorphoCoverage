@@ -128,7 +128,7 @@ def test_advice_without_one_direction():
     assert advice(repeats(wide, back, back), rules.NOT_SEEN, same=False) == (rules.MORE_WELLS,)
     assert advice(repeats(narrow, back, back), rules.NOT_SEEN, same=False) == (rules.RULED_OUT,)
     unnamed = advice(repeats(wide, back, back), rules.NOT_SEEN, same=False, wells=0)
-    assert unnamed == (rules.NO_DIRECTION,)
+    assert unnamed == (rules.REPEATS_VARY,)
     assert advice(repeats(UP, DOWN, UP), rules.DISAGREE, same=False) == (rules.CHECK_REPEATS,)
 
 
