@@ -57,9 +57,9 @@ def _recognized(
     control = controls.settings.get("control") or {}
     # The headline leads with the positive control itself; the planted rate gates the status.
     positive = _rate(controls, "positive")
-    name = selector_values(control.get("positive")) or "positive-control"
+    name = selector_values(control.get("positive")) or "the positive control"
     headline = (
-        f"{name} fields recognized in {percent(positive)} of checks"
+        f"fields of {name} recognized in {percent(positive)} of checks"
         if positive is not None
         else f"{what} recognized in {percent(detection)} of checks"
     )

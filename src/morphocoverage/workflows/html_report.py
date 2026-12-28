@@ -41,7 +41,7 @@ from .._brick_settings import write_atomic, write_via_temp
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._style import Status
-from .._wording import count, unpaired_code
+from .._wording import unpaired_code
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
@@ -71,10 +71,13 @@ from ._html_card import (
     use_words,
 )
 from ._html_cards import (
+    not_compared_line,
     overview_line,
     readout_summary,
     significant_summary,
     table_checks,
+    tables_first,
+    to_check,
     without_markers,
 )
 from ._html_data import (
@@ -88,12 +91,19 @@ from ._html_data import (
 )
 from ._html_drawings import drawings
 from ._html_enough import declared_targets, enough_details, precise_view
-from ._html_fields import NEW_STATES_AFTER, fields_card, flagged_fields, new_states_card
+from ._html_fields import (
+    NEW_STATES,
+    NEW_STATES_AFTER,
+    fields_card,
+    flagged_fields,
+    new_states_card,
+    new_states_line,
+)
 from ._html_heatmap import heatmap
 from ._html_map_text import no_map_line
 from ._html_maps import Maps, maps_body
 from ._html_needs import FEWER, NO_REPEATS_NUMBER, next_line, next_table, precise_line
-from ._html_next import CONTROL_CODE, NO_CONTROL, list_fields, populations_next
+from ._html_next import CONTROL_CODE, list_fields, populations_next
 from ._html_page import (
     glossary_drawer,
     how_to_read,
@@ -113,14 +123,14 @@ from ._html_sections import (
     what_checked,
 )
 from ._html_tests import page_assumptions, ranking_note, tests_section
-from ._positive_measures import seen_line
+from ._positive_measures import control_answer
 from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
 from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
-from ._whole_table import whole_summary_html, whole_table_html, whole_table_lines
+from ._whole_table import whole_summary_html, whole_table_html
 from .retrospective import REPORT_QUESTIONS, Report
 
 REPORT_FILE = "report.html"
@@ -235,8 +245,6 @@ def _conditions_card(result: Report, short: str, extras: str, folder: Path) -> s
     if summary and whole is not None and len(whole.tests):
         summary += whole_summary_html(whole)
     rest = short[len(reading) :].lstrip("\n") if reading and short.startswith(reading) else short
-    if whole is not None and len(whole.tests):  # its own block, among the extras
-        rest = rest.replace("\n".join(whole_table_lines(whole)), "")
     # Without a summary (no reading by verdict), the headline and the readings answer.
     doc = result.document
     answer = "" if summary else said_answer(doc.headlines.get("conditions"))
@@ -313,7 +321,7 @@ def html_report(
         new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
         nav = navigation(
             shown,
-            TITLES,
+            TITLES | {NEW_STATES: own_units("New kinds of cells?")},
             _statuses(result) | {"overview": None, "before-compare": status},
             bool(new),
         )
@@ -381,28 +389,12 @@ def _first_card(result: Report, fields_named: bool) -> tuple[str, Status, int]:
     )
 
 
-def _to_check(result: Report, listed: int, fields: int) -> str:
-    """What to check before the answers are trusted: the ``listed`` things of "Check first" and
-    the unusual ``fields``; empty when nothing is."""
-    where = "images and outlines" if UNITS["in_fields"] else "data"
-    named = []
-    if listed:
-        named.append(f'<a href="#before-compare">{count(listed, "thing")} in the {where}</a>')
-    if fields:
-        what = count(fields, "field" if UNITS["in_fields"] else "row")
-        named.append(f'<a href="#inspect">{what} with unusual measurements</a>')
-    if not named:
-        return ""
-    said = " and ".join(named)
-    return f'<p class="status-line">⚠️ Before you trust these answers, check {said}.</p>'
-
-
 def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
     """ "In short": a row for each condition, or without a comparison one for each section
     answered; then what to check first and the next experiment."""
     doc, answers = result.document, _answers(result)
     fields = len({f.field for f in flagged_fields(result)[0]}) if "inspect" in shown else 0
-    after = _to_check(result, listed, fields)
+    after = to_check(listed, fields, UNITS["in_fields"]) + new_states_line(result, own_units)
     if answers is None:
         answered_ones = {
             key: said_answer(doc.headlines.get(key))
@@ -416,7 +408,7 @@ def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
             for key, said in answered_ones.items()
         )
         table = f'<div class="table-wrap"><table class="care"><tbody>{rows}</tbody></table></div>'
-        return card("glance", table + after)
+        return card("glance", table + not_compared_line(result, shown) + after)
     if planned := next_line(answers.needs):
         after += f'<p><a href="#next">Next experiment</a>: {html.escape(own_units(planned))}</p>'
     return card("glance", own_units(glance_table(answers)) + after)
@@ -484,12 +476,13 @@ def _answer_card(result: Report, built: _Built, key: str, short: str) -> str:
     details = text_markup(full) if full.strip() != short.strip() else ""
     if key == "populations":
         after = populations_next(result, built.fovs, built.objects)
+        view, how = tables_first(view)
+        details = details or how
         if not after:  # no group: how they were searched is in Details
-            view, details = "", view if doc.statuses.get(key) is Status.NOT_ASSESSED else details
+            view = ""
         view += after
     elif key == "controls":
-        untested = doc.statuses.get(key) is Status.NOT_ASSESSED
-        answer = NO_CONTROL if untested else seen_line(result.results, result.setup) or answer
+        answer, untested = control_answer(result, answer)
         code = CONTROL_CODE if UNITS["in_fields"] else ""
         view, details = "", code if untested else f"{view}{details}"
     return card(key, answered(answer, view, key, details), chip_of(result, key))
@@ -521,7 +514,8 @@ def _enough_card(result: Report) -> str:
         view = precise_view(result, ranked)
         answer = _precise(result) or said_answer(doc.headlines.get("enough"))
         details = text_markup(doc.short.get("enough", doc.sections["enough"])) + details
-    view += declared_targets(result)
+    if answers is not None or _precise(result):  # else the headline names them
+        view += declared_targets(result)
     answer, view = (TERMS.annotate(own_units(part)) for part in (answer, view))
     body = frame(answer, view, ASSUMES["enough"], own_units(details), warned)
     if answers is None:

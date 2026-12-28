@@ -210,7 +210,7 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
         total += len(block)
         chunks.append((row, block))
     share = min(1.0, MAX_POINTS / total) if total else 1.0
-    out: dict[str, list] = {"x": [], "y": [], "cluster": [], "label": [], "shape": []}
+    out: dict[str, Any] = {"x": [], "y": [], "cluster": [], "label": [], "shape": []}
     for index, (row, block) in enumerate(chunks):
         if share < 1.0 and len(block):
             keep = max(1, round(len(block) * share))
@@ -229,6 +229,7 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
             )
             for values in block[[REPEAT_COLUMN, "technical", "field"]].itertuples(index=False)
         ]
+    out["alone"] = [int(block["value"].notna().sum()) == 1 for _, block in chunks]
     out["shown"], out["total"] = len(out["x"]), total
     return out
 

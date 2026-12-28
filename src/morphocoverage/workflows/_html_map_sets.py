@@ -229,6 +229,17 @@ def _arrows(loadings: pd.DataFrame, points: pd.DataFrame) -> tuple[list[list[Any
     return arrows, drawn
 
 
+def only_features(sets: dict[str, Any], columns: Sequence[Any]) -> None:
+    """Leaves out of ``sets``, the maps' data at any depth, the arrows that name no feature of
+    ``columns``: a single column of an embedding means nothing to a reader."""
+    if "arrows" in sets:
+        sets["arrows"] = [a for a in sets["arrows"] if a[0] in set(map(str, columns))]
+        return
+    for held in sets.values():
+        if isinstance(held, dict):
+            only_features(held, columns)
+
+
 def _umap(
     settings: dict[str, Any], n: str, values: str
 ) -> tuple[list[list[Any]], str, tuple[str, str]]:

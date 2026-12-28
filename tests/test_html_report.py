@@ -398,6 +398,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert len(readout["clusters"]) == 6
     assert readout["points"]["shown"] == readout["points"]["total"] == len(objects)
     assert all(c["low"] <= c["median"] <= c["high"] for c in readout["clusters"])
+    assert readout["points"]["alone"] == [False] * 6  # one value would have no median line
     # The matrix: d below the diagonal, the corrected p above it.
     matrix = readout["pairwise"]
     assert matrix["names"] == ["ctrl", "drug"]

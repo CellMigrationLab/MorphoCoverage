@@ -52,7 +52,8 @@ def navigation(
     keys = [k for key in shown for k in ((key, *FIRST) if key == "overview" else (key,))]
     if new_states:
         keys.insert(1 + max(i for i, k in enumerate(keys) if k in NEW_STATES_AFTER), NEW_STATES)
-    links = {**titles, "glossary": "Glossary", NEW_STATES: "New kinds of cells?"}
+    # In the page's word for its observations, as its titles are.
+    links = {NEW_STATES: "New kinds of cells?", **titles, "glossary": "Glossary"}
     nav = ['<nav class="toc" aria-label="Sections"><h2>Report</h2>']
     for key in [*keys, LAST[0], "glossary", LAST[1]]:
         status = statuses.get(key)

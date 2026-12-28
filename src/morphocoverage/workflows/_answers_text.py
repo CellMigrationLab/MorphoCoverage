@@ -6,7 +6,7 @@ Every word and number is read from ``ResultAnswers``; nothing is calculated here
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -43,15 +43,15 @@ def in_words(reason: Any) -> str:
     return str(reason).split(": ")[0]
 
 
-def things(rows: pd.DataFrame) -> str:
-    """What the rows are, counted: ``14 features``, ``2 feature tables``."""
+def counted(rows: pd.DataFrame, yes: pd.Series) -> str:
+    """How many of ``rows`` are ``yes``, features and whole tables apart: ``2 of 3 features, 1 of
+    1 whole table``."""
     whole = rows["kind"].eq(WHOLE_TABLE)
-    words = [
-        count(int(n), word)
-        for n, word in ((int((~whole).sum()), "feature"), (int(whole.sum()), "whole table"))
-        if n
-    ]
-    return " and ".join(words)
+    return ", ".join(
+        f"{int((yes & kind).sum())} of {count(int(kind.sum()), word)}"
+        for kind, word in ((~whole, "feature"), (whole, "whole table"))
+        if kind.any()
+    )
 
 
 def _span(values: pd.Series) -> str:
@@ -65,20 +65,29 @@ def _span(values: pd.Series) -> str:
     return f" (+{known[0]} {joined} +{known[-1]})"
 
 
-# "Nothing", with its reason, in the words of the page.
-NOTHING_FOR = {rules.RULED_OUT: f"nothing: {rules.LARGE_SD:g} SD or more is ruled out"}
+# "Nothing", with its reason, and what is not known, in the words of the page.
+NOTHING_FOR = {
+    rules.RULED_OUT: "nothing, if you look only for large differences "
+    f"({rules.LARGE_SD:g} SD or more)",
+    rules.REPEATS_VARY: f"{rules.REPEATS_VARY}. More repeats may help; first check why they vary",
+}
+TWO_WELLS = "Use at least 2 wells for each condition."
 
 
-def advice_line(rows: pd.DataFrame) -> str:
-    """What to add for the results ``rows`` of one condition, in a line."""
-    advice = rows["advice"].str.split("; ")
-    if int(rows["repeats"].max()) < MIN_REPEATS:
-        follow = rows[rows["follow_first"]]
-        first = listing([str(f) for f in follow["feature"]], 3) if len(follow) else ""
-        said = [f"Repeats: at least {MIN_REPEATS} in all."]
-        more = rows[advice.map(lambda a: rules.MORE_FIELDS in a)]
-        said += [f"More fields for {len(more)}."] if len(more) else []
-        return " ".join([*said, *([f"Follow first: {first}."] if first else [])])
+def _few_repeats(rows: pd.DataFrame, given: Callable[[str], pd.Series]) -> list[str]:
+    """What to add with 1 or 2 repeats, a sentence each."""
+    fields = f", each with {rules.FIVE_FIELDS.split(' in each')[0]}"
+    fields = fields if given(rules.FIVE_FIELDS).any() else ""
+    said = [f"Repeats: at least {MIN_REPEATS} in all{fields}."]
+    if more := int(given(rules.MORE_FIELDS).sum()):
+        said.append(f"More fields for {more}.")
+    if len(follow := rows[rows["follow_first"]]):
+        said.append(f"Follow first: {listing([str(f) for f in follow['feature']], 3)}.")
+    return said
+
+
+def _enough_repeats(rows: pd.DataFrame, given: Callable[[str], pd.Series]) -> list[str]:
+    """What to add from 3 repeats on, a sentence each; else why nothing."""
     said = []
     for what, words in (
         (rules.MORE_FIELDS, "More fields for {n}."),
@@ -86,21 +95,69 @@ def advice_line(rows: pd.DataFrame) -> str:
         (rules.MORE_WELLS, "More wells for {n}."),
         (rules.CHECK_REPEATS, "Check why the repeats differ for {n}."),
     ):
-        own = rows[advice.map(lambda a, what=what: what in a)]
+        own = rows[given(what)]
         if len(own):
             span = _span(own["more_repeats"]) if what == rules.MORE_REPEATS else ""
             said.append(words.format(n=len(own), span=span))
-    for what in (rules.FIVE_FIELDS, rules.CONTROL_TOO):
-        if advice.map(lambda a, what=what: what in a).any():
-            said.append(f"{capital(what)}.")
+    if given(rules.FIVE_FIELDS).any():
+        said.append(f"{capital(rules.FIVE_FIELDS)}.")
+    if vary := int(given(rules.REPEATS_VARY).sum()):
+        some = f"Not known for {vary}" if vary < len(rows) else "Not known"
+        said.append(NOTHING_FOR[rules.REPEATS_VARY].replace("not known", some, 1) + ".")
     if said:
-        return " ".join(said)
+        return said
     # A result that is not reproducible and gets no advice: say why.
     for why in (rules.NO_DIRECTION, rules.TOO_MANY, rules.RULED_OUT):
-        if own := int(advice.map(lambda a, why=why: why in a).sum()):
+        if own := int(given(why).sum()):
             some = f"Nothing for {own}" if own < len(rows) else "Nothing"
             said.append(NOTHING_FOR.get(why, why).replace("nothing", some, 1) + ".")
+    if not said and rows["imaged_reason"].eq(rules.FEW_FIELDS).any():
+        return [f"Nothing to add for these differences. For their exact size: {rules.FIVE_FIELDS}."]
+    return said
+
+
+def advice_line(rows: pd.DataFrame) -> str:
+    """What to add for the results ``rows`` of one condition, in a line."""
+    advice = rows["advice"].str.split("; ")
+
+    def given(what: str) -> pd.Series:
+        return advice.map(lambda own: what in own).astype(bool)
+
+    control = f"{capital(rules.CONTROL_TOO)}."
+    if rows["result"].eq(rules.CANNOT_TEST).all():
+        return control
+    few = int(rows["repeats"].max()) < MIN_REPEATS
+    said = (_few_repeats if few else _enough_repeats)(rows, given)
+    said += [control] if given(rules.CONTROL_TOO).any() else []
+    if rows["imaged"].eq(rules.WELLS_UNKNOWN).any():
+        said = [*(said or ["Nothing to add for these differences."]), TWO_WELLS]
     return " ".join(said) or "Nothing to add."
+
+
+def planned_like(rows: pd.DataFrame) -> str:
+    """``3 repeats like this one``: what "Did I image enough?" is judged for, when fewer repeats
+    than that are judged; else empty."""
+    held = int(rows["repeats_judged"].max())
+    if held >= rules.PLANNED_REPEATS:
+        return ""
+    return f"{rules.PLANNED_REPEATS} repeats like {'this one' if held == 1 else 'these'}"
+
+
+def enough_words(rows: pd.DataFrame, noun: str = "") -> str:
+    """How many results of ``rows`` were imaged enough: ``Yes for 12 of 14``, ``No (0 of 13)``;
+    with 1 or 2 repeats, for how many repeats that holds and what holds now. ``noun``: what the
+    rows are called when all are features or all are whole tables."""
+    yes = rows["imaged"].isin(YES)
+    mixed = rows["kind"].eq(WHOLE_TABLE).nunique() > 1
+    of = counted(rows, yes) if mixed else f"{int(yes.sum())} of {len(rows)}{noun}"
+    planned = planned_like(rows)
+    if not yes.any():
+        return f"No ({of}){f', even with {planned}' if planned else ''}."
+    if not planned:
+        return f"Yes for {of}."
+    now = rows["stable_now"] & rows["imaged"].ne(rules.NOT_JUDGED)
+    held = counted(rows, now) if mixed else f"{int(now.sum())} of {len(rows)}"
+    return f"Yes{'' if yes.all() else f' for {of}'}, with {planned}. Now: {held}."
 
 
 def imaged_line(rows: pd.DataFrame) -> str:
@@ -109,8 +166,7 @@ def imaged_line(rows: pd.DataFrame) -> str:
     if judged.empty:
         why = listing(list(dict.fromkeys(in_words(r) for r in rows["imaged_reason"] if r)), 2)
         return f"Not judged{f': {why}' if why else ''}."
-    yes = judged["imaged"].isin(YES)
-    said = f"Yes for {int(yes.sum())} of {len(rows)}."
+    said = enough_words(rows)
     if judged["imaged"].eq(rules.WELLS_UNKNOWN).any():
         said += " Only one well: other wells are not known."
     return said
@@ -123,8 +179,7 @@ def result_line(rows: pd.DataFrame) -> str:
         return "Cannot be tested: the control is in other repeats."
     if repeats < MIN_REPEATS:
         return f"Not known with {count(repeats, 'repeat')}."
-    yes = int(rows["result"].eq(rules.REPRODUCIBLE).sum())
-    return f"{yes} of {things(rows)}"
+    return counted(rows, rows["result"].eq(rules.REPRODUCIBLE))
 
 
 # The chip of "Did I image enough?" by its status.
@@ -148,7 +203,8 @@ def enough_line(answers: Any) -> str:
     imaged = answers.table["imaged"]
     if enough_status(answers) is Status.NOT_ASSESSED:
         return ""
-    return f"yes for {int(imaged.isin(YES).sum())} of {count(len(imaged), 'result')}"
+    said = enough_words(answers.table, f" {'result' if len(imaged) == 1 else 'results'}")
+    return f"{said[:1].lower()}{said[1:]}".rstrip(".").replace(". Now", "; now")
 
 
 def with_answers(document: Any, results: Mapping[str, Any], setup: Any) -> Any:

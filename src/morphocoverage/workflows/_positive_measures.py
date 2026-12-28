@@ -23,10 +23,12 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._style import Status, wrap
-from .._wording import count, listing
+from .._wording import count, listing, percent
 from ..metadata import CONDITION_COLUMN
 from ..retrospective.report_resolved import assessable
+from ..sampling_unit._group_text import selector_values
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ._html_next import NO_CONTROL
 
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
@@ -114,6 +116,34 @@ def seen_line(results: Mapping[str, Any], setup: Setup) -> str:
         f"{count(judged, 'feature')}. Reproducible: "
         + ("not known." if repeats < MIN_REPEATS else "not shown.")
     )
+
+
+def not_known_line(results: Mapping[str, Any], setup: Setup) -> str:
+    """The page's answer when the check for new kinds recognises the declared positive control no
+    more often than the reference, so that it says nothing; empty without a check."""
+    rates = getattr(results.get("controls"), "pooled", None)
+    if setup.positive is None or rates is None or not len(rates):
+        return ""
+    rates = rates.set_index("candidate")["rate"]
+    seen, alarms = rates.get("planted", rates.get("positive")), rates.get("reference")
+    if pd.isna(seen) or pd.isna(alarms):
+        return ""
+    name = html.escape(selector_values(setup.positive.selector) or "")
+    return (
+        f"<strong>Not known.</strong> Your positive control {name} was recognised in "
+        f"{percent(seen)} of checks, but so were the control fields ({percent(alarms)})."
+    )
+
+
+def control_answer(result: Any, headline: str) -> tuple[str, bool]:
+    """The page's answer to "Would I see a known effect?", else ``headline``, and whether no
+    positive control could answer it."""
+    if seen := seen_line(result.results, result.setup):
+        return seen, False
+    if result.document.statuses.get("controls") is not Status.NOT_ASSESSED:
+        return headline, False
+    unknown = not_known_line(result.results, result.setup)
+    return unknown or NO_CONTROL, not unknown
 
 
 def with_measures(

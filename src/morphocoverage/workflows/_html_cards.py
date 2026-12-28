@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -28,6 +28,7 @@ from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, count, listing, p_value, unpaired_code
 from ..retrospective.report_status_conditions import screened_alone
 from ..sampling_unit._discovery_ranking import none_screened
+from ..sampling_unit._discovery_tests import POOLED_CONTROL
 from ..sampling_unit._experiments import not_compared
 from ..sampling_unit._reading_cells import _cell_version, chance_words, too_few_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -100,6 +101,9 @@ _CHECKED = {
     "data checks": "the tables, missing values",
     "integrity": "copied data",
 }
+# ``1 warning (what it says)``, and the code in it, which only the text report names.
+_WARNINGS = re.compile(r"\d+ warnings? \((.*)\)\.?$")
+_CODE = re.compile(r" \([WE]_[A-Z_]+\)")
 _NOT_CHECKED = {"integrity": "Copied data", HEADING.lower(): "Unusual values"}
 
 
@@ -123,13 +127,49 @@ def table_checks(text: str, fields_named: bool) -> Checks:
         ):
             said = re.split(r"; ", rest, maxsplit=1)[0].rstrip(".") if rest else ""
             if name.lower() == "integrity" and fields_named:
-                name, said = "Copied data", f"{said}. The fields are in the next card"
+                name, said = "Copied data", "The fields are in the next card"
+            elif name.lower() == "data checks" and (found := _WARNINGS.match(rest)):
+                name, said = "The tables", _CODE.sub("", found.group(1)).rstrip(". ")
             problems.append((name, said))
     return Checks(tuple(problems), tuple(fine), tuple(unchecked))
 
 
 def _many(n: int, one: str, many: str | None = None) -> str:
     return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
+def tables_first(markup: str) -> tuple[str, str]:
+    """The tables of ``markup``, for the front of a card, and its text, for the Details."""
+    tables = re.findall(r'<div class="table-wrap">.*?</table></div>', markup, re.DOTALL)
+    for held in tables:
+        markup = markup.replace(held, "", 1)
+    return "".join(tables), markup
+
+
+def to_check(listed: int, fields: int, in_fields: bool) -> str:
+    """What to check before the answers are trusted: the ``listed`` things of "Check first" and
+    the unusual ``fields``; empty when nothing is."""
+    where = "images and outlines" if in_fields else "data"
+    named = []
+    if listed:
+        named.append(f'<a href="#before-compare">{count(listed, "thing")} in the {where}</a>')
+    if fields:
+        what = count(fields, "field" if in_fields else "row")
+        named.append(f'<a href="#inspect">{what} with unusual measurements</a>')
+    if not named:
+        return ""
+    said = " and ".join(named)
+    return f'<p class="status-line">⚠️ Before you trust these answers, check {said}.</p>'
+
+
+def not_compared_line(result: Any, shown: Sequence[str]) -> str:
+    """Said in "In short" when several conditions were imaged and no card compares them, as no
+    control was named; else empty."""
+    overview = result.results.get("overview")
+    held = 0 if overview is None else overview.counts.get("conditions") or 0
+    if held < 2 or "conditions" in shown or result.setup.control:
+        return ""
+    return "<p>The conditions were not compared: name your control and run the report again.</p>"
 
 
 def overview_line(result: Any) -> str:
@@ -261,6 +301,8 @@ def _condition_words(
         go = "goes" if len(kept) == 1 else "go"
         both = f" that {go} the same way in both repeats" if repeats == 2 else ""
         words = f"{count(len(kept), 'candidate')}{both}" if len(kept) else _none_found(unit)
+        if (rows["status"] == POOLED_CONTROL).all():
+            words = f"not screened: {POOLED_CONTROL}"
         if none_screened(rows):  # the screen was run for no feature: no candidate sought
             words = f"described only, too few values for the {unit}-level screen"
         elif len(kept):
@@ -375,6 +417,15 @@ def _candidates_head(discovery: Any, controls: str, held: list[int], unit: str) 
     )
 
 
+def _candidates_apart(bullets: list[str]) -> str:
+    """The conditions with too few repeats, when others have enough: their candidates never stand
+    under "a reproducible difference"."""
+    if not bullets:
+        return ""
+    head = f"Not known: fewer than {MIN_REPEATS} repeats. Candidates:"
+    return f'<p>{head}</p><ul class="significant">{"".join(bullets)}</ul>'
+
+
 def _folded(bullets: list[tuple[str, str]], quiet: dict[str, list[str]], unit: str) -> list[str]:
     """The ``bullets``, the conditions that say the same (``quiet``, by their words) in one line
     from ``QUIET_FOLDED`` of them on."""
@@ -409,36 +460,51 @@ def significant_summary(result: Any, annotate: Callable[[str], str]) -> tuple[st
     head = _reproducible_head(controls)
     if repeats < MIN_REPEATS:
         head = _candidates_head(discovery, listing(controls, 8), held, unit)
-    bullets, quiet, named = [], {}, []
+    bullets, apart, quiet, named = [], [], {}, []
     for condition, rows in tests.groupby("condition", sort=False):
-        beyond = []
-        if differing is not None and len(differing):
-            mine = differing[differing["condition"] == condition]
-            beyond = [str(f) for f in mine["feature"]]
+        beyond = _beyond(differing, condition)
         split = split_words(distribution, condition)
         alone = _one_repeat_words(contrast, condition)
         first = copies_first(results, {str(condition), *rows["control_condition"].astype(str)})
         unshown = _not_shown(len(rows), str(condition) in shifted)
         words, listed = _condition_words(rows, beyond, unit, unshown, split, alone, first)
-        if words in (unshown, _none_found(unit)) and not listed:
+        few = repeats >= MIN_REPEATS > int(rows["repeats"].max())
+        if words in (unshown, _none_found(unit)) and not listed and not few:
             quiet.setdefault(words, []).append(str(condition))
         name = f"<strong>{html.escape(str(condition))}</strong>"
         said = f"{words}. {_largest_change(rows)}" if words.startswith(unshown) else words
+        if two_fields(contrast, condition):
+            said += f". One field for each condition: {TWO_FIELDS}."
         if listed:  # the heatmap marks them: named in Details
             named.append(f"<li>{name}{listed}</li>")
             listed = ""
-        bullets.append((words, f"<li>{name}: {html.escape(said)}{listed}</li>"))
+        bullet = f"<li>{name}: {html.escape(said)}{listed}</li>"
+        if few:
+            apart.append(bullet)
+        else:
+            bullets.append((words, bullet))
     unpaired = [str(c) for c in getattr(discovery, "settings", {}).get("unpaired", [])]
     summary = (
         f'<div class="summary answer"><p>{annotate(html.escape(head))}</p>'
         f'<ul class="significant">{annotate("".join(_folded(bullets, quiet, unit)))}</ul>'
+        + annotate(_candidates_apart(apart))
         + _not_compared(unpaired, listing(controls, 8), annotate, contrast)
         + "</div>"
     )
-    items = "".join(named)
+    return summary, annotate(_features_by_name(named, repeats))
+
+
+def _features_by_name(named: list[str], repeats: int) -> str:
+    """The reproducible, or with too few repeats the candidate, features, for the Details."""
     kind = "reproducible" if repeats >= MIN_REPEATS else "candidate"
-    more = f"<h3>The {kind} features</h3><ul>{items}</ul>" if named else ""
-    return summary, annotate(more)
+    return f"<h3>The {kind} features</h3><ul>{''.join(named)}</ul>" if named else ""
+
+
+def _beyond(differing: pd.DataFrame | None, condition: Any) -> list[str]:
+    """The features whose spread also changes in ``condition``."""
+    if differing is None or not len(differing):
+        return []
+    return [str(f) for f in differing.loc[differing["condition"] == condition, "feature"]]
 
 
 def _reproducible_head(controls: list[str]) -> str:

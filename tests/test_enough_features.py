@@ -87,7 +87,7 @@ def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
     status = result.document.statuses["enough"]
     headline = result.document.headlines["enough"]
     assert status is Status.CAUTION
-    assert headline == "yes for 0 of 3 results"  # 2 fields a side: other fields could move each
+    assert headline == "no (0 of 3 results)"  # 2 fields a side: other fields could move each
     # aspect differs in no test: no projection of the fields it would need (audit 10, C25).
     assert "needs the most" not in headline
     assert not features.table.set_index("feature").loc["aspect", "flagged"]
@@ -260,7 +260,7 @@ def test_a_feature_without_one_comparison_stays_in_the_answer():
     # 5 fields were acquired a side: "fewer than 5 fields" would be a false reason.
     assert rows.loc["spots", "reason"] == "too few fields with a value, or no variation"
     assert made.document.statuses["enough"] is Status.CAUTION
-    assert made.document.headlines["enough"] == "yes for 0 of 2 results"
+    assert made.document.headlines["enough"] == "no (0 of 2 results)"
     page = " ".join(re.sub("<[^>]+>", " ", enough_parts(made.results["answers"], [])[1]).split())
     assert "spots Not judged" in page
 

@@ -39,7 +39,7 @@ NEW_STATES_HELP = (
 # What a field was listed for, and how the card's first line counts the fields listed for it.
 COPIED, UNUSUAL, NUMBER, MOVES = "copied", "unusual", "number", "moves"
 _COUNTED = {
-    COPIED: ("holds copied data", "hold copied data"),
+    COPIED: ("holds data copied from another field", "hold data copied from another field"),
     UNUSUAL: ("has unusual values", "have unusual values"),
     NUMBER: ("has an unusual number of cells", "have an unusual number of cells"),
     MOVES: ("changes the result strongly", "change the result strongly"),
@@ -100,7 +100,7 @@ def _anomaly(row: dict[str, Any], key: list[str]) -> Flag:
     side = "above" if row["z"] > 0 else "below"
     why = (
         f"{row['feature']}: {abs(row['z']):.1f} SDs {side} the other fields "
-        f"({difference_words(row)})"
+        f"({difference_words(row, fold=False)})"
     )
     return Flag(str(row["field"]), why, UNUSUAL, tuple(row[c] for c in key))
 
@@ -282,6 +282,15 @@ def fields_card(
     return cards
 
 
+def new_states_line(result: Any, words: Callable[[str], str]) -> str:
+    """The fields that may hold a new state, in a line for "In short"; empty when there is
+    none."""
+    held = len(new_state_fields(result)[0])
+    said = words("a new kind of cell (exploratory).")
+    what = f'<a href="#{NEW_STATES}">{count(held, "field")}</a>'
+    return f"<p>{what} may hold {html.escape(said)}</p>" if held else ""
+
+
 def new_states_card(result: Any, card: Callable[..., str], annotate: Callable[[str], str]) -> str:
     """The card of the fields that hold a new state, the ``FEW_NEW`` with most first and the rest
     in Details; empty when there is none."""
@@ -289,7 +298,10 @@ def new_states_card(result: Any, card: Callable[..., str], annotate: Callable[[s
     if not (new or reasons):
         return ""
     said = exploratory_line(["novelty"])
-    answer = f"<strong>In {count(len(new), 'field')}.</strong> Exploratory." if new else ""
+    first = f"the first {FEW_NEW}" if len(new) > FEW_NEW else "their images"
+    look = "its image" if len(new) == 1 else first
+    answer = f"<strong>In {count(len(new), 'field')}.</strong> Exploratory. Look at {look}."
+    answer = answer if new else ""
     notes = "".join(f'<p class="note">{html.escape(line)}</p>' for line in [*reasons, said])
     first, rest = new[:FEW_NEW], new[FEW_NEW:]
     view = fields_table(first, annotate) if new else notes

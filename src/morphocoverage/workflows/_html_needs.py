@@ -58,26 +58,37 @@ FEWER = "Fewer fields can lower the number of reproducible differences. This is 
 NO_REPEATS_NUMBER = "The number of repeats cannot be calculated from one value for each repeat."
 
 
+def _repeats_need(row: Any) -> tuple[str, str]:
+    """What more repeats would bring, and what is there now."""
+    now = _t(f"{count(int(row.have_repeats), 'repeat')}: {row.now} of {row.of} are reproducible.")
+    if row.now == row.of:
+        return "Nothing to gain: all are reproducible.", now
+    if not np.isfinite(row.repeats):
+        return "–", now
+    if row.have_repeats >= MIN_REPEATS and row.results <= row.now:
+        return f"No more are expected with {row.repeats:.0f} repeats", now
+    about = f" for about {row.results}" if row.results else ""
+    return f"<strong>{row.repeats:.0f} repeats</strong>{about}", now
+
+
 def _need(row: Any) -> tuple[str, str]:
     """What one row of ``needs`` asks for, and what is there now."""
     have = row.have_fields
     if row.reason:
         return _t(f"Not calculated: {row.reason}"), "–"
     if row.about == MORE_REPRODUCIBLE:
-        now = f"{count(int(row.have_repeats), 'repeat')}: {row.now} of {row.of} are reproducible."
-        if not np.isfinite(row.repeats):
-            return "–", _t(now)
-        about = f" for about {row.results}" if row.results else ""
-        return f"<strong>{row.repeats:.0f} repeats</strong>{about}", _t(now)
+        return _repeats_need(row)
     each = row.fields_per_condition if row.about == RARE else row.fields_per_well
     place = {RARE: "for each condition", MEANS: "in the well that needs most"}
     where = place.get(row.about, "in each well")
     held = f"{have:.0f}" if np.isfinite(have) else ""
     if not np.isfinite(each):
         need = "more than 4 times the fields that you have"
-        return need, _t(f"{held}. Enough for {row.now} of {row.of}.")
+        return need, _t(
+            f"{held}. {f'Enough for {row.now} of {row.of}.' if row.now else 'Not enough yet.'}"
+        )
     what = f"{'wells' if row.about == MEANS else 'results'}"
-    part = f" Enough for {row.now} of {row.of} {what}." if row.of else ""
+    part = f" Enough for {row.now} of {row.of} {what}." if row.now else " Not enough yet."
     enough = "Enough." if np.isfinite(have) and have >= each else part.strip()
     return f"<strong>{each:.0f} fields</strong> {where}", _t(f"{held}. {enough}".strip())
 
@@ -94,7 +105,9 @@ def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[s
     body = []
     if settings.get("sampled") == "single values":  # no fields to plan
         needs = needs[needs["about"].eq(MORE_REPRODUCIBLE)]
-    needs = needs[needs["of"].gt(0) | needs["about"].eq(RARE)]  # nothing to say it of
+    # Nothing to say it of; one image is one field, so a rare image has no field to be found in.
+    rare = words("cells") != "images"
+    needs = needs[needs["of"].gt(0) | (needs["about"].eq(RARE) & rare)]
     for about, rows in needs.groupby("about", sort=False):
         goal, meaning = _GOALS[about]
         named = [str(f) for f in rows["feature"].unique() if f]
@@ -137,20 +150,22 @@ def next_line(needs: pd.DataFrame, caution: bool = True) -> str:
     cost, which the card says apart) and the top of its card; empty when nothing is
     calculated."""
     said = []
+    held = needs.loc[needs["about"].eq(MORE_REPRODUCIBLE), "have_repeats"]
+    ahead = f"with {MIN_REPEATS} repeats, " if held.lt(MIN_REPEATS).any() else ""
     for row in needs[needs["about"].eq(NOW)].itertuples():
         if row.reason or not np.isfinite(row.have_fields):
             continue
         if np.isfinite(row.fields_per_well) and row.fields_per_well <= row.have_fields:
             said.append(
-                f"{row.fields_per_well:.0f} fields in each well keep the differences seen now "
-                f"stable (you have {row.have_fields:.0f})."
+                f"{ahead}{row.fields_per_well:.0f} fields in each well keep the differences seen "
+                f"now stable (you have {row.have_fields:.0f})."
             )
             if caution:
                 said.append("but fewer fields can lower the number of reproducible differences.")
         elif np.isfinite(row.fields_per_well):
             said.append(
-                f"about {row.fields_per_well:.0f} fields in each well would make the differences "
-                f"seen now stable (you have {row.have_fields:.0f})."
+                f"{ahead}about {row.fields_per_well:.0f} fields in each well would make the "
+                f"differences seen now stable (you have {row.have_fields:.0f})."
             )
     for row in needs[needs["about"].eq(MORE_REPRODUCIBLE)].itertuples():
         if row.have_repeats < MIN_REPEATS:

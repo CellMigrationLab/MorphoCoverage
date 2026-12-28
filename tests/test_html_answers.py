@@ -128,6 +128,7 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
 
 def test_nothing_to_add_gives_its_reason_unless_all_is_reproducible():
     row = {"feature": "area", "repeats": 5, "more_repeats": float("nan"), "follow_first": False}
+    row |= {"result": rules.NOT_SEEN, "imaged": rules.ENOUGH, "imaged_reason": ""}
     direction, none = {"advice": rules.NO_DIRECTION}, {"advice": rules.NOTHING}
     assert advice_line(pd.DataFrame([row | none])) == "Nothing to add."
     mixed = advice_line(pd.DataFrame([row | none, row | direction]))

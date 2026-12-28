@@ -1157,7 +1157,7 @@ def test_each_condition_is_looked_for_beside_its_own_control():
     # Some repeats only: named by condition.
     part = _two_experiments({"ctrlA": "123", "ctrlB": "456"}, {"A": "1236", "B": "456"})
     (problem,) = _own_check(part, own).warnings
-    assert problem.title == "1 condition has repeats without the control declared for it."
+    assert problem.title == "A has repeats without its control. These repeats are not compared."
     assert problem.where == "A without ctrlA: 'r6'."
 
 

@@ -219,11 +219,12 @@ def _versus(row: Any) -> str:
 
 def _enriched(result: PopulationsResult, name: str) -> str:
     """``drugB: higher in 3 of 3, 7.1% vs 1.8%, q 0.040`` for its most different condition
-    (the smallest q, then the largest effect), ``, not tested`` below 3 repeats, or ``–``."""
+    (the largest difference of shares), ``, not tested`` below 3 repeats, or ``–``."""
     tests = _tests(result, name)
     if not len(tests):
         return "–"
-    best = by_evidence(tests).iloc[0]  # the smallest q, then the largest effect (audit 10)
+    apart = (tests["share"] - tests["control_share"]).abs()
+    best = tests.loc[apart.idxmax()] if apart.notna().any() else by_evidence(tests).iloc[0]
     versus = _versus(best)
     q = f", q {p_value(best['q_paired'])}" if pd.notna(best["q_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
@@ -532,6 +533,9 @@ def _headline(
     condition (exploratory), a trend, or none; not assessed without a test across repeats."""
     units = setup.unit_words
     found = _found_words(result)
+    shares = result.enrichment
+    held = int(shares["repeats"].max()) if shares is not None and len(shares) else 0
+    untested = shares is not None and held < MIN_REPEATS
     if labelled and setup.rare_label is not None:
         # The label's group is compared once, as the label's share: no q of its own here.
         headline = (
@@ -555,14 +559,15 @@ def _headline(
         status = Status.CAUTION
     else:
         headline = f"{found}; no condition consistently enriched"
+        if untested:
+            named = {
+                n: group_words(result.context.get(n, {}), units) for n in result.populations.names
+            }
+            mostly = [f"{name}: {said}" for name, said in named.items() if said]
+            headline = "; ".join([found, *mostly[:3]])
         status = Status.CAUTION
-    held = (
-        int(result.enrichment["repeats"].max())
-        if result.enrichment is not None and len(result.enrichment)
-        else 0
-    )
-    if result.enrichment is not None and held < MIN_REPEATS:
-        headline += f" (n = {held}: no test across repeats)"
+    if untested:
+        headline += f"; the shares are not tested: {count(held, 'repeat')}"
         status = Status.NOT_ASSESSED
     return status, headline
 

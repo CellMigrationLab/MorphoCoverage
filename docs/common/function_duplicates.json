@@ -230,6 +230,10 @@
     "workflows._cells_per_field = 'Missing outlines can cause this: check them first.'",
     "workflows._html_needs = 'Fewer fields can lower the number of reproducible differences. This is not calc"
    ],
+   "FEW_FIELDS": [
+    "sampling_unit.result_rules = f'fewer than {MIN_FIELDS} fields for the condition or its control'",
+    "workflows._html_next = 3"
+   ],
    "FEW_NOTE": [
     "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
     "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
@@ -731,6 +735,10 @@
    "_CONFIDENCE": [
     "retrospective._control_rates = 0.95",
     "retrospective.protocol = 0.95"
+   ],
+   "_EMPTY": [
+    "sampling_unit.ranking = {'fields': 0, 'control_fields': 0, 'technical': 0, 'control_technical': 0, 'd_fi",
+    "workflows._before_compare = 'Normal if nothing was there. If not, check the images and their outlines.'"
    ],
    "_KEPT": [
     "_style = '\\xa0·\\xa0'",

@@ -33,7 +33,8 @@ or all. Not seen.
 not stable; more repeats when all go in the same direction and the plan of the repeats
 (``repeat_plan``) asks for at most ``MANY_TIMES`` times the repeats of now in addition; more wells
 in the next repeats when the wells differ too much, or when the direction changes and
-``LARGE_SD`` is not ruled out; else nothing, and why. With 1 or 2 repeats: at least 3
+``LARGE_SD`` is not ruled out; else nothing, and why; with one value for each repeat, that the
+repeats vary too much to know. With 1 or 2 repeats: at least 3
 repeats, and which results to follow first (``follow_of``).
 """
 
@@ -84,6 +85,7 @@ CHECK_REPEATS = "check why the repeats differ"
 RULED_OUT = "nothing: a large difference is ruled out"
 TOO_MANY = "nothing: a very high number of repeats would be needed"
 NO_DIRECTION = "nothing: the direction changes between the repeats"
+REPEATS_VARY = "not known: the repeats vary too much"
 FIVE_FIELDS = "at least 5 fields for each condition in each repeat"
 CONTROL_TOO = "image the control in every repeat"
 ADVICE = (
@@ -95,9 +97,13 @@ ADVICE = (
     RULED_OUT,
     TOO_MANY,
     NO_DIRECTION,
+    REPEATS_VARY,
     FIVE_FIELDS,
     CONTROL_TOO,
 )
+
+# Why a result has no answer to "Did I image enough?".
+FEW_FIELDS = f"fewer than {MIN_FIELDS} fields for the condition or its control"
 
 FOLLOW_FIRST, FOLLOW = "follow first", "follow"
 LOOK_AGAIN, LOW_PRIORITY = "look again after the next repeat", "low priority"
@@ -243,6 +249,9 @@ def advice_of(
         return given
     if large_ruled_out(repeats):
         return (RULED_OUT,)
+    # One value for each repeat: nothing says how sure one repeat is, so nothing is ruled out.
+    if repeats["shows"].eq(NOT_JUDGED).all():
+        return (REPEATS_VARY,)
     return (TOO_MANY,) if same else (NO_DIRECTION,)
 
 

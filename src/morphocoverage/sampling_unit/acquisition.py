@@ -187,13 +187,16 @@ class AcquisitionAnomalies:
         return table(cells, columns, indent=indent, align="llrrrr")
 
 
-def difference_words(row: Mapping[str, Any]) -> str:
-    """``+25%`` (relative, a feature on the log scale) or ``+0.31`` (the difference)."""
+def difference_words(row: Mapping[str, Any], fold: bool = True) -> str:
+    """``+25%`` (relative, a feature on the log scale; with ``fold``, twice or half the others
+    reads ``×2``) or ``+0.31`` (the difference)."""
     relative = row.get("relative")
     if relative is not None and not pd.isna(relative):
-        if relative >= 1 or relative <= -0.5:  # twice or half the others: a fold reads better
-            fold = 1 + float(relative)
-            return f"×{fold:.0f}" if fold >= 10 else f"×{fold:.2g}"
+        if fold and (
+            relative >= 1 or relative <= -0.5
+        ):  # twice or half the others: a fold reads better
+            times = 1 + float(relative)
+            return f"×{times:.0f}" if times >= 10 else f"×{times:.2g}"
         return f"{'+' if relative >= 0 else '−'}{percent_fine(abs(float(relative)))}"
     return f"{float(row['difference']):+.3g}"
 

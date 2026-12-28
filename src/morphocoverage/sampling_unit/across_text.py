@@ -178,6 +178,9 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
         columns = ["feature", "comparison", f"by {word}", "change", "paired t: p (q)", f"{word}s"]
         lines.append(table(_rows(hits, feature=True), columns, indent=indent + 2))
         lines += _gap_note(hits, contrast.settings.get("acquisition_gaps", []), indent + 2)
+    if not len(others):
+        fewest = f"Not compared: fewer than {MIN_REPEATS} {word}s hold all the conditions."
+        return [wrap(f"The other features: {fewest[0].lower()}{fewest[1:]}", indent)]
     n_features = every["feature"].nunique() - 1
     owner = f"other {n_features} features'" if n_features > 1 else "other feature's"
     found = "none is" if not len(hits) else "1 is" if len(hits) == 1 else f"{len(hits)} are"

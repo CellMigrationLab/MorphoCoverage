@@ -41,7 +41,6 @@ TIMES, MOST_PLANNED = (2, 4), 12
 
 UNSHARED = "no biological repeat is known to hold both the condition and its control"
 SINGLE_VALUES = "one value for each row: there are no fields to compare"
-FEW_FIELDS = f"fewer than {rules.MIN_FIELDS} fields for the condition or its control"
 ONE_FIELD = "one field in each well: how much fields differ is not known"
 ONE_REPEAT = "a whole table cannot be judged from 1 repeat"
 NO_SPREAD = "too few values, or values that are all the same"
@@ -183,7 +182,7 @@ def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
     if not len(repeats) or repeats["difference"].isna().all():
         return NO_SPREAD
     if repeats["shows"].eq(rules.NOT_JUDGED).all():
-        return FEW_FIELDS
+        return rules.FEW_FIELDS
     return ONE_FIELD
 
 
@@ -286,7 +285,7 @@ def _precise_need(now: pd.DataFrame | None, readout: str) -> dict[str, Any]:
     judged = mine[mine["error"].notna() & (mine["filled"] >= rules.MIN_FIELDS)]
     known = judged[~np.isinf(judged["needs"])]
     if not len(known):
-        why = FEW_FIELDS.split(" for ")[0] if not len(judged) else "too many fields"
+        why = rules.FEW_FIELDS.split(" for ")[0] if not len(judged) else "too many fields"
         return _need(about, readout, have_fields=have, of=len(mine), reason=f"{why} in every well")
     needed = float(known["needs"].fillna(known["fields"]).max())
     counts = {"now": int(judged["needs"].isna().sum()), "results": len(known), "of": len(mine)}

@@ -110,8 +110,8 @@ _FIGURES = r"""
             ' %{y}<extra></extra>' });
       });
       spec.conditions.forEach(function (c, ci) {
-        var mine = spec.clusters.filter(function (k) {
-          return k.condition === ci && k.median !== null;
+        var mine = spec.clusters.filter(function (k, i) {  // one value: the point says it all
+          return k.condition === ci && k.median !== null && !spec.points.alone[i];
         });
         traces.push({ type: 'scatter', mode: 'markers', name: c.name, legendgroup: c.name,
           showlegend: false,

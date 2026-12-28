@@ -46,7 +46,7 @@ from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import figure_block, file_stem, save
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
-from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set
+from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set, only_features
 from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
     METHOD_WORDS,
@@ -136,7 +136,7 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points, the conditions' order and the names of the explainable tables."""
+    on the points, the conditions' order, and the names of the explainable tables."""
 
     separations: dict[str, Any]
     declared: str
@@ -266,6 +266,7 @@ def _section(
         separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
+    only_features(sets, setup.columns)
     data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
     data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)

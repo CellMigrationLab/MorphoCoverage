@@ -57,7 +57,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
             f'<path d="M{x(have):.0f} {_TOP}V{_BOTTOM}" stroke="var(--text)" '
             'stroke-dasharray="4 3" fill="none"/>'
         ),
-        f'<text class="n" x="{x(have) + 5:.0f}" y="24">you have {have:.3g}</text>',
+        f'<text class="n" x="{x(have) + 5:.0f}" y="24">you have {_have(have)}</text>',
     ]
     step = next(s for s in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
     for value in np.arange(0, top + 1e-9, step):
@@ -80,6 +80,11 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
         f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join(parts)}'
         '<text x="172" y="196" text-anchor="middle">fields in each well</text></svg></figure>'
     )
+
+
+def _have(fields: float) -> str:
+    """The fields in each well: a mean over wells is ``about 7``."""
+    return f"{fields:.0f}" if float(fields).is_integer() else f"about {fields:.0f}"
 
 
 def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
@@ -120,6 +125,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
         if curve["condition"].nunique() > 1 or judged["condition"].nunique() == 1
         else "result"
     )
+    one = one if judged["kind"].ne("whole table").any() else "whole table"
     legend = [legend_line(thin, f"One {one}.")]
     if len(drawn) > drawn["condition"].nunique():
         legend.append(legend_line(thick, f"The middle {one} (median)."))

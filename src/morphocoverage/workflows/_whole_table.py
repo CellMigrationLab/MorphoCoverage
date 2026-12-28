@@ -45,6 +45,7 @@ from ..sampling_unit.whole_table import (
     WholeTable,
     whole_table_tests,
 )
+from ..statistics import ALPHA
 from ._missing_features import read_together
 
 if TYPE_CHECKING:
@@ -172,6 +173,7 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
             "The whole tables, each condition against its own control on all of a table's "
             "columns at once:",
             indent,
+            hang=indent + 2,
         )
     ]
     for name, rows in tests.groupby("table", sort=False):
@@ -195,9 +197,9 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
         f"the {_shuffled(result)} shuffled within each repeat ({permutations} permutations), "
         "never part of the verdict: it ignores any well effect the data do not name."
     )
-    lines.append(wrap(how, indent))
+    lines.append(wrap(how, indent, hang=indent + 2))
     if result.settings.get("across_not_tested"):
-        lines.append(wrap(result.settings["across_not_tested"], indent))
+        lines.append(wrap(result.settings["across_not_tested"], indent, hang=indent + 2))
     return lines
 
 
@@ -270,20 +272,34 @@ def with_whole_table(
     return document
 
 
+def _page_line(row: Any) -> str:
+    """One comparison for the page: ``strong vs ctrl: Reproducible: yes (adjusted p 0.009). The
+    same shift in 3 of 3 repeats.``; one that was not tested, as in the text report."""
+    if row.status != "tested":
+        return _line(row).removeprefix("- ")
+    yes = "yes" if row.q_repeats <= ALPHA else "no"
+    return (
+        f"{row.condition}{VS}{row.control}: Reproducible: {yes} (adjusted p "
+        f"{p_value(row.q_repeats)}). The same shift in {row.same_way} of "
+        f"{count(row.repeats, 'repeat')}."
+    )
+
+
 def whole_table_html(
     result: WholeTable | None, folder: Path, render: Callable[[str], str], buttons: Callable
 ) -> str:
-    """The page's block: the lines (``render`` makes them HTML) and the CSV's button."""
+    """The page's block: a line for each comparison (``render`` makes it HTML) and the CSV's
+    button; how the tests read is in Details."""
     if result is None or not len(result.tests):
         return ""
     path = folder / WHOLE_CSV
     result.tests.to_csv(path, index=False, float_format="%.6g", lineterminator="\n")
     files = buttons([(f"figures/{WHOLE_CSV}", "Data (CSV)")])
-    return (
-        "<h3>The whole tables</h3>"
-        + render("\n".join(whole_table_lines(result, indent=0)))
-        + f'<p class="tools">{files}</p>'
-    )
+    lines = []
+    for name, rows in result.tests.groupby("table", sort=False):
+        lines += [f"<p>{html.escape(str(name))}</p>"]
+        lines += [render(_page_line(row)) for row in rows.itertuples()]
+    return "<h3>The whole tables</h3>" + "".join(lines) + f'<p class="tools">{files}</p>'
 
 
 def whole_summary_html(result: WholeTable) -> str:

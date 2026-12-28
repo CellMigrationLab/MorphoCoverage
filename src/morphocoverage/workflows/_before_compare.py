@@ -222,7 +222,7 @@ def _rows(findings: Findings, units: str, one: str) -> list[tuple[str, str, str]
         what, todo = _WRONG.get(code, (held[0].title, _SEE))
         said = [_place(found) for found in held]
         if code not in _WRONG:
-            said = [found.where for found in held]
+            said = [_place(found) if found.images else found.where for found in held]
         where = "<br>".join(html.escape(s) for s in dict.fromkeys(s for s in said if s))
         rows.append((html.escape(in_units(what, units, one)), where or "–", html.escape(todo)))
     return rows
@@ -273,7 +273,7 @@ def first_card(
     the tables."""
     known = findings is not None and findings.unknown is None
     rows = _rows(findings, units, one) if findings is not None else []
-    rows += [(html.escape(what), html.escape(said), _TABLES) for what, said in checks.problems]
+    rows += [(html.escape(what), html.escape(said), _todo(said)) for what, said in checks.problems]
     view = _table(rows) if rows else ""
     if rows and known and findings.listed and findings.page is not None:
         view += (
@@ -297,7 +297,16 @@ def _not_checked(findings: Findings | None, checks: Checks, known: bool) -> str:
     return f"<h3>What was not checked</h3>{details}" if details else ""
 
 
+_EMPTY = "Normal if nothing was there. If not, check the images and their outlines."
+_UNPAIRED = "Image the control in every repeat."
 _TABLES = "Look at the table. Correct it and run the report again if this is an error."
+
+
+def _todo(said: str) -> str:
+    """What to do about one warning of the tables, by its words."""
+    if "hold no obs" in said:
+        return _EMPTY
+    return _UNPAIRED if "pairs nothing" in said else _TABLES
 
 
 def _table(rows: Sequence[tuple[str, str, str]]) -> str:

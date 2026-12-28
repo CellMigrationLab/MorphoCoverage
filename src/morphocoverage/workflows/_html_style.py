@@ -285,6 +285,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .answer { font-size: 16px; }
 .card .table-wrap th { white-space: normal; vertical-align: bottom; min-width: 4.5em; }
 .card .table-wrap td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
+.card .table-wrap .findings td { white-space: normal; overflow-wrap: anywhere; }
 .vignette .vs svg { flex: none; }
 .reps { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 8px 0; }
 .rep { margin: 0; background: none; border: 0; padding: 0; flex: 1 1 250px; max-width: 320px; }

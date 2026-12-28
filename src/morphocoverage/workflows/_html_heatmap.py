@@ -32,14 +32,20 @@ def _colour(d: float) -> tuple[str, str]:
 
 # The longest name the heatmap writes in full; the cell's hover and the CSV hold it whole.
 HEATMAP_NAME = 30
+# A row has more room than a slanted column.
+ROW_NAME = 60
+# Said in place of a heatmap without any number.
+NO_SQUARE = (
+    "No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."
+)
 
 
-def _label(x: float, y: float, name: Any, css: str, extra: str = "") -> str:
-    """A heatmap label, cut to ``HEATMAP_NAME`` characters, the full name on hover."""
+def _label(x: float, y: float, name: Any, css: str, extra: str, most: int = HEATMAP_NAME) -> str:
+    """A heatmap label, cut to ``most`` characters, the full name on hover."""
     full = html.escape(str(name))
     return (
         f'<g><title>{full}</title><text class="{css}" x="{x}" y="{y}"{extra}>'
-        f"{html.escape(shortened(name, HEATMAP_NAME))}</text></g>"
+        f"{html.escape(shortened(name, most))}</text></g>"
     )
 
 
@@ -52,6 +58,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
+    if not np.isfinite(tests["d"].astype(float)).any():
+        return f'<p class="note">{NO_SQUARE}</p>'
     features = list(discovery.ranking["feature"])
     present = set(tests["condition"])
     columns = [c for c in conditions if c in present] or sorted(present, key=str)
@@ -67,7 +75,8 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     lookup = {(r.feature, r.condition): r for r in tests.itertuples()}
     for i, name in enumerate(rows):
         y = top + i * _CELL_H
-        parts.append(_label(left - 8, y + _CELL_H / 2 + 4, name, "hm-row", ' text-anchor="end"'))
+        at = left - 8, y + _CELL_H / 2 + 4
+        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
         for j, other in enumerate(cols):
             feature, condition = (other, name) if transposed else (name, other)
             row = lookup.get((feature, condition))
@@ -79,7 +88,7 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     few = few if (tests["status"] == TOO_FEW).any() else ""
     held = tests["repeats"].max()
     named = html.escape(against if len(controls) == 1 else "its control")
-    marks = "".join(mark for mark in "●✓" if f" {mark}</text>" in "".join(parts))
+    marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in "".join(parts))
     said = (count(int(held), "repeat"), unpaired, few)
     key = _legend(named, html.escape(one), said, marks, order)
     return f'<div class="heatmap-scroll">{"".join(parts)}</div>{key}'
@@ -100,7 +109,7 @@ def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[i
     # picture is as long as the title, which is moved to stay whole inside it.
     longest = max(len(shortened(c, HEATMAP_NAME)) for c in cols)
     title = 22
-    left = title + 10 + 7 * max(len(shortened(r, HEATMAP_NAME)) for r in rows)
+    left = title + 10 + 7 * max(len(shortened(r, ROW_NAME)) for r in rows)
     top = title + 24 + round(4.2 * longest)
     half_y, half_x = (4 + _TITLE_CHAR * len(html.unescape(t)) / 2 for t in titles)
     width = max(left + _CELL_W * len(cols) + 10 + round(5.8 * longest), ceil(2 * half_x))
@@ -177,6 +186,7 @@ def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, o
             f"<strong>{said[:1].upper()}{said[1:]}:</strong> also {test} on the means of "
             f"{repeats} gives adjusted p ≤ 0.05{few}."
         ),
+        "–": "Not tested." if not few else "Too few values for d and its test.",
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
     first = f"<p>Each square compares one condition with {against}, using every {one}.</p>"

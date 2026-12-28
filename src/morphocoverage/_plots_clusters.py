@@ -95,6 +95,8 @@ def _draw_cluster(
     if not len(drawn):
         return np.nan, np.nan, np.nan
     low, median, high = (float(q) for q in np.percentile(drawn, [25, 50, 75]))
+    if len(drawn) == 1:  # one value: the point says it all, a line would cover it
+        return low, median, high
     ax.vlines(x, low, high, color=INK, lw=1.8, zorder=3)
     ax.hlines(median, x - 0.34 * width, x + 0.34 * width, color=INK, lw=3, zorder=4)
     return low, median, high

@@ -324,11 +324,19 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
             if own[panel]
         )
 
+    # Every square a dash, as with one value for each repeat: a line in place of the panel.
+    empty = all(own.pairwise["status"].eq(TOO_FEW).all() for own in figures.values())
+
+    def drawn(panel: str) -> str:
+        if panel == CELL_PANEL and empty:
+            return '</p><p class="note">Not drawn: too few values in each repeat.</p>'
+        return f'{said(panel)}</p><div class="pl-pair" data-panel="{panel}"></div>'
+
     return (
         '<div class="pair-row">'
         + "".join(
             f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
-            f'{said(panel)}</p><div class="pl-pair" data-panel="{panel}"></div></div>'
+            f"{drawn(panel)}</div>"
             for panel, letter in panel_letters().items()
         )
         + "</div>"

@@ -21,11 +21,13 @@ from ._answers_text import (
     NOTHING_FOR,
     STABLE,
     WHOLE_TABLE,
-    YES,
     advice_line,
     capital,
+    counted,
+    enough_words,
     imaged_line,
     in_words,
+    planned_like,
     result_line,
 )
 from ._html_curves import moves_figures
@@ -41,7 +43,11 @@ _SYMBOLS = {
     rules.HIGHER: ("▲", "su", "Higher than {control}."),
     rules.LOWER: ("▼", "sd", "Lower than {control}."),
     rules.ALMOST_NONE: ("○", "s0", f"Almost no difference (below {rules.STABLE_SD:g} SD)."),
-    rules.NOT_SURE: ("?", "s0", "Not sure."),
+    rules.NOT_SURE: (
+        "?",
+        "s0",
+        "Not sure. The value can be near zero or in the other direction: see Details.",
+    ),
     rules.NOT_JUDGED: ("–", "s0", "Not judged: too few fields in this repeat."),
 }
 # A whole table has no high or low values: it shifts the way the other repeats do, or not.
@@ -102,10 +108,8 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     down, right = (features, conditions) if across else (conditions, features)
     held = {(r._f, r._c) if across else (r._c, r._f): cell(r) for r in _named(named)}
     empty = ("–", "")
-    # Several feature tables: each feature names its own (``_feature_space.with_table``).
-    owner = dict(zip(named["_f"], named["table"], strict=True)) if "table" in named else {}
     body = "".join(
-        f"<tr><td>{_t(a)}{_owner(owner.get(a))}</td>"
+        f"<tr><td>{_t(a)}</td>"
         + "".join(
             f'<td class="{held.get((a, b), empty)[1]}">{held.get((a, b), empty)[0]}</td>'
             for b in right
@@ -118,11 +122,6 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(down), f"{name}s", "answers")
-
-
-def _owner(table: str | None) -> str:
-    """A feature's table, under its name."""
-    return f'<br><span class="note">{_t(table)}</span>' if table else ""
 
 
 class _Row:
@@ -172,10 +171,8 @@ def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
     if judged.empty:
         return _t(imaged_line(table)), ""
     control = controls_of(table)
-    yes = int(judged["imaged"].isin(YES).sum())
-    few = int(table["repeats"].max()) < MIN_REPEATS
-    planned = f" Judged for {MIN_REPEATS} repeats like yours." if few else ""
-    lines = [f"<strong>Yes for {yes} of {len(table)} results.</strong> Stable: {STABLE}.{planned}"]
+    noun = " result" if len(table) == 1 else " results"
+    lines = [f"<strong>{_t(enough_words(table, noun))}</strong> Stable: {STABLE}."]
     groups = list(table.groupby("condition", sort=False))
     if len(groups) <= CONDITIONS_ACROSS and len(groups) > 1:
         lines += [f"{_t(name)}: {_t(imaged_line(rows))}" for name, rows in groups]
@@ -194,9 +191,10 @@ def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
         if figures
         else []
     )
-    legend.append(
-        legend_line("±", "In the table: how much the result moves with the fields that you have.")
-    )
+    now = "how much the result moves with the fields that you have"
+    if planned_like(table):
+        now = f"how much the result would move with {MIN_REPEATS} repeats like yours"
+    legend.append(legend_line("±", f"In the table: {now}."))
     question = "How much would my result change with other fields?"
     view = figures + legend_box((question, "".join(legend)))
     return "<br>".join(lines), view + _each(table) + _matrix(table, _imaged_cell)
@@ -277,8 +275,8 @@ def plan_parts(
             lines.append(f"{_t(name)}: <strong>{_t(said)}</strong> {_t(advice_line(rows))}")
         answer = "<br>".join(lines)
     else:
-        yes = int(table["result"].eq(rules.REPRODUCIBLE).sum())
-        answer = f"<strong>Reproducible: {yes} of {len(table)} results.</strong>"
+        yes = table["result"].eq(rules.REPRODUCIBLE)
+        answer = f"<strong>Reproducible: {counted(table, yes)}.</strong>"
     marks: dict[tuple[str, str], list[str]] = {}
     drawn = answers.repeats
     drawn = drawn[drawn["shows"].ne(rules.NOT_JUDGED).any() & drawn["shows"].notna()]
@@ -351,9 +349,9 @@ def _advice_legend(table: pd.DataFrame) -> str:
         "many wells is not calculated. A feature can need more wells and more repeats.",
         rules.CHECK_REPEATS: "<strong>Check why the repeats differ:</strong> the effect changes "
         "between repeats. First find the reason, then add repeats.",
-        rules.RULED_OUT: f"<strong>{rules.LARGE_SD:g} SD or more is ruled out:</strong> a "
-        "difference of this size does not fit your data. This is also possible when some repeats "
-        "show a smaller difference.",
+        rules.RULED_OUT: "<strong>Nothing, if you look only for large differences:</strong> a "
+        f"difference of {rules.LARGE_SD:g} SD or more does not fit your data. A smaller one is "
+        "possible.",
     }
     add = "".join(legend_line("", words) for key, words in adds.items() if key in given)
     if table["follow"].astype(bool).any():

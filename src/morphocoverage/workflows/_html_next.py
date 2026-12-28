@@ -86,7 +86,7 @@ def _block(steps: Sequence[tuple[str, str]]) -> str:
 NO_CONTROL = (
     "<strong>Not tested: no positive control was given.</strong> Add a condition known to change "
     "the phenotype.</p><p>If one of your conditions is known to work, name it and run again. No "
-    "new images are needed. The code is in Details."
+    "new data are needed. The code is in Details."
 )
 CONTROL_CODE = """<p>Write the name of your condition and run:</p><pre><code>\
 from dataclasses import replace
@@ -228,6 +228,10 @@ def _group_fields(
     ]
 
 
+# A group in this many fields or fewer can be an effect of these fields.
+FEW_FIELDS = 3
+
+
 def not_rare(populations: Any, name: str, share: float, units: str) -> str:
     """Why a group is not suggested as the rare phenotype, or empty: all in one image,
     mostly one condition (its shift), or more than ``RARE_SHARE`` of the cells (owner,
@@ -268,6 +272,10 @@ def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | No
         f"{what}): open the images of its fields{_where(result, row, fields)}; check "
         f"that its {units} are one state, not the end of a gradient or an artefact."
     )
+    if 1 < int(row["fields"]) <= FEW_FIELDS:
+        validate += (
+            f" {name} is in {int(row['fields'])} fields only: it can be an effect of these fields."
+        )
     why_not = not_rare(populations, name, share, units)
     if why_not:  # a whole condition, or not rare: never suggested as the rare phenotype
         return _block([(f"{validate} {why_not}", "")])
