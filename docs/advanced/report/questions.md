@@ -290,7 +290,7 @@ picks out its cells (at most two thresholds from a balanced decision tree, in th
 features' own units), fitted on all the cells, with the share of its cells it finds
 and the share right of those it picks when the same procedure is refitted with whole
 fields held out (5 folds of fields, scikit-learn's `StratifiedGroupKFold`, fewer
-with fewer fields; cells held out for a group in one field, and the report says so):
+with fewer fields; the cells of one field held out for a group in one field: "within one field"):
 these describe the procedure, not the exact thresholds shown (owner, 2026-10-05);
 "What to do next" names a few
 of its fields, to validate on the images, and gives the code that labels

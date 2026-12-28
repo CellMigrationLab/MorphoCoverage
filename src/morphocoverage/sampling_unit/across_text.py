@@ -19,7 +19,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._control import ACROSS, MASTER_RAW, comparison_label
+from .._control import ACROSS, MASTER_RAW, OWN, comparison_label
 from .._style import CAUTION, table, wrap
 from .._wording import change, column_word, count, listing, p_value
 from ..statistics import ALPHA
@@ -140,9 +140,9 @@ def _master(contrast: Any, word: str) -> str:
 
 def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
     """The contrast table the tests ran, one row per test (saved as ``contrasts.csv``);
-    empty with a single control."""
+    empty when each condition is compared with its own control only."""
     rows = contrast.settings.get("contrasts")
-    if rows is None or not len(rows):
+    if rows is None or rows["kind"].eq(OWN).all():
         return []
     every = contrast.settings.get("across_features")
     features = every["feature"].nunique() if every is not None and len(every) else 1
@@ -306,8 +306,8 @@ def _not_compared(across: pd.DataFrame, word: str, indent: int) -> list[str]:
 
 def across_parts(contrast: Any, indent: int = 2) -> list[str]:
     """``Compared across experiments`` and its tables, the readout's rows first, then the
-    other features' significant rows and their count, then the contrast table (empty with a
-    single control)."""
+    other features' significant rows and their count, then the contrast table (empty without
+    secondary rows)."""
     across = getattr(contrast, "across", None)
     if across is None or not len(across):
         return contrast_lines(contrast, indent)

@@ -195,6 +195,8 @@ MAP_SCRIPT = r"""
         hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
         extra || {});
     }
+    // The largest groups have a ring and a name; as many as the first rows of their table.
+    var NAMED = 10;
     function rings(set) {
       var traces = [];
       // In population colours the populations are the colours: no rings over them.
@@ -202,7 +204,7 @@ MAP_SCRIPT = r"""
         data.populations.forEach(function (p, k) {
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
-          if (!index.length) return;
+          if (!index.length || k >= NAMED) return;
           traces.push(scatter(popName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
             { visible: p.share < 0.5 && p.clear ? true : 'legendonly' }));
@@ -222,7 +224,8 @@ MAP_SCRIPT = r"""
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
           return scatter(popName(k), index,
-            { color: GROUPS[k % GROUPS.length], size: 7, opacity: 0.75 });
+            { color: GROUPS[k % GROUPS.length], size: 7, opacity: 0.75 },
+            { showlegend: k < NAMED });
         });
         var between = [];
         set.pop.forEach(function (v, i) { if (v < 0) between.push(i); });
@@ -347,8 +350,11 @@ MAP_SCRIPT = r"""
       out += line('', set.x.length.toLocaleString('en-US') + ' ' + units + ', ' +
         escape(set.about) + '. ' + escape(data.view_words[state.values]));
       if (set.pop && state.colour !== '@population' && data.populations.length) {
-        out += line(data.populations.map(function (p, k) { return ring(ringColour(k)); }).join(''),
-          'Ring: the ' + escape(data.unit) + ' is in a group.');
+        var several = data.populations.length > NAMED;
+        out += line(data.populations.slice(0, 4).map(function (p, k) {
+          return ring(ringColour(k));
+        }).join(''), 'Ring: the ' + escape(data.unit) + ' is in a group' +
+          (several ? '. Only the first ' + NAMED + ' groups have rings.' : '.'));
       }
       if (set.lab && data.label) out += line('×', 'Labelled: ' + escape(data.label) + '.');
       if (light.chosen(set)) {
@@ -370,7 +376,7 @@ MAP_SCRIPT = r"""
         return data.colours[c] !== data.grey || c === state.pick;
       }).map(function (n) { return cutName(n, 40) + ' (00000)'; });
       if (greyed) names.push('the other ' + greyed + ' conditions, grey');
-      var groups = data.populations.map(function (p, k) { return popName(k); });
+      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
       var wide = Math.max(200, node.clientWidth - 160);
       [names.concat(groups), groups.length ? groups.concat(['between populations (00000)']) : []
       ].forEach(function (list) {

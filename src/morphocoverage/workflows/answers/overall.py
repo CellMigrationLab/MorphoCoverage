@@ -40,13 +40,14 @@ ANSWERS = {
     "distances": "Closest: {close} ({near}). Furthest: {far} ({most}).",
     "pairs": "{n} of {of} with at least 3 repeats {are} reproducibly different.",
     "no pairs": "Reproducible: not known, at least 3 repeats are needed.",
-    "left out": "{n} {many} are not on the map: {reason}.",
+    "left out": "{n} {what} {are} not on the map: {reason}.",
 }
 
 
 def left_out(words: Words, n: int) -> str:
     """Which observations have no dot."""
-    return words(ANSWERS["left out"], n=f"{n:,}", reason="a value is missing")
+    what, are = (words("{one}"), "is") if n == 1 else (words("{many}"), "are")
+    return words(ANSWERS["left out"], n=f"{n:,}", what=what, are=are, reason="a value is missing")
 
 
 def neighbours(words: Words, share: float, chance: float) -> str:

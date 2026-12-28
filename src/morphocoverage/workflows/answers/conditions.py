@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from ..._control import VS
 from ..._style import Status
 from ..._wording import p_value, percent_fine
 from ...sampling_unit import result_rules as rules
@@ -18,7 +19,8 @@ TITLE = "Do the conditions differ?"
 GENERAL = (
     "Two questions for each feature. Do the {many} differ on average (candidate, "
     "exploratory)? Is the difference reproducible? Reproducible does not mean large: read the "
-    "size of the difference too. With few repeats, small differences are missed. “Not "
+    "size of the difference too. With few repeats, small differences are missed. "
+    "About 1 test in 20 gives p of 0.05 or less by chance. “Not "
     "reproducible” does not show that there is no difference. With several controls, also compare "
     "the controls with each other: a condition can differ from its control as much as two controls "
     "differ."
@@ -31,7 +33,7 @@ ACROSS = (
 )
 ANSWERS = {
     "reproducible": "{n} of {of} {are} reproducible: {names}.",
-    "none": "0 of {of} are reproducible.",
+    "none": "0 of {of} {are} reproducible.",
     "whole yes": "As a whole: reproducible{p}.",
     "whole no": "As a whole: not reproducible{p}.",
     "candidates": "Candidates: {n} of {of}.",
@@ -79,11 +81,11 @@ def groups(table: pd.DataFrame, features: Sequence[str] = ()) -> list[Group]:
 
 
 def _parts(table: pd.DataFrame, several: bool) -> Iterator[tuple[str, Any, pd.DataFrame]]:
-    for (condition, control), rows in table.groupby(["condition", "control"], sort=False):
-        name = str(condition)
-        if several and " vs " not in name:
-            name = f"{name} vs {control}"
-        whole = rows["kind"].ne("feature")
+    # With several controls the features' conditions are "X vs Y", an embedding's is "X".
+    plain = table["condition"].astype(str).str.split(VS).str[0]
+    for (alone, control), rows in table.groupby([plain, "control"], sort=False):
+        name = f"{alone}{VS}{control}" if several else str(rows["condition"].iloc[0])
+        whole, condition = rows["kind"].ne("feature"), rows["condition"].iloc[0]
         if (~whole).any():
             yield name, condition, rows[~whole]
         for feature, own in rows[whole].groupby("feature", sort=False):

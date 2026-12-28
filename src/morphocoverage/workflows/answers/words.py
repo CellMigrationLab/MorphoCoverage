@@ -59,4 +59,4 @@ def names(found: Sequence[Any]) -> str:
 
 def of(n: int, total: int, word: str) -> dict[str, Any]:
     """The values of an answer that counts: ``{n} of {of}`` and ``{are}``."""
-    return {"n": f"{n:,}", "of": count(total, word), "are": "is" if n == 1 else "are"}
+    return {"n": f"{n:,}", "of": count(total, word), "are": "is" if 1 in (n, total) else "are"}

@@ -24,15 +24,15 @@ def relative_rules(result: Any, setup: Any) -> bool:
 
 
 def rule_cell(row: Any) -> str:
-    """``AR > 3.18 and MinFeret ≤ 17.7 (91%, 97%)`` for the table, ``(91%, 97%, cells held
-    out)`` for a group in one field; ``–`` without a rule."""
+    """``AR > 3.18 and MinFeret ≤ 17.7 (91%, 97%)`` for the table, ``(91%, 97%, within one
+    field)`` for a group in one field; ``–`` without a rule."""
     if not row.rule:
         return "–"
     # With several explainable tables, each rule feature's table (owner, 2026-10-06).
     tables = getattr(row, "rule_tables", "") or ""
     if pd.isna(row.rule_recall):
         return f"{row.rule} ({tables})" if tables else row.rule
-    cells = ", cells held out" if row.rule_held_out == "cells" else ""
+    cells = ", within one field" if row.rule_held_out == "cells" else ""
     tables = f"; {tables}" if tables else ""
     return f"{row.rule} ({percent(row.rule_recall)}, {percent(row.rule_precision)}{cells}{tables})"
 

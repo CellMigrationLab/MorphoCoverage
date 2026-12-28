@@ -373,9 +373,13 @@ def _feature_block(
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
     and the report's result beside a raw plot, each empty without), its legend, its
     downloads and its static figure folded."""
-    shown = "Every value. The repeats are side by side." if under[0] else "Every value."
+    shown = (
+        "One dot is one value. The repeats are side by side."
+        if under[0]
+        else "One dot is one value."
+    )
     if few:
-        shown = "Every value. In each column, the repeats are in the same order."
+        shown = "One dot is one value. In each column, the repeats are in the same order."
     letter = "A" if under[0] else ""
     title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
     return (

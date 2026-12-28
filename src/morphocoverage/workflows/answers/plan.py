@@ -57,7 +57,7 @@ ADD = {
 }
 LINES = {
     "every": "{advice}.",
-    "some": "{advice} for {of}.",
+    "some": "{advice} for {of}.{rest}",
     "repeats": "More repeats for {of} (about {least} to {most} in all).",
     "same repeats": "More repeats for {of} (about {least} in all).",
     "three": f"Repeats: at least {rules.PLANNED_REPEATS} in all.",
@@ -113,7 +113,7 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
 def _advice(words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word: str) -> str:
     """The advice ``what`` for the results ``own``, of the condition's ``rows``."""
     advice = capital(about(what, own["condition"].iloc[0]))
-    values: dict[str, Any] = {"advice": advice, "of": count(len(own), word)}
+    values: dict[str, Any] = {"advice": advice, "of": count(len(own), word), "rest": ""}
     kind = "every" if len(own) == len(rows) or what == rules.TWO_WELLS else "some"
     if what == rules.MORE_REPEATS:
         if rows["repeats"].max() < rules.PLANNED_REPEATS:
@@ -123,4 +123,7 @@ def _advice(words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word
             least, most = int(total.min()), int(total.max())
             values |= {"least": least, "most": most}
             kind = "same repeats" if least == most else "repeats"
+    if kind == "some" and ". " in advice:  # the count stands with the advice, not after its note
+        values["advice"], rest = advice.split(". ", 1)
+        values["rest"] = f" {rest}."
     return words(LINES[kind], **values)

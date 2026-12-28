@@ -14,18 +14,15 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
-from .._control import VS
 from .._identity import identity_key
 from .._style import Status, wrap
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN
 from ..retrospective.inspection_text import _fields, _keys, field_group
-from ..sampling_unit import result_rules as rules
 from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
 from ._html_fields import flagged_fields
-from ._rare_share import share_column
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers import conditions, enough, fields, groups, images, known, next_time, overview, plan
 from .answers.compared import nothing_compared
@@ -209,16 +206,18 @@ def _whole_p(results: Mapping[str, Any], group: conditions.Group) -> float:
 
 def _share(words: Words, results: Mapping[str, Any], setup: Any, group: Any) -> str:
     """The share of the declared rare observations of one condition; empty without."""
-    name, each = share_column(setup), results.get("enough_features")
-    contrast = None if name is None or each is None else dict(each.contrasts).get(name)
-    row = group.rows[group.rows["feature"].eq(name)]
-    if contrast is None or not len(row) or row["compared"].iloc[0] != rules.COMPARED:
+    discovery = results.get("discovery")
+    shares = {} if discovery is None else discovery.settings.get("shares") or {}
+    if not shares:
         return ""
-    mine = contrast.table[contrast.table["condition"].eq(group.condition)]
-    shares = float(mine["mean"].mean()), float(mine["control_mean"].mean())
-    named = str(group.condition).split(VS)[0], row["control"].iloc[0]
-    good = row["result"].iloc[0] == rules.REPRODUCIBLE
-    return conditions.share(words, setup.rare_label, named, shares, good)
+    tests = discovery.tests
+    mine = tests[tests["feature"].eq(discovery.settings["share"]) & _named(tests, group.condition)]
+    if mine.empty or mine["p_paired"].isna().all():
+        return ""
+    row: Any = next(mine.itertuples())
+    named = row.condition, row.control_condition
+    held = tuple(shares.get(name, np.nan) for name in named)
+    return conditions.share(words, setup.rare_label, named, held, bool(row.confirmed))
 
 
 def by_condition(

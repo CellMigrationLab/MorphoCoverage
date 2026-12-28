@@ -246,7 +246,7 @@ def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, o
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
     first = f"<p>Each square compares one condition with {against}, using every {one}.</p>"
-    question = f"Which features differ from {against}, and how much?"
+    question = "Which features differ from the control, and how much?"
     return legend_box((question, first + "".join(lines)), more=order)
 
 
