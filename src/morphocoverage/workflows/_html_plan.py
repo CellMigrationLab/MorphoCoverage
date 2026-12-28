@@ -350,7 +350,8 @@ def _live_rare(
     """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields (a declared one, without
     ``terms``, in those it declares), or once enough fields without it show it rarer than in
     ``rarest``'s condition."""
-    fields = OCCURRENCES if terms else result.setup.rare.min_fov_occurrences
+    rare = result.setup.rare
+    fields = OCCURRENCES if terms or rare is None else rare.min_fov_occurrences
     option = f"…{name} has been seen in {count(fields, 'field')}"
     if nothing := rarest.everywhere(name):
         return option, _panel(nothing)

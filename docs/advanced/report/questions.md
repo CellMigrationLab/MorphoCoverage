@@ -6,8 +6,7 @@ questions, R1 to R8 with the Foundation, then walks through the HTML page sectio
 section, in the order a reader meets them. How to run the report is in [Running a
 report](running_a_report.md); what the codes and the status words mean is in [the
 documentation's start page](../README.md#reading-the-question-tables). The text report
-names each answer by its question; its planning questions are answered by
-[optimise](../optimise/optimise.md).
+names each answer by its question. [optimise](../optimise/optimise.md) tests imaging plans.
 
 ## The questions
 

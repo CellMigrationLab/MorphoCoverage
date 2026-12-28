@@ -140,7 +140,13 @@ def test_a_known_effect_is_answered_from_the_positive_controls_results(condition
 @pytest.mark.parametrize(
     ("can", "said"),
     [
-        (rules.UNSHARED, "Not known: no repeat holds both drug and its control."),
+        (
+            rules.UNSHARED,
+            (
+                "Not known: no repeat holds both drug and its control. If the repeats are "
+                'different patients or animals, declare design = "unpaired".'
+            ),
+        ),
         (rules.FEW_DONORS, "Not known: 2 and 4 donors, at least 3 each are needed."),
     ],
 )
@@ -244,7 +250,7 @@ def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said
     row |= {"p_paired": 0.01, "lower": lower, "higher": 4 - lower, "repeats": 4, "confirmed": True}
     settings = {"share": "mitotic share", "shares": {"drug": 0.2, "ctrl": 0.1}}
     found = {"discovery": SimpleNamespace(tests=pd.DataFrame(row), settings=settings)}
-    setup, group = SimpleNamespace(rare_label="mitotic"), SimpleNamespace(condition="drug")
+    setup = SimpleNamespace(rare_label="mitotic")
     named, held = ("drug", "ctrl"), (0.2, 0.1)
     expected = conditions.share(WORDS, "mitotic", named, held, said == "share yes")
-    assert _share(WORDS, found, setup, group) == expected
+    assert _share(WORDS, found, setup, "drug") == expected

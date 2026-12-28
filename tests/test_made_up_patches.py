@@ -40,10 +40,8 @@ def test_the_example_is_checked_and_reported_by_the_command(tmp_path, capsys):
     assert "1 without patches" in short
     # The difference built in is found. No p is corrected for the number of tests (owner, 28
     # December 2026), so one of the four features without a difference passes by chance.
-    assert (
-        "2 of 5 features reproducible across repeats (nematic_order and entropy_mean)"
-        in " ".join(short.split())
-    )
+    found = "2 of 5 features are reproducible: nematic_order and entropy_mean"
+    assert found in " ".join(short.split())
     # A reader of the report alone sees that the data are made up, in every text and the page.
     for name in ("report_short.txt", "report_full.txt", "report.html"):
         text = (output / name).read_text(encoding="utf-8")

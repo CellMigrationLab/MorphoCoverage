@@ -106,10 +106,8 @@ DECLARATION_TITLE = "What this acquisition was asked to preserve"
 LIMITS_TITLE = "What can this report not tell?"
 REPORT_TITLE = "Microscopist's report"
 GLANCE_TITLE = "In short"
-# The planning questions, answered by workflows.optimise rather than by report.
 # The answers on the fields of tables that record none (``workflows._sampling_unit``).
 NO_FIELD = "not assessed: no field recorded"
-_PLANNING = ("next_time", "bought", "effort", "order")
 # What the markers mean: what each answer found (owner, 2026-10-01).
 GLANCE_KEY = (
     "Key: ✅ yes, or a clear answer · ⚠️ partly, not yet, a trend only, or something to "
@@ -221,12 +219,6 @@ class MicroscopistReport:
                 continue
             line = headline(status, titles[key], self.headlines.get(key))
             lines.append(wrap(line, "  ", hang=5))
-        planning = [key for key in _PLANNING if key not in chosen]
-        if planning and any(key in chosen for key in ("inspect", "conditions")):
-            note = "The questions on the next experiment are answered by workflows.optimise."
-            if self.headlines.get("enough") == NO_FIELD:
-                note = f"Planning the number of fields: {NO_FIELD}."
-            lines.append(wrap(note, "  ", hang=4))
         return "\n".join(lines)
 
     def limits(self, questions: Sequence[str] | None = None, detail: str = "full") -> str:

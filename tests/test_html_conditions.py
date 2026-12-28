@@ -17,7 +17,6 @@ from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
 from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
-from morphocoverage.workflows._html_tests import _family
 
 
 @pytest.fixture(scope="module")
@@ -176,16 +175,6 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
         ),
         False,
     )
-    repeats = pd.DataFrame(
-        {
-            "condition": [f"c{i}" for i in range(12)],
-            "experiment": [i // 2 for i in range(12)],
-            "p_paired_t": [0.01] * 12,
-            "p_paired_t_normalised": [0.01] * 12,
-        }
-    )
-    result = SimpleNamespace(discovery=None, results={"contrast": SimpleNamespace(repeats=repeats)})
-    assert _family(result) == "2 conditions at once in each of 6 sub-experiments"
 
 
 def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():

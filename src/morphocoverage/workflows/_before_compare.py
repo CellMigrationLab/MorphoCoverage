@@ -16,16 +16,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePath
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import Any, NamedTuple
 
 from .._style import wrap
 from .._wording import count, listing
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers.images import TITLE, answer
 from .answers.words import Words
-
-if TYPE_CHECKING:
-    from ._results import Report
 
 OUTLINES = (
     "Only these signs of wrong outlines were looked for: open some images with their outlines to "
@@ -189,8 +186,8 @@ def _place(found: Listed) -> str:
     return found.title if found.code in RUN_WIDE or not found.where else found.where
 
 
-def with_findings(result: Report, findings: Findings | None) -> Report:
-    """``result`` holding ``findings`` (``results["findings"]``); unchanged without them, or when
+def with_findings(result: Any, findings: Findings | None) -> Any:
+    """The report ``result`` holding ``findings`` (``results["findings"]``); unchanged without them, or when
     they are not known of a table without fields (a blot): no image was measured."""
     known = findings is not None and findings.unknown is None
     if findings is None or (not known and no_field((result.settings or {}).get(UNIT_KEY))):

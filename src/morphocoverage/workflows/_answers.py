@@ -109,26 +109,19 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             both = rows["mean"].notna() & rows["control_mean"].notna()
             rows = rows[~rows["status"].map(lacks_control) & both & paired]
             key = (feature, identity_key(condition))
-            alone_tested, candidate = tested.get(key), None
-            if alone_tested is not None and pd.notna(alone_tested.p_cells):
-                candidate = _true(alone_tested.passes)
+            row, candidate = tested.get(key), None
+            if row is not None and pd.notna(row.p_cells):
+                candidate = _true(row.passes)
+            named = feature, FEATURE, condition, control
             if (own := donors.get(key)) is not None:
-                sides = int(own.n_condition), int(own.n_control)
-                good = alone_tested is not None and _true(alone_tested.confirmed)
-                shown = good, bool(pd.notna(own.p))
-                empty = feature, FEATURE, condition, control, rows.iloc[:0], 0
-                yield _Pair(*empty, *shown, False, np.nan, own.p, candidate, sides, own.code)
+                yield _donor_pair(named, rows.iloc[:0], own, row, candidate)
                 continue
             test = verdicts.get(key)
-            needed = np.nan
-            if condition in plan.index:
-                needed = float(plan.at[condition, "repeats_needed"])
+            known = condition in plan.index
+            needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
             way = np.sign(rows["mean"] - rows["control_mean"])
             yield _Pair(
-                feature,
-                FEATURE,
-                condition,
-                control,
+                *named,
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
@@ -138,6 +131,16 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
                 np.nan if test is None else test.p,
                 candidate,
             )
+
+
+def _donor_pair(
+    named: tuple[Any, ...], no_rows: pd.DataFrame, own: Any, row: Any, candidate: bool | None
+) -> _Pair:
+    """The pair of one feature and condition from different donors (``own``: its test)."""
+    good = row is not None and _true(row.confirmed)
+    sides = int(own.n_condition), int(own.n_control)
+    shown = good, bool(pd.notna(own.p))
+    return _Pair(*named, no_rows, 0, *shown, False, np.nan, own.p, candidate, sides, own.code)
 
 
 def _whole_pairs(whole: Any, several: bool) -> Iterator[_Pair]:

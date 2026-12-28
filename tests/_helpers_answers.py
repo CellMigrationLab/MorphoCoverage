@@ -74,7 +74,7 @@ def _pattern(key: str) -> re.Pattern[str]:
     """What an answer of section ``key`` can look like: its templates, filled, one after another."""
     said = [text for table in TABLES[key] for text in table.values() if text]
     said = [text.replace("the condition", "{condition}") for text in said]  # named (``about``)
-    parts = [re.sub(r"\\{\w+\\}", ".*?", re.escape(text)) for text in said]
+    parts = [re.sub(r"\\{\w+\\}", ".*?", re.escape(text.strip())) for text in said]
     one = "|".join(f"(?:{part})" for part in parts)
     return re.compile(f"(?:{one})(?: (?:{one}))*", re.DOTALL)
 

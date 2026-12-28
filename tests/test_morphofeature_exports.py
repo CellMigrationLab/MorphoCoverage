@@ -63,7 +63,7 @@ from morphocoverage.workflows import (
     report,
     scan_design,
 )
-from morphocoverage.workflows._guided_controls import _sets, ask_gate, image_table, most_imaged
+from morphocoverage.workflows._guided_controls import ask_gate, image_table, most_imaged
 
 FAST = {"n_permutations": 99, "n_draws": 2, "object_counts": (2,)}
 
@@ -398,7 +398,6 @@ def test_v33_the_guided_control_questions_read_the_scan_by_condition_id() -> Non
     assert ask_gate(lambda prompt: "", said.append, scan) is True
     assert not any("not imaged" in line for line in said)
     assert image_table(scan).split("\n")[2].split() == ["ctrl", "12", "10"]
-    assert _sets(scan, "ctrl") == [["DrugA"]]
     one = ~((fovs["condition"] == "DrugA") & (fovs["biological_repeat"] == "rep2"))
     kept = objects.merge(fovs.loc[one, KEY], on=KEY)
     fewer = scan_design(kept, fovs.loc[one], feature_cols=["x"])

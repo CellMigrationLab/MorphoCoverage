@@ -70,6 +70,8 @@ _REWRITTEN = (
 _REPLACED = re.compile(r"\b(fields?|imaged|wells?(?!\s+[A-P]?\d))\b", re.IGNORECASE)
 _ALTERNATIVES = [f"(?P<p{i}>{pattern})" for i, (pattern, _) in enumerate(_REWRITTEN)]
 _WORDS = re.compile("|".join([f"(?P<kept>{'|'.join(_KEPT)})", *_ALTERNATIVES]), re.IGNORECASE)
+# Where each row is the unit, the unit has the name of what was measured: "8 bands in 8 bands".
+_TWICE = re.compile(r"(?<=\d )(\w+)( in \d+ )\1\b|(?<=count )(\w+)(, and not only )\3\b")
 _GAP = re.compile(r"( {2,})")
 _UNREAD = re.compile(r"(<(script|style|code|pre)\b.*?</\2>)", re.DOTALL)
 _TEXT = re.compile(r">([^<]+)<")
@@ -114,7 +116,11 @@ def _said(text: str, names: Sequence[str]) -> str:
         written = written[:1].upper() + written[1:] if found[:1].isupper() else written
         return "".join(re.findall(r"\n *", found)) + written  # the line's end, kept
 
-    return re.sub(r" +\n", "\n", _WORDS.sub(word, text))
+    def once(match: re.Match) -> str:
+        measured, between, counted, only = match.groups()
+        return f"{measured}{between}rows" if measured else f"rows{only}{counted}"
+
+    return _TWICE.sub(once, re.sub(r" +\n", "\n", _WORDS.sub(word, text)))
 
 
 def in_unit_names(text: str, names: Sequence[str] | None) -> str:

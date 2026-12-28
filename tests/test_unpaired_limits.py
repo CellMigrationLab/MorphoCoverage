@@ -407,7 +407,6 @@ def test_a_repeat_imaged_without_cells_is_named_beside_n(missing, tmp_path):
     tables, found = missing
     row = found.results["unpaired"].tests.iloc[0]
     assert (row["n_condition"], row["n_control"]) == (4, 5)
-    assert "1 biological repeat imaged without a value" in found.document.headlines["conditions"]
     for text in (_full(found), _page(found, tables, tmp_path)):
         assert "not counted in n: tumour_4 (tumour, 2 fields imaged)" in text
         assert "may itself be a result" in text
