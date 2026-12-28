@@ -19,8 +19,10 @@ GENERAL = (
     "Two questions for each feature. Do the {many} differ on average (candidate, "
     "exploratory)? Is the difference reproducible? Reproducible does not mean large: read the "
     "size of the difference too. With few repeats, small differences are missed. "
-    "About 1 test in 20 gives p of 0.05 or less by chance. “Not "
-    "reproducible” does not show that there is no difference. With several controls, also compare "
+    "No p is corrected for the number of tests: among many features, some candidates arise by "
+    "chance, more when the averages change between repeats. Reproducible is stricter: the "
+    "difference must also hold across the repeats. “Not reproducible” does not show "
+    "that there is no difference. With several controls, also compare "
     "the controls with each other: a condition can differ from its control as much as two controls "
     "differ."
 )

@@ -1,6 +1,6 @@
 # What happens for what you provide
 
-> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so.
+> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. Among many features some candidates therefore arise by chance, more when the averages change between repeats; reproducible is stricter, since the difference must also hold across the repeats. The report says so.
 
 This page is the map from what you declare to what the report runs: which analyses each
 input switches on, which values each analysis reads, how they are normalised, and which
