@@ -71,10 +71,6 @@ COMPARED_IN = "“Do the conditions differ?”"
 # A condition that holds fewer of a group's observations than this, where fewer were expected too
 # (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
-FEW_EXPECTED = (
-    "Too few {many}: the condition has fewer than 5 {many} in the group, and fewer than 5 were "
-    "expected. Chance alone can give this result. {Image} more {many} of this condition to be sure."
-)
 
 
 @dataclass(frozen=True)
@@ -215,7 +211,7 @@ def _side(row: Any) -> str:
 
 
 def _few(test: Any) -> bool:
-    """Whether a result rests on too few of the condition's observations (``FEW_EXPECTED``)."""
+    """Whether a result rests on too few of the condition's observations (``MIN_EXPECTED``)."""
     return max(test["found"], test["expected"]) < MIN_EXPECTED
 
 
@@ -304,13 +300,14 @@ _KIND_WORDS = {"main": "main (the rest)", "group": "group"}
 
 
 def one_image_groups(result: PopulationsResult) -> list[str]:
-    """The groups whose cells all lie in one image: not a result (owner, 26 December 2026)."""
+    """The groups whose cells all lie in one image, which can be the reason (owner,
+    26 December 2026)."""
     return [name for name, said in result.context.items() if said.get("one_image")]
 
 
 def _found_words(result: PopulationsResult) -> str:
     """``5 groups of cells (exploratory): 2 stand clearly apart, 1 less clearly, 2 all in one
-    image (not a result)``: the parts that hold a group."""
+    image``: the parts that hold a group."""
     pops, single = result.populations, one_image_groups(result)
     table = pops.table[pops.table["kind"].eq("group")]
     held = table[~table["population"].isin(single)]
@@ -320,7 +317,7 @@ def _found_words(result: PopulationsResult) -> str:
         none = f"{less} not clearly apart" if single or less == 1 else "none clearly apart"
         parts.append(f"{less} less clearly" if clear else none)
     if single:
-        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image (not a result)")
+        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image")
     found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
     if len(table) == 1:
         parts = [parts[0].removeprefix("1 ").removeprefix("stands ")]
@@ -331,7 +328,7 @@ def _shares_line(pops: Populations, units: str) -> str:
     """``P1 91%, P2 3.4%, G1 20%; 6% in none``: each one's share and the unassigned."""
     shares = ", ".join(f"{r.population} {percent_fine(r.share)}" for r in pops.table.itertuples())
     none = 1 - float(pops.table["share"].sum())
-    return f"{shares}; {percent_fine(max(none, 0.0))} of the {units} in none"
+    return f"{shares}; {percent_fine(max(round(none, 9), 0.0))} of the {units} in none"
 
 
 def populations_text(result: PopulationsResult, setup: Setup, unpaired: str | None = None) -> str:

@@ -1,0 +1,7 @@
+- The report prints a sentence about a figure, a table or a button only where that item is drawn: no "The curve shows…" without a curve, no "The first table lists…" without a table, no "Highlight" without its menu.
+- The groups of cells: the front table marks the groups that are all in one image and says that P1 is the rest and not a group; "one cell can be in more than one group" is printed only with several feature tables; a share of 1e-14% reads 0%.
+- "In short" repeats the warning on conditions with fewer cells for each field than the control.
+- "Words used" has no internal notes, and explains the likely range, log ratios, own controls, explainable features, DINOv2, HDBSCAN, the Jaccard index and the shape features.
+- Figures: the toolbar stands beside the plot; long names of repeats, arrows and axes are shortened to what differs or wrapped; every panel has its row names; the rings of the groups are off until the reader asks for them; numbers are white on strong colours; the curves reach the advised number of fields and their axis has a title.
+- What is wider than the page says that it scrolls sideways, and long file names wrap.
+- Two condition colours that were close to others are now dark red and light blue.

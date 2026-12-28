@@ -14,13 +14,16 @@ from .words import Words, about, capital, names
 
 TITLE = "Is the difference from the control seen, and what should I add?"
 GENERAL = (
-    "One symbol for each repeat, then the result, then what to add. “Seen” counts fields: one "
-    "repeat shows the difference, also when other fields are drawn. A result can be seen in every "
-    "repeat and not be reproducible, when its size varies. It can be reproducible with “?”, when "
-    "all repeats give almost the same difference. Before you add repeats, look at the repeats in "
-    "the figures of “Do the conditions differ?”: if one differs from the others, find out why "
-    "first. The numbers are a guide: they assume that the next repeats are like these. Each new "
-    "repeat needs its own control."
+    "The result, then what to add. Before you add repeats, compare the repeats {compare}: if one "
+    "differs from the others, find out why first. The numbers are a guide: they assume that the "
+    "next repeats are like these. Each new repeat needs its own control."
+)
+# Above the table, when it shows a symbol for each repeat.
+EACH_REPEAT = (
+    "One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when "
+    "other fields are drawn. A result can be seen in every repeat and not be reproducible, when "
+    "its size varies. It can be reproducible with “?”, when all repeats give almost the same "
+    "difference."
 )
 ASSUMES = (
     "The repeats are independent experiments. “Not seen” does not show that there is no effect."

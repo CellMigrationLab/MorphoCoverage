@@ -195,7 +195,7 @@ MAP_SCRIPT = r"""
         hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
         extra || {});
     }
-    // The largest groups have a ring and a name; as many as the first rows of their table.
+    // The largest groups (their table's first rows) have a ring, off at first: it hides colours.
     var NAMED = 10;
     function rings(set) {
       var traces = [];
@@ -207,7 +207,7 @@ MAP_SCRIPT = r"""
           if (!index.length || k >= NAMED) return;
           traces.push(scatter(popName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
-            { visible: p.share < 0.5 && p.clear ? true : 'legendonly' }));
+            { visible: 'legendonly' }));
         });
       }
       if (set.lab && data.label) {
@@ -344,8 +344,9 @@ MAP_SCRIPT = r"""
       }
       if (set.arrows && set.arrows.length) {
         out += line(svg(30, '<path d="M1 7H24" stroke="currentColor" stroke-width="2"/>' +
-          '<path d="M22 2.5 29 7 22 11.5z" fill="currentColor"/>'), 'One of the best-ranked ' +
-          'features. It is higher in the direction of the arrow. A longer arrow weighs more.');
+          '<path d="M22 2.5 29 7 22 11.5z" fill="currentColor"/>'), 'One feature: it is ' +
+          'higher in the direction of the arrow. A longer arrow weighs more. Drawn: ' +
+          set.arrows.map(function (a) { return escape(a[0]); }).join(', ') + '.');
       }
       out += line('', set.x.length.toLocaleString('en-US') + ' ' + units + ', ' +
         escape(set.about) + '. ' + escape(data.view_words[state.values]));
@@ -353,8 +354,8 @@ MAP_SCRIPT = r"""
         var several = data.populations.length > NAMED;
         out += line(data.populations.slice(0, 4).map(function (p, k) {
           return ring(ringColour(k));
-        }).join(''), 'Ring: the ' + escape(data.unit) + ' is in a group' +
-          (several ? '. Only the first ' + NAMED + ' groups have rings.' : '.'));
+        }).join(''), 'Click a group under the map: its ' + units +
+          ' get a ring.' + (several ? ' Only the first ' + NAMED + ' groups have rings.' : ''));
       }
       if (set.lab && data.label) out += line('×', 'Labelled: ' + escape(data.label) + '.');
       if (light.chosen(set)) {
@@ -430,16 +431,15 @@ MAP_SCRIPT = r"""
       if (!isFinite(fit)) fit = 1;
       var traces = base_traces(set).concat(rings(set));
       var annotations = [];
-      (set.arrows || []).map(function (a) {
-        return [a[0], a[1] * fit, a[2] * fit];
-      }).forEach(function (a) {
-        annotations.push({ x: a[1], y: a[2], ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
+      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24);
+      (set.arrows || []).forEach(function (a, k) {
+        var x = a[1] * fit, y = a[2] * fit, name = cutName(short[k], 30);
+        annotations.push({ x: x, y: y, ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        var name = cutName(a[0], 30);
-        annotations.push({ x: a[1], y: a[2], text: '<b>' + escape(name) + '</b>',
-          name: name, hovertext: escape(a[0]),
-          showarrow: false, xanchor: a[1] >= 0 ? 'left' : 'right', yanchor: 'bottom',
-          font: { size: 13, color: t.text }, bgcolor: t.surface, opacity: 0.9 });
+        annotations.push({ x: x, y: y, name: name, text: '<b>' + escape(name) + '</b>',
+          hovertext: escape(a[0]), showarrow: false, xanchor: x >= 0 ? 'left' : 'right',
+          yanchor: 'bottom', font: { size: 13, color: t.text }, bgcolor: t.surface,
+          opacity: 0.9 });
       });
       var layout = merge(base(t), {
         height: tall(),
@@ -482,8 +482,8 @@ MAP_SCRIPT = r"""
       if (!keep) drawn = null;
       describe(drawn);
     }
-    // The labels of arrows that end close together are raised above one another, the lowest
-    // staying, so each can be read; whether one was moved.
+    // The labels stay inside the plot, and those of arrows that end close together are raised
+    // above one another, the lowest staying, so each can be read; whether one was moved.
     function spread(annotations) {
       var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
       var tall = 20, placed = [], moved = false;
@@ -491,7 +491,12 @@ MAP_SCRIPT = r"""
       annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
         var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
         var left = a.xanchor === 'left' ? x : x - wide;
-        return { label: a, left: left, right: left + wide, y: axes.yaxis.l2p(a.y) };
+        // A name that would leave the plot is moved back inside it, beyond its arrow's tip.
+        var into = Math.max(0, -left) || Math.min(0, axes.xaxis._length - left - wide);
+        var at = axes.yaxis.l2p(a.y), beyond = into ? (a.y > 0 ? -16 : 16) : 0;
+        moved = moved || Math.abs((a.xshift || 0) - into) > 1;
+        a.xshift = into; left += into;
+        return { label: a, left: left, right: left + wide, at: at, y: at + beyond };
       }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
         var y = box.y;
         function covers(other) {
@@ -502,8 +507,8 @@ MAP_SCRIPT = r"""
           y = under.y - tall;
         }
         placed.push({ left: box.left, right: box.right, y: y });
-        moved = moved || Math.abs((box.label.yshift || 0) - (box.y - y)) > 1;
-        box.label.yshift = box.y - y;
+        moved = moved || Math.abs((box.label.yshift || 0) - (box.at - y)) > 1;
+        box.label.yshift = box.at - y;
       });
       return moved;
     }

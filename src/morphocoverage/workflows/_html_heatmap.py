@@ -235,11 +235,11 @@ def _legend(
     said = DIFFERS if unpaired else "reproducible"
     blue, red = (f'<span class="hm-key" style="background:{c}"></span>' for c in _POLES)
     colours = (
-        f"Blue: lower than {against}. Red: higher. The colour is full from {D_CAP:g}. The grey "
-        "middle: almost no difference."
+        f"Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The "
+        f"colour is full from {D_CAP:g}. The grey middle: almost no difference. Point at a square "
+        "for its numbers."
     )
     lines = [
-        legend_line("+0.55", "Cohen's d: the size of the difference."),
         legend_line(blue + red, colours),
     ]
     explained = {

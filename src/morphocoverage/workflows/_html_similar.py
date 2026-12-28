@@ -101,6 +101,8 @@ class Clusters:
             f"{count(groups, 'group')}).{once if self.similar is not None else ''}",
         )
         lines += legend_line("Trees", "Similar features stand together, and so do conditions.")
+        if self.similar is not None:
+            lines += legend_line("Grey", "The control: every condition is compared with it.")
         return f'<div class="hm-clustered" hidden>{legend_box(("", lines))}</div>'
 
 

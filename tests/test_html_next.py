@@ -154,8 +154,8 @@ def test_the_fields_next_step_runs_the_report_without_the_fields(screen, monkeyp
         lambda objects, fovs, setup, **kw: seen.update(objects=objects, fovs=fovs, **kw),
     )
     markup = fields_next(flagged, key)
-    # The sentence says what to do once the images confirm it; the code is folded.
-    assert "To leave out fields that are artefacts" in _words(markup)
+    # The sentence leaves the choice to the reader; the code is folded.
+    assert "Compare the two reports before you decide." in _words(markup)
     assert "<details><summary>Show the code</summary><pre><code>" in markup
     # Removing a field is opt-in (audit 10): as given, the code removes none.
     _run(markup, {"result": result, "objects": objects, "fovs": fovs})

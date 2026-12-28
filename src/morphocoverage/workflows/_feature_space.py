@@ -379,8 +379,8 @@ def unusual_space(
     columns, blocks = space(setup)
     names = listing(list(setup.feature_tables), 4)
     words = (
-        f"the weighted combined space of {names} (each table divided by its first singular "
-        "value; there are no explainable features)"
+        f"the weighted combined space of {names} (each table given the same "
+        "weight; there are no explainable features)"
         if len(setup.feature_tables) > 1
         else f"the {count(len(columns), 'column')} of {names} (there are no explainable features)"
     )

@@ -184,6 +184,17 @@ SCRIPT = """
     var node = event.target.closest && event.target.closest(zoomable);
     if (node && event.key === 'Enter' && !lightbox.contains(node)) enlarge(node);
   });
+  // What is wider than the page says so, now and after each change of its size.
+  if (window.ResizeObserver) {
+    var sizes = new ResizeObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var box = entry.target;
+        box.classList.toggle('cut', box.scrollWidth > box.clientWidth + 2);
+      });
+    });
+    document.querySelectorAll('.table-wrap, .heatmap-scroll, .pair-row .panel').forEach(
+      function (box) { sizes.observe(box); });
+  }
   // The glossary drawer: the side tab, the sidebar link and every underlined term open it at
   // the entry; its search keeps the entries whose words match.
   var drawer = document.getElementById('glossary');

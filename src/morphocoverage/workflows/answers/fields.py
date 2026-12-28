@@ -11,17 +11,23 @@ from .words import Words
 
 TITLE = "Any issues with your measurements?"
 GENERAL = (
-    "The first table lists fields that differ from the other fields of the same condition and "
-    "repeat. Such a field can be an artefact or real biology: look at its image. If it is an "
-    "artefact, leave it out and run the report again. The second table lists things to check in "
-    "your files; some can be normal for your data. The more features you measure, the more fields "
-    "are listed: start at the top. A feature that is 0 in most {many} lists a field easily."
+    "Each field is compared with the other fields of the same condition and repeat. Your tables "
+    "are checked for errors."
 )
 ASSUMES = (
     "The other fields are good. Focus and outlines are not checked here. A whole repeat that "
-    "differs is not listed here: compare the repeats in the figures of “Do the conditions differ?”."
+    "differs is not listed here: compare the repeats {compare}."
 )
-VALUES_GENERAL = "The table lists things to check in your files; some can be normal for your data."
+VALUES_GENERAL = "Your tables are checked for errors. Single {many} are not compared."
+# Above the table of the fields and above what is to check in the tables.
+FIELDS_TABLE = (
+    "These fields differ from the other fields of the same condition and repeat. Such a field can "
+    "be an artefact or real biology: look at its image, then decide. Nothing was removed. You can "
+    "also run the report without it: Details give the code. The more features you measure, the "
+    "more fields are listed: start at the top. A feature that is 0 in most {many} lists a field "
+    "easily."
+)
+TABLES_TABLE = "Things to check in your files. Some can be normal for your data."
 VALUES_ASSUME = "The other values are good measurements."
 ANSWERS = {
     "no features": "Not known: there are no named features.",

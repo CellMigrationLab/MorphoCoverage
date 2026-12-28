@@ -244,7 +244,7 @@ def caption_lines(figure: Any) -> list[str]:
     """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
-        lines[1] += "; hover for its repeat, well and field"
+        lines[1] += "; hover for where it comes from"
     return lines
 
 

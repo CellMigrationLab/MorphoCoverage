@@ -11,13 +11,17 @@ from typing import Any
 import pandas as pd
 
 from .._identity import row_keys
+from .._style import SINGLE_LEVEL
 from .._wording import listing, percent, percent_fine
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import defined_by
+from ._html_card import general
+from ._html_render import breakable
 from ._html_tabs import folded_rows
 from ._population_spaces import described, found_words
-from ._populations import FEW_EXPECTED, enriched, labelled_populations
+from ._populations import enriched, labelled_populations, one_image_groups
+from .answers import groups
 from .answers.words import Words
 
 FIRST_GROUPS = 10
@@ -50,14 +54,29 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
             cells.append(_shares(inside, held[CONDITION_COLUMN]))
         if key:
             cells.append(_fields(held.loc[inside.eq(1).to_numpy(), key], key))
-        body.append(f"<tr>{''.join(f'<td>{html.escape(cell)}</td>' for cell in cells)}</tr>")
+        body.append(f"<tr>{''.join(f'<td>{breakable(cell)}</td>' for cell in cells)}</tr>")
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
     markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    table = folded_rows(markup, len(body), "groups", first=FIRST_GROUPS)
-    note = f'<p class="note">⚠️ {html.escape(words(FEW_EXPECTED))}</p>'
-    if found.control is not None and found.enrichment is not None and len(found.enrichment):
-        table += '<p class="note">The shares are those of the repeat in the middle.</p>'
-    return table + (note if f", too few {words('{many}')}<" in markup else "")
+    few = f", too few {words('{many}')}<" in markup
+    return general(_about(found, words, few)) + folded_rows(
+        markup, len(body), "rows", first=FIRST_GROUPS
+    )
+
+
+def _about(found: Any, words: Words, few: bool) -> str:
+    """How to read the table, with only the sentences that are true of it (``few``: a result
+    rests on too few observations)."""
+    populations, tests = found.populations, found.enrichment
+    said = {
+        groups.TABLE: True,
+        groups.SEVERAL: len(populations.settings.get("spaces") or ()) > 1,
+        groups.ONE_REPEAT: populations.table["repeats"].max() > 1,
+        groups.ONE_IMAGE: bool(one_image_groups(found)),
+        groups.IMAGES: words.fields,
+        groups.MIDDLE: tests is not None and bool((tests["repeats"] > 1).any()),
+        groups.TOO_FEW: few,
+    }
+    return " ".join(text for text, true in said.items() if true)
 
 
 def _described(found: Any, row: dict[str, Any], many: str) -> list[str]:
@@ -67,10 +86,14 @@ def _described(found: Any, row: dict[str, Any], many: str) -> list[str]:
     own = name in labelled_populations(found.label)
     defined = defined_by(row["defining"][:2]) if described(row) else found_words(row, rule=False)
     cells = [
-        f"{name} (the rest)" if main else f"{name} (the declared label)" if own else name,
+        f"{name} (the rest, not a group)"
+        if main
+        else f"{name} (the declared label)"
+        if own
+        else name,
         f"{row['observations']:,} ({percent_fine(row['share'])})",
         "–" if main else defined,
-        f"{row['fields']}",
+        f"{row['fields']}" + (" (all in one image)" if name in one_image_groups(found) else ""),
         f"{row['repeats']}",
         "–" if pd.isna(row["largest_repeat"]) else percent(row["largest_repeat"]),
     ]
@@ -89,6 +112,6 @@ def _fields(mine: pd.DataFrame, key: list[str]) -> str:
     """The fields that hold most of a group's observations, with their number."""
     held = Counter(row_keys(mine, key))  # by the typed key: field 1 is not field "1"
     return "; ".join(
-        f"{' · '.join(text for text, _ in field)} ({n})"
+        f"{' · '.join(text for text, _ in field if text != SINGLE_LEVEL)} ({n})"
         for field, n in held.most_common(FIELDS_SHOWN)
     )
