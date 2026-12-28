@@ -380,10 +380,12 @@ def _population_rows(result: Report, found: Any) -> list[dict[str, Any]]:
     """The populations as the page's data names them, none without."""
     if found is None:
         return []
+    limit = result.results["populations"].populations.settings.get("purity", 0.0)
     return [
         {
             "name": r.population,
             "share": round(float(r.share), 4),
+            "clear": bool(r.kind != "group" or r.purity >= limit),
             "defined": r.defined_by or found_words(r._asdict()),
             "kind": r.kind,
         }

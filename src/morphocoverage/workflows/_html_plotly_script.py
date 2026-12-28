@@ -212,7 +212,7 @@ _FIGURES = r"""
     var traces = [merge(merge(merge({}, common), colours),
       { z: part(panel.z), text: part(panel.text) })];
     // Each cell reads its row's condition against its column's: the axes say so.
-    var cell = n > 8 ? 58 : 80, left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
+    var cell = n > 8 ? 58 : n > 3 ? 60 : 80, left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
     var side = cell * (n - 1), below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
@@ -227,6 +227,8 @@ _FIGURES = r"""
         ticktext: names.slice(1),
         showticklabels: labels, title: merge({ text: labels ? 'condition' : '' }, title) }
     });
+    // The panel is as wide as its matrix, so no column is cut; the row wraps when it must.
+    node.parentNode.style.flexBasis = layout.width + 'px';
     Plotly.react(node, traces, layout, merge(merge({}, config),
       { responsive: false, displayModeBar: false }));
   }

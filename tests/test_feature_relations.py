@@ -60,7 +60,7 @@ def test_an_identical_column_is_a_copy():
     assert _kinds(data) == [("base", "copy", "copy")]
     (sentence,) = relation_checks(data)
     assert sentence == (
-        f"{NAME}: copy is a copy of base: one measurement counted twice in each test family; "
+        f"{NAME}: copy is a copy of base: one measurement counted twice among the features; "
         "keep one of them."
     )
 
@@ -138,8 +138,8 @@ def test_a_group_of_four_is_said_once():
     assert named == [
         (
             f"{NAME}: Porosity X (mean) and Porosity Y (mean) are copies of Porosity (mean), "
-            "and Porosity (mean) = 1 − HDM: one measurement counted 4 times in each test "
-            "family; keep one of them."
+            "and Porosity (mean) = 1 − HDM: one measurement counted 4 times among the "
+            "features; keep one of them."
         )
     ]
     assert sum(NAME in line for line in overview.short_lines()) == 1
@@ -285,5 +285,5 @@ def test_a_relation_in_every_experiment_with_other_coefficients_is_said_so():
     (sentence,) = relation_checks(data, _EXPERIMENTS)
     assert sentence.startswith(
         f"{NAME}: within each experiment, scaled = a × base + b, a and b differing between "
-        "experiments: one measurement counted twice in each test family"
+        "experiments: one measurement counted twice among the features"
     )

@@ -205,7 +205,7 @@ MAP_SCRIPT = r"""
           if (!index.length) return;
           traces.push(scatter(popName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
-            { visible: p.share < 0.5 ? true : 'legendonly' }));
+            { visible: p.share < 0.5 && p.clear ? true : 'legendonly' }));
         });
       }
       if (set.lab && data.label) {

@@ -384,12 +384,12 @@ def _found_words(result: PopulationsResult) -> str:
     table = pops.table[pops.table["kind"].eq("group")]
     held = table[~table["population"].isin(single)]
     clear = int((held["purity"] >= pops.settings["purity"]).sum())
-    parts = [f"{clear} {'stands' if clear == 1 else 'stand'} clearly apart"] if clear else []
+    parts = [f"{clear} stand{'s' * (clear == 1)} clearly apart"] if clear else []
     if less := len(held) - clear:
-        parts.append(f"{less} less clearly" if clear else f"{less} not clearly apart")
+        none = f"{less} not clearly apart" if single or less == 1 else "none clearly apart"
+        parts.append(f"{less} less clearly" if clear else none)
     if single:
-        each = "" if len(single) == 1 else "each "
-        parts.append(f"{len(single)} {each}all in one image (not a result)")
+        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image (not a result)")
     found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
     if len(table) == 1:
         parts = [parts[0].removeprefix("1 ").removeprefix("stands ")]
