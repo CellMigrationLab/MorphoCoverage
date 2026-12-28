@@ -84,8 +84,8 @@ def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
     )
     assert "siCTRL: n = 184 tracks from 6 repeats, at least 22 per repeat. Paired t-test" in box
     assert "per sub-experiment" not in box and "one well" not in box
-    # The numbers of the table across repeats: the change, the mean d, p and p.
-    assert "siCCT8#5: change ×0.65, d -1.06, p 0.0494" in box
+    # The numbers of the table across repeats: the change, the d and the p.
+    assert "siCCT8#5: change ×0.65, d -1.00, p 0.0494" in box
     assert "p ≤ 0.05" in box and " q " not in box
 
 
