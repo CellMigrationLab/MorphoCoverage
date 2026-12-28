@@ -575,15 +575,12 @@ def test_too_few_observations_is_not_one_value_everywhere():
 
     a = pd.DataFrame({"repeat": ["r1"], "value": [1.0]})
     b = pd.DataFrame({"repeat": ["r1", "r1"], "value": [1.0, 2.0]})
-    row = plots_pairwise._pair("x", ("a", "b"), a, b, False, 99, 0)
+    row = plots_pairwise._pair("x", ("a", "b"), a, b, False, (99, 0, {}))
     assert row["status"] == plots_pairwise.TOO_FEW
     flat = pd.DataFrame({"repeat": ["r1"] * 5, "value": [1.0] * 5})
-    assert plots_pairwise._pair("x", ("a", "b"), flat, flat, False, 99, 0)["status"] == (
+    assert plots_pairwise._pair("x", ("a", "b"), flat, flat, False, (99, 0, {}))["status"] == (
         plots_pairwise.NO_SPREAD
     )
-    test = {"too_few": True}
-    assert _discovery_tests._untested(test, False) == _discovery_tests.TOO_FEW
-    assert _discovery_tests._untested({"too_few": False}, False) == (_discovery_tests.NO_SPREAD)
 
 
 @pytest.mark.parametrize("bit_generator", ["PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64"])

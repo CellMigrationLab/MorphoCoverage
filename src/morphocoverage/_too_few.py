@@ -63,6 +63,7 @@ def untested(by_t: Mapping[Any, Any], every: Mapping[Any, Any]) -> dict[str, Any
         "observations": sum(len(x) for x in by_t.values()),
         "control_observations": sum(len(x) for x in every.values()),
         "permutations": np.nan,
+        "few": ({}, {}),
     }
 
 

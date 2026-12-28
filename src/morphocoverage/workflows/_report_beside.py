@@ -1,13 +1,11 @@
-"""The values a feature figure's statistics use, and the report's result beside a raw plot
+"""The values a feature figure's statistics use, and the report's result beside the plot
 (private; ``figures``, ``_html_figures``; owner, 2026-12-22).
 
-The pairs under a plot are compared on the values drawn. The report's findings do not depend
-on the view: the discovery (``sampling_unit.discovery``) normalises each feature to its
-control whenever every control mean allows it. So each panel says what its statistics use
-(``panel_words``), and under a raw plot the report's result for the feature is written
-beside them (``report_result``): one row per condition against its control, every number read
-from the discovery's table, none computed here. A pair without the control has no such result
-and gets no row. When the discovery itself used raw values, the reason is said, by the rule
+The pairs under a plot are the report's own, whatever values are drawn: each panel says what its
+statistics use (``panel_words``). The report's result for the feature is written beside them
+(``report_result``): one row per condition against its control, with the fold changes, every
+number read from the discovery's table, none computed here. A pair without the control has no such
+result and gets no row. When the discovery itself used raw values, the reason is said, by the rule
 that decides it (``normalize.control_mean_problem``).
 """
 
@@ -32,8 +30,9 @@ from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, SIZE_PANEL,
 from ..sampling_unit import FeatureDiscovery
 from ..sampling_unit._discovery_tests import paired_test_note
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.repeats_verdict import medians_differ
 from ..schema import observation_words
-from ._rare_share import compared_columns, share_column
+from ._rare_share import share_column
 from .setup import Setup
 
 # The most conditions a sentence names before it counts the others.
@@ -56,35 +55,32 @@ class ReportResult(NamedTuple):
     notes: list[str]
 
 
-def values_label(setup: Setup) -> str:
-    """The values the exploratory statistics under a figure drawn with ``setup`` use."""
-    return "on raw values" if setup.normalize is None else "on normalised values"
-
-
 def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, str]:
     """What each panel under a figure uses, by its key (``plots_pairwise.PANEL_TITLES``), from
-    the figure's ``pairs``, empty for a panel without any. The paired test compares the log
-    ratios of the repeat means when every value is positive, and dividing each repeat by its
-    control leaves those as they are: its p is then the same in both views."""
-    label = values_label(setup)
+    the figure's ``pairs``, empty for a panel without any: the same whether the figure draws raw
+    or normalised values."""
     words = dict.fromkeys(PANEL_TITLES, "")
-    if pairs["d"].notna().any():
-        words[CELL_PANEL] = f"statistics {label}, the values drawn above"
+    tested = pairs[pairs["p"].notna()]
+    if len(tested):
+        divided, same = (tested[c].astype(bool) for c in ("normalised", "balanced"))
+        values = "normalised values" if divided.any() else "raw values"
+        values += " where the control allows it" if divided.any() and not divided.all() else ""
         if feature == share_column(setup):
-            words[CELL_PANEL] = (
-                f"statistics on the {setup.unit_words}, each 1 (in the state) or 0, {label}; "
-                "each point above is the share of a field"
-            )
+            values = f"the {setup.unit_words}, each 1 (in the state) or 0, as {values}"
+        where = "" if same.all() else " where their numbers differ"
+        number = f"the same number of {setup.unit_words} from each repeat{where}, "
+        words[CELL_PANEL] = (
+            f"calculated on {values}, {number if same.any() else ''}"
+            "in the repeats that hold both conditions"
+        )
+        if feature == share_column(setup):
+            words[CELL_PANEL] += "; each point above is the share of a field"
     words[SIZE_PANEL] = words[CELL_PANEL]
     compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
     if compared.eq("log ratios").any():  # the feature's scale, so of every pair
-        whose = "" if setup.own_references is None else ", between conditions with the same control"
-        words[PAIRED_PANEL] = (
-            "compares the log ratios of the repeat means, "
-            f"the same for raw and for normalised values{whose}"
-        )
+        words[PAIRED_PANEL] = "compares the log ratios of the repeat means"
     elif len(compared):
-        words[PAIRED_PANEL] = f"compares the differences between the repeat means, {label}"
+        words[PAIRED_PANEL] = "compares the differences between the repeat means, on raw values"
     return words
 
 
@@ -96,9 +92,9 @@ def report_result(
     setup: Setup,
     panels: bool = True,
 ) -> ReportResult | None:
-    """What the report found for ``feature`` in the ``conditions`` of a raw figure, read from
+    """What the report found for ``feature`` in the ``conditions`` of a figure, read from
     its ``discovery``; ``None`` without a discovery, or when it compared none of them.
-    ``tables``: the raw observations and fields the figure draws, read only to say why the
+    ``tables``: the raw observations and the fields, read only to say why the
     report could not normalise the feature. ``panels``: the figure has its panels, the last one's
     p over other tests."""
     if not isinstance(discovery, FeatureDiscovery) or not len(discovery.tests):
@@ -120,14 +116,16 @@ def report_result(
     columns += ["Cohen's d", "p, randomization test"] if len(ran) else []
     folds = not tests["paired_values"].eq("raw").any()
     what = "fold change" if folds else "change"
-    columns += [f"{what} of the mean", f"{what} of the median"]
+    columns += [f"{what} of the mean"]
+    medians = medians_differ(tests["change"], tests["median_change"])
+    columns += [f"{what} of the median"] if medians else []
     columns += [across[0]] if across[1] else []
     rows = [
         [
             str(row["condition"]),
             *(_exploratory(row) if len(ran) else []),
             change(row["change"], row["paired_values"]),
-            change(row["median_change"], row["paired_values"]),
+            *([change(row["median_change"], row["paired_values"])] if medians else []),
             *across[1][i : i + 1],
         ]
         for i, row in enumerate(tests.to_dict("records"))
@@ -137,17 +135,6 @@ def report_result(
         *_role_notes(tests, across, panels, settings),
     ]
     return ReportResult(_title(settings, ran, raw), columns, rows, notes)
-
-
-def report_pointer(setup: Setup, discovery: Any) -> str:
-    """Under a raw plot of a table with one feature, for which the report makes no discovery
-    table: where its result is; empty otherwise, or when no condition is compared."""
-    if discovery is not None or not setup.compares or len(compared_columns(setup)) > 1:
-        return ""
-    return (
-        "The report's result for this feature, on normalised values where the control allows it, "
-        "is in “Do the conditions differ?”."
-    )
 
 
 def _exploratory(row: dict[str, Any]) -> list[str]:
@@ -165,7 +152,8 @@ def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> st
     title = f"Results for this feature, {against}"
     if ran.empty:
         return title
-    if len(raw) == len(ran):
+    # Over the whole table no repeat holds both, so nothing is divided by a control of its own.
+    if len(raw) == len(ran) or settings.get("repeat_col") is None:
         return f"{title} (raw values)"
     but = f", but raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
     return f"{title} (normalised values{but})"
@@ -251,21 +239,19 @@ def _role_notes(
     randomization test is worth."""
     notes = []
     if not panels and tests["d"].notna().any():
-        notes.append(f"The randomization test on every value is {EXPLORATORY_SCREEN}.")
+        notes.append(f"The randomization test is {EXPLORATORY_SCREEN}.")
     if tests["paired_values"].eq("normalised").any():
         whole = settings.get("repeat_col") is None
         notes.append(
             "Fold change: the condition divided by the control"
-            + ("." if whole else " of the same repeat.")
+            + ("." if whole else " of the same repeat, then averaged over the repeats.")
         )
     return [*notes, *([across[2]] if across[2] else [])]
 
 
-def draw_beside(
-    figure: Figure, words: dict[str, str], result: ReportResult | None, pointer: str = ""
-) -> None:
+def draw_beside(figure: Figure, words: dict[str, str], result: ReportResult | None) -> None:
     """On a static figure: what each panel under its plot uses (``panel_words``), above them, and
-    ``result``, or the sentence that points to it, between the panels and the legend."""
+    ``result`` between the panels and the legend."""
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
     letters = panel_letters()
@@ -283,10 +269,6 @@ def draw_beside(
         _write(figure, MARGIN, y, "\n".join(lines), color=INK, weight="bold")
     if result is not None:
         _draw_table(figure, result)
-    elif pointer:
-        lines = textwrap.wrap(pointer, int(0.94 * chars))
-        y = _open_band(figure, (len(lines) + 1) * line + MARGIN)
-        _write(figure, MARGIN, y, "\n".join(lines), color=INK)
 
 
 def _column_widths(columns: list[str], rows: list[list[str]]) -> list[float]:
@@ -389,7 +371,7 @@ def result_markup(result: ReportResult | None) -> str:
     )
     notes = html.escape(" ".join(result.notes))
     return (
-        f'<p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
+        f'<div class="beside"><p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody>'
-        "</table></div>" + (f'<p class="note">{notes}</p>' if notes else "")
+        "</table></div>" + (f'<p class="note">{notes}</p>' if notes else "") + "</div>"
     )

@@ -68,6 +68,13 @@ if TYPE_CHECKING:
 LABELLED = 0.9
 # Where the label's share is compared, as the page titles it.
 COMPARED_IN = "“Do the conditions differ?”"
+# A condition expected to hold fewer of a group's observations than this, at its control's shares:
+# its result is shown with a warning, never left out.
+MIN_EXPECTED = 5
+FEW_EXPECTED = (
+    "Too few {many}: fewer than 5 {many} of the condition were expected in the group. Chance alone "
+    "can give this result. {Image} more {many} of this condition to be sure."
+)
 
 
 @dataclass(frozen=True)
@@ -208,15 +215,16 @@ def _side(row: Any) -> str:
 
 
 def _versus(row: Any) -> str:
-    """``6.6% vs 1.6%``: the condition's share and its own control's, over its repeats."""
+    """``6.6% vs 1.6%``: the median of the repeats' shares, the condition's and its control's."""
     if pd.isna(row["share"]) or pd.isna(row["control_share"]):
         return ""
     return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
 
 
-def enriched(result: PopulationsResult, name: str) -> str:
+def enriched(result: PopulationsResult, name: str, units: str = "cells") -> str:
     """``drugB: higher in 3 of 3, 7.1% vs 1.8%, p 0.040`` for its most different condition
-    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, or ``–``."""
+    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, ``, too few
+    cells`` when few are expected, or ``–``."""
     if not len(tests := _tests(result, name)):
         return "–"
     tests = by_evidence(tests).reset_index(drop=True)
@@ -225,7 +233,9 @@ def enriched(result: PopulationsResult, name: str) -> str:
     versus = _versus(best)
     p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
-    return f"{best['condition']}: {_side(best)}{', ' + versus if versus else ''}{p}{untested}"
+    few = f", too few {units}" if best["expected"] < MIN_EXPECTED else ""
+    versus = f", {versus}" if versus else ""
+    return f"{best['condition']}: {_side(best)}{versus}{p}{untested}{few}"
 
 
 def trends(tests: pd.DataFrame) -> pd.Series:
@@ -252,7 +262,8 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
         side = "higher" if t["d"] > 0 else "lower"
         versus = _versus(t)
         p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
-        inside = ", ".join(x for x in (versus, p) if x)
+        few = f"too few {units}" if t["expected"] < MIN_EXPECTED else ""
+        inside = ", ".join(x for x in (versus, p, few) if x)
         if pd.notna(t["p_paired"]) and t["p_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"
             parts.append(f"{more} common in {t['condition']} (exploratory; {inside})")
@@ -260,8 +271,8 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
             parts.append(f"{t['condition']} {side} in every repeat, not significant ({inside})")
         elif int(t["repeats"]) < MIN_REPEATS and bool(one_sided(tests).loc[index]):
             both = "both repeats" if int(t["repeats"]) == 2 else f"{int(t['repeats'])} repeats"
-            versus = f" ({versus})" if versus else ""
-            parts.append(f"{t['condition']} {side} in {both}{versus}, not tested")
+            inside = f" ({inside})" if inside else ""
+            parts.append(f"{t['condition']} {side} in {both}{inside}, not tested")
     return parts
 
 
@@ -356,7 +367,7 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
     heading = f"most different (vs {control})" if control is not None else "most different"
     tested = set(tested_populations(pops))
     own = set(labelled_populations(result.label))
-    rows = [_group_row(result, r, tested, own) for r in pops.table.itertuples()]
+    rows = [_group_row(result, r, tested, own, units) for r in pops.table.itertuples()]
     columns = [
         "population",
         "kind",
@@ -376,7 +387,9 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
     return table(rows, columns, indent=4)
 
 
-def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str]) -> list[Any]:
+def _group_row(
+    result: PopulationsResult, r: Any, tested: set[str], own: set[str], units: str
+) -> list[Any]:
     """One group's row of the table; the declared label's own and the main population are
     not tested."""
     return [
@@ -390,7 +403,7 @@ def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str
         r.fields,
         percent(r.largest_field),
         r.repeats,
-        enriched(result, r.population)
+        enriched(result, r.population, units)
         if r.population in tested and r.population not in own
         else "the declared label (not tested again)"
         if r.population in own

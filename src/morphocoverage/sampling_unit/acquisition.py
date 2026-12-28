@@ -224,6 +224,23 @@ def _scale(residuals: np.ndarray) -> float:
     return float(robust_sd(residuals, "detector", MAD_TO_SD_ROUNDED))
 
 
+def _step(values: Any) -> float:
+    """The smallest step between the values of a feature (one grey level, say); 0 with fewer than
+    three different values, which show no step."""
+    held = np.unique(np.asarray(values, float))
+    held = held[np.isfinite(held)]
+    return float(np.diff(held).min()) if len(held) > 2 else 0.0
+
+
+def _within_step(raw: np.ndarray, steps: np.ndarray) -> np.ndarray:
+    """The fields at most one step from the median of their group: as close as the values can be
+    told apart, however alike the other fields are."""
+    away = np.abs(
+        raw - np.array([np.nanmedian(c) if (~np.isnan(c)).any() else np.nan for c in raw.T])
+    )
+    return away <= steps * (1 + 1e-9)
+
+
 def _residuals(medians: np.ndarray) -> np.ndarray:
     """Each field's difference from the median of the group's other fields (NaN when the
     group has fewer than ``MIN_OTHER_FIELDS`` other fields with a value)."""
@@ -293,11 +310,13 @@ def acquisition_anomalies(
     with np.errstate(divide="ignore", invalid="ignore"):
         z = np.where(pooled > 0, residuals / pooled, np.nan)
     identity = data.fovs[key].to_dict("records")
+    steps = np.array([_step(data.feature_values(f)) for f in data.feature_cols])
     found, rows = [], []
     for values, members in members_of.items():
         group = dict(zip(own, values if isinstance(values, tuple) else (values,), strict=True))
         mine = z[members]
         judged = ~np.isnan(mine).all(axis=1)
+        mine = np.where(_within_step(raw[members], steps), 0.0, mine)
         far = (np.nan_to_num(np.abs(mine)) >= ANOMALY_Z).any(axis=1)
         for i in np.flatnonzero(judged & far):
             j = int(np.nanargmax(np.abs(mine[i])))

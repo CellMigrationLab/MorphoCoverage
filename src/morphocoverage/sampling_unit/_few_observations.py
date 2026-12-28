@@ -2,17 +2,17 @@
 ``cells_text``, ``repeat_plan_text``, ``workflows._html_plan``; owner, 2026-12-22, #787:
 "count it and warn").
 
-A biological repeat holding far fewer observations than the others (``contrast_cells.sparse``,
-the rule that names it for the balanced test) still counts: its average weighs as much as the
-other repeats' in the test across repeats. These sentences say so where the conditions are
-compared and in the plan. A condition whose every repeat is small is not named: a table with
-one value per repeat (one per mouse, one per blot) is a design, not a gap. Words only: no
-number is computed from them.
+A biological repeat holding far fewer observations than the others (``contrast_cells.sparse``)
+still counts: in the exploratory test every observation is used (``unequal_words``), and its
+average weighs as much as the other repeats' in the test across repeats. These sentences say
+so where the conditions are compared and in the plan. A condition whose every repeat is small
+is not named: a table with one value per repeat (one per mouse, one per blot) is a design, not a
+gap. Words only: no number is computed from them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterable, Mapping
 from typing import Any, NamedTuple
 
 import pandas as pd
@@ -21,11 +21,12 @@ from .._control import comparison_pairs
 from .._identity import IdentityKey, identity_key
 from .._wording import column_word, count, listing
 from ..schema import observation_words
-from .contrast_cells import sparse
+from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS
 
 # The most repeats a sentence names before it counts the others.
 _NAMED = 4
+_HAS_ONLY = "repeat {repeat} of {who} has only {n}"
 
 
 class FewObservations(NamedTuple):
@@ -41,11 +42,16 @@ class FewObservations(NamedTuple):
     is_control: bool
     has_interval: bool
 
+    @property
+    def named(self) -> str:
+        """The repeat as ``unequal_words`` names it."""
+        return _HAS_ONLY.format(repeat=self.repeat, who=self.who, n=self.n)
+
 
 def few_observations(contrast: Any) -> list[FewObservations]:
     """The sparse repeats of ``contrast``'s conditions and controls, from its per-repeat table
-    (a feature's light contrast has no cell-level table), those of a condition whose every
-    repeat is sparse left out; empty without a repeat column."""
+    (a feature's light contrast has no cell-level table), by the rule of the tests
+    (``contrast_cells.few_repeats``); empty without a repeat column."""
     table = getattr(contrast, "table", pd.DataFrame())
     repeat_col = contrast.settings.get("repeat_col")
     if repeat_col is None or repeat_col not in table:
@@ -56,24 +62,67 @@ def few_observations(contrast: Any) -> list[FewObservations]:
     for (condition, control), rows in held.groupby(["condition", "control_condition"], sort=False):
         interval = dict(zip(rows[repeat_col], rows["d_low"].notna(), strict=True))
         who = named[condition][0] if condition in named else condition
-        few = []
-        for name, column in ((who, "observations"), (control, "control_observations")):
-            sizes = dict(zip(rows[repeat_col], rows[column].astype(int), strict=True))
-            few += [
+        names = {"observations": who, "control_observations": control}
+        sizes = [
+            dict(zip(rows[repeat_col], rows[column].astype(int), strict=True)) for column in names
+        ]
+        for (column, name), few in zip(names.items(), few_repeats(*sizes), strict=True):
+            found += [
                 FewObservations(
                     condition=identity_key(condition),
                     who=str(name),
                     repeat=str(repeat),
-                    n=sizes[repeat],
-                    repeats=len(sizes),
+                    n=n,
+                    repeats=len(rows),
                     is_control=column == "control_observations",
                     has_interval=bool(interval[repeat]),
                 )
-                for repeat in sparse(sizes)
+                for repeat, n in few.items()
             ]
-        if len({f.repeat for f in few}) < len(rows):
-            found += few
     return found
+
+
+def few_by_condition(contrast: Any) -> dict[IdentityKey, str]:
+    """``few_named`` of each condition of ``contrast`` with such a repeat, by its key."""
+    named: dict[IdentityKey, list[str]] = {}
+    for few in few_observations(contrast):
+        named.setdefault(few.condition, []).append(few.named)
+    return {condition: "; ".join(said) for condition, said in named.items()}
+
+
+# How the exploratory test counts, whatever the result (``contrast_cells.trusted_test``).
+HOW_COUNTED = (
+    "The values are divided by the mean of {control} in the same repeat when possible. When the "
+    "repeats hold different numbers of {many}, the same number is taken from each. When a repeat "
+    "has very few, all {many} are used and a warning says so."
+)
+# How the repeats weigh in a test on every observation, and in the test inside the fields.
+LARGEST_COUNT, ALIKE = "the largest repeats count most", "every repeat counts the same"
+
+
+def few_named(who: tuple[Any, Any], few: tuple[Mapping[Any, int], Mapping[Any, int]]) -> str:
+    """The sparse repeats of a condition and its control (``who``; ``contrast_cells._balance``'s
+    ``few``), in words: ``repeat 3 of siRNA 2 has only 4``; empty without."""
+    return "; ".join(
+        _HAS_ONLY.format(repeat=repeat, who=name, n=n)
+        for name, sizes in zip(who, few, strict=True)
+        for repeat, n in sizes.items()
+    )
+
+
+def unequal_words(named: Iterable[Any], many: str, weigh: str = LARGEST_COUNT) -> str:
+    """The warning beside a result that uses repeats with very few observations (``named``:
+    ``few_named`` of each test; ``many``: the observations), and what can be done; empty
+    without."""
+    found = [part for text in named if isinstance(text, str) for part in text.split("; ") if part]
+    found = list(dict.fromkeys(found))
+    if not found:
+        return ""
+    these = "this repeat" if len(found) == 1 else "these repeats"
+    return (
+        f"Very unequal numbers of {many}: {listing(found, _NAMED)}. All {many} are used, so "
+        f"{weigh}. You can image more fields of {these}, or compare the repeats in the figure."
+    )
 
 
 def _who_has(contrast: Any, few: list[FewObservations]) -> str:

@@ -20,10 +20,8 @@ from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
 from .._wording import listing
-from ..metadata import CONDITION_COLUMN, sorted_labels
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..plots_pairwise import (
-    APART,
-    APART_MARK,
     CELL_PANEL,
     D_CAP,
     NO_SPREAD,
@@ -36,6 +34,7 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
+from ..sampling_unit._few_observations import HOW_COUNTED, unequal_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
@@ -44,7 +43,8 @@ from ._html_plotly import caption_lines, feature_specs, one_column
 from ._html_render import legend_box, legend_line
 from ._pairing import figure_inputs
 from ._rare_share import with_share
-from ._report_beside import panel_words, report_pointer, result_markup
+from ._report_beside import panel_words, result_markup
+from .answers.words import capital
 from .figures import highlighted, plots
 from .retrospective import Report
 
@@ -129,7 +129,9 @@ def feature_figures(
     views = _views(setup, checked, checked_fovs)
     figures_by_view = {views[0][0]: drawn}
     for key, view in views[1:]:
-        figures_by_view[key] = plots(objects, fovs, view, features=list(drawn), ranking=table)
+        figures_by_view[key] = plots(
+            objects, fovs, view, features=list(drawn), pairwise=drawn, ranking=table
+        )
     discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
@@ -159,12 +161,14 @@ def feature_figures(
             paired = pairs is not None and len(pairs) > 0
             box = _legend_box(legends.get(feature), index, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
-            legend = _legend(drawn_in, views, str(feature), box, setup.unit_word)
-            beside = _result_beside(discovery, drawn_in, views)
-            panels = _pair_row(feature, drawn_in, views) if paired else ""
-            few = one_column(figure)
+            legend = _legend(
+                drawn_in, views, str(feature), box, (setup.unit_word, setup.unit_words)
+            )
+            beside = result_markup(figure.report_result)
+            panels = _pair_row(feature, figure, result.setup) if paired else ""
+            shown = _dots(figure)
             under = (panels, beside)
-            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, few))
+            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, shown))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
@@ -223,12 +227,13 @@ def _legend(
     views: list[tuple[str, Any]],
     feature: str,
     box: str | None,
-    one: str,
+    units: tuple[str, str],
 ) -> str:
     """A figure's legend: the plot's caption (``figures``: the figure of each view) and,
     with several conditions, what the squares of
     the panels under it show (``box``: the feature's text for a figure legend, folded;
-    ``one``: the word for an observation)."""
+    ``units``: the words for an observation and for several)."""
+    one, many = units
     figure = figures[views[0][0]]
     title = "What do the data look like?"
     few = one_column(figure)
@@ -257,11 +262,12 @@ def _legend(
     for panel in lines:
         for mark, meaning in _panel_marks(pairs, panel):
             lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
-    squares = "<p>Each square compares its row with its column. Each pair is shown once.</p>"
+    how = f" {HOW_COUNTED.format(many=many, control='the column')}" if CELL_PANEL in letters else ""
+    squares = f"<p>Each square compares its row with its column. Each pair is shown once.{how}</p>"
     alone = squares if len(letters) == 1 else ""  # one heatmap: under its own title
     whole = {
         SIZE_PANEL: "Cohen's d",
-        CELL_PANEL: f"p, every {one} together",
+        CELL_PANEL: "p of the randomization test",
         PAIRED_PANEL: "p, each repeat counts once",
     }
     return legend_box(
@@ -320,44 +326,29 @@ def _letters(pairs: Sequence[pd.DataFrame]) -> dict[str, str]:
     return letters
 
 
-def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
-    """The pairwise panels under a figure, each saying what its statistics use in the
-    view shown (``figures``: the feature's static figure of each view, for its pairs)."""
-    words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
-
-    def said(panel: str) -> str:
-        return "".join(
-            f'<span class="panel-key" {_of_view(views, key)}><strong>'
-            f"{html.escape(own[panel][:1].upper() + own[panel][1:])}</strong></span>"
-            for key, own in words.items()
-            if own[panel]
-        )
-
-    def drawn(panel: str) -> str:
-        return f'{said(panel)}</p><div class="pl-pair" data-panel="{panel}"></div>'
-
-    return (
-        '<div class="pair-row">'
-        + "".join(
-            f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
-            f"{drawn(panel)}</div>"
-            for panel, letter in _letters([own.pairwise for own in figures.values()]).items()
-        )
-        + "</div>"
+def _pair_row(feature: str, figure: Any, setup: Any) -> str:
+    """The pairwise panels under a figure, each saying what its statistics use, and the warning of
+    the repeats with very few observations."""
+    pairs = figure.pairwise
+    words = panel_words(setup, feature, pairs)
+    panels = "".join(
+        f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
+        f'<span class="panel-key"><strong>{html.escape(capital(words[panel]))}</strong></span></p>'
+        f'<div class="pl-pair" data-panel="{panel}"></div></div>'
+        for panel, letter in _letters([pairs]).items()
     )
+    said = unequal_words(pairs["few_repeats"], setup.unit_words)
+    note = f'<p class="note">⚠️ {html.escape(said)}</p>' if said else ""
+    return f'<div class="pair-row">{panels}</div>{note}'
 
 
-def _result_beside(discovery: Any, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
-    """Under the raw view, the report's own result for the feature (``figure.report_result``,
-    ``_report_beside``); empty when the page draws no raw values or the report compared
-    nothing."""
-    setup = dict(views).get("raw")
-    if setup is None:
-        return ""
-    pointer = report_pointer(setup, discovery)
-    markup = result_markup(getattr(figures["raw"], "report_result", None))
-    markup = markup or (f'<p class="note">{pointer}</p>' if pointer else "")
-    return f'<div class="beside" {_of_view(views, "raw")}>{markup}</div>' if markup else ""
+def _dots(figure: Any) -> str:
+    """What a dot is, and where the repeats are when the figure draws them apart."""
+    if one_column(figure):
+        return "One dot is one value. In each column, the repeats are in the same order."
+    summaries = getattr(figure, "cluster_summaries", None)
+    apart = summaries is not None and summaries[REPEAT_COLUMN].nunique() > 1
+    return "One dot is one value." + (" The repeats are side by side." if apart else "")
 
 
 def _feature_block(
@@ -368,18 +359,11 @@ def _feature_block(
     legend: str,
     uri: str,
     data: Any,
-    few: bool,
+    shown: str,
 ) -> str:
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
-    and the report's result beside a raw plot, each empty without), its legend, its
+    and the report's result, each empty without), what is ``shown``, its legend, its
     downloads and its static figure folded."""
-    shown = (
-        "One dot is one value. The repeats are side by side."
-        if under[0]
-        else "One dot is one value."
-    )
-    if few:
-        shown = "One dot is one value. In each column, the repeats are in the same order."
     letter = "A" if under[0] else ""
     title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
     return (
@@ -449,9 +433,7 @@ def _unnormalisable(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> st
 def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
     """The marks the squares of ``panel`` hold in place of a number for the pairs of ``table``,
     each with what it means: only those the panel shows."""
-    held = set(table["status"])
-    apart = (APART_MARK, "divided by different controls: compared only on the raw values")
-    marks = [apart] if APART in held else []
+    held, marks = set(table["status"]), []
     if panel != PAIRED_PANEL:
         size = panel == SIZE_PANEL
         if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
@@ -469,7 +451,7 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
         elif NO_SPREAD in held and not size:
             marks.append(("–", "no test: one value everywhere"))
         return marks
-    known = {mark for mark, _ in marks}
+    known: set[str] = set()
     for pair in table[table["p_paired"].isna()].itertuples():
         mark, _ = unpaired_words(pair)
         if mark not in known:

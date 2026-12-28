@@ -13,7 +13,7 @@ from scipy import stats
 
 from morphocoverage._plain_words import MEASUREMENT_COLUMN, plain
 from morphocoverage.embedding import embed
-from morphocoverage.plots_pairwise import PAIR_NOTE, PAIR_NOTE_SEVERAL, PAIRED_NOTE
+from morphocoverage.plots_pairwise import PAIR_NOTE, PAIRED_NOTE
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.populations import find_populations
 from morphocoverage.workflows import Setup, report
@@ -414,7 +414,7 @@ def test_no_figure_names_a_field_or_an_image(design, normalised):
 
 
 def test_the_notes_have_no_microscopy_words_left():
-    for note in (PAIR_NOTE, PAIR_NOTE_SEVERAL, PAIRED_NOTE):
+    for note in (PAIR_NOTE, PAIRED_NOTE):
         assert MICROSCOPY.findall(plain(note, "mice")) == []
         assert plain(note, None) == note
 

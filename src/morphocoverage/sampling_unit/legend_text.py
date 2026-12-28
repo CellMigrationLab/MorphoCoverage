@@ -10,8 +10,8 @@ condition when the conditions are not all compared in the same repeats, repeats 
 only where they hold both the condition and the control; wells only when there is more
 than one per condition and repeat. Then the test behind "reproducible across repeats" with
 its tests counted, what the figure draws, and per condition the change (the
-fold change the test compares, or the difference of the means), the mean per-repeat
-Cohen's d and p. With fewer than 3 biological repeats it says that there
+fold change the test compares, or the difference of the means), Cohen's d as the figure and the
+heatmap show it, and p. With fewer than 3 biological repeats it says that there
 is no test across repeats and describes the result as one experiment (owner, 2026-10-01)."""
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
-from .._too_few import not_run
 from .._unpaired_declared import SPLIT_FOLDERS_SHORT, declared_unpaired
 from .._wording import (
     SPLIT_FOLDERS_KEY,
@@ -36,9 +35,12 @@ from .._wording import (
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
+from ._few_observations import HOW_COUNTED, unequal_words
+from ._reading_cells import trusted_d
 from .contrast_cells import ALPHA
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
 
+D_WORDS = "d: Cohen's d of the {many}. " + HOW_COUNTED
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
 
 
@@ -216,8 +218,8 @@ def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
 def _condition(row: Any) -> str:
     """``siCCT8#5: change ×0.77, d -0.57, p 0.26 (p 0.21)``, as the table has them."""
     parts = [f"change {change(row.change, row.values)}"] if pd.notna(row.change) else []
-    if pd.notna(row.d_per_repeat_mean):
-        parts.append(f"d {row.d_per_repeat_mean:+.2f}")
+    if pd.notna(row.d):
+        parts.append(f"d {row.d:+.2f}")
     if pd.notna(row.p):
         parts.append(f"p {p_value(row.p)}")
     return f"{row.condition}: " + ", ".join(parts)
@@ -225,28 +227,26 @@ def _condition(row: Any) -> str:
 
 def described_rows(contrast: Any) -> pd.DataFrame:
     """Without a table across repeats (one repeat, one feature): the readout's rows for its
-    legend from the per-repeat table, the change and the mean d as the paired test would
-    read them, no p."""
+    legend: the change as the paired test would read it, the d of the screen, no p."""
     table = getattr(contrast, "table", pd.DataFrame())
     if not len(table) or "mean" not in table:
         return pd.DataFrame()
     repeat_col = contrast.settings.get("repeat_col")
-    rows, few = [], not_run(getattr(contrast, "cells", None))
+    rows, size = [], trusted_d(contrast)
     for condition, block in table.groupby("condition", sort=False):
         block = with_both_means(block)
         if not len(block):
             continue
         log = contrast.settings.get("log_scale")
         values, _, fold = repeat_values(block["mean"], block["control_mean"], log)
-        d = block["d_objects"].to_numpy(float)
-        d = d[np.isfinite(d)] if condition not in few else d[:0]
         rows.append(
             {
                 "condition": condition,
                 "repeats": int(block[repeat_col].nunique()) if repeat_col in block else 1,
                 "values": values,
                 "change": fold,
-                "d_per_repeat_mean": float(d.mean()) if len(d) else np.nan,
+                "d": size.get(condition, np.nan),
+                "few_repeats": "",
                 "p": np.nan,
             }
         )
@@ -264,8 +264,8 @@ def figure_legend(
 ) -> str | None:
     """The figure-legend paragraph for one feature (see the module), or ``None`` without a
     contrast or rows. ``rows`` are the feature's rows of the page's table across repeats
-    (``condition``, ``repeats``, ``values``, ``change``, ``d_per_repeat_mean``, ``p``,
-    ``p``), so every number is the table's; ``unit_words`` names the observations;
+    (``condition``, ``repeats``, ``values``, ``change``, ``d``, ``p``, ``few_repeats``),
+    so every number is the table's; ``unit_words`` names the observations;
     ``counts`` are the feature's observations shown per condition and repeat
     (``observation_counts``; the readout's ``table_counts`` when not given); ``scale``: the
     feature's declared scale; ``by_field``: the figure draws one point per field, the field's
@@ -282,7 +282,7 @@ def figure_legend(
         f"middle half of the {'fields' if by_field else unit_words} (quartiles); the tests use "
         f"{read}."
     )
-    unit_words = "fields" if by_field else unit_words
+    observed, unit_words = unit_words, "fields" if by_field else unit_words
     counts = table_counts(contrast) if counts is None else counts
     # Each condition with its own reference (owner, 2026-10-05), not one control.
     several = contrast.settings.get("comparisons") or None
@@ -296,14 +296,18 @@ def figure_legend(
         n = n.replace(f"from {count(1, 'biological repeat')}", "compared over the whole table")
         n = n.replace(" per condition in each repeat", " per condition")
         return _whole_legend(rows, f"{n}{join}", (by_condition, drawn, one), contrast.settings)
+    said = f" {said}" if (said := unequal_words(rows["few_repeats"], observed)) else ""
+    size = (
+        f" {D_WORDS.format(many=observed, control='the control')}{said}"
+        if rows["d"].notna().any()
+        else ""
+    )
     if rows["p"].isna().all():
-        return _untested_legend(rows, f"{n}{join}", by_condition, drawn, one)
+        return _untested_legend(rows, f"{n}{join}", by_condition, f"{drawn}{size}", one)
     conditions = "; ".join(_condition(r) for r in rows.itertuples())
     test = (
         f"paired t-test on the repeat means ({_values(rows, scale)}); significant at p ≤ {ALPHA:g}"
     )
-    defined = rows["d_per_repeat_mean"].notna().any()  # none with too few values (#788)
-    size = " d: Cohen's d, the mean of the per-repeat values." if defined else ""
     return (
         f"{n}{join}{_lead(test, by_condition)}. {drawn}{size} {conditions}. Report the "
         f"change and p; the {one}-level screen is exploratory."

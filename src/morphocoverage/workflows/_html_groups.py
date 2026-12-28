@@ -17,7 +17,7 @@ from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import defined_by
 from ._html_tabs import folded_rows
 from ._population_spaces import described, found_words
-from ._populations import enriched, labelled_populations
+from ._populations import FEW_EXPECTED, enriched, labelled_populations
 from .answers.words import Words
 
 FIRST_GROUPS = 10
@@ -45,7 +45,7 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
     body = []
     for row in found.populations.table.to_dict("records"):
         inside = found.populations.membership(row["population"]).reindex(held.index)
-        cells = _described(found, row)
+        cells = _described(found, row, words("{many}"))
         if found.control is None and several:
             cells.append(_shares(inside, held[CONDITION_COLUMN]))
         if key:
@@ -53,10 +53,12 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
         body.append(f"<tr>{''.join(f'<td>{html.escape(cell)}</td>' for cell in cells)}</tr>")
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
     markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return folded_rows(markup, len(body), "groups", first=FIRST_GROUPS)
+    table = folded_rows(markup, len(body), "groups", first=FIRST_GROUPS)
+    note = f'<p class="note">⚠️ {html.escape(words(FEW_EXPECTED))}</p>'
+    return table + (note if f", too few {words('{many}')}<" in markup else "")
 
 
-def _described(found: Any, row: dict[str, Any]) -> list[str]:
+def _described(found: Any, row: dict[str, Any], many: str) -> list[str]:
     """The cells of one group: its size, what defines it, where it is, and with a control the
     condition whose share differs most."""
     name, main = row["population"], row["kind"] == "main"
@@ -71,7 +73,7 @@ def _described(found: Any, row: dict[str, Any]) -> list[str]:
         "–" if pd.isna(row["largest_repeat"]) else percent(row["largest_repeat"]),
     ]
     if found.control is not None:
-        cells.append("–" if main or own else enriched(found, name))
+        cells.append("–" if main or own else enriched(found, name, many))
     return cells
 
 

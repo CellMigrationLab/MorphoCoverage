@@ -76,7 +76,7 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
             if row is not None:
                 rows.append({"feature": name, "condition": label, **row})
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
-    tests = pd.DataFrame(rows, columns=[*columns, "share", "control_share"])
+    tests = pd.DataFrame(rows, columns=[*columns, "share", "control_share", "expected"])
     if len(tests):
         tests["experiment"] = tests["condition"].map(experiments(held))
     # The conditions imaged in no biological repeat of the control: not compared, and said.
@@ -106,15 +106,18 @@ class _Sides(NamedTuple):
 
 def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | None:
     """The test of one population (``name``) in one comparison over its ``repeats``: the
-    sides in the repeats, the mean log odds ratio, the paired t-test's p and both shares;
-    ``None`` when there is nothing to compare."""
+    sides in the repeats, the mean log odds ratio, the paired t-test's p, both shares and the
+    cells expected in it; ``None`` when there is nothing to compare."""
     counts, repeat, condition, own = sides
-    ratios = []
+    ratios, sizes, shares = [], [], {"t": [], "c": []}  # one of each per repeat
     totals = {"t": [0.0, 0.0], "c": [0.0, 0.0]}  # cells in it, cells, on each side
     for r in repeats:
         t = counts.loc[(condition, r) if repeat else condition, name]
         c = counts.loc[(own, r) if repeat else own, name]
         ratios.append(_log_odds_ratio(t, c))
+        sizes.append(t["count"])
+        for side, held in (("t", t), ("c", c)):
+            shares[side].append(held["sum"] / held["count"] if held["count"] else np.nan)
         totals["t"] = [totals["t"][0] + t["sum"], totals["t"][1] + t["count"]]
         totals["c"] = [totals["c"][0] + c["sum"], totals["c"][1] + c["count"]]
     # No cell of the condition nor of its own control in it, or every cell, in every repeat:
@@ -130,7 +133,10 @@ def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | 
         **directions(ratios),
         "d": float(ratios.mean()),
         "p_paired": paired_t(ratios) if tested else np.nan,
-        # Over the condition's repeats: its share and its own control's.
-        "share": totals["t"][0] / totals["t"][1] if totals["t"][1] else np.nan,
-        "control_share": totals["c"][0] / totals["c"][1] if totals["c"][1] else np.nan,
+        # The median of the repeats' shares: a pooled share follows the largest repeat, so it can
+        # say higher where most repeats are lower.
+        "share": float(np.nanmedian(shares["t"])),
+        "control_share": float(np.nanmedian(shares["c"])),
+        # The condition's cells in it if its share were the control's (``too_few_expected``).
+        "expected": float(np.nansum(np.multiply(shares["c"], sizes))),
     }

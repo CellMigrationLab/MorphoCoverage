@@ -16,7 +16,7 @@ from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import reading_text, repeats_verdict
 from morphocoverage.sampling_unit import result_rules as rules
-from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
+from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
 from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
@@ -169,7 +169,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": POOLED_CONTROL, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 

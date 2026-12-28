@@ -77,7 +77,8 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     """One row per feature, best first: the features reproducible across repeats, by the score
     of their largest passing contrast (the module), then, without the cell-level
     test, by the p of the test across repeats (Welch's under a declared unpaired
-    design); then the other candidates, by their score."""
+    design); then the other candidates, by their score, then the other features, by their
+    largest |d|."""
     across = P_UNPAIRED if P_UNPAIRED in tests else "p_paired"
     rows = []
     for order, feature in enumerate(features):
@@ -103,6 +104,7 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
             "tests": int(counted_tests(mine, "p_cells").sum()),
             "order": order,
             "p": np.nan,
+            "size": mine["d"].abs().max(),
         }
         alone = mine[mine["confirmed"]]  # without a candidate: the paired test alone (#788)
         best = _best(passing, alone, across)
@@ -127,10 +129,10 @@ def rank_features(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
                 direction=_direction(best),
             )
         rows.append(row)
-    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "p", "order"])
+    ranking = pd.DataFrame(rows, columns=[*RANKING_COLUMNS, "p", "size", "order"])
     ranking = ranking.sort_values(
-        ["confirmed", "score", "p", "order"],
-        ascending=[False, False, True, True],
+        ["confirmed", "score", "p", "size", "order"],
+        ascending=[False, False, True, False, True],
         na_position="last",
     )
-    return ranking.drop(columns=["p", "order"]).reset_index(drop=True)
+    return ranking.drop(columns=["p", "size", "order"]).reset_index(drop=True)
