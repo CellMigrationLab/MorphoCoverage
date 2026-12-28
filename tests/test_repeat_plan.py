@@ -421,7 +421,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "0 of 2 repeats with an interval of d (two fields a side): the "
@@ -445,7 +445,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "1 of 2 repeats with an interval of d (two fields a side): the "
@@ -469,7 +469,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "repeats_needed_all": None,
             "planned_effect": 0.6931471805599453,
             "planned_sd": 0.0,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "the estimated variance of the repeat effects is zero: the plan is not "
@@ -493,7 +493,7 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": ("a value the plan needs is missing, so the repeats needed are not planned"),
         },
@@ -511,10 +511,9 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "  Planning the next experiment on area (for a new experiment, if the "
             "difference and the variation\n    seen here recur; not what the "
             "current result needs): the biological repeats a paired t-test on\n    "
-            "the repeat means needs for 80% power, corrected over the conditions "
-            "of its sub-experiment (a\n    follow-up on area alone), with the "
-            "fields per repeat as now and with twice as many; then the\n    fields "
-            "a side each repeat needs to show the difference on its own:"
+            "the repeat means needs for 80% power (a follow-up on area alone), "
+            "with the fields per repeat as\n    now and with twice as many; then the "
+            "fields a side each repeat needs to show the difference on\n    its own:"
         ),
         (
             "    condition  change across repeats  mean d per repeat (cells)  "
@@ -536,8 +535,7 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
     ],
     [
         (
-            "Repeats needed: for a paired t-test at p ≤ 0.05/m, m the conditions "
-            "of the sub-experiment (what Benjamini-Hochberg asks at most), on the "
+            "Repeats needed: for a paired t-test at p ≤ 0.05, on the "
             "values that test compares: each repeat's change, its spread between "
             "the repeats and its sampling error within one. All projected from the repeats "
             "here, so the plan is a guide."

@@ -245,17 +245,16 @@ def test_a_verdict_on_three_near_identical_repeats_is_said_and_cautioned() -> No
     assert "more closely than the scatter of their own fields allows" in text
 
 
-def test_a_screen_against_one_control_gives_the_screen_wide_q_beside_each_verdict() -> None:
-    # A11: the filopodia hits were significant within families of 2 tests each; over the
-    # 12 tests against siCTRL, q 0.063 and 0.054.
+def test_a_screen_against_one_control_gives_no_second_p() -> None:
+    # No p is corrected for the number of tests (owner, 28 December 2026).
     objects, fovs = _sets(SCREEN, {"siA": 0.4, "siB": 0.3})
     common = {"features": ["area", "length"], "observation_unit": "cell", "n_permutations": 199}
     apart = feature_discovery(objects, fovs, control={"condition": "ctrl"}, **common)
     tests = apart.tests
     assert tests["experiment"].nunique() == 2
     expected = tests["p_paired"].to_numpy(float)
-    assert tests["q_screen"].to_numpy() == pytest.approx(expected)
-    assert "(screen-wide q " in " ".join(apart.summary().split())
+    assert tests["q_paired"].to_numpy() == pytest.approx(expected)
+    assert "screen-wide" not in " ".join(apart.summary().split())
     # Declared one experiment (a screen): one family, its q the screen's, none beside it.
     one = feature_discovery(
         objects,
@@ -272,7 +271,7 @@ def test_a_screen_against_one_control_gives_the_screen_wide_q_beside_each_verdic
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         text = " ".join(report(objects, fovs, setup).summary("full").split())
-    assert "(screen-wide q " in text
+    assert "screen-wide" not in text
 
 
 def test_declared_experiments_are_the_correction_families() -> None:

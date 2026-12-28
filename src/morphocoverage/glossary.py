@@ -450,6 +450,7 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term
 # not listed here is in the glossary only. Matched whole, ignoring case.
 PHRASES: dict[str, tuple[str, ...]] = {
+    "Many tests": ("not corrected for the number of tests",),
     "Biological repeat": ("biological repeat", "biological repeats"),
     "Well (technical repeat)": ("technical repeat", "technical repeats", "well", "wells"),
     "Pilot": ("pilot",),

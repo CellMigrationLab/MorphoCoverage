@@ -142,17 +142,6 @@ def test_h7_a_field_test_that_cannot_pass_the_gate_is_stated():
     assert "None is ranked" in text and "so it is not run" in text
 
 
-def test_p1_3_the_ranking_states_the_smallest_reachable_q():
-    # 4 wells a side: a p-value cannot fall below 2/70 = 0.029, under the 0.05 gate, but
-    # corrected over 3 features x 1 contrast a lone contrast at the floor gets q = 0.086.
-    objects, fovs = _wells(4, shift=8.0)
-    objects["noise"] = np.random.default_rng(1).normal(size=len(objects))
-    ranking = feature_ranking(objects, fovs, features=["x", "noise", "y"], control=CONTROL)
-    text = " ".join(ranking.summary().split())
-    assert "q = 0.086" in text
-    assert "at least 2 of the 3 tests" in text
-
-
 def test_p9_1_a_constant_offset_never_moves_the_p_value():
     objects, fovs = _wells(5, repeats=("r1", "r2"))  # 5 wells a side: the test runs
     p_values = []

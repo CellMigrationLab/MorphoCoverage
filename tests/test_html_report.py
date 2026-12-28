@@ -674,7 +674,7 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     status, headline, text = populations_text(replace(found, enrichment=enrichment), setup)
     assert status is Status.CAUTION
     assert headline == (
-        "1 group of cells to validate on the images; G1 (4.7% of cells; high dna): higher in "
+        "1 group of cells (exploratory): clearly apart; G1 (4.7% of cells; high dna): higher in "
         "arrest in every repeat, not significant (11% vs 1.5%, p 0.20)"
     )
     flat = " ".join(text.split())

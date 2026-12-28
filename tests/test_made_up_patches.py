@@ -38,8 +38,12 @@ def test_the_example_is_checked_and_reported_by_the_command(tmp_path, capsys):
     # The image without a patch counts as imaged, and is known from the FOV table only.
     assert short.startswith("Microscopist's report — 92 patches in 24 fields")
     assert "1 without patches" in short
-    # The one difference built in is found, and no other.
-    assert "1 of 5 features reproducible across repeats (nematic_order)" in " ".join(short.split())
+    # The difference built in is found. No p is corrected for the number of tests (owner, 28
+    # December 2026), so one of the four features without a difference passes by chance.
+    assert (
+        "2 of 5 features reproducible across repeats (nematic_order and entropy_mean)"
+        in " ".join(short.split())
+    )
     # A reader of the report alone sees that the data are made up, in every text and the page.
     for name in ("report_short.txt", "report_full.txt", "report.html"):
         text = (output / name).read_text(encoding="utf-8")

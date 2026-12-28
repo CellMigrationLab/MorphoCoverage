@@ -183,7 +183,7 @@ def test_conditions_status_from_contrasts_alone_and_from_a_ranking_alone(monkeyp
     assert module.conditions_status(contrast, None) == (
         Status.CAUTION,
         (
-            "across (biological_repeat); within repeats: 1 of 2 tested differ (Bonferroni p ≤ "
+            "across (biological_repeat); within repeats: 1 of 2 tested differ (p ≤ "
             "0.05); opposite signs between repeats"
         ),
     )

@@ -345,7 +345,9 @@ def test_a_pure_shift_does_not_differ_beyond_the_mean() -> None:
     loaded = make_scenarios.load("a25_mix_several_norm_cells_tech_fp_expl")
     result = _report(loaded, Setup(**loaded.setup))
     headline = result.document.headlines["conditions"]
-    assert "the distribution differs" not in headline
+    # Twelve tests, none corrected (owner, 28 December 2026): what passes is near 0.05.
+    shape = result.results["distribution"].tests
+    assert (shape["p"].dropna() > 0.005).all() and "p (0.0" not in headline
     assert "same way in every repeat" not in " ".join(result.summary("full").split())
 
 

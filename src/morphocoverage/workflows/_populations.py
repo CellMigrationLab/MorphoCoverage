@@ -391,6 +391,8 @@ def _found_words(result: PopulationsResult) -> str:
         each = "" if len(single) == 1 else "each "
         parts.append(f"{len(single)} {each}all in one image (not a result)")
     found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
+    if len(table) == 1:
+        parts = [parts[0].removeprefix("1 ").removeprefix("stands ")]
     return f"{found} (exploratory): {', '.join(parts)}"
 
 
@@ -405,8 +407,7 @@ def populations_text(
     result: PopulationsResult, setup: Setup, unpaired: str | None = None
 ) -> tuple[Status, str, str]:
     """“Are there distinct groups of cells?” status, headline and text (indented for the report);
-    ``unpaired``: why a
-    declared control was not used (``control_unused``)."""
+    ``unpaired``: why a declared control was not used (``control_unused``)."""
     pops = result.populations
     settings = pops.settings
     units = setup.unit_words
@@ -585,8 +586,7 @@ def with_populations(
     setup: Setup,
     unused: str | None = None,
 ) -> MicroscopistReport:
-    """The report with the groups answered (``populations_text``); ``unused`` is why
-    a declared control was left unused (``_pairing.unused_control``)."""
+    """The report with the groups answered; ``unused``: why a declared control was left unused."""
     if result is None:
         return document
     from ._document import with_text  # the assembly imports this module

@@ -108,16 +108,15 @@ def test_the_glioma_reading_names_why_the_raw_test_differs(glioma):
     text = readings.loc["siCCT7#3", "reading"]
     assert "the raw pooled test is not read here: it pools the control of repeats" in text
     assert "(balanced, normalised; with no real effect it gives p ≤ 0.05 in at least" in text
-    assert readings.loc["siCCT8#5", "verdict"] == NOT_SIGNIFICANT
+    assert readings.loc["siCCT8#5", "verdict"] == CONFIRMED
     assert (
         "siCCT8#8 (CCT8) agrees in 3 of 3 biological repeats" in readings.loc["siCCT8#5", "reading"]
     )
     _, headline = conditions_status(glioma, None)
-    # Nothing confirmed for the readout: said first, as the caution.
     assert headline.startswith(
         "Mean Speed, 4 conditions against the control, each in 3 biological repeats (6 in "
-        "all): not significant across repeats: siCCT8#5 and siCCT8#8 "
-        "(lower); no consistent direction: siCCT7#3 and "
+        "all): reproducible across repeats: siCCT8#5 (lower); not significant across repeats: "
+        "siCCT8#8 (lower); no consistent direction: siCCT7#3 and "
         "siCCT7#6"
     )
     short = " ".join(glioma.summary().split())
@@ -171,7 +170,7 @@ def test_the_short_note_names_the_q_the_readings_use():
         "control."
     )
     assert note(_row("A", 3, 0, 0.1, 0.1), _row("B", 3, 0, 0.1, np.nan)).endswith(
-        "uses the normalised q, the raw q for B where a repeat mean is not positive."
+        "uses the normalised values, the raw values for B where a repeat mean is not positive."
     )
     readings = condition_readings(_contrast([_row("B", 3, 0, 0.01, np.nan)]))
     assert "(raw values)" in readings["reading"].iloc[0]

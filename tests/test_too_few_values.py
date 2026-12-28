@@ -92,8 +92,9 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
     assert tests["status"].eq(TOO_FEW).all() and not tests["passes"].any()
     assert tests[["d", "p_cells", "q_cells", "d_repeat_mean"]].isna().all(axis=None)
     level = tests["evidence_level"]
-    assert level[("band", "siA")] == level[("ratio", "siA")] == REPRODUCIBLE
-    assert (level.drop([("band", "siA"), ("ratio", "siA")]) == NOT_REPRODUCIBLE).all()
+    shown = [("band", "siA"), ("band", "siB"), ("ratio", "siA")]
+    assert (level[shown] == REPRODUCIBLE).all()
+    assert (level.drop(shown) == NOT_REPRODUCIBLE).all()
     notes = tests["evidence_note"]
     assert notes[("band", "siA")] == SCREEN_NOT_RUN
     assert notes[("loading", "siA")] == f"{SCREEN_NOT_RUN}; t test not significant"
@@ -102,7 +103,7 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
 def test_features_without_a_d_are_ranked_by_the_paired_q_then_p(blot):
     discovery = blot[0].discovery
     paired = discovery.tests[discovery.tests["confirmed"]].sort_values(["q_paired", "p_paired"])
-    assert discovery.top() == discovery.confirmed() == paired["feature"].tolist()
+    assert discovery.top() == discovery.confirmed() == list(dict.fromkeys(paired["feature"]))
     assert len(discovery.top()) == 2
     assert discovery.ranking["score"].isna().all()
     assert discovery.ranking["direction"].iloc[0] == "4 of 4 lower"

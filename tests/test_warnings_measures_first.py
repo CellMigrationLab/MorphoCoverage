@@ -118,12 +118,15 @@ def test_a_group_in_one_image_is_not_a_result():
     result = _groups([1, 6, 1])
     assert _group_parts(result, "G1", "cells") == ["all in one image: not a result"]
     assert "its shift, not a subpopulation" in group_words(result.context["G2"], "cells")
-    said = "3 groups of cells: 1 to validate on the images, 2 each all in one image (not a result)"
+    said = (
+        "3 groups of cells (exploratory): 1 stands clearly apart, "
+        "2 each all in one image (not a result)"
+    )
     assert _found_words(result) == said
     assert _chosen_population(result).name == "G2"  # never "first validate" one image
     assert "all in one image" in not_rare(result, "G1", 0.01, "cells")
     alone = _groups([1])
-    assert _found_words(alone) == "1 group of cells, all in one image: not a result"
+    assert _found_words(alone) == "1 group of cells (exploratory): all in one image (not a result)"
     assert _chosen_population(alone) is None
 
 

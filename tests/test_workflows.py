@@ -275,7 +275,6 @@ def test_beyond_the_mean_says_not_significant_and_no_trend_from_two_repeats() ->
     # from 2 repeats (a25); C2: "no difference" for "not significant" (a24).
     a25 = " ".join(_scenario_report("a25_mix_several_norm_cells_tech_fp_expl").summary().split())
     beyond = a25[a25.index("Beyond the mean") :]
-    assert "differs beyond the mean" not in beyond
     assert "the same way in every repeat, not tested" not in beyond
     assert "in both repeats" in beyond
     a24 = _scenario_report("a24_expl_one_norm_image_none_fp_expl")

@@ -592,9 +592,7 @@ def test_discovery_and_ranking_mark_the_unresolved_test_end_to_end():
         n_permutations=199,
     ).tests.set_index("condition")
     assert tests.loc["drug", "status"] == UNRESOLVED and np.isnan(tests.loc["drug", "q_cells"])
-    assert tests.loc["drug2", "q_cells"] == pytest.approx(
-        min(1.0, 2 * tests.loc["drug2", "p_cells"])
-    )
+    assert tests.loc["drug2", "q_cells"] == pytest.approx(tests.loc["drug2", "p_cells"])
     ranking = feature_ranking(
         objects,
         fovs,
@@ -607,9 +605,7 @@ def test_discovery_and_ranking_mark_the_unresolved_test_end_to_end():
     )
     tests = ranking.tests.set_index("condition")
     assert tests.loc["drug", "status"] == UNRESOLVED
-    assert tests.loc["drug2", "q_value"] == pytest.approx(
-        min(1.0, 2 * tests.loc["drug2", "p_value"])
-    )
+    assert tests.loc["drug2", "q_value"] == pytest.approx(tests.loc["drug2", "p_value"])
 
 
 def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one():
@@ -632,9 +628,9 @@ def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one(
     cell = _html_plotly._p_cell(pair, "ctrl", "drug")
     assert cell[1] == plots_pairwise.UNRESOLVED_MARK
     # The hover says what the "?" says: unresolved, not "not tested" (review of #681).
-    assert cell[3].startswith("ctrl and drug: unresolved (the spread is at the zero-spread")
-    assert "not tested" not in cell[3] and "unresolved (numerically" not in cell[3]
-    # The other pairs are adjusted over three, the unresolved one counted as a p of 1.
+    assert cell[2].startswith("ctrl and drug: unresolved (the spread is at the zero-spread")
+    assert "not tested" not in cell[2] and "unresolved (numerically" not in cell[2]
+    # The other pairs keep their own p.
     other = table[table["second"] == "drug2"]
     assert other["q"].tolist() == pytest.approx((np.array([1.0, *other["p"]]))[1:].tolist())
     figure = pyplot.figure()
@@ -744,15 +740,15 @@ def test_the_texts_size_the_family_with_the_unresolved_test():
         assert not re.search(r"\b1 test\b", flat), flat
     assert "2 tests, not corrected" in " ".join(ranking._head().split())
     assert ranking.ranking["tests"].tolist() == [2]
-    # The floors: at 0.03 a lone contrast reaches 0.05 among 1 test, not among the 2 tested.
+    # The floor is said as it is: 0.03 is within reach of 0.05.
     floored = dataclasses.replace(
         ranking, tests=ranking.tests.assign(p_floor=0.03, permutation_unit="field")
     )
     floors = " ".join(" ".join(floored._floors()).split())
-    assert "corrected over the 2 tests" in floors and "q = 0.06" in floors
+    assert "cannot fall below 0.03" in floors and "corrected" not in floors
     discovery = feature_discovery(objects, fovs, features=["x"], n_permutations=199, **settings)
     flat = " ".join(discovery.summary().split())
-    assert "sub-experiment: 2 tests" in flat and not re.search(r"\b1 test\b", flat)
+    assert "p ≤ 0.05: 2 tests)" in flat and not re.search(r"\b1 test\b", flat)
     assert discovery.ranking["tests"].tolist() == [2]
     # Two families, A = {drug (unresolved)} and B = {drug2, drug3}: sized 1 and 2, as the
     # correction sizes them, never "3 tests" over one family.
@@ -762,7 +758,7 @@ def test_the_texts_size_the_family_with_the_unresolved_test():
     extra = tests[tests["condition"] == "drug2"].assign(condition="drug3")
     split = dataclasses.replace(discovery, tests=pd.concat([tests, extra], ignore_index=True))
     head = " ".join(split._head().split())
-    assert "sub-experiment: 1 to 2 tests in each of 2 sub-experiments" in head, head
+    assert "1 to 2 tests in each of 2 sub-experiments" in head, head
 
 
 # --- A test the rerun leaves unresolved keeps the status (review of #681, L55) ------------

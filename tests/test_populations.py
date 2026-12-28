@@ -61,20 +61,19 @@ def test_the_planted_population_is_found_on_every_condition_pooled():
 
 def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen):
     """With 3 repeats the arrest's mitoses (10% against 2% of the control's cells) are higher
-    in every repeat; their q is borderline, and every repeat on one side is a trend only from
-    6 repeats (owner, 2026-10-06, audit 10), so the answer gives their numbers in the table,
-    and no trend."""
+    in every repeat, and the paired t-test gives p ≤ 0.05: exploratory, said with the shares."""
     result = screen[3]
     status = result.document.statuses["populations"]
     headline = result.document.headlines["populations"]
-    assert headline.endswith("no condition consistently enriched")
+    said = r"more common in arrest \(exploratory; \d+% vs \d\.\d%, p 0\.0\d+\)$"
+    assert re.search(said, headline)
     short = result.document.short["populations"]
     found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, p 0\.\d+"
     assert re.search(found, " ".join(short.split()))
     assert "in every repeat, not significant" not in short
     # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
     assert "cells in all, every condition pooled, clustered on the 3 declared features (" in short
-    assert "the rest (not tested)" in short and "to validate on the images" in short
+    assert "the rest (not tested)" in short
     # The share of a group's cells in its largest field is a column of the table (#79).
     assert "in largest field" in short
     # Each group comes with the rule that picks out its cells, fitted on all the cells; its
@@ -84,7 +83,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     assert "refitted with whole fields held out" in flat
     # Population enrichment is exploratory: ⚠️, never "Enriched" (audit 10).
     assert status is Status.CAUTION
-    assert chip(status, "populations", headline).endswith("Not shown across repeats</span>")
+    assert chip(status, "populations", headline).endswith("Share differs (exploratory)</span>")
 
 
 def test_the_enrichment_is_tested_on_the_log_odds_across_repeats():
