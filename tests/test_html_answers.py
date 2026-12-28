@@ -145,7 +145,7 @@ def test_a_next_experiment_without_any_number_says_why():
     nan = float("nan")
     needs = {"about": REPRODUCIBLE, "feature": "", "of": 2, "now": 1, "have_repeats": 5}
     needs |= {"reason": "the repeats vary too much", "repeats": nan, "fields_per_well": nan}
-    needs |= {"fields_per_condition": nan, "have_fields": nan, "results": 0}
+    needs |= {"limit": nan, "fields_per_condition": nan, "have_fields": nan, "results": 0}
     said = next_table(Words(fields=False), pd.DataFrame([needs]))
     assert "Not known: the repeats vary too much" in said
 
@@ -159,6 +159,7 @@ def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them()
 def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():
     nan = float("nan")
     row = {"feature": "", "of": 0, "now": 0, "have_repeats": 3, "repeats": nan, "results": 0}
+    row |= {"limit": nan}
     row |= {"fields_per_well": nan, "fields_per_condition": nan, "have_fields": 3.0}
     needs = pd.DataFrame(
         [

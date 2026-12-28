@@ -196,8 +196,8 @@ def test_the_page_carries_the_tests_as_csv(tmp_path):
     ],
 )
 def test_the_answer_of_a_whole_table(result, p, answer):
-    rows = pd.DataFrame({"result": [result], "compared": rules.COMPARED, "repeats": 3})
-    assert said.answer(Words(), said.Group("a", "a", rows, True), p=p) == answer
+    rows = pd.DataFrame({"result": [result], "compared": rules.COMPARED, "repeats": 3, "p": p})
+    assert said.answer(Words(), said.Group("a", "a", rows, True)) == answer
 
 
 def test_the_comparisons_are_each_condition_against_its_own_control():

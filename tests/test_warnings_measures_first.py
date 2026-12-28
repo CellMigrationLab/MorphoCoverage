@@ -40,7 +40,7 @@ def test_the_features_answer_for_the_positive_control(result, seen, status, said
     table = pd.DataFrame(
         {"condition": "drug", "result": result, "seen": seen, "compared": rules.COMPARED},
         index=range(2),
-    ).assign(repeats_judged=3, imaged_reason="")
+    ).assign(repeats=3, repeats_judged=3, imaged_reason="")
     assert known.answer(Words(), table, "drug") == (status, said)
     assert known.answer(Words(), table, None)[0] is Status.NOT_ASSESSED
 

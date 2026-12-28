@@ -208,7 +208,9 @@ def test_an_embedding_has_no_arrow_on_the_map():
 
 def test_the_plan_names_no_repeats_that_bring_nothing():
     row = {"about": REPRODUCIBLE, "feature": "", "reason": "", "have_repeats": 3, "of": 3}
-    row |= dict.fromkeys(("fields_per_well", "fields_per_condition", "have_fields"), np.nan)
+    row |= dict.fromkeys(
+        ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
+    )
     for now, said in ((3, ">Enough<"), (2, "No more expected with 6 repeats")):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)

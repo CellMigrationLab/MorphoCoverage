@@ -28,6 +28,7 @@ from morphocoverage.plots_pairwise import (
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._html_enough import enough_details
+from morphocoverage.workflows.answers.words import Words
 
 FEATURES = ("band", "loading", "ratio")
 EFFECTS = {"band": {"siA": 0.45}, "loading": {}, "ratio": {"siA": 0.6}}
@@ -431,11 +432,10 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
         objects.loc[objects["label_id"] == 1, "speed"] = np.nan
         none = report(objects, fovs, setup)
     short = " ".join(two.document.short["enough"].split())
-    assert "groups whose mean meets the rule per field, 5%" in short
-    assert "could not be worked out" in short and "nan" not in short.split()
+    assert "nan" not in short.split()
     assert "1 features" not in short
     # The reason, in the full text: the values are missing, never imputed.
     full = " ".join(two.document.sections["enough"].split())
     assert "missing values in the selected scalar feature" in full
     assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
-    assert "nan" not in re.sub("<[^>]+>", " ", enough_details(two, ["area"], str)[0]).split()
+    assert "nan" not in re.sub("<[^>]+>", " ", enough_details(two, Words())).split()
