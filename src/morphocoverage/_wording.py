@@ -19,8 +19,7 @@ from ._checks import is_integer
 # No correction for the number of tests (owner, 28 December 2026): the exploratory and the
 # reproducible test are enough; the reader is told what that costs.
 NOT_CORRECTED = (
-    "The p-values are not corrected for the number of tests: with no real difference, about 1 "
-    "test in 20 still gives p ≤ 0.05."
+    "No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance."
 )
 
 

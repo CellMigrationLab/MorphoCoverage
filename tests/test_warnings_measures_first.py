@@ -25,15 +25,15 @@ KEY = ["position_id", "label_id"]
 @pytest.mark.parametrize(
     ("result", "seen", "status", "said"),
     [
-        (rules.REPRODUCIBLE, 2, Status.OK, "Yes: 2 of 2 results are reproducible."),
+        (rules.REPRODUCIBLE, 2, Status.OK, "Yes: 2 of 2 results are reproducible for drug."),
         # Seen in single repeats, not across them: said as such, never green.
         (
             rules.SEEN,
             1,
             Status.CAUTION,
-            "Seen in at least one repeat, not reproducible: 2 of 2 results.",
+            "Seen for drug in at least one repeat, not reproducible: 2 of 2 results.",
         ),
-        (rules.NOT_SEEN, 0, Status.CAUTION, "No: 0 of 2 results."),
+        (rules.NOT_SEEN, 0, Status.CAUTION, "No: 0 of 2 results for drug."),
     ],
 )
 def test_the_features_answer_for_the_positive_control(result, seen, status, said):
@@ -92,19 +92,16 @@ def _groups(fields):
     return PopulationsResult(populations, None, None, None, context)
 
 
-def test_a_group_in_one_image_is_not_a_result():
+def test_a_group_in_one_image_says_that_the_image_can_be_the_reason():
     result = _groups([1, 6, 1])
-    assert _group_parts(result, "G1", "cells") == ["all in one image: not a result"]
-    assert "its shift, not a subpopulation" in group_words(result.context["G2"], "cells")
-    said = (
-        "3 groups of cells (exploratory): 1 stands clearly apart, "
-        "2 each all in one image (not a result)"
-    )
+    assert _group_parts(result, "G1", "cells") == ["all in one image: the image can be the reason"]
+    assert "it can be the effect of" in group_words(result.context["G2"], "cells")
+    said = "3 groups of cells (exploratory): 1 stands clearly apart, 2 each all in one image"
     assert _found_words(result) == said
     assert _chosen_population(result).name == "G2"  # never "first validate" one image
     assert _shift(result, "G1", 0.01)  # never suggested to declare
     alone = _groups([1])
-    assert _found_words(alone) == "1 group of cells (exploratory): all in one image (not a result)"
+    assert _found_words(alone) == "1 group of cells (exploratory): all in one image"
     assert _chosen_population(alone) is None
 
 

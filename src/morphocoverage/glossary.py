@@ -291,9 +291,10 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Do the conditions differ?",
         "Many tests",
-        "The p-values are not corrected for the number of tests made. With no real difference, "
-        "about 1 test in 20 still gives p ≤ 0.05. So a single small p among many tests is a "
-        "candidate, to confirm in new repeats.",
+        "The p-values are not corrected for the number of tests made. Among many features, some "
+        "candidates therefore arise by chance, more when the averages change between repeats. "
+        "Reproducible across repeats is stricter: the difference must also hold across the "
+        "repeats. A candidate that is not reproducible is to confirm in new repeats.",
         "Do the conditions differ?",
     ),
     Term(

@@ -198,6 +198,7 @@ def _plan_result(needed: list[float], status: list[str]) -> SimpleNamespace:
     return SimpleNamespace(
         discovery=discovery,
         setup=SimpleNamespace(readout="area", columns=("area",)),
+        settings={},
         results={"contrast": contrast},
     )
 

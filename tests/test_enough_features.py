@@ -73,7 +73,7 @@ def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
     assert list(result.results["enough_features"].contrasts) == ["area", "speed", "aspect"]
     assert result.document.statuses["enough"] is Status.CAUTION
     # 2 fields a side: other fields could move each.
-    said = "No (0 of 3 results). 1 reproducible, size uncertain"
+    said = "No (0 of 3 results). 1 reproducible, size uncertain. No for 2"
     assert result.document.headlines["enough"] == said
 
 

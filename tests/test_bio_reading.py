@@ -42,6 +42,7 @@ def test_the_plan_names_the_repeats_each_condition_needs(glioma):
     result = SimpleNamespace(
         setup=SimpleNamespace(readout="Mean Speed", columns=("Mean Speed",)),
         discovery=None,
+        settings={},
         results={"contrast": contrast},
     )
     _, panel = _difference_goal(result)
