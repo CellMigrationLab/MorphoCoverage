@@ -81,7 +81,7 @@ def test_each_feature_has_its_answer_and_what_to_add(three):
     enough, plan = _words(page, "enough"), _words(page, "plan")
     assert "Did I image enough?" in enough and "This assumes:" in enough
     assert "drug Yes, for 1 of 3 features." in enough and "drug area Yes." in enough
-    assert "drug More fields in each well for 2 features (" in plan
+    assert "for each condition in each repeat for 2 features (about 9)." in plan
     assert "Reproducible" in plan and "Each repeat alone" in plan
 
 
