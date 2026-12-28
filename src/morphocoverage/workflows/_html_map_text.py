@@ -162,13 +162,19 @@ def comparison_table(found: Separation | None) -> str:
     )
 
 
-def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
-    """``separation_answer`` in a line of markup, for "In short"."""
+def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
+    """The scores of ``space`` with the values ``view``; ``None`` when they are not counted."""
     held = found.get(view)
     rows = held.spaces[held.spaces["space"].eq(space)] if held is not None else pd.DataFrame()
-    if not len(rows) or not rows.iloc[0]["repeats"]:
+    return rows.iloc[0] if len(rows) and rows.iloc[0]["repeats"] else None
+
+
+def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
+    """``separation_answer`` in a line of markup, for "In short"."""
+    row = _space_row(found, view, space)
+    if row is None:
         return ""
-    share, chance = percent(rows.iloc[0]["share"]), percent(rows.iloc[0]["chance"])
+    share, chance = percent(row["share"]), percent(row["chance"])
     said = f"{share} of the closest neighbours are from the same condition (chance: {chance})."
     return (
         f"<strong>Do the {html.escape(setup.unit_words)} of one condition look alike?</strong> "
@@ -181,11 +187,10 @@ def separation_answer(
 ) -> str:
     """How far the conditions separate on the map shown first (``view``: its values, ``space``:
     its feature table), in a sentence of markup; empty when it is not counted."""
-    held = found.get(view)
-    rows = held.spaces[held.spaces["space"].eq(space)] if held is not None else pd.DataFrame()
-    if not len(rows) or not rows.iloc[0]["repeats"]:
+    row = _space_row(found, view, space)
+    if row is None:
         return ""
-    row, units, one = rows.iloc[0], setup.unit_words, setup.unit_word
+    units, one = setup.unit_words, setup.unit_word
     place = "in the same repeat"
     if in_fields:  # neighbours of its own field and well are left out (``separation``)
         place = f"among the {units} of other fields and wells of the same repeat"
