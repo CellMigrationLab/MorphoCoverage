@@ -50,7 +50,7 @@ def test_the_readout_takes_the_discoverys_numbers(screen):
         assert cells.loc[condition, f"d_{version}"] == pytest.approx(test["d"])
     assert contrast.settings["family_features"] == len(set(tests["feature"]))
     short = " ".join(result.document.short["conditions"].split())
-    assert "corrected" not in short.replace("not corrected", "")
+    assert "No p is corrected for the number of tests" in short
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
